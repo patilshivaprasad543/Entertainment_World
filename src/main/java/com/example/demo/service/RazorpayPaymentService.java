@@ -573,14 +573,18 @@ public class RazorpayPaymentService {
                         if (rem.compareTo(BigDecimal.ZERO) <= 0) {
                             throw new ResponseStatusException(HttpStatus.CONFLICT, "This payment record is already settled in full.");
                         }
+                        BigDecimal gstDue = paid.compareTo(BigDecimal.ZERO) == 0
+                                ? total.multiply(new BigDecimal("0.18")).setScale(2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO;
+                        BigDecimal maxWithGst = rem.add(gstDue).setScale(2, RoundingMode.HALF_UP);
                         if (requestedAmount != null && requestedAmount.compareTo(BigDecimal.ZERO) > 0) {
-                            if (requestedAmount.compareTo(rem) > 0) {
+                            if (requestedAmount.compareTo(maxWithGst) > 0) {
                                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                        "Payment amount (₹" + requestedAmount + ") exceeds the remaining contract balance (₹" + rem + ").");
+                                        "Payment amount (₹" + requestedAmount + ") exceeds the remaining contract balance with 18% GST (₹" + maxWithGst + ").");
                             }
                             yield requestedAmount.setScale(2, RoundingMode.HALF_UP);
                         }
-                        yield rem.setScale(2, RoundingMode.HALF_UP);
+                        yield maxWithGst;
                     }
                 }
                 yield requestedAmount;
@@ -596,14 +600,18 @@ public class RazorpayPaymentService {
                         if (rem.compareTo(BigDecimal.ZERO) <= 0) {
                             throw new ResponseStatusException(HttpStatus.CONFLICT, "This payment record is already settled in full.");
                         }
+                        BigDecimal gstDue = paid.compareTo(BigDecimal.ZERO) == 0
+                                ? total.multiply(new BigDecimal("0.18")).setScale(2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO;
+                        BigDecimal maxWithGst = rem.add(gstDue).setScale(2, RoundingMode.HALF_UP);
                         if (requestedAmount != null && requestedAmount.compareTo(BigDecimal.ZERO) > 0) {
-                            if (requestedAmount.compareTo(rem) > 0) {
+                            if (requestedAmount.compareTo(maxWithGst) > 0) {
                                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                        "Payment amount (₹" + requestedAmount + ") exceeds the remaining contract balance (₹" + rem + ").");
+                                        "Payment amount (₹" + requestedAmount + ") exceeds the remaining contract balance with 18% GST (₹" + maxWithGst + ").");
                             }
                             yield requestedAmount.setScale(2, RoundingMode.HALF_UP);
                         }
-                        yield rem.setScale(2, RoundingMode.HALF_UP);
+                        yield maxWithGst;
                     }
                 }
                 yield requestedAmount;
@@ -622,7 +630,15 @@ public class RazorpayPaymentService {
                             throw new ResponseStatusException(HttpStatus.CONFLICT, "This expense/payment is already settled in full.");
                         }
                         if (ex.getAmountInr() != null && ex.getAmountInr().compareTo(BigDecimal.ZERO) > 0) {
-                            yield ex.getAmountInr().setScale(2, RoundingMode.HALF_UP);
+                            BigDecimal base = ex.getAmountInr().setScale(2, RoundingMode.HALF_UP);
+                            BigDecimal gstAmount = parseDecimal(metadata.get("gstAmount"));
+                            if (gstAmount != null && gstAmount.compareTo(BigDecimal.ZERO) > 0 && requestedAmount != null && requestedAmount.compareTo(base) > 0) {
+                                BigDecimal maxAllowed = base.add(gstAmount).setScale(2, RoundingMode.HALF_UP);
+                                if (requestedAmount.compareTo(maxAllowed) <= 0) {
+                                    yield requestedAmount.setScale(2, RoundingMode.HALF_UP);
+                                }
+                            }
+                            yield base;
                         }
                     }
                 }

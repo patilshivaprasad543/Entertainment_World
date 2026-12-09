@@ -500,6 +500,7 @@
                 const st = String(p.paymentStatus || 'PENDING').toUpperCase();
                 const isPaid = st === 'PAID';
                 const paidAmt = Number(p.paidAmount || 0);
+                const advAmt = Number(p.advanceAmount || 0);
                 const pendingAmt = Number(p.pendingAmount ?? p.totalAmount ?? 0);
                 const stLabel = st === 'ADVANCE_PAID' ? 'ADVANCE PAYMENT' : st.replace(/_/g, ' ');
                 return `
@@ -507,17 +508,165 @@
                     <td><strong>${esc(p.transactionReference || ('EVT-' + p.id))}</strong></td>
                     <td>${esc(p.eventName || 'Event')}<br><small>${esc(p.professionalName || 'Professional')}</small></td>
                     <td>${esc(p.title || 'Event Fee')}</td>
-                    <td><strong>₹${Number(p.totalAmount || 0).toLocaleString('en-IN')}</strong><br><small style="color:#0d7f44;">Paid: ₹${paidAmt.toLocaleString('en-IN')}</small>${pendingAmt > 0 ? `<br><small style="color:#b45309;font-weight:700;">Remaining: ₹${pendingAmt.toLocaleString('en-IN')}</small>` : ''}</td>
+                    <td><strong>₹${Number(p.totalAmount || 0).toLocaleString('en-IN')}</strong>${advAmt > 0 ? `<br><small style="color:#1d4ed8;font-weight:700;">Advance Paid: ₹${advAmt.toLocaleString('en-IN')}</small>` : ''}<br><small style="color:#0d7f44;">Paid: ₹${paidAmt.toLocaleString('en-IN')}</small>${pendingAmt > 0 ? `<br><small style="color:#b45309;font-weight:700;">Remaining: ₹${pendingAmt.toLocaleString('en-IN')}</small>` : ''}</td>
                     <td>${esc(p.paymentMethod || 'UPI')}<br><small>${esc(p.paymentDate || '')}</small></td>
                     <td><span class="pill pill-${esc(st)}">${esc(stLabel)}</span></td>
                     <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         ${!isPaid && p.contractSigned ? `<button type="button" class="btn-sm btn-primary p6-pay-mark" data-id="${p.id}">${paidAmt > 0 ? 'Mark Remaining Paid' : 'Mark Paid'}</button>` : ''}
-                        ${!isPaid && p.contractSigned && window.EWRazorpay && pendingAmt > 0 ? `<button type="button" class="btn-sm btn-secondary p6-pay-rzp" data-id="${p.id}" data-amt="${pendingAmt}" data-desc="${esc(p.title || 'Event Fee')}">${paidAmt > 0 ? `Pay Remaining (₹${pendingAmt.toLocaleString('en-IN')})` : `Pay via Razorpay (₹${pendingAmt.toLocaleString('en-IN')})`}</button>` : ''}
+                        ${!isPaid && p.contractSigned && window.EWRazorpay && pendingAmt > 0 ? `<button type="button" class="btn-sm btn-secondary p6-pay-rzp" data-id="${p.id}">${paidAmt > 0 ? `Pay Remaining (₹${pendingAmt.toLocaleString('en-IN')})` : `Pay via Razorpay (₹${pendingAmt.toLocaleString('en-IN')})`}</button>` : ''}
                         ${!isPaid && !p.contractSigned ? `<span class="pill" style="background:#fef3c7;color:#92400e;">🔒 Sign Contract First</span>` : ''}
                         <button type="button" class="btn-sm btn-danger p6-pay-del" data-id="${p.id}">Delete</button>
                     </td>
                 </tr>`;
             }).join('');
+
+            const openOrgProPayModal = (p) => {
+                if (!p) return;
+                const total = Math.max(0, Number(p.totalAmount || 0));
+                const alreadyPaid = Math.max(0, Number(p.paidAmount || 0));
+                const remaining = Math.max(0, Number(p.pendingAmount ?? (total - alreadyPaid)));
+                if (remaining <= 0) {
+                    showToast('This payment is already settled in full.');
+                    return;
+                }
+                const suggestedAdv = Math.min(remaining, Math.max(1, Math.round(total * 0.3)));
+                let modal = document.getElementById('p6-pro-pay-modal');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'p6-pro-pay-modal';
+                    modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:16px;';
+                    document.body.appendChild(modal);
+                }
+                modal.hidden = false;
+                modal.style.display = 'flex';
+                modal.innerHTML = `
+                    <div style="background:#fff;border-radius:16px;width:min(100%,520px);max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.28);color:#0f172a;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+                            <div>
+                                <h3 style="margin:0;font-size:1.1rem;font-weight:800;">${alreadyPaid > 0 ? `Pay Remaining — ${esc(p.professionalName || 'Professional')}` : `Pay Professional — ${esc(p.professionalName || 'Professional')}`}</h3>
+                                <div style="font-size:0.82rem;color:#64748b;">${esc(p.eventName || 'Event')} • ${esc(p.title || 'Event Fee')}</div>
+                            </div>
+                            <button type="button" id="p6-pm-close" style="border:none;background:#f1f5f9;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700;">✕</button>
+                        </div>
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.84rem;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+                            <div><span style="color:#64748b;">Total Fee</span><br><strong>₹${total.toLocaleString('en-IN')}</strong></div>
+                            <div><span style="color:#065f46;">Paid</span><br><strong style="color:#0d7f44;">₹${alreadyPaid.toLocaleString('en-IN')}</strong></div>
+                            <div><span style="color:#92400e;">Remaining</span><br><strong style="color:#b45309;">₹${remaining.toLocaleString('en-IN')}</strong></div>
+                        </div>
+                        <form id="p6-pm-form" style="display:grid;gap:10px;">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                                <label style="display:grid;gap:4px;font-size:0.82rem;font-weight:600;">Payment Type *
+                                    <select id="p6-pm-type" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" required>
+                                        <option value="FULL">${alreadyPaid > 0 ? `Pay Remaining Balance (₹${remaining.toLocaleString('en-IN')})` : 'Full Payment (100%)'}</option>
+                                        ${alreadyPaid === 0 ? '<option value="ADVANCE">Advance Payment (Upfront)</option>' : ''}
+                                        <option value="PARTIAL">Partial / Milestone Payment</option>
+                                    </select>
+                                </label>
+                                <label style="display:grid;gap:4px;font-size:0.82rem;font-weight:600;">Amount to Pay Now (₹) *
+                                    <input type="number" id="p6-pm-amt" min="1" max="${remaining}" step="0.01" required value="${remaining}" readonly style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;">
+                                </label>
+                            </div>
+                            <div style="background:#faf7f2;border:1px solid #e5ddd3;border-radius:10px;padding:10px 12px;font-size:0.84rem;display:grid;gap:4px;">
+                                <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="p6-pm-gst-base">₹${remaining.toLocaleString('en-IN')}</strong></div>
+                                <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="p6-pm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
+                                <div style="display:flex;justify-content:space-between;border-top:1px solid #e5ddd3;padding-top:4px;font-size:0.92rem;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="p6-pm-gst-tot">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
+                            </div>
+                            <div id="p6-pm-err" style="color:#b91c1c;font-size:0.82rem;min-height:16px;"></div>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                <button type="button" id="p6-pm-cancel" class="btn-sm btn-secondary">Cancel</button>
+                                <button type="submit" id="p6-pm-submit" class="btn-sm btn-primary">Proceed to Pay via Razorpay →</button>
+                            </div>
+                        </form>
+                    </div>`;
+
+                const closeModal = () => { modal.hidden = true; modal.style.display = 'none'; };
+                modal.querySelector('#p6-pm-close')?.addEventListener('click', closeModal);
+                modal.querySelector('#p6-pm-cancel')?.addEventListener('click', closeModal);
+
+                const typeSel = modal.querySelector('#p6-pm-type');
+                const amtInput = modal.querySelector('#p6-pm-amt');
+                const errEl = modal.querySelector('#p6-pm-err');
+                const updateGst = () => {
+                    const base = Math.max(0, Number(amtInput?.value || 0));
+                    const gst = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+                    const tot = Number((base + gst).toFixed(2));
+                    const bEl = modal.querySelector('#p6-pm-gst-base');
+                    const tEl = modal.querySelector('#p6-pm-gst-tax');
+                    const totEl = modal.querySelector('#p6-pm-gst-tot');
+                    if (bEl) bEl.textContent = `₹${base.toLocaleString('en-IN')}`;
+                    if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${gst.toLocaleString('en-IN')}`;
+                    if (totEl) totEl.textContent = `₹${tot.toLocaleString('en-IN')}`;
+                };
+                typeSel?.addEventListener('change', () => {
+                    if (!amtInput) return;
+                    if (typeSel.value === 'FULL') {
+                        amtInput.value = String(remaining);
+                        amtInput.readOnly = true;
+                        amtInput.style.background = '#f1f5f9';
+                    } else {
+                        amtInput.readOnly = false;
+                        amtInput.style.background = '';
+                        amtInput.value = typeSel.value === 'ADVANCE'
+                            ? String(suggestedAdv)
+                            : String(Math.max(1, Math.round(remaining / 2)));
+                    }
+                    updateGst();
+                });
+                amtInput?.addEventListener('input', () => {
+                    const val = Number(amtInput.value || 0);
+                    if (val > remaining) {
+                        amtInput.value = String(remaining);
+                        if (errEl) errEl.textContent = `Amount cannot exceed remaining balance (₹${remaining.toLocaleString('en-IN')}).`;
+                    } else if (errEl) {
+                        errEl.textContent = '';
+                    }
+                    updateGst();
+                });
+                modal.querySelector('#p6-pm-form')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (errEl) errEl.textContent = '';
+                    const payType = typeSel?.value || 'FULL';
+                    const payAmt = Number(amtInput?.value || 0);
+                    if (!Number.isFinite(payAmt) || payAmt <= 0 || payAmt > remaining) {
+                        if (errEl) errEl.textContent = `Enter a valid amount between ₹1 and ₹${remaining.toLocaleString('en-IN')}.`;
+                        return;
+                    }
+                    const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+                    const gstTotal = Number((payAmt + gstTax).toFixed(2));
+                    const submitBtn = modal.querySelector('#p6-pm-submit');
+                    closeModal();
+                    window.EWRazorpay.checkout({
+                        amount: gstTotal,
+                        currency: 'INR',
+                        receipt: `evt_pro_${p.id}`,
+                        description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${p.title || 'Event Fee'}`,
+                        buttonEl: submitBtn,
+                        metadata: {
+                            moduleType: 'EVENT_PRO_PAYMENT',
+                            paymentRecordId: Number(p.id),
+                            paymentType: payType,
+                            baseAmount: payAmt,
+                            gstAmount: gstTax
+                        },
+                        onVerified: async (verifyRes) => {
+                            await api(`/api/organizer/events/payments/${p.id}`, {
+                                method: 'PUT',
+                                body: JSON.stringify({
+                                    incremental: true,
+                                    paidAmount: payAmt,
+                                    paymentType: payType,
+                                    paymentMethod: 'RAZORPAY',
+                                    razorpayPaymentId: verifyRes?.paymentId || ''
+                                })
+                            });
+                            showToast('Razorpay payment verified and professional notified!');
+                            await loadEventPayments();
+                            await loadBookingsLifecycle();
+                        },
+                        onFailed: (err) => showToast(err?.message || 'Razorpay payment failed.', true)
+                    });
+                });
+            };
 
             tbody.querySelectorAll('.p6-pay-mark').forEach(btn => {
                 btn.addEventListener('click', async () => {
@@ -535,29 +684,8 @@
 
             tbody.querySelectorAll('.p6-pay-rzp').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const amt = Number(btn.dataset.amt || 0);
-                    window.EWRazorpay.checkout({
-                        amount: amt,
-                        currency: 'INR',
-                        receipt: `evt_pro_${btn.dataset.id}`,
-                        description: btn.dataset.desc || 'Event Professional Fee',
-                        buttonEl: btn,
-                        metadata: { moduleType: 'EVENT_PRO_PAYMENT', paymentRecordId: Number(btn.dataset.id) },
-                        onVerified: async (verifyRes) => {
-                            await api(`/api/organizer/events/payments/${btn.dataset.id}`, {
-                                method: 'PUT',
-                                body: JSON.stringify({
-                                    paymentStatus: 'PAID',
-                                    paymentMethod: 'RAZORPAY',
-                                    razorpayPaymentId: verifyRes?.paymentId || ''
-                                })
-                            });
-                            showToast('Razorpay payment verified and professional notified!');
-                            await loadEventPayments();
-                            await loadBookingsLifecycle();
-                        },
-                        onFailed: (err) => showToast(err?.message || 'Razorpay payment failed.', true)
-                    });
+                    const p = rows.find(x => String(x.id) === String(btn.dataset.id));
+                    openOrgProPayModal(p);
                 });
             });
 

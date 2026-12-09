@@ -302,30 +302,16 @@
 
     async function loadContractsAndPayments() {
         const box = document.getElementById('pro-br-contracts-list');
-        const panel = document.getElementById('pro-brand-payments-panel');
         const [contracts, payments, disputes] = await Promise.all([
             api('/api/professional/campaigns/contracts').catch(() => []),
-            (box || panel) ? api('/api/professional/campaigns/payments').catch(() => []) : Promise.resolve([]),
-            (box || panel) ? api('/api/professional/disputes').catch(() => []) : Promise.resolve([])
+            box ? api('/api/professional/campaigns/payments').catch(() => []) : Promise.resolve([]),
+            box ? api('/api/professional/disputes').catch(() => []) : Promise.resolve([])
         ]);
         syncBrandContractsToUnifiedStore(contracts);
-        if (!box && !panel) return;
+        if (!box) return;
         const payList = Array.isArray(payments) ? payments : [];
         const paidTotal = payList.reduce((s, p) => s + Number(p.paidAmount || 0), 0);
         const pendingTotal = payList.reduce((s, p) => s + Number(p.pendingAmount || 0), 0);
-
-        if (panel) {
-            panel.innerHTML = `
-                <div class="ew-panel">
-                    <div class="ew-section-head" style="margin-bottom:10px;">
-                        <div>
-                            <h2 class="ew-section-title" style="margin:0;">Brand Campaign Fees &amp; Payments (${payList.length})</h2>
-                            <span class="ew-meta-note">Paid: ₹${paidTotal.toLocaleString('en-IN')} • Pending: ₹${pendingTotal.toLocaleString('en-IN')}</span>
-                        </div>
-                    </div>
-                    ${renderBrandPaymentCards(payList)}
-                </div>`;
-        }
 
         if (!box) return;
         if (!contracts.length && !payList.length && !disputes.length) {

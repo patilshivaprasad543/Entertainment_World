@@ -1225,6 +1225,11 @@
             <label class="form-label">Payment Note (visible to Event Manager)</label>
             <input type="text" id="evqp-note" class="form-control" value="Advance payment sent by Casting Studio">
           </div>
+          <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;background:#faf8f5;font-size:0.84rem;">
+            <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="evqp-gst-base">${money(defaultPay)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${money(grandTotal)}):</span><strong id="evqp-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : money(Number((grandTotal * 0.18).toFixed(2)))}</strong></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-light);padding-top:4px;margin-top:4px;color:var(--crimson);"><span>Total Payable (incl. GST):</span><strong id="evqp-gst-total">${money(Number((defaultPay + (alreadyPaid > 0 ? 0 : grandTotal * 0.18)).toFixed(2)))}</strong></div>
+          </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="closeArtistModal()">Cancel</button>
             <button type="submit" id="evqp-submit-btn" class="btn btn-primary btn-sm">Pay via Razorpay &amp; Accept</button>
@@ -1239,11 +1244,19 @@
       const rzpHint = document.getElementById('evqp-rzp-hint');
       const syncBtn = () => {
         const payAmt = Number(amtInput?.value || 0);
+        const gstTax = alreadyPaid > 0 ? 0 : Number((grandTotal * 0.18).toFixed(2));
+        const gstTotal = Number((payAmt + gstTax).toFixed(2));
+        const bEl = document.getElementById('evqp-gst-base');
+        const tEl = document.getElementById('evqp-gst-tax');
+        const totEl = document.getElementById('evqp-gst-total');
+        if (bEl) bEl.textContent = money(payAmt);
+        if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : money(gstTax);
+        if (totEl) totEl.textContent = money(gstTotal);
         const method = methodSelect?.value || 'RAZORPAY';
         if (rzpHint) rzpHint.style.display = (method === 'RAZORPAY' && payAmt > 0) ? 'block' : 'none';
         if (submitBtn) {
           submitBtn.textContent = method === 'RAZORPAY'
-            ? `Pay ${money(payAmt)} via Razorpay →`
+            ? `Pay ${money(gstTotal)} via Razorpay →`
             : `Confirm & Record ${money(payAmt)}`;
         }
       };
@@ -1280,14 +1293,18 @@
         const method = methodSelect?.value || 'RAZORPAY';
         const note = document.getElementById('evqp-note').value.trim();
         if (payAmt > 0 && method === 'RAZORPAY') {
+          const gstTax = alreadyPaid > 0 ? 0 : Number((grandTotal * 0.18).toFixed(2));
+          const gstTotal = Number((payAmt + gstTax).toFixed(2));
           launchRazorpayCheckout({
-            amountInr: payAmt,
-            description: `${r.requestCode} — ${mgrName}`.slice(0, 200),
+            amountInr: gstTotal,
+            description: `${r.requestCode} — ${mgrName}${gstTax > 0 ? ' (incl. 18% GST)' : ''}`.slice(0, 200),
             receipt: r.requestCode || `PCR-${r.id}`,
             metadata: {
               moduleType: 'EVENT_COORDINATION_PAYMENT',
               referenceId: String(r.id),
-              requestCode: String(r.requestCode || '')
+              requestCode: String(r.requestCode || ''),
+              baseAmount: payAmt,
+              gstAmount: gstTax
             },
             buttonEl: submitBtn,
             onVerified: async (verifyRes) => {
@@ -2307,6 +2324,11 @@
               </select>
             </div>
           </div>
+          <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;background:#faf8f5;font-size:0.84rem;">
+            <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="vctp-gst-base">${money(defaultPayNow)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${money(total)}):</span><strong id="vctp-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : money(Number((total * 0.18).toFixed(2)))}</strong></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-light);padding-top:4px;margin-top:4px;color:var(--crimson);"><span>Total Payable (incl. GST):</span><strong id="vctp-gst-total">${money(Number((defaultPayNow + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)))}</strong></div>
+          </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="closeArtistModal()">Cancel</button>
             <button type="submit" id="vctp-submit-btn" class="btn btn-primary btn-sm">Pay ${money(defaultPayNow)} via Razorpay →</button>
@@ -2320,10 +2342,18 @@
       const submitBtn = document.getElementById('vctp-submit-btn');
       const syncBtnLabel = () => {
         const payNow = Number(amtInput?.value || 0);
+        const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+        const gstTotal = Number((payNow + gstTax).toFixed(2));
+        const bEl = document.getElementById('vctp-gst-base');
+        const tEl = document.getElementById('vctp-gst-tax');
+        const totEl = document.getElementById('vctp-gst-total');
+        if (bEl) bEl.textContent = money(payNow);
+        if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : money(gstTax);
+        if (totEl) totEl.textContent = money(gstTotal);
         const method = methodSelect?.value || 'RAZORPAY';
         if (!submitBtn) return;
         submitBtn.textContent = method === 'RAZORPAY'
-          ? `Pay ${money(payNow)} via Razorpay →`
+          ? `Pay ${money(gstTotal)} via Razorpay →`
           : `Record ${money(payNow)} Payment`;
       };
       amtInput?.addEventListener('input', syncBtnLabel);
@@ -2360,13 +2390,17 @@
           return;
         }
         if (method === 'RAZORPAY') {
+          const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+          const gstTotal = Number((payNow + gstTax).toFixed(2));
           launchVendorRazorpayPayment({
-            amountInr: payNow,
-            description: `Vendor Settlement Payment #${paymentId}`.slice(0, 200),
+            amountInr: gstTotal,
+            description: `Vendor Settlement Payment #${paymentId}${gstTax > 0 ? ' (incl. 18% GST)' : ''}`.slice(0, 200),
             receipt: `PAY-${paymentId}`,
             metadata: {
               moduleType: 'VENDOR_PAYMENT_TRACKING',
-              referenceId: String(paymentId)
+              referenceId: String(paymentId),
+              baseAmount: payNow,
+              gstAmount: gstTax
             },
             buttonEl: submitBtn,
             onVerified: async (verifyRes) => {

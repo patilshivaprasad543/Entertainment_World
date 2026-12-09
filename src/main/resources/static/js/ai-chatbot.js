@@ -535,6 +535,13 @@
 
     const BRAND_ACTIONS = [
         {
+            label: '🎪 Events & Venues',
+            prompt: 'Summarize our pending Event & Venue enquiries, quotes, rates, and schedules.',
+            mode: 'support',
+            page: 'events-venues',
+            pageLabel: 'Events & Venues →'
+        },
+        {
             label: '🎯 Campaigns & Direct Hire',
             prompt: 'How many campaign posts and pitches do we have, and how do I message creators?',
             mode: 'support',
@@ -1335,6 +1342,9 @@
 
         function matchBrandPageAction(text) {
             const lower = String(text || '').toLowerCase();
+            if (lower.includes('venue') || lower.includes('event') || lower.includes('enquir') || lower.includes('quote')) {
+                return { page: 'events-venues', pageLabel: 'Events & Venues →' };
+            }
             if (lower.includes('campaign') || lower.includes('direct hire') || lower.includes('pitch') || lower.includes('applicant')) {
                 return { page: 'direct-hire', pageLabel: 'Brand Direct Hire →', extraPages: [{ page: 'campaigns', label: 'Campaign Post →' }] };
             }

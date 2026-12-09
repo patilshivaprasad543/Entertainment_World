@@ -614,7 +614,8 @@ public class BrandCampaignService {
             payload.put("receiverId", receiverId);
             BigDecimal totalAmount = toDecimal(payload.get("totalAmount"), toDecimal(payload.get("amountInr"), BigDecimal.ZERO));
             BigDecimal paidAmount = toDecimal(payload.get("paidAmount"), BigDecimal.ZERO);
-            validateBrandPaymentContractCap(brand, receiverId, campaignId, totalAmount, paidAmount);
+            String descText = strOrDefault(payload.get("description"), strOrDefault(payload.get("title"), ""));
+            validateBrandPaymentContractCap(brand, receiverId, campaignId, extractBrandContractCode(descText), totalAmount, paidAmount);
         }
         return paymentService.createRecord(brand, payload);
     }
@@ -752,30 +753,45 @@ public class BrandCampaignService {
     private com.talentplatform.brand.repository.BrandProfessionalContractRepository brandProfessionalContractRepo;
 
     private void validateBrandPaymentContractCap(UserAccount brand, Long receiverId, Long campaignId,
-            BigDecimal totalAmount, BigDecimal paidAmount) {
+            String contractCode, BigDecimal totalAmount, BigDecimal paidAmount) {
         requireSignedBrandContract(brand, receiverId, campaignId);
-        BigDecimal contractCap = resolveSignedBrandContractAmount(brand, receiverId, campaignId);
+        BigDecimal contractCap = resolveSignedBrandContractAmount(brand, receiverId, campaignId, contractCode);
         if (contractCap.compareTo(BigDecimal.ZERO) > 0) {
             final Long targetReceiverId = receiverId;
+            final String targetCode = contractCode != null ? contractCode.trim().toUpperCase(Locale.ROOT) : null;
             BigDecimal alreadyPaidTotal = paymentRecordRepository.findByParticipantId(brand.getId()).stream()
                     .filter(pr -> pr.getPayer() != null && Objects.equals(pr.getPayer().getId(), brand.getId()))
                     .filter(pr -> pr.getReceiver() != null && Objects.equals(pr.getReceiver().getId(), targetReceiverId))
                     .filter(pr -> pr.getRelatedModule() != null && pr.getRelatedModule().trim().toUpperCase(Locale.ROOT).startsWith("BRAND"))
+                    .filter(pr -> {
+                        if (targetCode != null) {
+                            String d = pr.getDescription() != null ? pr.getDescription().toUpperCase(Locale.ROOT) : "";
+                            return d.contains(targetCode);
+                        }
+                        return extractBrandContractCode(pr.getDescription()) == null;
+                    })
                     .map(pr -> pr.getPaidAmount() != null ? pr.getPaidAmount() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal remainingCap = contractCap.subtract(alreadyPaidTotal).max(BigDecimal.ZERO);
+            BigDecimal gstAllowance = alreadyPaidTotal.compareTo(BigDecimal.ZERO) == 0
+                    ? contractCap.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            BigDecimal remainingCap = contractCap.add(gstAllowance).subtract(alreadyPaidTotal).max(BigDecimal.ZERO);
             if (remainingCap.compareTo(BigDecimal.ZERO) == 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Payment is already completed for the full contracted amount (₹" + contractCap + ").");
             }
             if (paidAmount != null && paidAmount.compareTo(BigDecimal.ZERO) > 0 && paidAmount.compareTo(remainingCap) > 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Payment amount (₹" + paidAmount + ") exceeds the remaining contract balance (₹" + remainingCap + " of ₹" + contractCap + ").");
+                        "Payment amount (₹" + paidAmount + ") exceeds the remaining contract balance"
+                                + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                + " (₹" + remainingCap + " of ₹" + contractCap.add(gstAllowance) + ").");
             }
             if ((paidAmount == null || paidAmount.compareTo(BigDecimal.ZERO) == 0)
-                    && totalAmount != null && totalAmount.compareTo(contractCap) > 0) {
+                    && totalAmount != null && totalAmount.compareTo(contractCap.add(gstAllowance)) > 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Total amount (₹" + totalAmount + ") exceeds the contracted amount (₹" + contractCap + ").");
+                        "Total amount (₹" + totalAmount + ") exceeds the contracted amount"
+                                + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                + " (₹" + contractCap.add(gstAllowance) + ").");
             }
         }
     }
@@ -819,7 +835,6 @@ public class BrandCampaignService {
         if ("ADVANCE_PAID".equals(status) && advAmount.compareTo(BigDecimal.ZERO) == 0 && paidAmount.compareTo(BigDecimal.ZERO) > 0) {
             advAmount = paidAmount;
         }
-        validateBrandPaymentContractCap(brand, receiverId, campaignId, totalAmount, paidAmount);
         String title = strOrDefault(body.get("title"),
                 strOrDefault(body.get("description"),
                         camp != null ? ("Brand Campaign Fee: " + camp.getTitle()) : "Brand Collaboration Fee"));
@@ -827,6 +842,7 @@ public class BrandCampaignService {
         String desc = notes.isBlank() ? title : (title + " — " + notes);
         Long targetRelatedId = camp != null ? camp.getId() : receiverId;
         String contractCode = extractBrandContractCode(desc);
+        validateBrandPaymentContractCap(brand, receiverId, campaignId, contractCode, totalAmount, paidAmount);
 
         // Consolidate with any existing unsettled payment record for the same contract/campaign & professional
         final Long targetReceiverIdFinal = receiverId;
@@ -925,21 +941,27 @@ public class BrandCampaignService {
         if (Boolean.TRUE.equals(body.get("incremental")) && body.get("paidAmount") != null) {
             BigDecimal addAmt = toDecimal(body.get("paidAmount"), BigDecimal.ZERO).max(BigDecimal.ZERO);
             BigDecimal nextPaid = curPaid.add(addAmt);
-            if (totalAmt.compareTo(BigDecimal.ZERO) > 0 && nextPaid.compareTo(totalAmt) > 0) {
-                BigDecimal remAllowed = totalAmt.subtract(curPaid).max(BigDecimal.ZERO);
+            BigDecimal gstAllowance = curPaid.compareTo(BigDecimal.ZERO) == 0
+                    ? totalAmt.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            BigDecimal maxTotalWithGst = totalAmt.add(gstAllowance);
+            if (totalAmt.compareTo(BigDecimal.ZERO) > 0 && nextPaid.compareTo(maxTotalWithGst) > 0) {
+                BigDecimal remAllowed = maxTotalWithGst.subtract(curPaid).max(BigDecimal.ZERO);
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Payment amount (₹" + addAmt + ") exceeds the remaining contract balance (₹" + remAllowed + ").");
+                        "Payment amount (₹" + addAmt + ") exceeds the remaining contract balance"
+                                + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                + " (₹" + remAllowed + ").");
             }
             payload.put("paidAmount", nextPaid);
             BigDecimal rem = totalAmt.subtract(nextPaid).max(BigDecimal.ZERO);
-            if ("ADVANCE".equals(payType)) {
+            if (rem.compareTo(BigDecimal.ZERO) == 0 && totalAmt.compareTo(BigDecimal.ZERO) > 0) {
+                payload.put("paymentStatus", "PAID");
+            } else if ("ADVANCE".equals(payType)) {
                 payload.put("paymentStatus", "ADVANCE_PAID");
                 if (existing.getAdvanceAmount() == null || existing.getAdvanceAmount().compareTo(BigDecimal.ZERO) == 0) {
                     existing.setAdvanceAmount(addAmt);
                     paymentRecordRepository.save(existing);
                 }
-            } else if (rem.compareTo(BigDecimal.ZERO) == 0 && totalAmt.compareTo(BigDecimal.ZERO) > 0) {
-                payload.put("paymentStatus", "PAID");
             } else if (nextPaid.compareTo(BigDecimal.ZERO) > 0) {
                 payload.put("paymentStatus", "PARTIALLY_PAID");
             }
@@ -984,7 +1006,28 @@ public class BrandCampaignService {
         }
     }
 
-    private BigDecimal resolveSignedBrandContractAmount(UserAccount brand, Long professionalId, Long campaignId) {
+    private BigDecimal resolveSignedBrandContractAmount(UserAccount brand, Long professionalId, Long campaignId, String contractCode) {
+        if (contractCode != null && !contractCode.isBlank() && brandProfessionalContractRepo != null && professionalId != null) {
+            List<com.talentplatform.brand.model.BrandProfessionalContract> proContracts =
+                    brandProfessionalContractRepo.findByProfessionalUserIdOrderByUpdatedAtDesc(professionalId);
+            if (proContracts.isEmpty()) {
+                String proEmail = userAccountRepository.findById(professionalId).map(UserAccount::getEmail).orElse(null);
+                if (proEmail != null && !proEmail.isBlank()) {
+                    proContracts = brandProfessionalContractRepo.findByProfessionalEmailIgnoreCaseOrderByUpdatedAtDesc(proEmail);
+                }
+            }
+            BigDecimal exact = proContracts.stream()
+                    .filter(c -> c.getContractCode() != null && contractCode.equalsIgnoreCase(c.getContractCode().trim()))
+                    .filter(c -> Set.of("PROFESSIONAL_SIGNED", "ACTIVE", "COMPLETED").contains(
+                            c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT)))
+                    .map(c -> c.getPaymentAmount() != null ? c.getPaymentAmount() : BigDecimal.ZERO)
+                    .filter(a -> a.compareTo(BigDecimal.ZERO) > 0)
+                    .findFirst()
+                    .orElse(BigDecimal.ZERO);
+            if (exact.compareTo(BigDecimal.ZERO) > 0) {
+                return exact;
+            }
+        }
         BigDecimal cap = contractRepository.findByPartyId(brand.getId()).stream()
                 .filter(c -> c.getFirstParty() != null && Objects.equals(c.getFirstParty().getId(), brand.getId()))
                 .filter(c -> c.getRelatedModule() != null && c.getRelatedModule().trim().toUpperCase(Locale.ROOT).startsWith("BRAND"))

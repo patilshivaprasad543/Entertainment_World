@@ -1844,7 +1844,7 @@ window.EW_OPS = (() => {
     sync();
   }
 
-  async function payExpenseRazorpay(id, amountInr, title, buttonEl, targetStatus = 'PAID') {
+  async function payExpenseRazorpay(id, amountInr, title, buttonEl, targetStatus = 'PAID', extraMeta = {}) {
     try {
       const amt = Number(amountInr || 0);
       if (!Number.isFinite(amt) || amt < 1) {
@@ -1866,7 +1866,8 @@ window.EW_OPS = (() => {
         metadata: {
           moduleType: 'CASTING_EXPENSE',
           expenseId: id,
-          targetStatus: targetStatus || 'PAID'
+          targetStatus: targetStatus || 'PAID',
+          ...extraMeta
         }
       });
       EW.toast('Expense paid & verified via Razorpay!');
@@ -2090,11 +2091,16 @@ window.EW_OPS = (() => {
         <div>
           <label class="form-label">Payment Status</label>
           <select name="paymentStatus" class="form-select">
-            <option value="PAID">PAID (Full Payment)</option>
-            <option value="ADVANCE_PAID">ADVANCE PAID (Upfront Advance)</option>
+            <option value="PAID">${paidSoFar > 0 ? `Pay Remaining (${EW.formatInr(remaining)})` : 'PAID (Full Payment)'}</option>
+            ${paidSoFar === 0 ? '<option value="ADVANCE_PAID">ADVANCE PAID (Upfront Advance)</option>' : ''}
             <option value="PARTIALLY_PAID">PARTIALLY PAID (Milestone)</option>
             <option value="PENDING">Pending (Pay via Razorpay next)</option>
           </select>
+        </div>
+        <div id="ops-actor-gst-box" style="grid-column:span 2;background:#faf7f2;border:1px solid #e5ddd3;border-radius:10px;padding:10px 12px;font-size:0.82rem;display:grid;gap:4px;">
+          <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="ops-actor-gst-base">${EW.formatInr(defaultAmt)}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${EW.formatInr(contracted > 0 ? contracted : defaultAmt)}):</span><strong id="ops-actor-gst-tax">${paidSoFar > 0 ? '₹0 (Already Paid)' : EW.formatInr(Number(((contracted > 0 ? contracted : defaultAmt) * 0.18).toFixed(2)))}</strong></div>
+          <div style="display:flex;justify-content:space-between;border-top:1px solid #e5ddd3;padding-top:4px;font-size:0.9rem;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="ops-actor-gst-tot">${EW.formatInr(Number((defaultAmt + (paidSoFar > 0 ? 0 : (contracted > 0 ? contracted : defaultAmt) * 0.18)).toFixed(2)))}</strong></div>
         </div>
         <div style="grid-column:span 2;">
           <label class="form-label">Reference / Notes</label>
@@ -2109,8 +2115,20 @@ window.EW_OPS = (() => {
 
     const actorAmtEl = document.getElementById('ops-actor-amt-input');
     const actorStEl = document.querySelector('#ops-actor-pay-form select[name="paymentStatus"]');
+    const updateActorGst = () => {
+      const base = Math.max(0, Number(actorAmtEl?.value || 0));
+      const gstBase = contracted > 0 ? contracted : base;
+      const gst = paidSoFar > 0 ? 0 : Number((gstBase * 0.18).toFixed(2));
+      const tot = Number((base + gst).toFixed(2));
+      const bEl = document.getElementById('ops-actor-gst-base');
+      const tEl = document.getElementById('ops-actor-gst-tax');
+      const totEl = document.getElementById('ops-actor-gst-tot');
+      if (bEl) bEl.textContent = EW.formatInr(base);
+      if (tEl) tEl.textContent = paidSoFar > 0 ? '₹0 (Already Paid)' : EW.formatInr(gst);
+      if (totEl) totEl.textContent = EW.formatInr(tot);
+    };
     const syncActorAmt = () => {
-      if (!actorAmtEl || !actorStEl || contracted <= 0) return;
+      if (!actorAmtEl || !actorStEl || contracted <= 0) { updateActorGst(); return; }
       if (actorStEl.value === 'PAID') {
         actorAmtEl.value = String(remaining);
         actorAmtEl.readOnly = true;
@@ -2120,6 +2138,7 @@ window.EW_OPS = (() => {
         actorAmtEl.style.background = '';
         if (Number(actorAmtEl.value || 0) > remaining) actorAmtEl.value = String(remaining);
       }
+      updateActorGst();
     };
     actorStEl?.addEventListener('change', syncActorAmt);
     actorAmtEl?.addEventListener('input', () => {
@@ -2127,6 +2146,7 @@ window.EW_OPS = (() => {
         actorAmtEl.value = String(remaining);
         EW.toast(`Amount cannot exceed remaining balance (${EW.formatInr(remaining)}).`, 'error');
       }
+      updateActorGst();
     });
 
     document.getElementById('ops-actor-pay-form').addEventListener('submit', async (ev) => {
@@ -2136,8 +2156,9 @@ window.EW_OPS = (() => {
         const payload = Object.fromEntries(fd.entries());
         payload.artistId = actor.artistId;
         if (actor.projectId) payload.projectId = actor.projectId;
-        if (contracted > 0 && Number(payload.amountInr || 0) > remaining) {
-          EW.toast(`Amount (₹${Number(payload.amountInr || 0).toLocaleString('en-IN')}) exceeds the remaining contract balance (${EW.formatInr(remaining)}).`, 'error');
+        const basePay = Number(payload.amountInr || 0);
+        if (contracted > 0 && basePay > remaining) {
+          EW.toast(`Amount (₹${basePay.toLocaleString('en-IN')}) exceeds the remaining contract balance (${EW.formatInr(remaining)}).`, 'error');
           return;
         }
         const desiredStatus = String(payload.paymentStatus || 'PAID').toUpperCase();
@@ -2152,7 +2173,17 @@ window.EW_OPS = (() => {
         });
         closeArtistModal();
         if (useRazorpay && created && created.id) {
-          await payExpenseRazorpay(created.id, Number(payload.amountInr || 0), payload.title, document.body, desiredStatus === 'PENDING' ? 'PAID' : desiredStatus);
+          const gstBase = contracted > 0 ? contracted : basePay;
+          const gstTax = paidSoFar > 0 ? 0 : Number((gstBase * 0.18).toFixed(2));
+          const gstTotal = Number((basePay + gstTax).toFixed(2));
+          await payExpenseRazorpay(
+            created.id,
+            gstTotal,
+            `${payload.title}${gstTax > 0 ? ' (incl. 18% GST)' : ''}`,
+            document.body,
+            desiredStatus === 'PENDING' ? 'PAID' : desiredStatus,
+            { baseAmount: basePay, gstAmount: gstTax }
+          );
         } else {
           EW.toast('Actor payment entry recorded!');
         }

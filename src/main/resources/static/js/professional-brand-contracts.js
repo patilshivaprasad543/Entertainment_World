@@ -42,7 +42,7 @@
         const shipTag = c.requiresPhysicalShipment
             ? ' <span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8;">📦 Physical Shipment</span>'
             : '';
-        return `<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${bg};color:${fg}">${esc(label)}</span>${freezeTag}${shipTag}`;
+        return `<span class="ew-bc-pill" style="background:${bg};color:${fg}">${esc(label)}</span>${freezeTag}${shipTag}`;
     }
 
     function activeDisputeForContract(contractId) {
@@ -64,11 +64,10 @@
             const pendingCount = contracts.filter((c) => c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED').length;
             if (badge) badge.textContent = String(pendingCount);
             renderList();
-            if (selectedId) {
+            const openModal = document.getElementById('ew-bc-detail-modal');
+            if (selectedId && openModal && !openModal.hidden) {
                 const found = contracts.find((c) => c.id === selectedId);
                 if (found) renderDetail(found);
-            } else if (contracts.length) {
-                renderDetail(contracts[0]);
             }
         } catch (err) {
             listEl.innerHTML = `<div class="ew-empty-state">${esc(err.message)}</div>`;
@@ -87,16 +86,21 @@
             if (viewer) viewer.innerHTML = '<div class="ew-empty-state">Select a contract to review and e-sign.</div>';
             return;
         }
+        listEl.classList.add('ew-bc-list-grid');
         listEl.innerHTML = filtered.map((c) => `
-            <article class="ew-card" data-bc-id="${c.id}" style="cursor:pointer;border:${selectedId === c.id ? '2px solid #e11d48' : '1px solid #e2e8f0'};padding:14px;margin-bottom:10px">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-                    <div>
-                        <strong style="font-size:15px">${esc(c.title)}</strong>
-                        <div class="ew-meta-note">${esc(c.contractCode || ('#' + c.id))} · ${esc(c.brandName)} · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+            <article class="ew-bc-card ${selectedId === c.id ? 'is-selected' : ''}" data-bc-id="${c.id}">
+                <div class="ew-bc-card-head">
+                    <div style="min-width:0;">
+                        <span class="ew-bc-card-code">${esc(c.contractCode || ('#' + c.id))}</span>
+                        <h3 class="ew-bc-card-title">${esc(c.title)}</h3>
+                        <div class="ew-bc-card-brand">${esc(c.brandName)} · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
                     </div>
-                    ${statusBadge(c)}
+                    <div class="ew-bc-badges">${statusBadge(c)}</div>
                 </div>
-                <div class="ew-meta-note" style="margin-top:8px">Term: ${esc(c.startDate || 'TBD')} → ${esc(c.endDate || 'TBD')} · ${money(c.paymentAmount)}</div>
+                <div class="ew-bc-card-footer">
+                    <span>Term: ${esc(c.startDate || 'TBD')} → ${esc(c.endDate || 'TBD')}</span>
+                    <span class="ew-bc-card-amount">${money(c.paymentAmount)}</span>
+                </div>
             </article>
         `).join('');
         listEl.querySelectorAll('[data-bc-id]').forEach((el) => {
@@ -107,10 +111,38 @@
         });
     }
 
+    function closeDetailModal() {
+        const modal = document.getElementById('ew-bc-detail-modal');
+        if (modal) {
+            modal.hidden = true;
+            modal.style.display = 'none';
+        }
+    }
+
     function renderDetail(c) {
         selectedId = c.id;
         renderList();
-        const viewer = document.getElementById('brand-contract-viewer');
+        let modal = document.getElementById('ew-bc-detail-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'ew-bc-detail-modal';
+            modal.className = 'ew-bc-modal-backdrop';
+            modal.innerHTML = `<div class="ew-bc-modal-dialog" role="dialog" aria-modal="true" aria-label="Contract Details">
+                <button type="button" id="ew-bc-modal-close-btn" class="ew-bc-modal-close" title="Close" aria-label="Close">&times;</button>
+                <div id="ew-bc-modal-content"></div>
+            </div>`;
+            document.body.appendChild(modal);
+            modal.querySelector('#ew-bc-modal-close-btn')?.addEventListener('click', closeDetailModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeDetailModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.hidden) closeDetailModal();
+            });
+        }
+        modal.hidden = false;
+        modal.style.display = 'flex';
+        const viewer = modal.querySelector('#ew-bc-modal-content');
         if (!viewer) return;
 
         const canSign = c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED';
@@ -122,10 +154,10 @@
         `).join('') || '<div class="ew-meta-note">No revision comments yet.</div>';
 
         const historyHtml = (c.activityHistory || []).slice().reverse().map((h) => `
-            <div style="padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:12px">
-                <strong>${esc(h.action)}</strong> · ${esc(h.actor)}
+            <div class="ew-bc-timeline-item">
+                <strong>${esc(h.action)}</strong> · <span style="color:#57534e">${esc(h.actor)}</span>
                 <div class="ew-meta-note">${esc(String(h.timestamp || '').replace('T', ' ').slice(0, 16))}</div>
-                <div>${esc(h.note || '')}</div>
+                ${h.note ? `<div style="margin-top:2px;color:#334155;">${esc(h.note)}</div>` : ''}
             </div>
         `).join('') || '<div class="ew-meta-note">No activity recorded.</div>';
 
@@ -136,61 +168,78 @@
         const activeDsp = activeDisputeForContract(c.id);
         const canDispute = !activeDsp && (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED');
         const disputeBanner = activeDsp
-            ? `<div style="padding:10px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12.5px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            ? `<div class="ew-bc-dispute-banner">
                 <div><strong>🔒 Dispute Frozen (${esc(activeDsp.caseCode)} · ${esc(activeDsp.status.replace('_', ' '))}):</strong> Active payout releases &amp; cancellations are locked pending Admin mediation.</div>
                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">Inspect Case File</button>
               </div>`
             : '';
 
         viewer.innerHTML = `
-            <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:16px;align-items:start">
-                <div class="ew-card" style="padding:18px">
-                    ${disputeBanner}
-                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div class="ew-bc-detail-grid">
+                <div class="ew-bc-main-card">
+                    <div class="ew-bc-hero">
                         <div>
-                            <div class="ew-meta-note" style="font-weight:700">Contract ID: ${esc(c.contractCode || ('#' + c.id))}</div>
-                            <h2 style="margin:2px 0 0;font-size:19px">${esc(c.title)}</h2>
-                            <div class="ew-meta-note">Brand: <strong>${esc(c.brandName)}</strong> · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+                            <div class="ew-bc-hero-eyebrow">Contract ID: ${esc(c.contractCode || ('#' + c.id))}</div>
+                            <h2 class="ew-bc-hero-title">${esc(c.title)}</h2>
+                            <div class="ew-bc-hero-sub">Brand: <strong>${esc(c.brandName)}</strong> · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
                         </div>
-                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <div class="ew-bc-hero-actions">
                             ${statusBadge(c)}
-                            ${canDispute ? `<button type="button" id="bcRaiseDisputeBtn" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fecdd3;color:#be123c">⚖ Raise Dispute</button>` : ''}
+                            ${canDispute ? `<button type="button" id="bcRaiseDisputeBtn" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fda4af;color:#ffe4e6">⚖ Raise Dispute</button>` : ''}
                             ${activeDsp ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">⚖ View Dispute (${esc(activeDsp.caseCode)})</button>` : ''}
-                            <a class="ew-btn ew-btn-outline ew-btn-sm" href="/api/professional/brand-contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a>
+                            <a class="ew-btn ew-btn-outline ew-btn-sm" href="/api/professional/brand-contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">⬇ Download PDF</a>
                         </div>
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:10px;background:#f8fafc;border-radius:10px;margin-bottom:12px;font-size:13px">
-                        <div><span class="ew-meta-note">Start Date</span><br><strong>${esc(c.startDate || 'TBD')}</strong></div>
-                        <div><span class="ew-meta-note">End Date</span><br><strong>${esc(c.endDate || 'TBD')}</strong></div>
-                        <div><span class="ew-meta-note">Compensation</span><br><strong>${money(c.paymentAmount)}</strong></div>
-                        <div><span class="ew-meta-note">Renewal</span><br><strong>${esc((c.renewalOption || 'OPTIONAL').replace(/_/g, ' '))}${c.renewalUpToDate ? ' (Upto ' + esc(c.renewalUpToDate) + ')' : ''}</strong></div>
+                    <div class="ew-bc-body">
+                        ${disputeBanner}
+                        <div class="ew-bc-kpi-strip">
+                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Start Date</div><div class="ew-bc-kpi-val">${esc(c.startDate || 'TBD')}</div></div>
+                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">End Date</div><div class="ew-bc-kpi-val">${esc(c.endDate || 'TBD')}</div></div>
+                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Compensation</div><div class="ew-bc-kpi-val" style="color:#be123c;">${money(c.paymentAmount)}</div></div>
+                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Renewal</div><div class="ew-bc-kpi-val">${esc((c.renewalOption || 'OPTIONAL').replace(/_/g, ' '))}${c.renewalUpToDate ? ' (Upto ' + esc(c.renewalUpToDate) + ')' : ''}</div></div>
+                        </div>
+                        <div class="ew-bc-section">
+                            <h4 class="ew-bc-section-title">Scope of Work</h4>
+                            <p class="ew-bc-section-text">${esc(c.scopeOfWork || '—')}</p>
+                        </div>
+                        <div class="ew-bc-section">
+                            <h4 class="ew-bc-section-title">Deliverables</h4>
+                            <p class="ew-bc-section-text">${esc(c.deliverables || '—')}</p>
+                        </div>
+                        <div class="ew-bc-section">
+                            <h4 class="ew-bc-section-title">Payment Milestones</h4>
+                            <p class="ew-bc-section-text">${esc(c.paymentMilestones || '—')}</p>
+                        </div>
+                        <div class="ew-bc-section">
+                            <h4 class="ew-bc-section-title">Legal &amp; Compliance Terms</h4>
+                            <div class="ew-bc-legal-box">${esc(c.legalTerms || '—')}</div>
+                        </div>
+                        <div class="ew-bc-section">
+                            <h4 class="ew-bc-section-title">Termination Terms</h4>
+                            <div class="ew-bc-term-box">${esc(c.terminationTerms || '—')}</div>
+                        </div>
+                        <div class="ew-bc-sig-grid">
+                            <div>
+                                <div class="ew-bc-kpi-label">Professional E-Signature</div>
+                                <div style="margin-top:4px;">${c.professionalSignedAt ? `✓ Signed (${esc(c.professionalSignatureType)}) at ${esc(String(c.professionalSignedAt).replace('T', ' ').slice(0, 16))}` : 'Awaiting your signature'}</div>
+                            </div>
+                            <div>
+                                <div class="ew-bc-kpi-label">Brand / Company Signature</div>
+                                <div style="margin-top:4px;">${brandSigDisplay}${c.brandCountersignedAt ? ` <span class="ew-meta-note">(Countersigned ${esc(String(c.brandCountersignedAt).replace('T', ' ').slice(0, 16))})</span>` : ''}</div>
+                            </div>
+                        </div>
+                        <hr style="margin:18px 0;border:0;border-top:1px solid #ece6de">
+                        ${renderContractShipmentBox(c)}
+                        <h3 style="margin:0 0 10px;font-size:16px;font-weight:800;">Content Approval &amp; Deliverable Tracker</h3>
+                        <div id="pro-deliverables-box"><div class="ew-meta-note">Loading deliverables...</div></div>
                     </div>
-                    <h4 style="margin:10px 0 4px">Scope of Work</h4>
-                    <p style="margin:0 0 10px;font-size:13.5px;white-space:pre-line">${esc(c.scopeOfWork || '—')}</p>
-                    <h4 style="margin:10px 0 4px">Deliverables</h4>
-                    <p style="margin:0 0 10px;font-size:13.5px;white-space:pre-line">${esc(c.deliverables || '—')}</p>
-                    <h4 style="margin:10px 0 4px">Payment Milestones</h4>
-                    <p style="margin:0 0 10px;font-size:13.5px">${esc(c.paymentMilestones || '—')}</p>
-                    <h4 style="margin:10px 0 4px">Legal &amp; Compliance Terms</h4>
-                    <p style="margin:0 0 10px;font-size:13px;white-space:pre-line;background:#f8fafc;padding:10px;border-radius:8px">${esc(c.legalTerms || '—')}</p>
-                    <h4 style="margin:10px 0 4px">Termination Terms</h4>
-                    <p style="margin:0 0 12px;font-size:13px;white-space:pre-line;background:#fff1f2;padding:10px;border-radius:8px">${esc(c.terminationTerms || '—')}</p>
-                    <div class="ew-meta-note">
-                        <strong>Professional E-Signature:</strong>
-                        ${c.professionalSignedAt ? `Signed (${esc(c.professionalSignatureType)}) at ${esc(String(c.professionalSignedAt).replace('T', ' ').slice(0, 16))}` : 'Awaiting your signature'}<br>
-                        <strong>Brand / Company Signature:</strong> ${brandSigDisplay}${c.brandCountersignedAt ? ` (Countersigned at ${esc(String(c.brandCountersignedAt).replace('T', ' ').slice(0, 16))})` : ''}
-                    </div>
-                    <hr style="margin:16px 0;border:0;border-top:1px solid #e2e8f0">
-                    ${renderContractShipmentBox(c)}
-                    <h3 style="margin:0 0 8px;font-size:16px">Content Approval &amp; Deliverable Tracker</h3>
-                    <div id="pro-deliverables-box"><div class="ew-meta-note">Loading deliverables...</div></div>
                 </div>
 
-                <div style="display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;flex-direction:column;gap:16px">
                     ${canSign ? `
-                    <div class="ew-card" style="padding:16px">
-                        <h3 style="margin:0 0 8px;font-size:15px">Digital Signature Box</h3>
-                        <div style="display:flex;gap:8px;margin-bottom:10px">
+                    <div class="ew-bc-side-card">
+                        <h3 style="margin:0 0 10px;font-size:15.5px;font-weight:800;">Digital Signature Box</h3>
+                        <div class="ew-bc-seg-toggle">
                             <button type="button" id="bcSigTypeBtn" class="ew-chip ${sigMode === 'TYPED' ? 'active' : ''}">Type Name</button>
                             <button type="button" id="bcSigDrawBtn" class="ew-chip ${sigMode === 'DRAWN' ? 'active' : ''}">Draw Signature</button>
                         </div>
@@ -198,23 +247,23 @@
                             <input id="bcSigTypedInput" class="ew-input" type="text" placeholder="Type your full legal name" style="width:100%;font-family:Georgia,serif;font-style:italic;font-size:16px">
                         </div>
                         <div id="bcSigDrawWrap" ${sigMode === 'DRAWN' ? '' : 'hidden'}>
-                            <canvas id="bcSigCanvas" width="280" height="110" style="width:100%;height:110px;border:1px dashed #94a3b8;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair"></canvas>
+                            <canvas id="bcSigCanvas" width="280" height="110" style="width:100%;height:110px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;touch-action:none;cursor:crosshair"></canvas>
                             <button type="button" id="bcSigClearBtn" class="ew-link-btn" style="margin-top:4px">Clear Signature</button>
                         </div>
-                        <button type="button" id="bcAcceptSignBtn" class="ew-btn ew-btn-primary" style="width:100%;margin-top:10px">Accept &amp; Sign Contract</button>
+                        <button type="button" id="bcAcceptSignBtn" class="ew-btn ew-btn-primary" style="width:100%;margin-top:12px">Accept &amp; Sign Contract</button>
 
-                        <hr style="margin:14px 0;border:0;border-top:1px solid #e2e8f0">
-                        <h4 style="margin:0 0 6px;font-size:13.5px">Request Changes</h4>
+                        <hr style="margin:16px 0;border:0;border-top:1px solid #ece6de">
+                        <h4 style="margin:0 0 6px;font-size:13.5px;font-weight:750;">Request Changes</h4>
                         <textarea id="bcRevisionInput" class="ew-input" rows="2" placeholder="Describe requested edits to scope, dates, or payment..." style="width:100%"></textarea>
                         <button type="button" id="bcRequestChangesBtn" class="ew-btn ew-btn-outline" style="width:100%;margin-top:8px">Request Changes</button>
                         <div id="bcActionMsg" class="ew-meta-note" style="margin-top:8px"></div>
                     </div>` : ''}
 
-                    <div class="ew-card" style="padding:16px">
-                        <h4 style="margin:0 0 6px;font-size:14px">Revision Comments</h4>
+                    <div class="ew-bc-side-card">
+                        <h4 style="margin:0 0 8px;font-size:14px;font-weight:800;">Revision Comments</h4>
                         ${commentsHtml}
-                        <h4 style="margin:14px 0 6px;font-size:14px">Activity History</h4>
-                        <div style="max-height:220px;overflow-y:auto">${historyHtml}</div>
+                        <h4 style="margin:16px 0 10px;font-size:14px;font-weight:800;">Activity History</h4>
+                        <div class="ew-bc-timeline">${historyHtml}</div>
                     </div>
                 </div>
             </div>
@@ -238,7 +287,7 @@
                     `<div style="padding:5px 8px;border-radius:6px;background:#fef2f2;margin-top:4px;font-size:12px">${f.timestampMarker ? `<strong style="color:#be123c">[${esc(f.timestampMarker)}]</strong> ` : ''}<strong>${esc(f.authorName)}:</strong> ${esc(f.comment)}</div>`
                 ).join('');
                 const canSubmit = d.status !== 'APPROVED';
-                return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;background:#f8fafc">
+                return `<div class="ew-bc-deliv-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
                         <div><strong>${esc(d.title)}</strong> <span class="ew-meta-note">(${esc(d.deliverableType)} · Due ${esc(d.dueDate || 'TBD')})</span></div>
                         <span class="ew-badge">${esc(d.status.replace(/_/g, ' '))} · Rev ${d.revisionCount}/${d.maxRevisions}</span>

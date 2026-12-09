@@ -37,6 +37,7 @@ public class BrandAiController {
     private final BrandPromotionalVideoRepository videos;
     private final InfluencerTeamSquadRepository squads;
     private final BrandProfessionalContractService contractService;
+    private final EventVenueEnquiryRepository eventVenueEnquiries;
 
     @Value("${gemini.api.key:${GEMINI_API_KEY:}}")
     private String geminiApiKey;
@@ -56,7 +57,8 @@ public class BrandAiController {
                              WishlistItemRepository wishlists,
                              BrandPromotionalVideoRepository videos,
                              InfluencerTeamSquadRepository squads,
-                             BrandProfessionalContractService contractService) {
+                             BrandProfessionalContractService contractService,
+                             EventVenueEnquiryRepository eventVenueEnquiries) {
         this.guard = guard;
         this.accessService = accessService;
         this.sessionAuthService = sessionAuthService;
@@ -70,6 +72,7 @@ public class BrandAiController {
         this.videos = videos;
         this.squads = squads;
         this.contractService = contractService;
+        this.eventVenueEnquiries = eventVenueEnquiries;
     }
 
     @PostMapping("/{brandId}/ai-assistant")
@@ -95,6 +98,7 @@ public class BrandAiController {
         List<PaymentInvoice> brandInvoices = invoices.findByBrandIdOrderByCreatedAtDesc(brandId);
         List<BrandPromotionalVideo> brandVideos = videos.findByBrandIdOrderByCreatedAtDescIdDesc(brandId);
         List<InfluencerTeamSquad> brandSquads = squads.findByBrandId(brandId);
+        List<EventVenueEnquiry> venueEnquiries = eventVenueEnquiries.findByBrandIdOrderByCreatedAtDesc(brandId);
 
         String brandName = profile.getBrandName() != null && !profile.getBrandName().isBlank()
                 ? profile.getBrandName() : "Your Brand";
@@ -110,13 +114,15 @@ public class BrandAiController {
                 .collect(Collectors.joining("; "));
 
         String contractSummary = contractService.summarizeContractsForBrand(brandId);
+        String eventVenueSummary = summarizeEventVenueEnquiries(venueEnquiries);
 
         String contextSnapshot = String.format(
-                "Brand: %s | Industry: %s | Plan: %s (%s) | Campaigns: %d (%s) | Pending Pitches: %d | Total Pitches: %d | Wishlist: %d | Unread Notifications: %d | Pending Hire Requests: %d | Team Seats Used: %d | Invoices: %d | Promotional Videos: %d | Contracts with Professionals:\n%s",
+                "Brand: %s | Industry: %s | Plan: %s (%s) | Campaigns: %d (%s) | Pending Pitches: %d | Total Pitches: %d | Wishlist: %d | Unread Notifications: %d | Pending Hire Requests: %d | Team Seats Used: %d | Invoices: %d | Promotional Videos: %d | Event & Venue Enquiries (%d):\n%s\n| Contracts with Professionals:\n%s",
                 brandName, industry, planName, profile.getBillingCycle(),
                 brandCampaigns.size(), campaignSummary,
                 brandPitches.stream().filter(p -> "PENDING".equalsIgnoreCase(p.getStatus())).count(),
-                brandPitches.size(), wishlistCount, unreadNotifs, pendingRequests, teamCount, brandInvoices.size(), brandVideos.size(), contractSummary
+                brandPitches.size(), wishlistCount, unreadNotifs, pendingRequests, teamCount, brandInvoices.size(), brandVideos.size(),
+                venueEnquiries.size(), eventVenueSummary, contractSummary
         );
 
         String geminiReply = tryCallGemini(prompt, mode, contextSnapshot, profile);
@@ -129,6 +135,18 @@ public class BrandAiController {
             return Map.of(
                     "reply", "Contracts with Professionals for " + brandName + ":\n\n" + contractSummary
                             + "\nOpen the 'Contract with Professional' module to create, send, countersign, renew, or download PDFs.",
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
+
+        if (prompt.toLowerCase().contains("venue") || prompt.toLowerCase().contains("event")
+                || prompt.toLowerCase().contains("enquir") || prompt.toLowerCase().contains("quote")
+                || prompt.toLowerCase().contains("schedule")) {
+            return Map.of(
+                    "reply", "Events & Venues Enquiries for " + brandName + " (" + venueEnquiries.size() + " total):\n\n"
+                            + eventVenueSummary
+                            + "\n\nOpen the 'Events & Venues' module → 'My Enquiries & Quotes' tab to review quotes, check schedules/rates, or approve bookings.",
                     "provider", "live-context",
                     "contextSummary", contextSnapshot
             );
@@ -459,5 +477,36 @@ public class BrandAiController {
                         + "How to Switch or Upgrade:\n"
                         + "Open Subscription in the sidebar → choose Monthly or Annual → click Choose / Upgrade on your desired plan to complete Razorpay checkout.",
                 brandName, starterTag, growthTag, agencyTag);
+    }
+
+    private String summarizeEventVenueEnquiries(List<EventVenueEnquiry> enquiries) {
+        if (enquiries == null || enquiries.isEmpty()) {
+            return "No Event & Venue enquiries submitted yet.";
+        }
+        return enquiries.stream().limit(8).map(e -> {
+            String dates = (e.getStartDate() != null ? e.getStartDate().toString() : "TBD")
+                    + (e.getEndDate() != null && !e.getEndDate().equals(e.getStartDate()) ? " to " + e.getEndDate() : "");
+            String timing = (e.getStartTime() != null ? e.getStartTime() : "TBD")
+                    + (e.getEndTime() != null ? "–" + e.getEndTime() : "");
+            String rate = e.getQuoteAmount() != null
+                    ? "Quote: " + (e.getCurrency() != null ? e.getCurrency() : "INR") + " " + e.getQuoteAmount() + " (" + (e.getQuoteUnit() != null ? e.getQuoteUnit() : e.getRateUnit()) + ")"
+                    : (e.getBudgetAmount() != null
+                        ? "Target Budget: " + (e.getCurrency() != null ? e.getCurrency() : "INR") + " " + e.getBudgetAmount() + " (" + e.getRateUnit() + ")"
+                        : "Rate: On Enquiry");
+            String ratingInfo = e.getRating() != null
+                    ? " | Rating: " + e.getRating() + "/5" + (e.getFeedback() != null ? " (\"" + e.getFeedback() + "\")" : "")
+                    : "";
+            return String.format("• [%s] %s (%s) — %s | Place: %s | Dates: %s (%s) | %s | Status: %s%s",
+                    e.getEnquiryCode(),
+                    e.getEventCompanyName(),
+                    e.getEventCompanyEmail(),
+                    e.getServiceType(),
+                    e.getPlaceLocality() != null ? e.getPlaceLocality() : "TBD",
+                    dates,
+                    timing,
+                    rate,
+                    e.getStatus(),
+                    ratingInfo);
+        }).collect(Collectors.joining("\n"));
     }
 }

@@ -30,7 +30,11 @@
         document.getElementById('org-modal-body').innerHTML = html;
         document.getElementById('org-modal').hidden = false;
     }
-    document.getElementById('org-modal-close')?.addEventListener('click', () => { document.getElementById('org-modal').hidden = true; });
+    function closeModal() {
+        const modal = document.getElementById('org-modal');
+        if (modal) modal.hidden = true;
+    }
+    document.getElementById('org-modal-close')?.addEventListener('click', closeModal);
     document.getElementById('org-mobile-menu-btn')?.addEventListener('click', () => sidebar.classList.toggle('open'));
 
     function switchView(target) {
@@ -1783,12 +1787,150 @@
     }
 
     async function loadClientEnquiries() {
-        const rows = await api('/api/organizer/client-enquiries').catch(() => []);
-        const pendingCount = rows.filter((q) => String(q.status || '').toUpperCase() === 'ENQUIRY_SENT').length;
+        const [rows, brandRows] = await Promise.all([
+            api('/api/organizer/client-enquiries').catch(() => []),
+            api('/api/organizer/brand-enquiries').catch(() => [])
+        ]);
+        const pendingCount = rows.filter((q) => String(q.status || '').toUpperCase() === 'ENQUIRY_SENT').length
+            + brandRows.filter((b) => String(b.status || '').toUpperCase() === 'ENQUIRY SENT').length;
         const ceBadge = document.getElementById('org-client-enq-badge');
         if (ceBadge) {
             ceBadge.textContent = String(pendingCount);
             ceBadge.hidden = pendingCount <= 0;
+        }
+        const brandTbody = document.getElementById('brand-event-enquiries-tbody');
+        if (brandTbody) {
+            brandTbody.innerHTML = brandRows.length ? '' : '<tr><td colspan="8">No Brand Event &amp; Venue enquiries received yet.</td></tr>';
+            brandRows.forEach((b) => {
+                const tr = document.createElement('tr');
+                const dates = b.startDate ? `${b.startDate}${b.endDate && b.endDate !== b.startDate ? ' to ' + b.endDate : ''}` : 'TBD';
+                const timing = b.startTime ? `${b.startTime}${b.endTime ? ' – ' + b.endTime : ''}` : 'TBD';
+                const budget = b.budgetAmount ? `${b.currency || 'INR'} ${Number(b.budgetAmount).toLocaleString('en-IN')} (${b.rateUnit || 'Full Event'})` : 'On Enquiry';
+                const quoteText = b.quoteAmount ? `<div style="margin-top:4px;color:#047857;font-weight:700;">Quote: ${esc(b.currency || 'INR')} ${Number(b.quoteAmount).toLocaleString('en-IN')} (${esc(b.quoteUnit || 'Full Event')})</div>` : '';
+                const videos = (b.attachedPromoVideos || []).length
+                    ? `<div style="margin-top:4px;font-size:0.78rem;"><strong>Promo Videos:</strong> ${b.attachedPromoVideos.map((v) => `<a href="${esc(v.videoUrl)}" target="_blank" rel="noopener noreferrer">${esc(v.title)}</a>`).join(', ')}</div>`
+                    : '';
+                const supportText = (b.supportNeeded || []).length ? esc(b.supportNeeded.join(', ')) : '—';
+                const stUpper = String(b.status || '').toUpperCase();
+                const canRespond = stUpper === 'ENQUIRY SENT' || stUpper === 'QUOTE RECEIVED' || stUpper === 'NEGOTIATING' || stUpper === 'NEGOTIATION REQUESTED';
+                const canComplete = stUpper === 'BOOKED' || stUpper === 'BOOKING APPROVED' || stUpper === 'ACCEPTED';
+                tr.innerHTML = `
+                    <td><strong>${esc(b.enquiryCode)}</strong></td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <strong>${esc(b.brandName)}</strong>
+                            <button type="button" class="btn-sm btn-secondary be-brand-profile" style="padding:2px 8px;font-size:0.74rem;">View Profile</button>
+                        </div>
+                        ${b.brandContactPerson ? `<div style="font-size:0.78rem;color:var(--text-muted);">Contact: ${esc(b.brandContactPerson)}</div>` : ''}
+                        <div style="font-size:0.78rem;color:var(--text-muted);">✉ ${esc(b.brandEmail || '')}</div>
+                        ${b.brandPhone ? `<div style="font-size:0.78rem;color:var(--text-muted);">📞 ${esc(b.brandPhone)}</div>` : ''}
+                    </td>
+                    <td><div><strong>${esc(b.serviceType)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(b.selectedVenueName ? b.selectedVenueName + ' · ' : '')}${esc(b.placeLocality || '')}</div></td>
+                    <td><div>${esc(dates)}</div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(timing)}${b.setupBufferHours ? ' · Buffer: ' + esc(b.setupBufferHours) : ''}</div></td>
+                    <td><div>${esc(budget)}</div>${quoteText}</td>
+                    <td style="max-width:260px;font-size:0.82rem;">${supportText}${videos}${b.additionalNotes ? `<div style="margin-top:4px;color:var(--text-muted);">${esc(b.additionalNotes)}</div>` : ''}</td>
+                    <td><span class="pill">${esc(b.status || 'Enquiry Sent')}</span></td>
+                    <td style="display:flex;gap:4px;flex-wrap:wrap;">
+                        ${canRespond ? `
+                            <button type="button" class="btn-sm btn-primary be-accept">Accept</button>
+                            <button type="button" class="btn-sm btn-secondary be-quote">Send Quote</button>
+                            <button type="button" class="btn-sm btn-secondary be-negotiate">Negotiate</button>
+                            <button type="button" class="btn-sm btn-danger be-decline">Decline</button>
+                        ` : (canComplete ? `<button type="button" class="btn-sm btn-primary be-complete">Mark Completed</button>` : '—')}
+                    </td>`;
+                tr.querySelectorAll('.be-brand-profile').forEach((btn) => btn.addEventListener('click', () => {
+                    const bp = b.brandProfile || {};
+                    openModal(`Brand Company Profile — ${bp.brandName || b.brandName}`, `
+                        <div style="display:grid;gap:0.75rem;font-size:0.9rem;">
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.65rem;padding:0.85rem;border-radius:10px;background:#faf8f5;border:1px solid #e7e2d9;">
+                                <div><strong>Brand Name:</strong><br>${esc(bp.brandName || b.brandName)}</div>
+                                <div><strong>Legal Entity:</strong><br>${esc(bp.legalEntityName || '—')}</div>
+                                <div><strong>Official Email:</strong><br>${esc(bp.email || b.brandEmail || '—')}</div>
+                                <div><strong>Phone Number:</strong><br>${esc(bp.phone || b.brandPhone || '—')}</div>
+                                <div><strong>Contact Person:</strong><br>${esc(bp.contactPerson || b.brandContactPerson || '—')}${bp.contactDesignation ? ' (' + esc(bp.contactDesignation) + ')' : ''}</div>
+                                <div><strong>Industry &amp; Type:</strong><br>${esc(bp.industryCategory || '—')}${bp.companyType ? ' · ' + esc(bp.companyType) : ''}</div>
+                                <div><strong>Established Year:</strong><br>${esc(bp.establishedYear || '—')}</div>
+                                <div><strong>GSTIN:</strong><br>${esc(bp.gstin || '—')}</div>
+                                ${bp.websiteUrl ? `<div><strong>Website:</strong><br><a href="${esc(bp.websiteUrl)}" target="_blank" rel="noopener noreferrer">${esc(bp.websiteUrl)}</a></div>` : ''}
+                                ${bp.instagramHandle ? `<div><strong>Instagram:</strong><br>${esc(bp.instagramHandle)}</div>` : ''}
+                                ${bp.address ? `<div style="grid-column:1/-1;"><strong>Address:</strong><br>${esc(bp.address)}</div>` : ''}
+                            </div>
+                            ${bp.aboutCompany ? `<div><strong>About Brand</strong><p style="margin:0.3rem 0 0;color:var(--text-muted);">${esc(bp.aboutCompany)}</p></div>` : ''}
+                        </div>
+                    `);
+                }));
+                tr.querySelector('.be-complete')?.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/organizer/brand-enquiries/${encodeURIComponent(b.enquiryCode)}/complete`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({})
+                        });
+                        notify(`Marked ${b.enquiryCode} as Completed. Brand can now Rate & Review.`);
+                        await loadClientEnquiries();
+                    } catch (err) {
+                        notify(err.message || 'Could not mark completed', 'error');
+                    }
+                });
+                tr.querySelector('.be-accept')?.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/organizer/brand-enquiries/${encodeURIComponent(b.enquiryCode)}/accept`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({})
+                        });
+                        notify(`Accepted enquiry ${b.enquiryCode} from ${b.brandName}.`);
+                        await loadClientEnquiries();
+                    } catch (err) {
+                        notify(err.message || 'Could not accept enquiry', 'error');
+                    }
+                });
+                const openQuoteOrNegotiateModal = (mode) => {
+                    const isNegotiate = mode === 'negotiate';
+                    openModal(`${isNegotiate ? 'Negotiate Offer' : 'Send Quote'} — ${b.enquiryCode} (${b.brandName})`, `
+                        <form id="org-be-quote-form" style="display:grid;gap:0.75rem;">
+                            <label>${isNegotiate ? 'Counter-Offer Amount' : 'Quote Amount'} (${esc(b.currency || 'INR')}) *<input type="number" id="be-q-amt" min="1" step="any" required value="${esc(b.quoteAmount || b.budgetAmount || '')}" style="width:100%;padding:0.55rem;border:1px solid #d6d3cd;border-radius:8px;"></label>
+                            <label>Rate Unit<select id="be-q-unit" style="width:100%;padding:0.55rem;border:1px solid #d6d3cd;border-radius:8px;"><option value="Full Event" ${b.rateUnit === 'Full Event' ? 'selected' : ''}>Full Event</option><option value="Per Day" ${b.rateUnit === 'Per Day' ? 'selected' : ''}>Per Day</option></select></label>
+                            <label>${isNegotiate ? 'Negotiation Message / Terms' : 'Quote Notes / Inclusions'}<textarea id="be-q-notes" rows="3" placeholder="Venue availability, AV/LED specs, setup inclusions, or counter-offer terms..." style="width:100%;padding:0.55rem;border:1px solid #d6d3cd;border-radius:8px;">${esc(b.quoteNotes || '')}</textarea></label>
+                            <button type="submit" class="btn-sm btn-primary">${isNegotiate ? 'Send Negotiation Offer' : 'Send Quote to Brand'}</button>
+                        </form>
+                    `);
+                    document.getElementById('org-be-quote-form')?.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        try {
+                            const endpoint = isNegotiate
+                                ? `/api/organizer/brand-enquiries/${encodeURIComponent(b.enquiryCode)}/negotiate`
+                                : `/api/organizer/brand-enquiries/${encodeURIComponent(b.enquiryCode)}/quote`;
+                            await api(endpoint, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    quoteAmount: document.getElementById('be-q-amt').value,
+                                    quoteUnit: document.getElementById('be-q-unit').value,
+                                    quoteNotes: document.getElementById('be-q-notes').value
+                                })
+                            });
+                            closeModal();
+                            notify(`${isNegotiate ? 'Negotiation offer' : 'Quote'} sent to ${b.brandName} for ${b.enquiryCode}`);
+                            await loadClientEnquiries();
+                        } catch (err) {
+                            notify(err.message || 'Could not submit response', 'error');
+                        }
+                    });
+                };
+                tr.querySelector('.be-quote')?.addEventListener('click', () => openQuoteOrNegotiateModal('quote'));
+                tr.querySelector('.be-negotiate')?.addEventListener('click', () => openQuoteOrNegotiateModal('negotiate'));
+                tr.querySelector('.be-decline')?.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/organizer/brand-enquiries/${encodeURIComponent(b.enquiryCode)}/decline`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+                        notify(`Enquiry ${b.enquiryCode} declined.`);
+                        await loadClientEnquiries();
+                    } catch (err) {
+                        notify(err.message || 'Could not decline enquiry', 'error');
+                    }
+                });
+                brandTbody.appendChild(tr);
+            });
         }
         const tbody = document.getElementById('client-enquiries-tbody');
         if (!tbody) return;
@@ -2201,7 +2343,7 @@
                     <label for="opm-type">Payment Type *</label>
                     <select id="opm-type" required>
                         <option value="FULL">${alreadyPaid > 0 ? `Pay Remaining Balance (₹${remaining.toLocaleString('en-IN')})` : `Full Payment (Settle ₹${remaining.toLocaleString('en-IN')})`}</option>
-                        <option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>
+                        ${alreadyPaid === 0 ? '<option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>' : ''}
                         <option value="PARTIAL">Partial / Milestone Payment</option>
                     </select>
                 </div>
@@ -2222,6 +2364,11 @@
                     <label for="opm-notes">Notes / Reference</label>
                     <input type="text" id="opm-notes" placeholder="e.g. 30% booking advance, final settlement, UTR...">
                 </div>
+                <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="opm-gst-base">₹${remaining.toLocaleString('en-IN')}</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="opm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
+                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="opm-gst-total">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
+                </div>
                 <div id="opm-err" class="status-banner error full" hidden></div>
                 <div class="btn-row full" style="display:flex;justify-content:flex-end;gap:8px;">
                     <button type="button" class="btn-sm btn-secondary" id="opm-cancel">Cancel</button>
@@ -2235,6 +2382,18 @@
         const notesInput = document.getElementById('opm-notes');
         const errEl = document.getElementById('opm-err');
 
+        const updateOpmGst = () => {
+            const base = Math.max(0, Number(amtInput?.value || 0));
+            const gst = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+            const tot = Number((base + gst).toFixed(2));
+            const bEl = document.getElementById('opm-gst-base');
+            const tEl = document.getElementById('opm-gst-tax');
+            const totEl = document.getElementById('opm-gst-total');
+            if (bEl) bEl.textContent = `₹${base.toLocaleString('en-IN')}`;
+            if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${gst.toLocaleString('en-IN')}`;
+            if (totEl) totEl.textContent = `₹${tot.toLocaleString('en-IN')}`;
+        };
+
         typeSel?.addEventListener('change', () => {
             if (!amtInput) return;
             if (typeSel.value === 'FULL') {
@@ -2247,7 +2406,9 @@
                 amtInput.value = String(Math.max(1, Math.round(remaining / 2)));
                 if (notesInput && !notesInput.value) notesInput.placeholder = 'Partial / milestone installment';
             }
+            updateOpmGst();
         });
+        amtInput?.addEventListener('input', updateOpmGst);
 
         document.getElementById('opm-cancel')?.addEventListener('click', () => {
             document.getElementById('org-modal').hidden = true;
@@ -2273,24 +2434,29 @@
                     if (!window.EWRazorpay) {
                         throw new Error('Razorpay Checkout utility is not loaded.');
                     }
+                    const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+                    const gstTotal = Number((payAmt + gstTax).toFixed(2));
+                    document.getElementById('org-modal').hidden = true;
                     await window.EWRazorpay.checkout({
-                        amount: payAmt,
+                        amount: gstTotal,
                         currency: 'INR',
                         receipt: `org_pay_${p.id}`,
-                        description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout: ${p.payeeName} (${p.bookingReference})`,
+                        description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${p.payeeName} (${p.bookingReference})`,
                         buttonEl: submitBtn,
                         metadata: {
                             moduleType: 'ORGANIZER_PAYMENT',
                             paymentRecordId: p.id,
                             bookingReference: p.bookingReference,
-                            paymentType: payType
+                            paymentType: payType,
+                            baseAmount: payAmt,
+                            gstAmount: gstTax
                         }
                     });
-                    document.getElementById('org-modal').hidden = true;
                     notify('Razorpay payment verified and ledger updated.');
                     window.dispatchEvent(new CustomEvent('ew:organizer-payment-updated'));
                     await Promise.all([loadPayments(), loadOverview()]);
                 } catch (err) {
+                    document.getElementById('org-modal').hidden = false;
                     if (err && err.cancelled) return;
                     errEl.textContent = err.message || 'Razorpay payment failed.';
                     errEl.hidden = false;
@@ -2361,12 +2527,16 @@
             if (invBtn) {
                 invBtn.addEventListener('click', () => {
                     if (!window.EWInvoicePdf) return;
+                    const evSub = Number(p.paidAmount || p.bookingAmount || 0);
+                    const evGst = Number((evSub * 0.18).toFixed(2));
                     window.EWInvoicePdf.download({
                         invoiceNumber: p.bookingReference || `INV-EV-${p.id}`,
                         title: `${p.eventName || 'Event'} — ${p.payeeName || 'Payee'}`,
                         billingCycle: p.paymentMode || 'EVENT_PAYMENT',
-                        amountPaid: Number(p.paidAmount || p.bookingAmount || 0),
-                        totalPaid: Number(p.paidAmount || p.bookingAmount || 0),
+                        subtotal: evSub,
+                        gstAmount: evGst,
+                        amountPaid: evSub,
+                        totalPaid: Number((evSub + evGst).toFixed(2)),
                         status: p.paymentStatus || 'PAID',
                         paymentReference: p.razorpayPaymentId || p.bookingReference || '',
                         createdAt: p.paymentDateTime || p.updatedAt || p.createdAt || new Date().toISOString().slice(0, 10),
@@ -2700,8 +2870,12 @@
                         pbBadge.hidden = pCnt <= 0;
                     }
                 }).catch(() => {});
-                api('/api/organizer/client-enquiries').then((enqs) => {
-                    const pendingCount = (enqs || []).filter((q) => String(q.status || '').toUpperCase() === 'ENQUIRY_SENT').length;
+                Promise.all([
+                    api('/api/organizer/client-enquiries').catch(() => []),
+                    api('/api/organizer/brand-enquiries').catch(() => [])
+                ]).then(([enqs, brandEnqs]) => {
+                    const pendingCount = (enqs || []).filter((q) => String(q.status || '').toUpperCase() === 'ENQUIRY_SENT').length
+                        + (brandEnqs || []).filter((b) => String(b.status || '').toUpperCase() === 'ENQUIRY SENT').length;
                     const ceBadge = document.getElementById('org-client-enq-badge');
                     if (ceBadge) {
                         ceBadge.textContent = String(pendingCount);

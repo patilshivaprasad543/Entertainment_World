@@ -407,6 +407,12 @@
             } catch (_) {}
         }
 
+        const safeDeckUrl = (() => {
+            const raw = String(proj.pitchDeckUrl || '').trim();
+            if (!raw) return '';
+            if (/^(https?:\/\/|\/)/i.test(raw)) return raw;
+            return `https://${raw}`;
+        })();
         const budgetRows = Array.isArray(proj.budgetBreakdown) ? proj.budgetBreakdown : [];
         openModal(`Watermarked Deal Room — ${proj.projectTitle}`, `
             <div style="position:relative;overflow:hidden;border-radius:12px;padding:6px;">
@@ -420,7 +426,7 @@
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#ecfdf5;border:1px solid #a7f3d0;padding:10px 12px;border-radius:10px;">
                         <strong style="color:#065f46;">✓ Digital NDA Signed — Confidential Financials Unlocked</strong>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            ${proj.pitchDeckUrl ? `<a href="${esc(proj.pitchDeckUrl)}" target="_blank" rel="noopener noreferrer" id="wm-open-deck-link" class="ew-btn ew-btn-primary ew-btn-sm">Open Full Pitch Deck ↗</a>` : '<span class="ew-meta-note">No external deck link attached</span>'}
+                            ${safeDeckUrl ? `<a href="${esc(safeDeckUrl)}" target="_blank" rel="noopener noreferrer" id="wm-open-deck-link" class="ew-btn ew-btn-primary ew-btn-sm">Open Full Pitch Deck ↗</a>` : '<span class="ew-meta-note">No external deck link attached</span>'}
                             <button type="button" id="wm-download-financials-btn" class="ew-btn ew-btn-outline ew-btn-sm">⬇ Download Watermarked Financials</button>
                         </div>
                     </div>
@@ -1352,17 +1358,23 @@
         if (escrowModalBtn) {
             const dealId = Number(escrowModalBtn.dataset.openEscrowModal);
             const deal = state.deals.find((x) => Number(x.dealId) === dealId);
-            const regLast4 = state.profile?.registeredBankAccountLast4 || 'UNREGISTERED';
-            const regIfsc = state.profile?.registeredBankIfsc || '';
+            const regLast4 = String(state.profile?.registeredBankAccountLast4 || '').trim() || 'UNREGISTERED';
+            const regIfsc = String(state.profile?.registeredBankIfsc || '').trim();
+            const isBankRegistered = /^\d{4}$/.test(regLast4);
             openModal(`Make Investment Payment — ${deal?.projectTitle || 'Deal #' + dealId}`, `
                 <form id="inv-escrow-pay-form" data-deal-id="${dealId}" style="display:grid;gap:12px;">
-                    <div style="background:#fef2f2;border:2px solid #f87171;color:#991b1b;padding:12px;border-radius:10px;font-size:13px;font-weight:700;">
-                        ⚠ Section 42 Compliance Warning: Transfers must originate ONLY from your verified bank account ending in [${esc(regLast4)}]. Third-party or cash transfers are strictly prohibited and will be rejected.
+                    <div style="background:#fef2f2;border:2px solid #f87171;color:#991b1b;padding:12px;border-radius:10px;font-size:13px;font-weight:700;display:grid;gap:8px;">
+                        <div>⚠ Section 42 Compliance Warning: Transfers must originate ONLY from your verified bank account ending in [${esc(regLast4)}]. Third-party or cash transfers are strictly prohibited and will be rejected.</div>
+                        ${!isBankRegistered ? `
+                            <div style="background:#fff;border:1px solid #fecaca;padding:8px 10px;border-radius:8px;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <span>Your KYC bank account is not registered yet. Save your 4-digit account &amp; IFSC in My Investor Profile first.</span>
+                                <button type="button" id="esc-goto-profile-btn" class="ew-btn ew-btn-primary ew-btn-sm">Register Bank in Profile →</button>
+                            </div>` : ''}
                     </div>
                     <div class="ew-form-grid">
                         <div class="ew-field">
                             <label>Remitter Bank Account Last 4 Digits *</label>
-                            <input id="esc-last4" class="ew-input" required maxlength="4" value="${esc(regLast4 === 'UNREGISTERED' ? '' : regLast4)}" placeholder="e.g., 4321">
+                            <input id="esc-last4" class="ew-input" required maxlength="4" value="${esc(isBankRegistered ? regLast4 : '')}" placeholder="e.g., 4321">
                         </div>
                         <div class="ew-field">
                             <label>Remitter Bank IFSC *</label>
@@ -1378,18 +1390,24 @@
                         </div>
                     </div>
                     <div class="ew-field">
-                        <label>Upload Bank Transfer Receipt (PDF/Image)</label>
-                        <input id="esc-receipt-file" type="file" class="ew-input" accept=".pdf,.png,.jpg,.jpeg">
+                        <label>Upload Bank Transfer Receipt (PDF / Image / HTML)</label>
+                        <input id="esc-receipt-file" type="file" class="ew-input" accept=".pdf,.png,.jpg,.jpeg,.webp,.html">
                     </div>
                     <div class="ew-field">
                         <label>Or Receipt URL (Optional)</label>
                         <input id="esc-receipt-url" type="url" class="ew-input" placeholder="https://...">
                     </div>
+                    <div id="esc-form-error" hidden style="background:#fef2f2;border:1px solid #f87171;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;"></div>
                     <div style="display:flex;justify-content:flex-end;gap:8px;">
-                        <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Bank-Matched Escrow Payment →</button>
+                        <button type="submit" id="esc-submit-btn" class="ew-btn ew-btn-primary ew-btn-sm">Submit Bank-Matched Escrow Payment →</button>
                     </div>
                 </form>
             `);
+            document.getElementById('esc-goto-profile-btn')?.addEventListener('click', () => {
+                closeModal();
+                switchView('profile');
+                setTimeout(() => document.getElementById('ip-bank-last4')?.focus(), 80);
+            });
             return;
         }
 
@@ -1467,6 +1485,11 @@
         if (e.target.id === 'inv-escrow-pay-form') {
             e.preventDefault();
             const dealId = Number(e.target.dataset.dealId);
+            const errBox = document.getElementById('esc-form-error');
+            const submitBtn = document.getElementById('esc-submit-btn');
+            const origLabel = submitBtn ? submitBtn.textContent : '';
+            if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Submitting...'; }
             try {
                 let receiptUrl = document.getElementById('esc-receipt-url')?.value.trim() || '';
                 const f = document.getElementById('esc-receipt-file')?.files?.[0];
@@ -1488,7 +1511,16 @@
                 closeModal();
                 showToast('Escrow transfer submitted! Casting Company notified to confirm receipt.');
                 await refreshDashboard();
-            } catch (err) { showToast(err.message); }
+            } catch (err) {
+                const msg = err?.message || 'Unable to submit escrow payment.';
+                if (errBox) {
+                    errBox.textContent = msg;
+                    errBox.hidden = false;
+                }
+                showToast(msg);
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origLabel; }
+            }
             return;
         }
 

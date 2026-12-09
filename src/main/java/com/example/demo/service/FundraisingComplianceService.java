@@ -1041,6 +1041,39 @@ public class FundraisingComplianceService {
         };
     }
 
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listCompanyEscrowTransactions(CastingCompany company) {
+        if (company == null) return List.of();
+        Map<Long, CastingProject> projMap = new HashMap<>();
+        projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId()).forEach(p -> projMap.put(p.getId(), p));
+        Map<Long, UserAccount> userMap = new HashMap<>();
+        Map<Long, InvestorProfile> profMap = new HashMap<>();
+
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (InvestmentTransaction t : txRepo.findByCastingCompanyIdOrderByCreatedAtDescIdDesc(company.getId())) {
+            Map<String, Object> m = toTxMap(t);
+            CastingProject p = t.getProjectId() != null ? projMap.get(t.getProjectId()) : null;
+            if (p == null && t.getProjectId() != null) {
+                p = projectRepo.findById(t.getProjectId()).orElse(null);
+                if (p != null) projMap.put(p.getId(), p);
+            }
+            Long invId = t.getInvestorUserId();
+            UserAccount invUser = invId != null
+                    ? userMap.computeIfAbsent(invId, id -> userAccountRepo.findById(id).orElse(null))
+                    : null;
+            InvestorProfile invProf = invId != null
+                    ? profMap.computeIfAbsent(invId, id -> investorProfileRepo.findByUserAccountId(id).orElse(null))
+                    : null;
+            m.put("projectTitle", p != null ? p.getProjectTitle() : ("Project #" + t.getProjectId()));
+            m.put("investorName", invProf != null ? nonBlank(invProf.getInvestorName(), invUser != null ? invUser.getFullName() : "Investor")
+                    : (invUser != null ? invUser.getFullName() : "Investor"));
+            m.put("investorFirm", invProf != null ? nonBlank(invProf.getFirmName(), "") : "");
+            m.put("dealOrReqId", t.getDealId() != null ? t.getDealId() : t.getRequestId());
+            out.add(m);
+        }
+        return out;
+    }
+
     // ==================== UNIFIED COMPLIANCE METADATA ENRICHMENT ====================
 
     public Map<String, Object> buildComplianceOverlay(InvestmentRequest req, InvestmentDeal deal) {
@@ -1071,6 +1104,7 @@ public class FundraisingComplianceService {
         out.put("proposedMeetingStatus", deal != null ? nonBlank(deal.getProposedMeetingStatus(), "") : "");
         out.put("withdrawalReason", deal != null ? nonBlank(deal.getWithdrawalReason(), "") : "");
         out.put("transactions", txs.stream().map(this::toTxMap).toList());
+        out.put("razorpayPayments", findMatchingRazorpayPayments(pair));
         out.put("qaMessages", qas.stream().map(this::toQaMessageMap).toList());
         out.put("auditLogsCount", audits.size());
         return out;
@@ -1195,7 +1229,47 @@ public class FundraisingComplianceService {
         if (pair.request != null) {
             txRepo.findByRequestIdOrderByCreatedAtDescIdDesc(pair.request.getId()).forEach(t -> merged.put(t.getId(), t));
         }
+        Long projId = pair.projectId();
+        Long invId = pair.investorUserId();
+        if (projId != null && invId != null) {
+            for (InvestmentTransaction t : txRepo.findByInvestorUserIdOrderByCreatedAtDescIdDesc(invId)) {
+                if (Objects.equals(projId, t.getProjectId())) {
+                    merged.put(t.getId(), t);
+                }
+            }
+        }
         return new ArrayList<>(merged.values());
+    }
+
+    private List<Map<String, Object>> findMatchingRazorpayPayments(DealPair pair) {
+        Long invId = pair.investorUserId();
+        Long projId = pair.projectId();
+        Long dealId = pair.deal != null ? pair.deal.getId() : null;
+        if (invId == null) return List.of();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (RazorpayPaymentTransaction rzp : razorpayTxRepo.findByPayerUserIdOrderByIdDesc(invId)) {
+            if ("CREATED".equalsIgnoreCase(rzp.getStatus()) && !notBlank(rzp.getRazorpayPaymentId())) continue;
+            String mt = str(rzp.getModuleType()).toUpperCase(Locale.ROOT);
+            if (!"INVESTOR_COMMITMENT".equals(mt) && !"MOVIE_TRANCHE_RELEASE".equals(mt)) continue;
+            Map<String, Object> meta = parseMetaJson(rzp.getMetadataJson());
+            Long metaDealId = parseLong(meta.get("dealId"));
+            if (metaDealId == null) metaDealId = rzp.getReferenceId();
+            Long metaProjId = parseLong(meta.get("projectId"));
+            boolean match = (dealId != null && Objects.equals(dealId, metaDealId))
+                    || (projId != null && Objects.equals(projId, metaProjId));
+            if (!match) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", rzp.getId());
+            m.put("paymentId", nonBlank(rzp.getRazorpayPaymentId(), nonBlank(rzp.getRazorpayOrderId(), rzp.getInternalTxnRef())));
+            m.put("orderId", nonBlank(rzp.getRazorpayOrderId(), ""));
+            m.put("moduleType", humanizeModuleType(mt));
+            m.put("amountInr", rzp.getAmountInr());
+            m.put("status", nonBlank(rzp.getStatus(), "PAID"));
+            LocalDateTime ts = rzp.getVerifiedAt() != null ? rzp.getVerifiedAt() : rzp.getCreatedAt();
+            m.put("paidAt", ts != null ? ts.toString() : "");
+            out.add(m);
+        }
+        return out;
     }
 
     private List<DealQaMessage> fetchMergedQaMessagesRaw(DealPair pair) {

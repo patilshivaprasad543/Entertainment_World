@@ -986,14 +986,19 @@ public class EventProfessionalIntegrationService {
             BigDecimal alreadyPaid = paymentRecordRepository.findByRelatedModuleAndRelatedRecordIdOrderByIdDesc(MODULE, bk.getId()).stream()
                     .map(p -> p.getPaidAmount() != null ? p.getPaidAmount() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal remAllowed = defaultFee.subtract(alreadyPaid).max(BigDecimal.ZERO);
+            BigDecimal gstAllowance = alreadyPaid.compareTo(BigDecimal.ZERO) == 0
+                    ? defaultFee.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            BigDecimal remAllowed = defaultFee.add(gstAllowance).subtract(alreadyPaid).max(BigDecimal.ZERO);
             if (remAllowed.compareTo(BigDecimal.ZERO) == 0) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Payment is already completed for the full contracted fee (₹" + defaultFee + ").");
             }
             if (paidAmount.compareTo(remAllowed) > 0) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Payment amount (₹" + paidAmount + ") exceeds the remaining contract balance (₹" + remAllowed + ").");
+                        "Payment amount (₹" + paidAmount + ") exceeds the remaining contract balance"
+                                + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                + " (₹" + remAllowed + ").");
             }
         }
 
@@ -1084,10 +1089,16 @@ public class EventProfessionalIntegrationService {
         if (Boolean.TRUE.equals(body.get("incremental")) && body.get("paidAmount") != null) {
             BigDecimal addAmt = toDecimal(body.get("paidAmount"), BigDecimal.ZERO).max(BigDecimal.ZERO);
             BigDecimal nextPaid = curPaid.add(addAmt);
-            if (totalAmt.compareTo(BigDecimal.ZERO) > 0 && nextPaid.compareTo(totalAmt) > 0) {
-                BigDecimal remAllowed = totalAmt.subtract(curPaid).max(BigDecimal.ZERO);
+            BigDecimal gstAllowance = curPaid.compareTo(BigDecimal.ZERO) == 0
+                    ? totalAmt.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            BigDecimal maxTotalWithGst = totalAmt.add(gstAllowance);
+            if (totalAmt.compareTo(BigDecimal.ZERO) > 0 && nextPaid.compareTo(maxTotalWithGst) > 0) {
+                BigDecimal remAllowed = maxTotalWithGst.subtract(curPaid).max(BigDecimal.ZERO);
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Payment amount (₹" + addAmt + ") exceeds the remaining contract balance (₹" + remAllowed + ").");
+                        "Payment amount (₹" + addAmt + ") exceeds the remaining contract balance"
+                                + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                + " (₹" + remAllowed + ").");
             }
             payload.put("paidAmount", nextPaid);
             BigDecimal rem = totalAmt.subtract(nextPaid).max(BigDecimal.ZERO);
