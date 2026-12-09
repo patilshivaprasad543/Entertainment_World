@@ -117,7 +117,7 @@
                                 <span><strong id="kpi-total-venues">0</strong> Venues</span>
                                 <span><strong id="kpi-pending-enquiries">0</strong> Enquiries</span>
                                 <span><strong id="kpi-confirmed-bookings">0</strong> Bookings</span>
-                                <span><strong id="kpi-total-revenue">?0.00</strong> Revenue</span>
+                                <span><strong id="kpi-total-revenue">₹0.00</strong> Revenue</span>
                             </div>
                         </div>
                     </div>
@@ -216,7 +216,7 @@
                         <div class="vp-kpi-head">
                             <div>
                                 <div class="vp-kpi-label">Total Earnings</div>
-                                <div class="vp-kpi-value" id="mc-kpi-earnings">?0</div>
+                                <div class="vp-kpi-value" id="mc-kpi-earnings">₹0</div>
                                 <div class="vp-kpi-delta" id="mc-kpi-earnings-delta">Confirmed &amp; Paid</div>
                             </div>
                             <div class="vp-kpi-icon-pill green"></div>
@@ -502,16 +502,16 @@
                     <div class="panel-header"><h2>Pricing Management</h2></div>
                     <form id="pricing-form" class="form-grid">
                         <div class="field-group" style="grid-column:1/-1;"><label for="pr-venue">Select Venue *</label><select id="pr-venue" required></select></div>
-                        <div class="field-group"><label for="pr-day">Base / Per Day Price (?)</label><input type="number" id="pr-day" required></div>
-                        <div class="field-group"><label for="pr-hour">Per Hour Price (?)</label><input type="number" id="pr-hour"></div>
-                        <div class="field-group"><label for="pr-weekday">Weekday Price (?)</label><input type="number" id="pr-weekday"></div>
-                        <div class="field-group"><label for="pr-weekend">Weekend Price (?)</label><input type="number" id="pr-weekend"></div>
-                        <div class="field-group"><label for="pr-seasonal">Seasonal Price (?)</label><input type="number" id="pr-seasonal"></div>
-                        <div class="field-group"><label for="pr-special">Special Event Price (?)</label><input type="number" id="pr-special"></div>
-                        <div class="field-group"><label for="pr-additional">Additional Service Charges (?)</label><input type="number" id="pr-additional"></div>
-                        <div class="field-group"><label for="pr-decoration">Decoration Charges (?)</label><input type="number" id="pr-decoration"></div>
-                        <div class="field-group"><label for="pr-catering">Catering Charges (?)</label><input type="number" id="pr-catering"></div>
-                        <div class="field-group"><label for="pr-advance">Advance Payment (?)</label><input type="number" id="pr-advance"></div>
+                        <div class="field-group"><label for="pr-day">Base / Per Day Price (₹)</label><input type="number" id="pr-day" required></div>
+                        <div class="field-group"><label for="pr-hour">Per Hour Price (₹)</label><input type="number" id="pr-hour"></div>
+                        <div class="field-group"><label for="pr-weekday">Weekday Price (₹)</label><input type="number" id="pr-weekday"></div>
+                        <div class="field-group"><label for="pr-weekend">Weekend Price (₹)</label><input type="number" id="pr-weekend"></div>
+                        <div class="field-group"><label for="pr-seasonal">Seasonal Price (₹)</label><input type="number" id="pr-seasonal"></div>
+                        <div class="field-group"><label for="pr-special">Special Event Price (₹)</label><input type="number" id="pr-special"></div>
+                        <div class="field-group"><label for="pr-additional">Additional Service Charges (₹)</label><input type="number" id="pr-additional"></div>
+                        <div class="field-group"><label for="pr-decoration">Decoration Charges (₹)</label><input type="number" id="pr-decoration"></div>
+                        <div class="field-group"><label for="pr-catering">Catering Charges (₹)</label><input type="number" id="pr-catering"></div>
+                        <div class="field-group"><label for="pr-advance">Advance Payment (₹)</label><input type="number" id="pr-advance"></div>
                         <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Update Venue Pricing</button></div>
                     </form>
                 </div>
@@ -568,7 +568,7 @@
                         <div class="field-group"><label for="bk-type">Event Type</label><input type="text" id="bk-type" value="Wedding"></div>
                         <div class="field-group"><label for="bk-date">Event Date *</label><input type="date" id="bk-date" required></div>
                         <div class="field-group"><label for="bk-guests">Guests</label><input type="number" id="bk-guests" value="250"></div>
-                        <div class="field-group"><label for="bk-total">Total Amount (?)</label><input type="number" id="bk-total" value="50000"></div>
+                        <div class="field-group"><label for="bk-total">Total Amount (₹)</label><input type="number" id="bk-total" value="50000"></div>
                         <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Create Booking</button></div>
                     </form>
                 </div>
@@ -596,14 +596,14 @@
                         <div class="field-group"><label for="qt-mobile">Mobile</label><input type="text" id="qt-mobile"></div>
                         <div class="field-group"><label for="qt-date">Event Date *</label><input type="date" id="qt-date" required></div>
                         <div class="field-group"><label for="qt-valid">Valid Until</label><input type="date" id="qt-valid"></div>
-                        <div class="field-group"><label for="qt-rental">Venue Rental (?)</label><input type="number" id="qt-rental" value="50000" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-add">Additional Charges (?)</label><input type="number" id="qt-add" value="0" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-decor">Decoration (?)</label><input type="number" id="qt-decor" value="0" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-cater">Catering (?)</label><input type="number" id="qt-cater" value="0" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-disc">Discount (?)</label><input type="number" id="qt-disc" value="0" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-tax">Tax (?)</label><input type="number" id="qt-tax" value="0" class="qt-calc"></div>
-                        <div class="field-group"><label for="qt-adv">Advance (?)</label><input type="number" id="qt-adv" value="15000" class="qt-calc"></div>
-                        <div class="field-group"><label>Auto Total / Remaining</label><strong id="qt-summary" style="padding-top:0.5rem;">Total: ?50000 | Rem: ?35000</strong></div>
+                        <div class="field-group"><label for="qt-rental">Venue Rental (₹)</label><input type="number" id="qt-rental" value="50000" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-add">Additional Charges (₹)</label><input type="number" id="qt-add" value="0" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-decor">Decoration (₹)</label><input type="number" id="qt-decor" value="0" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-cater">Catering (₹)</label><input type="number" id="qt-cater" value="0" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-disc">Discount (₹)</label><input type="number" id="qt-disc" value="0" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-tax">Tax (₹)</label><input type="number" id="qt-tax" value="0" class="qt-calc"></div>
+                        <div class="field-group"><label for="qt-adv">Advance (₹)</label><input type="number" id="qt-adv" value="15000" class="qt-calc"></div>
+                        <div class="field-group"><label>Auto Total / Remaining</label><strong id="qt-summary" style="padding-top:0.5rem;">Total: ₹50000 | Rem: ₹35000</strong></div>
                         <div class="field-group" style="grid-column:1/-1;"><label for="qt-terms">Terms &amp; Conditions</label><textarea id="qt-terms" rows="2"></textarea></div>
                         <div style="grid-column:1/-1;" class="btn-row">
                             <button type="submit" class="btn-sm btn-secondary" data-qstatus="DRAFT">Save Draft</button>
@@ -702,7 +702,7 @@
                         <div class="kpi-card"><span>Rejected</span><strong id="an-rej">0</strong></div>
                         <div class="kpi-card"><span>Cancelled</span><strong id="an-can">0</strong></div>
                         <div class="kpi-card"><span>Conversion Rate</span><strong id="an-conv">0%</strong></div>
-                        <div class="kpi-card"><span>Revenue</span><strong id="an-rev">?0</strong></div>
+                        <div class="kpi-card"><span>Revenue</span><strong id="an-rev">₹0</strong></div>
                         <div class="kpi-card"><span>Popular Venue</span><strong id="an-pop">-</strong></div>
                     </div>
                     <div class="dashboard-grid">
@@ -823,7 +823,7 @@
                         <div id="category-fields-container" class="full form-grid" style="background:#faf8f5;border:1px solid #e7e2d9;border-radius:10px;padding:12px;"></div>
                         <div class="field-group"><label for="mc-l-title">Title / Listing Name *</label><input type="text" id="mc-l-title" required placeholder="e.g. Royal Studio / ARRI Alexa Kit / Craft Menu"></div>
                         <div class="field-group"><label id="mc-l-subtype-label" for="mc-l-subtype">Sub-Type</label><input type="text" id="mc-l-subtype" placeholder="e.g. Cinema / Outdoor / Full Day"></div>
-                        <div class="field-group"><label for="mc-l-price">Pricing (?) *</label><input type="number" id="mc-l-price" min="0" required placeholder="25000"></div>
+                        <div class="field-group"><label for="mc-l-price">Pricing (₹) *</label><input type="number" id="mc-l-price" min="0" required placeholder="25000"></div>
                         <div class="field-group"><label for="mc-l-unit">Pricing Unit</label>
                             <select id="mc-l-unit">
                                 <option value="PER_DAY">Per Day</option>

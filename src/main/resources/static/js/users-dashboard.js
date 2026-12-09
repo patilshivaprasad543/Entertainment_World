@@ -248,7 +248,36 @@
         if ($('#acc-promo-alerts')) $('#acc-promo-alerts').checked = p.emailAlerts !== false;
     }
 
+    function getPlanEntitlements() {
+        const sub = state.subscription || {};
+        const tier = String(sub.tier || 'STANDARD').toUpperCase();
+        const isVip = tier === 'VIP' || tier === 'PRO';
+        const isPremium = tier === 'PREMIUM' || isVip;
+        const rawLimit = sub.usageLimit != null ? Number(sub.usageLimit) : (isVip ? -1 : (isPremium ? 25 : 10));
+        const downloadLimit = rawLimit < 0 ? Infinity : rawLimit;
+        const downloadLimitLabel = downloadLimit === Infinity ? 'Unlimited' : String(downloadLimit);
+        const eventLimit = isVip ? 15 : (isPremium ? 10 : 5);
+        const streamQuality = isVip ? '4K Dolby' : (isPremium ? '4K Ultra HD' : 'Full HD');
+        return {
+            tier,
+            planName: sub.planName || (isVip ? 'Audience VIP Pro' : (isPremium ? 'Audience Premium' : 'Audience Standard')),
+            isVip,
+            isPremium,
+            downloadLimit,
+            downloadLimitLabel,
+            eventLimit,
+            streamQuality
+        };
+    }
+
     function renderHome() {
+        const ent = getPlanEntitlements();
+        const passPillText = document.querySelector('.ew-pass-pill span:last-child');
+        const passMeta = document.querySelector('.ew-pass-meta');
+        const heroPill = document.querySelector('.ew-hero-title-row .ew-verified-pill');
+        if (passPillText) passPillText.textContent = `${ent.planName} • Active`;
+        if (passMeta) passMeta.textContent = `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
+        if (heroPill) heroPill.textContent = `${ent.tier} Member`;
         const wishCount = state.savedItems.filter((s) => s.itemType.startsWith('USER_WISHLIST_')).length;
         const followCount = state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND' || s.itemType === 'USER_FOLLOW_MANAGER').length
             + state.talent.filter((t) => Boolean(t.following)).length;
@@ -616,10 +645,10 @@
         const allDownloads = Object.values(state.downloadedMovies || {}).sort((a, b) => String(b.downloadedAt || '').localeCompare(String(a.downloadedAt || '')));
         if (banner) {
             const active = state.subscription;
-            const limit = Number(active?.usageLimit || 10);
+            const ent = getPlanEntitlements();
             banner.innerHTML = active
                 ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                       <span><strong>${allDownloads.length} / ${limit}</strong> downloads used • Plan: <strong>${esc(active.planName || 'Active')}</strong></span>
+                       <span><strong>${allDownloads.length} / ${esc(ent.downloadLimitLabel)}</strong> downloads used • Plan: <strong>${esc(ent.planName)}</strong></span>
                        <span class="ew-meta-note">Valid until <strong>${esc(String(active.endDate || '').slice(0, 10))}</strong> (downloads expire automatically after this date)</span>
                    </div>`
                 : '<span class="ew-meta-note">No active subscription.</span>';
@@ -669,18 +698,23 @@
         const tab = state.tabs.promo;
         const grid = $('#promotions-grid');
         if (!grid) return;
+        const ent = getPlanEntitlements();
+
+        if (tab === 'offers' && !ent.isPremium) {
+            grid.innerHTML = `
+                <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #e11d48;">
+                    <h3>🔒 Exclusive Brand Deals &amp; Offers</h3>
+                    <p class="ew-meta-note">Brand offer codes and exclusive deals are unlocked on <strong>Audience Premium</strong> and <strong>Audience VIP Pro</strong> plans (current plan: ${esc(ent.planName)}).</p>
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription" style="margin-top:8px;">Upgrade Plan</button>
+                </article>`;
+            grid.querySelector('[data-goto-view="subscription"]')?.addEventListener('click', () => switchView('subscription'));
+            return;
+        }
 
         if (tab === 'videos') {
-            grid.innerHTML = state.brandVideos.length ? state.brandVideos.map((v) => `
-                <article class="ew-panel">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                        <span class="ew-media-pill">${esc(v.brandName || 'Brand Partner')}</span>
-                        <span class="ew-meta-note">${esc(v.category || 'Brand Promo')}</span>
-                    </div>
-                    <strong style="display:block;font-size:15px;margin-bottom:4px;">${esc(v.title)}</strong>
-                    ${v.description ? `<p style="font-size:13px;margin:0 0 6px;">${esc(v.description)}</p>` : ''}
-                    ${buildInlineBrandVideoHtml(v.videoUrl)}
-                </article>`).join('') : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
+            grid.innerHTML = state.brandVideos.length
+                ? state.brandVideos.map(brandVideoCardHtml).join('')
+                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
             return;
         }
 
@@ -693,18 +727,52 @@
             return true;
         });
         const promoCards = items.map((p) => promoCardHtml(p, { inWishlist: false }));
-        const videoCards = (tab === 'all' ? state.brandVideos : []).map((v) => `
-            <article class="ew-panel">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                    <span class="ew-media-pill">${esc(v.brandName || 'Brand Partner')}</span>
-                    <span class="ew-meta-note">${esc(v.category || 'Promotional Video')}</span>
-                </div>
-                <strong style="display:block;font-size:15px;margin-bottom:4px;">${esc(v.title)}</strong>
-                ${v.description ? `<p style="font-size:13px;margin:0 0 6px;">${esc(v.description)}</p>` : ''}
-                ${buildInlineBrandVideoHtml(v.videoUrl)}
-            </article>`);
+        const videoCards = (tab === 'all' ? state.brandVideos : []).map(brandVideoCardHtml);
         const combined = [...videoCards, ...promoCards];
         grid.innerHTML = combined.length ? combined.join('') : '<p class="ew-meta-note">No active brand promotion campaigns published yet.</p>';
+    }
+
+    function brandVideoCardHtml(v) {
+        const brandId = Number(v.brandId || v.id);
+        const saveId = Number(v.id);
+        const saved = isSaved('USER_WISHLIST_PROMO', saveId);
+        const following = isSaved('USER_FOLLOW_BRAND', brandId);
+        const wishBtnLabel = saved ? 'In Wishlist ✓' : 'Add to Wishlist';
+        const rCount = Number(v.ratingCount || 0);
+        const cCount = Number(v.commentCount != null ? v.commentCount : rCount);
+        const dlCount = Number(v.downloadCount || 0);
+        const avg = Number(v.avgRating || 0).toFixed(1);
+        return `
+            <article class="ew-panel">
+                <div class="ew-media-thumb" style="background:linear-gradient(135deg,#059669,#10b981); ${v.thumbUrl ? `background-image:linear-gradient(180deg,rgba(6,78,59,0.35),rgba(6,78,59,0.88)),url('${esc(v.thumbUrl)}');background-size:cover;background-position:center;` : ''}">
+                    <span class="ew-media-pill">${esc(v.brandName || 'Brand Partner')} · ${esc(v.category || 'Promo Video')}</span>
+                    <strong>${esc(v.title)}</strong>
+                </div>
+                <p class="ew-meta-note">${esc(v.brandName || 'Brand Partner')} • Promotional Video</p>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12px; margin-top:4px; color:#b45309; font-weight:700;">
+                    <span>★ ${avg} (${rCount} ${rCount === 1 ? 'rating' : 'ratings'})</span>
+                    <span style="color:#475569;">💬 ${cCount} ${cCount === 1 ? 'comment' : 'comments'}</span>
+                    ${dlCount > 0 ? `<span style="color:#047857;">⬇ ${dlCount}</span>` : ''}
+                </div>
+                <p style="font-size:13px; margin-top:8px;">${esc(v.description || '')}</p>
+                <div class="ew-card-actions">
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-brand-video="${esc(v.id)}">Watch</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-video="${esc(v.id)}">⬇ Download</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-brand-video="${esc(v.id)}">★ Rate &amp; Comment</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_FOLLOW_BRAND" data-id="${brandId}" data-title="${esc(v.brandName || 'Brand')}" data-sub="${esc(v.title)}">${following ? 'Following Brand' : 'Follow Brand'}</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_PROMO" data-id="${saveId}" data-title="${esc(v.title)}" data-sub="${esc(v.brandName || 'Brand')}">${wishBtnLabel}</button>
+                </div>
+            </article>`;
+    }
+
+    function getBrandPromoReviews(promoId) {
+        try {
+            const raw = localStorage.getItem(`ew_brand_promo_reviews_${promoId}`);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+            return [];
+        }
     }
 
     function promoCardHtml(p, opts = {}) {
@@ -713,16 +781,29 @@
         const saved = isSaved('USER_WISHLIST_PROMO', saveTargetId);
         const following = isSaved('USER_FOLLOW_BRAND', followTargetId);
         const wishBtnLabel = opts.inWishlist ? 'Remove' : (saved ? 'In Wishlist ✓' : 'Add to Wishlist');
+        const reviews = getBrandPromoReviews(p.id);
+        const rCount = reviews.length;
+        const avg = rCount
+            ? (reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / rCount).toFixed(1)
+            : '0.0';
         return `
             <article class="ew-panel">
-                <div class="ew-media-thumb" style="background:linear-gradient(135deg,#059669,#10b981); ${p.thumbUrl ? `background-image:linear-gradient(180deg,rgba(6,78,59,0.35),rgba(6,78,59,0.88)),url('${esc(p.thumbUrl)}');background-size:cover;background-position:center;` : ''}">
-                    <span class="ew-media-pill">${esc(p.brand)}${p.videoUrl ? ' · Promo Video' : ''}</span>
+                <div class="ew-media-thumb" style="background:linear-gradient(135deg,#0f172a,#312e81); ${p.thumbUrl ? `background-image:linear-gradient(180deg,rgba(15,23,42,0.35),rgba(15,23,42,0.88)),url('${esc(p.thumbUrl)}');background-size:cover;background-position:center;` : ''}">
+                    <span class="ew-media-pill">${esc(p.brand)}${p.productCategory ? ' · ' + esc(p.productCategory) : (p.videoUrl ? ' · Promo Video' : ' · Brand Promo')}</span>
                     <strong>${esc(p.title)}</strong>
                 </div>
-                <p style="font-size:13px;">${esc(p.desc || '')}</p>
-                <p class="ew-meta-note" style="margin-top:6px;">${p.offerCode ? `Code: <strong>${esc(p.offerCode)}</strong> • ` : ''}${esc(p.targetLocations || '')}</p>
+                <p class="ew-meta-note">${esc(p.brand)}${p.productCategory ? ` • ${esc(p.productCategory)}` : ''}${p.offerCode ? ` • Code: <strong>${esc(p.offerCode)}</strong>` : ''}${p.targetLocations ? ` • ${esc(p.targetLocations)}` : ''}</p>
+                ${p.offerEndDate ? `<p class="ew-meta-note" style="color:#be123c;font-weight:700;margin-top:4px;">⏳ Offer valid until ${esc(p.offerEndDate)}</p>` : ''}
+                <div style="display:flex; gap:10px; align-items:center; font-size:12px; margin-top:4px; color:#b45309; font-weight:700;">
+                    <span>★ ${avg} (${rCount} ${rCount === 1 ? 'rating' : 'ratings'})</span>
+                    <span style="color:#475569;">💬 ${rCount} ${rCount === 1 ? 'comment' : 'comments'}</span>
+                </div>
+                <p style="font-size:13px; margin-top:8px;">${esc(p.desc || '')}</p>
                 <div class="ew-card-actions">
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-view-brand-promo="${esc(p.id)}">${p.videoUrl ? '▶ Watch Promo' : 'View Promo'}</button>
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-view-brand-promo="${esc(p.id)}">${p.videoUrl ? 'Watch' : 'View Promo'}</button>
+                    ${p.videoUrl ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-promo="${esc(p.id)}">⬇ Download</button>` : ''}
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-brand-promo="${esc(p.id)}">★ Rate &amp; Comment</button>
+                    ${p.offerCode ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-copy-offer="${esc(p.offerCode)}">Copy Code</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_FOLLOW_BRAND" data-id="${followTargetId}" data-title="${esc(p.brand)}" data-sub="${esc(p.title)}">${following ? 'Following Brand' : 'Follow Brand'}</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_PROMO" data-id="${saveTargetId}" data-title="${esc(p.title)}" data-sub="${esc(p.brand)}">${wishBtnLabel}</button>
                 </div>
@@ -769,16 +850,15 @@
     }
 
     function getEventPassQuota() {
-        const tier = String(state.subscription?.tier || 'STANDARD').toUpperCase();
-        const fallbackLimit = tier === 'PRO' ? 15 : (tier === 'PREMIUM' ? 10 : 5);
-        const limit = Number(state.eventPassLimit || fallbackLimit);
+        const ent = getPlanEntitlements();
+        const limit = Number(state.eventPassLimit || ent.eventLimit);
         const used = state.bookings
             .filter((b) => b.bookingType === 'EVENT_PASS' && b.status !== 'CANCELLED_REFUNDED')
             .reduce((sum, b) => {
                 const m = String(b.notes || '').match(/Guests:\s*(\d+)/i);
                 return sum + (m ? Math.max(1, Number(m[1])) : 1);
             }, 0);
-        return { tier, used, limit, remaining: Math.max(0, limit - used) };
+        return { tier: ent.tier, used, limit, remaining: Math.max(0, limit - used) };
     }
 
     function renderEvents() {
@@ -1074,12 +1154,23 @@
         }
         const pageList = $('#notifications-page-list');
         if (pageList) {
-            pageList.innerHTML = state.notifications.map((n) => `
-                <article class="ew-panel" style="border-left:4px solid ${n.read ? '#e2e8f0' : '#be123c'};">
+            const tab = state.tabs.notif || 'all';
+            const filtered = state.notifications.filter((n) => {
+                if (tab === 'all') return true;
+                const hay = `${n.type || ''} ${n.category || ''} ${n.title || ''} ${n.body || ''}`.toLowerCase();
+                if (tab === 'movie') return hay.includes('movie') || hay.includes('trailer') || hay.includes('premiere') || hay.includes('release');
+                if (tab === 'brand') return hay.includes('brand') || hay.includes('promo') || hay.includes('offer') || hay.includes('deal');
+                if (tab === 'event') return hay.includes('event') || hay.includes('pass') || hay.includes('show') || hay.includes('concert');
+                if (tab === 'post') return hay.includes('post') || hay.includes('follow') || hay.includes('update') || hay.includes('reel');
+                if (tab === 'booking') return hay.includes('book') || hay.includes('ticket') || hay.includes('confirm') || hay.includes('refund') || hay.includes('cancel');
+                return true;
+            });
+            pageList.innerHTML = filtered.map((n) => `
+                <article class="ew-panel" style="border-left:4px solid ${n.read ? '#e2e8f0' : '#be123c'};cursor:pointer;" data-mark-notif="${n.id}">
                     <h3>${esc(n.title)}</h3>
                     <p>${esc(n.body)}</p>
                     <p class="ew-meta-note">${esc(n.time)} ${n.read ? '• Read' : '• Unread'}</p>
-                </article>`).join('') || '<p class="ew-meta-note">No notifications yet.</p>';
+                </article>`).join('') || '<p class="ew-meta-note">No notifications in this category yet.</p>';
         }
     }
 
@@ -1384,10 +1475,10 @@
                     showToast('An active subscription is required to download movies in-app.');
                     return;
                 }
-                const dlLimit = Number(state.subscription?.usageLimit || 10);
+                const ent = getPlanEntitlements();
                 const currentDlCount = Object.keys(state.downloadedMovies || {}).length;
-                if (!state.downloadedMovies[movieId] && currentDlCount >= dlLimit) {
-                    showToast(`Download limit reached (${currentDlCount}/${dlLimit}). Upgrade your plan in My Subscription for more downloads.`);
+                if (!state.downloadedMovies[movieId] && currentDlCount >= ent.downloadLimit) {
+                    showToast(`Download limit reached (${currentDlCount}/${ent.downloadLimitLabel}). Upgrade your plan in My Subscription for more downloads.`);
                     return;
                 }
                 if (!m.videoUrl) {
@@ -1489,20 +1580,288 @@
             return;
         }
 
+        const dlBrandVideoBtn = e.target.closest('[data-download-brand-video]');
+        if (dlBrandVideoBtn) {
+            const vId = String(dlBrandVideoBtn.dataset.downloadBrandVideo);
+            const v = state.brandVideos.find((x) => String(x.id) === vId);
+            if (!v || !v.videoUrl) {
+                showToast('No video source available to download.');
+                return;
+            }
+            api(`/api/public/brand-videos/${encodeURIComponent(v.id)}/download`, { method: 'POST' })
+                .then((d) => {
+                    if (d && d.downloadCount != null) {
+                        v.downloadCount = Number(d.downloadCount);
+                        renderPromotions();
+                    }
+                })
+                .catch(() => {});
+            const url = String(v.videoUrl).trim();
+            const isDirectStream = url.startsWith('/uploads/') || url.startsWith('/api/') || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url);
+            if (!isDirectStream) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+                return;
+            }
+            dlBrandVideoBtn.disabled = true;
+            dlBrandVideoBtn.textContent = 'Downloading...';
+            try {
+                const resp = await fetch(url, { credentials: 'include' });
+                if (!resp.ok) throw new Error('Download failed');
+                const blob = await resp.blob();
+                const objUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objUrl;
+                a.download = `${String(v.title || 'brand-promo').replace(/[^a-z0-9-_]+/gi, '_')}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+                showToast(`Downloaded "${v.title}"`);
+            } catch (_) {
+                showToast('Could not download video.');
+            } finally {
+                dlBrandVideoBtn.disabled = false;
+                dlBrandVideoBtn.textContent = '⬇ Download';
+            }
+            return;
+        }
+
+        const playBrandVideoBtn = e.target.closest('[data-play-brand-video]');
+        const rateBrandVideoBtn = e.target.closest('[data-rate-brand-video]');
+        if (playBrandVideoBtn || rateBrandVideoBtn) {
+            const vId = String((playBrandVideoBtn || rateBrandVideoBtn).dataset.playBrandVideo || (playBrandVideoBtn || rateBrandVideoBtn).dataset.rateBrandVideo);
+            const v = state.brandVideos.find((x) => String(x.id) === vId);
+            if (!v) return;
+            const playerHtml = playBrandVideoBtn && v.videoUrl ? buildPopupPlayerHtml(v.videoUrl) : '';
+            const drawBvReviews = (summary) => {
+                const list = Array.isArray(summary?.reviews) ? summary.reviews : [];
+                const avg = Number(summary?.avgRating || 0).toFixed(1);
+                const rCnt = Number(summary?.ratingCount ?? list.length);
+                const cCnt = Number(summary?.commentCount ?? list.length);
+                v.avgRating = Number(avg);
+                v.ratingCount = rCnt;
+                v.commentCount = cCnt;
+                v.reviews = list;
+                const avgEl = document.getElementById('bv-rev-avg');
+                const cntEl = document.getElementById('bv-rev-cnt');
+                const cmtEl = document.getElementById('bv-cmt-cnt');
+                const listEl = document.getElementById('bv-reviews-list');
+                if (avgEl) avgEl.textContent = avg;
+                if (cntEl) cntEl.textContent = String(rCnt);
+                if (cmtEl) cmtEl.textContent = String(cCnt);
+                if (listEl) {
+                    listEl.innerHTML = list.length ? list.map((r) => `
+                        <div style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;">
+                            <div style="display:flex;justify-content:space-between;font-size:12px;">
+                                <strong>${esc(r.author || 'User')}</strong>
+                                <span style="color:#b45309;font-weight:700;">★ ${Number(r.rating || 5)}/5</span>
+                            </div>
+                            ${r.comment ? `<p style="margin:4px 0 0;font-size:13px;">${esc(r.comment)}</p>` : ''}
+                            <div class="ew-meta-note" style="margin-top:4px;">${esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                        </div>`).join('') : '<p class="ew-meta-note">No ratings or comments yet. Be the first to review!</p>';
+                }
+            };
+            const initReviews = Array.isArray(v.reviews) ? v.reviews : [];
+            const initAvg = Number(v.avgRating || 0).toFixed(1);
+            const initCnt = Number(v.ratingCount || initReviews.length);
+            const initCmt = Number(v.commentCount || initReviews.length);
+            openModal(
+                `${v.title} — ${v.brandName || 'Brand Partner'}`,
+                `${playerHtml}
+                 <p style="margin-top:10px;"><strong>${esc(v.brandName || 'Brand Partner')}</strong> · <span class="ew-meta-note">${esc(v.category || 'Promotional Video')}</span></p>
+                 ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+                 <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
+                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                     <strong>Audience Rating: ★ <span id="bv-rev-avg">${initAvg}</span> / 5 (<span id="bv-rev-cnt">${initCnt}</span> ratings)</strong>
+                     <span class="ew-meta-note"><span id="bv-cmt-cnt">${initCmt}</span> comments</span>
+                 </div>
+                 <form id="bv-review-form" style="display:grid;gap:8px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:10px;">
+                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                         <span style="font-size:13px;font-weight:700;">Your Rating:</span>
+                         <div id="bv-star-btns" style="display:flex;gap:4px;">
+                             ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm bv-star-pick" data-val="${n}" style="padding:4px 9px;">${n} ★</button>`).join('')}
+                         </div>
+                         <input type="hidden" id="bv-selected-rating" value="5">
+                     </div>
+                     <textarea id="bv-comment-inp" class="ew-input" rows="2" placeholder="Write your comment about this brand promo..."></textarea>
+                     <div style="display:flex;justify-content:flex-end;">
+                         <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Rating &amp; Comment</button>
+                     </div>
+                 </form>
+                 <div id="bv-reviews-list" style="max-height:220px;overflow-y:auto;display:grid;gap:8px;"><p class="ew-meta-note">Loading comments...</p></div>`
+            );
+            drawBvReviews(v);
+            api(`/api/public/brand-videos/${encodeURIComponent(v.id)}/reviews`)
+                .then((summary) => drawBvReviews(summary))
+                .catch(() => {});
+            document.querySelectorAll('#bv-star-btns .bv-star-pick').forEach((sb) => {
+                sb.addEventListener('click', () => {
+                    const val = sb.dataset.val;
+                    const inp = document.getElementById('bv-selected-rating');
+                    if (inp) inp.value = val;
+                    document.querySelectorAll('#bv-star-btns .bv-star-pick').forEach((x) => {
+                        x.className = Number(x.dataset.val) <= Number(val) ? 'ew-btn ew-btn-primary ew-btn-sm bv-star-pick' : 'ew-btn ew-btn-outline ew-btn-sm bv-star-pick';
+                    });
+                });
+            });
+            document.getElementById('bv-review-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const rating = Number(document.getElementById('bv-selected-rating')?.value || 5);
+                const comment = (document.getElementById('bv-comment-inp')?.value || '').trim();
+                try {
+                    const summary = await api(`/api/public/brand-videos/${encodeURIComponent(v.id)}/reviews`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ rating, comment })
+                    });
+                    const cmtInp = document.getElementById('bv-comment-inp');
+                    if (cmtInp) cmtInp.value = '';
+                    drawBvReviews(summary);
+                    renderPromotions();
+                    showToast('Rating & comment saved!');
+                } catch (err) {
+                    showToast(err.message || 'Could not save rating & comment.');
+                }
+            });
+            return;
+        }
+
+        const copyOfferBtn = e.target.closest('[data-copy-offer]');
+        if (copyOfferBtn) {
+            const code = copyOfferBtn.dataset.copyOffer || '';
+            navigator.clipboard?.writeText(code)
+                .then(() => showToast(`Offer code "${code}" copied!`))
+                .catch(() => showToast(`Offer code: ${code}`));
+            return;
+        }
+
+        const dlBrandPromoBtn = e.target.closest('[data-download-brand-promo]');
+        if (dlBrandPromoBtn) {
+            const targetId = String(dlBrandPromoBtn.dataset.downloadBrandPromo);
+            const p = state.promotions.find((x) => String(x.id) === targetId);
+            if (!p || !p.videoUrl) {
+                showToast('No video source available to download.');
+                return;
+            }
+            const url = String(p.videoUrl).trim();
+            const isDirectStream = url.startsWith('/uploads/') || url.startsWith('/api/') || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url);
+            if (!isDirectStream) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+                return;
+            }
+            dlBrandPromoBtn.disabled = true;
+            dlBrandPromoBtn.textContent = 'Downloading...';
+            try {
+                const resp = await fetch(url, { credentials: 'include' });
+                if (!resp.ok) throw new Error('Download failed');
+                const blob = await resp.blob();
+                const objUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objUrl;
+                a.download = `${String(p.title || 'brand-promo').replace(/[^a-z0-9-_]+/gi, '_')}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+                showToast(`Downloaded "${p.title}"`);
+            } catch (_) {
+                showToast('Could not download video.');
+            } finally {
+                dlBrandPromoBtn.disabled = false;
+                dlBrandPromoBtn.textContent = '⬇ Download';
+            }
+            return;
+        }
+
         const viewBrandPromoBtn = e.target.closest('[data-view-brand-promo]');
-        if (viewBrandPromoBtn) {
-            const targetId = String(viewBrandPromoBtn.dataset.viewBrandPromo);
+        const rateBrandPromoBtn = e.target.closest('[data-rate-brand-promo]');
+        if (viewBrandPromoBtn || rateBrandPromoBtn) {
+            const targetId = String((viewBrandPromoBtn || rateBrandPromoBtn).dataset.viewBrandPromo || (viewBrandPromoBtn || rateBrandPromoBtn).dataset.rateBrandPromo);
             const p = state.promotions.find((x) => String(x.id) === targetId);
             if (!p) return;
-            api(`/api/users/dashboard/views/brand-promo/${encodeURIComponent(p.id)}`, { method: 'POST' }).catch(() => {});
-            const playerHtml = p.videoUrl ? buildPopupPlayerHtml(p.videoUrl) : '';
+            if (viewBrandPromoBtn) {
+                api(`/api/users/dashboard/views/brand-promo/${encodeURIComponent(p.id)}`, { method: 'POST' }).catch(() => {});
+            }
+            const playerHtml = viewBrandPromoBtn && p.videoUrl ? buildPopupPlayerHtml(p.videoUrl) : '';
+            const renderBpReviews = () => {
+                const list = getBrandPromoReviews(p.id);
+                const avg = list.length ? (list.reduce((s, r) => s + Number(r.rating || 0), 0) / list.length).toFixed(1) : '0.0';
+                const avgEl = document.getElementById('bp-rev-avg');
+                const cntEl = document.getElementById('bp-rev-cnt');
+                const cmtEl = document.getElementById('bp-cmt-cnt');
+                const listEl = document.getElementById('bp-reviews-list');
+                if (avgEl) avgEl.textContent = avg;
+                if (cntEl) cntEl.textContent = String(list.length);
+                if (cmtEl) cmtEl.textContent = String(list.length);
+                if (listEl) {
+                    listEl.innerHTML = list.length ? list.map((r) => `
+                        <div style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;">
+                            <div style="display:flex;justify-content:space-between;font-size:12px;">
+                                <strong>${esc(r.author || 'User')}</strong>
+                                <span style="color:#b45309;font-weight:700;">★ ${Number(r.rating || 5)}/5</span>
+                            </div>
+                            ${r.comment ? `<p style="margin:4px 0 0;font-size:13px;">${esc(r.comment)}</p>` : ''}
+                            <div class="ew-meta-note" style="margin-top:4px;">${esc(r.createdAt || '')}</div>
+                        </div>`).join('') : '<p class="ew-meta-note">No ratings or comments yet. Be the first to review!</p>';
+                }
+            };
+            const initBp = getBrandPromoReviews(p.id);
+            const initBpAvg = initBp.length ? (initBp.reduce((s, r) => s + Number(r.rating || 0), 0) / initBp.length).toFixed(1) : '0.0';
             openModal(
                 `${p.title} — ${p.brand}`,
                 `${playerHtml}
-                 <p style="margin-top:10px;"><strong>${esc(p.brand)}</strong> · <span class="ew-meta-note">${esc(p.platforms || 'Multi-channel')}</span></p>
+                 <p style="margin-top:10px;"><strong>${esc(p.brand)}</strong> · <span class="ew-meta-note">${esc(p.productCategory || p.platforms || 'Multi-channel')}</span></p>
                  <p>${esc(p.desc || '')}</p>
-                 <p class="ew-meta-note">Offer Code: <strong>${esc(p.offerCode || '—')}</strong> • Locations: ${esc(p.targetLocations || 'Pan-India')}</p>`
+                 <p class="ew-meta-note">Offer Code: <strong>${esc(p.offerCode || '—')}</strong> • Locations: ${esc(p.targetLocations || 'Pan-India')}${p.offerEndDate ? ` • Valid Until: <strong>${esc(p.offerEndDate)}</strong>` : ''}</p>
+                 <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
+                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                     <strong>Audience Rating: ★ <span id="bp-rev-avg">${initBpAvg}</span> / 5 (<span id="bp-rev-cnt">${initBp.length}</span> ratings)</strong>
+                     <span class="ew-meta-note"><span id="bp-cmt-cnt">${initBp.length}</span> comments</span>
+                 </div>
+                 <form id="bp-review-form" style="display:grid;gap:8px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:10px;">
+                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                         <span style="font-size:13px;font-weight:700;">Your Rating:</span>
+                         <div id="bp-star-btns" style="display:flex;gap:4px;">
+                             ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm bp-star-pick" data-val="${n}" style="padding:4px 9px;">${n} ★</button>`).join('')}
+                         </div>
+                         <input type="hidden" id="bp-selected-rating" value="5">
+                     </div>
+                     <textarea id="bp-comment-inp" class="ew-input" rows="2" placeholder="Write your comment about this brand promotion..."></textarea>
+                     <div style="display:flex;justify-content:flex-end;">
+                         <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Rating &amp; Comment</button>
+                     </div>
+                 </form>
+                 <div id="bp-reviews-list" style="max-height:220px;overflow-y:auto;display:grid;gap:8px;"></div>`
             );
+            renderBpReviews();
+            document.querySelectorAll('#bp-star-btns .bp-star-pick').forEach((sb) => {
+                sb.addEventListener('click', () => {
+                    const val = sb.dataset.val;
+                    const inp = document.getElementById('bp-selected-rating');
+                    if (inp) inp.value = val;
+                    document.querySelectorAll('#bp-star-btns .bp-star-pick').forEach((x) => {
+                        x.className = Number(x.dataset.val) <= Number(val) ? 'ew-btn ew-btn-primary ew-btn-sm bp-star-pick' : 'ew-btn ew-btn-outline ew-btn-sm bp-star-pick';
+                    });
+                });
+            });
+            document.getElementById('bp-review-form')?.addEventListener('submit', (ev) => {
+                ev.preventDefault();
+                const rating = Number(document.getElementById('bp-selected-rating')?.value || 5);
+                const comment = (document.getElementById('bp-comment-inp')?.value || '').trim();
+                const list = getBrandPromoReviews(p.id);
+                list.unshift({
+                    author: state.profile?.fullName || 'Entertainment World Member',
+                    rating,
+                    comment,
+                    createdAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                });
+                try { localStorage.setItem(`ew_brand_promo_reviews_${p.id}`, JSON.stringify(list)); } catch (_) {}
+                const cmtInp = document.getElementById('bp-comment-inp');
+                if (cmtInp) cmtInp.value = '';
+                renderBpReviews();
+                renderPromotions();
+                showToast('Rating & comment saved!');
+            });
             return;
         }
 
@@ -2219,7 +2578,7 @@
 
     function setDashboardVisible(visible) {
         const topbar = document.querySelector('.ew-topbar');
-        const shell = document.querySelector('.ew-layout');
+        const shell = document.querySelector('.ew-shell') || document.querySelector('.ew-layout');
         const gate = document.getElementById('user-subscription-gate');
         if (topbar) topbar.style.display = visible ? '' : 'none';
         if (shell) shell.style.display = visible ? '' : 'none';

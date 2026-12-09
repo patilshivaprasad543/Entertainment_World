@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Professional Dashboard - Entertainment World</title>
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=9">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=11">
     <link rel="stylesheet" href="/css/actors-special.css?v=4">
 </head>
 <body data-role="ACTOR" data-login="/actors-login.html">
@@ -119,7 +119,7 @@
                                 <span><strong id="kpi-applications">0</strong> Applications</span>
                                 <span><strong id="kpi-shortlisted">0</strong> Shortlisted</span>
                                 <span><strong id="kpi-auditions">0</strong> Auditions</span>
-                                <span><strong id="kpi-earnings">?0</strong> Earnings</span>
+                                <span><strong id="kpi-earnings">₹0</strong> Earnings</span>
                             </div>
                         </div>
                     </div>
@@ -509,7 +509,7 @@
                     </select>
                     <select id="opp-advanced-filter" class="ew-select" title="Advanced Job &amp; Event Filters">
                         <option value="All">Advanced Filter: All</option>
-                        <option value="high">High Budget (?50K+)</option>
+                        <option value="high">High Budget (₹50K+)</option>
                         <option value="remote">Remote / Online / Self-Tape</option>
                         <option value="verified">Verified Studios Only</option>
                         <option value="casting">Casting Calls Only</option>
@@ -734,7 +734,6 @@
                 </div>
                 <div id="brand-contracts-list" class="ew-card-stack" style="margin-bottom:16px;"></div>
                 <div id="brand-contract-viewer"></div>
-                <div id="pro-brand-payments-panel" style="margin-top:24px;"></div>
             </section>
 
             <!-- 4c-2. My Payments (Events, Brands & Movies) -->
@@ -905,8 +904,8 @@
                     </select>
                     <select id="actor-dir-plan-filter" class="ew-select">
                         <option value="all">All Plans</option>
-                        <option value="pro">Pro Elite (?399)</option>
-                        <option value="premium">Premium (?199)</option>
+                        <option value="pro">Pro Elite (₹399)</option>
+                        <option value="premium">Premium (₹199)</option>
                         <option value="free">Basic (Free)</option>
                     </select>
                     <select id="actor-dir-sort" class="ew-select" aria-label="Sort professionals">
@@ -950,7 +949,7 @@
                 <div id="plans-banner" class="ew-plan-banner">
                     <div>
                         <h3 id="plans-banner-title">You are on the Basic Plan (Free)</h3>
-                        <p id="plans-banner-subtitle">Upgrade to Premium (?199/mo) or Pro Elite (?399/mo) for unlimited applications and priority casting visibility.</p>
+                        <p id="plans-banner-subtitle">Upgrade to Premium (₹199/mo) or Pro Elite (₹399/mo) for unlimited applications and priority casting visibility.</p>
                     </div>
                 </div>
 
@@ -970,8 +969,8 @@
                                 <tr>
                                     <th>Features</th>
                                     <th>Free</th>
-                                    <th>Premium ?199</th>
-                                    <th>Pro ?399</th>
+                                    <th>Premium ₹199</th>
+                                    <th>Pro ₹399</th>
                                 </tr>
                             </thead>
                             <tbody id="plan-compare-tbody"></tbody>
@@ -1331,7 +1330,7 @@
             <form id="ew-inv-negotiate-form" class="ew-form-grid" style="margin-top: 14px;" hidden>
                 <div class="ew-field">
                     <label for="ew-inv-counter-fee">Proposed Fee / Rate</label>
-                    <input id="ew-inv-counter-fee" class="ew-input" type="text" placeholder="e.g., ?95,000" required>
+                    <input id="ew-inv-counter-fee" class="ew-input" type="text" placeholder="e.g., ₹95,000" required>
                 </div>
                 <div class="ew-field">
                     <label for="ew-inv-counter-note">Message to Organizer / Brand (Optional)</label>
@@ -1441,11 +1440,11 @@
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script src="/js/casting-showcase-widget.js?v=2"></script>
-    <script src="/js/professional-dashboard.js?v=45"></script>
+    <script src="/js/professional-dashboard.js?v=46"></script>
     <script src="/js/professional-casting-bridge.js?v=8"></script>
     <script src="/js/professional-events-bridge.js?v=1"></script>
     <script src="/js/professional-brands-bridge.js?v=4"></script>
-    <script src="/js/professional-brand-contracts.js?v=3"></script>
+    <script src="/js/professional-brand-contracts.js?v=5"></script>
     <script src="/js/shared-platform-hub.js?v=25"></script>
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-actors-btn-ripple-js">

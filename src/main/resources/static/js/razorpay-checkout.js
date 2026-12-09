@@ -226,10 +226,15 @@
     }
 
     async function postJson(url, payload) {
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+            const brandJwt = sessionStorage.getItem('ew_brand_jwt');
+            if (brandJwt) headers['Authorization'] = 'Bearer ' + brandJwt;
+        } catch (_) {}
         const res = await fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(payload || {})
         });
         const text = await res.text();

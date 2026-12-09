@@ -457,6 +457,10 @@ public class UserAudienceController {
     }
 
     private List<Map<String, Object>> loadRealPromotions() {
+        List<BrandPromotionalPost> expired = brandPromoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
+        if (!expired.isEmpty()) {
+            brandPromoPostRepo.deleteAll(expired);
+        }
         List<Map<String, Object>> list = new ArrayList<>();
         brandPromoPostRepo.findByStatusOrderByCreatedAtDescIdDesc("ACTIVE").forEach(p -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -470,6 +474,8 @@ public class UserAudienceController {
             m.put("targetLocations", nonBlank(p.getTargetLocations(), "Pan-India"));
             m.put("platforms", nonBlank(p.getPlatforms(), "Entertainment World"));
             m.put("offerCode", nonBlank(p.getOfferCode(), ""));
+            m.put("productCategory", nonBlank(p.getProductCategory(), "General Products"));
+            m.put("offerEndDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
             m.put("videoUrl", p.getVideoUrl());
             m.put("thumbUrl", p.getThumbUrl());
             list.add(m);

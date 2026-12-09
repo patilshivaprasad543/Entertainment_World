@@ -2969,7 +2969,8 @@
         const monthKey = new Date().toISOString().slice(0, 7);
         const storeKey = `ew_aud_practice_${u.id || 'me'}_${monthKey}`;
         const used = Number(localStorage.getItem(storeKey) || '0');
-        return { storeKey, used, limit: 5 };
+        const limit = activeLimits().tier === 'PRO' ? 20 : 5;
+        return { storeKey, used, limit };
     }
 
     function renderCareerTools() {
@@ -3259,8 +3260,10 @@
 
             $('#aipr-start')?.addEventListener('click', () => {
                 const latest = getAuditionPracticeUsage();
-                if (lim.tier !== 'PRO' && latest.used >= latest.limit) {
-                    showToast('Monthly 5/5 AI Audition Practice quota reached. Upgrade to Pro Elite for unlimited sessions.');
+                if (latest.used >= latest.limit) {
+                    showToast(lim.tier === 'PRO'
+                        ? `Monthly ${latest.limit}/${latest.limit} AI Audition Practice quota reached.`
+                        : `Monthly ${latest.limit}/${latest.limit} AI Audition Practice quota reached. Upgrade to Pro Elite for 20 sessions/month.`);
                     return;
                 }
                 localStorage.setItem(latest.storeKey, String(latest.used + 1));

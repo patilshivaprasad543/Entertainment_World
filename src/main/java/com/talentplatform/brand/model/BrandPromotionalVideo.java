@@ -29,6 +29,8 @@ public class BrandPromotionalVideo {
     @Column(length = 80)
     private String category = "Brand Promo";
 
+    private Integer downloadCount = 0;
+
     private LocalDateTime createdAt;
 
     public BrandPromotionalVideo() {
@@ -47,6 +49,8 @@ public class BrandPromotionalVideo {
     public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl; }
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
+    public Integer getDownloadCount() { return downloadCount; }
+    public void setDownloadCount(Integer downloadCount) { this.downloadCount = downloadCount; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

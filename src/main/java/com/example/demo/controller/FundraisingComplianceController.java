@@ -212,6 +212,12 @@ public class FundraisingComplianceController {
         return complianceService.withdrawOrRefundDeal(null, company, dealOrReqId, body);
     }
 
+    @GetMapping("/api/dashboard/investments/escrow-transactions")
+    public List<Map<String, Object>> listCompanyEscrowTransactions(HttpServletRequest request, HttpSession session) {
+        CastingCompany company = requireCastingCompany(request, session);
+        return complianceService.listCompanyEscrowTransactions(company);
+    }
+
     @GetMapping("/api/dashboard/investments/cap-table")
     public Map<String, Object> getCompanyCapTable(HttpServletRequest request, HttpSession session) {
         CastingCompany company = requireCastingCompany(request, session);

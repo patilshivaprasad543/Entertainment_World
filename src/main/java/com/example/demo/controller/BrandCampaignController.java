@@ -45,6 +45,10 @@ public class BrandCampaignController {
     @GetMapping("/api/v1/brand/promotional-posts")
     public List<Map<String, Object>> listPromotionalPosts(HttpServletRequest request) {
         UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);
+        List<BrandPromotionalPost> expired = promoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
+        if (!expired.isEmpty()) {
+            promoPostRepo.deleteAll(expired);
+        }
         List<BrandPromotionalPost> posts = promoPostRepo.findByBrandOrderByCreatedAtDescIdDesc(brand);
         List<MediaPromoView> rows = mediaPromoViewRepo.findByTargetTypeAndOwnerId("BRAND_PROMO", brand.getId());
         Map<String, List<MediaPromoView>> byItem = rows.stream()
@@ -62,6 +66,8 @@ public class BrandCampaignController {
             m.put("videoUrl", p.getVideoUrl());
             m.put("thumbUrl", p.getThumbUrl());
             m.put("offerCode", p.getOfferCode());
+            m.put("productCategory", p.getProductCategory() != null && !p.getProductCategory().isBlank() ? p.getProductCategory() : "General Products");
+            m.put("offerEndDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
             m.put("targetLocations", p.getTargetLocations());
             m.put("platforms", p.getPlatforms());
             m.put("status", p.getStatus());
@@ -78,6 +84,8 @@ public class BrandCampaignController {
             @RequestParam("title") String title,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "offerCode", required = false) String offerCode,
+            @RequestParam(value = "productCategory", required = false) String productCategory,
+            @RequestParam(value = "offerEndDate", required = false) String offerEndDateStr,
             @RequestParam(value = "targetLocations", required = false) String targetLocations,
             @RequestParam(value = "platforms", required = false) String platforms,
             @RequestParam(value = "videoUrl", required = false) String externalVideoUrl,
@@ -86,6 +94,17 @@ public class BrandCampaignController {
         UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);
         if (title == null || title.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promotional post title is required.");
+        }
+        java.time.LocalDate parsedEndDate = null;
+        if (offerEndDateStr != null && !offerEndDateStr.isBlank()) {
+            try {
+                parsedEndDate = java.time.LocalDate.parse(offerEndDateStr.trim());
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid offer end date format.");
+            }
+            if (parsedEndDate.isBefore(java.time.LocalDate.now())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer valid-until date cannot be in the past.");
+            }
         }
         String storedVideoUrl = null;
         if (videoFile != null && !videoFile.isEmpty()) {
@@ -112,6 +131,8 @@ public class BrandCampaignController {
         post.setVideoUrl(storedVideoUrl);
         post.setThumbUrl(storedThumbUrl);
         post.setOfferCode(offerCode != null ? offerCode.trim() : "");
+        post.setProductCategory(productCategory != null && !productCategory.isBlank() ? productCategory.trim() : "General Products");
+        post.setOfferEndDate(parsedEndDate);
         post.setTargetLocations(targetLocations != null && !targetLocations.isBlank() ? targetLocations.trim() : "Pan-India");
         post.setPlatforms(platforms != null && !platforms.isBlank() ? platforms.trim() : "Entertainment World");
         post.setStatus("ACTIVE");

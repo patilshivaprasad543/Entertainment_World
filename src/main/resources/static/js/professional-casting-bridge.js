@@ -367,6 +367,7 @@
                     ${c.isSigned ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-pdf-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⬇ Download Signed PDF</button>` : ''}
                     ${!c.isSigned && !closed && c.kind !== 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-sign-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">Sign &amp; Accept →</button>` : ''}
                     ${!c.isSigned && !closed && c.kind === 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-accept-casting" data-id="${c.id}">Accept Contract</button>` : ''}
+                    ${!closed ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-dispute-btn" style="border-color:#fecdd3;color:#be123c;" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⚖ Raise Dispute</button>` : ''}
                 </div>
             </article>`;
         }).join('');
@@ -393,6 +394,77 @@
             });
             await refreshAllContracts();
             window.dispatchEvent(new CustomEvent('ew:workflow-updated', { detail: { source: 'contracts' } }));
+        }));
+
+        listEl.querySelectorAll('.uc-dispute-btn').forEach((b) => b.addEventListener('click', () => {
+            const contract = allItems.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
+            if (!contract) return;
+            if (contract.source === 'BRAND' && window.EWDisputeCenter?.openRaiseModal) {
+                window.EWDisputeCenter.openRaiseModal({
+                    role: 'PROFESSIONAL',
+                    contractId: contract.kind === 'DIRECT' ? null : contract.id,
+                    directContractId: contract.kind === 'DIRECT' ? contract.id : null,
+                    title: `${contract.title || 'Brand Contract'} (${contract.subtitle || ''})`,
+                    onSuccess: refreshAllContracts
+                });
+                return;
+            }
+            document.getElementById('uc-support-dispute-modal')?.remove();
+            const m = document.createElement('div');
+            m.id = 'uc-support-dispute-modal';
+            m.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,0.62);display:flex;align-items:center;justify-content:center;padding:16px;';
+            m.innerHTML = `
+                <div style="background:#fff;color:#0f172a;border-radius:16px;width:min(480px,100%);padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.3);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <h3 style="margin:0;font-size:18px;">⚖ Raise Contract Dispute</h3>
+                        <button type="button" id="uc-sd-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="font-size:12.5px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:9px 11px;border-radius:8px;margin-bottom:12px;">
+                        <strong>Contract:</strong> ${esc(contract.title)} (${esc(contract.sourceLabel || contract.source)})
+                    </div>
+                    <form id="uc-sd-form" style="display:grid;gap:10px;">
+                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Reason *
+                            <select id="uc-sd-reason" required style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                                <option value="Payment Hold / Delay">Payment Hold / Delay</option>
+                                <option value="Missed Deadline / Schedule Breach">Missed Deadline / Schedule Breach</option>
+                                <option value="Terms / Scope Mismatch">Terms / Scope Mismatch</option>
+                                <option value="Unresponsive Party">Unresponsive Party</option>
+                            </select>
+                        </label>
+                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Details *
+                            <textarea id="uc-sd-desc" rows="4" required placeholder="Describe the contract issue clearly..." style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></textarea>
+                        </label>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;">
+                            <button type="button" id="uc-sd-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
+                            <button type="submit" id="uc-sd-submit" class="ew-btn ew-btn-primary ew-btn-sm" style="background:#be123c;border-color:#be123c;">Submit Dispute</button>
+                        </div>
+                    </form>
+                </div>`;
+            document.body.appendChild(m);
+            const closeM = () => m.remove();
+            m.querySelector('#uc-sd-close').onclick = closeM;
+            m.querySelector('#uc-sd-cancel').onclick = closeM;
+            m.querySelector('#uc-sd-form').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const btn = m.querySelector('#uc-sd-submit');
+                btn.disabled = true;
+                try {
+                    await api('/api/platform/support', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            category: 'CONTRACT_DISPUTE',
+                            subject: `Contract Dispute: ${contract.title} (${contract.source} #${contract.id})`,
+                            message: `Reason: ${m.querySelector('#uc-sd-reason').value}\n\n${m.querySelector('#uc-sd-desc').value.trim()}`
+                        })
+                    });
+                    closeM();
+                    alert('Contract dispute submitted to Admin Mediation & Support.');
+                } catch (err) {
+                    alert(err.message);
+                    btn.disabled = false;
+                }
+            });
         }));
     }
 

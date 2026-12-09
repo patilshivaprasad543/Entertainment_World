@@ -2343,7 +2343,7 @@
                     <label for="opm-type">Payment Type *</label>
                     <select id="opm-type" required>
                         <option value="FULL">${alreadyPaid > 0 ? `Pay Remaining Balance (₹${remaining.toLocaleString('en-IN')})` : `Full Payment (Settle ₹${remaining.toLocaleString('en-IN')})`}</option>
-                        <option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>
+                        ${alreadyPaid === 0 ? '<option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>' : ''}
                         <option value="PARTIAL">Partial / Milestone Payment</option>
                     </select>
                 </div>
@@ -2364,6 +2364,11 @@
                     <label for="opm-notes">Notes / Reference</label>
                     <input type="text" id="opm-notes" placeholder="e.g. 30% booking advance, final settlement, UTR...">
                 </div>
+                <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="opm-gst-base">₹${remaining.toLocaleString('en-IN')}</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="opm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
+                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="opm-gst-total">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
+                </div>
                 <div id="opm-err" class="status-banner error full" hidden></div>
                 <div class="btn-row full" style="display:flex;justify-content:flex-end;gap:8px;">
                     <button type="button" class="btn-sm btn-secondary" id="opm-cancel">Cancel</button>
@@ -2377,6 +2382,18 @@
         const notesInput = document.getElementById('opm-notes');
         const errEl = document.getElementById('opm-err');
 
+        const updateOpmGst = () => {
+            const base = Math.max(0, Number(amtInput?.value || 0));
+            const gst = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+            const tot = Number((base + gst).toFixed(2));
+            const bEl = document.getElementById('opm-gst-base');
+            const tEl = document.getElementById('opm-gst-tax');
+            const totEl = document.getElementById('opm-gst-total');
+            if (bEl) bEl.textContent = `₹${base.toLocaleString('en-IN')}`;
+            if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${gst.toLocaleString('en-IN')}`;
+            if (totEl) totEl.textContent = `₹${tot.toLocaleString('en-IN')}`;
+        };
+
         typeSel?.addEventListener('change', () => {
             if (!amtInput) return;
             if (typeSel.value === 'FULL') {
@@ -2389,7 +2406,9 @@
                 amtInput.value = String(Math.max(1, Math.round(remaining / 2)));
                 if (notesInput && !notesInput.value) notesInput.placeholder = 'Partial / milestone installment';
             }
+            updateOpmGst();
         });
+        amtInput?.addEventListener('input', updateOpmGst);
 
         document.getElementById('opm-cancel')?.addEventListener('click', () => {
             document.getElementById('org-modal').hidden = true;
@@ -2415,24 +2434,29 @@
                     if (!window.EWRazorpay) {
                         throw new Error('Razorpay Checkout utility is not loaded.');
                     }
+                    const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+                    const gstTotal = Number((payAmt + gstTax).toFixed(2));
+                    document.getElementById('org-modal').hidden = true;
                     await window.EWRazorpay.checkout({
-                        amount: payAmt,
+                        amount: gstTotal,
                         currency: 'INR',
                         receipt: `org_pay_${p.id}`,
-                        description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout: ${p.payeeName} (${p.bookingReference})`,
+                        description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${p.payeeName} (${p.bookingReference})`,
                         buttonEl: submitBtn,
                         metadata: {
                             moduleType: 'ORGANIZER_PAYMENT',
                             paymentRecordId: p.id,
                             bookingReference: p.bookingReference,
-                            paymentType: payType
+                            paymentType: payType,
+                            baseAmount: payAmt,
+                            gstAmount: gstTax
                         }
                     });
-                    document.getElementById('org-modal').hidden = true;
                     notify('Razorpay payment verified and ledger updated.');
                     window.dispatchEvent(new CustomEvent('ew:organizer-payment-updated'));
                     await Promise.all([loadPayments(), loadOverview()]);
                 } catch (err) {
+                    document.getElementById('org-modal').hidden = false;
                     if (err && err.cancelled) return;
                     errEl.textContent = err.message || 'Razorpay payment failed.';
                     errEl.hidden = false;
@@ -2503,12 +2527,16 @@
             if (invBtn) {
                 invBtn.addEventListener('click', () => {
                     if (!window.EWInvoicePdf) return;
+                    const evSub = Number(p.paidAmount || p.bookingAmount || 0);
+                    const evGst = Number((evSub * 0.18).toFixed(2));
                     window.EWInvoicePdf.download({
                         invoiceNumber: p.bookingReference || `INV-EV-${p.id}`,
                         title: `${p.eventName || 'Event'} — ${p.payeeName || 'Payee'}`,
                         billingCycle: p.paymentMode || 'EVENT_PAYMENT',
-                        amountPaid: Number(p.paidAmount || p.bookingAmount || 0),
-                        totalPaid: Number(p.paidAmount || p.bookingAmount || 0),
+                        subtotal: evSub,
+                        gstAmount: evGst,
+                        amountPaid: evSub,
+                        totalPaid: Number((evSub + evGst).toFixed(2)),
                         status: p.paymentStatus || 'PAID',
                         paymentReference: p.razorpayPaymentId || p.bookingReference || '',
                         createdAt: p.paymentDateTime || p.updatedAt || p.createdAt || new Date().toISOString().slice(0, 10),

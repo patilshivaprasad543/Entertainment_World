@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Entertainment World � Casting &amp; Talent Discovery Platform</title>
+  <title>Entertainment World — Casting &amp; Talent Discovery Platform</title>
   <link rel="stylesheet" href="/css/ew-theme.css">
   <style>
     .hero-wrap {
@@ -728,11 +728,11 @@
         </div>
         <div>
           <div class="stat-gold-box">
-            <div class="num" id="landing-artists-count">�</div>
+            <div class="num" id="landing-artists-count">—</div>
             <div style="font-weight:700; letter-spacing:0.06em; font-size:0.9rem;">REGISTERED ARTISTS &amp; CREATORS</div>
           </div>
           <div class="stat-gold-box" style="margin-bottom:0;">
-            <div class="num" id="landing-studios-count">�</div>
+            <div class="num" id="landing-studios-count">—</div>
             <div style="font-weight:700; letter-spacing:0.05em; font-size:0.88rem;">REGISTERED CASTING STUDIOS &amp; PRODUCTION HOUSES</div>
           </div>
         </div>
@@ -760,7 +760,7 @@
       <div class="reg-panel">
         <div class="sec-head" style="margin-bottom:24px;">
           <div>
-            <div class="sec-eyebrow">STEP 1 � CASTING COMPANY ONBOARDING</div>
+            <div class="sec-eyebrow">STEP 1 — CASTING COMPANY ONBOARDING</div>
             <h2 class="sec-title">Continue With Registration</h2>
             <p style="margin:6px 0 0; color:var(--text-muted);">
               Submit your official company details and verification documents. Once verified, you will select 1 of 3 Subscription Passes to enter your Recruiter Dashboard.
@@ -832,11 +832,11 @@
               <input type="tel" class="form-control" name="contactNumber" required placeholder="+91 98XXXXXXXX">
             </div>
             <div>
-              <label class="form-label">Website <span class="opt">(Optional � Official website � Check company presence)</span></label>
+              <label class="form-label">Website <span class="opt">(Optional — Official website • Check company presence)</span></label>
               <input type="url" class="form-control" name="website" placeholder="https://www.yourcompany.in">
             </div>
             <div>
-              <label class="form-label">Year established <span class="opt">(Optional � Company starting year)</span></label>
+              <label class="form-label">Year established <span class="opt">(Optional — Company starting year)</span></label>
               <input type="number" class="form-control" name="yearEstablished" min="1900" max="2026" placeholder="e.g. 2018">
             </div>
             <div class="reg-span-2">
@@ -918,7 +918,7 @@
 
   <footer style="background:#0B0A10; color:rgba(255,255,255,0.68); padding:34px 0; font-size:0.86rem;">
     <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px;">
-      <div><strong style="color:#FFFFFF;">Entertainment World</strong> � Find Stardom. Find Stars.</div>
+      <div><strong style="color:#FFFFFF;">Entertainment World</strong> — Find Stardom. Find Stars.</div>
       <div style="display:flex; gap:18px;">
         <a href="/login.html">Company Login</a>
         <a href="#register-section">Register Company</a>
@@ -1056,7 +1056,7 @@
       document.getElementById('reg-project-types').value = document.getElementById('qual-projects').value;
       closeModal('qualifier-modal');
       document.getElementById('register-section').scrollIntoView({ behavior: 'smooth' });
-      EW.toast('Preferences applied � complete your official company registration below.');
+      EW.toast('Preferences applied — complete your official company registration below.');
     }
 
     function previewSampleAudition(url, title) {
@@ -1085,7 +1085,7 @@
           const mktPrice = Math.round((mktMonthly[p.passCode] || Math.round(p.basePriceInr / 0.9)) * (p.defaultMonths || 1));
           return `
             <div class="card" style="padding:28px; position:relative; ${rec ? 'border:2px solid var(--gold); background:linear-gradient(180deg, #FFFDF8 0%, #FFFFFF 100%);' : ''}">
-              ${rec ? `<span class="badge badge-showcase" style="margin-bottom:10px;">? ${EW.esc(p.badgeText)}</span>` : '<span class="badge badge-neutral" style="margin-bottom:10px;">Casting Pass � -10% Market</span>'}
+              ${rec ? `<span class="badge badge-showcase" style="margin-bottom:10px;">★ ${EW.esc(p.badgeText)}</span>` : '<span class="badge badge-neutral" style="margin-bottom:10px;">Casting Pass • -10% Market</span>'}
               <h3 style="font-size:1.35rem; margin-bottom:6px;">${EW.esc(p.passName)}</h3>
               <p style="font-size:0.86rem; color:var(--text-muted); min-height:38px;">${EW.esc(p.subtitle)}</p>
               <div style="display:flex; align-items:center; gap:6px; margin-top:8px;">
@@ -1129,7 +1129,7 @@
           studiosEl.innerHTML = studios.length ? studios.map(s => `
             <div class="recruiter-tile">
               <span style="color:#18181B;">${EW.esc(s.companyName)}${s.verifiedBadge ? ' ?' : ''}</span>
-              <small style="color:var(--text-muted);">${EW.esc([s.organizationType, s.city].filter(Boolean).join(' � '))}</small>
+              <small style="color:var(--text-muted);">${EW.esc([s.organizationType, s.city].filter(Boolean).join(' • '))}</small>
             </div>`).join('')
             : '<div style="grid-column:1 / -1; color:var(--text-muted); font-size:0.9rem;">No approved casting studios yet. Register below to become one of our first verified studios.</div>';
         }

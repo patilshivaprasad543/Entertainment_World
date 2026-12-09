@@ -1,6 +1,7 @@
 package com.example.demo.model;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,6 +34,11 @@ public class BrandPromotionalPost {
     @Column(length = 80)
     private String offerCode;
 
+    @Column(length = 100)
+    private String productCategory;
+
+    private LocalDate offerEndDate;
+
     @Column(length = 300)
     private String targetLocations;
 
@@ -60,6 +66,10 @@ public class BrandPromotionalPost {
     public void setThumbUrl(String thumbUrl) { this.thumbUrl = thumbUrl; }
     public String getOfferCode() { return offerCode; }
     public void setOfferCode(String offerCode) { this.offerCode = offerCode; }
+    public String getProductCategory() { return productCategory; }
+    public void setProductCategory(String productCategory) { this.productCategory = productCategory; }
+    public LocalDate getOfferEndDate() { return offerEndDate; }
+    public void setOfferEndDate(LocalDate offerEndDate) { this.offerEndDate = offerEndDate; }
     public String getTargetLocations() { return targetLocations; }
     public void setTargetLocations(String targetLocations) { this.targetLocations = targetLocations; }
     public String getPlatforms() { return platforms; }
