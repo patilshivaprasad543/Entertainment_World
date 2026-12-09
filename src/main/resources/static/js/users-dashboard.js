@@ -2326,12 +2326,6 @@
             if (!session) return;
         }
         try {
-            const subData = await api('/api/subscriptions/my');
-            state.subscription = subData?.activeSubscription || null;
-            if (!isSubscriptionActive(state.subscription)) {
-                renderSubscriptionGate(subData);
-                return;
-            }
             setDashboardVisible(true);
             await loadOverview();
         } catch (err) {

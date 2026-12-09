@@ -388,6 +388,8 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 .brand-slide-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px}
 .brand-slide-dot{width:8px;height:8px;border-radius:999px;border:0;background:rgba(255,255,255,.4);cursor:pointer;padding:0}
 .brand-slide-dot.active{width:22px;background:#fb7185}
+.ev-check-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #d1d5db;background:#f9fafb;font-size:12.5px;font-weight:600;color:#1f2937;cursor:pointer;transition:all .15s ease}
+.ev-check-pill:has(input:checked){background:#fff1f2;border-color:#e11d48;color:#be123c}
 </style>  <link rel="stylesheet" href="/css/brands-special.css?v=2">
 </head><body data-role="BRAND" data-login="/brands-login.html">
 <aside id="workspaceSide" class="side"><div class="brand"><div class="mark" id="sidebarBrandMark">B</div><div><b id="sidebarBrandName">Your Brand</b><div class="muted" style="font-size:10px;letter-spacing:.14em">CREATOR MARKETPLACE</div></div></div>
@@ -396,7 +398,7 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 <div class="nav" data-page="company">⚙ &nbsp;My Profile / Company</div><button id="editCompanyNav" class="nav nav-sub-action" type="button">✎ &nbsp;Edit company details</button>
 <div class="nav" data-page="promo-videos">🎬 &nbsp;Promotional Videos <span id="sidebarPromoVideoCount" class="nav-plan-badge">0</span></div>
 <div class="nav" data-page="subscription">✦ &nbsp;Subscription Plan <span id="sidebarPlan" class="nav-plan-badge">Select plan</span></div>
-<div class="nav" data-page="talents" data-feature="FIND_CREATORS">⌕ &nbsp;Find Creators</div><div class="nav" data-page="direct-hire" data-feature="PROJECT_POST">🎯 &nbsp;Brand Direct Hire &amp; Campaigns</div><div class="nav" data-page="contracts">📜 &nbsp;Contract with Professional <span id="sidebarContractCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="logistics">📦 &nbsp;Logistics &amp; Seeding <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS">✉ &nbsp;My Invitations <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="wishlist" data-feature="WISHLISTED">♡ &nbsp;Wishlisted</div><div class="nav" data-page="requests" data-feature="REQUEST_ALERTS">◷ &nbsp;Request &amp; Alerts <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="messages" data-feature="MESSAGES">▱ &nbsp;Messages <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW">★ &nbsp;Creator Review</div><div class="nav" data-page="past-collaborators">🤝 &nbsp;Past Collaborators <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="analytics">📊 &nbsp;Analytics &amp; Insights</div><div class="nav" data-page="billing">🧾 &nbsp;Billing &amp; GST Invoices</div><div class="nav" data-page="team-seats">👥 &nbsp;Team Seats &amp; Management</div>
+<div class="nav" data-page="talents" data-feature="FIND_CREATORS">⌕ &nbsp;Find Creators</div><div class="nav" data-page="events-venues">🎪 &nbsp;Events &amp; Venues <span id="sidebarEventVenueCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="direct-hire" data-feature="PROJECT_POST">🎯 &nbsp;Brand Direct Hire &amp; Campaigns</div><div class="nav" data-page="contracts">📜 &nbsp;Contract with Professional <span id="sidebarContractCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="logistics">📦 &nbsp;Logistics &amp; Seeding <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS">✉ &nbsp;My Invitations <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="wishlist" data-feature="WISHLISTED">♡ &nbsp;Wishlisted</div><div class="nav" data-page="requests" data-feature="REQUEST_ALERTS">◷ &nbsp;Request &amp; Alerts <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="messages" data-feature="MESSAGES">▱ &nbsp;Messages <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW">★ &nbsp;Creator Review</div><div class="nav" data-page="past-collaborators">🤝 &nbsp;Past Collaborators <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="analytics">📊 &nbsp;Analytics &amp; Insights</div><div class="nav" data-page="billing">🧾 &nbsp;Billing &amp; GST Invoices</div><div class="nav" data-page="team-seats">👥 &nbsp;Team Seats &amp; Management</div>
 <div class="plan-summary"><div class="muted" style="font-size:11px;font-weight:700">YOUR CURRENT PLAN</div><div id="currentPlan" style="font-weight:750;margin-top:5px">No plan selected</div><div class="muted" style="font-size:12px;margin-top:3px">Manage your plan below</div></div></aside>
 <main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns')" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
 <section id="page-overview">
@@ -439,6 +441,7 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 <h3 style="margin:24px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280">Hiring &amp; Talent</h3>
 <div class="module-grid" aria-label="Hiring & Talent" style="margin-top:0">
 <button class="module-card" type="button" data-page="talents" data-feature="FIND_CREATORS"><div class="module-card-head"><span class="module-icon">⌕</span></div><strong>Find Creators</strong><small>Search and connect with professionals and influencers.</small></button>
+<button class="module-card" type="button" data-page="events-venues"><div class="module-card-head"><span class="module-icon">🎪</span><span class="module-count" id="ovEventVenueCount">0</span></div><strong>Events &amp; Venues</strong><small>Discover Event Management Companies, book venues, and track enquiries &amp; quotes.</small></button>
 <button class="module-card" type="button" data-page="direct-hire" data-feature="PROJECT_POST"><div class="module-card-head"><span class="module-icon">🎯</span><span class="module-count" id="ovPitchCount">0</span></div><strong>Brand Direct Hire &amp; Campaigns</strong><small>Post campaigns, manage multi-slot shoots, and review Applicant Inbox pitches.</small></button>
 <button class="module-card" type="button" data-page="invitations" data-feature="REQUEST_ALERTS"><div class="module-card-head"><span class="module-icon">✉</span><span class="module-count" id="ovInvitationCount">0</span></div><strong>My Invitations</strong><small>Track invited creators, negotiated prices, profiles, and accept offers.</small></button>
 <button class="module-card" type="button" data-page="wishlist" data-feature="WISHLISTED"><div class="module-card-head"><span class="module-icon">♡</span><span class="module-count" id="ovWishlistCount">0</span></div><strong>Wishlisted</strong><small>Open your saved creators and shortlists.</small></button>
@@ -578,11 +581,15 @@ body { margin: 0; background: #faf7f2; color: #141219; }
         <label class="field">Mobile Number<input id="tmMobile" name="mobile" type="tel" maxlength="20" placeholder="+91 98765 43210"></label>
         <label class="field">Role <span class="required-star">*</span>
           <select id="tmRole" name="role" required>
-            <option value="Brand Admin">Brand Admin</option>
-            <option value="Campaign Manager" selected>Campaign Manager</option>
-            <option value="Creative & Video Reviewer">Creative &amp; Video Reviewer</option>
-            <option value="Logistics & Seeding Coordinator">Logistics &amp; Seeding Coordinator</option>
-            <option value="Finance & Billing Manager">Finance &amp; Billing Manager</option>
+            <option value="Brand Admin (Full Access)">Brand Admin (Full Access)</option>
+            <option value="Campaign Manager (End-to-End Campaign Execution)" selected>Campaign Manager (End-to-End Campaign Execution)</option>
+            <option value="Event & Activation Manager (Venues, Event Agencies & On-Ground Launches)">Event &amp; Activation Manager (Venues, Event Agencies &amp; On-Ground Launches)</option>
+            <option value="Talent & Influencer Scout (Creator Discovery, Shortlisting & Squads)">Talent &amp; Influencer Scout (Creator Discovery, Shortlisting &amp; Squads)</option>
+            <option value="Creative & Video Reviewer (Video Approvals, Likes & Brand Kit)">Creative &amp; Video Reviewer (Video Approvals, Likes &amp; Brand Kit)</option>
+            <option value="Video & Content Editor (Upload Drafts, Edit Promo Videos & Brand Kit)">Video &amp; Content Editor (Upload Drafts, Edit Promo Videos &amp; Brand Kit)</option>
+            <option value="Logistics & Seeding Coordinator (Product Shipping & Sample Tracking)">Logistics &amp; Seeding Coordinator (Product Shipping &amp; Sample Tracking)</option>
+            <option value="Legal & Compliance Officer (Contracts, Usage Rights & Event Permits)">Legal &amp; Compliance Officer (Contracts, Usage Rights &amp; Event Permits)</option>
+            <option value="Finance & Billing Manager (GST Invoices, Razorpay Payouts & TDS)">Finance &amp; Billing Manager (GST Invoices, Razorpay Payouts &amp; TDS)</option>
           </select>
         </label>
         <div>
@@ -596,10 +603,13 @@ body { margin: 0; background: #faf7f2; color: #141219; }
           <div id="tmPermissionsGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12px">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="POST CAMPAIGNS"> POST CAMPAIGNS</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="SHORTLIST & HIRE CREATORS"> SHORTLIST &amp; HIRE CREATORS</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="UPLOAD & EDIT PROMO VIDEOS"> UPLOAD &amp; EDIT PROMO VIDEOS</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="APPROVE PROMO VIDEOS"> APPROVE PROMO VIDEOS</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="REVIEW & LIKE VIDEOS"> REVIEW &amp; LIKE VIDEOS</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="MANAGE LOGISTICS & SEEDING"> MANAGE LOGISTICS &amp; SEEDING</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="MANAGE CONTRACTS"> MANAGE CONTRACTS</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="MANAGE EVENTS & ACTIVATIONS"> MANAGE EVENTS &amp; ACTIVATIONS</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="VIEW ANALYTICS & INSIGHTS"> VIEW ANALYTICS &amp; INSIGHTS</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="VIEW BILLING & GST INVOICES"> VIEW BILLING &amp; GST INVOICES</label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="perm" value="MANAGE TEAM SEATS"> MANAGE TEAM SEATS</label>
           </div>
@@ -856,6 +866,24 @@ body { margin: 0; background: #faf7f2; color: #141219; }
   </div>
 </div>
 
+<div id="evCompanyProfileModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:720px;width:95%;max-height:88vh;overflow-y:auto;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:16px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px">EVENT MANAGEMENT COMPANY PROFILE</div>
+        <h2 id="evProfModalName" style="margin:0;font-size:20px">Company Profile</h2>
+        <div id="evProfModalSub" class="muted" style="font-size:13px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="evProfCloseBtn" class="button secondary" style="padding:6px 12px">✕ Close</button>
+    </div>
+    <div id="evProfModalBody" style="display:grid;gap:14px;font-size:13.5px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;border-top:1px solid #e5e7eb;padding-top:14px">
+      <button type="button" id="evProfEnquireVenueBtn" class="button">Enquire Venue</button>
+      <button type="button" id="evProfRequestMgmtBtn" class="button secondary">Request Event Management</button>
+    </div>
+  </div>
+</div>
+
 <div id="contractDetailModal" class="dh-modal-overlay" hidden>
   <div class="dh-modal-box" style="width:min(100%,700px)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -932,9 +960,297 @@ body { margin: 0; background: #faf7f2; color: #141219; }
   </form>
   <div id="logisticsShipmentsList" class="campaign-list"></div>
 </section>
+<section id="page-events-venues" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px">
+    <div>
+      <div class="eyebrow">EVENT MANAGEMENT &amp; VENUE PARTNER NETWORK</div>
+      <h1 class="title" style="margin-bottom:4px">Events &amp; Venues</h1>
+      <p class="sub" style="margin-bottom:0">Search verified Event Management Companies by name or city, submit structured venue &amp; event enquiries, and track quotes &amp; approvals.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap" role="tablist" aria-label="Events and Venues views">
+      <button type="button" id="evTabDiscoverBtn" class="button" data-ev-tab="discover">Discover Companies</button>
+      <button type="button" id="evTabEnquiriesBtn" class="button secondary" data-ev-tab="enquiries">My Enquiries &amp; Quotes <span id="evTabEnqCount" style="margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(225,29,72,.14);color:#be123c;font-size:11px;font-weight:800">0</span></button>
+    </div>
+  </div>
+
+  <div id="evDiscoverPanel">
+    <div class="profile-card" style="padding:18px;margin-bottom:18px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="evSearchInput" type="search" placeholder="Search by Event Company name or City (e.g., Bengaluru, Indiranagar, Mumbai)..." style="flex:1;min-width:260px;padding:11px 14px;border:1px solid #d1d5db;border-radius:12px;font-size:14px">
+        <button type="button" id="evSearchBtn" class="button">Search Partners</button>
+        <button type="button" id="evResetFiltersBtn" class="button secondary">Reset</button>
+      </div>
+      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="muted" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">City:</span>
+        <button type="button" class="button secondary ev-city-pill" data-city="" style="padding:5px 12px;font-size:12px">All Cities</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Bengaluru" style="padding:5px 12px;font-size:12px">Bengaluru</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Indiranagar" style="padding:5px 12px;font-size:12px">Indiranagar</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Mumbai" style="padding:5px 12px;font-size:12px">Mumbai</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Delhi NCR" style="padding:5px 12px;font-size:12px">Delhi NCR</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Hyderabad" style="padding:5px 12px;font-size:12px">Hyderabad</button>
+        <button type="button" class="button secondary ev-city-pill" data-city="Chennai" style="padding:5px 12px;font-size:12px">Chennai</button>
+      </div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="muted" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">Specialty:</span>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="" style="padding:5px 12px;font-size:12px">All Specialties</button>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="Product Launch" style="padding:5px 12px;font-size:12px">Product Launch</button>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="Expo" style="padding:5px 12px;font-size:12px">Expo</button>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="Pop-Up Store" style="padding:5px 12px;font-size:12px">Pop-Up Store</button>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="Influencer Mixer" style="padding:5px 12px;font-size:12px">Influencer Mixer</button>
+        <button type="button" class="button secondary ev-spec-pill" data-spec="Corporate Summit" style="padding:5px 12px;font-size:12px">Corporate Summit</button>
+      </div>
+    </div>
+    <div id="evCompaniesGrid" class="results"></div>
+
+    <div id="evTrackingTableSection" class="profile-card" style="margin-top:26px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px">ENQUIRY &amp; BOOKING TRACKER</div>
+          <h2 style="margin:0;font-size:19px">Brand Events &amp; Venues</h2>
+        </div>
+        <button type="button" id="evTableRefreshBtn" class="button secondary" style="padding:7px 12px;font-size:12px">Refresh Table</button>
+      </div>
+      <div id="evStatusFilterPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+        <button type="button" class="button ev-status-pill" data-status="" style="padding:5px 12px;font-size:12px">All</button>
+        <button type="button" class="button secondary ev-status-pill" data-status="Enquiry Sent" style="padding:5px 12px;font-size:12px">Enquiry Sent</button>
+        <button type="button" class="button secondary ev-status-pill" data-status="Quote Received" style="padding:5px 12px;font-size:12px">Quote Received</button>
+        <button type="button" class="button secondary ev-status-pill" data-status="Booked" style="padding:5px 12px;font-size:12px">Booked</button>
+        <button type="button" class="button secondary ev-status-pill" data-status="Completed" style="padding:5px 12px;font-size:12px">Completed</button>
+        <button type="button" class="button secondary ev-status-pill" data-status="Cancelled" style="padding:5px 12px;font-size:12px">Cancelled</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="ev-track-table" style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="border-bottom:2px solid #e5e7eb;text-align:left;color:#4b5563;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em">
+              <th style="padding:10px 8px">Code</th>
+              <th style="padding:10px 8px">Event Company</th>
+              <th style="padding:10px 8px">Service &amp; Place</th>
+              <th style="padding:10px 8px">Dates &amp; Timing</th>
+              <th style="padding:10px 8px">Budget / Quote</th>
+              <th style="padding:10px 8px">Support &amp; Media</th>
+              <th style="padding:10px 8px">Status</th>
+              <th style="padding:10px 8px">Rating &amp; Feedback</th>
+            </tr>
+          </thead>
+          <tbody id="evTrackingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="evEnquiriesPanel" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div class="muted" style="font-size:13px">Track sent enquiries, inspect quotes from Event Management Companies, and approve bookings.</div>
+      <button type="button" id="evRefreshEnquiriesBtn" class="button secondary" style="padding:7px 12px;font-size:12px">Refresh Tracker</button>
+    </div>
+    <div id="evMyEnquiriesList" class="campaign-list"></div>
+  </div>
+</section>
 </main>
 
 <!-- MODALS -->
+<div id="evEnquiryModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:780px;width:95%;max-height:90vh;overflow-y:auto;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:16px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px">EVENT &amp; VENUE ENQUIRY SHEET</div>
+        <h2 id="evModalCompanyName" style="margin:0;font-size:20px">Event Company</h2>
+        <div id="evModalCompanyEmail" class="muted" style="font-size:13px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="evModalCloseBtn" class="button secondary" style="padding:6px 12px">✕ Close</button>
+    </div>
+
+    <form id="evEnquiryForm">
+      <input type="hidden" name="eventCompanyName" id="evFormCompanyName">
+      <input type="hidden" name="eventCompanyEmail" id="evFormCompanyEmail">
+
+      <!-- Section A -->
+      <div style="margin-bottom:18px">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:#111827">Section A: What Do You Need From This Company? <span class="required-star">*</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+          <label class="card" style="padding:10px 12px;cursor:pointer;display:flex;align-items:flex-start;gap:8px;margin:0">
+            <input type="radio" name="serviceType" value="Venue Booking Only" required>
+            <span><strong>Venue Booking Only</strong><br><small class="muted">Select from listed venues or specify locality</small></span>
+          </label>
+          <label class="card" style="padding:10px 12px;cursor:pointer;display:flex;align-items:flex-start;gap:8px;margin:0">
+            <input type="radio" name="serviceType" value="Full Event Management" required>
+            <span><strong>Full Event Management</strong><br><small class="muted">End-to-end event planning &amp; execution</small></span>
+          </label>
+          <label class="card" style="padding:10px 12px;cursor:pointer;display:flex;align-items:flex-start;gap:8px;margin:0">
+            <input type="radio" name="serviceType" value="Both (Venue + Event Management)" required>
+            <span><strong>Both (Venue + Event Management)</strong><br><small class="muted">Complete venue &amp; production package</small></span>
+          </label>
+        </div>
+        <div id="evVenueSelectWrap" style="margin-top:10px" hidden>
+          <label class="field">Select from Company's Listed Venues (optional)
+            <select name="selectedVenueName" id="evListedVenueSelect">
+              <option value="">Specify preferred locality below instead</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section B -->
+      <div style="margin-bottom:18px">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:#111827">Section B: Event Type Conducted by Brand</div>
+        <div id="evEventTypesPills" style="display:flex;flex-wrap:wrap;gap:8px">
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Product Launch / Brand Reveal"> Product Launch / Brand Reveal</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Pop-Up Store / Experiential Activation"> Pop-Up Store / Experiential Activation</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Trade Show / Expo Booth"> Trade Show / Expo Booth</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Influencer, Creator & Press Mixer"> Influencer, Creator &amp; Press Mixer</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Workshop / Masterclass / Webinar"> Workshop / Masterclass / Webinar</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Corporate Summit / Dealer Meet"> Corporate Summit / Dealer Meet</label>
+          <label class="ev-check-pill"><input type="checkbox" name="eventTypes" value="Sponsorship / Festival Activation"> Sponsorship / Festival Activation</label>
+        </div>
+      </div>
+
+      <!-- Section C -->
+      <div style="margin-bottom:18px">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:#111827">Section C: Place, Date, Timing &amp; Rate Details</div>
+        <div class="form-grid">
+          <label class="field full">Place / Locality <span class="required-star">*</span>
+            <input name="placeLocality" id="evFormPlaceLocality" required placeholder="Preferred city, neighborhood (e.g., Indiranagar, Koramangala, Whitefield), or specific venue name">
+          </label>
+          <label class="field">Start Date <span class="required-star">*</span>
+            <input type="date" name="startDate" required>
+          </label>
+          <label class="field">End Date <span class="required-star">*</span>
+            <input type="date" name="endDate" required>
+          </label>
+          <label class="field">Start Time <span class="required-star">*</span>
+            <input type="time" name="startTime" id="evFormStartTime" value="10:00" required>
+          </label>
+          <label class="field">End Time <span class="required-star">*</span>
+            <input type="time" name="endTime" id="evFormEndTime" value="18:00" required>
+          </label>
+          <label class="field">Setup / Rehearsal Buffer Hours
+            <input name="setupBufferHours" placeholder="e.g. 4 hours prior">
+          </label>
+          <label class="field">Expected Guest Count
+            <input type="number" name="expectedGuests" min="1" placeholder="e.g. 250">
+          </label>
+          <label class="field">Rate / Budget Amount
+            <input type="number" name="budgetAmount" min="0" step="any" placeholder="e.g. 250000">
+          </label>
+          <label class="field">Currency &amp; Unit
+            <div style="display:flex;gap:8px">
+              <select name="currency" style="width:90px">
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+              <select name="rateUnit" style="flex:1">
+                <option value="Full Event">Full Event</option>
+                <option value="Per Day">Per Day</option>
+              </select>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Section D -->
+      <div style="margin-bottom:18px">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:#111827">Section D: Support Needed from Event Company</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:12px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="LED Screens / AV Setup (to play Brand Promotional Videos)"> LED Screens / AV Setup (to play Brand Promotional Videos)</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Stage, Booth & Fabrication Setup"> Stage, Booth &amp; Fabrication Setup</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Sound, Lighting & Live Streaming"> Sound, Lighting &amp; Live Streaming</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Catering & Hospitality"> Catering &amp; Hospitality</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Event Staffing, Emcee & Security"> Event Staffing, Emcee &amp; Security</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Guest Registration, QR Check-In & Lead Scanning"> Guest Registration, QR Check-In &amp; Lead Scanning</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" name="supportNeeded" value="Permits, Licenses & On-Site Logistics"> Permits, Licenses &amp; On-Site Logistics</label>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">Promotional Video Attachment <span class="muted" style="font-weight:400">(Attach from your Brand Promotional Videos)</span></div>
+          <div id="evPromoVideosAttachList" style="display:grid;gap:6px;max-height:140px;overflow-y:auto;padding:8px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb">
+            <div class="muted" style="font-size:12px">Loading your Promotional Videos...</div>
+          </div>
+        </div>
+
+        <label class="field full">Additional Notes
+          <textarea name="additionalNotes" rows="3" maxlength="2000" placeholder="Custom stage specs, brand guidelines, VIP hospitality, or AV media instructions..."></textarea>
+        </label>
+      </div>
+
+      <div class="form-actions" style="display:flex;justify-content:flex-end;gap:10px;align-items:center">
+        <span id="evFormStatus" class="status" role="status" style="margin-right:auto"></span>
+        <button type="button" id="evFormCancelBtn" class="button secondary">Cancel</button>
+        <button type="submit" id="evFormSubmitBtn" class="button">Submit Enquiry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="evCompanyProfileModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:720px;width:95%;max-height:88vh;overflow-y:auto;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:16px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px">EVENT MANAGEMENT COMPANY PROFILE</div>
+        <h2 id="evProfModalName" style="margin:0;font-size:20px">Company Profile</h2>
+        <div id="evProfModalSub" class="muted" style="font-size:13px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="evProfCloseBtn" class="button secondary" style="padding:6px 12px">✕ Close</button>
+    </div>
+    <div id="evProfModalBody" style="display:grid;gap:14px;font-size:13.5px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;border-top:1px solid #e5e7eb;padding-top:14px">
+      <button type="button" id="evProfEnquireVenueBtn" class="button">Enquire Venue</button>
+      <button type="button" id="evProfRequestMgmtBtn" class="button secondary">Request Event Management</button>
+    </div>
+  </div>
+</div>
+
+<div id="evRateModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:480px;width:95%;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px">EVENT PARTNER REVIEW</div>
+        <h3 id="evRateModalTitle" style="margin:0;font-size:18px">Rate &amp; Review Event Company</h3>
+        <div id="evRateModalSub" class="muted" style="font-size:12.5px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="evRateCloseBtn" class="button secondary" style="padding:5px 10px">✕</button>
+    </div>
+    <form id="evRateForm">
+      <input type="hidden" id="evRateEnquiryCode">
+      <div style="margin-bottom:14px">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px">Star Rating (1–5) <span class="required-star">*</span></div>
+        <div id="evRateStars" style="display:flex;gap:8px;font-size:24px">
+          <button type="button" class="ev-star-btn" data-star="1" style="background:none;border:0;cursor:pointer;color:#d1d5db">★</button>
+          <button type="button" class="ev-star-btn" data-star="2" style="background:none;border:0;cursor:pointer;color:#d1d5db">★</button>
+          <button type="button" class="ev-star-btn" data-star="3" style="background:none;border:0;cursor:pointer;color:#d1d5db">★</button>
+          <button type="button" class="ev-star-btn" data-star="4" style="background:none;border:0;cursor:pointer;color:#d1d5db">★</button>
+          <button type="button" class="ev-star-btn" data-star="5" style="background:none;border:0;cursor:pointer;color:#d1d5db">★</button>
+        </div>
+        <input type="hidden" id="evRateValue" value="5">
+      </div>
+      <label class="field full" style="margin-bottom:14px">Feedback
+        <textarea id="evRateFeedback" rows="3" maxlength="1500" placeholder="Share your experience with venue quality, AV execution, staffing, and timelines..."></textarea>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;align-items:center">
+        <span id="evRateStatus" class="status" role="status" style="margin-right:auto"></span>
+        <button type="button" id="evRateCancelBtn" class="button secondary">Cancel</button>
+        <button type="submit" id="evRateSubmitBtn" class="button">Submit Rating</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="evCompanyProfileModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:720px;width:95%;max-height:88vh;overflow-y:auto;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:16px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px">EVENT MANAGEMENT COMPANY PROFILE</div>
+        <h2 id="evProfModalName" style="margin:0;font-size:20px">Company Profile</h2>
+        <div id="evProfModalSub" class="muted" style="font-size:13px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="evProfCloseBtn" class="button secondary" style="padding:6px 12px">✕ Close</button>
+    </div>
+    <div id="evProfModalBody" style="display:grid;gap:14px;font-size:13.5px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;border-top:1px solid #e5e7eb;padding-top:14px">
+      <button type="button" id="evProfEnquireVenueBtn" class="button">Enquire Venue</button>
+      <button type="button" id="evProfRequestMgmtBtn" class="button secondary">Request Event Management</button>
+    </div>
+  </div>
+</div>
 <div id="dhNewCampaignModal" class="dh-modal-overlay" hidden>
     <div class="dh-modal-box">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
@@ -1073,7 +1389,7 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 async function api(path,options={}){const jwt=sessionStorage.getItem('ew_brand_jwt');const hdrs={'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{}),...(options.headers||{})};const r=await fetch(API_ROOT+'/'+brandId+path,{credentials:'same-origin',...options,headers:hdrs});if(r.status===401){window.location.href='/brands-login.html';throw new Error('Authentication required')}if(!r.ok){let reason='Request failed ('+r.status+')';try{const d=await r.json();reason=d.detail||d.message||d.error||reason}catch{}throw new Error(reason)}if(r.status===204)return null;return r.json()}
 function openUpgrade(feature){const modal=$('#upgradeModal');$('#upgradeFeature').textContent=feature||'This feature';modal.hidden=false}
 function applyFeatureNavigation(){document.querySelectorAll('.nav[data-feature],.module-card[data-feature]').forEach(n=>{const unlocked=featureFlags[n.dataset.feature]!==false;n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — upgrade required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'My Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Request & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire')loadDirectHire();if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='wishlist')loadWishlist();if(page==='campaigns')loadCampaigns();if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'My Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators','events-venues':'Events & Venues',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Request & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire')loadDirectHire();if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns')loadCampaigns();if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
 function rememberCycle(source){const cycle=String(source&&source.billingCycle||'').toUpperCase();if(['ANNUAL','HALF_YEARLY','QUARTERLY','MONTHLY'].includes(cycle)){savedBillingCycle=cycle;billingCycle=cycle}if(source&&source.subscriptionLockedUntil!==undefined)subscriptionLockedUntil=source.subscriptionLockedUntil}
@@ -1706,11 +2022,20 @@ $('#squadChatForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!
 async function loadSavedTeams(){const box=$('#squadResults');try{const squads=await api('/squads');box.innerHTML=squads.length?squads.map(s=>{const names=(s.talentIds||'').split(',').map(id=>teamTalents.find(t=>String(t.id)===id.trim())?.fullName).filter(Boolean);return '<article class="card"><div class="card-top"><div><h3>'+esc(s.squadName||'Creator team')+'</h3><div class="muted">'+(names.length?names.map(esc).join(' · '):'Creators selected')+'</div></div><strong>'+money(s.combinedBudget)+'</strong></div><div class="card-actions"><button class="button" type="button" data-open-squad-chat="'+s.id+'">💬 Group Chat</button></div></article>'}).join(''):'<div class="empty">No teams saved yet. Select creators above to create your first campaign team.</div>';const byId=new Map(squads.map(s=>[String(s.id),s]));box.querySelectorAll('[data-open-squad-chat]').forEach(b=>b.onclick=()=>{const sq=byId.get(String(b.dataset.openSquadChat));if(!sq)return;const names=(sq.talentIds||'').split(',').map(id=>teamTalents.find(t=>String(t.id)===id.trim())?.fullName).filter(Boolean);openSquadGroupChat(sq,names)})}catch(e){box.innerHTML='<div class="empty">Could not load saved teams: '+esc(e.message)+'</div>'}}$('#teamUpgrade').onclick=()=>setPage('subscription');$('#teamForm').addEventListener('submit',async e=>{e.preventDefault();if(!['PRO','ENTERPRISE','BRAND_AGENCY'].includes(current))return;const form=e.currentTarget,chosen=[...form.querySelectorAll('input[name="talentIds"]:checked')],message=$('#teamMessage'),button=$('#saveTeam');if(chosen.length<2){message.textContent='Select at least two creators to build a team.';return}const campaignId=$('#teamCampaign').value;const body={squadName:form.elements.squadName.value.trim(),talentIds:chosen.map(input=>input.value).join(','),campaignId:campaignId?Number(campaignId):null};button.disabled=true;message.textContent='Saving team…';try{const savedSquad=await api('/squads',{method:'POST',body:JSON.stringify(body)});message.textContent='Creator team saved.';form.reset();renderTeamBudget();await loadSavedTeams();if(savedSquad&&savedSquad.id){const names=chosen.map(inp=>inp.closest('label')?.querySelector('strong')?.textContent||'').filter(Boolean);openSquadGroupChat(savedSquad,names)}}catch(err){message.textContent='Could not save team: '+err.message}finally{button.disabled=false}});
 const seatLimits={FREE:1,STARTER:1,PRO:5,ENTERPRISE:10,PREMIUM_1499:5,PRO_3999:5,BRAND_STARTER:1,BRAND_GROWTH:5,BRAND_AGENCY:10};
 const TM_ROLE_DEFAULTS={
-  'Brand Admin':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS','VIEW BILLING & GST INVOICES','MANAGE TEAM SEATS'],
-  'Campaign Manager':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS'],
+  'Brand Admin (Full Access)':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','UPLOAD & EDIT PROMO VIDEOS','APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS','MANAGE EVENTS & ACTIVATIONS','VIEW ANALYTICS & INSIGHTS','VIEW BILLING & GST INVOICES','MANAGE TEAM SEATS'],
+  'Campaign Manager (End-to-End Campaign Execution)':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS','MANAGE EVENTS & ACTIVATIONS','VIEW ANALYTICS & INSIGHTS'],
+  'Event & Activation Manager (Venues, Event Agencies & On-Ground Launches)':['MANAGE EVENTS & ACTIVATIONS','POST CAMPAIGNS','VIEW ANALYTICS & INSIGHTS'],
+  'Talent & Influencer Scout (Creator Discovery, Shortlisting & Squads)':['SHORTLIST & HIRE CREATORS','VIEW ANALYTICS & INSIGHTS'],
+  'Creative & Video Reviewer (Video Approvals, Likes & Brand Kit)':['APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS'],
+  'Video & Content Editor (Upload Drafts, Edit Promo Videos & Brand Kit)':['UPLOAD & EDIT PROMO VIDEOS','REVIEW & LIKE VIDEOS'],
+  'Logistics & Seeding Coordinator (Product Shipping & Sample Tracking)':['MANAGE LOGISTICS & SEEDING'],
+  'Legal & Compliance Officer (Contracts, Usage Rights & Event Permits)':['MANAGE CONTRACTS','MANAGE EVENTS & ACTIVATIONS'],
+  'Finance & Billing Manager (GST Invoices, Razorpay Payouts & TDS)':['VIEW BILLING & GST INVOICES','VIEW ANALYTICS & INSIGHTS'],
+  'Brand Admin':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','UPLOAD & EDIT PROMO VIDEOS','APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS','MANAGE EVENTS & ACTIVATIONS','VIEW ANALYTICS & INSIGHTS','VIEW BILLING & GST INVOICES','MANAGE TEAM SEATS'],
+  'Campaign Manager':['POST CAMPAIGNS','SHORTLIST & HIRE CREATORS','MANAGE LOGISTICS & SEEDING','MANAGE CONTRACTS','MANAGE EVENTS & ACTIVATIONS','VIEW ANALYTICS & INSIGHTS'],
   'Creative & Video Reviewer':['APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS'],
   'Logistics & Seeding Coordinator':['MANAGE LOGISTICS & SEEDING'],
-  'Finance & Billing Manager':['VIEW BILLING & GST INVOICES','MANAGE CONTRACTS']
+  'Finance & Billing Manager':['VIEW BILLING & GST INVOICES','VIEW ANALYTICS & INSIGHTS']
 };
 let tmEditingId=null;
 function applyTmRoleDefaults(roleName){const defs=TM_ROLE_DEFAULTS[roleName]||[];document.querySelectorAll('#tmPermissionsGrid input[name="perm"]').forEach(cb=>{cb.checked=defs.includes(cb.value)})}
@@ -1720,7 +2045,7 @@ function getStoredTeamMembers(){try{return JSON.parse(localStorage.getItem('ew_b
 function saveStoredTeamMembers(list){localStorage.setItem('ew_brand_team_'+brandId,JSON.stringify(list))}
 async function loadTeamSeats(){
   window.__ewRenderTeamInvites?.();
-  applyTmRoleDefaults($('#tmRole')?.value||'Campaign Manager');
+  if(!tmEditingId)applyTmRoleDefaults($('#tmRole')?.value||'Campaign Manager (End-to-End Campaign Execution)');
   const cBox=$('#tmCampaignList');
   if(cBox){
     try{
@@ -1748,7 +2073,7 @@ async function loadTeamSeats(){
   roster.querySelectorAll('[data-tm-edit]').forEach(b=>b.onclick=()=>{
     const m=merged.find(x=>String(x.id)===String(b.dataset.tmEdit));if(!m)return;
     tmEditingId=m.id;
-    $('#tmFullName').value=m.fullName||'';$('#tmEmail').value=m.email||'';$('#tmPassword').value=m.password||'';$('#tmMobile').value=m.mobile||'';$('#tmRole').value=m.role||'Campaign Manager';
+    $('#tmFullName').value=m.fullName||'';$('#tmEmail').value=m.email||'';$('#tmPassword').value=m.password||'';$('#tmMobile').value=m.mobile||'';const roleSel=$('#tmRole');if(roleSel){const targetRole=m.role||'Campaign Manager (End-to-End Campaign Execution)';if(![...roleSel.options].some(o=>o.value===targetRole)){const opt=document.createElement('option');opt.value=targetRole;opt.textContent=targetRole;roleSel.add(opt)}roleSel.value=targetRole}
     document.querySelectorAll('#tmPermissionsGrid input[name="perm"]').forEach(cb=>{cb.checked=(m.permissions||[]).includes(cb.value)});
     document.querySelectorAll('#tmCampaignList input[name="tmCampaign"]').forEach(cb=>{cb.checked=(m.campaigns||[]).includes(cb.value)});
     $('#tmSubmitBtn').textContent='Save Member Changes';
@@ -1783,7 +2108,8 @@ $('#brandTeamMgmtForm')?.addEventListener('submit',async e=>{
       if(idx>=0){list[idx]={...list[idx],fullName,email,mobile,role,permissions,campaigns,password:password||list[idx].password}}
       tmEditingId=null;$('#tmSubmitBtn').textContent='Add Team Member';
     }else{
-      const roleCode=role.toUpperCase().includes('ADMIN')?'ADMIN':(role.toUpperCase().includes('FINANCE')?'FINANCE_MANAGER':(role.toUpperCase().includes('REVIEW')?'CONTENT_REVIEWER':'CAMPAIGN_MANAGER'));
+      const rUpper=role.toUpperCase();
+      const roleCode=rUpper.includes('ADMIN')?'ADMIN':(rUpper.includes('FINANCE')?'FINANCE_MANAGER':(rUpper.includes('SCOUT')?'TALENT_SCOUT':(rUpper.includes('EDITOR')?'EDITOR':(rUpper.includes('REVIEW')?'CONTENT_REVIEWER':(rUpper.includes('LEGAL')?'APPROVER':'CAMPAIGN_MANAGER')))));
       await api('/team-members',{method:'POST',body:JSON.stringify({fullName,email,designation:role,role:roleCode})}).catch(()=>{});
       await fetch('/api/auth/brands/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName,email,password,phone:mobile,organizationName:($('#brandLabel')?.textContent||'Brand Workspace').trim(),address:($('#companyForm')?.elements?.permanentAddress?.value||'Brand Workspace').trim()})}).catch(()=>{});
       list.push({id:'tm_'+Date.now(),fullName,email,password,mobile,role,permissions,campaigns,active:true,createdAt:new Date().toISOString()});
@@ -2556,46 +2882,89 @@ $('#dhAddSlotForm').addEventListener('submit', async (e) => {
 
 window.ewBrandPortal={getBrandId:()=>brandId,setPage:(p)=>setPage(p),getCurrentPlan:()=>current};
 const TM_PAGE_PERM_MAP={
-  campaigns:'POST CAMPAIGNS','direct-hire':'POST CAMPAIGNS',
-  talents:'SHORTLIST & HIRE CREATORS',wishlist:'SHORTLIST & HIRE CREATORS',invitations:'SHORTLIST & HIRE CREATORS',requests:'SHORTLIST & HIRE CREATORS',
-  'promo-videos':'APPROVE PROMO VIDEOS',
-  reviews:'REVIEW & LIKE VIDEOS',
-  logistics:'MANAGE LOGISTICS & SEEDING',
-  contracts:'MANAGE CONTRACTS',
-  billing:'VIEW BILLING & GST INVOICES',subscription:'VIEW BILLING & GST INVOICES',
-  'team-seats':'MANAGE TEAM SEATS'
+  campaigns:['POST CAMPAIGNS'],
+  'direct-hire':['POST CAMPAIGNS'],
+  talents:['SHORTLIST & HIRE CREATORS'],
+  wishlist:['SHORTLIST & HIRE CREATORS'],
+  invitations:['SHORTLIST & HIRE CREATORS'],
+  requests:['SHORTLIST & HIRE CREATORS'],
+  messages:['SHORTLIST & HIRE CREATORS'],
+  'past-collaborators':['SHORTLIST & HIRE CREATORS'],
+  'team-builder':['SHORTLIST & HIRE CREATORS'],
+  'promo-videos':['UPLOAD & EDIT PROMO VIDEOS','APPROVE PROMO VIDEOS','REVIEW & LIKE VIDEOS'],
+  company:['UPLOAD & EDIT PROMO VIDEOS','APPROVE PROMO VIDEOS'],
+  reviews:['REVIEW & LIKE VIDEOS'],
+  logistics:['MANAGE LOGISTICS & SEEDING'],
+  contracts:['MANAGE CONTRACTS'],
+  'events-venues':['MANAGE EVENTS & ACTIVATIONS'],
+  analytics:['VIEW ANALYTICS & INSIGHTS'],
+  billing:['VIEW BILLING & GST INVOICES'],
+  subscription:['VIEW BILLING & GST INVOICES'],
+  'team-seats':['MANAGE TEAM SEATS']
 };
+function memberHasPagePerm(member,page){
+  if(!member)return true;
+  const req=TM_PAGE_PERM_MAP[page];
+  if(!req)return true;
+  const reqList=Array.isArray(req)?req:[req];
+  const held=member.permissions||[];
+  return reqList.some(p=>held.includes(p));
+}
 function getActiveTeamMember(profile){
   const email=String(profile?.actorEmail||profile?.accountEmail||$('#accountEmailLabel')?.textContent||'').trim().toLowerCase();
   if(!email)return null;
   const list=getStoredTeamMembers();
   return list.find(m=>String(m.email||'').trim().toLowerCase()===email&&m.active!==false)||null;
 }
+function applyTeamMemberNavigationAndCardGating(){
+  const m=window.__ewActiveTeamMember;
+  if(!m)return;
+  const canPost=memberHasPagePerm(m,'campaigns');
+  const hdrNew=$('#headerNewCampaignBtn');if(hdrNew&&!canPost)hdrNew.style.display='none';
+  const ovNew=$('#ovCreateCampaignBtn');if(ovNew&&!canPost)ovNew.style.display='none';
+  document.querySelectorAll('.nav[data-page], .module-card[data-page]').forEach(el=>{
+    const p=el.dataset.page;
+    const allowed=memberHasPagePerm(m,p);
+    el.style.opacity=allowed?'':'0.55';
+    let badge=el.querySelector('.tm-lock-badge');
+    if(!allowed&&!badge){
+      badge=document.createElement('span');
+      badge.className='tm-lock-badge';
+      badge.textContent=' 🔒';
+      badge.title='Restricted by your role ('+m.role+')';
+      el.appendChild(badge);
+    }else if(allowed&&badge){
+      badge.remove();
+    }
+  });
+}
 function applyTeamMemberReadOnlyMode(page){
   const m=window.__ewActiveTeamMember;
   if(!m)return;
-  const reqPerm=TM_PAGE_PERM_MAP[page];
-  if(!reqPerm)return;
+  applyTeamMemberNavigationAndCardGating();
+  const req=TM_PAGE_PERM_MAP[page];
+  if(!req)return;
   const sec=document.getElementById('page-'+page);
   if(!sec)return;
-  const hasPerm=(m.permissions||[]).includes(reqPerm);
+  const hasPerm=memberHasPagePerm(m,page);
   let banner=sec.querySelector('.tm-readonly-banner');
+  const reqLabel=Array.isArray(req)?req.join(' / '):req;
   if(!hasPerm){
     if(!banner){
       banner=document.createElement('div');
       banner.className='tm-readonly-banner';
       banner.style.cssText='margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;font-weight:600';
-      banner.textContent='🔒 View-Only Mode: Your role ('+m.role+') does not have "'+reqPerm+'" permission. You can view this section, but cannot add, edit, or remove items.';
+      banner.textContent='🔒 Restricted / View-Only Mode: Your role ('+m.role+') does not have "'+reqLabel+'" permission. Editing, hiring, and management actions are disabled.';
       sec.prepend(banner);
     }
-    sec.querySelectorAll('button[type="submit"], input, select, textarea, [data-tm-remove], [data-tm-edit], [data-tm-toggle], [data-paid]').forEach(el=>{
+    sec.querySelectorAll('button[type="submit"], input, select, textarea, [data-tm-remove], [data-tm-edit], [data-tm-toggle], [data-paid], .ev-enquire-venue-btn, .ev-request-mgmt-btn, .ev-tbl-accept-quote, .ev-tbl-complete, .ev-tbl-cancel, .ev-tbl-rate-btn').forEach(el=>{
       el.disabled=true;
     });
   }else if(banner){
     banner.remove();
   }
 }
-async function initPortal(profile){brandId=Number(profile.brandId||1);current=profile.subscriptionTier||profile.planType||'FREE';rememberCycle(profile);window.__ewActiveTeamMember=getActiveTeamMember(profile);profileComplete=window.__ewActiveTeamMember?true:!!profile.isProfileComplete;subscriptionSelected=window.__ewActiveTeamMember?true:!!profile.subscriptionSelected;if(window.__ewActiveTeamMember&&$('#ovHeroRoleBadge'))$('#ovHeroRoleBadge').textContent='Role: '+String(window.__ewActiveTeamMember.role||'MEMBER').toUpperCase();featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:false,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:false,MESSAGES:true,CREATOR_REVIEW:false,REQUEST_ALERTS:true};applyPlanEntitlements();applyIndustryTheme(profile.industryCategory);allTalents=[];activeChatId='';editingCampaignId=null;const bName=profile.brandName||'Your Brand';setBrandIdentityUI(bName,profile.logoUrl);$('#accountEmailLabel').textContent=profile.accountEmail||'';$('#workspaceSide').hidden=false;$('#workspaceMain').hidden=false;renderPlans();applyFeatureNavigation();try{const overview=await api('/overview');if(overview.subscriptionTier||overview.planType){current=overview.subscriptionTier||overview.planType;rememberCycle(overview);applyPlanEntitlements();renderPlans()}if(overview.isProfileComplete!=null)profileComplete=Boolean(overview.isProfileComplete);if(overview.subscriptionSelected!=null)subscriptionSelected=Boolean(overview.subscriptionSelected);if(overview.industryCategory)applyIndustryTheme(overview.industryCategory);featureFlags={...featureFlags,...overview.featureFlags};applyFeatureNavigation();refreshWorkspaceSummary(overview)}catch{refreshWorkspaceSummary()}if(!profileComplete&&!subscriptionSelected){history.replaceState({brandPage:'subscription'},'', '/brand/onboarding');setPage('subscription',false);$('#subscriptionMessage').textContent='Choose a subscription plan to continue company setup.'}else if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to unlock your workspace.'}else{history.replaceState({brandPage:'overview'},'', '/brand/dashboard');setPage('overview',false)}}
+async function initPortal(profile){brandId=Number(profile.brandId||1);current=profile.subscriptionTier||profile.planType||'FREE';rememberCycle(profile);window.__ewActiveTeamMember=getActiveTeamMember(profile);profileComplete=window.__ewActiveTeamMember?true:!!profile.isProfileComplete;subscriptionSelected=window.__ewActiveTeamMember?true:!!profile.subscriptionSelected;if(window.__ewActiveTeamMember&&$('#ovHeroRoleBadge'))$('#ovHeroRoleBadge').textContent='Role: '+String(window.__ewActiveTeamMember.role||'MEMBER').toUpperCase();applyTeamMemberNavigationAndCardGating();featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:false,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:false,MESSAGES:true,CREATOR_REVIEW:false,REQUEST_ALERTS:true};applyPlanEntitlements();applyIndustryTheme(profile.industryCategory);allTalents=[];activeChatId='';editingCampaignId=null;const bName=profile.brandName||'Your Brand';setBrandIdentityUI(bName,profile.logoUrl);$('#accountEmailLabel').textContent=profile.accountEmail||'';$('#workspaceSide').hidden=false;$('#workspaceMain').hidden=false;renderPlans();applyFeatureNavigation();try{const overview=await api('/overview');if(overview.subscriptionTier||overview.planType){current=overview.subscriptionTier||overview.planType;rememberCycle(overview);applyPlanEntitlements();renderPlans()}if(overview.isProfileComplete!=null)profileComplete=Boolean(overview.isProfileComplete);if(overview.subscriptionSelected!=null)subscriptionSelected=Boolean(overview.subscriptionSelected);if(overview.industryCategory)applyIndustryTheme(overview.industryCategory);featureFlags={...featureFlags,...overview.featureFlags};applyFeatureNavigation();refreshWorkspaceSummary(overview)}catch{refreshWorkspaceSummary()}if(!profileComplete&&!subscriptionSelected){history.replaceState({brandPage:'subscription'},'', '/brand/onboarding');setPage('subscription',false);$('#subscriptionMessage').textContent='Choose a subscription plan to continue company setup.'}else if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to unlock your workspace.'}else{history.replaceState({brandPage:'overview'},'', '/brand/dashboard');setPage('overview',false)}}
 function doBrandSignOut(){sessionStorage.removeItem('ew_active_user');sessionStorage.removeItem('ew_session_BRAND');localStorage.removeItem('ew_active_user');fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>{window.location.href='/brands-login.html'})}
 $('#signOut')?.addEventListener('click',doBrandSignOut);
 $('#ovHeroSignOut')?.addEventListener('click',doBrandSignOut);
@@ -3471,6 +3840,7 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
 <script src="/js/razorpay-checkout.js?v=2"></script>
 <script src="/js/shared-platform-hub.js?v=25"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
+  <script src="/js/brand-events-venues.js?v=6"></script>
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-brands-btn-ripple-js">
 (() => {
