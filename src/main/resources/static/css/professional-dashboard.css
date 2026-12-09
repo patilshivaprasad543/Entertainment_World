@@ -1144,7 +1144,7 @@ body {
     font-weight: 500;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     border-left: 4px solid var(--ew-gold);
-    z-index: 80;
+    z-index: 4000;
 }
 
 .ew-toast[hidden] {
@@ -4633,4 +4633,149 @@ button:disabled,
     .ew-pay-table-wrap table.ew-table.ew-pay-table {
         display: table;
     }
+}
+
+/* ==========================================================================
+   Shared Modal Overlay, Stat Cards & Cards Grid (Investor & Portal Views)
+   ========================================================================== */
+.ew-hero-meta {
+    margin: 6px 0 0;
+    font-size: 0.92rem;
+    color: var(--ew-text-secondary);
+    line-height: 1.5;
+    max-width: 620px;
+}
+
+.ew-hero-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.ew-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 960px) {
+    .ew-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .ew-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ew-stat-card {
+    position: relative;
+    background: var(--ew-card-bg);
+    border: 1px solid var(--ew-border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: var(--ew-shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ew-stat-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ew-text-secondary);
+}
+
+.ew-stat-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--ew-text);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.ew-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.ew-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: rgba(15, 16, 20, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.ew-modal-backdrop[hidden] {
+    display: none !important;
+}
+
+.ew-modal {
+    background: #ffffff;
+    color: var(--ew-text, #141418);
+    border-radius: 20px;
+    width: min(780px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 28px 72px rgba(15, 16, 20, 0.36);
+    border: 1px solid var(--ew-border, #ece6de);
+}
+
+.ew-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px;
+    background: #fcfaf7;
+    border-bottom: 1px solid var(--ew-border, #ece6de);
+}
+
+.ew-modal-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ew-text, #141418);
+}
+
+.ew-modal-header .ew-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--ew-text-secondary, #6b7280);
+    font-size: 24px;
+    line-height: 1;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ew-modal-header .ew-icon-btn:hover {
+    background: #f3ede4;
+    color: var(--ew-text, #141418);
+}
+
+.ew-modal-body {
+    padding: 20px 22px;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }

@@ -3050,6 +3050,7 @@
     const tranches = Array.isArray(deal.tranches) ? deal.tranches : [];
     const payouts = Array.isArray(deal.payouts) ? deal.payouts : [];
     const txs = Array.isArray(deal.transactions) ? deal.transactions : [];
+    const rzpPays = Array.isArray(deal.razorpayPayments) ? deal.razorpayPayments : [];
     const tsStatus = String(deal.termSheetStatus || 'NONE').toUpperCase();
     const compSt = String(deal.complianceStatus || 'DEAL_ROOM_UNLOCKED').toUpperCase();
     const curStep = Math.max(1, Math.min(8, Number(deal.stepperStep || 3)));
@@ -3102,15 +3103,32 @@
               <input id="pas4-file-inp" type="file" class="form-control" style="max-width:210px;" accept=".pdf,.png,.jpg,.jpeg">
               <button type="submit" class="btn btn-dark btn-sm">Unlock Deal Room / Issue PAS-4 Offer</button>
             </form>
-            ${txs.length ? `
-              <div style="background:#FAF7F2; border-radius:8px; padding:8px 10px; font-size:0.82rem;">
-                <strong>Escrow Bank Transfers (${txs.length}):</strong>
-                ${txs.map(t => `
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
-                    <span>UTR <strong>${EW.esc(t.transactionReferenceUtr)}</strong> · ${EW.formatInr(t.amountPaid)} · Remitter A/C ****${EW.esc(t.remitterBankAccountLast4)} (${EW.esc(t.remitterIfsc)}) · <span class="badge badge-neutral">${EW.esc(t.status)}</span> ${t.bankReceiptUrl ? `<a href="${EW.esc(t.bankReceiptUrl)}" target="_blank" rel="noopener noreferrer">Receipt ↗</a>` : ''}</span>
-                    ${t.status === 'SUBMITTED' ? `<button type="button" id="studio-confirm-receipt-btn" class="btn btn-primary btn-sm">Confirm Receipt of Funds ✓</button>` : ''}
-                  </div>`).join('')}
-              </div>` : '<div style="font-size:0.8rem; color:var(--text-muted);">No investor escrow UTR submission logged yet.</div>'}
+            <div style="background:#FAF7F2; border-radius:8px; padding:10px 12px; font-size:0.82rem; border:1px solid var(--border-light);">
+              <strong style="display:block; margin-bottom:6px;">Escrow Bank Transfers, UTR &amp; Receipt Verification (${txs.length})</strong>
+              <div style="overflow-x:auto;">
+                <table class="ew-table" style="font-size:0.78rem; margin-bottom:0;">
+                  <thead><tr><th>UTR / Ref</th><th>Remitter Bank &amp; IFSC</th><th>Amount</th><th>Receipt PDF / File</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody>
+                    ${txs.length ? txs.map(t => `
+                      <tr>
+                        <td><strong>${EW.esc(t.transactionReferenceUtr)}</strong></td>
+                        <td>A/C ****${EW.esc(t.remitterBankAccountLast4)}<br><small class="mono">${EW.esc(t.remitterIfsc)}</small></td>
+                        <td><strong>${EW.formatInr(t.amountPaid)}</strong></td>
+                        <td>${t.bankReceiptUrl ? `<a href="${EW.esc(t.bankReceiptUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm">View / Download Receipt ↗</a>` : '<span style="color:var(--text-muted);">No file</span>'}</td>
+                        <td><span class="badge ${t.status === 'CONFIRMED' ? 'badge-approved' : (t.status === 'REFUNDED' ? 'badge-rejected' : 'badge-pending')}">${EW.esc(t.status)}</span></td>
+                        <td>${t.status === 'SUBMITTED' ? `<button type="button" class="btn btn-primary btn-sm studio-confirm-receipt-btn" data-confirm-tx-id="${t.id}">Confirm Receipt ✓</button>` : '—'}</td>
+                      </tr>`).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">No bank escrow UTR / IFSC / receipt uploaded by investor yet. Once submitted on the Investor Dashboard ("Make Investment Payment (Bank Escrow)"), UTR, IFSC &amp; Receipt appear here for verification.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+              ${rzpPays.length ? `
+                <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-light);">
+                  <strong>Verified Razorpay Online Commitments (${rzpPays.length}):</strong>
+                  <div style="display:grid; gap:4px; margin-top:4px;">
+                    ${rzpPays.map(rp => `<div><span class="badge badge-approved">${EW.esc(rp.status)}</span> <strong>${EW.formatInr(rp.amountInr)}</strong> · Payment ID <span class="mono">${EW.esc(rp.paymentId)}</span> (${EW.esc(rp.moduleType)})</div>`).join('')}
+                  </div>
+                </div>` : ''}
+            </div>
             ${compSt === 'SHARES_ALLOTTED' ? `
               <div style="padding:8px 10px; background:#ecfdf5; border-radius:8px; color:#065f46; font-size:0.82rem;">
                 ✓ <strong>SHARES ALLOTTED</strong> · <a href="${EW.esc(deal.pas3FilingUrl)}" target="_blank" rel="noopener noreferrer">PAS-3 Filing ↗</a> · <a href="${EW.esc(deal.shareCertificateUrl)}" target="_blank" rel="noopener noreferrer">Share Certificate ↗</a>
@@ -3322,15 +3340,18 @@
       } catch (err) { EW.toast(err.message, 'error'); }
     });
 
-    document.getElementById('studio-confirm-receipt-btn')?.addEventListener('click', async () => {
-      try {
-        const res = await EW.api(`/api/dashboard/investments/deals/${dealId}/confirm-receipt`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
-        });
-        EW.toast(`Receipt confirmed! 60-Day Allotment Deadline: ${res.allotmentDeadlineDate}`);
-        await renderInvestorsSection();
-        await openStudioDealRoom(dealId, dealLabel);
-      } catch (err) { EW.toast(err.message, 'error'); }
+    document.querySelectorAll('.studio-confirm-receipt-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const txId = Number(btn.dataset.confirmTxId || 0) || null;
+        try {
+          const res = await EW.api(`/api/dashboard/investments/deals/${dealId}/confirm-receipt`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(txId ? { txId } : {})
+          });
+          EW.toast(`Receipt confirmed! 60-Day Allotment Deadline: ${res.allotmentDeadlineDate}`);
+          await renderInvestorsSection();
+          await openStudioDealRoom(dealId, dealLabel);
+        } catch (err) { EW.toast(err.message, 'error'); }
+      });
     });
 
     document.getElementById('studio-allotment-form')?.addEventListener('submit', async (ev) => {
@@ -3400,14 +3421,15 @@
 
   async function renderInvestorsSection() {
     showDashLoading('Loading fundraising workflow & investor directory...');
-    const [investors, outgoingRequests, deals, fundraisingRequests, allProjects, pitchProfile, capTable] = await Promise.all([
+    const [investors, outgoingRequests, deals, fundraisingRequests, allProjects, pitchProfile, capTable, escrowTxs] = await Promise.all([
       loadInvestorsList({}),
       EW.api('/api/dashboard/investments/requests'),
       EW.api('/api/dashboard/investments/deals'),
       EW.api('/api/dashboard/investments/fundraising-requests'),
       EW.api('/api/dashboard/projects?filter=ALL'),
       EW.api('/api/dashboard/investments/pitch-profile').catch(() => ({ financialYear: '2026-27', currentOffereesCount: 0, maxOffereesAllowed: 200, adminApprovalStatus: 'PENDING_REVIEW' })),
-      EW.api('/api/dashboard/investments/cap-table').catch(() => ({ capTableEntries: [], totalAllottedCapital: 0 }))
+      EW.api('/api/dashboard/investments/cap-table').catch(() => ({ capTableEntries: [], totalAllottedCapital: 0 })),
+      EW.api('/api/dashboard/investments/escrow-transactions').catch(() => [])
     ]);
     const externalProjects = (allProjects || []).filter(p => p.requiresExternalInvestment || p.openForInvestment || Number(p.requiredInvestmentAmount || p.fundingGoal || 0) > 0);
     const invProjectOpts = externalProjects.length ? externalProjects : (allProjects || []);
@@ -3664,6 +3686,30 @@
       </div>
 
       <div data-inv-subpanel="deals" class="card" style="padding:18px; margin-bottom:18px; ${activeTab === 'deals' ? '' : 'display:none;'}">
+        <h3 style="margin-bottom:10px;">Submitted Escrow UTRs, IFSC &amp; Receipt Verification Ledger (${(escrowTxs || []).length})</h3>
+        <div style="overflow-x:auto; margin-bottom:16px;">
+          <table class="ew-table" style="font-size:0.82rem;">
+            <thead><tr><th>Project &amp; Investor</th><th>UTR / Reference</th><th>Remitter Bank &amp; IFSC</th><th>Amount (INR)</th><th>Receipt PDF / File</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${(escrowTxs || []).length ? escrowTxs.map(t => `
+                <tr>
+                  <td><strong>${EW.esc(t.projectTitle)}</strong><br><small style="color:var(--text-muted);">${EW.esc(t.investorName)}${t.investorFirm ? ` (${EW.esc(t.investorFirm)})` : ''}</small></td>
+                  <td class="mono"><strong>${EW.esc(t.transactionReferenceUtr)}</strong></td>
+                  <td>A/C ****${EW.esc(t.remitterBankAccountLast4)}<br><small class="mono">${EW.esc(t.remitterIfsc)}</small></td>
+                  <td><strong>${EW.formatInr(t.amountPaid)}</strong></td>
+                  <td>${t.bankReceiptUrl ? `<a href="${EW.esc(t.bankReceiptUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm">View / Download Receipt ↗</a>` : '<span style="color:var(--text-muted);">No file</span>'}</td>
+                  <td><span class="badge ${t.status === 'CONFIRMED' ? 'badge-approved' : (t.status === 'REFUNDED' ? 'badge-rejected' : 'badge-pending')}">${EW.esc(t.status)}</span></td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${t.status === 'SUBMITTED' && t.dealOrReqId ? `<button type="button" class="btn btn-primary btn-sm" data-tab-confirm-tx="${t.id}" data-deal-or-req="${t.dealOrReqId}">Confirm Receipt ✓</button>` : ''}
+                      ${t.dealId ? `<button type="button" onclick="openStudioDealRoom(${t.dealId}, '${EW.esc(t.projectTitle)} · ${EW.esc(t.investorName)}')" class="btn btn-outline-dark btn-sm">Open Deal Room</button>` : ''}
+                    </div>
+                  </td>
+                </tr>`).join('') : '<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No investor bank escrow UTR submissions yet. Once an investor submits UTR, IFSC &amp; receipt, you can verify and confirm funds here.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
         <h3 style="margin-bottom:12px;">4. Active Investor Deals &amp; Deal Rooms (${deals.length})</h3>
         ${deals.length ? `
           <div style="display:grid; gap:10px;">
@@ -3894,6 +3940,19 @@
         } catch (err) {
           EW.toast(err.message || 'Unable to respond to investor request.', 'error');
         }
+      });
+    });
+
+    document.querySelectorAll('[data-tab-confirm-tx]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          const res = await EW.api(`/api/dashboard/investments/deals/${btn.dataset.dealOrReq}/confirm-receipt`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ txId: Number(btn.dataset.tabConfirmTx) })
+          });
+          EW.toast(`Receipt confirmed! 60-Day Allotment Deadline: ${res.allotmentDeadlineDate}`);
+          await renderInvestorsSection();
+        } catch (err) { EW.toast(err.message, 'error'); }
       });
     });
 
