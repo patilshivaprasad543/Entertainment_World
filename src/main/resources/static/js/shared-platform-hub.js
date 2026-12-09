@@ -2390,11 +2390,9 @@
                 if (!res.ok) throw new Error(data.message || data.error || `Failed (${res.status})`);
 
                 close();
-                await refreshBadge();
                 if (typeof opts.onSuccess === 'function') await opts.onSuccess(data);
                 if (window.EWDisputeCenter?.openCaseModal && data?.id) {
                     await window.EWDisputeCenter.openCaseModal(data.id);
-                    showHubMsg(`Dispute ${data.caseCode} submitted! Immutable Case File locked.`);
                 }
             } catch (err) {
                 stEl.style.display = 'block';
@@ -2407,32 +2405,74 @@
         });
     }
 
+    async function openStandaloneCaseModal(disputeId) {
+        if (!disputeId) return;
+        document.getElementById('ew-dispute-case-modal')?.remove();
+        const modal = document.createElement('div');
+        modal.id = 'ew-dispute-case-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `<div style="background:#fff;color:#0f172a;border-radius:18px;width:min(620px,100%);max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.32);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="margin:0;font-size:18px;">⚖ Dispute Case File</h2>
+                <button type="button" id="ew-dc-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:30px;height:30px;font-size:18px;cursor:pointer;">&times;</button>
+            </div>
+            <div id="ew-dc-body" style="font-size:13px;color:#475569;">Loading case file...</div>
+        </div>`;
+        document.body.appendChild(modal);
+        const close = () => modal.remove();
+        modal.querySelector('#ew-dc-close').onclick = close;
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+        const renderCase = async () => {
+            const body = modal.querySelector('#ew-dc-body');
+            try {
+                const d = await api(`/api/platform/disputes/${disputeId}`);
+                const msgs = Array.isArray(d.messages) ? d.messages : [];
+                body.innerHTML = `
+                    <div style="padding:12px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;margin-bottom:12px;">
+                        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <strong>${esc(d.caseCode || ('DSP-' + d.id))} · ${esc(d.reason || 'Dispute')}</strong>
+                            <span style="font-weight:800;font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #fecdd3;">${esc(String(d.status || 'OPEN').replace(/_/g, ' '))}</span>
+                        </div>
+                        <div style="margin-top:6px;font-size:12.5px;">${esc(d.contextTitle || '')}</div>
+                        <div style="margin-top:6px;font-size:12.5px;color:#0f172a;">${esc(d.description || '')}</div>
+                    </div>
+                    <div style="font-weight:700;margin-bottom:6px;color:#0f172a;">Mediation Thread (${msgs.length})</div>
+                    <div style="max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:10px;display:grid;gap:8px;margin-bottom:12px;background:#f8fafc;">
+                        ${msgs.length ? msgs.map(m => `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">
+                            <div style="font-size:11.5px;color:#64748b;"><strong>${esc(m.senderName || m.senderRole || 'Party')}</strong> · ${esc(String(m.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                            <div style="margin-top:3px;color:#0f172a;">${esc(m.message || '')}</div>
+                        </div>`).join('') : '<div style="color:#64748b;font-size:12px;">No mediation messages yet.</div>'}
+                    </div>
+                    <form id="ew-dc-msg-form" style="display:flex;gap:8px;">
+                        <input id="ew-dc-msg-input" type="text" required placeholder="Add mediation reply or update..." style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+                        <button type="submit" style="padding:8px 14px;border:none;background:#0f172a;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;">Send</button>
+                    </form>`;
+                body.querySelector('#ew-dc-msg-form')?.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const inp = body.querySelector('#ew-dc-msg-input');
+                    const txt = (inp?.value || '').trim();
+                    if (!txt) return;
+                    await api(`/api/platform/disputes/${disputeId}/messages`, {
+                        method: 'POST',
+                        body: JSON.stringify({ message: txt })
+                    });
+                    await renderCase();
+                });
+            } catch (err) {
+                body.innerHTML = `<div style="color:#b91c1c;">Could not load dispute case: ${esc(err.message)}</div>`;
+            }
+        };
+        await renderCase();
+    }
+
     window.EWDisputeCenter = {
         openRaiseModal: openRaiseDisputeModal,
-        openCaseModal: async (disputeId) => {
-            selectedDisputeId = disputeId ? String(disputeId) : null;
-            if (window.EWPlatformHub) await window.EWPlatformHub.openTab('disputes');
-        },
-        openDisputesTab: async () => {
-            selectedDisputeId = null;
-            if (window.EWPlatformHub) await window.EWPlatformHub.openTab('disputes');
-        }
+        openCaseModal: openStandaloneCaseModal,
+        openDisputesTab: () => {}
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-        mountLauncherAndDrawer();
-        ensureWorkflowChatWidgets();
-        setTimeout(() => {
-            refreshBadge();
-            syncConnectButtons();
-        }, 600);
-        if (document.body) {
-            const obs = new MutationObserver(() => {
-                clearTimeout(syncConnectTimer);
-                syncConnectTimer = setTimeout(() => { syncConnectButtons(); }, 180);
-            });
-            obs.observe(document.body, { childList: true, subtree: true });
-        }
         if (!window.__ewAiChatbotInitialized && !document.getElementById('ew-ai-chatbot-script')) {
             const aiScript = document.createElement('script');
             aiScript.id = 'ew-ai-chatbot-script';

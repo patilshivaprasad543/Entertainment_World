@@ -339,7 +339,11 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 .dh-progress-fill { height:100%; background:linear-gradient(90deg,#e11d48,#be123c); border-radius:999px; transition:width .3s ease; }
 
 .dh-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(3px); display:grid; place-items:center; z-index:100; padding:20px; }
+.dh-modal-overlay[hidden] { display:none !important; }
 .dh-modal-box { background:#ffffff; border-radius:18px; width:min(100%,680px); max-height:90vh; overflow-y:auto; padding:28px; box-shadow:0 20px 40px rgba(0,0,0,0.18); }
+.modal { position:fixed; inset:0; background:rgba(15,23,42,0.58); backdrop-filter:blur(4px); display:grid; place-items:center; z-index:9990; padding:20px; }
+.modal[hidden] { display:none !important; }
+.modal-card { background:#ffffff; border-radius:18px; width:min(100%,560px); max-height:90vh; overflow-y:auto; padding:26px; box-shadow:0 24px 50px rgba(15,23,42,0.28); border:1px solid #e8e2d9; }
 .dh-slot-item-row { background:#faf7f2; border:1px solid #e5ddd3; border-radius:10px; padding:12px; margin-top:10px; position:relative; }
 .nav.locked { opacity:.62; color:rgba(255,255,255,0.55); }
 .lock-badge { float:right; font-size:12px; }
@@ -831,8 +835,9 @@ body { margin: 0; background: #faf7f2; color: #141219; }
       <label class="field">Renewal Valid Upto (Date)
         <input name="renewalUpToDate" type="date">
       </label>
-      <label class="field">Payment Amount (₹)
+      <label class="field">Base Payment Amount (₹)
         <input name="paymentAmount" type="number" min="0" step="100" placeholder="50000">
+        <small id="ctEditorGstPreview" class="muted" style="display:block;margin-top:4px;font-size:11.5px;color:#be123c;font-weight:700;">GST (18%): ₹0 · Total incl. GST: ₹0</small>
       </label>
       <label class="field">Payment Milestones
         <input name="paymentMilestones" placeholder="e.g. 50% upfront, 50% on final delivery">
@@ -1294,6 +1299,7 @@ async function loadMyInvitations(){
                 +(r.requiresPhysicalShipment?'<div style="margin:6px 0"><span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Product Shipment Required</span></div>':'')
                 +'<div class="card-actions">'
                 +(r.requiresPhysicalShipment && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
+                +(!isBlocked && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button" data-inv-contract="'+r.id+'">📜 Make Contract</button>':'')
                 +(canAct?'<button class="button" data-inv-accept="'+r.id+'">'+(hasNeg?'Accept ('+money(r.negotiatedPrice)+')':'Accept')+'</button>':'')
                 +(canAct?'<button class="button secondary" data-inv-decline="'+r.id+'">Decline</button>':'')
                 +'<button class="button secondary" data-inv-profile="'+r.id+'">View Profile</button>'
@@ -1328,6 +1334,23 @@ async function loadMyInvitations(){
             openCreatorProfileModal(t,req);
         });
         box.querySelectorAll('[data-inv-chat]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.invChat)},b));
+        box.querySelectorAll('[data-inv-contract]').forEach(b=>b.onclick=async()=>{
+            const req=reqs.find(x=>String(x.id)===String(b.dataset.invContract));
+            if(!req)return;
+            const t=talentMap.get(String(req.talentId));
+            const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
+            const name=t?t.fullName:('Creator #'+req.talentId);
+            const campTitle=req.campaignTitle||(c?c.title:'Direct Brand Collaboration');
+            const baseBudget=c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0);
+            const agreedAmt=Number(req.negotiatedPrice||0)>0?Number(req.negotiatedPrice):Number(baseBudget||0);
+            setPage('contracts');
+            await openContractModal(null,{
+                talentId:req.talentId,
+                title:campTitle+' — '+name,
+                paymentAmount:agreedAmt,
+                requiresPhysicalShipment:Boolean(req.requiresPhysicalShipment)
+            });
+        });
     }catch(e){
         box.innerHTML='<div class="empty">Could not load invitations: '+esc(e.message)+'</div>';
     }
@@ -1432,6 +1455,8 @@ function openBrandAgreementModal(a) {
 function openBrandPayModal(p) {
     const total = Number(p.totalAmount || 0);
     const alreadyPaid = Number(p.paidAmount || 0);
+    const stUpper = String(p.paymentStatus || '').toUpperCase();
+    const advDone = alreadyPaid > 0 || ['ADVANCE_PAID', 'PARTIALLY_PAID', 'PAID'].includes(stUpper);
     const remaining = Number(p.pendingAmount != null ? p.pendingAmount : Math.max(0, total - alreadyPaid));
     const suggestedAdv = Number(p.advanceAmount || 0) > 0 && alreadyPaid === 0
         ? Math.min(remaining, Number(p.advanceAmount))
@@ -1451,7 +1476,7 @@ function openBrandPayModal(p) {
             <label class="field full">Payment Type *
                 <select id="baPayType" required>
                     <option value="FULL">${alreadyPaid > 0 ? `Pay Remaining Balance (${money(remaining)})` : `Full Payment (Settle ${money(remaining)})`}</option>
-                    <option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>
+                    ${!advDone ? '<option value="ADVANCE">Advance Payment (Upfront / Booking Advance)</option>' : ''}
                     <option value="PARTIAL">Partial / Milestone Payment</option>
                 </select>
             </label>
@@ -1460,15 +1485,17 @@ function openBrandPayModal(p) {
             </label>
             <label class="field">Payment Method *
                 <select id="baPayMode" required>
-                    <option value="RAZORPAY">Online via Razorpay</option>
-                    <option value="UPI">Manual Record — UPI</option>
-                    <option value="BANK_TRANSFER">Manual Record — Bank Transfer</option>
-                    <option value="CASH">Manual Record — Cash</option>
+                    <option value="RAZORPAY">Online via Razorpay (Auto-Verified)</option>
                 </select>
             </label>
             <label class="field full">Notes / Reference
                 <input type="text" id="baPayNotes" placeholder="e.g. 30% booking advance, final settlement, UTR...">
             </label>
+            <div id="baGstBox" style="grid-column:1/-1;background:#faf7f2;border:1px solid #e5ddd3;border-radius:10px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px;">
+                <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="baGstBase">${money(remaining)}</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${money(total)}):</span><strong id="baGstTax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : money(Number((total * 0.18).toFixed(2)))}</strong></div>
+                <div style="display:flex;justify-content:space-between;border-top:1px solid #e5ddd3;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="baGstTotal">${money(Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)))}</strong></div>
+            </div>
             <div id="baPayErr" class="status" role="status" style="grid-column:1/-1;color:#b91c1c;"></div>
             <div class="form-actions" style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                 <button type="button" class="button secondary" id="baPayCancel">Cancel</button>
@@ -1481,6 +1508,14 @@ function openBrandPayModal(p) {
     const amtInput = $('#baPayAmount');
     const errEl = $('#baPayErr');
 
+    const updateBaGst = () => {
+        const base = Math.max(0, Number(amtInput?.value || 0));
+        const gst = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+        const tot = Number((base + gst).toFixed(2));
+        if ($('#baGstBase')) $('#baGstBase').textContent = money(base);
+        if ($('#baGstTax')) $('#baGstTax').textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : money(gst);
+        if ($('#baGstTotal')) $('#baGstTotal').textContent = money(tot);
+    };
     const syncBaAmount = () => {
         if (!amtInput || !typeSel) return;
         if (typeSel.value === 'FULL') {
@@ -1494,6 +1529,7 @@ function openBrandPayModal(p) {
                 ? String(suggestedAdv)
                 : String(Math.max(1, Math.round(remaining / 2)));
         }
+        updateBaGst();
     };
     typeSel?.addEventListener('change', syncBaAmount);
     amtInput?.addEventListener('input', () => {
@@ -1504,6 +1540,7 @@ function openBrandPayModal(p) {
         } else if (errEl) {
             errEl.textContent = '';
         }
+        updateBaGst();
     });
     $('#baPayCancel')?.addEventListener('click', () => { $('#brandActionModal').hidden = true; });
     $('#baPayForm')?.addEventListener('submit', async (e) => {
@@ -1526,13 +1563,16 @@ function openBrandPayModal(p) {
                 return;
             }
             try {
+                const gstTax = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
+                const gstTotal = Number((payAmt + gstTax).toFixed(2));
+                $('#brandActionModal').hidden = true;
                 const verifyRes = await window.EWRazorpay.checkout({
-                    amount: payAmt,
+                    amount: gstTotal,
                     currency: 'INR',
                     receipt: 'brand_pro_' + p.id,
-                    description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout: ${p.title || 'Brand Fee'}`,
+                    description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Payout${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${p.title || 'Brand Fee'}`,
                     buttonEl: submitBtn,
-                    metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(p.id), paymentType: payType }
+                    metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(p.id), paymentType: payType, baseAmount: payAmt, gstAmount: gstTax }
                 });
                 await bpApi(`/api/v1/brand/payments/${p.id}`, {
                     method: 'PUT',
@@ -1544,9 +1584,9 @@ function openBrandPayModal(p) {
                         razorpayPaymentId: verifyRes?.paymentId || ''
                     })
                 });
-                $('#brandActionModal').hidden = true;
-                await loadBrandProPayments();
+                await Promise.all([loadBrandProPayments(), loadContracts()]);
             } catch (ex) {
+                $('#brandActionModal').hidden = false;
                 if (ex && ex.cancelled) return;
                 if (errEl) errEl.textContent = ex.message || 'Razorpay payment failed.';
             }
@@ -1633,6 +1673,7 @@ async function loadBrandProPayments() {
             agBox.querySelectorAll('[data-bp-ag-pay]').forEach(btn => btn.onclick = () => {
                 if (proSel) {
                     proSel.value = btn.dataset.bpAgPay;
+                    proSel.dispatchEvent(new Event('change'));
                 }
                 if (campSel && btn.dataset.camp) campSel.value = btn.dataset.camp;
                 if ($('#bpPayAmount') && Number(btn.dataset.fee || 0) > 0) $('#bpPayAmount').value = btn.dataset.fee;
@@ -1656,10 +1697,26 @@ async function loadBrandProPayments() {
                 ? '<option value="">-- Select Signed-Contract Professional --</option>' + pros.map(p => {
                     const isFullySettled = Number(p.contractedInr || 0) > 0 && Number(p.pendingInr || 0) <= 0 && Number(p.paidInr || 0) > 0;
                     const tag = !p.contractSigned ? ' [🔒 Sign Contract First]' : (isFullySettled ? ' [✓ Fully Paid]' : '');
-                    return `<option value="${p.professionalId}" ${(!p.contractSigned || isFullySettled) ? 'disabled' : ''} data-fee="${esc(p.pendingInr > 0 ? p.pendingInr : (p.agreedCompensation || 0))}" data-camp="${esc(p.campaignId || '')}">${esc(p.professionalName)}${p.campaignTitle ? ` — ${esc(p.campaignTitle)}` : ''}${tag}</option>`;
+                    return `<option value="${p.professionalId}" ${(!p.contractSigned || isFullySettled) ? 'disabled' : ''} data-paid="${Number(p.paidInr || 0)}" data-fee="${esc(p.pendingInr > 0 ? p.pendingInr : (p.agreedCompensation || 0))}" data-camp="${esc(p.campaignId || '')}">${esc(p.professionalName)}${p.campaignTitle ? ` — ${esc(p.campaignTitle)}` : ''}${tag}</option>`;
                 }).join('')
                 : '<option value="">No campaign participants yet</option>';
             if (prev) proSel.value = prev;
+            const syncBpStatusOptions = () => {
+                const statusSel = $('#bpPayStatus');
+                if (!statusSel) return;
+                const opt = proSel.options[proSel.selectedIndex];
+                const hasPaid = Number(opt?.dataset?.paid || 0) > 0;
+                const advOpt = statusSel.querySelector('option[value="ADVANCE_PAID"]');
+                if (advOpt) {
+                    advOpt.hidden = hasPaid;
+                    advOpt.disabled = hasPaid;
+                }
+                if (hasPaid && statusSel.value === 'ADVANCE_PAID') {
+                    statusSel.value = 'PAID';
+                }
+            };
+            proSel.onchange = syncBpStatusOptions;
+            syncBpStatusOptions();
         }
         if (!rows.length) {
             listBox.innerHTML = '<div class="empty">No professional fee payments logged yet. Use the form above to log or pay a creator fee.</div>';
@@ -1669,7 +1726,7 @@ async function loadBrandProPayments() {
             const st = String(p.paymentStatus || 'PENDING').toUpperCase();
             const isPaid = st === 'PAID';
             const paidSoFar = Number(p.paidAmount || 0);
-            const stLabel = st === 'ADVANCE_PAID' ? 'ADVANCE PAYMENT' : st.replace(/_/g, ' ');
+            const stLabel = st === 'ADVANCE_PAID' ? 'ADVANCE PAID' : (st === 'PARTIALLY_PAID' ? 'PARTIALLY PAID' : (isPaid ? 'FULL PAID' : st.replace(/_/g, ' ')));
             const pendingAmt = Number(p.pendingAmount ?? p.totalAmount ?? 0);
             const dtFormatted = fmtBpDateTime(p.paymentDateTime || p.paymentDate);
             const pillStyle = isPaid
@@ -1678,6 +1735,7 @@ async function loadBrandProPayments() {
             const payBtnLabel = paidSoFar > 0 && pendingAmt > 0
                 ? `Pay Remaining (${money(pendingAmt)})`
                 : 'Pay (Advance / Full)';
+            const advAmt = Number(p.advanceAmount || 0);
             return `<article class="card">
                 <div class="card-top">
                     <div>
@@ -1686,7 +1744,7 @@ async function loadBrandProPayments() {
                     </div>
                     <span class="badge" style="${pillStyle}">${esc(stLabel)}</span>
                 </div>
-                <p class="sub">Total: <b>${money(p.totalAmount || 0)}</b> · Paid: <b>${money(paidSoFar)}</b> · Pending: <b>${money(pendingAmt)}</b> · ${esc(p.paymentMethod || 'UPI')}${dtFormatted ? ` · 🕒 ${esc(dtFormatted)}` : ''}</p>
+                <p class="sub">Total: <b>${money(p.totalAmount || 0)}</b>${advAmt > 0 ? ` · Advance: <b style="color:#1d4ed8;">${money(advAmt)}</b>` : ''} · Paid: <b>${money(paidSoFar)}</b> · Pending: <b>${money(pendingAmt)}</b> · ${esc(p.paymentMethod || 'UPI')}${dtFormatted ? ` · 🕒 ${esc(dtFormatted)}` : ''}</p>
                 <div class="card-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
                     ${!isPaid && p.contractSigned && pendingAmt > 0 ? `<button type="button" class="button" data-bp-pay-modal="${p.id}">${esc(payBtnLabel)}</button>` : ''}
                     ${!isPaid && !p.contractSigned ? `<span class="badge" style="background:#fef3c7;color:#92400e;">🔒 Sign Contract First</span>` : ''}
@@ -1698,12 +1756,16 @@ async function loadBrandProPayments() {
         listBox.querySelectorAll('[data-bp-dl-inv]').forEach(b => b.onclick = () => {
             const rec = rows.find(x => String(x.id) === String(b.dataset.bpDlInv));
             if (!rec || !window.EWInvoicePdf) return;
+            const bpSub = Number(rec.paidAmount || rec.totalAmount || 0);
+            const bpGst = Number((bpSub * 0.18).toFixed(2));
             window.EWInvoicePdf.download({
                 invoiceNumber: rec.transactionReference || `INV-BP-${rec.id}`,
                 title: rec.title || 'Brand Collaboration Payment',
                 billingCycle: rec.paymentMethod || 'RAZORPAY',
-                amountPaid: Number(rec.paidAmount || rec.totalAmount || 0),
-                totalPaid: Number(rec.paidAmount || rec.totalAmount || 0),
+                subtotal: bpSub,
+                gstAmount: bpGst,
+                amountPaid: bpSub,
+                totalPaid: Number((bpSub + bpGst).toFixed(2)),
                 status: rec.paymentStatus || 'PAID',
                 paymentReference: rec.razorpayPaymentId || rec.transactionReference || '',
                 createdAt: rec.paymentDateTime || rec.paymentDate || new Date().toISOString().slice(0, 10),
@@ -2860,6 +2922,12 @@ async function loadContracts() {
       loadBrandDisputes()
     ]);
     const payRows = Array.isArray(payOv?.payments) ? payOv.payments : [];
+    const paidByCode = new Map();
+    const advByCode = new Map();
+    const totalByCode = new Map();
+    const hasPaidByCode = new Map();
+    const rzpFullPaidByCode = new Map();
+    const openRecByCode = new Map();
     const paidByProId = new Map();
     const paidByProName = new Map();
     const openRecByProId = new Map();
@@ -2867,10 +2935,29 @@ async function loadContracts() {
       const pid = pr.professionalId ? String(pr.professionalId) : '';
       const pname = String(pr.professionalName || '').trim().toLowerCase();
       const pd = Number(pr.paidAmount || 0);
-      if (pid) paidByProId.set(pid, (paidByProId.get(pid) || 0) + pd);
-      if (pname) paidByProName.set(pname, (paidByProName.get(pname) || 0) + pd);
-      if (pid && String(pr.paymentStatus || '').toUpperCase() !== 'PAID' && Number(pr.pendingAmount || 0) > 0 && !openRecByProId.has(pid)) {
-        openRecByProId.set(pid, pr);
+      const tot = Number(pr.totalAmount || 0);
+      const stUpper = String(pr.paymentStatus || '').toUpperCase();
+      const methodUpper = String(pr.paymentMethod || '').toUpperCase();
+      const text = `${pr.title || ''} ${pr.description || ''}`;
+      const isRzpVerified = methodUpper === 'RAZORPAY' && /\[Razorpay:\s*pay_/i.test(text) && pd > 0;
+      const codeMatch = text.toUpperCase().match(/EW-CON-\d+/);
+      const codeKey = codeMatch ? codeMatch[0] : '';
+      if (codeKey) {
+        paidByCode.set(codeKey, (paidByCode.get(codeKey) || 0) + pd);
+        const advVal = Number(pr.advanceAmount || 0);
+        if (advVal > 0) advByCode.set(codeKey, (advByCode.get(codeKey) || 0) + advVal);
+        if (tot > (totalByCode.get(codeKey) || 0)) totalByCode.set(codeKey, tot);
+        if (stUpper === 'PAID') hasPaidByCode.set(codeKey, true);
+        if (stUpper === 'PAID' && isRzpVerified) rzpFullPaidByCode.set(codeKey, true);
+        if (stUpper !== 'PAID' && Number(pr.pendingAmount || 0) > 0 && !openRecByCode.has(codeKey)) {
+          openRecByCode.set(codeKey, pr);
+        }
+      } else {
+        if (pid) paidByProId.set(pid, (paidByProId.get(pid) || 0) + pd);
+        if (pname) paidByProName.set(pname, (paidByProName.get(pname) || 0) + pd);
+        if (pid && stUpper !== 'PAID' && Number(pr.pendingAmount || 0) > 0 && !openRecByProId.has(pid)) {
+          openRecByProId.set(pid, pr);
+        }
       }
     });
     const sum = res.summary || {};
@@ -2912,17 +2999,32 @@ async function loadContracts() {
       }
       const pidKey = c.professionalUserId ? String(c.professionalUserId) : '';
       const pnameKey = String(c.professionalName || '').trim().toLowerCase();
-      const ctTotal = Number(c.paymentAmount || 0);
-      const ctPaid = pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0);
-      const ctRemaining = ctTotal > 0 ? Math.max(0, ctTotal - ctPaid) : 0;
-      const openRec = pidKey ? openRecByProId.get(pidKey) : null;
+      const codeKey = String(c.contractCode || '').trim().toUpperCase();
+      const openRec = codeKey
+        ? (openRecByCode.get(codeKey) || null)
+        : (pidKey ? openRecByProId.get(pidKey) : null);
+      const ctTotal = Number(c.paymentAmount || 0) > 0
+        ? Number(c.paymentAmount)
+        : (Number(openRec?.totalAmount || 0) || (codeKey ? (totalByCode.get(codeKey) || 0) : 0));
+      const ctPaid = codeKey
+        ? (paidByCode.get(codeKey) || 0)
+        : (openRec ? Number(openRec.paidAmount || 0) : (pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0)));
+      const ctAdvance = codeKey ? (advByCode.get(codeKey) || 0) : Number(openRec?.advanceAmount || 0);
+      const ctRemaining = openRec && openRec.pendingAmount != null
+        ? Math.max(0, Number(openRec.pendingAmount))
+        : (ctTotal > 0 ? Math.max(0, ctTotal - ctPaid) : 0);
+      const hasRzpFullPaid = codeKey ? Boolean(rzpFullPaidByCode.get(codeKey)) : false;
       if ((c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'COMPLETED') && !frozen) {
-        if (ctPaid > 0 && ctTotal > 0 && ctRemaining === 0) {
-          actions.push(`<span class="badge" style="background:#dcfce7;color:#166534;">✓ Fully Paid</span>`);
+        if (ctPaid > 0 && ctRemaining === 0 && (hasRzpFullPaid || (!codeKey && ctTotal > 0))) {
+          actions.push(`<span class="badge" style="background:#dcfce7;color:#166534;">✓ Full Paid</span>`);
         } else if (ctPaid > 0 && ctRemaining > 0) {
+          const openSt = String(openRec?.paymentStatus || '').toUpperCase();
+          const payStageLabel = openSt === 'ADVANCE_PAID' ? 'Advance Paid' : 'Partially Paid';
+          const payStageBg = openSt === 'ADVANCE_PAID' ? '#dbeafe;color:#1d4ed8' : '#fef3c7;color:#92400e';
+          actions.push(`<span class="badge" style="background:${payStageBg};">${payStageLabel}</span>`);
           actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctRemaining}" data-ct-paid="${ctPaid}" data-ct-rec="${openRec ? openRec.id : ''}">💳 Pay Remaining (${money(ctRemaining)})</button>`);
         } else {
-          actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctTotal}" data-ct-paid="0" data-ct-rec="">💳 Create Payment</button>`);
+          actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctTotal}" data-ct-paid="0" data-ct-rec="">💳 Pay via Razorpay</button>`);
         }
       }
       if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'PENDING_SIGNATURE') {
@@ -2934,7 +3036,7 @@ async function loadContracts() {
         <td style="padding:10px 8px"><span class="muted" style="font-size:11px;font-weight:700">${esc(c.contractCode || ('#' + c.id))}</span><br><strong>${esc(c.title)}</strong><div class="muted" style="font-size:11.5px">${esc((c.templateType || '').replace(/_/g, ' '))}</div></td>
         <td style="padding:10px 8px">${esc(c.professionalName)}<div class="muted" style="font-size:11.5px">${esc(c.professionalEmail || '')}</div></td>
         <td style="padding:10px 8px">${term}</td>
-        <td style="padding:10px 8px"><b>${money(c.paymentAmount)}</b>${ctPaid > 0 ? `<div style="font-size:11px;color:#0d7f44;font-weight:700;">Paid: ${money(ctPaid)}</div>` : ''}${ctPaid > 0 && ctRemaining > 0 ? `<div style="font-size:11px;color:#b45309;font-weight:700;">Remaining: ${money(ctRemaining)}</div>` : ''}</td>
+        <td style="padding:10px 8px"><b>${money(ctTotal)}</b>${ctTotal > 0 ? `<div class="muted" style="font-size:11px;">incl. 18% GST: <strong>${money(Number((ctTotal * 1.18).toFixed(2)))}</strong></div>` : ''}${ctAdvance > 0 ? `<div style="font-size:11px;color:#1d4ed8;font-weight:700;">Advance Paid: ${money(ctAdvance)}</div>` : ''}${ctPaid > 0 ? `<div style="font-size:11px;color:#0d7f44;font-weight:700;">Total Paid: ${money(ctPaid)}</div>` : ''}${ctPaid > 0 && ctRemaining > 0 ? `<div style="font-size:11px;color:#b45309;font-weight:700;">Remaining: ${money(ctRemaining)}</div>` : ''}</td>
         <td style="padding:10px 8px">${contractStatusBadge(c)}</td>
         <td style="padding:10px 8px"><div style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</div></td>
       </tr>`;
@@ -2961,14 +3063,16 @@ async function loadContracts() {
       try { await api(`/contracts/${b.dataset.ctCountersign}/countersign`, { method: 'POST', body: JSON.stringify({}) }); await loadContracts(); }
       catch (err) { alert(err.message); b.disabled = false; }
     });
-    tbody.querySelectorAll('[data-ct-renew]').forEach(b => b.onclick = async () => {
+    tbody.querySelectorAll('[data-ct-renew]').forEach(b => b.onclick = () => {
       const c = byId.get(b.dataset.ctRenew);
-      const suggested = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-      const nextDate = prompt(`Enter new End Date (YYYY-MM-DD) for "${c?.title || 'Contract'}":`, suggested);
-      if (!nextDate) return;
-      b.disabled = true;
-      try { await api(`/contracts/${b.dataset.ctRenew}/renew`, { method: 'POST', body: JSON.stringify({ endDate: nextDate }) }); await loadContracts(); }
-      catch (err) { alert(err.message); b.disabled = false; }
+      if (!c) return;
+      const codeKey = String(c.contractCode || '').trim().toUpperCase();
+      const pidKey = c.professionalUserId ? String(c.professionalUserId) : '';
+      const pnameKey = String(c.professionalName || '').trim().toLowerCase();
+      const openRec = (codeKey && openRecByCode.get(codeKey)) ? openRecByCode.get(codeKey) : (pidKey ? openRecByProId.get(pidKey) : null);
+      const ctTotal = Number(c.paymentAmount || 0) > 0 ? Number(c.paymentAmount) : (Number(openRec?.totalAmount || 0) || (codeKey ? (totalByCode.get(codeKey) || 0) : 0));
+      const ctPaid = (codeKey && paidByCode.has(codeKey)) ? paidByCode.get(codeKey) : (openRec ? Number(openRec.paidAmount || 0) : (pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0)));
+      openRenewContractModal(c, ctTotal, ctPaid);
     });
     tbody.querySelectorAll('[data-ct-dispute]').forEach(b => b.onclick = () => {
       const c = byId.get(b.dataset.ctDispute);
@@ -2994,12 +3098,91 @@ async function loadContracts() {
   }
 }
 
+function openRenewContractModal(c, ctTotal, ctPaid) {
+  if (!c) return;
+  const baseTotal = Math.max(0, Number(ctTotal || 0));
+  const alreadyPaid = Math.max(0, Number(ctPaid || 0));
+  const currentRem = Math.max(0, baseTotal - alreadyPaid);
+  const suggestedDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const suggestedAddFee = currentRem === 0 ? (baseTotal > 0 ? baseTotal : 15000) : 0;
+
+  openBrandActionModal(
+    `Renew Contract — ${c.contractCode || ('#' + c.id)}`,
+    `${c.title || 'Contract'} • ${c.professionalName || 'Professional'}`,
+    `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;">
+        <div><strong>Current Fee:</strong> ${money(baseTotal)} • <strong style="color:#0d7f44;">Paid: ${money(alreadyPaid)}</strong> • <strong style="color:#b45309;">Remaining: ${money(currentRem)}</strong></div>
+    </div>
+    <form id="ctRenewForm" class="form-grid">
+        <label class="field">New End Date *
+            <input type="date" id="ctRenewDate" required value="${suggestedDate}">
+        </label>
+        <label class="field">Additional Renewal Fee (₹)
+            <input type="number" id="ctRenewAddFee" min="0" step="0.01" value="${suggestedAddFee}">
+        </label>
+        <div id="ctRenewSummary" style="grid-column:1/-1;background:#faf7f2;border:1px solid #e5ddd3;border-radius:10px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px;">
+            <div>New Contract Base Total: <strong id="ctRenewNewTot">${money(baseTotal + suggestedAddFee)}</strong> • Remaining Base: <strong id="ctRenewNewRem">${money(currentRem + suggestedAddFee)}</strong></div>
+            <div style="color:#be123c;">Total incl. 18% GST on New Contract Fee: <strong id="ctRenewNewGstTot">${money(Number(((baseTotal + suggestedAddFee) * 1.18).toFixed(2)))}</strong></div>
+        </div>
+        <div id="ctRenewErr" class="status" role="status" style="grid-column:1/-1;color:#b91c1c;"></div>
+        <div class="form-actions" style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" class="button secondary" id="ctRenewCancel">Cancel</button>
+            <button type="submit" class="button secondary" data-renew-pay="0" id="ctRenewOnlyBtn">Renew Only</button>
+            <button type="submit" class="button" data-renew-pay="1" id="ctRenewPayBtn">Renew &amp; Pay via Razorpay →</button>
+        </div>
+    </form>`
+  );
+
+  const feeInp = $('#ctRenewAddFee');
+  const errEl = $('#ctRenewErr');
+  let payAfterRenew = true;
+
+  const syncRenewSummary = () => {
+    const add = Math.max(0, Number(feeInp?.value || 0));
+    const newBaseTot = baseTotal + add;
+    if ($('#ctRenewNewTot')) $('#ctRenewNewTot').textContent = money(newBaseTot);
+    if ($('#ctRenewNewRem')) $('#ctRenewNewRem').textContent = money(currentRem + add);
+    if ($('#ctRenewNewGstTot')) $('#ctRenewNewGstTot').textContent = money(Number((newBaseTot * 1.18).toFixed(2)));
+  };
+  feeInp?.addEventListener('input', syncRenewSummary);
+  $('#ctRenewCancel')?.addEventListener('click', () => { $('#brandActionModal').hidden = true; });
+  $('#ctRenewOnlyBtn')?.addEventListener('click', () => { payAfterRenew = false; });
+  $('#ctRenewPayBtn')?.addEventListener('click', () => { payAfterRenew = true; });
+
+  $('#ctRenewForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (errEl) errEl.textContent = '';
+    const nextDate = ($('#ctRenewDate')?.value || '').trim();
+    const addFee = Math.max(0, Number(feeInp?.value || 0));
+    const newTotal = Number((baseTotal + addFee).toFixed(2));
+    const newRem = Number((currentRem + addFee).toFixed(2));
+    if (!nextDate) {
+      if (errEl) errEl.textContent = 'Please select a valid new end date.';
+      return;
+    }
+    try {
+      const renewed = await api(`/contracts/${c.id}/renew`, {
+        method: 'POST',
+        body: JSON.stringify({ endDate: nextDate, paymentAmount: newTotal > 0 ? newTotal : null })
+      });
+      $('#brandActionModal').hidden = true;
+      await loadContracts();
+      if (payAfterRenew && newRem > 0) {
+        const updatedContract = renewed?.contract || { ...c, endDate: nextDate, paymentAmount: newTotal };
+        openContractPaymentModal(updatedContract, newRem, alreadyPaid);
+      }
+    } catch (ex) {
+      if (errEl) errEl.textContent = ex.message || 'Could not renew contract.';
+    }
+  });
+}
+
 function openContractPaymentModal(c, remainingOverride, paidOverride) {
   if (!c) return;
   const contractTotal = Math.max(0, Number(c.paymentAmount || 0));
   const defaultTotal = contractTotal > 0 ? contractTotal : 15000;
   const alreadyPaid = Math.max(0, Number(paidOverride || 0));
   const defaultPayNow = remainingOverride > 0 ? remainingOverride : defaultTotal;
+  const recordTotal = alreadyPaid > 0 ? defaultPayNow : defaultTotal;
   const defaultTitle = `${c.contractCode || ('CON-' + c.id)} — ${c.title || 'Contract Payment'}`;
 
   openBrandActionModal(
@@ -3013,8 +3196,8 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
         <label class="field full">Payment Title *
             <input type="text" id="ctPayTitle" required value="${esc(defaultTitle)}">
         </label>
-        <label class="field">Total Contract Fee (₹) *
-            <input type="number" id="ctPayTotal" min="1" step="0.01" required value="${defaultTotal}" ${contractTotal > 0 ? 'readonly style="background:#f1f5f9;"' : ''}>
+        <label class="field">${alreadyPaid > 0 ? 'Remaining / Renewal Fee (₹) *' : 'Total Contract Fee (₹) *'}
+            <input type="number" id="ctPayTotal" min="1" step="0.01" required value="${recordTotal}" ${contractTotal > 0 ? 'readonly style="background:#f1f5f9;"' : ''}>
         </label>
         <label class="field">Payment Type *
             <select id="ctPayType" required>
@@ -3028,15 +3211,17 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
         </label>
         <label class="field">Payment Method *
             <select id="ctPayMode" required>
-                <option value="RAZORPAY">Online via Razorpay</option>
-                <option value="UPI">Manual Record — UPI</option>
-                <option value="BANK_TRANSFER">Manual Record — Bank Transfer</option>
-                <option value="CASH">Manual Record — Cash</option>
+                <option value="RAZORPAY">Online via Razorpay (Auto-Verified)</option>
             </select>
         </label>
         <label class="field full">Notes / Reference
             <input type="text" id="ctPayNotes" placeholder="Optional UTR, milestone, or settlement notes...">
         </label>
+        <div id="ctGstBox" style="grid-column:1/-1;background:#faf7f2;border:1px solid #e5ddd3;border-radius:10px;padding:10px 12px;font-size:12.5px;display:grid;gap:4px;">
+            <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="ctGstBase">${money(defaultPayNow)}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${money(defaultTotal)}):</span><strong id="ctGstTax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : money(Number((defaultTotal * 0.18).toFixed(2)))}</strong></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid #e5ddd3;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="ctGstTotal">${money(Number((defaultPayNow + (alreadyPaid > 0 ? 0 : defaultTotal * 0.18)).toFixed(2)))}</strong></div>
+        </div>
         <div id="ctPayErr" class="status" role="status" style="grid-column:1/-1;color:#b91c1c;"></div>
         <div class="form-actions" style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
             <button type="button" class="button secondary" id="ctPayCancel">Cancel</button>
@@ -3050,6 +3235,15 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
   const nowEl = $('#ctPayNow');
   const errEl = $('#ctPayErr');
 
+  const updateCtGst = () => {
+    const totFee = Math.max(0, Number(totalEl?.value || defaultTotal));
+    const base = Math.max(0, Number(nowEl?.value || 0));
+    const gst = alreadyPaid > 0 ? 0 : Number((totFee * 0.18).toFixed(2));
+    const tot = Number((base + gst).toFixed(2));
+    if ($('#ctGstBase')) $('#ctGstBase').textContent = money(base);
+    if ($('#ctGstTax')) $('#ctGstTax').textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : money(gst);
+    if ($('#ctGstTotal')) $('#ctGstTotal').textContent = money(tot);
+  };
   const syncAmount = () => {
     const tot = Math.max(1, Number(totalEl?.value || defaultTotal));
     const maxAllowed = alreadyPaid > 0 ? defaultPayNow : tot;
@@ -3065,6 +3259,7 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
       if (typeEl?.value === 'ADVANCE') nowEl.value = String(Math.min(maxAllowed, Math.max(1, Math.round(tot * 0.3))));
       else nowEl.value = String(Math.min(maxAllowed, Math.max(1, Math.round(maxAllowed * 0.5))));
     }
+    updateCtGst();
   };
   typeEl?.addEventListener('change', syncAmount);
   totalEl?.addEventListener('change', syncAmount);
@@ -3077,6 +3272,7 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
     } else if (errEl) {
       errEl.textContent = '';
     }
+    updateCtGst();
   });
   $('#ctPayCancel')?.addEventListener('click', () => { $('#brandActionModal').hidden = true; });
 
@@ -3107,9 +3303,12 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
 
     if (submitBtn) submitBtn.disabled = true;
     try {
+      const matchedTalent = (typeof cachedContractTalents !== 'undefined' && Array.isArray(cachedContractTalents))
+        ? cachedContractTalents.find(t => String(t.id) === String(c.talentId))
+        : null;
       const basePayload = {
-        receiverId: c.professionalUserId ? Number(c.professionalUserId) : null,
-        receiverEmail: c.professionalEmail || null,
+        receiverId: c.professionalUserId ? Number(c.professionalUserId) : (matchedTalent?.userId ? Number(matchedTalent.userId) : null),
+        receiverEmail: c.professionalEmail || matchedTalent?.accountEmail || null,
         title,
         totalAmount: totalAmt,
         advanceAmount: payType === 'ADVANCE' ? payNow : 0,
@@ -3130,14 +3329,20 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
             paymentMethod: 'RAZORPAY'
           })
         });
+        if (!created || !created.id) {
+          throw new Error('Could not initialize payment record.');
+        }
         if (submitBtn) submitBtn.disabled = false;
+        const gstTax = alreadyPaid > 0 ? 0 : Number((totalAmt * 0.18).toFixed(2));
+        const gstTotal = Number((payNow + gstTax).toFixed(2));
+        $('#brandActionModal').hidden = true;
         const verifyRes = await window.EWRazorpay.checkout({
-          amount: payNow,
+          amount: gstTotal,
           currency: 'INR',
           receipt: 'brand_con_' + created.id,
-          description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Contract Payment: ${title}`,
+          description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Contract Payment${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${title}`,
           buttonEl: submitBtn,
-          metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(created.id), paymentType: payType }
+          metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(created.id), paymentType: payType, baseAmount: payNow, gstAmount: gstTax }
         });
         await bpApi(`/api/v1/brand/payments/${created.id}`, {
           method: 'PUT',
@@ -3149,7 +3354,6 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
             razorpayPaymentId: verifyRes?.paymentId || ''
           })
         });
-        $('#brandActionModal').hidden = true;
         await Promise.all([loadContracts(), loadBrandProPayments()]);
       } else {
         const computedStatus = payNow >= totalAmt
@@ -3168,13 +3372,15 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
         await Promise.all([loadContracts(), loadBrandProPayments()]);
       }
     } catch (ex) {
+      $('#brandActionModal').hidden = false;
       if (submitBtn) submitBtn.disabled = false;
+      if (ex && ex.cancelled) return;
       if (errEl) errEl.textContent = ex.message || 'Could not create payment.';
     }
   });
 }
 
-async function openContractModal(existing) {
+async function openContractModal(existing, prefill) {
   await ensureContractTalentsLoaded();
   const form = $('#contractEditorForm');
   if (!form) return;
@@ -3217,10 +3423,30 @@ async function openContractModal(existing) {
     form.elements.startDate.value = new Date().toISOString().slice(0, 10);
     form.elements.endDate.value = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     form.elements.renewalUpToDate.value = new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10);
+    if (prefill) {
+      if (prefill.talentId != null) form.elements.talentId.value = String(prefill.talentId);
+      if (prefill.title) form.elements.title.value = prefill.title;
+      if (prefill.paymentAmount != null) form.elements.paymentAmount.value = prefill.paymentAmount;
+      if (prefill.requiresPhysicalShipment && form.elements.requiresPhysicalShipment) {
+        form.elements.requiresPhysicalShipment.checked = true;
+      }
+    }
     if ($('#brandSigTypedInput')) $('#brandSigTypedInput').value = $('#brandLabel')?.textContent || '';
   }
+  updateContractEditorGstPreview();
   $('#contractEditorModal').hidden = false;
 }
+
+function updateContractEditorGstPreview() {
+  const form = $('#contractEditorForm');
+  const el = $('#ctEditorGstPreview');
+  if (!form || !el) return;
+  const base = Math.max(0, Number(form.elements.paymentAmount?.value || 0));
+  const gst = Number((base * 0.18).toFixed(2));
+  const tot = Number((base + gst).toFixed(2));
+  el.textContent = `GST (18%): ${money(gst)} · Total incl. GST: ${money(tot)}`;
+}
+$('#contractEditorForm')?.elements?.paymentAmount?.addEventListener('input', updateContractEditorGstPreview);
 
 function renderDraftPlayer(url) {
   const u = String(url || '').trim();
@@ -3548,7 +3774,7 @@ if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{
 window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==='contracts')loadContracts();if(currentPage==='direct-hire')loadDirectHire();if(currentPage==='campaigns')loadCampaigns();refreshWorkspaceSummary()})};
 </script>
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
-<script src="/js/razorpay-checkout.js?v=2"></script>
+<script src="/js/razorpay-checkout.js?v=3"></script>
 <script src="/js/shared-platform-hub.js?v=25"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
   <script src="/js/ai-chatbot.js"></script>

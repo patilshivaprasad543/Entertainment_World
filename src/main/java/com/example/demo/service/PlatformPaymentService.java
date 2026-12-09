@@ -87,8 +87,9 @@ public class PlatformPaymentService {
         BigDecimal total = toDecimal(body.get("totalAmount"), BigDecimal.ZERO).max(BigDecimal.ZERO);
         BigDecimal adv = toDecimal(body.get("advanceAmount"), BigDecimal.ZERO).max(BigDecimal.ZERO);
         BigDecimal paid = toDecimal(body.get("paidAmount"), BigDecimal.ZERO).max(BigDecimal.ZERO);
-        if (paid.compareTo(total) > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paidAmount cannot exceed totalAmount.");
+        BigDecimal maxWithGst = total.multiply(new BigDecimal("1.18")).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (paid.compareTo(maxWithGst) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paidAmount cannot exceed totalAmount with 18% GST.");
         }
 
         PlatformPaymentRecord p = new PlatformPaymentRecord();
@@ -129,8 +130,9 @@ public class PlatformPaymentService {
         String prev = p.getPaymentStatus();
         if (body.containsKey("paidAmount") && body.get("paidAmount") != null) {
             BigDecimal paid = toDecimal(body.get("paidAmount"), p.getPaidAmount()).max(BigDecimal.ZERO);
-            if (paid.compareTo(p.getTotalAmount()) > 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paidAmount cannot exceed totalAmount.");
+            BigDecimal maxWithGst = p.getTotalAmount().multiply(new BigDecimal("1.18")).setScale(2, java.math.RoundingMode.HALF_UP);
+            if (paid.compareTo(maxWithGst) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paidAmount cannot exceed totalAmount with 18% GST.");
             }
             p.setPaidAmount(paid);
             p.setPendingAmount(p.getTotalAmount().subtract(paid).max(BigDecimal.ZERO));

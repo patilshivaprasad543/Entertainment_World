@@ -1721,14 +1721,19 @@ public class CastingOperationsController {
                                 e.getPaymentStatus() == null ? "" : e.getPaymentStatus().trim().toUpperCase(Locale.ROOT)))
                         .map(e -> e.getAmountInr() != null ? e.getAmountInr() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
-                BigDecimal remAllowed = contractCap.subtract(alreadyPaid).max(BigDecimal.ZERO);
+                BigDecimal gstAllowance = alreadyPaid.compareTo(BigDecimal.ZERO) == 0
+                        ? contractCap.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO;
+                BigDecimal remAllowed = contractCap.add(gstAllowance).subtract(alreadyPaid).max(BigDecimal.ZERO);
                 if (remAllowed.compareTo(BigDecimal.ZERO) == 0) {
                     return ResponseEntity.status(HttpStatus.CONFLICT)
                             .body(Map.of("error", "Payment is already completed for the full contracted amount (₹" + contractCap + ")."));
                 }
                 if (amount.compareTo(remAllowed) > 0) {
                     return ResponseEntity.badRequest()
-                            .body(Map.of("error", "Payment amount (₹" + amount + ") exceeds the remaining contract balance (₹" + remAllowed + ")."));
+                            .body(Map.of("error", "Payment amount (₹" + amount + ") exceeds the remaining contract balance"
+                                    + (gstAllowance.compareTo(BigDecimal.ZERO) > 0 ? " with 18% GST" : "")
+                                    + " (₹" + remAllowed + ")."));
                 }
             }
         }
