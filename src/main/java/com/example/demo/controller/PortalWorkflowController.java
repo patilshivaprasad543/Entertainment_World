@@ -190,9 +190,12 @@ public class PortalWorkflowController {
             @PathVariable("campaignId") Long campaignId,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT);
         Campaign campaign = campaignRepo.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
+        if (brandPitchRepo.existsByCampaignIdAndApplicantUserId(campaignId, user.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already pitched for this brand campaign.");
+        }
 
         BrandCampaignPitch pitch = new BrandCampaignPitch();
         pitch.setBrandId(campaign.getBrandId());

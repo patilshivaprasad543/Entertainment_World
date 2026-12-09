@@ -85,7 +85,7 @@ public class EventOrganizerController {
 
     @PostMapping(value = "/organizer/profile/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> uploadMedia(
-            @RequestParam(defaultValue = "LOGO") String kind,
+            @RequestParam(name = "kind", defaultValue = "LOGO") String kind,
             @RequestParam("file") MultipartFile file,
             HttpServletRequest request
     ) {
@@ -258,9 +258,9 @@ public class EventOrganizerController {
 
     @GetMapping("/organizer/professionals")
     public List<Map<String, Object>> searchProfessionals(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String query,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "query", required = false) String query,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -269,8 +269,8 @@ public class EventOrganizerController {
 
     @GetMapping("/organizer/professionals/{id}/availability")
     public Map<String, Object> checkProfessionalAvailability(
-            @PathVariable Long id,
-            @RequestParam String date,
+            @PathVariable("id") Long id,
+            @RequestParam("date") String date,
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -278,7 +278,7 @@ public class EventOrganizerController {
     }
 
     @GetMapping("/organizer/shortlist")
-    public List<Map<String, Object>> listShortlist(@RequestParam(required = false) Long eventId, HttpServletRequest request) {
+    public List<Map<String, Object>> listShortlist(@RequestParam(name = "eventId", required = false) Long eventId, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         return eventService.listShortlist(org, eventId);
     }
@@ -324,12 +324,12 @@ public class EventOrganizerController {
 
     @GetMapping("/organizer/venues/search")
     public List<Map<String, Object>> searchVenues(
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String venueType,
-            @RequestParam(required = false) Integer guests,
-            @RequestParam(required = false) BigDecimal maxBudget,
-            @RequestParam(required = false) String query,
-            @RequestParam(required = false) String venueCategory,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "venueType", required = false) String venueType,
+            @RequestParam(name = "guests", required = false) Integer guests,
+            @RequestParam(name = "maxBudget", required = false) BigDecimal maxBudget,
+            @RequestParam(name = "query", required = false) String query,
+            @RequestParam(name = "venueCategory", required = false) String venueCategory,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -373,7 +373,10 @@ public class EventOrganizerController {
         BigDecimal counter = body.get("counterOfferAmount") == null || String.valueOf(body.get("counterOfferAmount")).isBlank()
                 ? null : new BigDecimal(String.valueOf(body.get("counterOfferAmount")));
         String note = body.get("note") == null ? null : String.valueOf(body.get("note"));
-        return venueService.respondToVenueQuotation(org, id, action, counter, note);
+        BigDecimal advancePaidAmount = body.get("advancePaidAmount") == null || String.valueOf(body.get("advancePaidAmount")).isBlank()
+                ? null : new BigDecimal(String.valueOf(body.get("advancePaidAmount")));
+        String paymentMethod = body.get("paymentMethod") == null ? null : String.valueOf(body.get("paymentMethod"));
+        return venueService.respondToVenueQuotation(org, id, action, counter, note, advancePaidAmount, paymentMethod);
     }
 
     @GetMapping("/organizer/venues/bookings")
@@ -392,10 +395,10 @@ public class EventOrganizerController {
 
     @GetMapping("/organizer/service-vendors/search")
     public List<Map<String, Object>> searchServiceVendors(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -404,9 +407,9 @@ public class EventOrganizerController {
 
     @GetMapping("/organizer/service-vendors/{vendorId}/availability")
     public List<Map<String, Object>> serviceVendorAvailability(
-            @PathVariable Long vendorId,
-            @RequestParam(required = false) java.time.LocalDate start,
-            @RequestParam(required = false) java.time.LocalDate end,
+            @PathVariable("vendorId") Long vendorId,
+            @RequestParam(name = "start", required = false) java.time.LocalDate start,
+            @RequestParam(name = "end", required = false) java.time.LocalDate end,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -444,11 +447,11 @@ public class EventOrganizerController {
     @PostMapping("/organizer/service-vendors/quotations/{id}/respond")
     public Map<String, Object> respondServiceQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> body,
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return categoryVendorService.respondToServiceQuotation(org, id, body.get("action"), body.get("note"));
+        return categoryVendorService.respondToServiceQuotation(org, id, body);
     }
 
     @GetMapping("/organizer/service-vendors/bookings/{bookingId}/messages")
@@ -634,7 +637,7 @@ public class EventOrganizerController {
 
     @PostMapping("/organizer/casting-requests/{id}/quote")
     public Map<String, Object> sendCastingRequestQuote(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {

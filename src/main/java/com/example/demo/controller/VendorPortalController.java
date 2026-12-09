@@ -83,12 +83,12 @@ public class VendorPortalController {
     public ServiceDto createService(
             @RequestParam("serviceName") String serviceName,
             @RequestParam("category") String category,
-            @RequestParam(required = false) String description,
-            @RequestParam BigDecimal pricePerDay,
-            @RequestParam(required = false) BigDecimal pricePerEvent,
+            @RequestParam(name = "description", required = false) String description,
+            @RequestParam("pricePerDay") BigDecimal pricePerDay,
+            @RequestParam(name = "pricePerEvent", required = false) BigDecimal pricePerEvent,
             @RequestParam("availableQuantity") Integer availableQuantity,
             @RequestParam("location") String location,
-            @RequestParam(required = false) MultipartFile imageFile,
+            @RequestParam(name = "imageFile", required = false) MultipartFile imageFile,
             HttpServletRequest request
     ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
@@ -101,12 +101,12 @@ public class VendorPortalController {
             @PathVariable("id") Long id,
             @RequestParam("serviceName") String serviceName,
             @RequestParam("category") String category,
-            @RequestParam(required = false) String description,
-            @RequestParam BigDecimal pricePerDay,
-            @RequestParam(required = false) BigDecimal pricePerEvent,
+            @RequestParam(name = "description", required = false) String description,
+            @RequestParam("pricePerDay") BigDecimal pricePerDay,
+            @RequestParam(name = "pricePerEvent", required = false) BigDecimal pricePerEvent,
             @RequestParam("availableQuantity") Integer availableQuantity,
             @RequestParam("location") String location,
-            @RequestParam(required = false) MultipartFile imageFile,
+            @RequestParam(name = "imageFile", required = false) MultipartFile imageFile,
             HttpServletRequest request
     ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);

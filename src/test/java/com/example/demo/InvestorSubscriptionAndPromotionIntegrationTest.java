@@ -187,7 +187,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(3999.0))
                 .andReturn();
-        String proOrderId = objectMapper.readTree(proOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String proOrderId = objectMapper.readTree(proOrder.getResponse().getContentAsString()).get("orderId").asString();
         String proPayId = "pay_pro_" + suffix;
         mockMvc.perform(post("/api/payments/verify").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -232,7 +232,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(14999.0))
                 .andReturn();
-        String entOrderId = objectMapper.readTree(entOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String entOrderId = objectMapper.readTree(entOrder.getResponse().getContentAsString()).get("orderId").asString();
         String entPayId = "pay_ent_" + suffix;
         mockMvc.perform(post("/api/payments/verify").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -269,7 +269,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode reqList = objectMapper.readTree(castReqs.getResponse().getContentAsString());
-        assertEquals("HIGH", reqList.get(0).get("priorityLevel").asText());
+        assertEquals("HIGH", reqList.get(0).get("priorityLevel").asString());
         long incomingReqId = reqList.get(0).get("requestId").asLong();
         mockMvc.perform(post("/api/dashboard/investments/requests/" + incomingReqId + "/respond").session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -284,7 +284,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(1499.0))
                 .andReturn();
-        String pPromoOid = objectMapper.readTree(projPromoOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String pPromoOid = objectMapper.readTree(projPromoOrder.getResponse().getContentAsString()).get("orderId").asString();
         String pPromoPid = "pay_promo_proj_" + suffix;
         mockMvc.perform(post("/api/payments/verify").session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -308,7 +308,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(4999.0))
                 .andReturn();
-        String iPromoOid = objectMapper.readTree(invPromoOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String iPromoOid = objectMapper.readTree(invPromoOrder.getResponse().getContentAsString()).get("orderId").asString();
         String iPromoPid = "pay_promo_inv_" + suffix;
         mockMvc.perform(post("/api/payments/verify").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -432,7 +432,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(500000.0))
                 .andReturn();
-        String trOrderId = objectMapper.readTree(trOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String trOrderId = objectMapper.readTree(trOrder.getResponse().getContentAsString()).get("orderId").asString();
         String trPayId = "pay_tr_" + suffix;
         mockMvc.perform(post("/api/payments/verify").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)

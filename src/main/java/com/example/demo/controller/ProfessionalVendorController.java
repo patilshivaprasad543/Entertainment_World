@@ -37,10 +37,10 @@ public class ProfessionalVendorController {
 
     @GetMapping("/search")
     public List<Map<String, Object>> search(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
@@ -75,11 +75,31 @@ public class ProfessionalVendorController {
     @PostMapping("/quotations/{id}/respond")
     public Map<String, Object> respondQuotation(
             @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        return categoryVendorService.respondToServiceQuotation(actor, id, body);
+    }
+
+    @GetMapping("/bookings/{bookingId}/messages")
+    public List<Map<String, Object>> bookingMessages(
+            @PathVariable("bookingId") Long bookingId,
+            HttpServletRequest request
+    ) {
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        return categoryVendorService.listBookingMessages(actor, bookingId);
+    }
+
+    @PostMapping("/bookings/{bookingId}/messages")
+    public ResponseEntity<Map<String, Object>> sendBookingMessage(
+            @PathVariable("bookingId") Long bookingId,
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
         UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        return categoryVendorService.respondToServiceQuotation(actor, id, body.get("action"), body.get("note"));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(categoryVendorService.sendBookingMessage(actor, bookingId, body.get("message")));
     }
 
     @PostMapping("/wishlist")

@@ -490,7 +490,7 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.movieReel.genre").value("Action Drama"))
                 .andReturn();
         String uploadedMovieId = objectMapper.readTree(reelRes.getResponse().getContentAsString())
-                .get("movieReel").get("id").asText();
+                .get("movieReel").get("id").asString();
 
         UserAccount audienceUser = new UserAccount("Viewer " + suffix, "usr-cc-" + suffix + "@example.org", "Secret123!", UserRole.USER);
         audienceUser.setVerificationStatus(VerificationStatus.APPROVED);

@@ -117,6 +117,7 @@ public class VenueManagementService {
 
     // ==================== DASHBOARD OVERVIEW ====================
 
+    @Transactional
     public Map<String, Object> getDashboardOverview(UserAccount vendor) {
         PlanLimits limits = getVendorPlanLimits(vendor);
         List<Venue> venues = venueRepository.findByVendorOrderByIdDesc(vendor);
@@ -146,7 +147,7 @@ public class VenueManagementService {
 
         List<Map<String, Object>> recentEnquiries = enquiries.stream().limit(5).map(this::toEnquiryMap).toList();
         List<Map<String, Object>> upcomingBookings = bookings.stream()
-                .filter(b -> !b.getEventDate().isBefore(today) && ("CONFIRMED".equals(b.getStatus()) || "PENDING".equals(b.getStatus())))
+                .filter(b -> b.getEventDate() != null && !b.getEventDate().isBefore(today) && ("CONFIRMED".equals(b.getStatus()) || "PENDING".equals(b.getStatus())))
                 .sorted(Comparator.comparing(VenueBooking::getEventDate))
                 .limit(5)
                 .map(this::toBookingMap)
@@ -196,12 +197,14 @@ public class VenueManagementService {
 
     // ==================== VENUES CRUD ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorVenues(UserAccount vendor) {
         return venueRepository.findByVendorOrderByIdDesc(vendor).stream()
                 .map(v -> toVenueMap(v, true))
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> getVendorVenue(UserAccount vendor, Long id) {
         Venue venue = requireOwnedVenue(vendor, id);
         return toVenueMap(venue, true);
@@ -471,7 +474,10 @@ public class VenueManagementService {
     public Map<String, Object> submitPublicEnquiry(Long venueId, UserAccount requester, Map<String, Object> body) {
         Venue venue = venueRepository.findById(venueId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue not found."));
-        if (!venue.isActive() || venue.isFlagged()) {
+        if (!venue.isActive() || venue.isFlagged()
+                || venue.getVendor() == null
+                || venue.getVendor().isSuspended()
+                || venue.getVendor().getVerificationStatus() != VerificationStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Venue is currently unavailable for enquiries.");
         }
         String customerName = str(body.get("customerName"));
@@ -546,43 +552,50 @@ public class VenueManagementService {
         return toEnquiryMap(saved);
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorEnquiries(UserAccount vendor) {
         return enquiryRepository.findByVendorOrderByIdDesc(vendor).stream()
                 .map(this::toEnquiryMap)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listRequesterEnquiries(UserAccount requester) {
         return enquiryRepository.findByRequesterOrderByIdDesc(requester).stream()
                 .map(this::toEnquiryMap)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listOrganizerQuotations(UserAccount organizer) {
         return quotationRepository.findByEnquiryRequesterOrderByIdDesc(organizer).stream()
                 .map(this::toQuotationMap)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listOrganizerBookings(UserAccount organizer) {
         return bookingRepository.findByRequesterOrderByIdDesc(organizer).stream()
                 .map(this::toBookingMap)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorReviews(UserAccount vendor) {
         List<Long> venueIds = venueRepository.findByVendorOrderByIdDesc(vendor).stream().map(Venue::getId).toList();
         if (venueIds.isEmpty()) return List.of();
         return reviewRepository.findByTargetTypeAndTargetIdInOrderByIdDesc("VENUE", venueIds).stream()
-                .map(r -> Map.<String, Object>of(
-                        "id", r.getId(),
-                        "venueId", r.getTargetId(),
-                        "reviewerName", r.getReviewer().getFullName(),
-                        "rating", r.getRating(),
-                        "title", r.getTitle(),
-                        "description", r.getDescription() == null ? "" : r.getDescription(),
-                        "createdAt", String.valueOf(r.getCreatedAt())
-                ))
+                .map(r -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", r.getId());
+                    m.put("venueId", r.getTargetId());
+                    m.put("reviewerName", r.getReviewer() != null && r.getReviewer().getFullName() != null ? r.getReviewer().getFullName() : "Anonymous");
+                    m.put("rating", r.getRating());
+                    m.put("title", r.getTitle() == null ? "" : r.getTitle());
+                    m.put("description", r.getDescription() == null ? "" : r.getDescription());
+                    m.put("createdAt", String.valueOf(r.getCreatedAt()));
+                    return m;
+                })
                 .toList();
     }
 
@@ -707,7 +720,17 @@ public class VenueManagementService {
             q.setStatus("REJECTED");
             q.setOrganizerNote(trimOrNull(note));
             q.setUpdatedAt(LocalDateTime.now());
-            return Map.of("quotation", toQuotationMap(quotationRepository.save(q)));
+            VenueQuotation saved = quotationRepository.save(q);
+            if (saved.getVendor() != null) {
+                notificationRepository.save(new VendorNotification(
+                        saved.getVendor(),
+                        "Quotation Declined (" + saved.getQuotationCode() + ")",
+                        organizer.getFullName() + " declined the quotation for " + saved.getVenue().getVenueName(),
+                        "QUOTATION_REJECTED",
+                        saved.getId()
+                ));
+            }
+            return Map.of("quotation", toQuotationMap(saved));
         } else if ("COUNTEROFFER".equals(action)) {
             q.setCounterOfferAmount(counterOffer);
             q.setOrganizerNote(trimOrNull(note));
@@ -764,19 +787,29 @@ public class VenueManagementService {
         if (!Set.of("NEW", "UNDER_REVIEW", "QUOTATION_SENT", "ACCEPTED", "REJECTED", "EXPIRED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid enquiry status.");
         }
+        String prev = enq.getStatus() == null ? "NEW" : enq.getStatus().toUpperCase();
+        if (!status.equals(prev) && Set.of("ACCEPTED", "REJECTED", "EXPIRED").contains(prev)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enquiry is already " + prev + " and cannot transition to " + status + ".");
+        }
         enq.setStatus(status);
         enq.setUpdatedAt(LocalDateTime.now());
         VenueEnquiry saved = enquiryRepository.save(enq);
 
         if ("ACCEPTED".equals(status)) {
-            // Create a PENDING booking if not already created for this enquiry
-            createPendingBookingFromEnquiry(saved);
+            boolean alreadyHasBooking = bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
+                    .anyMatch(b -> b.getHistoryLog() != null && saved.getEnquiryCode() != null
+                            && b.getHistoryLog().contains(saved.getEnquiryCode()));
+            if (!alreadyHasBooking) {
+                createPendingBookingFromEnquiry(saved);
+            }
         }
         return toEnquiryMap(saved);
     }
 
     // ==================== QUOTATIONS ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorQuotations(UserAccount vendor) {
         return quotationRepository.findByVendorOrderByIdDesc(vendor).stream()
                 .map(this::toQuotationMap)
@@ -875,6 +908,11 @@ public class VenueManagementService {
         if (!Set.of("DRAFT", "SENT", "ACCEPTED", "REJECTED", "EXPIRED").contains(st)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid quotation status.");
         }
+        String prev = q.getStatus() == null ? "DRAFT" : q.getStatus().toUpperCase();
+        if (!st.equals(prev) && Set.of("ACCEPTED", "REJECTED", "EXPIRED").contains(prev)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Quotation is already " + prev + " and cannot transition to " + st + ".");
+        }
         q.setStatus(st);
         q.setUpdatedAt(LocalDateTime.now());
         VenueQuotation saved = quotationRepository.save(q);
@@ -884,9 +922,21 @@ public class VenueManagementService {
             enq.setStatus("QUOTATION_SENT");
             enq.setUpdatedAt(LocalDateTime.now());
             enquiryRepository.save(enq);
+            if (enq.getRequester() != null) {
+                notificationRepository.save(new VendorNotification(
+                        enq.getRequester(),
+                        "Quotation Received (" + saved.getQuotationCode() + ")",
+                        "Quotation of INR " + saved.getTotalAmount() + " sent for " + saved.getVenue().getVenueName(),
+                        "QUOTATION_SENT",
+                        saved.getId()
+                ));
+            }
         } else if ("ACCEPTED".equals(st)) {
-            // Create a PENDING booking ready for vendor confirmation (do NOT auto-confirm!)
-            createPendingBookingFromQuotation(saved);
+            boolean alreadyHasBooking = bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
+                    .anyMatch(b -> b.getQuotation() != null && Objects.equals(b.getQuotation().getId(), saved.getId()));
+            if (!alreadyHasBooking) {
+                createPendingBookingFromQuotation(saved);
+            }
             notificationRepository.save(new VendorNotification(
                     vendor,
                     "Quotation Accepted (" + saved.getQuotationCode() + ")",
@@ -898,6 +948,7 @@ public class VenueManagementService {
         return toQuotationMap(saved);
     }
 
+    @Transactional(readOnly = true)
     public byte[] generateQuotationPdf(UserAccount vendor, Long quotationId) {
         VenueQuotation q = quotationRepository.findByIdAndVendor(quotationId, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found."));
@@ -978,9 +1029,26 @@ public class VenueManagementService {
         if (!Set.of("PENDING", "CONFIRMED", "REJECTED", "CANCELLED", "COMPLETED").contains(target)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid booking status.");
         }
+        String currentStatus = b.getStatus() == null ? "PENDING" : b.getStatus().toUpperCase();
+        if (!target.equals(currentStatus) && Set.of("COMPLETED", "CANCELLED", "REJECTED").contains(currentStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Booking is already " + currentStatus + " and cannot transition to " + target + ".");
+        }
 
-        if ("CONFIRMED".equals(target) && !"CONFIRMED".equals(b.getStatus())) {
-            ensureDateAvailableForConfirmation(b.getVenue(), b.getEventDate(), b.getId());
+        if ("CONFIRMED".equals(target) && !"CONFIRMED".equals(currentStatus)) {
+            List<DateRange> ranges = DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEventEndDate());
+            if (ranges.isEmpty() && b.getEventDate() != null) {
+                ensureDateAvailableForConfirmation(b.getVenue(), b.getEventDate(), b.getId());
+            } else {
+                for (DateRange dr : ranges) {
+                    LocalDate cur = dr.startDate();
+                    LocalDate end = dr.effectiveEnd();
+                    while (!cur.isAfter(end)) {
+                        ensureDateAvailableForConfirmation(b.getVenue(), cur, b.getId());
+                        cur = cur.plusDays(1);
+                    }
+                }
+            }
         }
 
         b.setStatus(target);
@@ -1013,6 +1081,7 @@ public class VenueManagementService {
         return toBookingMap(saved);
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> getOrPrepareBookingInvoice(UserAccount vendor, Long bookingId) {
         VenueBooking b = bookingRepository.findByIdAndVendor(bookingId, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
@@ -1057,6 +1126,15 @@ public class VenueManagementService {
                 "BOOKING_PAID",
                 saved.getId()
         ));
+        if (saved.getRequester() != null) {
+            notificationRepository.save(new VendorNotification(
+                    saved.getRequester(),
+                    "Venue Payment Verified (" + saved.getBookingCode() + ")",
+                    "Payment " + paymentId + " verified for " + saved.getVenue().getVenueName() + ".",
+                    "BOOKING_PAID",
+                    saved.getId()
+            ));
+        }
         return toBookingMap(saved);
     }
 
@@ -1161,6 +1239,7 @@ public class VenueManagementService {
 
     // ==================== ANALYTICS ====================
 
+    @Transactional
     public Map<String, Object> getAnalytics(UserAccount vendor, String range, LocalDate fromDate, LocalDate toDate) {
         LocalDate end = toDate != null ? toDate : LocalDate.now();
         LocalDate start = fromDate != null ? fromDate : switch (range == null ? "30d" : range.toLowerCase()) {
@@ -1219,6 +1298,7 @@ public class VenueManagementService {
         return res;
     }
 
+    @Transactional
     public String exportAnalyticsCsv(UserAccount vendor, String range, LocalDate from, LocalDate to) {
         PlanLimits limits = getVendorPlanLimits(vendor);
         if (!limits.allowReportExport()) {
@@ -1253,6 +1333,7 @@ public class VenueManagementService {
 
     // ==================== PUBLIC VENUE SEARCH ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> searchPublicVenues(String city, String venueType, Integer guests, BigDecimal maxBudget, String query) {
         return venueRepository.findByActiveTrueAndFlaggedFalseOrderByIdDesc().stream()
                 .filter(v -> v.getVendor().getVerificationStatus() == VerificationStatus.APPROVED && !v.getVendor().isSuspended())
@@ -1265,10 +1346,14 @@ public class VenueManagementService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> getPublicVenueDetail(Long id) {
         Venue v = venueRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue not found."));
-        if (!v.isActive() || v.isFlagged()) {
+        if (!v.isActive() || v.isFlagged()
+                || v.getVendor() == null
+                || v.getVendor().isSuspended()
+                || v.getVendor().getVerificationStatus() != VerificationStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue is not available.");
         }
         return toPublicVenueMap(v);
@@ -1285,10 +1370,17 @@ public class VenueManagementService {
     }
 
     private void ensureDateAvailableForConfirmation(Venue venue, LocalDate date, Long currentBookingId) {
+        if (date == null) return;
         boolean alreadyConfirmed = bookingRepository.findByVenueOrderByIdDesc(venue).stream()
-                .anyMatch(b -> "CONFIRMED".equals(b.getStatus())
-                        && date.equals(b.getEventDate())
-                        && (currentBookingId == null || !b.getId().equals(currentBookingId)));
+                .filter(b -> "CONFIRMED".equals(b.getStatus())
+                        && (currentBookingId == null || !b.getId().equals(currentBookingId)))
+                .anyMatch(b -> {
+                    List<DateRange> ranges = DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEventEndDate());
+                    if (ranges.isEmpty()) {
+                        return date.equals(b.getEventDate());
+                    }
+                    return ranges.stream().anyMatch(dr -> !date.isBefore(dr.startDate()) && !date.isAfter(dr.effectiveEnd()));
+                });
         if (alreadyConfirmed) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Overlap prevented: " + venue.getVenueName() + " is already CONFIRMED for " + date + ".");
@@ -1674,7 +1766,7 @@ public class VenueManagementService {
         m.put("customerEmail", e.getCustomerEmail());
         m.put("customerMobile", e.getCustomerMobile());
         m.put("eventType", e.getEventType());
-        m.put("eventDate", e.getEventDate().toString());
+        m.put("eventDate", e.getEventDate() != null ? e.getEventDate().toString() : null);
         m.put("eventEndDate", e.getEventEndDate() != null ? e.getEventEndDate().toString() : null);
         List<DateRange> enqRanges = DateRangeHelper.parseJson(e.getDateRangesJson(), e.getEventDate(), e.getEventEndDate());
         m.put("dateRanges", DateRangeHelper.toMapList(enqRanges));
@@ -1700,7 +1792,7 @@ public class VenueManagementService {
         m.put("customerName", q.getCustomerName());
         m.put("customerEmail", q.getCustomerEmail());
         m.put("customerMobile", q.getCustomerMobile());
-        m.put("eventDate", q.getEventDate().toString());
+        m.put("eventDate", q.getEventDate() != null ? q.getEventDate().toString() : null);
         m.put("venueRentalPrice", q.getVenueRentalPrice());
         m.put("additionalCharges", q.getAdditionalCharges());
         m.put("decorationCharges", q.getDecorationCharges());
@@ -1741,7 +1833,7 @@ public class VenueManagementService {
         m.put("eventId", b.getEventId());
         m.put("eventName", b.getEventName());
         m.put("eventTime", b.getEventTime());
-        m.put("eventDate", b.getEventDate().toString());
+        m.put("eventDate", b.getEventDate() != null ? b.getEventDate().toString() : null);
         m.put("eventEndDate", b.getEventEndDate() != null ? b.getEventEndDate().toString() : null);
         List<DateRange> bkRanges = DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEventEndDate());
         m.put("dateRanges", DateRangeHelper.toMapList(bkRanges));

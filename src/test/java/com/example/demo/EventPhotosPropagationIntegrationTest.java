@@ -197,8 +197,8 @@ class EventPhotosPropagationIntegrationTest {
                     .andReturn();
 
             JsonNode uploadedNode = objectMapper.readTree(uploadRes.getResponse().getContentAsString());
-            String coverUrl = uploadedNode.get("imageUrl").asText();
-            String secondUrl = uploadedNode.get("photos").get(1).asText();
+            String coverUrl = uploadedNode.get("imageUrl").asString();
+            String secondUrl = uploadedNode.get("photos").get(1).asString();
             createdMedia.add(EventManagementService.ORG_MEDIA_DIR.resolve(coverUrl.substring("/api/organizer/media/".length())));
             createdMedia.add(EventManagementService.ORG_MEDIA_DIR.resolve(secondUrl.substring("/api/organizer/media/".length())));
 
@@ -273,7 +273,7 @@ class EventPhotosPropagationIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.videos", hasSize(2)))
                     .andReturn();
-            String uploadedVidUrl = objectMapper.readTree(vidUploadRes.getResponse().getContentAsString()).get("videos").get(0).asText();
+            String uploadedVidUrl = objectMapper.readTree(vidUploadRes.getResponse().getContentAsString()).get("videos").get(0).asString();
             createdMedia.add(EventManagementService.ORG_MEDIA_DIR.resolve(uploadedVidUrl.substring("/api/organizer/media/".length())));
 
             mockMvc.perform(get(uploadedVidUrl))
@@ -295,7 +295,7 @@ class EventPhotosPropagationIntegrationTest {
                     .andExpect(jsonPath("$.isVideo").value(true))
                     .andExpect(jsonPath("$.mediaUrl", startsWith("/api/organizer/media/")))
                     .andReturn();
-            String postMediaUrl = objectMapper.readTree(postMediaRes.getResponse().getContentAsString()).get("mediaUrl").asText();
+            String postMediaUrl = objectMapper.readTree(postMediaRes.getResponse().getContentAsString()).get("mediaUrl").asString();
             createdMedia.add(EventManagementService.ORG_MEDIA_DIR.resolve(postMediaUrl.substring("/api/organizer/media/".length())));
 
             mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events").session(castingSession))

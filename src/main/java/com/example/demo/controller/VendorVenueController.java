@@ -141,8 +141,8 @@ public class VendorVenueController {
     @PostMapping(value = "/venues/{id}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> uploadMedia(
             @PathVariable("id") Long id,
-            @RequestParam(defaultValue = "PHOTO") String mediaType,
-            @RequestParam(required = false) String title,
+            @RequestParam(name = "mediaType", defaultValue = "PHOTO") String mediaType,
+            @RequestParam(name = "title", required = false) String title,
             @RequestParam("file") MultipartFile file,
             HttpServletRequest request
     ) {
@@ -175,8 +175,8 @@ public class VendorVenueController {
     @GetMapping("/venues/{id}/availability")
     public List<Map<String, Object>> getAvailability(
             @PathVariable("id") Long id,
-            @RequestParam(required = false) LocalDate start,
-            @RequestParam(required = false) LocalDate end,
+            @RequestParam(name = "start", required = false) LocalDate start,
+            @RequestParam(name = "end", required = false) LocalDate end,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.VENDOR);
@@ -277,7 +277,7 @@ public class VendorVenueController {
     }
 
     @PostMapping("/bookings/{id}/invoice")
-    public Map<String, Object> prepareBookingInvoice(@PathVariable Long id, HttpServletRequest request) {
+    public Map<String, Object> prepareBookingInvoice(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return venueService.getOrPrepareBookingInvoice(vendor, id);
     }
@@ -346,9 +346,9 @@ public class VendorVenueController {
 
     @GetMapping("/analytics")
     public Map<String, Object> analytics(
-            @RequestParam(defaultValue = "30d") String range,
-            @RequestParam(required = false) LocalDate from,
-            @RequestParam(required = false) LocalDate to,
+            @RequestParam(name = "range", defaultValue = "30d") String range,
+            @RequestParam(name = "from", required = false) LocalDate from,
+            @RequestParam(name = "to", required = false) LocalDate to,
             HttpServletRequest request
     ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
@@ -357,9 +357,9 @@ public class VendorVenueController {
 
     @GetMapping(value = "/analytics/export", produces = "text/csv")
     public ResponseEntity<String> exportAnalytics(
-            @RequestParam(defaultValue = "30d") String range,
-            @RequestParam(required = false) LocalDate from,
-            @RequestParam(required = false) LocalDate to,
+            @RequestParam(name = "range", defaultValue = "30d") String range,
+            @RequestParam(name = "from", required = false) LocalDate from,
+            @RequestParam(name = "to", required = false) LocalDate to,
             HttpServletRequest request
     ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
