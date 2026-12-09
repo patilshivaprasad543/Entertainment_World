@@ -65,10 +65,10 @@ public class CastingPortalIntegrationController {
 
     @GetMapping("/api/casting/portal/professionals")
     public List<Map<String, Object>> searchProfessionals(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String skills,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "skills", required = false) String skills,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.CASTING);
@@ -76,7 +76,7 @@ public class CastingPortalIntegrationController {
     }
 
     @GetMapping("/api/casting/portal/applications")
-    public List<Map<String, Object>> listCastingApplications(@RequestParam(required = false) Long projectId, HttpServletRequest request) {
+    public List<Map<String, Object>> listCastingApplications(@RequestParam(name = "projectId", required = false) Long projectId, HttpServletRequest request) {
         return bridgeService.listCompanyApplications(sessionAuthService.requireUser(request, UserRole.CASTING), projectId);
     }
 
@@ -127,10 +127,10 @@ public class CastingPortalIntegrationController {
 
     @GetMapping("/api/casting/portal/vendors/search")
     public List<Map<String, Object>> searchVendorsForCasting(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.CASTING);
@@ -161,20 +161,40 @@ public class CastingPortalIntegrationController {
     @PostMapping("/api/casting/portal/vendors/quotations/{id}/respond")
     public Map<String, Object> respondCastingVendorQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> body,
+            @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
         return categoryVendorService.respondToServiceQuotation(
-                sessionAuthService.requireUser(request, UserRole.CASTING), id, body.get("action"), body.get("note"));
+                sessionAuthService.requireUser(request, UserRole.CASTING), id, body);
+    }
+
+    @GetMapping("/api/casting/portal/vendors/bookings/{bookingId}/messages")
+    public List<Map<String, Object>> listCastingVendorBookingMessages(
+            @PathVariable("bookingId") Long bookingId,
+            HttpServletRequest request
+    ) {
+        return categoryVendorService.listBookingMessages(
+                sessionAuthService.requireUser(request, UserRole.CASTING), bookingId);
+    }
+
+    @PostMapping("/api/casting/portal/vendors/bookings/{bookingId}/messages")
+    public ResponseEntity<Map<String, Object>> sendCastingVendorBookingMessage(
+            @PathVariable("bookingId") Long bookingId,
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(categoryVendorService.sendBookingMessage(
+                        sessionAuthService.requireUser(request, UserRole.CASTING), bookingId, body.get("message")));
     }
 
     // ==================== PROFESSIONAL (ACTOR) CASTING APIs ====================
 
     @GetMapping("/api/professional/casting/opportunities")
     public List<Map<String, Object>> listOpportunities(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String location,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "location", required = false) String location,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);

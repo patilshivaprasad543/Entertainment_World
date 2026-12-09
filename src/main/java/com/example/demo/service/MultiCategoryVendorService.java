@@ -72,7 +72,7 @@ public class MultiCategoryVendorService {
     );
 
     private static final Set<String> VALID_BOOKING_STATUSES = Set.of(
-            "NEW_REQUEST", "PENDING", "UNDER_REVIEW", "QUOTATION_SENT", "NEGOTIATION",
+            "ENQUIRY", "NEW_REQUEST", "PENDING", "UNDER_REVIEW", "QUOTATION_SENT", "NEGOTIATION",
             "ON_HOLD", "ACCEPTED", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "REJECTED"
     );
 
@@ -95,6 +95,8 @@ public class MultiCategoryVendorService {
     private final SubscriptionService subscriptionService;
     private final AuditLogService auditLogService;
     private final PlatformPaymentRecordRepository platformPaymentRepository;
+    private final VenueManagementService venueManagementService;
+    private final CategoryVendorService categoryVendorService;
 
     public MultiCategoryVendorService(
             VendorProfileRepository vendorProfileRepository,
@@ -115,7 +117,9 @@ public class MultiCategoryVendorService {
             BookingReviewRepository reviewRepository,
             SubscriptionService subscriptionService,
             AuditLogService auditLogService,
-            PlatformPaymentRecordRepository platformPaymentRepository
+            PlatformPaymentRecordRepository platformPaymentRepository,
+            VenueManagementService venueManagementService,
+            CategoryVendorService categoryVendorService
     ) {
         this.vendorProfileRepository = vendorProfileRepository;
         this.vendorCategoryRepository = vendorCategoryRepository;
@@ -136,6 +140,8 @@ public class MultiCategoryVendorService {
         this.subscriptionService = subscriptionService;
         this.auditLogService = auditLogService;
         this.platformPaymentRepository = platformPaymentRepository;
+        this.venueManagementService = venueManagementService;
+        this.categoryVendorService = categoryVendorService;
     }
 
     // ==================== BOOTSTRAP & CATEGORY HELPERS ====================
@@ -559,9 +565,29 @@ public class MultiCategoryVendorService {
             item.setCategoryKey(targetKey);
             item.setVendorCategoryCode(MASTER_TO_LISTING_CAT.getOrDefault(targetKey, targetKey));
         }
+        String oldTitle = item.getTitle();
         applyListingFields(item, body);
         item.setUpdatedAt(LocalDateTime.now());
-        return toListingMap(listingRepository.save(item));
+        VendorListingItem saved = listingRepository.save(item);
+        if (!"VENUE".equals(saved.getCategoryKey())) {
+            categoryServiceItemRepository.findByVendorOrderByIdDesc(vendor).stream()
+                    .filter(s -> oldTitle != null && oldTitle.equalsIgnoreCase(s.getServiceName()))
+                    .findFirst()
+                    .ifPresent(svc -> {
+                        svc.setServiceName(saved.getTitle());
+                        if (saved.getVendorCategory() != null) {
+                            svc.setVendorCategory(saved.getVendorCategory().getDisplayName());
+                        }
+                        svc.setSubCategory(saved.getSubType());
+                        svc.setLocation(saved.getCity());
+                        svc.setPrice(saved.getPrice());
+                        svc.setPricingUnit(saved.getPricingUnit());
+                        svc.setQuantity(saved.getCapacityOrQty());
+                        svc.setDescription(saved.getDescription());
+                        categoryServiceItemRepository.save(svc);
+                    });
+        }
+        return toListingMap(saved);
     }
 
     @Transactional
@@ -604,12 +630,19 @@ public class MultiCategoryVendorService {
     public Map<String, Object> deleteListing(UserAccount vendor, Long id) {
         VendorListingItem item = listingRepository.findByIdAndUserAccount(id, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found."));
+        String title = item.getTitle();
+        if (!"VENUE".equals(item.getCategoryKey()) && title != null) {
+            categoryServiceItemRepository.findByVendorOrderByIdDesc(vendor).stream()
+                    .filter(s -> title.equalsIgnoreCase(s.getServiceName()))
+                    .forEach(categoryServiceItemRepository::delete);
+        }
         listingRepository.delete(item);
         return Map.of("deleted", true, "id", id);
     }
 
     // ==================== 4. PRIVATE INVENTORY ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listInventory(UserAccount vendor, String categoryKey) {
         List<VendorInventoryItem> items = (categoryKey != null && !categoryKey.isBlank())
                 ? inventoryRepository.findByUserAccountAndCategoryKeyAndActiveTrueOrderByIdDesc(vendor, normalizeCategoryKey(categoryKey))
@@ -656,6 +689,7 @@ public class MultiCategoryVendorService {
 
     // ==================== 5. UNIFIED BOOKINGS & INDEPENDENT STATUSES ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listUnifiedBookings(
             UserAccount vendor, String categoryKey, String status, String paymentStatus, String q) {
         List<Map<String, Object>> all = new ArrayList<>();
@@ -776,21 +810,46 @@ public class MultiCategoryVendorService {
             VenueBooking vb = venueBookingRepository.findByIdAndVendor(id, vendor)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
             String prev = vb.getStatus();
-            vb.setStatus(newStatus);
-            vb.setUpdatedAt(LocalDateTime.now());
-            venueBookingRepository.save(vb);
-            auditLogService.record(vendor, "BOOKING_STATUS_UPDATED", "VENUE_BOOKING", id, prev, newStatus, vb.getBookingCode());
-            return Map.of("updated", true, "id", id, "source", src, "status", newStatus);
+            String mapped = switch (newStatus) {
+                case "ACCEPTED", "IN_PROGRESS" -> "CONFIRMED";
+                case "ENQUIRY", "NEW_REQUEST", "UNDER_REVIEW", "QUOTATION_SENT", "NEGOTIATION", "ON_HOLD" -> "PENDING";
+                default -> newStatus;
+            };
+            venueManagementService.updateBookingStatus(vendor, id, mapped, "Updated via Unified Hub (" + newStatus + ")");
+            auditLogService.record(vendor, "BOOKING_STATUS_UPDATED", "VENUE_BOOKING", id, prev, mapped, vb.getBookingCode());
+            return Map.of("updated", true, "id", id, "source", src, "status", mapped);
         }
         if ("CATEGORY_BOOKING".equals(src)) {
             CategoryVendorBooking cb = categoryBookingRepository.findByIdAndVendor(id, vendor)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service booking not found."));
             String prev = cb.getStatus();
-            cb.setStatus(newStatus);
-            cb.setUpdatedAt(LocalDateTime.now());
-            categoryBookingRepository.save(cb);
+            categoryVendorService.updateBookingStatus(vendor, id, Map.of("status", newStatus));
             auditLogService.record(vendor, "BOOKING_STATUS_UPDATED", "CATEGORY_BOOKING", id, prev, newStatus, cb.getBookingCode());
             return Map.of("updated", true, "id", id, "source", src, "status", newStatus);
+        }
+        if ("LEGACY_BOOKING".equals(src)) {
+            VendorBooking lb = legacyVendorBookingRepository.findById(id)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Legacy booking not found."));
+            if (lb.getVendor() == null || !Objects.equals(lb.getVendor().getId(), vendor.getId())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Legacy booking not found.");
+            }
+            BookingStatus prevStatus = lb.getStatus() == null ? BookingStatus.PENDING : lb.getStatus();
+            if (Set.of(BookingStatus.COMPLETED, BookingStatus.CANCELLED, BookingStatus.REJECTED).contains(prevStatus)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Booking is already " + prevStatus.name() + " and cannot be modified.");
+            }
+            BookingStatus target = switch (newStatus) {
+                case "ACCEPTED" -> BookingStatus.ACCEPTED;
+                case "CONFIRMED", "IN_PROGRESS" -> BookingStatus.CONFIRMED;
+                case "COMPLETED" -> BookingStatus.COMPLETED;
+                case "CANCELLED" -> BookingStatus.CANCELLED;
+                case "REJECTED" -> BookingStatus.REJECTED;
+                default -> BookingStatus.PENDING;
+            };
+            lb.setStatus(target);
+            legacyVendorBookingRepository.save(lb);
+            auditLogService.record(vendor, "BOOKING_STATUS_UPDATED", "LEGACY_BOOKING", id, prevStatus.name(), target.name(), "BK-" + id);
+            return Map.of("updated", true, "id", id, "source", src, "status", target.name());
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported booking source: " + source);
     }
@@ -843,6 +902,7 @@ public class MultiCategoryVendorService {
         return getProfile(vendor);
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listReviews(UserAccount vendor) {
         return reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("VENDOR", vendor.getId()).stream()
                 .map(r -> {
@@ -857,6 +917,7 @@ public class MultiCategoryVendorService {
                 }).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listUnifiedQuotations(UserAccount vendor, String categoryKey) {
         List<Map<String, Object>> all = new ArrayList<>();
         for (VenueQuotation vq : venueQuotationRepository.findByVendorOrderByIdDesc(vendor)) {
@@ -934,9 +995,21 @@ public class MultiCategoryVendorService {
         long confirmed = bookings.stream().filter(b -> Set.of("CONFIRMED", "IN_PROGRESS", "COMPLETED", "ACCEPTED").contains(b.get("status"))).count();
         double conversionRate = bookings.isEmpty() ? 0.0 : Math.round((confirmed * 1000.0) / bookings.size()) / 10.0;
 
+        Map<String, Object> kpis = new LinkedHashMap<>();
+        kpis.put("totalCategories", overview.get("totalCategories"));
+        kpis.put("totalActiveListings", overview.get("totalActiveListings"));
+        kpis.put("totalBookings", overview.get("totalBookings"));
+        kpis.put("pendingRequests", overview.get("pendingRequests"));
+        kpis.put("confirmedBookings", overview.get("confirmedBookings"));
+        kpis.put("completedBookings", overview.get("completedBookings"));
+        kpis.put("pendingQuotations", overview.get("pendingQuotations"));
+        kpis.put("totalEarnings", overview.get("totalEarnings"));
+        kpis.put("pendingPayments", overview.get("pendingPayments"));
+
         Map<String, Object> res = new LinkedHashMap<>();
-        res.put("kpis", overview.get("kpis"));
-        res.put("categoryStats", overview.get("categoryStats"));
+        res.put("kpis", kpis);
+        res.put("categoryStats", overview.getOrDefault("categoryCards", List.of()));
+        res.put("categoryRevenue", overview.getOrDefault("categoryRevenue", Map.of()));
         res.put("monthlyTrends", overview.get("monthlyTrends"));
         res.put("conversionRate", conversionRate);
         res.put("totalBookings", bookings.size());
@@ -944,7 +1017,16 @@ public class MultiCategoryVendorService {
         return res;
     }
 
+    @Transactional
     public String exportAnalyticsCsv(UserAccount vendor) {
+        UserSubscription sub = subscriptionService.ensureActiveOrDefaultFree(vendor);
+        String tier = sub != null && sub.getPlan() != null && sub.getPlan().getTier() != null
+                ? sub.getPlan().getTier().toUpperCase(Locale.ROOT)
+                : "FREE";
+        if (!"PRO".equals(tier)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Report Export requires the Vendors Pro (₹2,499) subscription plan.");
+        }
         List<Map<String, Object>> bookings = listUnifiedBookings(vendor, null, null, null, null);
         StringBuilder sb = new StringBuilder();
         sb.append("BookingCode,Category,ServiceTitle,CustomerName,EventDate,Amount,Status,PaymentStatus\n");
@@ -982,7 +1064,21 @@ public class MultiCategoryVendorService {
         if (active != null) vc.setActive(active);
         if (reason != null) vc.setRejectionReason(reason);
         vc.setUpdatedAt(LocalDateTime.now());
-        return toCategoryMap(vendorCategoryRepository.save(vc));
+        VendorCategory saved = vendorCategoryRepository.save(vc);
+        if (saved.getUserAccount() != null) {
+            String msg = "Category \"" + saved.getDisplayName() + "\" status updated to "
+                    + (saved.getVerificationStatus() != null ? saved.getVerificationStatus().name() : "UPDATED")
+                    + (Boolean.FALSE.equals(saved.isActive()) ? " (Deactivated)" : "")
+                    + (reason != null && !reason.isBlank() ? " — " + reason : "");
+            notificationRepository.save(new VendorNotification(
+                    saved.getUserAccount(),
+                    "Category Moderation Update",
+                    msg,
+                    "CATEGORY_MODERATION",
+                    saved.getId()
+            ));
+        }
+        return toCategoryMap(saved);
     }
 
     // ==================== INTERNAL MAPPERS ====================

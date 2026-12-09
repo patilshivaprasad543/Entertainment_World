@@ -100,16 +100,45 @@ public class AdminVendorController {
     @GetMapping("/venues")
     public List<Map<String, Object>> listAllVenues(HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
-        return venueRepository.findAll().stream().map(v -> Map.<String, Object>of(
-                "id", v.getId(),
-                "venueName", v.getVenueName(),
-                "venueType", v.getVenueType(),
-                "city", v.getCity(),
-                "pricePerDay", v.getPricePerDay(),
-                "vendorEmail", v.getVendor().getEmail(),
-                "active", v.isActive(),
-                "flagged", v.isFlagged()
-        )).toList();
+        return venueRepository.findAll().stream().map(v -> {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", v.getId());
+            m.put("venueName", v.getVenueName());
+            m.put("venueType", v.getVenueType());
+            m.put("city", v.getCity());
+            m.put("pricePerDay", v.getPricePerDay());
+            m.put("vendorEmail", v.getVendor() != null ? v.getVendor().getEmail() : "");
+            m.put("active", v.isActive());
+            m.put("flagged", v.isFlagged());
+            return m;
+        }).toList();
+    }
+
+    @PostMapping("/venues/{venueId}/flag")
+    public Map<String, Object> flagVenue(
+            @PathVariable("venueId") Long venueId,
+            @RequestBody(required = false) Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.ADMIN);
+        var venue = venueRepository.findById(venueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue not found."));
+        venue.setFlagged(true);
+        venueRepository.save(venue);
+        return Map.of("id", venue.getId(), "flagged", venue.isFlagged());
+    }
+
+    @PostMapping("/venues/{venueId}/unflag")
+    public Map<String, Object> unflagVenue(
+            @PathVariable("venueId") Long venueId,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.ADMIN);
+        var venue = venueRepository.findById(venueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue not found."));
+        venue.setFlagged(false);
+        venueRepository.save(venue);
+        return Map.of("id", venue.getId(), "flagged", venue.isFlagged());
     }
 
     @GetMapping("/{id}/categories")

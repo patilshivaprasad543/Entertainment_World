@@ -199,7 +199,7 @@ class MoviePromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(25000.0))
                 .andReturn();
-        String escOrderId = objectMapper.readTree(escOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String escOrderId = objectMapper.readTree(escOrder.getResponse().getContentAsString()).get("orderId").asString();
         String escPayId = "pay_mpe_" + suffix;
         mockMvc.perform(post("/api/payments/verify")
                         .session(castSession)
@@ -216,7 +216,7 @@ class MoviePromotionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(999.0))
                 .andReturn();
-        String boostOrderId = objectMapper.readTree(boostOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String boostOrderId = objectMapper.readTree(boostOrder.getResponse().getContentAsString()).get("orderId").asString();
         String boostPayId = "pay_mpb_" + suffix;
         mockMvc.perform(post("/api/payments/verify")
                         .session(castSession)

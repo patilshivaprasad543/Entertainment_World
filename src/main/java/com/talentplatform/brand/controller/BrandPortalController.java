@@ -963,7 +963,20 @@ public class BrandPortalController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
         }
         pitch.setStatus(status);
-        return pitches.save(pitch);
+        BrandCampaignPitch saved = pitches.save(pitch);
+        if (saved.getApplicantUserId() != null) {
+            userAccountRepository.findById(saved.getApplicantUserId()).ifPresent(applicant ->
+                    vendorNotificationRepository.save(new VendorNotification(
+                            applicant,
+                            "Brand Pitch " + status,
+                            "Your pitch for \"" + (saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Campaign")
+                                    + "\" was marked " + status + ".",
+                            "BRAND_PITCH_" + status,
+                            saved.getId()
+                    ))
+            );
+        }
+        return saved;
     }
 
     @GetMapping("/{brandId}/overview")

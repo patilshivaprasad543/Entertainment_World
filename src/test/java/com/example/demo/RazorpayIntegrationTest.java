@@ -158,7 +158,7 @@ class RazorpayIntegrationTest {
                 .andExpect(jsonPath("$.prefill.email").value(actor.getEmail()))
                 .andReturn();
         JsonNode orderJson = objectMapper.readTree(orderRes.getResponse().getContentAsString());
-        String orderId = orderJson.get("orderId").asText();
+        String orderId = orderJson.get("orderId").asString();
         long expectedPaise = paidPlan.getMonthlyPrice()
                 .add(paidPlan.getMonthlyPrice().multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP))
                 .multiply(BigDecimal.valueOf(100))
@@ -222,7 +222,7 @@ class RazorpayIntegrationTest {
                         .content("{\"amount\":3538.82,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"CASTING_PASS\",\"passCode\":\"PASS_1_CONTACT\",\"durationMonths\":3}}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        String passOrderId = objectMapper.readTree(passOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String passOrderId = objectMapper.readTree(passOrder.getResponse().getContentAsString()).get("orderId").asString();
         String passPayId = "pay_cast_" + suffix;
         String passSig = hmacHex(passOrderId + "|" + passPayId, TEST_SECRET);
 
@@ -272,7 +272,7 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value(2500000L))
                 .andReturn();
-        String invOrderId = objectMapper.readTree(invOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String invOrderId = objectMapper.readTree(invOrder.getResponse().getContentAsString()).get("orderId").asString();
         String invPayId = "pay_inv_" + suffix;
         String invSig = hmacHex(invOrderId + "|" + invPayId, TEST_SECRET);
 
@@ -304,7 +304,7 @@ class RazorpayIntegrationTest {
                 .andExpect(jsonPath("$.amount").value(2500000L))
                 .andExpect(jsonPath("$.referenceId").doesNotExist())
                 .andReturn();
-        String expOrderId = objectMapper.readTree(expOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String expOrderId = objectMapper.readTree(expOrder.getResponse().getContentAsString()).get("orderId").asString();
         String expPayId = "pay_exp_" + suffix;
         mockMvc.perform(post("/api/payments/verify")
                         .session(castSession)
@@ -359,7 +359,7 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value(49900L))
                 .andReturn();
-        String evtOrderId = objectMapper.readTree(evtOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String evtOrderId = objectMapper.readTree(evtOrder.getResponse().getContentAsString()).get("orderId").asString();
         String evtPayId = "pay_evt_" + suffix;
         String evtSig = hmacHex(evtOrderId + "|" + evtPayId, TEST_SECRET);
 
@@ -416,7 +416,7 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(5898.82))
                 .andReturn();
-        String bSubOrderId = objectMapper.readTree(brandSubOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String bSubOrderId = objectMapper.readTree(brandSubOrder.getResponse().getContentAsString()).get("orderId").asString();
         String bSubPayId = "pay_bsub_" + suffix;
         mockMvc.perform(post("/api/payments/verify")
                         .session(brandSession)
@@ -448,7 +448,7 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(10800.0))
                 .andReturn();
-        String bInvOrderId = objectMapper.readTree(bInvOrder.getResponse().getContentAsString()).get("orderId").asText();
+        String bInvOrderId = objectMapper.readTree(bInvOrder.getResponse().getContentAsString()).get("orderId").asString();
         String bInvPayId = "pay_binv_" + suffix;
         mockMvc.perform(post("/api/payments/verify")
                         .session(brandSession)

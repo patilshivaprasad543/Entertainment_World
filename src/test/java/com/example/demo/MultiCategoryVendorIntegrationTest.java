@@ -261,7 +261,7 @@ class MultiCategoryVendorIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.photos.length()").value(1))
                 .andReturn();
-        String photoUrl = om.readTree(photoRes.getResponse().getContentAsString()).get("imageUrl").asText();
+        String photoUrl = om.readTree(photoRes.getResponse().getContentAsString()).get("imageUrl").asString();
         Path storedFile = CategoryVendorService.CAT_SERVICE_MEDIA_DIR.resolve(photoUrl.substring("/api/category-vendors/media/".length()));
 
         try {

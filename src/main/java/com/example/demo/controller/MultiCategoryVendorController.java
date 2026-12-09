@@ -28,7 +28,7 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/overview")
     public Map<String, Object> overview(
-            @RequestParam(defaultValue = "30d") String range,
+            @RequestParam(name = "range", defaultValue = "30d") String range,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.getUnifiedOverview(vendor, range);
@@ -65,7 +65,7 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/listings")
     public List<Map<String, Object>> listListings(
-            @RequestParam(required = false) String categoryKey,
+            @RequestParam(name = "categoryKey", required = false) String categoryKey,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.listListings(vendor, categoryKey);
@@ -109,7 +109,7 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/inventory")
     public List<Map<String, Object>> listInventory(
-            @RequestParam(required = false) String categoryKey,
+            @RequestParam(name = "categoryKey", required = false) String categoryKey,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.listInventory(vendor, categoryKey);
@@ -140,10 +140,10 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/bookings")
     public List<Map<String, Object>> listBookings(
-            @RequestParam(required = false) String categoryKey,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String paymentStatus,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "categoryKey", required = false) String categoryKey,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "paymentStatus", required = false) String paymentStatus,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.listUnifiedBookings(vendor, categoryKey, status, paymentStatus, q);
@@ -182,7 +182,7 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/quotations")
     public List<Map<String, Object>> listQuotations(
-            @RequestParam(required = false) String categoryKey,
+            @RequestParam(name = "categoryKey", required = false) String categoryKey,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.listUnifiedQuotations(vendor, categoryKey);
@@ -190,7 +190,7 @@ public class MultiCategoryVendorController {
 
     @GetMapping("/analytics")
     public Map<String, Object> analytics(
-            @RequestParam(defaultValue = "30d") String range,
+            @RequestParam(name = "range", defaultValue = "30d") String range,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return multiService.getAnalytics(vendor, range);

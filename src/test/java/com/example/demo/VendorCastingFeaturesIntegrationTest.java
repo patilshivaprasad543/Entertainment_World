@@ -178,7 +178,7 @@ class VendorCastingFeaturesIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.photos", hasSize(1)))
                     .andReturn();
-            String photoUrl = objectMapper.readTree(upRes.getResponse().getContentAsString()).get("imageUrl").asText();
+            String photoUrl = objectMapper.readTree(upRes.getResponse().getContentAsString()).get("imageUrl").asString();
             cleanupFiles.add(CategoryVendorService.CAT_SERVICE_MEDIA_DIR.resolve(photoUrl.substring("/api/category-vendors/media/".length())));
 
             mockMvc.perform(get(photoUrl)).andExpect(status().isOk());

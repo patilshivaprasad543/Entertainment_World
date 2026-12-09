@@ -228,14 +228,36 @@ public class CategoryVendorService {
         );
     }
 
+    @Transactional
     public CategoryVendorProfile requireCategoryProfile(UserAccount vendor) {
-        return profileRepository.findByUserAccount(vendor)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "This account is not registered under the new Vendor Categories."));
+        if (vendor == null || vendor.getRole() != UserRole.VENDOR) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vendor account required.");
+        }
+        return profileRepository.findByUserAccount(vendor).orElseGet(() -> {
+            CategoryVendorProfile p = new CategoryVendorProfile();
+            p.setUserAccount(vendor);
+            p.setVendorCategory("EVENT_PRODUCTION");
+            p.setBusinessName(isNotBlank(vendor.getFullName()) ? truncate(vendor.getFullName().trim(), 150) : "Vendor Studio");
+            p.setContactPerson(isNotBlank(vendor.getFullName()) ? truncate(vendor.getFullName().trim(), 120) : "Vendor");
+            p.setEmail(vendor.getEmail() != null ? vendor.getEmail() : "vendor@entertainmentworld.local");
+            p.setPhone("0000000000");
+            p.setCountry("India");
+            p.setState("Telangana");
+            p.setCity("Hyderabad");
+            p.setAreaLocality("Central");
+            p.setAddress("Entertainment World Partner");
+            p.setPincode("500001");
+            p.setAboutBusiness("Verified Entertainment World Vendor");
+            p.setCategoryDetailsJson("{}");
+            p.setCreatedAt(LocalDateTime.now());
+            p.setUpdatedAt(LocalDateTime.now());
+            return profileRepository.save(p);
+        });
     }
 
     // ==================== DASHBOARD OVERVIEW ====================
 
+    @Transactional
     public Map<String, Object> getDashboard(UserAccount vendor, String range) {
         CategoryVendorProfile profile = requireCategoryProfile(vendor);
         List<CategoryVendorServiceItem> services = serviceRepository.findByVendorOrderByIdDesc(vendor);
@@ -302,6 +324,7 @@ public class CategoryVendorService {
 
     // ==================== PROFILE & SETTINGS ====================
 
+    @Transactional
     public Map<String, Object> getProfile(UserAccount vendor) {
         CategoryVendorProfile p = requireCategoryProfile(vendor);
         Map<String, Object> m = toProfileMap(p, vendor);
@@ -657,11 +680,36 @@ public class CategoryVendorService {
         String st = str(body.get("status"));
         if (isNotBlank(st)) {
             String upper = st.trim().toUpperCase();
-            if ("CONFIRMED".equals(upper)) {
+            if (!Set.of("ENQUIRY", "VIEWED", "PENDING", "NEW_REQUEST", "UNDER_REVIEW", "QUOTATION_SENT",
+                    "NEGOTIATION", "ON_HOLD", "ACCEPTED", "CONFIRMED", "IN_PROGRESS",
+                    "COMPLETED", "CANCELLED", "REJECTED").contains(upper)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid booking status: " + st);
+            }
+            String current = b.getStatus() == null ? "ENQUIRY" : b.getStatus().toUpperCase();
+            if (!upper.equals(current) && Set.of("COMPLETED", "CANCELLED", "REJECTED").contains(current)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Booking is already " + current + " and cannot transition to " + upper + ".");
+            }
+            if ("CONFIRMED".equals(upper) && !"CONFIRMED".equals(current)) {
                 ensureVendorAvailableForBooking(vendor, b);
-                markAvailabilityStatus(vendor, b.getEventDate(), "BOOKED", "Booking " + b.getBookingCode());
-            } else if ("CANCELLED".equals(upper) && "CONFIRMED".equals(b.getStatus())) {
-                releaseAvailabilityIfUnused(vendor, b.getEventDate(), b.getId());
+                for (DateRange dr : DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate())) {
+                    LocalDate cur = dr.startDate();
+                    LocalDate end = dr.effectiveEnd();
+                    while (!cur.isAfter(end)) {
+                        markAvailabilityStatus(vendor, cur, "BOOKED", "Booking " + b.getBookingCode());
+                        cur = cur.plusDays(1);
+                    }
+                }
+            } else if (("CANCELLED".equals(upper) || "REJECTED".equals(upper))
+                    && ("CONFIRMED".equals(current) || "IN_PROGRESS".equals(current))) {
+                for (DateRange dr : DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate())) {
+                    LocalDate cur = dr.startDate();
+                    LocalDate end = dr.effectiveEnd();
+                    while (!cur.isAfter(end)) {
+                        releaseAvailabilityIfUnused(vendor, cur, b.getId());
+                        cur = cur.plusDays(1);
+                    }
+                }
                 if (b.getEventId() != null && b.getOrganizer() != null) {
                     eventRepository.findByIdAndOrganizer(b.getEventId(), b.getOrganizer()).ifPresent(ev -> {
                         expenseRepository.findByEventAndOrganizerOrderByIdDesc(ev, b.getOrganizer()).stream()
@@ -696,6 +744,7 @@ public class CategoryVendorService {
 
     // ==================== QUOTATIONS + PDF ====================
 
+    @Transactional
     public List<Map<String, Object>> listQuotations(UserAccount vendor) {
         requireCategoryProfile(vendor);
         return quotationRepository.findByVendorOrderByIdDesc(vendor).stream().map(this::toQuotationMap).toList();
@@ -876,13 +925,19 @@ public class CategoryVendorService {
 
     // ==================== DOCUMENTS, TEAM, CLIENTS, AVAILABILITY ====================
 
+    @Transactional
     public List<Map<String, Object>> listDocuments(UserAccount vendor) {
         requireCategoryProfile(vendor);
-        return documentRepository.findByVendorOrderByIdDesc(vendor).stream().map(d -> Map.<String, Object>of(
-                "id", d.getId(), "title", d.getTitle(), "docType", d.getDocType(),
-                "status", d.getStatus(), "expiryDate", d.getExpiryDate() == null ? "" : d.getExpiryDate().toString(),
-                "downloadUrl", "/api/category-vendors/documents/file/" + d.getFileName()
-        )).toList();
+        return documentRepository.findByVendorOrderByIdDesc(vendor).stream().map(d -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", d.getId());
+            m.put("title", d.getTitle() == null ? "" : d.getTitle());
+            m.put("docType", d.getDocType() == null ? "" : d.getDocType());
+            m.put("status", d.getStatus() == null ? "ACTIVE" : d.getStatus());
+            m.put("expiryDate", d.getExpiryDate() == null ? "" : d.getExpiryDate().toString());
+            m.put("downloadUrl", "/api/category-vendors/documents/file/" + d.getFileName());
+            return m;
+        }).toList();
     }
 
     @Transactional
@@ -913,13 +968,21 @@ public class CategoryVendorService {
         documentRepository.delete(doc);
     }
 
+    @Transactional
     public List<Map<String, Object>> listTeam(UserAccount vendor) {
         requireCategoryProfile(vendor);
-        return teamRepository.findByVendorOrderByIdDesc(vendor).stream().map(t -> Map.<String, Object>of(
-                "id", t.getId(), "fullName", t.getFullName(), "role", t.getRole() == null ? "" : t.getRole(),
-                "email", t.getEmail() == null ? "" : t.getEmail(), "phone", t.getPhone() == null ? "" : t.getPhone(),
-                "skills", t.getSkills() == null ? "" : t.getSkills(), "availability", t.getAvailability(), "active", t.isActive()
-        )).toList();
+        return teamRepository.findByVendorOrderByIdDesc(vendor).stream().map(t -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", t.getId());
+            m.put("fullName", t.getFullName() == null ? "" : t.getFullName());
+            m.put("role", t.getRole() == null ? "" : t.getRole());
+            m.put("email", t.getEmail() == null ? "" : t.getEmail());
+            m.put("phone", t.getPhone() == null ? "" : t.getPhone());
+            m.put("skills", t.getSkills() == null ? "" : t.getSkills());
+            m.put("availability", t.getAvailability() == null ? "AVAILABLE" : t.getAvailability());
+            m.put("active", t.isActive());
+            return m;
+        }).toList();
     }
 
     @Transactional
@@ -946,14 +1009,21 @@ public class CategoryVendorService {
         teamRepository.delete(m);
     }
 
+    @Transactional
     public List<Map<String, Object>> listClients(UserAccount vendor) {
         requireCategoryProfile(vendor);
-        return clientRepository.findByVendorOrderByIdDesc(vendor).stream().map(c -> Map.<String, Object>of(
-                "id", c.getId(), "clientName", c.getClientName(), "companyName", c.getCompanyName() == null ? "" : c.getCompanyName(),
-                "email", c.getEmail() == null ? "" : c.getEmail(), "phone", c.getPhone() == null ? "" : c.getPhone(),
-                "totalBusinessValue", c.getTotalBusinessValue(), "followUpDate", c.getFollowUpDate() == null ? "" : c.getFollowUpDate().toString(),
-                "notes", c.getNotes() == null ? "" : c.getNotes()
-        )).toList();
+        return clientRepository.findByVendorOrderByIdDesc(vendor).stream().map(c -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", c.getId());
+            m.put("clientName", c.getClientName() == null ? "" : c.getClientName());
+            m.put("companyName", c.getCompanyName() == null ? "" : c.getCompanyName());
+            m.put("email", c.getEmail() == null ? "" : c.getEmail());
+            m.put("phone", c.getPhone() == null ? "" : c.getPhone());
+            m.put("totalBusinessValue", c.getTotalBusinessValue() == null ? BigDecimal.ZERO : c.getTotalBusinessValue());
+            m.put("followUpDate", c.getFollowUpDate() == null ? "" : c.getFollowUpDate().toString());
+            m.put("notes", c.getNotes() == null ? "" : c.getNotes());
+            return m;
+        }).toList();
     }
 
     @Transactional
@@ -1140,7 +1210,7 @@ public class CategoryVendorService {
         m.put("customerPhone", b.getCustomerPhone());
         m.put("eventName", b.getEventName());
         m.put("projectLocation", b.getProjectLocation());
-        m.put("eventDate", b.getEventDate().toString());
+        m.put("eventDate", b.getEventDate() != null ? b.getEventDate().toString() : null);
         m.put("endDate", b.getEndDate() != null ? b.getEndDate().toString() : null);
         List<DateRange> svRanges = DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate());
         m.put("dateRanges", DateRangeHelper.toMapList(svRanges));
@@ -1263,6 +1333,7 @@ public class CategoryVendorService {
 
     // ==================== ORGANIZER <-> SERVICE VENDOR INTEGRATION ====================
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> searchServiceVendorsForOrganizer(String category, String city, BigDecimal maxPrice, String q) {
         String catF = isNotBlank(category) ? category.trim().toLowerCase() : null;
         String cityF = isNotBlank(city) ? city.trim().toLowerCase() : null;
@@ -1292,9 +1363,9 @@ public class CategoryVendorService {
                         return null;
                     }
                     if (qF != null) {
-                        boolean match = p.getBusinessName().toLowerCase().contains(qF)
+                        boolean match = (p.getBusinessName() != null && p.getBusinessName().toLowerCase().contains(qF))
                                 || (p.getAboutBusiness() != null && p.getAboutBusiness().toLowerCase().contains(qF))
-                                || activeServices.stream().anyMatch(s -> s.getServiceName().toLowerCase().contains(qF));
+                                || activeServices.stream().anyMatch(s -> s.getServiceName() != null && s.getServiceName().toLowerCase().contains(qF));
                         if (!match) return null;
                     }
                     List<BookingReview> reviews = reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("SERVICE_VENDOR", v.getId());
@@ -1329,7 +1400,13 @@ public class CategoryVendorService {
         UserAccount vendor = userAccountRepository.findById(vendorId)
                 .filter(u -> u.getRole() == UserRole.VENDOR)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vendor not found."));
+        if (vendor.isSuspended() || (vendor.getVerificationStatus() != null && vendor.getVerificationStatus() != VerificationStatus.APPROVED)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vendor is currently unavailable for enquiries.");
+        }
         CategoryVendorProfile vp = requireCategoryProfile(vendor);
+        if (!vp.isProfileVisible()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vendor profile is currently hidden.");
+        }
 
         LocalDate rawStart = isNotBlank(str(body.get("eventDate"))) ? LocalDate.parse(str(body.get("eventDate")).trim()) : null;
         LocalDate rawEnd = isNotBlank(str(body.get("endDate"))) ? LocalDate.parse(str(body.get("endDate")).trim()) : null;
@@ -1619,6 +1696,33 @@ public class CategoryVendorService {
             if (isNotBlank(note)) q.setRevisionNote(note.trim());
             q.setUpdatedAt(LocalDateTime.now());
             quotationRepository.save(q);
+
+            // Keep CategoryVendorInvoice synced with quotation acceptance/payment
+            if (q.getGrandTotal() != null && q.getGrandTotal().compareTo(BigDecimal.ZERO) > 0) {
+                String invNum = "INV-" + q.getQuotationCode();
+                CategoryVendorInvoice inv = invoiceRepository.findByVendorOrderByIdDesc(q.getVendor()).stream()
+                        .filter(i -> invNum.equalsIgnoreCase(i.getInvoiceNumber()))
+                        .findFirst()
+                        .orElseGet(() -> {
+                            CategoryVendorInvoice ni = new CategoryVendorInvoice();
+                            ni.setVendor(q.getVendor());
+                            ni.setInvoiceNumber(invNum);
+                            ni.setInvoiceDate(LocalDate.now());
+                            ni.setCreatedAt(LocalDateTime.now());
+                            return ni;
+                        });
+                inv.setBookingId(q.getBookingId());
+                inv.setCustomerName(q.getCustomerName());
+                inv.setCustomerEmail(q.getCustomerEmail());
+                inv.setServiceName(q.getServiceName());
+                inv.setSubtotal(q.getGrandTotal());
+                inv.setTaxAmount(q.getTaxAmount() != null ? q.getTaxAmount() : BigDecimal.ZERO);
+                inv.setDiscount(q.getDiscount() != null ? q.getDiscount() : BigDecimal.ZERO);
+                inv.setTotalAmount(q.getGrandTotal());
+                inv.setPaidAmount(cumulativePaid);
+                inv.setPaymentStatus(payStatus);
+                invoiceRepository.save(inv);
+            }
             String notifyTitle = payNow.compareTo(BigDecimal.ZERO) > 0
                     ? "Booking Confirmed & Payment Received (" + q.getQuotationCode() + ")"
                     : "Quotation Accepted (" + q.getQuotationCode() + ")";
@@ -1763,6 +1867,7 @@ public class CategoryVendorService {
                 }).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorNotifications(UserAccount vendor) {
         return notificationRepository.findByRecipientOrderByCreatedAtDesc(vendor).stream()
                 .map(n -> {
@@ -1780,7 +1885,7 @@ public class CategoryVendorService {
     @Transactional
     public void markVendorNotificationRead(UserAccount vendor, Long id) {
         notificationRepository.findById(id).ifPresent(n -> {
-            if (n.getRecipient().getId().equals(vendor.getId())) {
+            if (n.getRecipient() != null && n.getRecipient().getId().equals(vendor.getId())) {
                 n.setReadFlag(true);
                 notificationRepository.save(n);
             }
@@ -1788,33 +1893,54 @@ public class CategoryVendorService {
     }
 
     private void ensureVendorAvailableForBooking(UserAccount vendor, CategoryVendorBooking b) {
-        availabilityRepository.findByVendorAndAvailableDate(vendor, b.getEventDate()).ifPresent(av -> {
-            if ("BLOCKED".equals(av.getStatus())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Date " + b.getEventDate() + " is blocked in your calendar.");
-            }
-        });
-        if (b.getServiceItem() != null) {
-            long sameDateCount = bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
-                    .filter(x -> !x.getId().equals(b.getId()) && x.getServiceItem() != null
-                            && x.getServiceItem().getId().equals(b.getServiceItem().getId())
-                            && b.getEventDate().equals(x.getEventDate())
-                            && ("CONFIRMED".equals(x.getStatus()) || "IN_PROGRESS".equals(x.getStatus())))
-                    .count();
-            int qty = b.getServiceItem().getQuantity() == null ? 1 : b.getServiceItem().getQuantity();
-            if (sameDateCount >= qty) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Inventory/slot limit reached for " + b.getServiceItem().getServiceName() + " on " + b.getEventDate());
-            }
-        } else {
-            boolean alreadyBooked = bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
-                    .anyMatch(x -> !x.getId().equals(b.getId())
-                            && b.getEventDate().equals(x.getEventDate())
-                            && ("CONFIRMED".equals(x.getStatus()) || "IN_PROGRESS".equals(x.getStatus())));
-            if (alreadyBooked) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Double booking prevented: you already have a confirmed booking on " + b.getEventDate() + ".");
+        List<DateRange> targetRanges = DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate());
+        if (targetRanges.isEmpty() && b.getEventDate() != null) {
+            targetRanges = List.of(new DateRange(b.getEventDate(), b.getEventDate()));
+        }
+        List<CategoryVendorBooking> allVendorBookings = bookingRepository.findByVendorOrderByIdDesc(vendor);
+        for (DateRange dr : targetRanges) {
+            LocalDate cur = dr.startDate();
+            LocalDate end = dr.effectiveEnd();
+            while (!cur.isAfter(end)) {
+                final LocalDate checkDate = cur;
+                availabilityRepository.findByVendorAndAvailableDate(vendor, checkDate).ifPresent(av -> {
+                    if ("BLOCKED".equals(av.getStatus())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Date " + checkDate + " is blocked in your calendar.");
+                    }
+                });
+                if (b.getServiceItem() != null) {
+                    long sameDateCount = allVendorBookings.stream()
+                            .filter(x -> !x.getId().equals(b.getId()) && x.getServiceItem() != null
+                                    && x.getServiceItem().getId().equals(b.getServiceItem().getId())
+                                    && ("CONFIRMED".equals(x.getStatus()) || "IN_PROGRESS".equals(x.getStatus()))
+                                    && bookingCoversDate(x, checkDate))
+                            .count();
+                    int qty = b.getServiceItem().getQuantity() == null ? 1 : b.getServiceItem().getQuantity();
+                    if (sameDateCount >= qty) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "Inventory/slot limit reached for " + b.getServiceItem().getServiceName() + " on " + checkDate);
+                    }
+                } else {
+                    boolean alreadyBooked = allVendorBookings.stream()
+                            .anyMatch(x -> !x.getId().equals(b.getId())
+                                    && ("CONFIRMED".equals(x.getStatus()) || "IN_PROGRESS".equals(x.getStatus()))
+                                    && bookingCoversDate(x, checkDate));
+                    if (alreadyBooked) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "Double booking prevented: you already have a confirmed booking on " + checkDate + ".");
+                    }
+                }
+                cur = cur.plusDays(1);
             }
         }
+    }
+
+    private boolean bookingCoversDate(CategoryVendorBooking x, LocalDate date) {
+        List<DateRange> ranges = DateRangeHelper.parseJson(x.getDateRangesJson(), x.getEventDate(), x.getEndDate());
+        if (ranges.isEmpty()) {
+            return date.equals(x.getEventDate());
+        }
+        return ranges.stream().anyMatch(dr -> !date.isBefore(dr.startDate()) && !date.isAfter(dr.effectiveEnd()));
     }
 
     private void markAvailabilityStatus(UserAccount vendor, LocalDate date, String status, String note) {

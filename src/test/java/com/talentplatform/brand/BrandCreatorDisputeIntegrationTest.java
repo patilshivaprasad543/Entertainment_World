@@ -161,7 +161,7 @@ class BrandCreatorDisputeIntegrationTest {
 
         JsonNode dspNode = objectMapper.readTree(dspRes.getResponse().getContentAsString());
         long disputeId = dspNode.get("id").asLong();
-        String originalHash = dspNode.get("immutableCaseFile").get("integrityHash").asText();
+        String originalHash = dspNode.get("immutableCaseFile").get("integrityHash").asString();
         assertFalse(originalHash.isBlank());
 
         // 5. Verify contract cancellation and deliverable approval/payout are FROZEN (409 Conflict)
@@ -219,7 +219,7 @@ class BrandCreatorDisputeIntegrationTest {
 
         // Immutable Case File hash must remain unchanged after mediation & resolution
         String postResolveHash = objectMapper.readTree(resolvedRes.getResponse().getContentAsString())
-                .get("immutableCaseFile").get("integrityHash").asText();
+                .get("immutableCaseFile").get("integrityHash").asString();
         assertEquals(originalHash, postResolveHash);
 
         // Contract is now unfrozen and has the extended endDate

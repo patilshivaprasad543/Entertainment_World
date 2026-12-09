@@ -49,8 +49,8 @@ public class CastingCoordinationController {
 
     @GetMapping("/event-coordination/managers")
     public List<Map<String, Object>> searchEventManagers(
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String city,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "city", required = false) String city,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -60,10 +60,10 @@ public class CastingCoordinationController {
 
     @GetMapping("/event-coordination/hosted-events")
     public List<Map<String, Object>> listHostedEvents(
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String eventType,
-            @RequestParam(required = false) Long companyUserId,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "eventType", required = false) String eventType,
+            @RequestParam(name = "companyUserId", required = false) Long companyUserId,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -73,9 +73,9 @@ public class CastingCoordinationController {
 
     @GetMapping("/event-coordination/hosted-events/{eventId}/availability")
     public List<Map<String, Object>> getHostedEventAvailability(
-            @PathVariable Long eventId,
-            @RequestParam(required = false) java.time.LocalDate start,
-            @RequestParam(required = false) java.time.LocalDate end,
+            @PathVariable("eventId") Long eventId,
+            @RequestParam(name = "start", required = false) java.time.LocalDate start,
+            @RequestParam(name = "end", required = false) java.time.LocalDate end,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -85,8 +85,8 @@ public class CastingCoordinationController {
 
     @GetMapping("/event-coordination/requests")
     public List<Map<String, Object>> listEventRequests(
-            @RequestParam(required = false) Long projectId,
-            @RequestParam(required = false) String status,
+            @RequestParam(name = "projectId", required = false) Long projectId,
+            @RequestParam(name = "status", required = false) String status,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -115,7 +115,7 @@ public class CastingCoordinationController {
 
     @PostMapping("/event-coordination/requests/{id}/pay-advance")
     public Map<String, Object> payEventCoordinationAdvance(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
@@ -156,10 +156,10 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/vendors")
     public List<Map<String, Object>> searchVendors(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -169,9 +169,9 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/vendors/{vendorId}/availability")
     public List<Map<String, Object>> getServiceVendorAvailability(
-            @PathVariable Long vendorId,
-            @RequestParam(required = false) java.time.LocalDate start,
-            @RequestParam(required = false) java.time.LocalDate end,
+            @PathVariable("vendorId") Long vendorId,
+            @RequestParam(name = "start", required = false) java.time.LocalDate start,
+            @RequestParam(name = "end", required = false) java.time.LocalDate end,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -181,11 +181,11 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/services")
     public List<Map<String, Object>> listVendorServices(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) Long companyUserId,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(name = "companyUserId", required = false) Long companyUserId,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -243,11 +243,11 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/venues")
     public List<Map<String, Object>> searchVenues(
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String venueType,
-            @RequestParam(required = false) Integer guests,
-            @RequestParam(required = false) BigDecimal maxBudget,
-            @RequestParam(required = false) String query,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "venueType", required = false) String venueType,
+            @RequestParam(name = "guests", required = false) Integer guests,
+            @RequestParam(name = "maxBudget", required = false) BigDecimal maxBudget,
+            @RequestParam(name = "query", required = false) String query,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -313,7 +313,7 @@ public class CastingCoordinationController {
     @GetMapping("/partners/{partnerUserId}/works")
     public Map<String, Object> getPartnerWorks(
             @PathVariable("partnerUserId") Long partnerUserId,
-            @RequestParam(required = false) String partnerType,
+            @RequestParam(name = "partnerType", required = false) String partnerType,
             HttpServletRequest request,
             HttpSession session
     ) {
@@ -336,8 +336,8 @@ public class CastingCoordinationController {
 
     @GetMapping("/comms/contacts")
     public List<Map<String, Object>> listCommsContacts(
-            @RequestParam(required = false) String role,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "role", required = false) String role,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request,
             HttpSession session
     ) {

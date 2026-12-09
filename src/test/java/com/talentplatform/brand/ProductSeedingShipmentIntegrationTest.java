@@ -244,8 +244,8 @@ class ProductSeedingShipmentIntegrationTest {
         }
         assertNotNull(invShipmentPost);
         assertTrue(invShipmentPost.get("addressUnlocked").asBoolean());
-        assertEquals("Flat 402, Sea Breeze, Bandra West", invShipmentPost.get("shippingAddress").asText());
-        assertEquals("400050", invShipmentPost.get("pinCode").asText());
-        assertEquals("+91-9876543210", invShipmentPost.get("contactNumber").asText());
+        assertEquals("Flat 402, Sea Breeze, Bandra West", invShipmentPost.get("shippingAddress").asString());
+        assertEquals("400050", invShipmentPost.get("pinCode").asString());
+        assertEquals("+91-9876543210", invShipmentPost.get("contactNumber").asString());
     }
 }

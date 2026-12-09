@@ -120,7 +120,7 @@ class GranularRbacSopAuditIntegrationTest {
                 .andReturn();
         JsonNode invJson = objectMapper.readTree(invRes.getResponse().getContentAsString());
         long cmMemberId = invJson.get("member").get("id").asLong();
-        String inviteUrl = invJson.get("inviteUrl").asText();
+        String inviteUrl = invJson.get("inviteUrl").asString();
         String inviteToken = inviteUrl.substring(inviteUrl.indexOf("inviteToken=") + "inviteToken=".length());
 
         // Invite another temporary collaborator & test Resend + Cancel Invite lifecycle
@@ -154,7 +154,7 @@ class GranularRbacSopAuditIntegrationTest {
                 .andReturn();
         long ownerSeatId = -1;
         for (JsonNode m : objectMapper.readTree(summaryAfterCancel.getResponse().getContentAsString()).get("members")) {
-            if (ownerEmail.equalsIgnoreCase(m.get("email").asText())) {
+            if (ownerEmail.equalsIgnoreCase(m.get("email").asString())) {
                 ownerSeatId = m.get("id").asLong();
             }
         }

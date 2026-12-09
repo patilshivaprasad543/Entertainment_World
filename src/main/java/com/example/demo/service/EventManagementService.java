@@ -1435,8 +1435,25 @@ public class EventManagementService {
                     .filter(vb -> ref.equalsIgnoreCase(vb.getBookingCode()))
                     .findFirst()
                     .ifPresent(vb -> {
+                        if (saved.getPaidAmount() != null) {
+                            vb.setAdvancePaid(saved.getPaidAmount());
+                        }
                         vb.setPaymentStatus(status);
+                        if (("PAID".equalsIgnoreCase(status) || "PARTIALLY_PAID".equalsIgnoreCase(status))
+                                && "PENDING".equalsIgnoreCase(vb.getStatus())) {
+                            vb.setStatus("CONFIRMED");
+                        }
+                        vb.setUpdatedAt(LocalDateTime.now());
                         venueBookingRepository.save(vb);
+                        if (vb.getVendor() != null) {
+                            notificationRepository.save(new VendorNotification(
+                                    vb.getVendor(),
+                                    "Venue Payment " + status + " (" + ref + ")",
+                                    org.getFullName() + " settled ₹" + saved.getPaidAmount() + " via " + saved.getPaymentMode() + ".",
+                                    "PAYMENT_" + status,
+                                    saved.getId()
+                            ));
+                        }
                     });
         } catch (Exception ignored) {}
         if (categoryVendorBookingRepository != null) {
@@ -1445,8 +1462,51 @@ public class EventManagementService {
                         .filter(cb -> ref.equalsIgnoreCase(cb.getBookingCode()))
                         .findFirst()
                         .ifPresent(cb -> {
+                            if (saved.getPaidAmount() != null) {
+                                cb.setAdvancePaid(saved.getPaidAmount());
+                            }
                             cb.setPaymentStatus(status);
+                            if (("PAID".equalsIgnoreCase(status) || "PARTIALLY_PAID".equalsIgnoreCase(status))
+                                    && ("PENDING".equalsIgnoreCase(cb.getStatus()) || "ENQUIRY".equalsIgnoreCase(cb.getStatus()))) {
+                                cb.setStatus("CONFIRMED");
+                            }
+                            cb.setUpdatedAt(LocalDateTime.now());
                             categoryVendorBookingRepository.save(cb);
+                            if (platformPaymentRecordRepository != null) {
+                                List<PlatformPaymentRecord> existingList = platformPaymentRecordRepository
+                                        .findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("CATEGORY_VENDOR_BOOKING", cb.getId());
+                                PlatformPaymentRecord pr = existingList.isEmpty() ? new PlatformPaymentRecord() : existingList.get(0);
+                                if (pr.getTransactionReference() == null || pr.getTransactionReference().isBlank()) {
+                                    pr.setTransactionReference("PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                                }
+                                pr.setRelatedModule("CATEGORY_VENDOR_BOOKING");
+                                pr.setRelatedRecordId(cb.getId());
+                                pr.setPayer(org);
+                                pr.setReceiver(cb.getVendor());
+                                BigDecimal totalAmt = saved.getBookingAmount() != null ? saved.getBookingAmount() : BigDecimal.ZERO;
+                                BigDecimal paidAmt = saved.getPaidAmount() != null ? saved.getPaidAmount() : BigDecimal.ZERO;
+                                pr.setTotalAmount(totalAmt);
+                                pr.setAdvanceAmount(saved.getAdvanceAmount() != null ? saved.getAdvanceAmount() : BigDecimal.ZERO);
+                                pr.setPaidAmount(paidAmt);
+                                pr.setPendingAmount(totalAmt.subtract(paidAmt).max(BigDecimal.ZERO));
+                                pr.setPaymentStatus(status);
+                                if (saved.getPaymentMode() != null && !saved.getPaymentMode().isBlank()) {
+                                    pr.setPaymentMethod(saved.getPaymentMode());
+                                }
+                                pr.setPaymentDate(LocalDate.now());
+                                if (pr.getCreatedAt() == null) pr.setCreatedAt(LocalDateTime.now());
+                                pr.setUpdatedAt(LocalDateTime.now());
+                                platformPaymentRecordRepository.save(pr);
+                            }
+                            if (cb.getVendor() != null) {
+                                notificationRepository.save(new VendorNotification(
+                                        cb.getVendor(),
+                                        "Vendor Payment " + status + " (" + ref + ")",
+                                        org.getFullName() + " settled ₹" + saved.getPaidAmount() + " via " + saved.getPaymentMode() + ".",
+                                        "PAYMENT_" + status,
+                                        saved.getId()
+                                ));
+                            }
                         });
             } catch (Exception ignored) {}
         }

@@ -68,7 +68,7 @@ public class CategoryVendorController {
     }
 
     @GetMapping("/dashboard")
-    public Map<String, Object> dashboard(@RequestParam(defaultValue = "30d") String range, HttpServletRequest request) {
+    public Map<String, Object> dashboard(@RequestParam(name = "range", defaultValue = "30d") String range, HttpServletRequest request) {
         return categoryVendorService.getDashboard(sessionAuthService.requireUser(request, UserRole.VENDOR), range);
     }
 
@@ -83,7 +83,7 @@ public class CategoryVendorController {
     }
 
     @PostMapping(value = "/profile/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String, Object> uploadMedia(@RequestParam(defaultValue = "LOGO") String kind, @RequestParam("file") MultipartFile file, HttpServletRequest request) {
+    public Map<String, Object> uploadMedia(@RequestParam(name = "kind", defaultValue = "LOGO") String kind, @RequestParam("file") MultipartFile file, HttpServletRequest request) {
         return categoryVendorService.uploadProfileImage(sessionAuthService.requireUser(request, UserRole.VENDOR), kind, file);
     }
 
@@ -187,6 +187,11 @@ public class CategoryVendorController {
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.saveQuotation(sessionAuthService.requireUser(request, UserRole.VENDOR), null, body));
     }
 
+    @PutMapping("/quotations/{id}")
+    public Map<String, Object> updateQuotation(@PathVariable("id") Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return categoryVendorService.saveQuotation(sessionAuthService.requireUser(request, UserRole.VENDOR), id, body);
+    }
+
     @GetMapping("/quotations/{id}/pdf")
     public ResponseEntity<byte[]> quotationPdf(@PathVariable("id") Long id, HttpServletRequest request) {
         byte[] pdf = categoryVendorService.generateQuotationPdf(sessionAuthService.requireUser(request, UserRole.VENDOR), id);
@@ -234,7 +239,7 @@ public class CategoryVendorController {
     @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> uploadDocument(
             @RequestParam("title") String title, @RequestParam("docType") String docType,
-            @RequestParam(required = false) String expiryDate, @RequestParam("file") MultipartFile file, HttpServletRequest request
+            @RequestParam(name = "expiryDate", required = false) String expiryDate, @RequestParam("file") MultipartFile file, HttpServletRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.uploadDocument(
                 sessionAuthService.requireUser(request, UserRole.VENDOR), title, docType, expiryDate, file));
@@ -279,8 +284,18 @@ public class CategoryVendorController {
 
     @PutMapping("/availability")
     public Map<String, Object> setAvailability(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        String dateRaw = body != null ? body.get("date") : null;
+        if (dateRaw == null || dateRaw.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Date is required (YYYY-MM-DD).");
+        }
+        LocalDate date;
+        try {
+            date = LocalDate.parse(dateRaw.trim());
+        } catch (Exception ex) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date format. Expected YYYY-MM-DD.");
+        }
         return categoryVendorService.setAvailability(sessionAuthService.requireUser(request, UserRole.VENDOR),
-                LocalDate.parse(body.get("date")), body.get("status"), body.get("note"));
+                date, body.get("status"), body.get("note"));
     }
 
     @GetMapping("/notifications")

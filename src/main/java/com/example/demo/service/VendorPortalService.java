@@ -65,6 +65,7 @@ public class VendorPortalService {
 
     // ==================== DASHBOARD ====================
 
+    @Transactional(readOnly = true)
     public DashboardStatsDto getDashboardStats(UserAccount vendor) {
         long totalServices = serviceRepository.countByVendor(vendor);
         long activeServices = serviceRepository.countByVendorAndActiveTrue(vendor);
@@ -91,6 +92,7 @@ public class VendorPortalService {
 
     // ==================== PROFILE ====================
 
+    @Transactional
     public ProfileDto getOrCreateProfile(UserAccount vendor) {
         VendorProfile profile = profileRepository.findByUserAccount(vendor)
                 .orElseGet(() -> createDefaultProfile(vendor));
@@ -445,10 +447,15 @@ public class VendorPortalService {
             }
         }
 
-        if (nextStatus == BookingStatus.ACCEPTED || nextStatus == BookingStatus.CONFIRMED) {
-            if (booking.getStatus() == BookingStatus.PENDING) {
-                ensureInventoryAvailable(booking.getService(), booking.getStartDate(), booking.getEndDate(), booking.getRequiredQuantity());
-            }
+        BookingStatus currentStatus = booking.getStatus();
+        if (nextStatus != currentStatus && Set.of(BookingStatus.REJECTED, BookingStatus.CANCELLED, BookingStatus.COMPLETED).contains(currentStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Booking is already " + currentStatus.name() + " and cannot transition to " + nextStatus.name() + ".");
+        }
+
+        if ((nextStatus == BookingStatus.ACCEPTED || nextStatus == BookingStatus.CONFIRMED)
+                && currentStatus != BookingStatus.ACCEPTED && currentStatus != BookingStatus.CONFIRMED) {
+            ensureInventoryAvailable(booking.getService(), booking.getStartDate(), booking.getEndDate(), booking.getRequiredQuantity());
         }
 
         String note = isNotBlank(req.note()) ? req.note().trim() : "Updated by vendor";
@@ -457,6 +464,7 @@ public class VendorPortalService {
 
     // ==================== INVOICES & PAYMENTS ====================
 
+    @Transactional(readOnly = true)
     public List<InvoiceDto> listVendorInvoices(UserAccount vendor) {
         return invoiceRepository.findByVendorOrderByIdDesc(vendor).stream()
                 .map(this::toInvoiceDto)
@@ -655,9 +663,17 @@ public class VendorPortalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vendor not found."));
         vendor.setSuspended(suspended);
         userAccountRepository.save(vendor);
+        notificationRepository.save(new VendorNotification(
+                vendor,
+                suspended ? "Account Suspended" : "Account Reactivated",
+                suspended ? "Your vendor account has been suspended by an administrator." : "Your vendor account has been reactivated by an administrator.",
+                suspended ? "ACCOUNT_SUSPENDED" : "ACCOUNT_REACTIVATED",
+                vendor.getId()
+        ));
         return Map.of("id", vendor.getId(), "suspended", vendor.isSuspended());
     }
 
+    @Transactional(readOnly = true)
     public List<ServiceDto> listAllServicesForAdmin() {
         return serviceRepository.findAll().stream().map(this::toServiceDto).toList();
     }
@@ -668,7 +684,18 @@ public class VendorPortalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found."));
         service.setFlagged(flagged);
         service.setFlagReason(flagged ? trimOrNull(reason) : null);
-        return toServiceDto(serviceRepository.save(service));
+        VendorService saved = serviceRepository.save(service);
+        if (saved.getVendor() != null) {
+            notificationRepository.save(new VendorNotification(
+                    saved.getVendor(),
+                    flagged ? "Service Flagged" : "Service Unflagged",
+                    flagged ? "Service \"" + saved.getServiceName() + "\" was flagged" + (isNotBlank(reason) ? ": " + reason : ".")
+                            : "Service \"" + saved.getServiceName() + "\" flag has been cleared.",
+                    flagged ? "SERVICE_FLAGGED" : "SERVICE_UNFLAGGED",
+                    saved.getId()
+            ));
+        }
+        return toServiceDto(saved);
     }
 
     // ==================== HELPERS ====================
