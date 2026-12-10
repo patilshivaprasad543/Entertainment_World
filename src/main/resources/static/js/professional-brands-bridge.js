@@ -46,6 +46,15 @@
             <div id="pro-br-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.75rem;margin:0.85rem 0;"></div>
 
             <div style="margin-top:1rem;">
+                <h3 style="margin:0 0 0.5rem;">0A. Brand Promotion Requests (Direct Brand Invites)</h3>
+                <div id="pro-br-promos-list"></div>
+            </div>
+            <div style="margin-top:1.25rem;">
+                <h3 style="margin:0 0 0.5rem;">0B. Brand Direct Hire — Multi-Slot Roles, Offers &amp; Deliverables</h3>
+                <div id="pro-br-dh-opps-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0.75rem;margin-bottom:0.85rem;"></div>
+                <div id="pro-br-dh-apps-list"></div>
+            </div>
+            <div style="margin-top:1.25rem;">
                 <h3 style="margin:0 0 0.5rem;">1. Discover Published Brand Campaigns</h3>
                 <div id="pro-br-opps-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.75rem;"></div>
             </div>
@@ -102,6 +111,228 @@
             </div>
         `;
         document.getElementById('pro-br-refresh-btn').addEventListener('click', loadAll);
+    }
+
+    async function loadBrandPromotionRequests() {
+        const box = document.getElementById('pro-br-promos-list');
+        if (!box) return;
+        const rows = await api('/api/professional/brand-promotions').catch(() => []);
+        if (!rows.length) {
+            box.innerHTML = '<p style="color:#64748b;">No direct brand promotion requests received yet.</p>';
+            return;
+        }
+        box.innerHTML = rows.map(r => `
+            <div style="border:${r.isBoosted ? '2px solid #f59e0b' : '1px solid #e2e8f0'};background:${r.isBoosted ? '#fffbeb' : '#fff'};border-radius:10px;padding:0.8rem;margin-bottom:0.55rem;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+                            ${r.isBoosted ? '<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">★ URGENT FEATURED</span>' : ''}
+                            <span style="background:#e2e8f0;color:#0f172a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${esc(String(r.status || '').replace(/_/g, ' '))}</span>
+                            <span style="background:${r.paymentStatus === 'RELEASED' ? '#dcfce7' : (r.paymentStatus === 'ESCROW_FUNDED' ? '#dbeafe' : '#f1f5f9')};color:#0f172a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${esc(String(r.paymentStatus || '').replace(/_/g, ' '))}</span>
+                        </div>
+                        <strong>${esc(r.campaignTitle)}</strong> &mdash; <span style="color:#475569;">${esc(r.brandName)}</span> (${esc(r.requestCode)})
+                        <div style="font-size:0.84rem;color:#334155;margin-top:3px;">Deliverables: <b>${esc(r.deliverables)}</b> &bull; Offer: <b>₹${Number(r.offerAmount || 0).toLocaleString('en-IN')}</b> (${esc(r.offerType)}) ${r.targetLanguage ? `&bull; ${esc(r.targetLanguage)}` : ''}</div>
+                        ${r.customBrief ? `<div style="font-size:0.82rem;color:#475569;margin-top:3px;">${esc(r.customBrief)}</div>` : ''}
+                        ${r.mandatoryHashtags ? `<div style="font-size:0.82rem;color:#be123c;margin-top:2px;"><b>Hashtags:</b> ${esc(r.mandatoryHashtags)}</div>` : ''}
+                        ${r.revisionNotes ? `<div style="font-size:0.82rem;color:#b91c1c;margin-top:2px;"><b>Revision Note:</b> ${esc(r.revisionNotes)}</div>` : ''}
+                        ${r.mediaKitUrl ? `<div style="font-size:0.82rem;margin-top:3px;"><a href="${esc(r.mediaKitUrl)}" target="_blank" rel="noopener noreferrer">Open Media Kit / Brief ↗</a></div>` : ''}
+                        ${r.draftUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Draft:</b> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></div>` : ''}
+                        ${r.livePostUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Live Post:</b> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a></div>` : ''}
+                    </div>
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                        ${r.status === 'REQUEST_SENT' ? `
+                            <button type="button" class="btn-sm btn-primary pro-bp-resp" data-id="${r.id}" data-act="ACCEPT">Accept</button>
+                            <button type="button" class="btn-sm btn-danger pro-bp-resp" data-id="${r.id}" data-act="DECLINE">Decline</button>
+                        ` : ''}
+                        ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(String(r.status || '').toUpperCase()) ? `
+                            <button type="button" class="btn-sm btn-primary pro-bp-sub" data-id="${r.id}" data-cur="${esc(r.draftUrl || '')}">Submit Draft / Live Link</button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        box.querySelectorAll('.pro-bp-resp').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    await api(`/api/professional/brand-promotions/${btn.dataset.id}/respond`, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: btn.dataset.act })
+                    });
+                    showMsg(`Brand promotion ${btn.dataset.act.toLowerCase()}ed.`);
+                    await loadBrandPromotionRequests();
+                } catch (err) {
+                    btn.disabled = false;
+                    showMsg(err.message, true);
+                }
+            });
+        });
+
+        box.querySelectorAll('.pro-bp-sub').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const draftUrl = prompt('Paste your Draft Video / Post Link:', btn.dataset.cur || 'https://drive.google.com/...');
+                if (draftUrl === null) return;
+                const livePostUrl = prompt('Live Post URL (optional if still in draft):', '') || '';
+                try {
+                    await api(`/api/professional/brand-promotions/${btn.dataset.id}/submit-deliverable`, {
+                        method: 'POST',
+                        body: JSON.stringify({ draftUrl: draftUrl.trim(), livePostUrl: livePostUrl.trim() })
+                    });
+                    showMsg('Brand promotion deliverable submitted!');
+                    await loadBrandPromotionRequests();
+                } catch (err) { showMsg(err.message, true); }
+            });
+        });
+    }
+
+    async function loadDirectHireSection() {
+        const oppsBox = document.getElementById('pro-br-dh-opps-list');
+        const appsBox = document.getElementById('pro-br-dh-apps-list');
+        if (!oppsBox && !appsBox) return;
+        const [opps, apps] = await Promise.all([
+            api('/api/v1/brand/direct-hire/professional/opportunities').catch(() => []),
+            api('/api/v1/brand/direct-hire/professional/applications').catch(() => [])
+        ]);
+
+        if (oppsBox) {
+            if (!opps.length) {
+                oppsBox.innerHTML = '<p style="color:#64748b;">No open multi-slot Brand Direct Hire campaigns available right now.</p>';
+            } else {
+                oppsBox.innerHTML = opps.map(c => `
+                    <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.85rem;background:#fff;">
+                        <strong>${esc(c.title)}</strong>
+                        <div style="font-size:0.84rem;color:#475569;margin:0.25rem 0 0.5rem;">
+                            ${esc(c.brandName)} &bull; ${esc(c.location || 'Remote')} &bull; ${esc(c.shootType || 'Campaign')}
+                            ${c.startDate ? ` &bull; ${esc(c.startDate)} to ${esc(c.endDate || 'TBD')}` : ''}
+                        </div>
+                        ${(c.slots || []).map(s => `
+                            <div style="border-top:1px solid #f1f5f9;padding-top:0.45rem;margin-top:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                                <div style="font-size:0.83rem;">
+                                    <b>${esc(s.roleTitle)}</b> (${esc(s.skillCategory)}) &bull; ₹${Number(s.rateInr || 0).toLocaleString('en-IN')} (${esc(s.rateType)}) &bull; ${s.acceptedCount}/${s.headcountNeeded} filled
+                                    ${s.usageRights ? `<div style="color:#64748b;font-size:0.78rem;">Usage: ${esc(s.usageRights)}</div>` : ''}
+                                </div>
+                                ${s.alreadyApplied
+                                    ? `<span style="font-size:0.8rem;font-weight:700;color:#0369a1;">Applied (${esc(s.myApplicationStatus)})</span>`
+                                    : (s.status === 'CLOSED' || s.status === 'FILLED'
+                                        ? `<span style="font-size:0.8rem;color:#64748b;">${esc(s.status)}</span>`
+                                        : `<button type="button" class="btn-sm btn-primary pro-dh-apply" data-slot-id="${s.id}" data-role="${esc(s.roleTitle)}" data-rate="${s.rateInr || 0}">Apply to Role</button>`)}
+                            </div>
+                        `).join('')}
+                    </div>
+                `).join('');
+
+                oppsBox.querySelectorAll('.pro-dh-apply').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const quoteRaw = prompt(`Enter your proposed quote in INR for ${btn.dataset.role}:`, btn.dataset.rate || '25000');
+                        if (quoteRaw === null) return;
+                        const portfolioUrl = prompt('Portfolio / Reel URL:', 'https://') || '';
+                        const notes = prompt('Audition / Pitch note for Brand:', 'Available for campaign dates and deliverables.') || '';
+                        try {
+                            await api(`/api/v1/brand/direct-hire/slots/${btn.dataset.slotId}/apply`, {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    proposedQuoteInr: Number(quoteRaw || btn.dataset.rate || 0),
+                                    portfolioUrl: portfolioUrl.trim(),
+                                    auditionSubmission: notes.trim()
+                                })
+                            });
+                            showMsg('Applied to Direct Hire role slot!');
+                            await loadDirectHireSection();
+                        } catch (err) { showMsg(err.message, true); }
+                    });
+                });
+            }
+        }
+
+        if (appsBox) {
+            if (!apps.length) {
+                appsBox.innerHTML = '<p style="color:#64748b;">No Brand Direct Hire applications or offers yet.</p>';
+            } else {
+                appsBox.innerHTML = `<h4 style="margin:0.35rem 0 0.5rem;">My Direct Hire Offers, Contracts &amp; Deliverables (${apps.length})</h4>` + apps.map(a => {
+                    const dc = a.contract;
+                    const st = String(a.status || '').toUpperCase();
+                    const dcStatus = dc ? String(dc.contractStatus || '').toUpperCase() : '';
+                    const delivs = Array.isArray(a.deliverables) ? a.deliverables : [];
+                    return `
+                    <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;margin-bottom:0.55rem;background:#fff;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
+                            <div>
+                                <strong>${esc(a.campaignTitle)}</strong> &mdash; ${esc(a.roleTitle)} (${esc(a.brandName)})
+                                <div style="font-size:0.83rem;color:#475569;margin-top:2px;">
+                                    Application Status: <b>${esc(st)}</b> &bull; Rate: <b>₹${Number(a.proposedQuoteInr || a.rateInr || 0).toLocaleString('en-IN')}</b>
+                                    ${dc ? ` &bull; Contract: <b>${esc(dc.contractNumber)}</b> [${esc(dcStatus)}]` : ''}
+                                </div>
+                                ${dc?.contractTerms ? `<div style="font-size:0.8rem;color:#334155;margin-top:4px;">${esc(dc.contractTerms)}</div>` : ''}
+                                ${a.callSheetNotes ? `<div style="font-size:0.8rem;color:#0f766e;margin-top:3px;"><b>Call Sheet:</b> ${esc(a.callSheetNotes)}</div>` : ''}
+                                ${a.locationPinUrl ? `<div style="font-size:0.8rem;margin-top:2px;"><a href="${esc(a.locationPinUrl)}" target="_blank" rel="noopener noreferrer">📍 Shoot Location Pin ↗</a></div>` : ''}
+                            </div>
+                            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                                ${st === 'OFFER_SENT' ? `
+                                    <button type="button" class="btn-sm btn-primary pro-dh-acc" data-app-id="${a.applicationId}">Accept Offer &amp; Sign</button>
+                                    <button type="button" class="btn-sm btn-danger pro-dh-dec" data-app-id="${a.applicationId}">Decline</button>
+                                ` : ''}
+                                ${dc && ['SIGNED_BY_PROFESSIONAL', 'LOCKED_IN_ESCROW'].includes(dcStatus) ? `
+                                    <button type="button" class="btn-sm btn-primary pro-dh-deliv" data-dc-id="${dc.id}">Submit Deliverable</button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ${delivs.length ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:0.82rem;">
+                            ${delivs.map(d => `<div>• <b>${esc(d.milestoneTitle)}</b> [${esc(d.status)}] ${d.fileUrl ? `<a href="${esc(d.fileUrl)}" target="_blank" rel="noopener noreferrer">View File ↗</a>` : ''} ${d.revisionNotes ? `<span style="color:#b91c1c;">Revision: ${esc(d.revisionNotes)}</span>` : ''} ${d.payoutReleased ? `<span style="color:#15803d;font-weight:700;">✓ Payout Released ₹${Number(d.netPayoutAmount || 0).toLocaleString('en-IN')} (${esc(d.gstInvoiceNumber || '')})</span>` : ''}</div>`).join('')}
+                        </div>` : ''}
+                    </div>`;
+                }).join('');
+
+                appsBox.querySelectorAll('.pro-dh-acc').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        btn.disabled = true;
+                        try {
+                            await api(`/api/v1/brand/direct-hire/applications/${btn.dataset.appId}/accept-offer`, { method: 'POST' });
+                            showMsg('Direct Hire offer accepted & signed!');
+                            await loadDirectHireSection();
+                        } catch (err) {
+                            btn.disabled = false;
+                            showMsg(err.message, true);
+                        }
+                    });
+                });
+                appsBox.querySelectorAll('.pro-dh-dec').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        btn.disabled = true;
+                        try {
+                            await api(`/api/v1/brand/direct-hire/applications/${btn.dataset.appId}/decline-offer`, { method: 'POST' });
+                            showMsg('Direct Hire offer declined.');
+                            await loadDirectHireSection();
+                        } catch (err) {
+                            btn.disabled = false;
+                            showMsg(err.message, true);
+                        }
+                    });
+                });
+                appsBox.querySelectorAll('.pro-dh-deliv').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const milestoneTitle = prompt('Deliverable / Milestone Title:', 'Campaign Reel / Photos');
+                        if (!milestoneTitle) return;
+                        const fileUrl = prompt('Deliverable File / Reel URL:', 'https://') || '';
+                        if (!fileUrl) return;
+                        const notes = prompt('Submission Notes (optional):', '') || '';
+                        try {
+                            await api('/api/v1/brand/direct-hire/deliverables', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    directContractId: Number(btn.dataset.dcId),
+                                    milestoneTitle: milestoneTitle.trim(),
+                                    fileUrl: fileUrl.trim(),
+                                    submissionNotes: notes.trim()
+                                })
+                            });
+                            showMsg('Direct Hire deliverable submitted!');
+                            await loadDirectHireSection();
+                        } catch (err) { showMsg(err.message, true); }
+                    });
+                });
+            }
+        }
     }
 
     async function loadSummary() {
@@ -556,7 +787,7 @@
             renderShell();
             bindBrandChatEvents();
             bindSquadGroupEvents();
-            await Promise.all([loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandVideos(), loadBrandChatThreads(), loadSquadGroups()]);
+            await Promise.all([loadBrandPromotionRequests(), loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandVideos(), loadBrandChatThreads(), loadSquadGroups()]);
         } catch (err) {
             console.warn('Phase 7 pro brands bridge:', err.message);
         }

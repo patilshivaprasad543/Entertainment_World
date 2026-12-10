@@ -2,6 +2,7 @@ package com.example.demo;
 
 import com.example.demo.model.*;
 import com.example.demo.repository.*;
+import com.example.demo.service.FundraisingComplianceService;
 import com.example.demo.service.RazorpayGatewayClient;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
@@ -74,6 +75,9 @@ class RazorpayIntegrationTest {
 
     @Autowired
     private CastingProjectRepository castingProjectRepository;
+
+    @Autowired
+    private CastingPitchProfileRepository castingPitchProfileRepository;
 
     @Autowired
     private EventRepository eventRepository;
@@ -264,6 +268,18 @@ class RazorpayIntegrationTest {
         proj.setFundraisingApprovalStatus("APPROVED");
         proj.setFundingGoal(new BigDecimal("1000000"));
         proj = castingProjectRepository.save(proj);
+
+        CastingPitchProfile pitchProfile = new CastingPitchProfile();
+        pitchProfile.setCastingCompanyId(updatedStudio.getId());
+        pitchProfile.setProjectId(proj.getId());
+        pitchProfile.setFinancialYear(FundraisingComplianceService.currentFinancialYear());
+        pitchProfile.setIncorporationCertificateUrl("https://docs.example.org/incorp-" + suffix + ".pdf");
+        pitchProfile.setRegisteredValuerReportUrl("https://docs.example.org/valuer-" + suffix + ".pdf");
+        pitchProfile.setBoardResolutionUrl("https://docs.example.org/board-" + suffix + ".pdf");
+        pitchProfile.setAdminApprovalStatus("APPROVED");
+        pitchProfile.setCreatedAt(LocalDateTime.now());
+        pitchProfile.setUpdatedAt(LocalDateTime.now());
+        castingPitchProfileRepository.save(pitchProfile);
 
         MvcResult invOrder = mockMvc.perform(post("/api/payments/create-order")
                         .session(invSession)

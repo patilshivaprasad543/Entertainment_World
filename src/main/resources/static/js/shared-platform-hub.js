@@ -50,6 +50,7 @@
             <div style="flex-shrink:0;display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;overflow-x:auto;">
                 <button type="button" class="ew-hub-tab" data-tab="notifications" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Notifications</button>
                 <button type="button" class="ew-hub-tab" data-tab="event-posts" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">📢 Event Posts</button>
+                <button type="button" class="ew-hub-tab" data-tab="casting-posts" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">🎬 Casting Posts</button>
                 <button type="button" class="ew-hub-tab" data-tab="disputes" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">⚖ Disputes &amp; Mediation <span id="ew-hub-disputes-badge" style="display:none;background:#e11d48;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:3px;">0</span></button>
                 <button type="button" class="ew-hub-tab" data-tab="support" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Support</button>
                 <button type="button" class="ew-hub-tab" data-tab="referral" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Referral</button>
@@ -168,6 +169,7 @@
         try {
             if (activeTab === 'notifications') await renderNotifications(body);
             else if (activeTab === 'event-posts') await renderEventPromoPosts(body);
+            else if (activeTab === 'casting-posts') await renderCastingPromoPosts(body);
             else if (activeTab === 'disputes') await renderDisputes(body);
             else if (activeTab === 'support') await renderSupport(body);
             else if (activeTab === 'referral') await renderReferral(body);
@@ -927,10 +929,16 @@
     async function renderMutualConnect(body, notifyFn) {
         const toast = notifyFn || showHubMsg;
         const net = await api('/api/platform/network');
-        const connections = Array.isArray(net?.connections) ? net.connections : [];
-        const incoming = Array.isArray(net?.incomingRequests) ? net.incomingRequests : [];
-        const outgoing = Array.isArray(net?.outgoingRequests) ? net.outgoingRequests : [];
-        const discover = Array.isArray(net?.discover) ? net.discover : [];
+        const isCastingPortal = String(me?.role || '').toUpperCase() === 'CASTING';
+        const allowMemberRole = (p) => {
+            if (!isCastingPortal) return true;
+            const r = String(p?.role || '').toUpperCase();
+            return r !== 'BRAND' && r !== 'USER';
+        };
+        const connections = (Array.isArray(net?.connections) ? net.connections : []).filter(allowMemberRole);
+        const incoming = (Array.isArray(net?.incomingRequests) ? net.incomingRequests : []).filter(allowMemberRole);
+        const outgoing = (Array.isArray(net?.outgoingRequests) ? net.outgoingRequests : []).filter(allowMemberRole);
+        const discover = (Array.isArray(net?.discover) ? net.discover : []).filter(allowMemberRole);
 
         const draw = (qVal = '', roleVal = 'ALL') => {
             const ql = qVal.trim().toLowerCase();
@@ -961,11 +969,11 @@
                         <option value="ACTOR" ${roleVal === 'ACTOR' ? 'selected' : ''}>Actors</option>
                         <option value="INFLUENCER" ${roleVal === 'INFLUENCER' ? 'selected' : ''}>Influencers</option>
                         <option value="CASTING" ${roleVal === 'CASTING' ? 'selected' : ''}>Casting</option>
-                        <option value="BRAND" ${roleVal === 'BRAND' ? 'selected' : ''}>Brands</option>
+                        ${isCastingPortal ? '' : `<option value="BRAND" ${roleVal === 'BRAND' ? 'selected' : ''}>Brands</option>`}
                         <option value="EVENT_MANAGEMENT" ${roleVal === 'EVENT_MANAGEMENT' ? 'selected' : ''}>Event Organizers</option>
                         <option value="INVESTOR" ${roleVal === 'INVESTOR' ? 'selected' : ''}>Investors</option>
                         <option value="VENDOR" ${roleVal === 'VENDOR' ? 'selected' : ''}>Vendors</option>
-                        <option value="USER" ${roleVal === 'USER' ? 'selected' : ''}>Users</option>
+                        ${isCastingPortal ? '' : `<option value="USER" ${roleVal === 'USER' ? 'selected' : ''}>Users</option>`}
                     </select>
                 </div>
 
@@ -1129,7 +1137,7 @@
             : '';
         const mediaHtml = p.mediaUrl
             ? (p.isVideo
-                ? (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(String(p.mediaUrl)) || String(p.mediaUrl).startsWith('/api/organizer/media/')
+                ? (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(String(p.mediaUrl)) || String(p.mediaUrl).startsWith('/api/organizer/media/') || String(p.mediaUrl).startsWith('/uploads/')
                     ? `<video controls style="width:100%;max-height:${mediaMaxH}px;border-radius:10px;background:#000;margin-bottom:4px;" src="${esc(p.mediaUrl)}"></video>`
                     : `<div style="margin-bottom:4px;"><a href="${esc(p.mediaUrl)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:#c7d2fe;">🎬 Watch Video ↗</a></div>`)
                 : `<img src="${esc(p.mediaUrl)}" alt="${esc(p.title || 'Post')}" style="width:100%;max-height:${mediaMaxH}px;object-fit:cover;border-radius:10px;margin-bottom:4px;">`)
@@ -1140,10 +1148,12 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                     ${p.pinned ? '<span class="ew-hub-promo-pill pin">📌 Pinned</span>' : ''}
                     <span class="ew-hub-promo-pill">${esc(p.category || 'PROMOTIONAL')}</span>
+                    ${p.projectTitle ? `<span class="ew-hub-promo-pill">🎬 ${esc(p.projectTitle)}</span>` : ''}
                     <span class="ew-hub-promo-pill rating">${rCount > 0 ? `★ ${avg.toFixed(1)} (${rCount})` : '★ Rate'}</span>
                 </div>
-                <strong style="font-size:15px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.35);">${esc(p.title || 'Event Promotional Post')}</strong>
-                <div style="font-size:11.5px;color:#cbd5e1;">By ${esc(p.organizerName || 'Organizer')}${p.city ? ' • 📍 ' + esc(p.city) : ''}${p.eventDate ? ' • 📅 ' + esc(p.eventDate) : ''}</div>
+                <strong style="font-size:15px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.35);">${esc(p.title || 'Promotional Post')}</strong>
+                <div style="font-size:11.5px;color:#cbd5e1;">By ${esc(p.companyName || p.organizerName || 'Organizer')}${p.verifiedBadge ? ' ✓' : ''}${p.city ? ' • 📍 ' + esc(p.city) : ''}${p.eventDate ? ' • 📅 ' + esc(p.eventDate) : ''}</div>
+                ${p.talentSought ? `<div style="font-size:11.5px;color:#fde68a;">🎭 Talent: ${esc(p.talentSought)}</div>` : ''}
                 <p style="margin:0;font-size:12.5px;color:#e2e8f0;line-height:1.45;">${esc(p.description || '')}</p>
                 ${p.tags ? `<div style="font-size:11.5px;color:#a5b4fc;font-weight:700;">${esc(p.tags)}</div>` : ''}
                 ${(p.ctaLabel && p.ctaLink) ? `<div><a href="${esc(p.ctaLink)}" target="_blank" rel="noopener" style="display:inline-block;padding:5px 11px;background:#6366f1;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;">${esc(p.ctaLabel)} ↗</a></div>` : ''}
@@ -1156,7 +1166,7 @@
             </article>`;
     }
 
-    function openHubPromoReviewDialog(postId, postTitle, onDone) {
+    function openHubPromoReviewDialog(postId, postTitle, onDone, apiBase = '/api/platform/event-posts') {
         const existing = document.getElementById('ew-hub-review-modal');
         if (existing) existing.remove();
         const wrap = document.createElement('div');
@@ -1165,7 +1175,7 @@
         wrap.innerHTML = `
             <div style="background:#fff;color:#0f172a;border-radius:14px;padding:18px;width:min(420px,100%);box-shadow:0 20px 50px rgba(15,23,42,0.3);display:grid;gap:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong style="font-size:15px;">⭐ Review: ${esc(postTitle || 'Event Post')}</strong>
+                    <strong style="font-size:15px;">⭐ Review: ${esc(postTitle || 'Promotional Post')}</strong>
                     <button type="button" id="ew-hrm-close" style="border:none;background:none;font-size:18px;cursor:pointer;">✕</button>
                 </div>
                 <form id="ew-hrm-form" style="display:grid;gap:10px;">
@@ -1195,7 +1205,7 @@
             ev.preventDefault();
             const rating = Number(wrap.querySelector('#ew-hrm-rating')?.value || 5);
             const comment = (wrap.querySelector('#ew-hrm-cmt')?.value || '').trim();
-            await api(`/api/platform/event-posts/${postId}/review`, {
+            await api(`${apiBase}/${postId}/review`, {
                 method: 'POST',
                 body: JSON.stringify({ rating, comment })
             });
@@ -1204,11 +1214,11 @@
         });
     }
 
-    function bindHubPromoPostActions(container, btnPrefix, posts, onRefresh) {
+    function bindHubPromoPostActions(container, btnPrefix, posts, onRefresh, apiBase = '/api/platform/event-posts') {
         container.querySelectorAll(`.${btnPrefix}-like`).forEach((btn) => {
             btn.addEventListener('click', async () => {
                 try {
-                    await api(`/api/platform/event-posts/${btn.dataset.id}/like`, { method: 'POST' });
+                    await api(`${apiBase}/${btn.dataset.id}/like`, { method: 'POST' });
                     await onRefresh();
                 } catch (err) { showHubStatus(err.message, true); }
             });
@@ -1216,7 +1226,7 @@
         container.querySelectorAll(`.${btnPrefix}-review`).forEach((btn) => {
             btn.addEventListener('click', () => {
                 const post = posts.find((x) => String(x.id) === String(btn.dataset.id));
-                openHubPromoReviewDialog(btn.dataset.id, post?.title, onRefresh);
+                openHubPromoReviewDialog(btn.dataset.id, post?.title, onRefresh, apiBase);
             });
         });
         container.querySelectorAll(`.${btnPrefix}-cmt`).forEach((btn) => {
@@ -1224,7 +1234,7 @@
                 const txt = window.prompt('Write a comment:');
                 if (!txt || !txt.trim()) return;
                 try {
-                    await api(`/api/platform/event-posts/${btn.dataset.id}/comment`, {
+                    await api(`${apiBase}/${btn.dataset.id}/comment`, {
                         method: 'POST',
                         body: JSON.stringify({ comment: txt.trim() })
                     });
@@ -1243,7 +1253,69 @@
             return;
         }
         body.innerHTML = `<div style="display:grid;gap:12px;">${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-hub-ep', 180)).join('')}</div>`;
-        bindHubPromoPostActions(body, 'ew-hub-ep', posts, () => renderEventPromoPosts(body));
+        bindHubPromoPostActions(body, 'ew-hub-ep', posts, () => renderEventPromoPosts(body), '/api/platform/event-posts');
+    }
+
+    async function renderCastingPromoPosts(body) {
+        ensureHubPromoCardStyles();
+        const roleHint = getDashboardRoleHint();
+        const posts = await api('/api/platform/casting-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
+        if (!Array.isArray(posts) || !posts.length) {
+            body.innerHTML = '<p style="color:#64748b;">No promotional casting posts shared with your dashboard yet.</p>';
+            return;
+        }
+        body.innerHTML = `<div style="display:grid;gap:12px;">${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-hub-cp', 180)).join('')}</div>`;
+        bindHubPromoPostActions(body, 'ew-hub-cp', posts, () => renderCastingPromoPosts(body), '/api/platform/casting-posts');
+    }
+
+    async function mountDashboardCastingPostsBanner() {
+        ensureHubPromoCardStyles();
+        const roleHint = getDashboardRoleHint();
+        if (roleHint === 'CASTING' || window.location.pathname.toLowerCase().endsWith('/dashboard.html')) return;
+        const mainEl = document.querySelector('main, .ew-main, .dashboard-page, .container');
+        if (!mainEl) return;
+        let posts = [];
+        try {
+            posts = await api('/api/platform/casting-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
+        } catch (_) {
+            return;
+        }
+        if (!Array.isArray(posts) || !posts.length) return;
+        let panel = document.getElementById('ew-global-casting-posts-strip');
+        if (!panel) {
+            panel = document.createElement('section');
+            panel.id = 'ew-global-casting-posts-strip';
+            panel.style.cssText = 'margin:0 0 16px;padding:14px 16px;border-radius:14px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;';
+            const evtStrip = document.getElementById('ew-global-event-posts-strip');
+            const headerEl = mainEl.querySelector(':scope > header, :scope > .top, :scope > .ew-topbar');
+            if (evtStrip && evtStrip.nextSibling) {
+                mainEl.insertBefore(panel, evtStrip.nextSibling);
+            } else if (headerEl && headerEl.nextSibling) {
+                mainEl.insertBefore(panel, headerEl.nextSibling);
+            } else {
+                mainEl.prepend(panel);
+            }
+        }
+        panel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                    <strong style="font-size:14.5px;">🎬 Casting Studio Posts (${posts.length})</strong>
+                    <span style="font-size:12px;color:#64748b;margin-left:8px;">Shared by Casting Companies</span>
+                </div>
+                <button type="button" id="ew-gcp-toggle" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Hide</button>
+            </div>
+            <div id="ew-gcp-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
+                ${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-gcp', 150)).join('')}
+            </div>
+        `;
+        const gridEl = document.getElementById('ew-gcp-grid');
+        document.getElementById('ew-gcp-toggle')?.addEventListener('click', (ev) => {
+            if (!gridEl) return;
+            const hidden = gridEl.style.display === 'none';
+            gridEl.style.display = hidden ? 'grid' : 'none';
+            ev.currentTarget.textContent = hidden ? 'Hide' : 'Show';
+        });
+        bindHubPromoPostActions(panel, 'ew-gcp', posts, mountDashboardCastingPostsBanner, '/api/platform/casting-posts');
     }
 
     async function mountDashboardEventPostsBanner() {
@@ -2732,6 +2804,7 @@
             refreshBadge();
             syncConnectButtons();
             mountDashboardEventPostsBanner();
+            mountDashboardCastingPostsBanner();
         }, 600);
         if (document.body) {
             const obs = new MutationObserver(() => {

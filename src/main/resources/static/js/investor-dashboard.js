@@ -59,6 +59,8 @@
         deals: [],
         payouts: [],
         transactions: [],
+        wishlistByProjectId: {},
+        compareProjectIds: [],
         notifications: [],
         openDealThreads: {}
     };
@@ -413,6 +415,13 @@
             if (/^(https?:\/\/|\/)/i.test(raw)) return raw;
             return `https://${raw}`;
         })();
+        const embedDeckUrl = (() => {
+            if (!safeDeckUrl) return '';
+            const gMatch = safeDeckUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+            if (gMatch) return `https://drive.google.com/file/d/${gMatch[1]}/preview`;
+            return safeDeckUrl;
+        })();
+        const isImgDeck = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(safeDeckUrl);
         const budgetRows = Array.isArray(proj.budgetBreakdown) ? proj.budgetBreakdown : [];
         openModal(`Watermarked Deal Room — ${proj.projectTitle}`, `
             <div style="position:relative;overflow:hidden;border-radius:12px;padding:6px;">
@@ -426,10 +435,20 @@
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#ecfdf5;border:1px solid #a7f3d0;padding:10px 12px;border-radius:10px;">
                         <strong style="color:#065f46;">✓ Digital NDA Signed — Confidential Financials Unlocked</strong>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            ${safeDeckUrl ? `<button type="button" id="wm-toggle-preview-btn" class="ew-btn ew-btn-outline ew-btn-sm">👁 Preview Watermarked Deck</button>` : ''}
                             ${safeDeckUrl ? `<a href="${esc(safeDeckUrl)}" target="_blank" rel="noopener noreferrer" id="wm-open-deck-link" class="ew-btn ew-btn-primary ew-btn-sm">Open Full Pitch Deck ↗</a>` : '<span class="ew-meta-note">No external deck link attached</span>'}
                             <button type="button" id="wm-download-financials-btn" class="ew-btn ew-btn-outline ew-btn-sm">⬇ Download Watermarked Financials</button>
                         </div>
                     </div>
+                    ${safeDeckUrl ? `
+                        <div id="wm-deck-preview-wrap" hidden style="position:relative;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#0f172a;">
+                            <div style="pointer-events:none;position:absolute;inset:0;display:grid;place-items:center;opacity:0.18;transform:rotate(-20deg);font-size:14px;font-weight:800;color:#fff;text-align:center;z-index:3;user-select:none;">
+                                ${esc(watermarkLine)}
+                            </div>
+                            ${isImgDeck
+                                ? `<img src="${esc(safeDeckUrl)}" alt="Pitch Deck" style="display:block;width:100%;max-height:420px;object-fit:contain;background:#fff;">`
+                                : `<iframe src="${esc(embedDeckUrl)}" title="Watermarked Pitch Deck" style="width:100%;height:400px;border:none;background:#fff;"></iframe>`}
+                        </div>` : ''}
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
                         <div class="ew-stat-card"><span class="ew-stat-label">Total Est. Budget</span><strong class="ew-stat-value">${inr(proj.totalEstimatedBudget)}</strong></div>
                         <div class="ew-stat-card"><span class="ew-stat-label">Funding Goal</span><strong class="ew-stat-value">${inr(proj.fundingGoal)}</strong></div>
@@ -447,6 +466,12 @@
                 </div>
             </div>
         `);
+        document.getElementById('wm-toggle-preview-btn')?.addEventListener('click', (ev) => {
+            const box = document.getElementById('wm-deck-preview-wrap');
+            if (!box) return;
+            box.hidden = !box.hidden;
+            ev.currentTarget.textContent = box.hidden ? '👁 Preview Watermarked Deck' : '✕ Hide Deck Preview';
+        });
         document.getElementById('wm-download-financials-btn')?.addEventListener('click', async () => {
             if (auditTargetId) {
                 try {
@@ -461,7 +486,10 @@
                     });
                 } catch (_) {}
             }
-            const blob = new Blob([`<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;padding:28px;position:relative;"><div style="color:#9f1239;font-weight:bold;border:1px dashed #9f1239;padding:8px;margin-bottom:16px;">WATERMARK AUDIT STAMP: ${watermarkLine}</div><h2>${proj.projectTitle} — Confidential Financials</h2><p>Studio: ${proj.companyName || ''}</p><p>Est. Budget: ${proj.totalEstimatedBudget || 0} INR | Goal: ${proj.fundingGoal || 0} INR</p><p>${proj.investmentProposal || ''}</p></body></html>`], { type: 'text/html' });
+            const budgetTableHtml = budgetRows.length
+                ? `<table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;"><thead><tr style="background:#f8fafc;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Category</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Item</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Allocated</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Spent</th></tr></thead><tbody>${budgetRows.map((b) => `<tr><td style="border:1px solid #e2e8f0;padding:6px;">${esc(b.category)}</td><td style="border:1px solid #e2e8f0;padding:6px;">${esc(b.lineItemTitle || '—')}</td><td style="border:1px solid #e2e8f0;padding:6px;">${inr(b.allocatedAmount)}</td><td style="border:1px solid #e2e8f0;padding:6px;">${inr(b.spentAmount)}</td></tr>`).join('')}</tbody></table>`
+                : '<p>No line-item budget entries attached yet.</p>';
+            const blob = new Blob([`<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;padding:28px;max-width:860px;margin:auto;"><div style="color:#9f1239;font-weight:bold;border:1px dashed #9f1239;padding:8px;margin-bottom:16px;">WATERMARK AUDIT STAMP: ${esc(watermarkLine)}</div><h2>${esc(proj.projectTitle)} — Confidential Financials</h2><p><strong>Studio:</strong> ${esc(proj.companyName || '')} | <strong>Stage:</strong> ${esc(proj.productionStage || '')}</p><p><strong>Est. Budget:</strong> ${inr(proj.totalEstimatedBudget)} | <strong>Funding Goal:</strong> ${inr(proj.fundingGoal)} | <strong>Terms / ROI:</strong> ${esc(proj.expectedReturns || proj.equityOrRevShareTerms || '—')}</p>${proj.investmentProposal ? `<p><strong>Investment Proposal:</strong> ${esc(proj.investmentProposal)}</p>` : ''}<h3>Line-Item Budget Breakdown</h3>${budgetTableHtml}</body></html>`], { type: 'text/html' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `${(proj.projectTitle || 'Financials').replace(/[^a-zA-Z0-9_-]/g, '_')}_Watermarked.html`;
@@ -548,6 +576,8 @@
         const pct = isFree ? Math.min(100, Math.round((used / Math.max(1, limit)) * 100)) : 100;
         const expiryStr = sub.planExpiryDate ? String(sub.planExpiryDate).slice(0, 10) : (isFree ? 'No Expiry (Free Tier)' : 'Active');
 
+        const p = state.profile || {};
+        const bankMissing = !p.panOrCin || !/^\d{4}$/.test(String(p.registeredBankAccountLast4 || '')) || !p.registeredBankIfsc;
         box.innerHTML = `
             <div class="ew-plan-quota-card">
                 <div style="min-width:260px;flex:1;">
@@ -557,6 +587,11 @@
                         ${sub.isVerified ? `<span class="ew-badge-verified">✓ Verified Investor</span>` : ''}
                         <span class="ew-meta-note">Expiry: <strong>${esc(expiryStr)}</strong></span>
                     </div>
+                    ${bankMissing ? `
+                        <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                            <span><strong>Section 42 Bank &amp; PAN Setup Needed:</strong> Register your PAN/CIN, Bank Last-4 &amp; IFSC to submit bank-matched escrow transfers.</span>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="profile">Complete KYC Profile →</button>
+                        </div>` : ''}
                     ${isFree ? `
                         <div style="margin-top:8px;">
                             <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;">
@@ -666,17 +701,24 @@
                 </div>` : '';
         }
 
+        const savedOnly = Boolean($('#mp-saved-only')?.checked);
+        const visibleItems = savedOnly ? (items || []).filter((p) => Boolean(state.wishlistByProjectId[String(p.projectId)])) : (items || []);
+        const cmpBtn = $('#mp-compare-btn');
+        if (cmpBtn) cmpBtn.textContent = `Compare Deals (${state.compareProjectIds.length})`;
+
         const el = $('#inv-marketplace-grid');
-        if (!items.length) {
-            el.innerHTML = '<article class="ew-panel"><p class="ew-meta-note">No funding-open projects available matching your current filters.</p></article>';
+        if (!visibleItems.length) {
+            el.innerHTML = `<article class="ew-panel"><p class="ew-meta-note">${savedOnly ? 'No saved watchlist deals yet. Click "☆ Save" on any project card below.' : 'No funding-open projects available matching your current filters.'}</p></article>`;
             return;
         }
         const quotaBlocked = isQuotaBlocked();
-        el.innerHTML = items.map((p) => {
+        el.innerHTML = visibleItems.map((p) => {
             const pct = Math.max(0, Math.min(100, Number(p.fundingProgressPct || 0)));
             const promo = Boolean(p.isPromoted || p.promoted);
             const rd = p.readiness || {};
             const smartReasons = Array.isArray(p.smartMatchReasons) ? p.smartMatchReasons : [];
+            const isSaved = Boolean(state.wishlistByProjectId[String(p.projectId)]);
+            const isCmp = state.compareProjectIds.includes(Number(p.projectId));
             return `
                 <article class="ew-panel" style="${promo ? 'border:2px solid #f59e0b;background:#fffdf7;' : (p.isSmartMatch ? 'border:2px solid #be123c;' : '')}">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
@@ -690,7 +732,12 @@
                             <h3 style="margin-top:6px;">${esc(p.projectTitle)}</h3>
                             <p class="ew-meta-note">${esc(p.companyName)} ${p.companyVerified ? '✓' : ''} • ${esc(p.projectType)} (${esc(p.projectLanguage || 'Multi')})</p>
                         </div>
-                        <strong>${pct}% Funded</strong>
+                        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                            <strong>${pct}% Funded</strong>
+                            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;color:#475569;">
+                                <input type="checkbox" data-compare-proj="${p.projectId}" ${isCmp ? 'checked' : ''}> Compare
+                            </label>
+                        </div>
                     </div>
                     <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${pct}%;"></div></div>
                     <p class="ew-meta-note">Syndicate: <strong>${Number(p.coInvestorsCount || 0)} Co-Investor${Number(p.coInvestorsCount || 0) === 1 ? '' : 's'}</strong> • Raised <strong>${inr(p.amountRaised)}</strong> of Goal <strong>${inr(p.fundingGoal)}</strong> • Remaining: <strong>${inr(p.remainingFundingGoal ?? Math.max(0, Number(p.fundingGoal || 0) - Number(p.amountRaised || 0)))}</strong>${p.totalEstimatedBudget ? ` • Est. Budget: <strong>${inr(p.totalEstimatedBudget)}</strong>` : ''}</p>
@@ -709,6 +756,7 @@
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-view-pitch="${p.projectId}">
                             ${isProOrAbove() ? (p.ndaSigned ? 'Pitch Deck & Financials ↗' : '🔒 View Pitch Deck (Sign NDA)') : '🔒 Unlock Pitch Deck (PRO)'}
                         </button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save-proj="${p.projectId}">${isSaved ? '★ Saved' : '☆ Save Deal'}</button>
                     </div>
                 </article>`;
         }).join('');
@@ -895,6 +943,7 @@
                                             ${t.razorpayPaymentId ? `<small class="ew-meta-note">${esc(t.razorpayPaymentId)}</small>` : ''}
                                         </td>
                                         <td style="padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                                            ${t.status === 'PROOF_SUBMITTED' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-tranche-quick-deal="${d.dealId}" data-tranche-quick-id="${esc(t.trancheId)}" data-tranche-quick-st="RELEASE_APPROVED">✓ Approve Proof</button><button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-tranche-quick-deal="${d.dealId}" data-tranche-quick-id="${esc(t.trancheId)}" data-tranche-quick-st="IN_PROGRESS">↩ Revision</button>` : ''}
                                             ${t.status !== 'RELEASED' && Number(t.amount || 0) > 0 ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-tranche-deal="${d.dealId}" data-rzp-tranche-id="${esc(t.trancheId)}" data-rzp-tranche-amt="${Number(t.amount || 0)}">⚡ Pay via Razorpay</button>` : ''}
                                             <select class="ew-select" style="max-width:150px;" data-tranche-deal="${d.dealId}" data-tranche-id="${esc(t.trancheId)}">
                                                 ${['PENDING', 'IN_PROGRESS', 'PROOF_SUBMITTED', 'RELEASE_APPROVED', 'RELEASED'].map((st) => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`).join('')}
@@ -1081,10 +1130,18 @@
     }
 
     async function refreshDashboard() {
-        const [data, txs] = await Promise.all([
+        const [data, txs, wishlist] = await Promise.all([
             api('/api/investor/dashboard'),
-            api('/api/investor/transactions').catch(() => [])
+            api('/api/investor/transactions').catch(() => []),
+            api('/api/platform/wishlist').catch(() => [])
         ]);
+        const wlMap = {};
+        (Array.isArray(wishlist) ? wishlist : []).forEach((w) => {
+            if (String(w.itemType || '').toUpperCase() === 'INVESTOR_PROJECT' && w.targetId != null) {
+                wlMap[String(w.targetId)] = w.id;
+            }
+        });
+        state.wishlistByProjectId = wlMap;
         state.kpis = data.kpis || {};
         state.profile = data.profile;
         state.subscription = data.subscription || state.subscription;
@@ -1570,6 +1627,21 @@
 
     $('#investor-profile-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const panVal = ($('#ip-pan-cin')?.value || '').trim().toUpperCase();
+        const last4Val = ($('#ip-bank-last4')?.value || '').trim().replace(/\D/g, '');
+        const ifscVal = ($('#ip-bank-ifsc')?.value || '').trim().toUpperCase();
+        if (panVal && !/^[A-Z]{5}\d{4}[A-Z]$/.test(panVal) && panVal.length < 10) {
+            showToast('Enter a valid 10-character PAN (e.g. ABCDE1234F) or 21-character CIN.');
+            return;
+        }
+        if (last4Val && last4Val.length !== 4) {
+            showToast('Registered Bank Account Last 4 Digits must be exactly 4 numeric digits.');
+            return;
+        }
+        if (ifscVal && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscVal)) {
+            showToast('Enter a valid 11-character IFSC code (e.g. HDFC0000123).');
+            return;
+        }
         try {
             await api('/api/investor/profile', {
                 method: 'PUT',
@@ -1584,16 +1656,119 @@
                     preferredGenres: $('#ip-genres-text').value.trim(),
                     websiteUrl: $('#ip-website').value.trim(),
                     bio: $('#ip-bio').value.trim(),
-                    panOrCin: $('#ip-pan-cin')?.value.trim() || '',
+                    panOrCin: panVal,
                     investorType: $('#ip-investor-type')?.value || 'INDIVIDUAL',
                     registeredBankName: $('#ip-bank-name')?.value.trim() || '',
-                    registeredBankAccountLast4: $('#ip-bank-last4')?.value.trim() || '',
-                    registeredBankIfsc: $('#ip-bank-ifsc')?.value.trim() || ''
+                    registeredBankAccountLast4: last4Val,
+                    registeredBankIfsc: ifscVal
                 })
             });
-            showToast('Investor profile updated.');
+            showToast('Investor profile & Section 42 KYC bank details updated.');
             await refreshDashboard();
         } catch (err) { showToast(err.message); }
+    });
+
+    $('#mp-saved-only')?.addEventListener('change', () => renderMarketplace());
+    $('#mp-compare-btn')?.addEventListener('click', () => {
+        const picked = (state.marketplace || []).filter((p) => state.compareProjectIds.includes(Number(p.projectId)));
+        if (picked.length < 2) {
+            showToast('Select 2 to 3 projects using the "Compare" checkboxes on cards first.');
+            return;
+        }
+        const rows = [
+            ['Studio', (p) => esc(p.companyName)],
+            ['Stage', (p) => esc(p.productionStage || '—')],
+            ['Funding Goal', (p) => inr(p.fundingGoal)],
+            ['Raised So Far', (p) => `${inr(p.amountRaised)} (${Number(p.fundingProgressPct || 0)}%)`],
+            ['Est. Total Budget', (p) => inr(p.totalEstimatedBudget)],
+            ['Co-Investors', (p) => `${Number(p.coInvestorsCount || 0)}`],
+            ['Expected ROI / Terms', (p) => esc(p.expectedReturns || p.equityOrRevShareTerms || '—')],
+            ['Confirmed Cast / Shortlist', (p) => `${Number(p.readiness?.confirmedCastCount || 0)} Cast · ${Number(p.readiness?.shortlistedCount || 0)} Shortlisted`],
+            ['Smart Match', (p) => esc((p.smartMatchReasons || []).join(', ') || 'General')]
+        ];
+        openModal(`Side-by-Side Deal Comparison (${picked.length})`, `
+            <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <thead>
+                        <tr style="border-bottom:2px solid #e2e8f0;background:#faf8f5;">
+                            <th style="padding:8px;text-align:left;">Metric</th>
+                            ${picked.map((p) => `<th style="padding:8px;text-align:left;">${esc(p.projectTitle)}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map(([label, fn]) => `
+                            <tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:8px;font-weight:700;color:#475569;">${esc(label)}</td>
+                                ${picked.map((p) => `<td style="padding:8px;">${fn(p)}</td>`).join('')}
+                            </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `);
+    });
+
+    document.addEventListener('click', async (e) => {
+        const saveBtn = e.target.closest('[data-toggle-save-proj]');
+        if (saveBtn) {
+            const pid = Number(saveBtn.dataset.toggleSaveProj);
+            const proj = (state.marketplace || []).find((x) => Number(x.projectId) === pid);
+            const existingWid = state.wishlistByProjectId[String(pid)];
+            try {
+                if (existingWid) {
+                    await api(`/api/platform/wishlist/${existingWid}`, { method: 'DELETE' });
+                    delete state.wishlistByProjectId[String(pid)];
+                    showToast('Removed from Saved Deals watchlist.');
+                } else {
+                    const saved = await api('/api/platform/wishlist', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            itemType: 'INVESTOR_PROJECT',
+                            targetId: pid,
+                            title: proj?.projectTitle || ('Project #' + pid),
+                            subtitle: proj ? `${proj.companyName} • Goal ${inr(proj.fundingGoal)}` : ''
+                        })
+                    });
+                    if (saved?.id) state.wishlistByProjectId[String(pid)] = saved.id;
+                    showToast('Saved to your Watchlist!');
+                }
+                renderMarketplace();
+            } catch (err) { showToast(err.message); }
+            return;
+        }
+        const quickTrBtn = e.target.closest('[data-tranche-quick-deal]');
+        if (quickTrBtn) {
+            const dealId = quickTrBtn.dataset.trancheQuickDeal;
+            const trancheId = quickTrBtn.dataset.trancheQuickId;
+            const status = quickTrBtn.dataset.trancheQuickSt;
+            try {
+                await api(`/api/investor/deals/${dealId}/tranches`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trancheId, status })
+                });
+                showToast(`Tranche ${trancheId} updated to ${status}`);
+                await refreshDashboard();
+            } catch (err) { showToast(err.message); }
+        }
+    });
+
+    document.addEventListener('change', (e) => {
+        const cmpCb = e.target.closest('[data-compare-proj]');
+        if (!cmpCb) return;
+        const pid = Number(cmpCb.dataset.compareProj);
+        if (cmpCb.checked) {
+            if (state.compareProjectIds.length >= 3) {
+                cmpCb.checked = false;
+                showToast('You can compare up to 3 projects at a time.');
+                return;
+            }
+            if (!state.compareProjectIds.includes(pid)) state.compareProjectIds.push(pid);
+        } else {
+            state.compareProjectIds = state.compareProjectIds.filter((id) => id !== pid);
+        }
+        const cmpBtn = $('#mp-compare-btn');
+        if (cmpBtn) cmpBtn.textContent = `Compare Deals (${state.compareProjectIds.length})`;
     });
 
     $('#mp-filter-btn')?.addEventListener('click', async () => {

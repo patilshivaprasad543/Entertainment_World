@@ -295,6 +295,12 @@ public class InvestorWorkspaceService {
         InvestmentDeal deal = null;
         switch (action) {
             case "ACCEPT", "ACCEPT_OPEN_DEAL_ROOM" -> {
+                if (!complianceService.isMarketplacePitchAllowed(company.getId())
+                        || !"APPROVED".equalsIgnoreCase(project.getFundraisingApprovalStatus())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "Both Section 42 Pitch Profile certificates and Fundraising Request must be approved by Super Admin before accepting investment deals.");
+                }
                 req.setStatus("ACCEPTED");
                 deal = dealRepo.findByProjectIdAndInvestorUserId(project.getId(), investorUser.getId())
                         .orElseGet(() -> createNewDeal(project, req.getCastingCompanyId(), investorUser.getId(), req.getId(),
@@ -433,6 +439,10 @@ public class InvestorWorkspaceService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
         if (!project.isOpenForInvestment() || !"APPROVED".equalsIgnoreCase(project.getFundraisingApprovalStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This project is not approved and open for investment.");
+        }
+        if (!complianceService.isMarketplacePitchAllowed(project.getCompanyId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This casting studio's Section 42 compliance certificates are pending Super Admin approval.");
         }
         CastingCompany company = companyRepo.findById(project.getCompanyId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting studio not found."));
@@ -699,6 +709,11 @@ public class InvestorWorkspaceService {
         }
         CastingProject project = projectRepo.findByIdAndCompanyId(projectId, company.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found for your casting company."));
+        if (!complianceService.isMarketplacePitchAllowed(company.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Section 42 Pitch Profile certificates (Incorporation Certificate, Registered Valuer Report, Board Resolution) must be approved by Super Admin before sending requests to investors.");
+        }
         if (!"APPROVED".equalsIgnoreCase(project.getFundraisingApprovalStatus()) || !project.isOpenForInvestment()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -766,6 +781,12 @@ public class InvestorWorkspaceService {
         InvestmentDeal deal = null;
         switch (action) {
             case "ACCEPT", "ACCEPT_OPEN_DEAL_ROOM" -> {
+                if (!complianceService.isMarketplacePitchAllowed(company.getId())
+                        || !"APPROVED".equalsIgnoreCase(project.getFundraisingApprovalStatus())) {
+                    throw new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "Both Section 42 Pitch Profile certificates and Fundraising Request must be approved by Super Admin before accepting investment deals.");
+                }
                 req.setStatus("ACCEPTED");
                 deal = dealRepo.findByProjectIdAndInvestorUserId(project.getId(), req.getInvestorUserId())
                         .orElseGet(() -> createNewDeal(project, company.getId(), req.getInvestorUserId(), req.getId(),
@@ -1041,15 +1062,18 @@ public class InvestorWorkspaceService {
         }
         projectRepo.save(project);
 
+        boolean pitchProfileApproved = complianceService.isMarketplacePitchAllowed(company.getId());
         notifyCompanyParties(company,
                 "Fundraising Request " + status + ": " + project.getProjectTitle(),
                 approved
-                        ? "Approved by Admin! Your project is now live on the Investor Dashboard."
+                        ? (pitchProfileApproved
+                                ? "Approved by Admin! Your project is now live on the Investor Dashboard."
+                                : "Fundraising Request approved by Admin! Note: Your Section 42 certificates must also be approved by Admin before you can raise funds or pitch investors.")
                         : "Rejected by Admin." + (notBlank(remarks) ? " Remarks: " + remarks : ""),
                 "FUNDRAISING_" + status,
                 saved.getId());
 
-        if (approved) {
+        if (approved && pitchProfileApproved) {
             notifyInvestorsOfOpenProject(project, company);
             if (fr.getTargetInvestorUserId() != null
                     && userAccountRepo.findById(fr.getTargetInvestorUserId())

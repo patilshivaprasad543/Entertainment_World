@@ -1,9 +1,17 @@
 package com.talentplatform.brand.service;
 
+import com.example.demo.model.PlatformPaymentRecord;
+import com.example.demo.model.UserAccount;
+import com.example.demo.model.VendorNotification;
+import com.example.demo.model.UserRole;
+import com.example.demo.repository.PlatformPaymentRecordRepository;
+import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.repository.VendorNotificationRepository;
 import com.talentplatform.brand.dto.DirectHireDtos.*;
 import com.talentplatform.brand.enums.*;
 import com.talentplatform.brand.model.*;
 import com.talentplatform.brand.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,8 +19,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -25,6 +36,21 @@ public class BrandDirectHireService {
     private final EscrowPaymentRepository escrowPaymentRepository;
     private final DeliverableRepository deliverableRepository;
     private final PaymentInvoiceRepository invoiceRepository;
+
+    @Autowired(required = false)
+    private BrandProfileRepository brandProfileRepository;
+
+    @Autowired(required = false)
+    private NotificationRepository brandNotificationRepository;
+
+    @Autowired(required = false)
+    private UserAccountRepository userAccountRepository;
+
+    @Autowired(required = false)
+    private VendorNotificationRepository vendorNotificationRepository;
+
+    @Autowired(required = false)
+    private PlatformPaymentRecordRepository platformPaymentRecordRepository;
 
     public BrandDirectHireService(
             CampaignRepository campaignRepository,
@@ -122,7 +148,13 @@ public class BrandDirectHireService {
         application.setAppliedAt(LocalDateTime.now());
         application.setUpdatedAt(LocalDateTime.now());
 
-        return applicationRepository.save(application);
+        SlotApplication saved = applicationRepository.save(application);
+        campaignRepository.findById(slot.getCampaignId()).ifPresent(c -> notifyBrand(
+                c.getBrandId(),
+                "DIRECT_HIRE_APPLICATION",
+                saved.getProfessionalName() + " applied for role \"" + slot.getRoleTitle() + "\" in \"" + c.getTitle() + "\"."
+        ));
+        return saved;
     }
 
     public SlotApplication updateApplicationStatus(Long applicationId, SlotApplicationStatus newStatus) {
@@ -130,7 +162,16 @@ public class BrandDirectHireService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found: " + applicationId));
         app.setStatus(newStatus);
         app.setUpdatedAt(LocalDateTime.now());
-        return applicationRepository.save(app);
+        SlotApplication saved = applicationRepository.save(app);
+        if (newStatus == SlotApplicationStatus.SHORTLISTED) {
+            roleSlotRepository.findById(saved.getRoleSlotId()).ifPresent(slot ->
+                    notifyProfessional(saved.getProfessionalId(),
+                            "Shortlisted for Brand Role: " + slot.getRoleTitle(),
+                            "You have been shortlisted for \"" + slot.getRoleTitle() + "\".",
+                            "BRAND_DIRECT_HIRE_SHORTLISTED",
+                            saved.getId()));
+        }
+        return saved;
     }
 
     // STATE TRANSITION 1: sendOfferToProfessional(applicationId)
@@ -185,6 +226,15 @@ public class BrandDirectHireService {
         application.setUpdatedAt(LocalDateTime.now());
         applicationRepository.save(application);
 
+        notifyProfessional(
+                savedContract.getProfessionalId(),
+                "Brand Direct Hire Offer: " + slot.getRoleTitle(),
+                "Contract " + savedContract.getContractNumber() + " received for \"" + campaign.getTitle()
+                        + "\" (Fee: ₹" + agreedRate.toPlainString() + ").",
+                "BRAND_DIRECT_HIRE_OFFER",
+                savedContract.getId()
+        );
+
         return savedContract;
     }
 
@@ -222,6 +272,36 @@ public class BrandDirectHireService {
         // Check if all slots in the campaign have reached headcount
         checkAndUpdateCampaignReadiness(slot.getCampaignId());
 
+        campaignRepository.findById(slot.getCampaignId()).ifPresent(c -> notifyBrand(
+                c.getBrandId(),
+                "DIRECT_HIRE_OFFER_ACCEPTED",
+                application.getProfessionalName() + " accepted offer " + contract.getContractNumber()
+                        + " for role \"" + slot.getRoleTitle() + "\"."
+        ));
+
+        return contract;
+    }
+
+    public DirectContract declineOffer(Long applicationId) {
+        SlotApplication application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found: " + applicationId));
+        if (application.getStatus() != SlotApplicationStatus.OFFER_SENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer must be in OFFER_SENT status to decline. Current: " + application.getStatus());
+        }
+        application.setStatus(SlotApplicationStatus.DECLINED);
+        application.setUpdatedAt(LocalDateTime.now());
+        applicationRepository.save(application);
+
+        DirectContract contract = contractRepository.findBySlotApplicationId(application.getId()).orElse(null);
+        if (contract != null) {
+            contract.setContractStatus(ContractStatus.CANCELLED);
+            contract = contractRepository.save(contract);
+        }
+        campaignRepository.findById(application.getCampaignId()).ifPresent(c -> notifyBrand(
+                c.getBrandId(),
+                "DIRECT_HIRE_OFFER_DECLINED",
+                application.getProfessionalName() + " declined the offer for \"" + c.getTitle() + "\"."
+        ));
         return contract;
     }
 
@@ -337,7 +417,13 @@ public class BrandDirectHireService {
         deliverable.setSubmittedAt(LocalDateTime.now());
         deliverable.setGrossTalentFee(contract.getAgreedRateInr());
 
-        return deliverableRepository.save(deliverable);
+        Deliverable saved = deliverableRepository.save(deliverable);
+        campaignRepository.findById(contract.getCampaignId()).ifPresent(c -> notifyBrand(
+                c.getBrandId(),
+                "DIRECT_HIRE_DELIVERABLE",
+                contract.getProfessionalName() + " submitted deliverable \"" + saved.getMilestoneTitle() + "\" for \"" + c.getTitle() + "\"."
+        ));
+        return saved;
     }
 
     public Deliverable requestRevision(Long deliverableId, String revisionNotes) {
@@ -346,7 +432,15 @@ public class BrandDirectHireService {
         deliverable.setStatus(DeliverableStatus.REVISION_REQUESTED);
         deliverable.setRevisionNotes(revisionNotes);
         deliverable.setReviewedAt(LocalDateTime.now());
-        return deliverableRepository.save(deliverable);
+        Deliverable saved = deliverableRepository.save(deliverable);
+        notifyProfessional(
+                saved.getProfessionalId(),
+                "Deliverable Revision Requested: " + saved.getMilestoneTitle(),
+                revisionNotes != null && !revisionNotes.isBlank() ? revisionNotes : "Please review and resubmit your deliverable.",
+                "BRAND_DIRECT_HIRE_REVISION",
+                saved.getId()
+        );
+        return saved;
     }
 
     // STATE TRANSITION 3: approveDeliverableAndReleasePayout(deliverableId)
@@ -408,6 +502,16 @@ public class BrandDirectHireService {
         contract.setContractStatus(ContractStatus.COMPLETED);
         contractRepository.save(contract);
 
+        recordDirectHirePayment(campaign, contract, savedDeliverable);
+        notifyProfessional(
+                savedDeliverable.getProfessionalId(),
+                "Brand Direct Hire Payout Released: " + savedDeliverable.getMilestoneTitle(),
+                "Deliverable approved for \"" + campaign.getTitle() + "\". Net payout: ₹"
+                        + netPayout.toPlainString() + " (" + invoiceNumber + ").",
+                "BRAND_DIRECT_HIRE_PAYOUT",
+                savedDeliverable.getId()
+        );
+
         // Check if all deliverables for this campaign are approved
         List<Deliverable> campaignDeliverables = deliverableRepository.findByCampaignId(campaign.getId());
         boolean allApproved = !campaignDeliverables.isEmpty() && campaignDeliverables.stream().allMatch(d -> d.getStatus() == DeliverableStatus.APPROVED);
@@ -447,5 +551,201 @@ public class BrandDirectHireService {
 
     public List<SlotApplication> getSlotApplications(Long slotId) {
         return applicationRepository.findByRoleSlotId(slotId);
+    }
+
+    // Query Methods for Professionals (Actors & Influencers)
+    public List<Map<String, Object>> listOpenOpportunitiesForProfessional(UserAccount me) {
+        Set<String> openStatuses = Set.of("ACTIVE", "ACCEPTING_APPLICATIONS", "PUBLISHED", "APPROVED", "LIVE", "READY_FOR_ESCROW");
+        List<RoleSlot> allSlots = roleSlotRepository.findAll();
+        if (allSlots.isEmpty()) return List.of();
+
+        Map<Long, List<RoleSlot>> slotsByCampaign = allSlots.stream()
+                .collect(Collectors.groupingBy(RoleSlot::getCampaignId, LinkedHashMap::new, Collectors.toList()));
+        Map<Long, BrandProfile> brandsById = brandProfileRepository == null
+                ? Map.of()
+                : brandProfileRepository.findAll().stream().collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+        Map<Long, SlotApplication> myAppBySlotId = applicationRepository.findByProfessionalIdOrderByIdDesc(me.getId()).stream()
+                .collect(Collectors.toMap(SlotApplication::getRoleSlotId, Function.identity(), (a, b) -> a));
+
+        List<Map<String, Object>> out = new ArrayList<>();
+        List<Campaign> campaigns = new ArrayList<>(campaignRepository.findAllById(slotsByCampaign.keySet()));
+        campaigns.sort(Comparator.comparing(Campaign::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+        for (Campaign c : campaigns) {
+            String st = c.getStatus() != null ? c.getStatus().trim().toUpperCase(Locale.ROOT) : "";
+            if (!openStatuses.contains(st)) continue;
+            List<RoleSlot> slots = slotsByCampaign.getOrDefault(c.getId(), List.of());
+            if (slots.isEmpty()) continue;
+
+            BrandProfile bp = c.getBrandId() != null ? brandsById.get(c.getBrandId()) : null;
+            List<Map<String, Object>> slotViews = new ArrayList<>();
+            for (RoleSlot s : slots) {
+                SlotApplication myApp = myAppBySlotId.get(s.getId());
+                Map<String, Object> sm = new LinkedHashMap<>();
+                sm.put("id", s.getId());
+                sm.put("roleTitle", s.getRoleTitle());
+                sm.put("skillCategory", s.getSkillCategory());
+                sm.put("headcountNeeded", s.getHeadcountNeeded());
+                sm.put("acceptedCount", s.getAcceptedCount());
+                sm.put("rateInr", s.getRateInr());
+                sm.put("rateType", s.getRateType());
+                sm.put("usageRights", s.getUsageRights());
+                sm.put("auditionPrompt", s.getAuditionPrompt());
+                sm.put("status", s.getStatus().name());
+                sm.put("alreadyApplied", myApp != null && myApp.getStatus() != SlotApplicationStatus.DECLINED && myApp.getStatus() != SlotApplicationStatus.REJECTED);
+                sm.put("myApplicationId", myApp != null ? myApp.getId() : null);
+                sm.put("myApplicationStatus", myApp != null ? myApp.getStatus().name() : null);
+                slotViews.add(sm);
+            }
+
+            Map<String, Object> cm = new LinkedHashMap<>();
+            cm.put("campaignId", c.getId());
+            cm.put("brandId", c.getBrandId());
+            cm.put("brandName", bp != null && bp.getBrandName() != null && !bp.getBrandName().isBlank() ? bp.getBrandName() : "Verified Brand");
+            cm.put("title", c.getTitle());
+            cm.put("shootType", c.getShootType());
+            cm.put("location", c.getShootCity() != null && !c.getShootCity().isBlank() ? c.getShootCity() : c.getLocation());
+            cm.put("startDate", c.getStartDate());
+            cm.put("endDate", c.getEndDate());
+            cm.put("deliverables", c.getDeliverables());
+            cm.put("brief", c.getBrief());
+            cm.put("applicationInstructions", c.getApplicationInstructions());
+            cm.put("status", c.getStatus());
+            cm.put("escrowFunded", c.isEscrowFunded());
+            cm.put("slots", slotViews);
+            out.add(cm);
+        }
+        return out;
+    }
+
+    public List<Map<String, Object>> listApplicationsForProfessional(UserAccount me) {
+        List<SlotApplication> apps = applicationRepository.findByProfessionalIdOrderByIdDesc(me.getId());
+        if (apps.isEmpty()) return List.of();
+
+        Set<Long> campIds = apps.stream().map(SlotApplication::getCampaignId).collect(Collectors.toSet());
+        Set<Long> slotIds = apps.stream().map(SlotApplication::getRoleSlotId).collect(Collectors.toSet());
+
+        Map<Long, Campaign> campById = campaignRepository.findAllById(campIds).stream()
+                .collect(Collectors.toMap(Campaign::getId, Function.identity()));
+        Map<Long, RoleSlot> slotById = roleSlotRepository.findAllById(slotIds).stream()
+                .collect(Collectors.toMap(RoleSlot::getId, Function.identity()));
+        Map<Long, BrandProfile> brandById = brandProfileRepository == null
+                ? Map.of()
+                : brandProfileRepository.findAll().stream().collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+        Map<Long, DirectContract> contractByAppId = contractRepository.findByProfessionalIdOrderByIdDesc(me.getId()).stream()
+                .collect(Collectors.toMap(DirectContract::getSlotApplicationId, Function.identity(), (a, b) -> a));
+        Map<Long, List<Deliverable>> delivsByContractId = deliverableRepository.findByProfessionalIdOrderByIdDesc(me.getId()).stream()
+                .collect(Collectors.groupingBy(Deliverable::getDirectContractId));
+
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (SlotApplication a : apps) {
+            Campaign c = campById.get(a.getCampaignId());
+            RoleSlot s = slotById.get(a.getRoleSlotId());
+            BrandProfile bp = c != null && c.getBrandId() != null ? brandById.get(c.getBrandId()) : null;
+            DirectContract dc = contractByAppId.get(a.getId());
+            List<Deliverable> delivs = dc != null ? delivsByContractId.getOrDefault(dc.getId(), List.of()) : List.of();
+
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("applicationId", a.getId());
+            m.put("campaignId", a.getCampaignId());
+            m.put("roleSlotId", a.getRoleSlotId());
+            m.put("brandId", c != null ? c.getBrandId() : null);
+            m.put("brandName", bp != null && bp.getBrandName() != null && !bp.getBrandName().isBlank() ? bp.getBrandName() : "Verified Brand");
+            m.put("campaignTitle", c != null ? c.getTitle() : "Brand Campaign #" + a.getCampaignId());
+            m.put("campaignStatus", c != null ? c.getStatus() : "");
+            m.put("escrowFunded", c != null && c.isEscrowFunded());
+            m.put("callSheetNotes", c != null ? c.getCallSheetNotes() : null);
+            m.put("locationPinUrl", c != null ? c.getLocationPinUrl() : null);
+            m.put("location", c != null && c.getShootCity() != null ? c.getShootCity() : (c != null ? c.getLocation() : ""));
+            m.put("roleTitle", s != null ? s.getRoleTitle() : a.getProfessionalCategory());
+            m.put("skillCategory", s != null ? s.getSkillCategory() : a.getProfessionalCategory());
+            m.put("rateInr", s != null ? s.getRateInr() : a.getProposedQuoteInr());
+            m.put("rateType", s != null ? s.getRateType() : "FIXED");
+            m.put("usageRights", s != null ? s.getUsageRights() : "");
+            m.put("proposedQuoteInr", a.getProposedQuoteInr());
+            m.put("status", a.getStatus().name());
+            m.put("appliedAt", a.getAppliedAt() != null ? a.getAppliedAt().toString() : "");
+            if (dc != null) {
+                Map<String, Object> cm = new LinkedHashMap<>();
+                cm.put("id", dc.getId());
+                cm.put("contractNumber", dc.getContractNumber());
+                cm.put("agreedRateInr", dc.getAgreedRateInr());
+                cm.put("usageRights", dc.getUsageRights());
+                cm.put("contractTerms", dc.getContractTerms());
+                cm.put("contractStatus", dc.getContractStatus().name());
+                cm.put("disputeFrozen", dc.isDisputeFrozen());
+                cm.put("generatedAt", dc.getGeneratedAt() != null ? dc.getGeneratedAt().toString() : "");
+                cm.put("acceptedAt", dc.getAcceptedAt() != null ? dc.getAcceptedAt().toString() : "");
+                cm.put("lockedAt", dc.getLockedAt() != null ? dc.getLockedAt().toString() : "");
+                m.put("contract", cm);
+            } else {
+                m.put("contract", null);
+            }
+            m.put("deliverables", delivs.stream().map(d -> {
+                Map<String, Object> dm = new LinkedHashMap<>();
+                dm.put("id", d.getId());
+                dm.put("milestoneTitle", d.getMilestoneTitle());
+                dm.put("fileUrl", d.getFileUrl());
+                dm.put("submissionNotes", d.getSubmissionNotes());
+                dm.put("revisionNotes", d.getRevisionNotes());
+                dm.put("status", d.getStatus().name());
+                dm.put("payoutReleased", d.isPayoutReleased());
+                dm.put("grossTalentFee", d.getGrossTalentFee());
+                dm.put("platformCommission", d.getPlatformCommission());
+                dm.put("tdsDeduction", d.getTdsDeduction());
+                dm.put("netPayoutAmount", d.getNetPayoutAmount());
+                dm.put("gstInvoiceNumber", d.getGstInvoiceNumber());
+                dm.put("submittedAt", d.getSubmittedAt() != null ? d.getSubmittedAt().toString() : "");
+                return dm;
+            }).toList());
+            out.add(m);
+        }
+        return out;
+    }
+
+    private void notifyBrand(Long brandId, String type, String message) {
+        if (brandNotificationRepository == null || brandId == null) return;
+        Notification n = new Notification();
+        n.setBrandId(brandId);
+        n.setType(type);
+        n.setMessage(message);
+        n.setRead(false);
+        brandNotificationRepository.save(n);
+    }
+
+    private void notifyProfessional(Long professionalUserId, String title, String message, String type, Long refId) {
+        if (vendorNotificationRepository == null || userAccountRepository == null || professionalUserId == null || professionalUserId <= 0) return;
+        userAccountRepository.findById(professionalUserId)
+                .filter(u -> u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER)
+                .ifPresent(u -> vendorNotificationRepository.save(new VendorNotification(u, title, message, type, refId)));
+    }
+
+    private void recordDirectHirePayment(Campaign campaign, DirectContract contract, Deliverable deliv) {
+        if (platformPaymentRecordRepository == null || userAccountRepository == null || brandProfileRepository == null) return;
+        UserAccount receiver = contract.getProfessionalId() != null && contract.getProfessionalId() > 0
+                ? userAccountRepository.findById(contract.getProfessionalId()).orElse(null)
+                : null;
+        if (receiver == null) return;
+        UserAccount payer = brandProfileRepository.findById(campaign.getBrandId())
+                .map(b -> userAccountRepository.findByEmailAndRole(b.getAccountEmail().trim().toLowerCase(Locale.ROOT), UserRole.BRAND).orElse(null))
+                .orElse(null);
+        if (payer == null) return;
+
+        PlatformPaymentRecord rec = new PlatformPaymentRecord();
+        rec.setTransactionReference(deliv.getGstInvoiceNumber() != null ? deliv.getGstInvoiceNumber() : contract.getContractNumber());
+        rec.setRelatedModule("BRAND_DIRECT_HIRE");
+        rec.setRelatedRecordId(deliv.getId());
+        rec.setPayer(payer);
+        rec.setReceiver(receiver);
+        rec.setTotalAmount(deliv.getGrossTalentFee());
+        rec.setAdvanceAmount(BigDecimal.ZERO);
+        rec.setPaidAmount(deliv.getNetPayoutAmount() != null ? deliv.getNetPayoutAmount() : deliv.getGrossTalentFee());
+        rec.setPendingAmount(BigDecimal.ZERO);
+        rec.setPaymentMethod("RAZORPAY_ESCROW");
+        rec.setPaymentDate(LocalDate.now());
+        rec.setPaymentStatus("PAID");
+        rec.setDescription("Brand Direct Hire payout released for " + campaign.getTitle() + " (" + contract.getContractNumber() + ")");
+        rec.setCreatedAt(LocalDateTime.now());
+        rec.setUpdatedAt(LocalDateTime.now());
+        platformPaymentRecordRepository.save(rec);
     }
 }

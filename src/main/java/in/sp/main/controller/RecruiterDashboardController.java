@@ -1,14 +1,18 @@
 package in.sp.main.controller;
 
+import com.example.demo.model.NetworkConnection;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserFollow;
 import com.example.demo.model.UserRole;
+import com.example.demo.model.VendorNotification;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.CategoryVendorBookingRepository;
+import com.example.demo.repository.NetworkConnectionRepository;
 import com.example.demo.repository.ProductionCoordinationRequestRepository;
 import com.example.demo.repository.ProfessionalAvailabilityRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserFollowRepository;
+import com.example.demo.repository.VendorNotificationRepository;
 import com.example.demo.service.InvestorWorkspaceService;
 import in.sp.main.entity.*;
 import in.sp.main.repository.*;
@@ -80,6 +84,12 @@ public class RecruiterDashboardController {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private UserFollowRepository userFollowRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NetworkConnectionRepository networkConnectionRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private VendorNotificationRepository vendorNotificationRepo;
 
     public RecruiterDashboardController(CastingCompanyRepository companyRepo,
                                       CastingProjectRepository projectRepo,
@@ -296,28 +306,294 @@ public class RecruiterDashboardController {
     @GetMapping("/followers")
     public ResponseEntity<?> getFollowers(HttpSession session) {
         CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        Optional<UserAccount> studioUserOpt = resolveStudioUserAccount(company);
         List<UserFollow> rawFollows = resolveLiveFollowers(company);
+        List<UserFollow> rawFollowing = resolveLiveFollowing(company);
+        Set<Long> myFollowingIds = rawFollowing.stream()
+                .map(f -> f.getFollowing().getId())
+                .collect(Collectors.toSet());
+        Set<Long> followerIds = rawFollows.stream()
+                .map(f -> f.getFollower().getId())
+                .collect(Collectors.toSet());
+
         List<Map<String, Object>> followers = rawFollows.stream()
-                .map(f -> {
-                    UserAccount u = f.getFollower();
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("userId", u.getId());
-                    m.put("fullName", u.getFullName() != null ? u.getFullName() : "Platform Member");
-                    m.put("role", u.getRole() != null ? u.getRole().name() : "");
-                    m.put("roleDisplayName", u.getRole() != null ? u.getRole().getDisplayName() : "Member");
-                    m.put("professionalCategory", u.getProfessionalCategory() != null ? u.getProfessionalCategory() : "");
-                    m.put("city", u.getCity() != null ? u.getCity() : "");
-                    m.put("organizationName", u.getOrganizationName() != null ? u.getOrganizationName() : "");
-                    m.put("profilePhotoUrl", com.example.demo.service.PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName()));
-                    m.put("verified", u.getVerificationStatus() == VerificationStatus.APPROVED);
-                    m.put("followedAt", f.getCreatedAt() != null ? f.getCreatedAt().toString() : "");
-                    return m;
+                .map(f -> toSocialUserSummary(
+                        f.getFollower(),
+                        myFollowingIds.contains(f.getFollower().getId()),
+                        true,
+                        "followedAt",
+                        f.getCreatedAt()
+                ))
+                .toList();
+
+        List<Map<String, Object>> following = rawFollowing.stream()
+                .map(f -> toSocialUserSummary(
+                        f.getFollowing(),
+                        true,
+                        followerIds.contains(f.getFollowing().getId()),
+                        "followedAt",
+                        f.getCreatedAt()
+                ))
+                .toList();
+
+        List<Map<String, Object>> incomingRequests = new ArrayList<>();
+        List<Map<String, Object>> outgoingRequests = new ArrayList<>();
+        Set<Long> pendingUserIds = new HashSet<>();
+        Set<Long> connectedUserIds = new HashSet<>();
+
+        if (studioUserOpt.isPresent() && networkConnectionRepo != null) {
+            UserAccount studioUser = studioUserOpt.get();
+            for (NetworkConnection nc : networkConnectionRepo.findAcceptedForUser(studioUser)) {
+                UserAccount other = nc.getRequester().getId().equals(studioUser.getId()) ? nc.getRecipient() : nc.getRequester();
+                if (other != null) connectedUserIds.add(other.getId());
+            }
+            for (NetworkConnection nc : networkConnectionRepo.findByRecipientAndStatusOrderByCreatedAtDesc(studioUser, "PENDING")) {
+                UserAccount reqUser = nc.getRequester();
+                if (reqUser == null || reqUser.isSuspended()) continue;
+                pendingUserIds.add(reqUser.getId());
+                Map<String, Object> row = new LinkedHashMap<>(toSocialUserSummary(
+                        reqUser,
+                        myFollowingIds.contains(reqUser.getId()),
+                        followerIds.contains(reqUser.getId()),
+                        "requestedAt",
+                        nc.getCreatedAt()
+                ));
+                row.put("requestId", nc.getId());
+                row.put("requestType", "CONNECTION_AND_FOLLOW");
+                incomingRequests.add(row);
+            }
+            for (NetworkConnection nc : networkConnectionRepo.findByRequesterAndStatusOrderByCreatedAtDesc(studioUser, "PENDING")) {
+                UserAccount recUser = nc.getRecipient();
+                if (recUser == null || recUser.isSuspended()) continue;
+                pendingUserIds.add(recUser.getId());
+                Map<String, Object> row = new LinkedHashMap<>(toSocialUserSummary(
+                        recUser,
+                        myFollowingIds.contains(recUser.getId()),
+                        followerIds.contains(recUser.getId()),
+                        "requestedAt",
+                        nc.getCreatedAt()
+                ));
+                row.put("requestId", nc.getId());
+                outgoingRequests.add(row);
+            }
+        }
+
+        Long studioUserId = studioUserOpt.map(UserAccount::getId).orElse(-1L);
+        List<Map<String, Object>> discover = userAccountRepo.findAll().stream()
+                .filter(u -> !u.getId().equals(studioUserId))
+                .filter(u -> u.getRole() != UserRole.ADMIN && !u.isSuspended())
+                .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED)
+                .limit(60)
+                .map(u -> {
+                    Map<String, Object> row = new LinkedHashMap<>(toSocialUserSummary(
+                            u,
+                            myFollowingIds.contains(u.getId()),
+                            followerIds.contains(u.getId()),
+                            "followedAt",
+                            null
+                    ));
+                    row.put("connectionStatus", connectedUserIds.contains(u.getId()) ? "ACCEPTED"
+                            : (pendingUserIds.contains(u.getId()) ? "PENDING" : "NONE"));
+                    return row;
                 })
                 .toList();
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("followersCount", followers.size());
+        out.put("followers", followers);
+        out.put("followingCount", following.size());
+        out.put("following", following);
+        out.put("incomingRequestsCount", incomingRequests.size());
+        out.put("incomingRequests", incomingRequests);
+        out.put("outgoingRequestsCount", outgoingRequests.size());
+        out.put("outgoingRequests", outgoingRequests);
+        out.put("discover", discover);
+        return ResponseEntity.ok(out);
+    }
+
+    @PostMapping("/social/requests/{requestId}/accept")
+    @Transactional
+    public ResponseEntity<?> acceptFollowOrConnectRequest(@PathVariable("requestId") Long requestId, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        UserAccount studioUser = resolveStudioUserAccount(company)
+                .orElseThrow(() -> new IllegalStateException("Studio user account not found."));
+        if (networkConnectionRepo == null) {
+            throw new IllegalStateException("Network connection repository is unavailable.");
+        }
+        NetworkConnection nc = networkConnectionRepo.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Follow / connection request not found."));
+        if (nc.getRecipient() == null || !nc.getRecipient().getId().equals(studioUser.getId())) {
+            throw new SecurityException("Only the recipient studio can accept this request.");
+        }
+        nc.setStatus("ACCEPTED");
+        nc.setRespondedAt(LocalDateTime.now());
+        networkConnectionRepo.save(nc);
+
+        UserAccount requester = nc.getRequester();
+        if (userFollowRepo != null && requester != null && userFollowRepo.findByFollowerAndFollowing(requester, studioUser).isEmpty()) {
+            userFollowRepo.save(new UserFollow(requester, studioUser));
+            toCompanyMapWithLiveFollowers(company);
+        }
+        if (vendorNotificationRepo != null && requester != null) {
+            vendorNotificationRepo.save(new VendorNotification(
+                    requester,
+                    "Follow / Connection Request Accepted",
+                    company.getCompanyName() + " accepted your request. You are now connected!",
+                    "CONNECTION_ACCEPTED",
+                    nc.getId()
+            ));
+        }
         return ResponseEntity.ok(Map.of(
-                "followersCount", followers.size(),
-                "followers", followers
+                "status", "ACCEPTED",
+                "requestId", nc.getId(),
+                "followersCount", resolveLiveFollowers(company).size(),
+                "followingCount", resolveLiveFollowing(company).size(),
+                "followRequestsCount", resolvePendingRequestsCount(company)
         ));
+    }
+
+    @PostMapping("/social/requests/{requestId}/decline")
+    @Transactional
+    public ResponseEntity<?> declineFollowOrConnectRequest(@PathVariable("requestId") Long requestId, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        UserAccount studioUser = resolveStudioUserAccount(company)
+                .orElseThrow(() -> new IllegalStateException("Studio user account not found."));
+        if (networkConnectionRepo == null) {
+            throw new IllegalStateException("Network connection repository is unavailable.");
+        }
+        NetworkConnection nc = networkConnectionRepo.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Follow / connection request not found."));
+        if (nc.getRecipient() == null || !nc.getRecipient().getId().equals(studioUser.getId())) {
+            throw new SecurityException("Only the recipient studio can decline this request.");
+        }
+        nc.setStatus("DECLINED");
+        nc.setRespondedAt(LocalDateTime.now());
+        networkConnectionRepo.save(nc);
+        return ResponseEntity.ok(Map.of(
+                "status", "DECLINED",
+                "requestId", nc.getId(),
+                "followRequestsCount", resolvePendingRequestsCount(company)
+        ));
+    }
+
+    @PostMapping("/social/follow/{targetUserId}")
+    @Transactional
+    public ResponseEntity<?> followUser(@PathVariable("targetUserId") Long targetUserId, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        UserAccount studioUser = resolveStudioUserAccount(company)
+                .orElseThrow(() -> new IllegalStateException("Studio user account not found."));
+        UserAccount target = userAccountRepo.findById(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Target user not found."));
+        if (studioUser.getId().equals(target.getId())) {
+            throw new IllegalArgumentException("Cannot follow your own studio account.");
+        }
+        if (userFollowRepo != null && userFollowRepo.findByFollowerAndFollowing(studioUser, target).isEmpty()) {
+            userFollowRepo.save(new UserFollow(studioUser, target));
+            if (vendorNotificationRepo != null) {
+                vendorNotificationRepo.save(new VendorNotification(
+                        target,
+                        "New Follower",
+                        company.getCompanyName() + " (Casting Studio) started following you.",
+                        "NEW_FOLLOWER",
+                        studioUser.getId()
+                ));
+            }
+            if (target.getRole() == UserRole.CASTING && target.getEmail() != null) {
+                long cnt = userFollowRepo.countByFollowing(target);
+                companyRepo.findByCompanyEmailIgnoreCase(target.getEmail()).ifPresent(tc -> {
+                    tc.setFollowersCount((int) Math.max(0L, cnt));
+                    companyRepo.save(tc);
+                });
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "following", true,
+                "followingCount", resolveLiveFollowing(company).size()
+        ));
+    }
+
+    @DeleteMapping("/social/follow/{targetUserId}")
+    @Transactional
+    public ResponseEntity<?> unfollowUser(@PathVariable("targetUserId") Long targetUserId, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        UserAccount studioUser = resolveStudioUserAccount(company)
+                .orElseThrow(() -> new IllegalStateException("Studio user account not found."));
+        UserAccount target = userAccountRepo.findById(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Target user not found."));
+        if (userFollowRepo != null) {
+            userFollowRepo.findByFollowerAndFollowing(studioUser, target).ifPresent(userFollowRepo::delete);
+            if (target.getRole() == UserRole.CASTING && target.getEmail() != null) {
+                long cnt = userFollowRepo.countByFollowing(target);
+                companyRepo.findByCompanyEmailIgnoreCase(target.getEmail()).ifPresent(tc -> {
+                    tc.setFollowersCount((int) Math.max(0L, cnt));
+                    companyRepo.save(tc);
+                });
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "following", false,
+                "followingCount", resolveLiveFollowing(company).size()
+        ));
+    }
+
+    @PostMapping("/social/connect/{targetUserId}")
+    @Transactional
+    public ResponseEntity<?> sendStudioConnectRequest(@PathVariable("targetUserId") Long targetUserId, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        UserAccount studioUser = resolveStudioUserAccount(company)
+                .orElseThrow(() -> new IllegalStateException("Studio user account not found."));
+        UserAccount target = userAccountRepo.findById(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Target user not found."));
+        if (studioUser.getId().equals(target.getId())) {
+            throw new IllegalArgumentException("Cannot connect with yourself.");
+        }
+        if (networkConnectionRepo == null) {
+            throw new IllegalStateException("Network connection repository is unavailable.");
+        }
+        List<NetworkConnection> existing = networkConnectionRepo.findBetweenUsers(studioUser, target);
+        Optional<NetworkConnection> accepted = existing.stream()
+                .filter(nc -> "ACCEPTED".equalsIgnoreCase(nc.getStatus()))
+                .findFirst();
+        if (accepted.isPresent()) {
+            return ResponseEntity.ok(Map.of("status", "ACCEPTED", "requestId", accepted.get().getId()));
+        }
+        Optional<NetworkConnection> inversePending = existing.stream()
+                .filter(nc -> "PENDING".equalsIgnoreCase(nc.getStatus()) && nc.getRequester().getId().equals(target.getId()))
+                .findFirst();
+        if (inversePending.isPresent()) {
+            NetworkConnection nc = inversePending.get();
+            nc.setStatus("ACCEPTED");
+            nc.setRespondedAt(LocalDateTime.now());
+            networkConnectionRepo.save(nc);
+            if (vendorNotificationRepo != null) {
+                vendorNotificationRepo.save(new VendorNotification(
+                        target,
+                        "Connection Request Accepted",
+                        company.getCompanyName() + " accepted your request.",
+                        "CONNECTION_ACCEPTED",
+                        nc.getId()
+                ));
+            }
+            return ResponseEntity.ok(Map.of("status", "ACCEPTED", "requestId", nc.getId()));
+        }
+        NetworkConnection nc = networkConnectionRepo.findByRequesterAndRecipient(studioUser, target)
+                .orElseGet(NetworkConnection::new);
+        nc.setRequester(studioUser);
+        nc.setRecipient(target);
+        nc.setStatus("PENDING");
+        nc.setCreatedAt(LocalDateTime.now());
+        nc.setRespondedAt(null);
+        NetworkConnection saved = networkConnectionRepo.save(nc);
+        if (vendorNotificationRepo != null) {
+            vendorNotificationRepo.save(new VendorNotification(
+                    target,
+                    "New Connection Request",
+                    company.getCompanyName() + " (Casting Studio) sent you a connection request.",
+                    "CONNECTION_REQUEST",
+                    saved.getId()
+            ));
+        }
+        return ResponseEntity.ok(Map.of("status", "PENDING", "requestId", saved.getId()));
     }
 
     @PutMapping("/profile")
@@ -330,10 +606,38 @@ public class RecruiterDashboardController {
         if (body.containsKey("city")) company.setCity(body.get("city").trim());
         if (body.containsKey("contactNumber")) company.setContactNumber(body.get("contactNumber").trim());
         if (body.containsKey("talentSought")) company.setTalentSought(body.get("talentSought").trim());
+        if (body.containsKey("companyLogoPath") && body.get("companyLogoPath") != null && !body.get("companyLogoPath").isBlank()) {
+            company.setCompanyLogoPath(body.get("companyLogoPath").trim());
+        }
         if (body.containsKey("showreelVideosJson")) company.setShowreelVideosJson(body.get("showreelVideosJson"));
         if (body.containsKey("portfolioPhotosJson")) company.setPortfolioPhotosJson(body.get("portfolioPhotosJson"));
         CastingCompany saved = companyRepo.save(company);
         return ResponseEntity.ok(Map.of("company", authHelper.toSafeCompanyMap(saved)));
+    }
+
+    @PostMapping(value = "/profile/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadProfileLogo(@RequestParam("file") MultipartFile file, HttpSession session) {
+        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        authHelper.requireCompanyOwner(session);
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please select an image file."));
+        }
+        String ct = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+        String orig = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        boolean isImg = ct.startsWith("image/") || orig.matches(".*\\.(png|jpe?g|gif|webp|avif|bmp)$");
+        if (!isImg) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Only image files (JPG, PNG, WEBP, GIF) are supported."));
+        }
+        String url = fileStorage.store(file, "logos");
+        company.setCompanyLogoPath(url);
+        CastingCompany saved = companyRepo.save(company);
+        if (saved.getCompanyEmail() != null) {
+            userAccountRepo.findByEmailIgnoreCase(saved.getCompanyEmail().trim()).ifPresent(u -> {
+                u.setProfilePhotoFileName(url);
+                userAccountRepo.save(u);
+            });
+        }
+        return ResponseEntity.ok(Map.of("url", url, "company", authHelper.toSafeCompanyMap(saved)));
     }
 
     @PostMapping(value = "/profile/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -1128,7 +1432,8 @@ public class RecruiterDashboardController {
                 .filter(a -> "All".equalsIgnoreCase(agency) || (a.getAgencyName() != null && a.getAgencyName().equalsIgnoreCase(agency)))
                 .filter(a -> a.getAge() >= ageMin && a.getAge() <= ageMax)
                 .filter(a -> cityLc.isEmpty() || "any".equals(cityLc) || (a.getCity() != null && a.getCity().toLowerCase(Locale.ROOT).contains(cityLc)))
-                .filter(a -> "All".equalsIgnoreCase(expertise) || (a.getExpertise() != null && a.getExpertise().equalsIgnoreCase(expertise)))
+                .filter(a -> "All".equalsIgnoreCase(expertise)
+                        || (a.getExpertise() != null && a.getExpertise().toLowerCase(Locale.ROOT).contains(expertise.toLowerCase(Locale.ROOT))))
                 .filter(a -> langLc.isEmpty() || (a.getLanguages() != null && a.getLanguages().toLowerCase(Locale.ROOT).contains(langLc)))
                 .filter(a -> skillsLc.isEmpty()
                         || (a.getSkills() != null && a.getSkills().toLowerCase(Locale.ROOT).contains(skillsLc))
@@ -1354,25 +1659,88 @@ public class RecruiterDashboardController {
             }
             Long projectId = body.get("projectId") != null ? Long.valueOf(String.valueOf(body.get("projectId"))) : null;
             List<CastingProject> companyProjects = projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId());
-            if (projectId == null && !companyProjects.isEmpty()) {
-                projectId = companyProjects.get(0).getId();
-            }
+            CastingProject targetProject = null;
             if (projectId != null) {
-                for (Long aid : artistIds) {
-                    ProjectApplication pa = appRepo.findFirstByProjectIdAndArtistIdOrderByIdDesc(projectId, aid).orElseGet(ProjectApplication::new);
-                    pa.setProjectId(projectId);
-                    pa.setArtistId(aid);
-                    if (pa.getRoleName() == null) pa.setRoleName("Invited Talent");
-                    pa.setStatus("INVITED");
-                    appRepo.save(pa);
-                }
+                targetProject = projectRepo.findByIdAndCompanyId(projectId, company.getId()).orElse(null);
+            } else if (!companyProjects.isEmpty()) {
+                targetProject = companyProjects.get(0);
             }
-            company.setAuditionInvitesUsed(company.getAuditionInvitesUsed() + artistIds.size());
+            if (targetProject == null) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Create at least one Casting Project before sending bulk audition invitations."));
+            }
+
+            final Long resolvedProjectId = targetProject.getId();
+            Map<Long, ArtistProfile> artistsById = artistRepo.findAllById(artistIds).stream()
+                    .collect(Collectors.toMap(ArtistProfile::getId, a -> a));
+            int invitedCount = 0;
+            for (Long aid : artistIds) {
+                ArtistProfile artist = artistsById.get(aid);
+                if (artist == null) continue;
+
+                ProjectApplication pa = appRepo.findFirstByProjectIdAndArtistIdOrderByIdDesc(resolvedProjectId, aid)
+                        .orElseGet(ProjectApplication::new);
+                pa.setProjectId(resolvedProjectId);
+                pa.setArtistId(aid);
+                if (pa.getRoleName() == null || pa.getRoleName().isBlank()) {
+                    pa.setRoleName(targetProject.getTargetCategory() != null ? targetProject.getTargetCategory() : "Invited Talent");
+                }
+                pa.setStatus("INVITED");
+                pa.setUpdatedAt(LocalDateTime.now());
+                ProjectApplication savedApp = appRepo.save(pa);
+
+                AuditionSchedule schedule = auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(aid).stream()
+                        .filter(au -> Objects.equals(au.getProjectId(), resolvedProjectId)
+                                && Objects.equals(au.getCompanyId(), company.getId())
+                                && !"CANCELLED".equalsIgnoreCase(au.getStatus()))
+                        .findFirst()
+                        .orElseGet(AuditionSchedule::new);
+                if (schedule.getId() == null) {
+                    schedule.setCompanyId(company.getId());
+                    schedule.setProjectId(resolvedProjectId);
+                    schedule.setArtistId(aid);
+                    schedule.setApplicationId(savedApp.getId());
+                    schedule.setRoleName(savedApp.getRoleName());
+                    String mode = targetProject.getAuditionType() != null && !targetProject.getAuditionType().isBlank()
+                            ? targetProject.getAuditionType() : "Online";
+                    schedule.setAuditionMode(mode);
+                    LocalDate audDate = targetProject.getAuditionDate() != null && !targetProject.getAuditionDate().isBefore(LocalDate.now())
+                            ? targetProject.getAuditionDate() : LocalDate.now().plusDays(2);
+                    schedule.setAuditionDate(audDate);
+                    schedule.setAuditionTime("11:00 AM");
+                    schedule.setLocationOrLink("Online".equalsIgnoreCase(mode)
+                            ? "https://meet.entertainmentworld.in/room-" + (100 + aid)
+                            : (targetProject.getAuditionLocation() != null ? targetProject.getAuditionLocation() : company.getCompanyAddress()));
+                    schedule.setInvitationMessage("You are invited for an audition for '"
+                            + targetProject.getProjectTitle() + "' (" + savedApp.getRoleName() + ").");
+                    schedule.setInvitationSent(true);
+                    schedule.setAuditionVideoUrl(artist.getVideoUrl());
+                    schedule.setStatus("SCHEDULED");
+                    schedule.setCreatedAt(LocalDateTime.now());
+                } else {
+                    schedule.setApplicationId(savedApp.getId());
+                    schedule.setUpdatedAt(LocalDateTime.now());
+                }
+                AuditionSchedule savedSchedule = auditionRepo.save(schedule);
+
+                notificationService.notifyActor(
+                        artist,
+                        "Audition Invitation: " + targetProject.getProjectTitle(),
+                        schedule.getInvitationMessage(),
+                        "AUDITION_INVITATION",
+                        savedSchedule.getId()
+                );
+                invitedCount++;
+            }
+            if (invitedCount == 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "No valid artist profiles found for selected IDs."));
+            }
+            company.setAuditionInvitesUsed(company.getAuditionInvitesUsed() + invitedCount);
             companyRepo.save(company);
             notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
                     "Audition Invites Dispatched",
-                    artistIds.size() + " artist(s) were invited to submit their online audition.");
-            return ResponseEntity.ok(Map.of("message", "Invited " + artistIds.size() + " artist(s) to audition."));
+                    invitedCount + " artist(s) were invited to audition for '" + targetProject.getProjectTitle() + "'.");
+            return ResponseEntity.ok(Map.of("message", "Invited " + invitedCount + " artist(s) to audition."));
         }
 
         if ("TAG_FOLDER".equalsIgnoreCase(action)) {
@@ -1935,6 +2303,25 @@ public class RecruiterDashboardController {
         return castingUser.isPresent() ? castingUser : userAccountRepo.findFirstByEmailIgnoreCase(email);
     }
 
+    private Map<String, Object> toSocialUserSummary(UserAccount u, boolean iFollow, boolean followsMe, String timestampKey, LocalDateTime ts) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("userId", u.getId());
+        m.put("fullName", u.getFullName() != null ? u.getFullName() : "Platform Member");
+        m.put("role", u.getRole() != null ? u.getRole().name() : "");
+        m.put("roleDisplayName", u.getRole() != null ? u.getRole().getDisplayName() : "Member");
+        m.put("professionalCategory", u.getProfessionalCategory() != null ? u.getProfessionalCategory() : "");
+        m.put("city", u.getCity() != null ? u.getCity() : "");
+        m.put("organizationName", u.getOrganizationName() != null ? u.getOrganizationName() : "");
+        m.put("profilePhotoUrl", com.example.demo.service.PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName()));
+        m.put("verified", u.getVerificationStatus() == VerificationStatus.APPROVED);
+        m.put("iFollow", iFollow);
+        m.put("followsMe", followsMe);
+        if (timestampKey != null) {
+            m.put(timestampKey, ts != null ? ts.toString() : "");
+        }
+        return m;
+    }
+
     private List<UserFollow> resolveLiveFollowers(CastingCompany company) {
         if (userFollowRepo == null) return List.of();
         return resolveStudioUserAccount(company)
@@ -1946,16 +2333,38 @@ public class RecruiterDashboardController {
                 .orElse(List.of());
     }
 
+    private List<UserFollow> resolveLiveFollowing(CastingCompany company) {
+        if (userFollowRepo == null) return List.of();
+        return resolveStudioUserAccount(company)
+                .map(studioUser -> userFollowRepo.findByFollower(studioUser).stream()
+                        .filter(f -> f.getFollowing() != null && !f.getFollowing().isSuspended())
+                        .sorted(Comparator.comparing(UserFollow::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                                .thenComparing(UserFollow::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .toList())
+                .orElse(List.of());
+    }
+
+    private int resolvePendingRequestsCount(CastingCompany company) {
+        if (networkConnectionRepo == null) return 0;
+        return resolveStudioUserAccount(company)
+                .map(studioUser -> (int) networkConnectionRepo.findByRecipientAndStatusOrderByCreatedAtDesc(studioUser, "PENDING").stream()
+                        .filter(nc -> nc.getRequester() != null && !nc.getRequester().isSuspended())
+                        .count())
+                .orElse(0);
+    }
+
     private Map<String, Object> toCompanyMapWithLiveFollowers(CastingCompany company) {
         Map<String, Object> companyMap = authHelper.toSafeCompanyMap(company);
         if (userFollowRepo != null) {
             int liveCount = resolveLiveFollowers(company).size();
             companyMap.put("followersCount", liveCount);
+            companyMap.put("followingCount", resolveLiveFollowing(company).size());
             if (company.getFollowersCount() != liveCount) {
                 company.setFollowersCount(liveCount);
                 companyRepo.save(company);
             }
         }
+        companyMap.put("followRequestsCount", resolvePendingRequestsCount(company));
         return companyMap;
     }
 

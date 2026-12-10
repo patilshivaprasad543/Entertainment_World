@@ -12,4 +12,5 @@ public interface DeliverableRepository extends JpaRepository<Deliverable, Long> 
     List<Deliverable> findByCampaignId(Long campaignId);
     List<Deliverable> findByDirectContractId(Long directContractId);
     List<Deliverable> findByCampaignIdAndStatus(Long campaignId, DeliverableStatus status);
+    List<Deliverable> findByProfessionalIdOrderByIdDesc(Long professionalId);
 }

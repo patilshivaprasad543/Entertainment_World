@@ -552,6 +552,20 @@ class RealTimeWorkflowEndToEndTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].messageText").value("Mutual hello!"));
 
+        // Casting Company network excludes BRAND and USER accounts & blocks mutual connect requests with them
+        UserAccount brandAccount = userAccountRepository.findByEmailAndRole(brandEmail, UserRole.BRAND).orElseThrow();
+        UserAccount audienceAccount = userAccountRepository.findByEmailAndRole(userEmail, UserRole.USER).orElseThrow();
+        mockMvc.perform(get("/api/platform/network").session(castingSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.discover[?(@.role=='BRAND')]").isEmpty())
+                .andExpect(jsonPath("$.discover[?(@.role=='USER')]").isEmpty())
+                .andExpect(jsonPath("$.connections[?(@.role=='BRAND')]").isEmpty())
+                .andExpect(jsonPath("$.connections[?(@.role=='USER')]").isEmpty());
+        mockMvc.perform(post("/api/platform/network/connect/" + brandAccount.getId()).session(castingSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/platform/network/connect/" + audienceAccount.getId()).session(castingSession))
+                .andExpect(status().isForbidden());
+
         // Verify Ratings & Feedback after completion of Event and Movie
         mockMvc.perform(post("/api/platform/reviews").session(actorSession)
                         .contentType(MediaType.APPLICATION_JSON)

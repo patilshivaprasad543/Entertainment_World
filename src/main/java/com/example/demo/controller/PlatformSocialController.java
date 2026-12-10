@@ -358,6 +358,7 @@ public class PlatformSocialController {
             UserAccount other = nc.getRequester().getId().equals(me.getId()) ? nc.getRecipient() : nc.getRequester();
             if (other.getRole() == UserRole.ADMIN || other.isSuspended()
                     || other.getVerificationStatus() != VerificationStatus.APPROVED
+                    || !isNetworkRoleAllowed(me, other)
                     || !connectedUserIds.add(other.getId())) {
                 continue;
             }
@@ -369,6 +370,7 @@ public class PlatformSocialController {
 
         List<Map<String, Object>> incomingRequests = networkConnectionRepository
                 .findByRecipientAndStatusOrderByCreatedAtDesc(me, "PENDING").stream()
+                .filter(nc -> isNetworkRoleAllowed(me, nc.getRequester()))
                 .filter(nc -> !connectedUserIds.contains(nc.getRequester().getId()))
                 .map(nc -> {
                     Map<String, Object> row = toMemberSummary(me, nc.getRequester(), ctx);
@@ -380,6 +382,7 @@ public class PlatformSocialController {
 
         List<Map<String, Object>> outgoingRequests = networkConnectionRepository
                 .findByRequesterAndStatusOrderByCreatedAtDesc(me, "PENDING").stream()
+                .filter(nc -> isNetworkRoleAllowed(me, nc.getRecipient()))
                 .filter(nc -> !connectedUserIds.contains(nc.getRecipient().getId()))
                 .map(nc -> {
                     Map<String, Object> row = toMemberSummary(me, nc.getRecipient(), ctx);
@@ -397,6 +400,7 @@ public class PlatformSocialController {
                 .filter(u -> !u.getId().equals(me.getId()))
                 .filter(u -> u.getRole() != UserRole.ADMIN && !u.isSuspended())
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED)
+                .filter(u -> isNetworkRoleAllowed(me, u))
                 .filter(u -> !connectedUserIds.contains(u.getId()) && !pendingIds.contains(u.getId()))
                 .map(u -> toMemberSummary(me, u, ctx))
                 .toList();
@@ -566,9 +570,26 @@ public class PlatformSocialController {
         }
     }
 
+    private static boolean isNetworkRoleAllowed(UserAccount me, UserAccount other) {
+        if (me == null || other == null || me.getRole() == null || other.getRole() == null) {
+            return true;
+        }
+        boolean meCasting = me.getRole() == UserRole.CASTING;
+        boolean otherCasting = other.getRole() == UserRole.CASTING;
+        boolean meBlockedForCasting = me.getRole() == UserRole.BRAND || me.getRole() == UserRole.USER;
+        boolean otherBlockedForCasting = other.getRole() == UserRole.BRAND || other.getRole() == UserRole.USER;
+        return !((meCasting && otherBlockedForCasting) || (otherCasting && meBlockedForCasting));
+    }
+
     private Map<String, Object> connectAccounts(UserAccount me, UserAccount target) {
         if (me.getId().equals(target.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot connect with yourself.");
+        }
+        if (!isNetworkRoleAllowed(me, target)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Casting Company workspace does not support connections with Brand or User accounts."
+            );
         }
 
         List<NetworkConnection> existing = networkConnectionRepository.findBetweenUsers(me, target);

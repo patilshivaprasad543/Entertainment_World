@@ -475,6 +475,27 @@
     @media (max-width: 640px) {
       .artists-grid { grid-template-columns: 1fr; }
     }
+    .ew-navbar-inner { gap: 14px; padding-left: 16px; padding-right: 16px; }
+    .ew-brand { flex-shrink: 0; }
+    .ew-brand-title, .ew-brand-sub { white-space: nowrap; }
+    .ew-nav-links {
+      gap: 14px;
+      font-size: 0.84rem;
+      min-width: 0;
+      flex: 1 1 auto;
+      justify-content: center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    .ew-nav-links::-webkit-scrollbar { display: none; }
+    .ew-nav-actions { flex-shrink: 0; gap: 8px; white-space: nowrap; }
+    #hdr-studio-badge {
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -509,8 +530,8 @@
           </button>
           <div id="notif-panel" class="notif-panel"></div>
         </div>
-        <div id="hdr-studio-badge" style="display:flex; align-items:center; gap:6px; font-size:0.86rem; font-weight:700;"></div>
-        <button type="button" onclick="EW.logout()" class="btn btn-primary btn-sm">Sign Out</button>
+        <div id="hdr-studio-badge" style="display:flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700;"></div>
+        <button type="button" id="ew-signout-btn" onclick="EW.logout()" class="btn btn-primary btn-sm" style="flex-shrink:0; white-space:nowrap;">Sign Out</button>
       </div>
     </div>
   </header>
@@ -555,6 +576,12 @@
         <span class="side-link-left">
           <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
           <span>Shortlisted Artists</span>
+        </span>
+      </button>
+      <button class="side-link" data-sec="cast-board" onclick="switchSection('cast-board')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Cast Board (Roles)</span>
         </span>
       </button>
       <button class="side-link" data-sec="search" onclick="switchSection('search')">
@@ -625,6 +652,20 @@
           <span>Movie Promotions / Influencers</span>
         </span>
         <span id="side-badge-movie-promos" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
+      </button>
+      <button class="side-link" data-sec="casting-posts" onclick="switchSection('casting-posts')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+          <span>Casting Posts</span>
+        </span>
+        <span id="side-badge-casting-posts" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
+      </button>
+      <button class="side-link" data-sec="company-reviews" onclick="switchSection('company-reviews')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Website Reviews</span>
+        </span>
+        <span id="side-badge-company-reviews" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
       </button>
 
       <div class="side-group-label">Comms &amp; Studio Admin</div>
@@ -707,6 +748,13 @@
         <button type="button" onclick="closeModal('edit-profile-modal')" aria-label="Close" title="Close" class="btn btn-outline-dark btn-sm">&times;</button>
       </div>
       <form id="edit-profile-form">
+        <div style="display:flex; align-items:center; gap:14px; padding:12px 14px; margin-bottom:14px; border-radius:12px; background:#FAF7F2; border:1px solid var(--border-light);">
+          <img id="ep-logo-preview" src="/assets/images/hero-spotlight.jpg" alt="Studio Profile Picture" style="width:64px; height:64px; border-radius:14px; object-fit:cover; border:2px solid #fff; box-shadow:var(--shadow-sm); flex-shrink:0;">
+          <div style="flex:1; min-width:0;">
+            <label for="ep-logo-file" class="form-label" style="margin-bottom:4px;">Profile Picture / Studio Logo</label>
+            <input type="file" id="ep-logo-file" class="form-control" accept="image/*" style="padding:6px 10px; font-size:0.82rem;">
+          </div>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
           <div>
             <label class="form-label">Representative Name</label>
@@ -776,12 +824,15 @@
   <script src="/js/razorpay-checkout.js?v=3"></script>
   <script src="/js/ew-availability-calendar.js?v=4"></script>
   <script src="/js/ew-invoice-pdf.js?v=2"></script>
-  <script src="/js/ew-dashboard-ops.js?v=10"></script>
+  <script src="/js/ew-dashboard-ops.js?v=11"></script>
   <script src="/js/ew-casting-modules.js?v=19"></script>
 
   <script src="/js/ew-movie-promotions.js?v=3"></script>
-  <script src="/js/ew-dashboard.js?v=45"></script>
-  <script src="/js/shared-platform-hub.js?v=25"></script>
+  <script src="/js/ew-casting-posts.js?v=3"></script>
+  <script src="/js/ew-casting-reviews.js?v=2"></script>
+  <script src="/js/ew-cast-board.js?v=3"></script>
+  <script src="/js/ew-dashboard.js?v=53"></script>
+  <script src="/js/shared-platform-hub.js?v=26"></script>
   <script src="/js/ai-chatbot.js"></script>
 </body>
 </html>
