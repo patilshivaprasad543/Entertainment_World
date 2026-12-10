@@ -161,6 +161,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: top center;
       transition: transform 0.35s ease;
     }
     .cat-card:hover .cat-thumb img {
@@ -411,6 +412,108 @@
       line-height: 1;
       margin-bottom: 8px;
     }
+    .live-reach-bar {
+      margin-top: 26px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .live-reach-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .live-reach-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .live-reach-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      animation: ewReachPulse 1.6s infinite;
+    }
+    @keyframes ewReachPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-reach-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    .live-reach-card {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 15px 14px;
+    }
+    .live-reach-num {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--crimson);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .live-reach-lbl {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .live-reach-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    /* Casting Companies Reviews Section */
+    .cc-reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+    .cc-review-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cc-review-card.featured {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
+    }
+    @media (max-width: 1024px) {
+      .cc-reviews-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .cc-reviews-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 1024px) {
+      .live-reach-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .live-reach-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 
     /* Registration Form Section */
     .reg-panel {
@@ -463,6 +566,34 @@
       color: #FFFFFF;
     }
 
+    /* Casting Companies Reviews Section */
+    .cc-reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+    .cc-review-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cc-review-card.featured {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
+    }
+    @media (max-width: 1024px) {
+      .cc-reviews-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .cc-reviews-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 1024px) {
       .cat-grid { grid-template-columns: repeat(3, 1fr); }
       .feature-showcase { grid-template-columns: 1fr; }
@@ -501,12 +632,13 @@
         <a href="#how-it-works">For Casting Directors</a>
         <a href="#video-tour">Platform Guide</a>
         <a href="#passes-preview">3 Passes</a>
+        <a href="#casting-company-reviews">Company Reviews</a>
         <a href="#register-section">Register Company</a>
       </nav>
 
       <div class="ew-nav-actions">
         <a href="/login.html" class="btn btn-outline-light btn-sm">Login</a>
-        <button type="button" onclick="openQualifierModal()" class="btn btn-primary btn-sm">Join Free</button>
+        <button type="button" onclick="openQualifierModal()" class="btn btn-primary btn-sm">Join</button>
       </div>
     </div>
   </header>
@@ -563,49 +695,49 @@
           <div class="sec-eyebrow">CURATED TALENT DIRECTORY</div>
           <h2 class="sec-title">Starting a project? Find artists</h2>
         </div>
-        <button type="button" onclick="openQualifierModal('Actor')" class="btn btn-dark btn-sm">Start Casting Brief ?</button>
+        <button type="button" onclick="openQualifierModal('Actor')" class="btn btn-dark btn-sm">Start Casting Brief →</button>
       </div>
 
       <div class="cat-grid">
         <div class="cat-card" onclick="openQualifierModal('Actor')">
-          <div class="cat-thumb"><img src="/assets/images/cat-actor.jpg" alt="Actor"></div>
-          <div class="cat-label"><span>Actor</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Hrithik_Roshan.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-actor.jpg';" alt="Actor — Hrithik Roshan"></div>
+          <div class="cat-label"><span>Actor</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Model')">
-          <div class="cat-thumb"><img src="/assets/images/cat-model.jpg" alt="Model"></div>
-          <div class="cat-label"><span>Model</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Deepika_Padukone_2014.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-model.jpg';" alt="Model — Deepika Padukone"></div>
+          <div class="cat-label"><span>Model</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Singer')">
-          <div class="cat-thumb"><img src="/assets/images/cat-singer.jpg" alt="Singer"></div>
-          <div class="cat-label"><span>Singer</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Shreya_Ghoshal_69th_National_Film_Awards.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-singer.jpg';" alt="Singer — Shreya Ghoshal"></div>
+          <div class="cat-label"><span>Singer</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Dancer')">
-          <div class="cat-thumb"><img src="/assets/images/cat-dancer.jpg" alt="Dancer"></div>
-          <div class="cat-label"><span>Dancer</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Madhuri_Dixit_promoting_Total_Dhamaal_in_2019_(cropped).jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-dancer.jpg';" alt="Dancer — Madhuri Dixit"></div>
+          <div class="cat-label"><span>Dancer</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Voice-over Artist')">
-          <div class="cat-thumb"><img src="/assets/images/cat-voiceover.jpg" alt="Voice-over Artist"></div>
-          <div class="cat-label"><span>Voice-over Artists</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Boman_Irani.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-voiceover.jpg';" alt="Voice-over Artist — Boman Irani"></div>
+          <div class="cat-label"><span>Voice-over Artists</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Stand-up Comedian')">
-          <div class="cat-thumb"><img src="/assets/images/cat-comedian.jpg" alt="Stand-up Comedian"></div>
-          <div class="cat-label"><span>Stand-up Comedian</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Kapil_Sharma.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-comedian.jpg';" alt="Stand-up Comedian — Kapil Sharma"></div>
+          <div class="cat-label"><span>Stand-up Comedian</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Musician')">
-          <div class="cat-thumb"><img src="/assets/images/cat-musician.jpg" alt="Musician"></div>
-          <div class="cat-label"><span>Musicians</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/A._R._Rahman.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-musician.jpg';" alt="Musician — A. R. Rahman"></div>
+          <div class="cat-label"><span>Musicians</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Writer')">
-          <div class="cat-thumb"><img src="/assets/images/cat-writer.jpg" alt="Writer"></div>
-          <div class="cat-label"><span>Writer</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Javed_Akhtar.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-writer.jpg';" alt="Writer — Javed Akhtar"></div>
+          <div class="cat-label"><span>Writer</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Photographer')">
-          <div class="cat-thumb"><img src="/assets/images/cat-photographer.jpg" alt="Photographer"></div>
-          <div class="cat-label"><span>Photographer</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Dabboo_Ratnani.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/cat-photographer.jpg';" alt="Photographer — Dabboo Ratnani"></div>
+          <div class="cat-label"><span>Photographer</span><span style="color:var(--crimson);">→</span></div>
         </div>
         <div class="cat-card" onclick="openQualifierModal('Filmmaker')">
-          <div class="cat-thumb"><img src="/assets/images/artist-director.jpg" alt="Filmmaker and Stylist"></div>
-          <div class="cat-label"><span>Filmmaker &amp; Crew</span><span style="color:var(--crimson);">?</span></div>
+          <div class="cat-thumb"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/SS_Rajamouli,_2021.jpg?width=600" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/assets/images/artist-director.jpg';" alt="Filmmaker &amp; Crew — S. S. Rajamouli"></div>
+          <div class="cat-label"><span>Filmmaker &amp; Crew</span><span style="color:var(--crimson);">→</span></div>
         </div>
       </div>
     </div>
@@ -716,6 +848,38 @@
     </div>
   </section>
 
+  <!-- Casting Companies Reviews (Posted by Existing Casting Companies About This Website) -->
+  <section id="casting-company-reviews" class="sec" style="padding-top:16px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-eyebrow">REVIEWS FROM EXISTING CASTING STUDIOS</div>
+          <h2 class="sec-title">Casting Companies Reviews</h2>
+          <p style="margin:6px 0 0; color:var(--text-muted); max-width:700px;">
+            See what existing verified Casting Companies say about hiring talent, running auditions, and managing productions on Entertainment World before you register.
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <span class="badge badge-showcase" id="cc-rev-avg-pill">★ — Avg Rating</span>
+          <span class="badge badge-neutral" id="cc-rev-count-pill">0 Studio Reviews</span>
+          <a href="/login.html" class="btn btn-outline-dark btn-sm">Existing Studio? Post Your Review →</a>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:20px; padding:12px 16px; background:#FFFFFF; border:1px solid var(--border-light); border-radius:16px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; flex:1;">
+          <input type="search" id="cc-rev-filter-q" class="form-control" placeholder="Search studio name, city, or website review..." style="max-width:360px;">
+          <button type="button" onclick="loadPublicCastingReviews()" class="btn btn-outline-dark btn-sm">↻ Refresh</button>
+        </div>
+        <a href="#register-section" class="btn btn-primary btn-sm">Register Your Casting Company ↓</a>
+      </div>
+
+      <div id="cc-reviews-list" class="cc-reviews-grid">
+        <div class="cc-review-card" style="grid-column:1 / -1; color:var(--text-muted);">Loading Casting Companies reviews...</div>
+      </div>
+    </div>
+  </section>
+
   <!-- Live Platform Reach & Numbers -->
   <section class="sec" style="padding-top:10px;">
     <div class="container">
@@ -734,6 +898,51 @@
           <div class="stat-gold-box" style="margin-bottom:0;">
             <div class="num" id="landing-studios-count">—</div>
             <div style="font-weight:700; letter-spacing:0.05em; font-size:0.88rem;">REGISTERED CASTING STUDIOS &amp; PRODUCTION HOUSES</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="live-reach-bar" aria-label="Live Platform Tracking">
+        <div class="live-reach-head">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="live-reach-pill"><span class="live-reach-dot"></span>LIVE PLATFORM TRACKER</span>
+            <strong style="font-size:1rem; color:var(--text-dark);">Live Actors, Events, Vendors &amp; Investors Available for Your Studio</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:var(--text-muted);">
+            <span id="casting-live-updated">Syncing live numbers...</span>
+            <button type="button" onclick="refreshCastingLiveStats()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="live-reach-grid">
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-actors-reg">—</div>
+            <div class="live-reach-lbl">Actors Registered</div>
+            <div class="live-reach-sub" id="cl-influencers-sub">Verified talent roster</div>
+          </div>
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-actors-avail">—</div>
+            <div class="live-reach-lbl">Actors Available</div>
+            <div class="live-reach-sub">Available for auditions today</div>
+          </div>
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-events-avail">—</div>
+            <div class="live-reach-lbl">Events Available</div>
+            <div class="live-reach-sub" id="cl-events-sub">Active &amp; upcoming events</div>
+          </div>
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-vendors-avail">—</div>
+            <div class="live-reach-lbl">Vendors Available</div>
+            <div class="live-reach-sub" id="cl-vendors-sub">Production &amp; gear partners</div>
+          </div>
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-investors-avail">—</div>
+            <div class="live-reach-lbl">Investors Available</div>
+            <div class="live-reach-sub" id="cl-investors-sub">Film &amp; slate funding</div>
+          </div>
+          <div class="live-reach-card">
+            <div class="live-reach-num" id="cl-projects-active">—</div>
+            <div class="live-reach-lbl">Active Projects</div>
+            <div class="live-reach-sub" id="cl-studios-sub">Across verified studios</div>
           </div>
         </div>
       </div>
@@ -1110,6 +1319,7 @@
         const scEl = document.getElementById('landing-studios-count');
         if (acEl) acEl.textContent = Number(data.artistsCount || 0).toLocaleString('en-IN');
         if (scEl) scEl.textContent = Number(data.approvedStudiosCount || 0).toLocaleString('en-IN');
+        if (data.liveStats) applyCastingLiveStats(data.liveStats);
 
         const clipsEl = document.getElementById('landing-artist-clips');
         if (clipsEl) {
@@ -1128,7 +1338,7 @@
           const studios = data.approvedStudios || [];
           studiosEl.innerHTML = studios.length ? studios.map(s => `
             <div class="recruiter-tile">
-              <span style="color:#18181B;">${EW.esc(s.companyName)}${s.verifiedBadge ? ' ?' : ''}</span>
+              <span style="color:#18181B;">${EW.esc(s.companyName)}${s.verifiedBadge ? ' ✓' : ''}</span>
               <small style="color:var(--text-muted);">${EW.esc([s.organizationType, s.city].filter(Boolean).join(' • '))}</small>
             </div>`).join('')
             : '<div style="grid-column:1 / -1; color:var(--text-muted); font-size:0.9rem;">No approved casting studios yet. Register below to become one of our first verified studios.</div>';
@@ -1186,7 +1396,101 @@
       await submitRegistration();
     });
 
+    function applyCastingLiveStats(s) {
+      if (!s) return;
+      const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setText('landing-artists-count', fmt(s.actorsRegisteredCount));
+      setText('landing-studios-count', fmt(s.approvedStudiosCount));
+      setText('cl-actors-reg', fmt(s.actorsRegisteredCount));
+      setText('cl-actors-avail', fmt(s.actorsAvailableCount));
+      setText('cl-influencers-sub', `+ ${fmt(s.influencersCount)} influencers registered`);
+      setText('cl-events-avail', fmt(s.eventsAvailableCount));
+      setText('cl-events-sub', `${fmt(s.totalEventsCount)} total events`);
+      setText('cl-vendors-avail', fmt(s.vendorsAvailableCount));
+      setText('cl-vendors-sub', `${fmt(s.vendorsRegisteredCount)} registered vendors`);
+      setText('cl-investors-avail', fmt(s.investorsAvailableCount));
+      setText('cl-investors-sub', `${fmt(s.investorsRegisteredCount)} registered investors`);
+      setText('cl-projects-active', fmt(s.activeProjectsCount));
+      setText('cl-studios-sub', `${fmt(s.approvedStudiosCount)} approved studios`);
+      const nowTxt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setText('casting-live-updated', `Live updated at ${nowTxt} (auto-sync 10s)`);
+    }
+
+    async function refreshCastingLiveStats() {
+      try {
+        const stats = await EW.api('/api/public/casting-live-stats');
+        applyCastingLiveStats(stats);
+      } catch (_) {}
+    }
+
+    function renderStars(n) {
+      const count = Math.max(0, Math.min(5, Number(n || 0)));
+      return '★'.repeat(count) + '☆'.repeat(5 - count);
+    }
+
+    async function loadPublicCastingReviews() {
+      const listEl = document.getElementById('cc-reviews-list');
+      if (!listEl) return;
+      try {
+        const q = document.getElementById('cc-rev-filter-q')?.value.trim() || '';
+        const qs = q ? '?q=' + encodeURIComponent(q) : '';
+        const data = await EW.api('/api/public/casting-reviews' + qs);
+
+        const avgEl = document.getElementById('cc-rev-avg-pill');
+        const cntEl = document.getElementById('cc-rev-count-pill');
+        if (avgEl) avgEl.textContent = `★ ${Number(data.overallAverageRating || 0).toFixed(1)} Website Rating`;
+        if (cntEl) cntEl.textContent = `${Number(data.totalReviews || 0)} Studio Reviews`;
+
+        const reviews = data.reviews || [];
+        if (!reviews.length) {
+          listEl.innerHTML = `
+            <div class="cc-review-card" style="grid-column:1 / -1; text-align:center; padding:32px; color:var(--text-muted);">
+              <div style="font-size:1.5rem; margin-bottom:6px;">⭐</div>
+              <strong style="color:var(--text-dark);">No Casting Company reviews yet</strong>
+              <p style="margin:6px 0 0; font-size:0.88rem;">Reviews posted by verified Casting Companies inside their dashboard will appear here automatically.</p>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = reviews.map(r => `
+          <article class="cc-review-card ${r.featured ? 'featured' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <img src="${EW.safeImg(r.companyLogoPath, r.companyName)}" alt="${EW.esc(r.companyName)}" style="width:42px; height:42px; border-radius:10px; object-fit:cover; border:1px solid var(--border-light); flex-shrink:0;">
+                <div style="min-width:0;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <strong style="font-size:0.96rem; color:var(--bg-obsidian);">${EW.esc(r.companyName)}</strong>
+                    ${r.verifiedBadge ? '<span class="badge badge-approved" style="font-size:0.65rem;">✓ Verified</span>' : ''}
+                  </div>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">
+                    ${EW.esc([r.organizationType, r.city].filter(Boolean).join(' • '))}
+                  </div>
+                </div>
+              </div>
+              <span style="color:#D97706; font-size:0.95rem; font-weight:800; white-space:nowrap;" title="${r.rating}/5">${renderStars(r.rating)}</span>
+            </div>
+            ${r.highlightCategory ? `<span class="badge badge-neutral" style="align-self:flex-start; font-size:0.68rem;">${EW.esc(r.highlightCategory)}</span>` : ''}
+            ${r.headline ? `<div style="font-weight:800; color:var(--text-dark); font-size:0.95rem;">${EW.esc(r.headline)}</div>` : ''}
+            <p style="margin:0; font-size:0.88rem; color:var(--text-body); line-height:1.5; flex:1;">“${EW.esc(r.reviewText)}”</p>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-muted); padding-top:8px; border-top:1px solid var(--border-light);">
+              <span>${r.authorName ? '— ' + EW.esc(r.authorName) : ''}</span>
+              <span>${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</span>
+            </div>
+          </article>`).join('');
+      } catch (e) {
+        listEl.innerHTML = `<div class="cc-review-card" style="grid-column:1 / -1; color:#b91c1c;">Unable to load Casting Companies reviews right now.</div>`;
+      }
+    }
+
+    document.getElementById('cc-rev-filter-q')?.addEventListener('input', loadPublicCastingReviews);
+
+    loadPublicCastingReviews();
     loadLandingData();
+    setInterval(refreshCastingLiveStats, 10000);
   </script>
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
 <script src="/js/razorpay-checkout.js?v=2"></script>

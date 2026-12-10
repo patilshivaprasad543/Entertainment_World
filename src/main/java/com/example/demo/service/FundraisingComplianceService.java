@@ -53,6 +53,7 @@ public class FundraisingComplianceService {
     private final NotificationService companyNotificationService;
     private final PortalBridgeService portalBridgeService;
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
+    private final FundraisingRequestRepository fundraisingRepo;
 
     public FundraisingComplianceService(
             CastingPitchProfileRepository pitchProfileRepo,
@@ -68,7 +69,8 @@ public class FundraisingComplianceService {
             VendorNotificationRepository vendorNotificationRepo,
             NotificationService companyNotificationService,
             PortalBridgeService portalBridgeService,
-            RazorpayPaymentTransactionRepository razorpayTxRepo
+            RazorpayPaymentTransactionRepository razorpayTxRepo,
+            FundraisingRequestRepository fundraisingRepo
     ) {
         this.pitchProfileRepo = pitchProfileRepo;
         this.txRepo = txRepo;
@@ -84,6 +86,7 @@ public class FundraisingComplianceService {
         this.companyNotificationService = companyNotificationService;
         this.portalBridgeService = portalBridgeService;
         this.razorpayTxRepo = razorpayTxRepo;
+        this.fundraisingRepo = fundraisingRepo;
     }
 
     public static String currentFinancialYear() {
@@ -137,6 +140,15 @@ public class FundraisingComplianceService {
         String incorpUrl = str(body.get("incorporationCertificateUrl"));
         String valuerUrl = str(body.get("registeredValuerReportUrl"));
         String boardUrl = str(body.get("boardResolutionUrl"));
+        String finalIncorp = notBlank(incorpUrl) ? incorpUrl : cpp.getIncorporationCertificateUrl();
+        String finalValuer = notBlank(valuerUrl) ? valuerUrl : cpp.getRegisteredValuerReportUrl();
+        String finalBoard = notBlank(boardUrl) ? boardUrl : cpp.getBoardResolutionUrl();
+        if (!notBlank(finalIncorp) || !notBlank(finalValuer) || !notBlank(finalBoard)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "All 3 Section 42 certificates (Incorporation Certificate, Registered Valuer Report, and Board Resolution) are required for Admin approval."
+            );
+        }
         boolean updatedDocs = false;
         if (notBlank(incorpUrl)) {
             cpp.setIncorporationCertificateUrl(truncate(incorpUrl, 500));
@@ -188,12 +200,10 @@ public class FundraisingComplianceService {
     }
 
     public boolean isMarketplacePitchAllowed(Long companyId) {
+        if (companyId == null) return false;
         Optional<CastingPitchProfile> opt = pitchProfileRepo
                 .findFirstByCastingCompanyIdAndFinancialYearOrderByIdDesc(companyId, currentFinancialYear());
-        if (opt.isEmpty()) {
-            return true; // Preserve legacy projects without a CastingPitchProfile submission
-        }
-        return "APPROVED".equalsIgnoreCase(opt.get().getAdminApprovalStatus());
+        return opt.isPresent() && "APPROVED".equalsIgnoreCase(opt.get().getAdminApprovalStatus());
     }
 
     // ==================== SUPER ADMIN MODERATION & KYC QUEUE ====================
@@ -311,22 +321,79 @@ public class FundraisingComplianceService {
                 approve ? "PITCH_PROFILE_APPROVED" : "PITCH_PROFILE_REJECTED",
                 saved.getId()
         );
+        if (approve && company != null) {
+            dispatchApprovedFundraisingAutoPitches(company);
+        }
         return toPitchProfileMap(saved, company, proj);
+    }
+
+    private void dispatchApprovedFundraisingAutoPitches(CastingCompany company) {
+        List<FundraisingRequest> approvedReqs = fundraisingRepo.findByCompanyIdOrderBySubmittedAtDescIdDesc(company.getId());
+        for (FundraisingRequest fr : approvedReqs) {
+            if (!"APPROVED".equalsIgnoreCase(fr.getStatus()) || fr.getTargetInvestorUserId() == null) continue;
+            CastingProject p = fr.getProject();
+            if (p == null || !"APPROVED".equalsIgnoreCase(p.getFundraisingApprovalStatus()) || !p.isOpenForInvestment()) continue;
+            UserAccount investor = userAccountRepo.findById(fr.getTargetInvestorUserId())
+                    .filter(u -> u.getRole() == UserRole.INVESTOR && !u.isSuspended())
+                    .orElse(null);
+            if (investor == null) continue;
+            boolean alreadySent = requestRepo.findByCastingCompanyIdOrderByIdDesc(company.getId()).stream()
+                    .anyMatch(r -> Objects.equals(r.getProjectId(), p.getId())
+                            && Objects.equals(r.getInvestorUserId(), investor.getId()));
+            if (alreadySent) continue;
+
+            BigDecimal askAmt = fr.getRequiredInvestmentAmount() != null ? fr.getRequiredInvestmentAmount() : p.getFundingGoal();
+            if (askAmt == null || askAmt.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+            InvestmentRequest req = new InvestmentRequest();
+            req.setRequestCode("INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
+            req.setProjectId(p.getId());
+            req.setCastingCompanyId(company.getId());
+            req.setInvestorUserId(investor.getId());
+            req.setAskAmount(askAmt);
+            req.setProposedTerms(truncate(nonBlank(fr.getProposedTerms(), nonBlank(fr.getExpectedReturns(), "Equity / Revenue Share")), 1500));
+            req.setPitchMessage(truncate(nonBlank(fr.getInvestmentProposal(), nonBlank(fr.getInvestmentPurpose(), "Fundraising pitch approved by Admin.")), 3000));
+            req.setStatus("PENDING");
+            req.setCreatedAt(LocalDateTime.now());
+            req.setUpdatedAt(LocalDateTime.now());
+            InvestmentRequest savedReq = requestRepo.save(req);
+
+            vendorNotificationRepo.save(new VendorNotification(
+                    investor,
+                    "New Investment Pitch: " + p.getProjectTitle(),
+                    company.getCompanyName() + " sent you a direct pitch requesting ₹" + askAmt.toPlainString() + ".",
+                    "COMPANY_PITCH",
+                    savedReq.getId()
+            ));
+        }
     }
 
     // ==================== DEAL ROOM UNLOCK & PAS-4 OFFER ====================
 
     @Transactional
     public Map<String, Object> unlockDealRoomAndIssueOffer(CastingCompany company, Long reqOrDealId, Map<String, Object> body) {
+        if (!isMarketplacePitchAllowed(company.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Section 42 Pitch Profile certificates must be approved by Super Admin before unlocking a Deal Room."
+            );
+        }
         DealPair pair = resolveCompanyPair(company.getId(), reqOrDealId);
         InvestmentRequest req = pair.request;
         InvestmentDeal deal = pair.deal;
 
+        CastingProject proj = projectRepo.findById(req != null ? req.getProjectId() : deal.getProjectId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
+        if (!"APPROVED".equalsIgnoreCase(proj.getFundraisingApprovalStatus()) || !proj.isOpenForInvestment()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Fundraising request must be approved by Super Admin before unlocking a Deal Room."
+            );
+        }
+
         // Enforce Section 42 200-offeree annual limit
         CastingPitchProfile cpp = enforceAndRecordSection42Offeree(company.getId(), req != null ? req.getInvestorUserId() : deal.getInvestorUserId());
 
-        CastingProject proj = projectRepo.findById(req != null ? req.getProjectId() : deal.getProjectId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
         Long investorUserId = req != null ? req.getInvestorUserId() : deal.getInvestorUserId();
 
         if (deal == null) {

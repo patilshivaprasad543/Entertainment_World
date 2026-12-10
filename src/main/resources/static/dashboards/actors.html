@@ -353,8 +353,26 @@
                             <input id="profile-complexion" class="ew-input" type="text" placeholder="e.g., Wheatish, Fair, Medium">
                         </div>
                         <div class="ew-field">
-                            <label for="profile-secondary-roles">Secondary Roles</label>
-                            <input id="profile-secondary-roles" class="ew-input" type="text" placeholder="e.g., Voice Actor, Theatre Performer, Model">
+                            <label for="profile-secondary-roles">Actor Type / Secondary Roles</label>
+                            <input id="profile-secondary-roles" list="actor-type-suggestions" class="ew-input" type="text" placeholder="e.g., Fresh Face, Senior Artist, Model, Villain, Comedian, Supporting Actor">
+                            <datalist id="actor-type-suggestions">
+                                <option value="Fresh Face / Newcomer">
+                                <option value="Senior Artist / Veteran">
+                                <option value="Lead Actor / Hero">
+                                <option value="Lead Actress / Heroine">
+                                <option value="Model">
+                                <option value="Villain / Antagonist">
+                                <option value="Comedian / Comedy Artist">
+                                <option value="Side / Supporting Actor">
+                                <option value="Character Artist">
+                                <option value="Child Artist">
+                                <option value="Action / Stunt Artist">
+                                <option value="Theatre / Stage Artist">
+                                <option value="Cameo / Guest Artist">
+                                <option value="Junior / Background Artist">
+                                <option value="Voice-over Artist">
+                                <option value="Dancer">
+                            </datalist>
                         </div>
                         <div class="ew-field">
                             <label for="profile-skills">Special Skills</label>
@@ -544,6 +562,7 @@
                     <span id="audition-inv-header-meta" class="ew-meta-note">0 Pending Auditions</span>
                 </div>
 
+                <div id="pro-role-offers-panel" class="ew-section" hidden style="margin-bottom:20px;"></div>
                 <div id="pro-live-casting-panel"></div>
                 <div id="audition-inv-summary" class="ew-inv-summary-strip"></div>
 
@@ -611,6 +630,8 @@
                 </div>
 
                 <div id="merged-invitations-list" class="ew-grid-2"></div>
+
+                <div id="pro-live-events-panel" class="panel-card" style="margin-top:24px;"></div>
 
                 <div id="merged-completed-events-block" class="ew-section" style="margin-top:24px;">
                     <div class="ew-section-head">
@@ -1466,14 +1487,14 @@
         </div>
     </div>
 
-    <script src="/js/dashboard.js?v=5"></script>
+    <script src="/js/dashboard.js?v=6"></script>
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script src="/js/casting-showcase-widget.js?v=2"></script>
     <script src="/js/professional-dashboard.js?v=47"></script>
     <script src="/js/professional-casting-bridge.js?v=9"></script>
     <script src="/js/professional-events-bridge.js?v=2"></script>
-    <script src="/js/professional-brands-bridge.js?v=4"></script>
+    <script src="/js/professional-brands-bridge.js?v=5"></script>
     <script src="/js/professional-brand-contracts.js?v=5"></script>
     <script src="/js/shared-platform-hub.js?v=29"></script>
   <script src="/js/ai-chatbot.js"></script>

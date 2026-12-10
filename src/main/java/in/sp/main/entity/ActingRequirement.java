@@ -31,6 +31,9 @@ public class ActingRequirement {
     @Column(length = 160)
     private String roleTitle;
 
+    @Column(length = 80)
+    private String actorType;
+
     @Column(length = 40)
     private String genderPreference = "Any";
 
@@ -52,6 +55,9 @@ public class ActingRequirement {
     @Column(precision = 12, scale = 2)
     private BigDecimal remuneration;
 
+    @Column(precision = 12, scale = 2)
+    private BigDecimal remunerationMax;
+
     @Column(length = 50)
     private String remunerationBasis = "Per project";
 
@@ -67,6 +73,9 @@ public class ActingRequirement {
 
     @Column(nullable = false, length = 30)
     private String status = "PUBLISHED"; // DRAFT, PUBLISHED, CLOSED
+
+    @Column(length = 30)
+    private String boardStage = "OPEN"; // OPEN, IN_AUDITION, LOCKED
 
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -87,6 +96,9 @@ public class ActingRequirement {
 
     public String getRoleTitle() { return roleTitle; }
     public void setRoleTitle(String roleTitle) { this.roleTitle = roleTitle; }
+
+    public String getActorType() { return actorType; }
+    public void setActorType(String actorType) { this.actorType = actorType; }
 
     public String getGenderPreference() { return genderPreference; }
     public void setGenderPreference(String genderPreference) { this.genderPreference = genderPreference; }
@@ -112,6 +124,9 @@ public class ActingRequirement {
     public BigDecimal getRemuneration() { return remuneration; }
     public void setRemuneration(BigDecimal remuneration) { this.remuneration = remuneration; }
 
+    public BigDecimal getRemunerationMax() { return remunerationMax; }
+    public void setRemunerationMax(BigDecimal remunerationMax) { this.remunerationMax = remunerationMax; }
+
     public String getRemunerationBasis() { return remunerationBasis; }
     public void setRemunerationBasis(String remunerationBasis) { this.remunerationBasis = remunerationBasis; }
 
@@ -129,6 +144,9 @@ public class ActingRequirement {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getBoardStage() { return boardStage; }
+    public void setBoardStage(String boardStage) { this.boardStage = boardStage; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

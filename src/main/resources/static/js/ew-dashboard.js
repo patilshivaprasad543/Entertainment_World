@@ -42,6 +42,47 @@
     'Documentary', 'Animation', 'Psychological Thriller'
   ];
 
+  const PROFESSIONAL_TYPE_GROUPS = [
+    {
+      label: 'General',
+      options: [
+        { value: 'ALL', label: 'All (Actor & Influencer)' },
+        { value: 'ACTOR', label: 'All Actors' },
+        { value: 'INFLUENCER', label: 'Influencers Only' }
+      ]
+    },
+    {
+      label: 'Actor Types & Roles',
+      options: [
+        { value: 'FRESH_FACE', label: 'Fresh Face / Newcomer' },
+        { value: 'SENIOR_ARTIST', label: 'Senior Artist / Veteran' },
+        { value: 'LEAD_ACTOR', label: 'Lead Actor / Hero' },
+        { value: 'LEAD_ACTRESS', label: 'Lead Actress / Heroine' },
+        { value: 'MODEL', label: 'Model / Commercial Face' },
+        { value: 'VILLAIN', label: 'Villain / Antagonist' },
+        { value: 'COMEDIAN', label: 'Comedian / Comedy Artist' },
+        { value: 'SUPPORTING_ACTOR', label: 'Side / Supporting Actor' },
+        { value: 'CHARACTER_ARTIST', label: 'Character Artist' },
+        { value: 'CHILD_ARTIST', label: 'Child Artist' },
+        { value: 'ACTION_ARTIST', label: 'Action / Stunt Artist' },
+        { value: 'ROMANTIC_ACTOR', label: 'Romantic / Drama Actor' },
+        { value: 'THEATRE_ARTIST', label: 'Theatre / Stage Artist' },
+        { value: 'CAMEO_ARTIST', label: 'Cameo / Guest Artist' },
+        { value: 'JUNIOR_ARTIST', label: 'Junior / Background Artist' },
+        { value: 'VOICE_ARTIST', label: 'Voice-over / Dubbing Artist' },
+        { value: 'DANCER', label: 'Dancer / Performer' }
+      ]
+    }
+  ];
+
+  function renderProfessionalTypeOptions(selectedVal = 'ALL') {
+    const current = selectedVal || 'ALL';
+    return PROFESSIONAL_TYPE_GROUPS.map(group => `
+      <optgroup label="${EW.esc(group.label)}">
+        ${group.options.map(opt => `<option value="${EW.esc(opt.value)}" ${current === opt.value ? 'selected' : ''}>${EW.esc(opt.label)}</option>`).join('')}
+      </optgroup>`).join('');
+  }
+
   function renderGenreOptions(selectedVal = '', includeOther = false) {
     const list = selectedVal && !MOVIE_GENRES.includes(selectedVal) && selectedVal !== 'Other'
       ? [...MOVIE_GENRES, selectedVal]
@@ -79,9 +120,14 @@
     const perms = parseTeamPerms(tm);
     const has = (...req) => req.some(p => perms.has(p));
     const allowed = new Set(['dashboard', 'projects', 'comms', 'notifications', 'messages']);
-    if (has('MANAGE_PROJECTS')) allowed.add('post-project');
+    if (has('MANAGE_PROJECTS')) {
+      allowed.add('post-project');
+      allowed.add('casting-posts');
+      allowed.add('company-reviews');
+    }
     if (has('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS')) allowed.add('applications');
     if (has('SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS')) allowed.add('selection');
+    if (has('MANAGE_PROJECTS', 'SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS')) allowed.add('cast-board');
     if (has('SCHEDULE_AUDITIONS')) allowed.add('auditions');
     if (has('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'VERIFY_ACTORS', 'MANAGE_PROJECTS')) {
       allowed.add('search');
@@ -252,7 +298,7 @@
       </div>`;
   }
 
-  window.switchSection = async (sec) => {
+  window.switchSection = async (sec, param = null) => {
     if (window.EW_TEAM_SCOPE?.isTeamMember && window.EW_TEAM_SCOPE.allowedSections && !window.EW_TEAM_SCOPE.allowedSections.has(sec)) {
       document.getElementById('dash-view').innerHTML = `
         <div class="card" style="padding:36px; text-align:center;">
@@ -279,6 +325,7 @@
       else if (sec === 'movies-reels') await renderMoviesReels();
       else if (sec === 'auditions') await EW_OPS.renderAuditions();
       else if (sec === 'selection') await EW_OPS.renderSelectionPipeline();
+      else if (sec === 'cast-board') await window.EW_CAST_BOARD.render(param);
       else if (sec === 'my-artists') await renderMyArtists();
       else if (sec === 'search') await renderSearchArtists();
       else if (sec === 'recommended') await renderRecommended();
@@ -290,6 +337,8 @@
       else if (sec === 'comms') await window.EW_CASTING_MODULES.renderCommunicationCenter();
       else if (sec === 'investors') await renderInvestorsSection();
       else if (sec === 'movie-promotions') await window.EW_MOVIE_PROMOS.render();
+      else if (sec === 'casting-posts') await window.EW_CASTING_POSTS.render();
+      else if (sec === 'company-reviews') await window.EW_CASTING_REVIEWS.render();
       else if (sec === 'reports') await EW_OPS.renderReports();
       else if (sec === 'notifications') await window.EW_CASTING_MODULES.renderNotificationsCenter();
       else if (sec === 'team') await EW_OPS.renderTeam();
@@ -391,9 +440,15 @@
             <div style="color:var(--text-muted); font-size:0.9rem; margin:4px 0 10px;">
               ${EW.esc(c.organizationType || 'Casting Director')} · 📍 ${EW.esc(c.city)}, ${EW.esc(c.state)}
             </div>
-            <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
-              <button type="button" onclick="openFollowersModal()" title="View followers list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
+              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
                 <strong class="mono" style="color:var(--crimson);">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              </button>
+              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
+                <strong class="mono" style="color:var(--crimson);">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              </button>
+              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fff1f2; border:1px solid #fda4af; color:#9f1239;' : 'background:var(--bg-ivory); border:1px solid var(--border-light); color:inherit;'} border-radius:999px; padding:4px 12px; font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
+                <strong class="mono" style="color:var(--crimson);">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
               </button>
               <div><strong class="mono" style="color:var(--crimson);">${ov.activeProjectsCount} Active projects</strong></div>
               <div><strong class="mono">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</div>
@@ -644,49 +699,209 @@
       </div>`;
   }
 
-  window.openFollowersModal = async () => {
+  window.openFollowersModal = async (initialTab = 'followers') => {
     const titleEl = document.getElementById('am-title');
     const bodyEl = document.getElementById('am-body');
     const modalEl = document.getElementById('artist-modal');
     if (!modalEl || !titleEl || !bodyEl) return;
-    titleEl.textContent = 'Studio Followers';
-    bodyEl.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading followers...</div>';
+    let activeTab = initialTab || 'followers';
+    let searchTerm = '';
+    titleEl.textContent = 'Studio Network — Requests, Followers & Following';
+    bodyEl.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading network...</div>';
     modalEl.classList.add('open');
-    try {
-      const data = await EW.api('/api/dashboard/followers');
-      const followers = data.followers || [];
-      const count = Number(data.followersCount ?? followers.length);
-      titleEl.textContent = `Studio Followers (${count})`;
-      bodyEl.innerHTML = followers.length ? `
-        <div style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow-y:auto;">
-          ${followers.map(f => `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border-light); border-radius:12px; background:var(--bg-ivory);">
-              <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-                <img src="${EW.safeImg(f.profilePhotoUrl, f.fullName)}" alt="${EW.esc(f.fullName)}" style="width:44px; height:44px; border-radius:12px; object-fit:cover; flex-shrink:0;">
-                <div style="min-width:0;">
-                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                    <strong style="font-size:0.94rem;">${EW.esc(f.fullName)}</strong>
-                    ${f.verified ? '<span class="blue-tick" title="Verified Account">✓</span>' : ''}
-                    <span class="badge badge-neutral" style="font-size:0.7rem;">${EW.esc(f.roleDisplayName || f.role || 'Member')}</span>
-                  </div>
-                  <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
-                    ${EW.esc([f.professionalCategory || f.organizationName, f.city].filter(Boolean).join(' · ') || 'Entertainment World Member')}
-                  </div>
-                </div>
+
+    const loadAndRender = async () => {
+      try {
+        const data = await EW.api('/api/dashboard/followers');
+        const followers = data.followers || [];
+        const following = data.following || [];
+        const requests = data.incomingRequests || [];
+        const discover = data.discover || [];
+        const fCount = Number(data.followersCount ?? followers.length);
+        const fgCount = Number(data.followingCount ?? following.length);
+        const reqCount = Number(data.incomingRequestsCount ?? requests.length);
+        titleEl.textContent = `Studio Social Network (${reqCount} Requests · ${fCount} Followers · ${fgCount} Following)`;
+
+        const renderPersonMeta = (p) => `
+          <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+            <img src="${EW.safeImg(p.profilePhotoUrl, p.fullName)}" alt="${EW.esc(p.fullName)}" style="width:44px; height:44px; border-radius:12px; object-fit:cover; flex-shrink:0;">
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:0.94rem;">${EW.esc(p.fullName)}</strong>
+                ${p.verified ? '<span class="blue-tick" title="Verified Account">✓</span>' : ''}
+                <span class="badge badge-neutral" style="font-size:0.7rem;">${EW.esc(p.roleDisplayName || p.role || 'Member')}</span>
               </div>
-              <div style="font-size:0.74rem; color:var(--text-muted); white-space:nowrap;">
-                ${f.followedAt ? `Followed ${EW.esc(String(f.followedAt).slice(0, 10))}` : ''}
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+                ${EW.esc([p.professionalCategory || p.organizationName, p.city].filter(Boolean).join(' · ') || 'Entertainment World Member')}
               </div>
-            </div>`).join('')}
-        </div>` : `
-        <div style="padding:28px; text-align:center; border:1px dashed var(--border-light); border-radius:14px; background:var(--bg-ivory);">
-          <div style="font-size:1.8rem; margin-bottom:6px;">👥</div>
-          <h4 style="margin:0 0 6px;">No Followers Yet</h4>
-          <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">Actors, influencers, and platform members who follow your casting studio will appear here.</p>
-        </div>`;
-    } catch (err) {
-      bodyEl.innerHTML = `<div style="padding:20px; color:#9B1C1C;">${EW.esc(err.message || 'Unable to load followers.')}</div>`;
-    }
+            </div>
+          </div>`;
+
+        const draw = () => {
+          let content = '';
+          if (activeTab === 'requests') {
+            content = requests.length ? `
+              <div style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;">
+                ${requests.map(r => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid #fecdd3; border-radius:12px; background:#fff9fa; flex-wrap:wrap;">
+                    ${renderPersonMeta(r)}
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                      <span style="font-size:0.74rem; color:var(--text-muted);">${r.requestedAt ? EW.esc(String(r.requestedAt).slice(0, 10)) : ''}</span>
+                      <button type="button" class="btn btn-primary btn-sm" data-soc-accept="${r.requestId}">✓ Accept</button>
+                      <button type="button" class="btn btn-outline-dark btn-sm" data-soc-decline="${r.requestId}">Decline</button>
+                    </div>
+                  </div>`).join('')}
+              </div>` : `
+              <div style="padding:28px; text-align:center; border:1px dashed var(--border-light); border-radius:14px; background:var(--bg-ivory);">
+                <div style="font-size:1.8rem; margin-bottom:6px;">📥</div>
+                <h4 style="margin:0 0 6px;">No Pending Requests</h4>
+                <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">Incoming follow and mutual connection requests from members appear here for you to Accept or Decline.</p>
+              </div>`;
+          } else if (activeTab === 'following') {
+            content = following.length ? `
+              <div style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;">
+                ${following.map(f => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border-light); border-radius:12px; background:var(--bg-ivory); flex-wrap:wrap;">
+                    ${renderPersonMeta(f)}
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      ${f.followsMe ? '<span class="badge badge-approved" style="font-size:0.7rem;">Follows You</span>' : ''}
+                      <button type="button" class="btn btn-outline-dark btn-sm" data-soc-unfollow="${f.userId}">Unfollow</button>
+                    </div>
+                  </div>`).join('')}
+              </div>` : `
+              <div style="padding:28px; text-align:center; border:1px dashed var(--border-light); border-radius:14px; background:var(--bg-ivory);">
+                <div style="font-size:1.8rem; margin-bottom:6px;">🤝</div>
+                <h4 style="margin:0 0 6px;">Not Following Anyone Yet</h4>
+                <p style="margin:0 0 12px; font-size:0.85rem; color:var(--text-muted);">Follow actors, influencers, investors, or other studios from Discover.</p>
+                <button type="button" class="btn btn-primary btn-sm" data-soc-tab="discover">Browse Members →</button>
+              </div>`;
+          } else if (activeTab === 'discover') {
+            const q = searchTerm.trim().toLowerCase();
+            const list = q ? discover.filter(m =>
+              [m.fullName, m.roleDisplayName, m.professionalCategory, m.organizationName, m.city].join(' ').toLowerCase().includes(q)
+            ) : discover;
+            content = `
+              <div style="margin-bottom:10px;">
+                <input id="soc-discover-search" class="form-control" placeholder="Search members by name, role, city..." value="${EW.esc(searchTerm)}">
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto;">
+                ${list.length ? list.map(m => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border-light); border-radius:12px; background:var(--bg-ivory); flex-wrap:wrap;">
+                    ${renderPersonMeta(m)}
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${m.iFollow
+                        ? `<button type="button" class="btn btn-outline-dark btn-sm" data-soc-unfollow="${m.userId}">✓ Following</button>`
+                        : `<button type="button" class="btn btn-primary btn-sm" data-soc-follow="${m.userId}">+ Follow</button>`}
+                      ${m.connectionStatus === 'ACCEPTED'
+                        ? '<span class="badge badge-approved">Connected</span>'
+                        : (m.connectionStatus === 'PENDING'
+                          ? '<span class="badge badge-pending">Request Sent</span>'
+                          : `<button type="button" class="btn btn-outline-dark btn-sm" data-soc-connect="${m.userId}">Send Request</button>`)}
+                    </div>
+                  </div>`).join('') : '<div style="padding:20px; text-align:center; color:var(--text-muted);">No matching verified members found.</div>'}
+              </div>`;
+          } else {
+            content = followers.length ? `
+              <div style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;">
+                ${followers.map(f => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border-light); border-radius:12px; background:var(--bg-ivory); flex-wrap:wrap;">
+                    ${renderPersonMeta(f)}
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <span style="font-size:0.74rem; color:var(--text-muted);">${f.followedAt ? `Followed ${EW.esc(String(f.followedAt).slice(0, 10))}` : ''}</span>
+                      ${f.iFollow
+                        ? `<button type="button" class="btn btn-outline-dark btn-sm" data-soc-unfollow="${f.userId}">✓ Following</button>`
+                        : `<button type="button" class="btn btn-primary btn-sm" data-soc-follow="${f.userId}">+ Follow Back</button>`}
+                    </div>
+                  </div>`).join('')}
+              </div>` : `
+              <div style="padding:28px; text-align:center; border:1px dashed var(--border-light); border-radius:14px; background:var(--bg-ivory);">
+                <div style="font-size:1.8rem; margin-bottom:6px;">👥</div>
+                <h4 style="margin:0 0 6px;">No Followers Yet</h4>
+                <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">Actors, influencers, and platform members who follow your casting studio will appear here.</p>
+              </div>`;
+          }
+
+          bodyEl.innerHTML = `
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; border-bottom:1px solid var(--border-light); padding-bottom:10px;">
+              <button type="button" class="btn ${activeTab === 'requests' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" data-soc-tab="requests">Requests (${reqCount})</button>
+              <button type="button" class="btn ${activeTab === 'followers' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" data-soc-tab="followers">Followers (${fCount})</button>
+              <button type="button" class="btn ${activeTab === 'following' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" data-soc-tab="following">Following (${fgCount})</button>
+              <button type="button" class="btn ${activeTab === 'discover' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" data-soc-tab="discover">+ Discover Members</button>
+            </div>
+            ${content}
+          `;
+
+          bodyEl.querySelectorAll('[data-soc-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              activeTab = btn.dataset.socTab;
+              draw();
+            });
+          });
+          document.getElementById('soc-discover-search')?.addEventListener('input', (ev) => {
+            searchTerm = ev.target.value;
+            draw();
+            const inp = document.getElementById('soc-discover-search');
+            if (inp) { inp.focus(); inp.setSelectionRange(searchTerm.length, searchTerm.length); }
+          });
+          bodyEl.querySelectorAll('[data-soc-accept]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await EW.api(`/api/dashboard/social/requests/${btn.dataset.socAccept}/accept`, { method: 'POST' });
+                EW.toast('Request accepted! Member added to Followers & Network.');
+                await Promise.all([loadAndRender(), refreshOverview()]);
+              } catch (e) { EW.toast(e.message, 'error'); btn.disabled = false; }
+            });
+          });
+          bodyEl.querySelectorAll('[data-soc-decline]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await EW.api(`/api/dashboard/social/requests/${btn.dataset.socDecline}/decline`, { method: 'POST' });
+                EW.toast('Request declined.');
+                await Promise.all([loadAndRender(), refreshOverview()]);
+              } catch (e) { EW.toast(e.message, 'error'); btn.disabled = false; }
+            });
+          });
+          bodyEl.querySelectorAll('[data-soc-follow]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await EW.api(`/api/dashboard/social/follow/${btn.dataset.socFollow}`, { method: 'POST' });
+                EW.toast('Now following!');
+                await Promise.all([loadAndRender(), refreshOverview()]);
+              } catch (e) { EW.toast(e.message, 'error'); btn.disabled = false; }
+            });
+          });
+          bodyEl.querySelectorAll('[data-soc-unfollow]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await EW.api(`/api/dashboard/social/follow/${btn.dataset.socUnfollow}`, { method: 'DELETE' });
+                EW.toast('Unfollowed.');
+                await Promise.all([loadAndRender(), refreshOverview()]);
+              } catch (e) { EW.toast(e.message, 'error'); btn.disabled = false; }
+            });
+          });
+          bodyEl.querySelectorAll('[data-soc-connect]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await EW.api(`/api/dashboard/social/connect/${btn.dataset.socConnect}`, { method: 'POST' });
+                EW.toast('Request sent!');
+                await Promise.all([loadAndRender(), refreshOverview()]);
+              } catch (e) { EW.toast(e.message, 'error'); btn.disabled = false; }
+            });
+          });
+        };
+
+        draw();
+      } catch (err) {
+        bodyEl.innerHTML = `<div style="padding:20px; color:#9B1C1C;">${EW.esc(err.message || 'Unable to load network.')}</div>`;
+      }
+    };
+
+    await loadAndRender();
   };
 
   window.playVideoModal = (url, title, thumb = '', description = '') => {
@@ -943,6 +1158,10 @@
 
   window.openEditProfileModal = () => {
     const c = state.overview.company;
+    const prevEl = document.getElementById('ep-logo-preview');
+    const fileEl = document.getElementById('ep-logo-file');
+    if (prevEl) prevEl.src = EW.safeImg(c.companyLogoPath, c.companyName);
+    if (fileEl) fileEl.value = '';
     document.getElementById('ep-rep').value = c.representativeName || '';
     document.getElementById('ep-phone').value = c.contactNumber || '';
     document.getElementById('ep-city').value = c.city || '';
@@ -951,6 +1170,14 @@
     document.getElementById('ep-desc').value = c.companyDescription || '';
     document.getElementById('edit-profile-modal').classList.add('open');
   };
+
+  document.getElementById('ep-logo-file')?.addEventListener('change', (ev) => {
+    const file = ev.target.files?.[0];
+    const prevEl = document.getElementById('ep-logo-preview');
+    if (file && prevEl) {
+      prevEl.src = URL.createObjectURL(file);
+    }
+  });
 
   document.getElementById('edit-profile-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -967,6 +1194,12 @@
           companyDescription: document.getElementById('ep-desc').value
         })
       });
+      const logoFile = document.getElementById('ep-logo-file')?.files?.[0];
+      if (logoFile) {
+        const fd = new FormData();
+        fd.append('file', logoFile);
+        await EW.api('/api/dashboard/profile/logo', { method: 'POST', body: fd });
+      }
       closeModal('edit-profile-modal');
       EW.toast('Recruiter profile updated!');
       renderDashboardHome();
@@ -1571,7 +1804,8 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-light);">
             ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `<button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-primary btn-sm">Applications (${p.applicationsCount})</button>` : ''}
-            <button type="button" onclick="openProjectBriefModal(${p.id})" class="btn btn-dark btn-sm">Full Brief &amp; Media</button>
+            ${hasTeamPerm('MANAGE_PROJECTS', 'SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS') ? `<button type="button" onclick="switchSection('cast-board', ${p.id})" class="btn btn-dark btn-sm">Cast Board &amp; Roles</button>` : ''}
+            <button type="button" onclick="openProjectBriefModal(${p.id})" class="btn btn-outline-dark btn-sm">Full Brief &amp; Media</button>
             ${hasTeamPerm('MANAGE_PROJECTS') ? `
               <button type="button" onclick="openEditProjectModal(${p.id})" class="btn btn-outline-dark btn-sm">✏️ Edit</button>
               ${p.status === 'ACTIVE'
@@ -1895,10 +2129,8 @@
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
             <input class="form-control" style="max-width:200px;" placeholder="Search actor/influencer..." value="${EW.esc(state.appQuery)}" onchange="setAppQuery(this.value)">
-            <select class="form-select" style="width:165px;" onchange="setAppFilter('appProfType', this.value)">
-              <option value="ALL" ${state.appProfType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-              <option value="ACTOR" ${state.appProfType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-              <option value="INFLUENCER" ${state.appProfType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+            <select class="form-select" style="width:205px;" onchange="setAppFilter('appProfType', this.value)">
+              ${renderProfessionalTypeOptions(state.appProfType)}
             </select>
             <select class="form-select" style="width:165px;" onchange="setAppRole(this.value)">
               <option value="ALL">All Roles</option>
@@ -2073,11 +2305,9 @@
               </select>
             </div>
             <div>
-              <label class="form-label">Professional Type</label>
+              <label class="form-label">Actor / Professional Type</label>
               <select name="professionalType" class="form-select">
-                <option value="ALL" ${(filters.professionalType || 'ALL') === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-                <option value="ACTOR" ${filters.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-                <option value="INFLUENCER" ${filters.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+                ${renderProfessionalTypeOptions(filters.professionalType || 'ALL')}
               </select>
             </div>
             <div>
@@ -2119,8 +2349,9 @@
               <label class="form-label">Experience / Expertise</label>
               <select name="expertise" class="form-select">
                 <option ${filters.expertise === 'All' ? 'selected' : ''}>All</option>
-                <option ${filters.expertise === 'Professional' ? 'selected' : ''}>Professional</option>
+                <option ${filters.expertise === 'Fresher' ? 'selected' : ''}>Fresher</option>
                 <option ${filters.expertise === 'Intermediate' ? 'selected' : ''}>Intermediate</option>
+                <option ${filters.expertise === 'Professional' ? 'selected' : ''}>Professional</option>
               </select>
             </div>
             <div>
@@ -2312,10 +2543,8 @@
 
         <div>
           <div class="card" style="padding:14px 18px; margin-bottom:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <select id="my-prof-filter" class="form-select" style="width:190px;">
-              <option value="ALL" ${professionalType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-              <option value="ACTOR" ${professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-              <option value="INFLUENCER" ${professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+            <select id="my-prof-filter" class="form-select" style="width:215px;">
+              ${renderProfessionalTypeOptions(professionalType)}
             </select>
             <select id="my-cat-filter" class="form-select" style="width:180px;">
               ${['All', 'Actor', 'Influencer', 'Model', 'Singer', 'Dancer', 'Voice-over Artist', 'Photographer'].map(c =>
@@ -2378,10 +2607,8 @@
           <p class="dash-sub">Smart casting recommendations ranked by project criteria, skills, verification &amp; search history.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <select class="form-select" style="width:185px;" onchange="setRecProfType(this.value)">
-            <option value="ALL" ${state.recProfType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-            <option value="ACTOR" ${state.recProfType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-            <option value="INFLUENCER" ${state.recProfType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+          <select class="form-select" style="width:215px;" onchange="setRecProfType(this.value)">
+            ${renderProfessionalTypeOptions(state.recProfType)}
           </select>
           <select class="form-select" style="width:200px;" onchange="setRecProject(this.value)">
             <option value="">Match against Latest Project</option>
@@ -2604,10 +2831,8 @@
                   <option value="PAID" ${state.txTier === 'PAID' ? 'selected' : ''}>Paid Quota</option>
                   <option value="FREE" ${state.txTier === 'FREE' ? 'selected' : ''}>Free</option>
                 </select>
-                <select class="form-select" style="width:185px;" onchange="setTxProfType(this.value)">
-                  <option value="ALL" ${state.txProfType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-                  <option value="ACTOR" ${state.txProfType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-                  <option value="INFLUENCER" ${state.txProfType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+                <select class="form-select" style="width:215px;" onchange="setTxProfType(this.value)">
+                  ${renderProfessionalTypeOptions(state.txProfType)}
                 </select>
                 <select class="form-select" style="width:175px;" onchange="setTxSort(this.value)">
                   <option value="RECENT" ${state.txSort === 'RECENT' ? 'selected' : ''}>Sort: Recently viewed</option>
@@ -2969,7 +3194,17 @@
   }
 
   window.openPitchInvestorModal = async (investorUserId, investorLabel) => {
-    const allProjects = await EW.api('/api/dashboard/projects?filter=ALL');
+    const [allProjects, existingReqs, existingDeals, pitchProfile] = await Promise.all([
+      EW.api('/api/dashboard/projects?filter=ALL'),
+      EW.api('/api/dashboard/investments/requests').catch(() => []),
+      EW.api('/api/dashboard/investments/deals').catch(() => []),
+      EW.api('/api/dashboard/investments/pitch-profile').catch(() => ({ adminApprovalStatus: 'PENDING_REVIEW' }))
+    ]);
+    const isSec42Approved = String(pitchProfile?.adminApprovalStatus || '').toUpperCase() === 'APPROVED';
+    if (!isSec42Approved) {
+      EW.toast(`Admin approval required for BOTH gates: Your Section 42 Certificates (Step 1) are currently ${String(pitchProfile?.adminApprovalStatus || 'PENDING_REVIEW')}. Wait for Super Admin approval before sending requests to investors.`, 'error');
+      return;
+    }
     const projects = (allProjects || []).filter(p =>
       String(p.fundraisingApprovalStatus || '').toUpperCase() === 'APPROVED' && p.openForInvestment === true
     );
@@ -2980,7 +3215,7 @@
         .filter(Boolean);
       const msg = pendingNames.length
         ? `Project "${pendingNames.join(', ')}" is pending Super Admin approval (Admin -> Fundraising Approvals). Approve it there first so investors can see & receive your pitch.`
-        : 'No Admin-approved fundraising projects yet. Submit a Fundraising Request and approve it in Super Admin before pitching investors.';
+        : 'No Admin-approved fundraising projects yet. Submit Step 2 (Fundraising Request) and get Super Admin approval before pitching investors.';
       EW.toast(msg, 'error');
       return;
     }
@@ -2988,6 +3223,7 @@
     document.getElementById('am-title').textContent = `Pitch ${investorLabel}`;
     document.getElementById('am-body').innerHTML = `
       <form id="studio-pitch-form" style="display:grid; gap:12px;">
+        <div id="sp-duplicate-warn" hidden style="padding:10px 12px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; color:#92400E; font-size:0.82rem; font-weight:600;"></div>
         <div>
           <label class="form-label">Select Admin-Approved Project *</label>
           <select id="sp-project" class="form-select" required>
@@ -3012,11 +3248,29 @@
         </div>
       </form>`;
     document.getElementById('artist-modal').classList.add('open');
+    const updateDuplicateWarn = (projIdVal) => {
+      const box = document.getElementById('sp-duplicate-warn');
+      if (!box) return;
+      const pid = Number(projIdVal);
+      const actDeal = (existingDeals || []).find(d => Number(d.projectId) === pid && Number(d.investorId) === Number(investorUserId));
+      const actReq = (existingReqs || []).find(r => Number(r.projectId) === pid && Number(r.investorId) === Number(investorUserId));
+      if (actDeal) {
+        box.textContent = `Heads up: You already have an Active Deal (${actDeal.dealCode || 'Deal #' + actDeal.dealId} · ${String(actDeal.complianceStatus || actDeal.dealStage || '').replace(/_/g, ' ')}) with ${investorLabel} for this project.`;
+        box.hidden = false;
+      } else if (actReq) {
+        box.textContent = `Heads up: A pitch/request (${actReq.requestCode || 'Request'} · ${actReq.status}) already exists with ${investorLabel} for this project.`;
+        box.hidden = false;
+      } else {
+        box.hidden = true;
+      }
+    };
+    updateDuplicateWarn(defProj.id);
     document.getElementById('sp-project').addEventListener('change', (ev) => {
       const chosen = projects.find(p => Number(p.id) === Number(ev.target.value));
       if (!chosen) return;
       document.getElementById('sp-ask').value = Number(chosen.fundingGoal || chosen.requiredInvestmentAmount || 500000);
       document.getElementById('sp-terms').value = chosen.expectedReturns || chosen.equityOrRevShareTerms || 'Equity / Revenue Share';
+      updateDuplicateWarn(chosen.id);
     });
     document.getElementById('studio-pitch-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -3099,7 +3353,7 @@
           <strong style="display:block; margin-bottom:8px;">Section 42 Offer (PAS-4), Escrow Verification &amp; Share Allotment</strong>
           <div style="display:grid; gap:10px;">
             <form id="studio-pas4-unlock-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <input id="pas4-url-inp" type="url" class="form-control" style="flex:1; min-width:190px;" value="${EW.esc(deal.pas4OfferLetterUrl || '')}" placeholder="PAS-4 Offer Letter URL (or choose file)">
+              <input id="pas4-url-inp" type="text" class="form-control" style="flex:1; min-width:190px;" value="${EW.esc(deal.pas4OfferLetterUrl || '')}" placeholder="PAS-4 Offer Letter URL (or choose file)">
               <input id="pas4-file-inp" type="file" class="form-control" style="max-width:210px;" accept=".pdf,.png,.jpg,.jpeg">
               <button type="submit" class="btn btn-dark btn-sm">Unlock Deal Room / Issue PAS-4 Offer</button>
             </form>
@@ -3134,9 +3388,9 @@
                 ✓ <strong>SHARES ALLOTTED</strong> · <a href="${EW.esc(deal.pas3FilingUrl)}" target="_blank" rel="noopener noreferrer">PAS-3 Filing ↗</a> · <a href="${EW.esc(deal.shareCertificateUrl)}" target="_blank" rel="noopener noreferrer">Share Certificate ↗</a>
               </div>` : `
               <form id="studio-allotment-form" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <input id="allot-pas3-url" type="url" class="form-control" value="${EW.esc(deal.pas3FilingUrl || '')}" placeholder="PAS-3 ROC Filing URL *">
+                <input id="allot-pas3-url" type="text" class="form-control" value="${EW.esc(deal.pas3FilingUrl || '')}" placeholder="PAS-3 ROC Filing URL *">
                 <input id="allot-pas3-file" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg">
-                <input id="allot-cert-url" type="url" class="form-control" value="${EW.esc(deal.shareCertificateUrl || '')}" placeholder="Signed Share Certificate URL *">
+                <input id="allot-cert-url" type="text" class="form-control" value="${EW.esc(deal.shareCertificateUrl || '')}" placeholder="Signed Share Certificate URL *">
                 <input id="allot-cert-file" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg">
                 <div style="grid-column:span 2; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -3226,12 +3480,13 @@
                   ${t.proofUrl ? `<a href="${EW.esc(t.proofUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--crimson); font-weight:700;">Proof ↗</a>` : ''}
                 </div>`).join('')}
             </div>
-            <form id="studio-tranche-proof-form" style="display:grid; grid-template-columns:140px 1fr 1fr auto; gap:8px; align-items:center;">
+            <form id="studio-tranche-proof-form" style="display:grid; grid-template-columns:130px 1fr 1fr 1fr auto; gap:8px; align-items:center;">
               <select id="stp-id" class="form-select">
                 ${tranches.map(t => `<option value="${EW.esc(t.trancheId)}">${EW.esc(t.trancheId)} (${EW.esc(t.stage)})</option>`).join('')}
               </select>
               <input id="stp-title" class="form-control" required placeholder="Proof title (e.g. Rough Cut Screener)">
-              <input id="stp-url" type="url" class="form-control" placeholder="https://drive.google.com/...">
+              <input id="stp-url" type="text" class="form-control" placeholder="Proof URL or upload file">
+              <input id="stp-file" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.mp4,.mov" title="Upload proof file">
               <button type="submit" class="btn btn-outline-dark btn-sm">Submit Proof</button>
             </form>` : '<div style="font-size:0.82rem; color:var(--text-muted);">Tranches initialize once the investor commits funds.</div>'}
         </div>
@@ -3295,17 +3550,22 @@
     document.getElementById('studio-tranche-proof-form')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const trancheId = document.getElementById('stp-id').value;
-      await EW.api(`/api/dashboard/investments/deals/${dealId}/tranches/${encodeURIComponent(trancheId)}/submit-proof`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          proofTitle: document.getElementById('stp-title').value.trim(),
-          proofUrl: document.getElementById('stp-url').value.trim()
-        })
-      });
-      EW.toast(`Milestone proof submitted for ${trancheId}! Investor notified.`);
-      await renderInvestorsSection();
-      await openStudioDealRoom(dealId, dealLabel);
+      try {
+        let proofUrl = document.getElementById('stp-url')?.value.trim() || '';
+        const proofFile = document.getElementById('stp-file')?.files?.[0];
+        if (proofFile) proofUrl = await uploadComplianceDoc(proofFile, 'tranche-proof');
+        await EW.api(`/api/dashboard/investments/deals/${dealId}/tranches/${encodeURIComponent(trancheId)}/submit-proof`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            proofTitle: document.getElementById('stp-title').value.trim(),
+            proofUrl
+          })
+        });
+        EW.toast(`Milestone proof submitted for ${trancheId}! Investor notified.`);
+        await renderInvestorsSection();
+        await openStudioDealRoom(dealId, dealLabel);
+      } catch (err) { EW.toast(err.message, 'error'); }
     });
 
     document.getElementById('studio-payout-form')?.addEventListener('submit', async (ev) => {
@@ -3435,7 +3695,41 @@
     const invProjectOpts = externalProjects.length ? externalProjects : (allProjects || []);
     const selectedFrProj = invProjectOpts.find(x => Number(x.id) === Number(preselectedPitchProjectId)) || invProjectOpts[0] || null;
 
-    const renderDirectoryCards = (list) => list.length ? list.map(inv => `
+    const computeInvestorMatch = (inv, proj) => {
+      if (!proj) return { score: 0, reasons: [] };
+      let score = 40;
+      const reasons = [];
+      const projGoal = Number(proj.requiredInvestmentAmount || proj.fundingGoal || 0);
+      const minT = Number(inv.minTicketSize || 0);
+      const maxT = Number(inv.maxTicketSize || 0);
+      if (projGoal > 0 && minT <= projGoal && (maxT <= 0 || maxT >= minT)) {
+        score += 25;
+        reasons.push('Ticket Fit');
+      }
+      const genresTxt = String(inv.preferredGenres || '').toLowerCase();
+      const projTokens = [proj.genre, proj.projectType].filter(Boolean).map(x => String(x).toLowerCase());
+      if (!genresTxt || genresTxt.includes('all') || projTokens.some(t => genresTxt.includes(t))) {
+        score += 20;
+        reasons.push('Genre Fit');
+      }
+      const model = String(inv.investmentModel || '').toLowerCase();
+      const termsTxt = String(proj.expectedReturns || proj.equityOrRevShareTerms || '').toLowerCase();
+      if (model && termsTxt && (termsTxt.includes(model) || (model.includes('equity') && termsTxt.includes('eqt')))) {
+        score += 15;
+        reasons.push(inv.investmentModel);
+      }
+      return { score: Math.min(99, score), reasons };
+    };
+
+    const renderDirectoryCards = (list) => {
+      const refProj = (invProjectOpts || []).find(x => String(x.id) === String(document.getElementById('fr-project-id')?.value || selectedFrProj?.id || '')) || selectedFrProj;
+      const ranked = (list || []).map(inv => ({ inv, match: computeInvestorMatch(inv, refProj) }))
+        .sort((a, b) => b.match.score - a.match.score);
+      return ranked.length ? ranked.map(({ inv, match }) => {
+        const refProjId = refProj ? Number(refProj.id) : null;
+        const activeDeal = refProjId ? (deals || []).find(d => Number(d.projectId) === refProjId && Number(d.investorId) === Number(inv.investorUserId)) : null;
+        const activeReq = !activeDeal && refProjId ? (outgoingRequests || []).find(r => Number(r.projectId) === refProjId && Number(r.investorId) === Number(inv.investorUserId)) : null;
+        return `
       <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:8px; ${inv.isPromoted ? 'border:2px solid #f59e0b; background:#fffdf7;' : ''}">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
           <div>
@@ -3443,19 +3737,28 @@
             ${inv.firmName ? `<div style="font-size:0.82rem; color:var(--text-muted);">${EW.esc(inv.firmName)}</div>` : ''}
           </div>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            ${match.score >= 60 ? `<span class="badge badge-approved" title="${EW.esc(match.reasons.join(', '))}">★ ${match.score}% Match</span>` : ''}
             ${inv.isPromoted ? '<span class="badge" style="background:#f59e0b;color:#fff;">★ Promoted</span>' : ''}
             ${inv.subscriptionTier && inv.subscriptionTier !== 'FREE' ? `<span class="badge" style="background:#7c3aed;color:#fff;">${EW.esc(inv.subscriptionTier)}</span>` : ''}
             ${(inv.isVerified || inv.verified) ? '<span class="badge badge-approved">✓ Verified</span>' : '<span class="badge badge-neutral">Registered</span>'}
           </div>
         </div>
+        ${activeDeal ? `<div style="font-size:0.76rem; padding:4px 8px; border-radius:6px; background:#ecfdf5; color:#065f46; font-weight:700;">Active Deal on "${EW.esc(refProj.projectTitle)}" (${EW.esc(String(activeDeal.complianceStatus || activeDeal.dealStage || '').replace(/_/g, ' '))})</div>` : (activeReq ? `<div style="font-size:0.76rem; padding:4px 8px; border-radius:6px; background:#fffbeb; color:#92400E; font-weight:700;">Already Pitched "${EW.esc(refProj.projectTitle)}" (${EW.esc(activeReq.status)})</div>` : '')}
         <div style="font-size:0.82rem;"><strong>Model:</strong> ${EW.esc(inv.investmentModel)} · <strong>City:</strong> ${EW.esc(inv.city || 'India')}</div>
         <div style="font-size:0.82rem;"><strong>Ticket Range:</strong> ${EW.formatInr(inv.minTicketSize)} – ${inv.maxTicketSize > 0 ? EW.formatInr(inv.maxTicketSize) : 'Flexible'}</div>
         <div style="font-size:0.82rem; color:var(--text-muted);"><strong>Genres:</strong> ${EW.esc(inv.preferredGenres || 'All')}</div>
         <div style="font-size:0.82rem;">${EW.esc(inv.bio || '')}</div>
-        <button type="button" onclick="openPitchInvestorModal(${inv.investorUserId}, '${EW.esc(inv.firmName || inv.investorName)}')" class="btn btn-primary btn-sm" style="margin-top:auto;">Approach &amp; Pitch Project →</button>
-      </div>`).join('') : '<div class="card" style="padding:24px; grid-column:1/-1; text-align:center; color:var(--text-muted);">No registered investors matched your filters yet.</div>';
+        <button type="button" onclick="openPitchInvestorModal(${inv.investorUserId}, '${EW.esc(inv.firmName || inv.investorName)}')" class="btn ${activeDeal || activeReq ? 'btn-outline-dark' : 'btn-primary'} btn-sm" style="margin-top:auto;">${activeDeal ? 'Send Additional Pitch →' : (activeReq ? 'Re-Pitch Investor →' : 'Approach &amp; Pitch Project →')}</button>
+      </div>`;
+      }).join('') : '<div class="card" style="padding:24px; grid-column:1/-1; text-align:center; color:var(--text-muted);">No registered investors matched your filters yet.</div>';
+    };
 
     const activeTab = state.invSubTab || 'submit';
+    const sec42Status = String(pitchProfile?.adminApprovalStatus || 'PENDING_REVIEW').toUpperCase();
+    const isSec42Approved = sec42Status === 'APPROVED';
+    const hasApprovedFundraisingProject = (invProjectOpts || []).some(p =>
+      String(p.fundraisingApprovalStatus || '').toUpperCase() === 'APPROVED' && p.openForInvestment === true
+    );
     window.switchInvestorSubTab = (tabKey) => {
       state.invSubTab = tabKey || 'submit';
       document.querySelectorAll('[data-inv-subtab]').forEach(btn => {
@@ -3497,22 +3800,25 @@
 
       <div data-inv-subpanel="submit" style="${activeTab === 'submit' ? '' : 'display:none;'}">
       <div class="card" style="padding:18px; margin-bottom:18px; border-left:4px solid var(--crimson);">
-        <h3 style="margin-bottom:6px;">0. Section 42 Pitch Profile Compliance &amp; Valuer Report (Admin Gate)</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Upload Incorporation Certificate, Board Resolution &amp; Registered Valuer Report for Super Admin KYC approval (${EW.esc(pitchProfile.adminRemarks || 'Awaiting review')}).</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <h3 style="margin:0;">1. Section 42 Pitch Profile Compliance &amp; Valuer Report (Admin Gate)</h3>
+          <span class="badge ${isSec42Approved ? 'badge-approved' : (sec42Status === 'REJECTED' ? 'badge-rejected' : 'badge-pending')}">${EW.esc(sec42Status)}</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Upload Incorporation Certificate, Registered Valuer Report &amp; Board Resolution (Sec. 42) for Super Admin approval (${EW.esc(pitchProfile.adminRemarks || (isSec42Approved ? 'Section 42 documents verified' : 'Awaiting Admin review'))}).</p>
         <form id="sec42-pitch-profile-form" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
           <div>
-            <label class="form-label">Incorporation Certificate URL / File</label>
-            <input id="cpp-incorp-url" type="url" class="form-control" value="${EW.esc(pitchProfile.incorporationCertificateUrl || '')}" placeholder="https://...">
+            <label class="form-label">Incorporation Certificate URL / File *</label>
+            <input id="cpp-incorp-url" type="text" class="form-control" value="${EW.esc(pitchProfile.incorporationCertificateUrl || '')}" placeholder="/uploads/... or https://...">
             <input id="cpp-incorp-file" type="file" class="form-control" style="margin-top:4px;" accept=".pdf,.png,.jpg,.jpeg">
           </div>
           <div>
-            <label class="form-label">Registered Valuer Report URL / File</label>
-            <input id="cpp-valuer-url" type="url" class="form-control" value="${EW.esc(pitchProfile.registeredValuerReportUrl || '')}" placeholder="https://...">
+            <label class="form-label">Registered Valuer Report URL / File *</label>
+            <input id="cpp-valuer-url" type="text" class="form-control" value="${EW.esc(pitchProfile.registeredValuerReportUrl || '')}" placeholder="/uploads/... or https://...">
             <input id="cpp-valuer-file" type="file" class="form-control" style="margin-top:4px;" accept=".pdf,.png,.jpg,.jpeg">
           </div>
           <div>
-            <label class="form-label">Board Resolution (Sec. 42) URL / File</label>
-            <input id="cpp-board-url" type="url" class="form-control" value="${EW.esc(pitchProfile.boardResolutionUrl || '')}" placeholder="https://...">
+            <label class="form-label">Board Resolution (Sec. 42) URL / File *</label>
+            <input id="cpp-board-url" type="text" class="form-control" value="${EW.esc(pitchProfile.boardResolutionUrl || '')}" placeholder="/uploads/... or https://...">
             <input id="cpp-board-file" type="file" class="form-control" style="margin-top:4px;" accept=".pdf,.png,.jpg,.jpeg">
           </div>
           <div style="grid-column:span 3; display:flex; justify-content:flex-end;">
@@ -3522,8 +3828,8 @@
       </div>
 
       <div class="card" style="padding:18px; margin-bottom:18px;">
-        <h3 style="margin-bottom:8px;">1. Submit Fundraising Request (Admin Finance Gate)</h3>
-        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">Projects marked for external investment appear on the Investor Dashboard ONLY after an Admin reviews and approves your fundraising request.</p>
+        <h3 style="margin-bottom:8px;">2. Submit Fundraising Request (Admin Finance Gate)</h3>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">Projects can raise funds or send requests to investors ONLY after Super Admin approves BOTH your <strong>1. Section 42 Certificates</strong> and this <strong>2. Fundraising Request</strong>.</p>
         ${invProjectOpts.length ? `
           <div id="fr-status-notice" style="margin-bottom:12px;"></div>
           <form id="submit-fundraising-req-form" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
@@ -3565,8 +3871,12 @@
               </select>
             </div>
             <div style="grid-column:span 2;">
-              <label class="form-label">NDA-Protected Pitch Deck URL (PDF / Drive / DocSend)</label>
-              <input id="fr-pitch-deck" type="url" class="form-control" placeholder="https://..." value="${EW.esc(selectedFrProj?.pitchDeckUrl || '')}">
+              <label class="form-label">NDA-Protected Pitch Deck URL or Direct PDF Upload</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input id="fr-pitch-deck" type="text" class="form-control" style="flex:1; min-width:220px;" placeholder="https://... or upload PDF below" value="${EW.esc(selectedFrProj?.pitchDeckUrl || '')}">
+                <input id="fr-pitch-deck-file" type="file" class="form-control" style="max-width:240px;" accept=".pdf,.ppt,.pptx,.png,.jpg,.jpeg">
+              </div>
+              <div id="fr-pitch-deck-status" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Select a PDF deck to upload directly, or paste a Drive/DocSend link.</div>
             </div>
             <div style="grid-column:span 2;">
               <label class="form-label">Investment Proposal / Message to Investor *</label>
@@ -3620,6 +3930,13 @@
 
       <div id="ew-inv-directory-card" data-inv-subpanel="directory" class="card" style="padding:18px; margin-bottom:18px; ${activeTab === 'directory' ? '' : 'display:none;'}">
         <h3 style="margin-bottom:12px;">2. Verified Investor Directory</h3>
+        ${(!isSec42Approved || !hasApprovedFundraisingProject) ? `
+          <div style="padding:10px 14px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:0.84rem; margin-bottom:12px;">
+            <strong>⏳ Investor Pitching Locked Until Both Admin Approvals Are Complete:</strong>
+            ${!isSec42Approved ? `1. Section 42 Certificates are currently <strong>${EW.esc(sec42Status)}</strong>.` : '1. Section 42 Certificates are <strong>APPROVED</strong>.'}
+            ${!hasApprovedFundraisingProject ? ' 2. No project has an <strong>APPROVED</strong> Fundraising Request yet.' : ' 2. Fundraising Request is <strong>APPROVED</strong>.'}
+            Once Super Admin approves both, you can raise funds and send requests to investors.
+          </div>` : ''}
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px;">
           <input id="inv-dir-q" class="form-control" placeholder="Search name, firm, bio...">
           <input id="inv-dir-genre" class="form-control" placeholder="Preferred Genre (e.g. Thriller)">
@@ -3739,14 +4056,32 @@
       <div data-inv-subpanel="captable" class="card" style="padding:18px; ${activeTab === 'captable' ? '' : 'display:none;'}">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3>5. Live Studio Cap Table &amp; Allotted Securities (${(capTable.capTableEntries || []).length})</h3>
-          <strong style="color:#047857;">Total Allotted Capital: ${EW.formatInr(capTable.totalAllottedCapital || 0)}</strong>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#047857;">Total Allotted Capital: ${EW.formatInr(capTable.totalAllottedCapital || 0)}</strong>
+            ${(capTable.capTableEntries || []).length ? `
+              <button type="button" id="cap-table-csv-btn" class="btn btn-outline-dark btn-sm">⬇ Export Cap Table (CSV)</button>
+              <button type="button" id="cap-table-pdf-btn" class="btn btn-primary btn-sm">⬇ Cap Table PDF Summary</button>
+            ` : ''}
+          </div>
         </div>
-        ${(capTable.capTableEntries || []).length ? `
+        ${(capTable.capTableEntries || []).length ? (() => {
+          const entries = capTable.capTableEntries || [];
+          const totalEqPct = entries.reduce((sum, x) => sum + Number(x.equityOrSharePercent || 0), 0);
+          return `
+          <div style="padding:10px 12px; background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:10px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700;">
+              <span>Aggregate Allocated Investor Equity</span>
+              <span style="color:${totalEqPct > 100 ? '#991b1b' : '#047857'};">${totalEqPct.toFixed(1)}% Allocated</span>
+            </div>
+            <div style="height:7px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:5px;">
+              <div style="width:${Math.min(100, totalEqPct)}%; height:100%; background:${totalEqPct > 100 ? '#dc2626' : '#059669'};"></div>
+            </div>
+          </div>
           <div style="overflow-x:auto;">
             <table class="ew-table">
               <thead><tr><th>Project</th><th>Shareholder / Investor</th><th>PAN / CIN</th><th>Capital</th><th>Equity %</th><th>Status &amp; PAS-3</th></tr></thead>
               <tbody>
-                ${capTable.capTableEntries.map(c => `
+                ${entries.map(c => `
                   <tr>
                     <td><strong>${EW.esc(c.projectTitle)}</strong></td>
                     <td>${EW.esc(c.investorName)} ${c.investorFirm ? `<small>(${EW.esc(c.investorFirm)})</small>` : ''}</td>
@@ -3757,7 +4092,8 @@
                   </tr>`).join('')}
               </tbody>
             </table>
-          </div>` : '<p style="color:var(--text-muted);">Cap Table entries appear once funds are confirmed and PAS-3 Share Certificates are issued.</p>'}
+          </div>`;
+        })() : '<p style="color:var(--text-muted);">Cap Table entries appear once funds are confirmed and PAS-3 Share Certificates are issued.</p>'}
       </div>`;
 
     const updateFundraisingProjectBanner = () => {
@@ -3772,13 +4108,14 @@
 
       const st = String(selProj.fundraisingApprovalStatus || '').toUpperCase();
       const isApprovedLive = st === 'APPROVED' && selProj.openForInvestment === true;
+      const isBothApproved = isApprovedLive && isSec42Approved;
       if (resubmitWrap) resubmitWrap.style.display = isApprovedLive ? 'flex' : 'none';
       if (!isApprovedLive && resubmitCb) resubmitCb.checked = false;
 
-      if (isApprovedLive) {
+      if (isBothApproved) {
         noticeEl.innerHTML = `
           <div style="padding:10px 14px; border-radius:10px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-size:0.84rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div><strong>✓ "${EW.esc(selProj.projectTitle)}" is already Admin-Approved &amp; live on the Investor Dashboard!</strong> Select a Target Investor below to send a direct pitch immediately, or browse Section 2.</div>
+            <div><strong>✓ Both Admin Approvals Complete!</strong> Section 42 Certificates &amp; Fundraising Request for "${EW.esc(selProj.projectTitle)}" are Admin-Approved &amp; live on the Investor Dashboard. Select a Target Investor below to send a direct pitch immediately, or browse the Investor Directory.</div>
             <button type="button" class="btn btn-dark btn-sm" onclick="switchInvestorSubTab('directory')">Go to Investor Directory →</button>
           </div>`;
         if (submitBtn) {
@@ -3786,12 +4123,28 @@
             ? (resubmitCb?.checked ? 'Re-submit Terms for Admin Review →' : 'Select Target Investor to Pitch Now →')
             : 'Send Direct Pitch to Investor Now →';
         }
+      } else if (isApprovedLive && !isSec42Approved) {
+        noticeEl.innerHTML = `
+          <div style="padding:10px 14px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:0.84rem;">
+            <strong>⏳ Step 1 Section 42 Certificate Approval Pending:</strong> Fundraising Request for "${EW.esc(selProj.projectTitle)}" is approved, but your Section 42 Certificates (Step 1) are currently <strong>${EW.esc(sec42Status)}</strong>. Super Admin must approve BOTH before you can raise funds or send requests to investors.
+          </div>`;
+        if (submitBtn) {
+          submitBtn.textContent = resubmitCb?.checked
+            ? 'Re-submit Terms for Admin Review →'
+            : 'Awaiting Step 1 Section 42 Certificate Approval';
+        }
       } else if (st === 'PENDING_APPROVAL') {
         noticeEl.innerHTML = `
           <div style="padding:10px 14px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:0.84rem;">
-            <strong>⏳ Pending Super Admin Approval:</strong> "${EW.esc(selProj.projectTitle)}" will appear in the Investor Dashboard once reviewed &amp; approved in <strong>Super Admin → Fundraising Approvals</strong>.
+            <strong>⏳ Pending Super Admin Approval:</strong> "${EW.esc(selProj.projectTitle)}" Fundraising Request is awaiting Admin review${!isSec42Approved ? ` (and Step 1 Section 42 Certificates are currently <strong>${EW.esc(sec42Status)}</strong>)` : ''}. Once Super Admin approves BOTH, you can raise funds and pitch investors.
           </div>`;
         if (submitBtn) submitBtn.textContent = 'Update & Submit Fundraising Request for Admin Approval →';
+      } else if (!isSec42Approved) {
+        noticeEl.innerHTML = `
+          <div style="padding:10px 14px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:0.84rem;">
+            <strong>ℹ Two-Gate Admin Approval Required:</strong> Submit both <strong>1. Section 42 Certificates</strong> (currently <strong>${EW.esc(sec42Status)}</strong>) and <strong>2. Fundraising Request</strong>. Once Super Admin approves BOTH, you can raise funds or send requests to investors.
+          </div>`;
+        if (submitBtn) submitBtn.textContent = 'Submit Fundraising Request for Admin Approval →';
       } else {
         noticeEl.innerHTML = '';
         if (submitBtn) submitBtn.textContent = 'Submit Fundraising Request for Admin Approval →';
@@ -3830,8 +4183,12 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
       try {
         if (isApprovedLive && !forceResubmit) {
+          if (!isSec42Approved) {
+            EW.toast('Admin must approve BOTH your Section 42 Certificates (Step 1) and Fundraising Request (Step 2) before you can raise funds or send requests to investors.', 'error');
+            return;
+          }
           if (!targetInvestorUserId) {
-            EW.toast('This project is already Admin-Approved! Select an investor in Investor Directory to pitch.', 'info');
+            EW.toast('Both approvals are complete! Select an investor in Investor Directory to pitch.', 'info');
             switchInvestorSubTab('directory');
             return;
           }
@@ -3895,6 +4252,10 @@
         const incorpUrl = (await upFile('cpp-incorp-file', 'incorporation')) || document.getElementById('cpp-incorp-url')?.value.trim() || '';
         const valuerUrl = (await upFile('cpp-valuer-file', 'valuer-report')) || document.getElementById('cpp-valuer-url')?.value.trim() || '';
         const boardUrl = (await upFile('cpp-board-file', 'board-resolution')) || document.getElementById('cpp-board-url')?.value.trim() || '';
+        if (!incorpUrl || !valuerUrl || !boardUrl) {
+          EW.toast('Please upload or enter all 3 Section 42 certificates (Incorporation Certificate, Registered Valuer Report, and Board Resolution).', 'error');
+          return;
+        }
         await EW.api('/api/dashboard/investments/pitch-profile', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -3956,6 +4317,60 @@
       });
     });
 
+    document.getElementById('fr-pitch-deck-file')?.addEventListener('change', async (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const stEl = document.getElementById('fr-pitch-deck-status');
+      if (stEl) stEl.textContent = `Uploading ${f.name}...`;
+      try {
+        const fd = new FormData();
+        fd.append('file', f);
+        fd.append('docType', 'pitch-deck');
+        const res = await fetch('/api/dashboard/investments/compliance-upload', { method: 'POST', credentials: 'same-origin', body: fd });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.message || 'Upload failed');
+        const deckInp = document.getElementById('fr-pitch-deck');
+        if (deckInp) deckInp.value = d.url || '';
+        if (stEl) stEl.innerHTML = `Uploaded: <a href="${EW.esc(d.url)}" target="_blank" rel="noopener noreferrer">${EW.esc(d.fileName || f.name)} ↗</a>`;
+        EW.toast('Pitch Deck uploaded! Click Submit / Save below to attach to the project.');
+      } catch (err) {
+        if (stEl) stEl.textContent = err.message || 'Upload failed';
+        EW.toast(err.message || 'Pitch Deck upload failed.', 'error');
+      }
+    });
+
+    document.getElementById('cap-table-csv-btn')?.addEventListener('click', () => {
+      const entries = capTable?.capTableEntries || [];
+      if (!entries.length) return;
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['Project', 'Shareholder / Investor', 'Firm', 'PAN / CIN', 'Committed Capital (INR)', 'Equity %', 'Compliance Status', 'PAS-3 URL', 'Share Certificate URL'];
+      const rows = entries.map(c => [
+        c.projectTitle || '', c.investorName || '', c.investorFirm || '', c.panOrCin || '',
+        Number(c.committedAmount || 0), Number(c.equityOrSharePercent || 0),
+        c.complianceStatus || '', c.pas3FilingUrl || '', c.shareCertificateUrl || ''
+      ]);
+      const csv = [header, ...rows].map(r => r.map(escCsv).join(',')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Studio_Cap_Table_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      EW.toast('Cap Table CSV downloaded.');
+    });
+
+    document.getElementById('cap-table-pdf-btn')?.addEventListener('click', () => {
+      const entries = capTable?.capTableEntries || [];
+      if (!entries.length) return;
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Studio Cap Table & Section 42 Register</title>
+        <style>body{font-family:Arial,sans-serif;max-width:860px;margin:28px auto;color:#111827;}h1{color:#be123c;margin-bottom:4px;}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px;}th,td{border:1px solid #e5e7eb;padding:8px;text-align:left;}th{background:#f8fafc;}</style></head>
+        <body><h1>Live Studio Cap Table &amp; Allotted Securities</h1>
+        <p>Total Allotted Capital: <strong>${EW.formatInr(capTable.totalAllottedCapital || 0)}</strong> · Generated ${new Date().toISOString().slice(0, 10)}</p>
+        <table><thead><tr><th>Project</th><th>Investor</th><th>PAN / CIN</th><th>Capital (INR)</th><th>Equity %</th><th>Status</th></tr></thead>
+        <tbody>${entries.map(c => `<tr><td>${EW.esc(c.projectTitle)}</td><td>${EW.esc(c.investorName)}</td><td>${EW.esc(c.panOrCin || '—')}</td><td>${EW.formatInr(c.committedAmount)}</td><td>${EW.esc(c.equityOrSharePercent || 0)}%</td><td>${EW.esc(c.complianceStatus)}</td></tr>`).join('')}</tbody></table>
+        <script>window.print();</script></body></html>`;
+      const w = window.open('', '_blank');
+      if (w) { w.document.write(html); w.document.close(); }
+    });
+
     document.getElementById('fr-view-budget-btn')?.addEventListener('click', async () => {
       const pid = document.getElementById('fr-project-id')?.value;
       if (!pid) return;
@@ -3996,6 +4411,7 @@
       else if (sec === 'selection') await EW_OPS.renderSelectionPipeline();
       else if (sec === 'contracts') await EW_OPS.renderContractsAndExpenses();
       else if (sec === 'movie-promotions' && window.EW_MOVIE_PROMOS?.render) await window.EW_MOVIE_PROMOS.render();
+      else if (sec === 'casting-posts' && window.EW_CASTING_POSTS?.reloadPostsOnly) await window.EW_CASTING_POSTS.reloadPostsOnly();
       else if (sec === 'event-coordination' && window.EW_CASTING_MODULES?.renderEventCoordination) await window.EW_CASTING_MODULES.renderEventCoordination();
       else if (sec === 'vendor-coordination' && window.EW_CASTING_MODULES?.renderVendorCoordination) await window.EW_CASTING_MODULES.renderVendorCoordination();
       else if (sec === 'notifications' && window.EW_CASTING_MODULES?.renderNotificationsCenter) await window.EW_CASTING_MODULES.renderNotificationsCenter();

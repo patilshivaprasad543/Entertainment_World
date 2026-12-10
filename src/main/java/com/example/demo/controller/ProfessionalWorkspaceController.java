@@ -149,13 +149,18 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/overview")
     public Map<String, Object> overview(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
+        List<Long> artistIds = findAllArtistIdsForUser(me);
 
-        long applicationsCount = artistOpt.map(a -> (long) applicationRepo.findByArtistIdOrderByAppliedAtDesc(a.getId()).size()).orElse(0L);
-        long shortlistedCount = artistOpt.map(a -> applicationRepo.findByArtistIdOrderByAppliedAtDesc(a.getId()).stream()
+        List<ProjectApplication> myApps = artistIds.stream()
+                .flatMap(aid -> applicationRepo.findByArtistIdOrderByAppliedAtDesc(aid).stream())
+                .toList();
+        long applicationsCount = myApps.size();
+        long shortlistedCount = myApps.stream()
                 .filter(app -> "SHORTLISTED".equalsIgnoreCase(app.getStatus()) || "SELECTED".equalsIgnoreCase(app.getStatus()) || "ACCEPTED".equalsIgnoreCase(app.getStatus()))
-                .count()).orElse(0L);
-        long auditionsCount = artistOpt.map(a -> (long) auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(a.getId()).size()).orElse(0L);
+                .count();
+        long auditionsCount = artistIds.stream()
+                .mapToLong(aid -> auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(aid).size())
+                .sum();
 
         List<EventProfessionalBooking> eventBookings = eventBookingRepository.findByProfessionalOrderByIdDesc(me);
         BigDecimal eventEarnings = eventBookings.stream()
@@ -164,10 +169,6 @@ public class ProfessionalWorkspaceController {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        String email = me.getEmail() != null ? me.getEmail().trim() : "";
-        List<Long> artistIds = email.isEmpty()
-                ? List.of()
-                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
         List<ProductionExpense> castingExpenses = artistIds.isEmpty()
                 ? List.of()
                 : productionExpenseRepo.findByArtistIdInOrderByExpenseDateDescIdDesc(artistIds);
@@ -410,21 +411,24 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/audition-invitations")
     public List<Map<String, Object>> auditionInvitations(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) return List.of();
-        Long artistId = artistOpt.get().getId();
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) return List.of();
 
         Map<Long, CastingProject> projects = castingProjectRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingProject::getId, Function.identity()));
         Map<Long, CastingCompany> companies = castingCompanyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
-        Map<Long, ProjectApplication> appsById = applicationRepo.findByArtistIdOrderByAppliedAtDesc(artistId).stream()
+        Map<Long, ProjectApplication> appsById = artistIds.stream()
+                .flatMap(aid -> applicationRepo.findByArtistIdOrderByAppliedAtDesc(aid).stream())
                 .collect(Collectors.toMap(ProjectApplication::getId, Function.identity(), (a, b) -> a));
         Map<Long, ProjectApplication> appsByProjectId = appsById.values().stream()
                 .filter(pa -> pa.getProjectId() != null)
                 .collect(Collectors.toMap(ProjectApplication::getProjectId, Function.identity(), (a, b) -> a));
 
-        return auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(artistId).stream()
+        return artistIds.stream()
+                .flatMap(aid -> auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(aid).stream())
+                .sorted(Comparator.comparing(AuditionSchedule::getAuditionDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(AuditionSchedule::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(s -> {
                     CastingProject proj = projects.get(s.getProjectId());
                     CastingCompany studio = companies.get(s.getCompanyId());
@@ -478,10 +482,12 @@ public class ProfessionalWorkspaceController {
             HttpServletRequest request
     ) {
         UserAccount me = requireProfessional(request);
-        String email = me.getEmail() == null ? "" : me.getEmail().trim();
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found."));
-        AuditionSchedule schedule = auditionRepo.findByIdAndArtistId(id, artist.getId())
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found.");
+        }
+        AuditionSchedule schedule = auditionRepo.findById(id)
+                .filter(s -> artistIds.contains(s.getArtistId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audition invitation not found."));
         String rawStatus = body != null ? body.getOrDefault("status", "CONFIRMED") : "CONFIRMED";
         String action = rawStatus == null || rawStatus.isBlank() ? "CONFIRMED" : rawStatus.trim().toUpperCase(Locale.ROOT);
@@ -512,7 +518,7 @@ public class ProfessionalWorkspaceController {
 
         Optional<ProjectApplication> linkedApp = saved.getApplicationId() != null
                 ? applicationRepo.findById(saved.getApplicationId())
-                : applicationRepo.findFirstByProjectIdAndArtistIdOrderByIdDesc(saved.getProjectId(), artist.getId());
+                : applicationRepo.findFirstByProjectIdAndArtistIdOrderByIdDesc(saved.getProjectId(), saved.getArtistId());
         final String finalAction = action;
         linkedApp.ifPresent(pa -> {
             String cur = pa.getStatus() == null ? "" : pa.getStatus().toUpperCase(Locale.ROOT);
@@ -553,9 +559,12 @@ public class ProfessionalWorkspaceController {
             HttpServletRequest request
     ) {
         UserAccount me = requireProfessional(request);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found."));
-        AuditionSchedule schedule = auditionRepo.findByIdAndArtistId(id, artist.getId())
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found.");
+        }
+        AuditionSchedule schedule = auditionRepo.findById(id)
+                .filter(s -> artistIds.contains(s.getArtistId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audition invitation not found."));
         String finalUrl = (file != null && !file.isEmpty()) ? fileStorage.store(file, "reels")
                 : (videoUrl != null ? videoUrl.trim() : "");
@@ -592,19 +601,22 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/casting/offers")
     public List<Map<String, Object>> listMyRoleOffers(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) return List.of();
-        Long artistId = artistOpt.get().getId();
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) return List.of();
 
         Map<Long, CastingProject> projMap = castingProjectRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingProject::getId, Function.identity()));
         Map<Long, CastingCompany> compMap = castingCompanyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
-        Map<Long, ArtistContract> contractByOfferId = artistContractRepo.findByArtistIdOrderByIdDesc(artistId).stream()
+        Map<Long, ArtistContract> contractByOfferId = artistIds.stream()
+                .flatMap(aid -> artistContractRepo.findByArtistIdOrderByIdDesc(aid).stream())
                 .filter(c -> c.getOfferId() != null)
                 .collect(Collectors.toMap(ArtistContract::getOfferId, c -> c, (a, b) -> a));
 
-        List<ActorOffer> allOffers = actorOfferRepo.findByArtistIdOrderByIdDesc(artistId);
+        List<ActorOffer> allOffers = artistIds.stream()
+                .flatMap(aid -> actorOfferRepo.findByArtistIdOrderByIdDesc(aid).stream())
+                .sorted(Comparator.comparing(ActorOffer::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
         List<ProfessionalAvailability> availList = availabilityRepository.findByUserOrderByAvailableDateAsc(me);
         Map<LocalDate, ProfessionalAvailability> blockedByDate = availList.stream()
                 .filter(a -> a.getAvailableDate() != null && !"AVAILABLE".equalsIgnoreCase(a.getStatus()))
@@ -724,9 +736,12 @@ public class ProfessionalWorkspaceController {
             HttpServletRequest request
     ) {
         UserAccount me = requireProfessional(request);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found."));
-        ActorOffer offer = actorOfferRepo.findByIdAndArtistId(id, artist.getId())
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist profile not found.");
+        }
+        ActorOffer offer = actorOfferRepo.findById(id)
+                .filter(o -> artistIds.contains(o.getArtistId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role offer not found."));
 
         String action = body.getOrDefault("action", "ACCEPT").trim().toUpperCase(Locale.ROOT);
@@ -1000,14 +1015,17 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/casting/studio-messages")
     public List<Map<String, Object>> listStudioMessages(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) return List.of();
+        List<Long> artistIds = findAllArtistIdsForUser(me);
+        if (artistIds.isEmpty()) return List.of();
         Map<Long, CastingCompany> compMap = castingCompanyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
         Map<Long, CastingProject> projMap = castingProjectRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingProject::getId, Function.identity()));
 
-        return communicationMessageRepo.findByArtistIdOrderBySentAtDesc(artistOpt.get().getId()).stream().map(m -> {
+        return artistIds.stream()
+                .flatMap(aid -> communicationMessageRepo.findByArtistIdOrderBySentAtDesc(aid).stream())
+                .sorted(Comparator.comparing(CommunicationMessage::getSentAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(m -> {
             CastingCompany co = compMap.get(m.getCompanyId());
             CastingProject p = m.getProjectId() != null ? projMap.get(m.getProjectId()) : null;
             Map<String, Object> row = new LinkedHashMap<>();
@@ -1074,14 +1092,13 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/casting/shoot-schedules")
     public List<Map<String, Object>> listMyShootSchedules(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) return List.of();
-        Long myArtistId = artistOpt.get().getId();
+        Set<Long> myArtistIds = new HashSet<>(findAllArtistIdsForUser(me));
+        if (myArtistIds.isEmpty()) return List.of();
         Map<Long, CastingCompany> compMap = castingCompanyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
 
         return shootScheduleRepo.findAll().stream()
-                .filter(s -> s.getAssignedArtists() != null && s.getAssignedArtists().stream().anyMatch(a -> myArtistId.equals(a.getId())))
+                .filter(s -> s.getAssignedArtists() != null && s.getAssignedArtists().stream().anyMatch(a -> myArtistIds.contains(a.getId())))
                 .sorted(Comparator.comparing(ProductionScheduleItem::getScheduleDate))
                 .map(s -> {
                     CastingCompany co = compMap.get(s.getCompanyId());
@@ -1951,6 +1968,14 @@ public class ProfessionalWorkspaceController {
 
     private UserAccount requireProfessional(HttpServletRequest request) {
         return sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+    }
+
+    private List<Long> findAllArtistIdsForUser(UserAccount me) {
+        String email = me != null && me.getEmail() != null ? me.getEmail().trim() : "";
+        if (email.isEmpty()) return List.of();
+        return artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream()
+                .map(ArtistProfile::getId)
+                .toList();
     }
 
     private Map<String, Object> toVideoMap(ProfessionalVideo v) {

@@ -15,4 +15,5 @@ public interface DirectContractRepository extends JpaRepository<DirectContract, 
     List<DirectContract> findByCampaignIdAndContractStatus(Long campaignId, ContractStatus contractStatus);
     Optional<DirectContract> findBySlotApplicationId(Long slotApplicationId);
     Optional<DirectContract> findByContractNumber(String contractNumber);
+    List<DirectContract> findByProfessionalIdOrderByIdDesc(Long professionalId);
 }

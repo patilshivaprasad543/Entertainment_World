@@ -405,7 +405,7 @@ public class PortalWorkflowController {
 
     @PostMapping("/brand-campaigns/{campaignId}/interest")
     public Map<String, Object> showBrandCampaignInterest(@PathVariable("campaignId") Long campaignId, HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         Campaign campaign = campaignRepo.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
         com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();
@@ -609,8 +609,10 @@ public class PortalWorkflowController {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listProfessionalApplications(HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) {
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
+        if (artistIds.isEmpty()) {
             return List.of();
         }
 
@@ -619,7 +621,9 @@ public class PortalWorkflowController {
         Map<Long, CastingCompany> companiesById = companyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
 
-        return applicationRepo.findByArtistIdOrderByAppliedAtDesc(artistOpt.get().getId()).stream()
+        return artistIds.stream()
+                .flatMap(aid -> applicationRepo.findByArtistIdOrderByAppliedAtDesc(aid).stream())
+                .sorted(Comparator.comparing(ProjectApplication::getAppliedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(app -> {
                     CastingProject project = projectsById.get(app.getProjectId());
                     CastingCompany studio = project != null ? companiesById.get(project.getCompanyId()) : null;
@@ -769,9 +773,11 @@ public class PortalWorkflowController {
     @PostMapping("/professional/applications/{applicationId}/withdraw")
     public ResponseEntity<?> withdrawApplication(@PathVariable("applicationId") Long applicationId, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail()).orElse(null);
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
         ProjectApplication app = applicationRepo.findById(applicationId).orElse(null);
-        if (app == null || artist == null || !Objects.equals(app.getArtistId(), artist.getId())) {
+        if (app == null || !artistIds.contains(app.getArtistId())) {
             return ResponseEntity.notFound().build();
         }
         if ("CONFIRMED".equalsIgnoreCase(app.getStatus()) || "CONTRACT_SIGNED".equalsIgnoreCase(app.getStatus())) {
@@ -798,9 +804,11 @@ public class PortalWorkflowController {
             HttpServletRequest request
     ) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail()).orElse(null);
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
         ProjectApplication app = applicationRepo.findById(applicationId).orElse(null);
-        if (app == null || artist == null || !Objects.equals(app.getArtistId(), artist.getId())) {
+        if (app == null || !artistIds.contains(app.getArtistId())) {
             return ResponseEntity.notFound().build();
         }
         String status = payload.getOrDefault("status", "ACCEPTED").toUpperCase(Locale.ROOT);

@@ -57,6 +57,80 @@
     .rec-col {
       background: #FFF9EE;
     }
+    .live-stats-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      padding: 20px 22px;
+      margin: 22px 0 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .live-stats-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      animation: ewPulseDot 1.6s infinite;
+    }
+    @keyframes ewPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    .live-stat-card {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 14px 14px;
+    }
+    .live-stat-num {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--crimson);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .live-stat-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .live-stat-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    @media (max-width: 1024px) {
+      .live-stats-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .live-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
     @media (max-width: 860px) {
       .plan-table { display: block; overflow-x: auto; }
     }
@@ -90,6 +164,51 @@
       </div>
       <div id="already-active-btn"></div>
     </div>
+
+    <section class="live-stats-panel" aria-label="Live Platform Tracking">
+      <div class="live-stats-head">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="live-pill"><span class="live-dot"></span>LIVE TRACKING</span>
+          <strong style="font-size:1.02rem; color:var(--text-dark);">Real-Time Ecosystem Reach Unlocked With Your Pass</strong>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:var(--text-muted);">
+          <span id="passes-live-updated">Syncing live counts...</span>
+          <button type="button" onclick="refreshLiveStats()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="live-stats-grid">
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-actors-reg">—</div>
+          <div class="live-stat-label">Actors Registered</div>
+          <div class="live-stat-sub" id="ls-influencers-sub">Verified talent pool</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-actors-avail">—</div>
+          <div class="live-stat-label">Actors Available</div>
+          <div class="live-stat-sub">Ready for auditions today</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-events-avail">—</div>
+          <div class="live-stat-label">Events Available</div>
+          <div class="live-stat-sub" id="ls-events-sub">Active &amp; upcoming</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-vendors-avail">—</div>
+          <div class="live-stat-label">Vendors Available</div>
+          <div class="live-stat-sub" id="ls-vendors-sub">Production &amp; gear partners</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-investors-avail">—</div>
+          <div class="live-stat-label">Investors Available</div>
+          <div class="live-stat-sub" id="ls-investors-sub">Film &amp; slate funding</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-num" id="ls-studios-count">—</div>
+          <div class="live-stat-label">Verified Studios</div>
+          <div class="live-stat-sub" id="ls-projects-sub">Active casting projects</div>
+        </div>
+      </div>
+    </section>
 
     <div>
       <div class="dur-bar">
@@ -301,17 +420,48 @@
       }
     }
 
+    function applyLiveStats(s) {
+      if (!s) return;
+      const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setText('ls-actors-reg', fmt(s.actorsRegisteredCount));
+      setText('ls-actors-avail', fmt(s.actorsAvailableCount));
+      setText('ls-influencers-sub', `+ ${fmt(s.influencersCount)} influencers registered`);
+      setText('ls-events-avail', fmt(s.eventsAvailableCount));
+      setText('ls-events-sub', `${fmt(s.totalEventsCount)} total events on platform`);
+      setText('ls-vendors-avail', fmt(s.vendorsAvailableCount));
+      setText('ls-vendors-sub', `${fmt(s.vendorsRegisteredCount)} registered vendors`);
+      setText('ls-investors-avail', fmt(s.investorsAvailableCount));
+      setText('ls-investors-sub', `${fmt(s.investorsRegisteredCount)} registered investors`);
+      setText('ls-studios-count', fmt(s.approvedStudiosCount));
+      setText('ls-projects-sub', `${fmt(s.activeProjectsCount)} active movie projects`);
+      const nowTxt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setText('passes-live-updated', `Live updated at ${nowTxt} (auto-sync 10s)`);
+    }
+
+    async function refreshLiveStats() {
+      try {
+        const stats = await EW.api('/api/public/casting-live-stats');
+        applyLiveStats(stats);
+      } catch (_) {}
+    }
+
     async function init() {
       try {
         const res = await EW.api('/api/subscription/passes');
         passesData = res.passes || [];
         activeCompany = res.company || null;
         document.getElementById('hdr-company').textContent = res.company.companyName;
+        if (res.liveStats) applyLiveStats(res.liveStats);
         if (res.company.subscriptionActive) {
           document.getElementById('already-active-btn').innerHTML =
             `<a href="/dashboard.html" class="btn btn-dark btn-sm">Return to Dashboard (${EW.esc(res.company.activePassName)}) →</a>`;
         }
         renderPasses();
+        setInterval(refreshLiveStats, 10000);
       } catch (err) {
         if (err.status === 401) window.location.href = '/login.html';
         else if (err.status === 403) window.location.href = '/company-status.html';

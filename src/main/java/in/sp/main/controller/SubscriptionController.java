@@ -2,6 +2,7 @@ package in.sp.main.controller;
 
 import com.example.demo.model.RazorpayPaymentTransaction;
 import com.example.demo.repository.RazorpayPaymentTransactionRepository;
+import com.example.demo.service.CastingLiveStatsService;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.SubscriptionPass;
 import in.sp.main.entity.SubscriptionPayment;
@@ -36,19 +37,22 @@ public class SubscriptionController {
     private final SessionAuthHelper authHelper;
     private final NotificationService notificationService;
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
+    private final CastingLiveStatsService castingLiveStatsService;
 
     public SubscriptionController(SubscriptionPassRepository passRepo,
                                   SubscriptionPaymentRepository paymentRepo,
                                   CastingCompanyRepository companyRepo,
                                   SessionAuthHelper authHelper,
                                   NotificationService notificationService,
-                                  RazorpayPaymentTransactionRepository razorpayTxRepo) {
+                                  RazorpayPaymentTransactionRepository razorpayTxRepo,
+                                  CastingLiveStatsService castingLiveStatsService) {
         this.passRepo = passRepo;
         this.paymentRepo = paymentRepo;
         this.companyRepo = companyRepo;
         this.authHelper = authHelper;
         this.notificationService = notificationService;
         this.razorpayTxRepo = razorpayTxRepo;
+        this.castingLiveStatsService = castingLiveStatsService;
     }
 
     @GetMapping("/passes")
@@ -57,7 +61,8 @@ public class SubscriptionController {
         return ResponseEntity.ok(Map.of(
                 "company", authHelper.toSafeCompanyMap(company),
                 "passes", passRepo.findAllByOrderByDisplayOrderAsc(),
-                "payments", paymentRepo.findByCompanyIdOrderByPaidAtDesc(company.getId())
+                "payments", paymentRepo.findByCompanyIdOrderByPaidAtDesc(company.getId()),
+                "liveStats", castingLiveStatsService.getCastingLiveStats()
         ));
     }
 

@@ -141,7 +141,11 @@ public class CastingPortalBridgeService {
         return artistRepo.findById(artistId)
                 .map(ArtistProfile::getEmail)
                 .filter(Objects::nonNull)
-                .flatMap(email -> userAccountRepo.findByEmailAndRole(email.trim().toLowerCase(), UserRole.ACTOR));
+                .flatMap(email -> {
+                    String norm = email.trim().toLowerCase(java.util.Locale.ROOT);
+                    return userAccountRepo.findByEmailAndRole(norm, UserRole.ACTOR)
+                            .or(() -> userAccountRepo.findByEmailAndRole(norm, UserRole.INFLUENCER));
+                });
     }
 
     private Optional<UserAccount> findCastingUser(Long companyId) {

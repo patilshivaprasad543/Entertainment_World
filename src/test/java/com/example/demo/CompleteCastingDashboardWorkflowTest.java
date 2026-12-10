@@ -240,7 +240,19 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")]").isEmpty());
 
-        // 3. Submit Fundraising Request -> Admin Approves -> Reflects in Investor Marketplace
+        // 3. Submit Section 42 Certificates + Fundraising Request -> Admin Approves BOTH -> Reflects in Investor Marketplace
+        MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + movieId
+                                + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp-" + suffix + ".pdf\""
+                                + ",\"registeredValuerReportUrl\":\"https://docs.example.org/valuer-" + suffix + ".pdf\""
+                                + ",\"boardResolutionUrl\":\"https://docs.example.org/board-" + suffix + ".pdf\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminApprovalStatus").value("PENDING_REVIEW"))
+                .andReturn();
+        Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
+
         MvcResult frRes = mockMvc.perform(post("/api/dashboard/investments/fundraising-requests")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -256,6 +268,18 @@ class CompleteCastingDashboardWorkflowTest {
                         .content("{\"remarks\":\"Approved for Investor Dashboard\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Still hidden until Admin also approves Section 42 Pitch Profile certificates!
+        mockMvc.perform(get("/api/investor/marketplace").session(invSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")]").isEmpty());
+
+        mockMvc.perform(post("/api/admin/compliance/pitch-profiles/" + pitchProfileId + "/approve")
+                        .session(admSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"remarks\":\"All 3 Section 42 certificates verified\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminApprovalStatus").value("APPROVED"));
 
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
