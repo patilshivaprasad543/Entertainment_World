@@ -146,14 +146,14 @@ public class RazorpayPaymentService {
 
     @Transactional
     public Map<String, Object> createOrder(HttpServletRequest request, Map<String, Object> body) {
-        PayerIdentity payer = requireAuthenticatedPayer(request);
-        String keyId = requireKeyId();
-        String keySecret = requireKeySecret();
-
         Map<String, Object> metadata = asMap(body.get("metadata"));
         String moduleType = nonBlank(str(metadata.get("moduleType")), str(body.get("moduleType")));
         if (moduleType.isBlank()) moduleType = "GENERAL";
         moduleType = moduleType.trim().toUpperCase(Locale.ROOT);
+
+        PayerIdentity payer = requireAuthenticatedPayer(request, moduleType);
+        String keyId = requireKeyId();
+        String keySecret = requireKeySecret();
 
         Long referenceId = parseLong(metadata.get("referenceId"));
         if (referenceId == null) {
@@ -244,6 +244,7 @@ public class RazorpayPaymentService {
         RazorpayPaymentTransaction tx = transactionRepository.findByRazorpayOrderId(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Razorpay order not found."));
 
+        payer = requireAuthenticatedPayer(request, tx.getModuleType());
         assertOwnership(payer, tx);
 
         if ("PAID".equalsIgnoreCase(tx.getStatus())) {
@@ -891,7 +892,11 @@ public class RazorpayPaymentService {
                 if (recId == null) recId = tx.getReferenceId();
                 Map<String, Object> body = new LinkedHashMap<>();
                 if (recId != null) body.put("id", recId);
-                body.put("paidAmount", tx.getAmountInr());
+                BigDecimal baseAmt = parseDecimal(metadata.get("baseAmount"));
+                BigDecimal paidInr = (baseAmt != null && baseAmt.compareTo(BigDecimal.ZERO) > 0)
+                        ? baseAmt.setScale(2, RoundingMode.HALF_UP)
+                        : tx.getAmountInr();
+                body.put("paidAmount", paidInr);
                 body.put("paymentStatus", "PAID");
                 body.put("paymentMode", "RAZORPAY");
                 body.put("isRazorpay", true);
@@ -1122,7 +1127,15 @@ public class RazorpayPaymentService {
     // ==================== AUTH & CREDENTIAL HELPERS ====================
 
     private PayerIdentity requireAuthenticatedPayer(HttpServletRequest request) {
+        return requireAuthenticatedPayer(request, null);
+    }
+
+    private PayerIdentity requireAuthenticatedPayer(HttpServletRequest request, String moduleType) {
         UserAccount user = sessionAuthService.getCurrentUser(request).orElse(null);
+        if (("ORGANIZER_PAYMENT".equalsIgnoreCase(moduleType) || "EVENT_PRO_PAYMENT".equalsIgnoreCase(moduleType))
+                && (user == null || (user.getRole() != UserRole.EVENT_MANAGEMENT && user.getRole() != UserRole.ADMIN))) {
+            user = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        }
         CastingCompany company = null;
 
         HttpSession session = request.getSession(false);

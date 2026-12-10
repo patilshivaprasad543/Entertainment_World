@@ -2,7 +2,7 @@
     const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     async function api(url, options = {}) {
-        const res = await fetch(url, options);
+        const res = await fetch(url, { credentials: 'same-origin', ...options });
         const ct = res.headers.get('content-type') || '';
         const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
         if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
@@ -14,6 +14,7 @@
     let cachedMoviePromos = [];
     let mpFilter = 'ALL';
     let mcFilter = 'ALL';
+    let ecFilter = 'ALL';
     let mcSource = 'ALL';
     window.__ewContractsStore = window.__ewContractsStore || { MOVIE: [], EVENT: [], BRAND: [] };
 
@@ -302,34 +303,22 @@
         renderUnifiedContractsModule();
     }
 
-    function renderUnifiedContractsModule() {
-        const unifiedListEl = document.getElementById('contracts-list');
-        const movieListEl = document.getElementById('movie-contracts-list');
-        const listEl = unifiedListEl || movieListEl;
-        const badgeEl = document.getElementById('contracts-nav-badge') || document.getElementById('movie-contracts-nav-badge');
-        const store = window.__ewContractsStore || {};
-        const allItems = [
-            ...(Array.isArray(store.MOVIE) ? store.MOVIE : []),
-            ...(Array.isArray(store.EVENT) ? store.EVENT : []),
-            ...(Array.isArray(store.BRAND) ? store.BRAND : [])
-        ];
-
+    function renderContractsIntoContainer(listEl, badgeEl, items, filterVal, queryStr, emptyMsg) {
         const isClosedStatus = (st) => ['TERMINATED', 'CANCELLED'].includes(String(st || '').toUpperCase());
-        const pendingCount = allItems.filter((x) => !x.isSigned && !isClosedStatus(x.status)).length;
-        if (badgeEl) badgeEl.textContent = String(pendingCount > 0 ? pendingCount : allItems.length);
+        const pendingCount = items.filter((x) => !x.isSigned && !isClosedStatus(x.status)).length;
+        if (badgeEl) badgeEl.textContent = String(pendingCount > 0 ? pendingCount : items.length);
         if (!listEl) return;
 
-        const q = (document.getElementById('contracts-search')?.value || document.getElementById('movie-contracts-search')?.value || '').trim().toLowerCase();
-        const filtered = allItems.filter((item) => {
-            if (mcSource !== 'ALL' && item.source !== mcSource) return false;
-            if (mcFilter === 'PENDING' && (item.isSigned || isClosedStatus(item.status))) return false;
-            if (mcFilter === 'SIGNED' && !item.isSigned) return false;
-            if (q && ![item.sourceLabel, item.title, item.subtitle, item.roleName, item.meta, item.conditions, item.roleDetails, item.notes, item.status].join(' ').toLowerCase().includes(q)) return false;
+        const q = String(queryStr || '').trim().toLowerCase();
+        const filtered = items.filter((item) => {
+            if (filterVal === 'PENDING' && (item.isSigned || isClosedStatus(item.status))) return false;
+            if (filterVal === 'SIGNED' && !item.isSigned) return false;
+            if (q && ![item.sourceLabel, item.title, item.subtitle, item.companyName, item.roleName, item.meta, item.conditions, item.roleDetails, item.notes, item.status].join(' ').toLowerCase().includes(q)) return false;
             return true;
         });
 
         if (!filtered.length) {
-            listEl.innerHTML = '<div class="ew-panel"><p class="ew-app-meta" style="margin:0;">No contracts match your filter yet.</p></div>';
+            listEl.innerHTML = `<div class="ew-panel"><p class="ew-app-meta" style="margin:0;">${esc(emptyMsg || 'No contracts match your filter yet.')}</p></div>`;
             return;
         }
 
@@ -337,6 +326,7 @@
             const notesDiff = c.notes && c.notes !== c.conditions ? c.notes : '';
             const signedDateStr = c.actorSignedAt ? String(c.actorSignedAt).slice(0, 10) : '';
             const closed = isClosedStatus(c.status);
+            const dateLabel = c.source === 'EVENT' ? 'Event Dates' : (c.source === 'BRAND' ? 'Campaign Dates' : 'Shooting Dates');
             return `
             <article class="ew-panel ew-my-app-card ${c.isSigned ? 'is-selected' : (closed ? 'is-cancelled' : 'is-rescheduled')}" style="margin-bottom:12px;">
                 <div class="ew-aud-card-top">
@@ -353,7 +343,7 @@
                 <div class="ew-aud-meta-grid">
                     <div class="ew-aud-meta-item"><span>Compensation</span><strong>₹${Number(c.amount || 0).toLocaleString('en-IN')}${c.remunerationBasis ? ` (${esc(c.remunerationBasis)})` : ''}</strong></div>
                     <div class="ew-aud-meta-item"><span>Payment Terms</span><strong>${esc(c.paymentTerms || 'Per Agreement')}</strong></div>
-                    ${c.shootingDates ? `<div class="ew-aud-meta-item"><span>Shooting Dates</span><strong>${esc(c.shootingDates)}</strong></div>` : ''}
+                    ${c.shootingDates ? `<div class="ew-aud-meta-item"><span>${dateLabel}</span><strong>${esc(c.shootingDates)}</strong></div>` : ''}
                     ${c.periodDisplay ? `<div class="ew-aud-meta-item"><span>Contract Period</span><strong>${esc(c.periodDisplay)}</strong></div>` : ''}
                     ${c.roleDetails ? `<div class="ew-aud-meta-item ew-aud-meta-item--full"><span>Role &amp; Schedule Details</span><strong>${esc(c.roleDetails)}</strong></div>` : ''}
                     ${c.conditions ? `<div class="ew-aud-meta-item ew-aud-meta-item--full"><span>Working Conditions &amp; Terms</span><strong>${esc(c.conditions)}</strong></div>` : ''}
@@ -373,7 +363,7 @@
         }).join('');
 
         listEl.querySelectorAll('.uc-pdf-btn').forEach((b) => b.addEventListener('click', () => {
-            const contract = allItems.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
+            const contract = items.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
             if (contract && window.EWInvoicePdf?.downloadSignedContract) {
                 window.EWInvoicePdf.downloadSignedContract(contract);
             } else if (contract) {
@@ -382,7 +372,7 @@
         }));
 
         listEl.querySelectorAll('.uc-sign-btn').forEach((b) => b.addEventListener('click', () => {
-            const contract = allItems.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
+            const contract = items.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
             if (contract) openDigitalSignatureModal(contract);
         }));
 
@@ -397,7 +387,7 @@
         }));
 
         listEl.querySelectorAll('.uc-dispute-btn').forEach((b) => b.addEventListener('click', () => {
-            const contract = allItems.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
+            const contract = items.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
             if (!contract) return;
             if (contract.source === 'BRAND' && window.EWDisputeCenter?.openRaiseModal) {
                 window.EWDisputeCenter.openRaiseModal({
@@ -468,6 +458,52 @@
         }));
     }
 
+    function renderUnifiedContractsModule() {
+        const unifiedListEl = document.getElementById('contracts-list');
+        const movieListEl = document.getElementById('movie-contracts-list');
+        const eventListEl = document.getElementById('event-contracts-list');
+        const store = window.__ewContractsStore || {};
+        const movieItems = Array.isArray(store.MOVIE) ? store.MOVIE : [];
+        const eventItems = Array.isArray(store.EVENT) ? store.EVENT : [];
+        const brandItems = Array.isArray(store.BRAND) ? store.BRAND : [];
+
+        if (unifiedListEl) {
+            const allItems = [...movieItems, ...eventItems, ...brandItems]
+                .filter((item) => mcSource === 'ALL' || item.source === mcSource);
+            renderContractsIntoContainer(
+                unifiedListEl,
+                document.getElementById('contracts-nav-badge'),
+                allItems,
+                mcFilter,
+                document.getElementById('contracts-search')?.value || '',
+                'No contracts match your filter yet.'
+            );
+            return;
+        }
+
+        if (movieListEl || document.getElementById('movie-contracts-nav-badge')) {
+            renderContractsIntoContainer(
+                movieListEl,
+                document.getElementById('movie-contracts-nav-badge'),
+                movieItems,
+                mcFilter,
+                document.getElementById('movie-contracts-search')?.value || '',
+                'No movie contracts match your filter yet.'
+            );
+        }
+
+        if (eventListEl || document.getElementById('event-contracts-nav-badge')) {
+            renderContractsIntoContainer(
+                eventListEl,
+                document.getElementById('event-contracts-nav-badge'),
+                eventItems,
+                ecFilter,
+                document.getElementById('event-contracts-search')?.value || '',
+                'No event contracts sent by Event Organizers yet.'
+            );
+        }
+    }
+
     async function refreshAllContracts() {
         await Promise.all([
             loadLiveAuditionsAndContracts(),
@@ -507,6 +543,23 @@
     document.getElementById('movie-contracts-refresh')?.addEventListener('click', refreshAllContracts);
     document.querySelector('[data-view="movie-contracts"]')?.addEventListener('click', () => {
         refreshAllContracts();
+    });
+    document.getElementById('event-contracts-filters')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-ec-filter]');
+        if (!chip) return;
+        document.querySelectorAll('#event-contracts-filters .ew-chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        ecFilter = chip.dataset.ecFilter || 'ALL';
+        renderUnifiedContractsModule();
+    });
+    document.getElementById('event-contracts-search')?.addEventListener('input', renderUnifiedContractsModule);
+    document.getElementById('event-contracts-refresh')?.addEventListener('click', () => {
+        if (window.__ewReloadEventContracts) window.__ewReloadEventContracts();
+        else refreshAllContracts();
+    });
+    document.querySelector('[data-view="event-contracts"]')?.addEventListener('click', () => {
+        if (window.__ewReloadEventContracts) window.__ewReloadEventContracts();
+        else refreshAllContracts();
     });
 
     function openDigitalSignatureModal(contract) {

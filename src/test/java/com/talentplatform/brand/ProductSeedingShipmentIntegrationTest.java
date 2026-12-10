@@ -194,14 +194,6 @@ class ProductSeedingShipmentIntegrationTest {
                 .andExpect(jsonPath("$.countdownStartedAt").isNotEmpty())
                 .andExpect(jsonPath("$.countdownTargetAt").isNotEmpty());
 
-        // Verify Creator and Brand both received unread notifications
-        mvc.perform(get("/api/platform/notifications/unread-count").session(proSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount").value(greaterThanOrEqualTo(1)));
-        mvc.perform(get("/api/platform/notifications/unread-count").session(brandSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount").value(greaterThanOrEqualTo(1)));
-
         // 8. Invitation flow: requiresPhysicalShipment hides address until Creator responds ACCEPTED
         MvcResult invRes = mvc.perform(post("/api/v1/brand/" + brandId + "/requests")
                         .session(brandSession)

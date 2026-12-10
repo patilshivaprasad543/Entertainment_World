@@ -53,6 +53,18 @@ public class BrandPortalController {
     private final BrandCampaignPitchRepository pitches;
     private final SubscriptionGuardService guard;
     private final SessionAuthService sessionAuthService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.PlatformContractService platformContractService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformContractRepository platformContractRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.PlatformPaymentService platformPaymentService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepository;
     private final UserAccountRepository userAccountRepository;
     private final PortalBridgeService portalBridgeService;
     private final VendorNotificationRepository vendorNotificationRepository;
@@ -964,6 +976,48 @@ public class BrandPortalController {
         }
         pitch.setStatus(status);
         BrandCampaignPitch saved = pitches.save(pitch);
+        if ("ACCEPTED".equals(status) && saved.getApplicantUserId() != null) {
+            UserAccount brandUser = sessionAuthService.requireUser(httpRequest);
+            Long recId = saved.getCampaignId() != null ? saved.getCampaignId() : saved.getId();
+            java.math.BigDecimal agreed = saved.getQuoteInr() != null ? saved.getQuoteInr() : java.math.BigDecimal.ZERO;
+            String title = saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Campaign Collaboration";
+            if (platformContractService != null && platformContractRepository != null) {
+                boolean hasContract = platformContractRepository.findByPartyId(saved.getApplicantUserId()).stream()
+                        .anyMatch(c -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(c.getRelatedModule())
+                                && Objects.equals(c.getRelatedRecordId(), recId)
+                                && c.getFirstParty() != null && Objects.equals(c.getFirstParty().getId(), brandUser.getId()));
+                if (!hasContract) {
+                    Map<String, Object> cPayload = new LinkedHashMap<>();
+                    cPayload.put("secondPartyId", saved.getApplicantUserId());
+                    cPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
+                    cPayload.put("relatedRecordId", recId);
+                    cPayload.put("contractType", "BRAND_EVENT_COLLAB");
+                    cPayload.put("serviceDetails", title);
+                    cPayload.put("agreedAmount", agreed);
+                    cPayload.put("termsAndConditions", "Brand & Event Promotion Collaboration Agreement.");
+                    cPayload.put("contractStatus", "SENT");
+                    platformContractService.createContract(brandUser, cPayload);
+                }
+            }
+            if (platformPaymentService != null && platformPaymentRecordRepository != null && agreed.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                boolean hasPay = platformPaymentRecordRepository.findByParticipantId(saved.getApplicantUserId()).stream()
+                        .anyMatch(p -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(p.getRelatedModule())
+                                && Objects.equals(p.getRelatedRecordId(), recId)
+                                && p.getPayer() != null && Objects.equals(p.getPayer().getId(), brandUser.getId()));
+                if (!hasPay) {
+                    Map<String, Object> pPayload = new LinkedHashMap<>();
+                    pPayload.put("receiverId", saved.getApplicantUserId());
+                    pPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
+                    pPayload.put("relatedRecordId", recId);
+                    pPayload.put("totalAmount", agreed);
+                    pPayload.put("advanceAmount", java.math.BigDecimal.ZERO);
+                    pPayload.put("paidAmount", java.math.BigDecimal.ZERO);
+                    pPayload.put("paymentStatus", "PENDING");
+                    pPayload.put("description", "Brand collaboration fee: " + title);
+                    platformPaymentService.createRecord(brandUser, pPayload);
+                }
+            }
+        }
         if (saved.getApplicantUserId() != null) {
             userAccountRepository.findById(saved.getApplicantUserId()).ifPresent(applicant ->
                     vendorNotificationRepository.save(new VendorNotification(

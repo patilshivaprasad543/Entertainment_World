@@ -106,10 +106,13 @@
         closeMobileSidebar();
         closePopovers();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (['opportunities', 'applications', 'dashboard', 'audition-invitations', 'event-invitations', 'brand-invitations', 'brand-campaigns', 'movie-promotions', 'casting-studios', 'movie-contracts', 'contracts'].includes(viewName)) {
+        if (['opportunities', 'applications', 'dashboard', 'audition-invitations', 'event-invitations', 'brand-invitations', 'brand-campaigns', 'movie-promotions', 'casting-studios', 'movie-contracts', 'event-contracts', 'contracts'].includes(viewName)) {
             refreshLiveWorkflow().catch(() => {});
             if (typeof window.refreshProLiveCastingPanel === 'function') {
                 window.refreshProLiveCastingPanel();
+            }
+            if (viewName === 'event-contracts' || viewName === 'contracts') {
+                window.__ewReloadEventContracts?.();
             }
         }
         if (viewName === 'network' || viewName === 'categories') {
@@ -3913,14 +3916,14 @@
                         renderBrandInvitations();
                     }
                 }
-                if ((activePanel === 'contracts' || activePanel === 'movie-contracts' || activePanel === 'movie-promotions' || activePanel === 'applications' || activePanel === 'dashboard') && !isEditing) {
+                if ((activePanel === 'contracts' || activePanel === 'movie-contracts' || activePanel === 'event-contracts' || activePanel === 'movie-promotions' || activePanel === 'applications' || activePanel === 'dashboard') && !isEditing) {
                     if (typeof window.refreshProLiveCastingPanel === 'function') {
                         window.refreshProLiveCastingPanel();
                     }
-                    if (activePanel === 'dashboard' || activePanel === 'movie-contracts') {
+                    if (activePanel === 'dashboard' || activePanel === 'movie-contracts' || activePanel === 'event-contracts') {
                         loadOverview().catch(() => {});
                     }
-                    if (activePanel === 'contracts' || activePanel === 'movie-contracts') {
+                    if (activePanel === 'contracts' || activePanel === 'movie-contracts' || activePanel === 'event-contracts') {
                         window.__ewReloadEventContracts?.();
                         window.__ewReloadBrandContracts?.();
                     }

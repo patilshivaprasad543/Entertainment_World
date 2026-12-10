@@ -34,6 +34,9 @@ public class EventProfessionalIntegrationService {
     private final PlatformPaymentRecordRepository paymentRecordRepository;
     private final AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EventPaymentRecordRepository eventPaymentRecordRepository;
+
     public EventProfessionalIntegrationService(
             EventRepository eventRepository,
             EventOpportunityRepository opportunityRepository,
@@ -293,6 +296,14 @@ public class EventProfessionalIntegrationService {
         BigDecimal agreed = nonNegative(
                 toDecimal(body.get("agreedAmount"), b.getCounterOfferFee() != null ? b.getCounterOfferFee() : b.getOfferedFee()),
                 "agreedAmount");
+        if (agreed.compareTo(BigDecimal.ZERO) > 0) {
+            b.setOfferedFee(agreed);
+            if (b.getCounterOfferFee() != null) {
+                b.setCounterOfferFee(agreed);
+            }
+            b.setUpdatedAt(LocalDateTime.now());
+            profBookingRepository.save(b);
+        }
 
         Map<String, Object> contractPayload = new LinkedHashMap<>();
         contractPayload.put("secondPartyId", b.getProfessional().getId());
@@ -309,19 +320,38 @@ public class EventProfessionalIntegrationService {
         contractPayload.put("contractStatus", strOrDefault(body.get("contractStatus"), "SENT"));
 
         Map<String, Object> contract = contractService.createContract(org, contractPayload);
+        BigDecimal advAmt = toDecimal(body.get("advanceAmount"), BigDecimal.ZERO);
+        syncEventPaymentAmountsFromContract(org, b, agreed, advAmt);
 
         Map<String, Object> payment = null;
         if (toBool(body.get("createPaymentRecord"), true) && agreed.compareTo(BigDecimal.ZERO) > 0) {
-            Map<String, Object> payPayload = new LinkedHashMap<>();
-            payPayload.put("receiverId", b.getProfessional().getId());
-            payPayload.put("relatedModule", MODULE);
-            payPayload.put("relatedRecordId", b.getId());
-            payPayload.put("totalAmount", agreed);
-            payPayload.put("advanceAmount", toDecimal(body.get("advanceAmount"), BigDecimal.ZERO));
-            payPayload.put("paidAmount", BigDecimal.ZERO);
-            payPayload.put("paymentStatus", "PENDING");
-            payPayload.put("description", "Event engagement fee for " + b.getBookingCode() + " (" + b.getEvent().getEventName() + ")");
-            payment = paymentService.createRecord(org, payPayload);
+            List<PlatformPaymentRecord> existingUnsettled = paymentRecordRepository
+                    .findByRelatedModuleAndRelatedRecordIdOrderByIdDesc(MODULE, b.getId()).stream()
+                    .filter(pr -> !"PAID".equalsIgnoreCase(pr.getPaymentStatus()))
+                    .toList();
+            if (!existingUnsettled.isEmpty()) {
+                PlatformPaymentRecord primary = existingUnsettled.get(0);
+                BigDecimal paidSoFar = primary.getPaidAmount() != null ? primary.getPaidAmount() : BigDecimal.ZERO;
+                primary.setTotalAmount(agreed);
+                if (advAmt.compareTo(BigDecimal.ZERO) > 0) {
+                    primary.setAdvanceAmount(advAmt);
+                }
+                primary.setPendingAmount(agreed.subtract(paidSoFar).max(BigDecimal.ZERO));
+                primary.setUpdatedAt(LocalDateTime.now());
+                paymentRecordRepository.save(primary);
+                payment = toEventPaymentMap(primary, b);
+            } else {
+                Map<String, Object> payPayload = new LinkedHashMap<>();
+                payPayload.put("receiverId", b.getProfessional().getId());
+                payPayload.put("relatedModule", MODULE);
+                payPayload.put("relatedRecordId", b.getId());
+                payPayload.put("totalAmount", agreed);
+                payPayload.put("advanceAmount", advAmt);
+                payPayload.put("paidAmount", BigDecimal.ZERO);
+                payPayload.put("paymentStatus", "PENDING");
+                payPayload.put("description", "Event engagement fee for " + b.getBookingCode() + " (" + b.getEvent().getEventName() + ")");
+                payment = paymentService.createRecord(org, payPayload);
+            }
         }
 
         notificationRepository.save(new VendorNotification(
@@ -601,7 +631,13 @@ public class EventProfessionalIntegrationService {
     }
 
     public List<Map<String, Object>> listProfessionalEventContracts(UserAccount prof) {
-        return contractService.listForUser(prof, MODULE, null);
+        return contractService.listForUser(prof, null, null).stream()
+                .filter(c -> {
+                    String mod = c.get("relatedModule") == null ? "" : String.valueOf(c.get("relatedModule")).trim().toUpperCase(Locale.ROOT);
+                    String type = c.get("contractType") == null ? "" : String.valueOf(c.get("contractType")).trim().toUpperCase(Locale.ROOT);
+                    return mod.startsWith("EVENT") || type.startsWith("EVENT");
+                })
+                .toList();
     }
 
     public List<Map<String, Object>> listProfessionalEventNotifications(UserAccount prof) {
@@ -725,6 +761,32 @@ public class EventProfessionalIntegrationService {
                 "Standard Entertainment World Event Professional Engagement Contract."));
         payload.put("contractStatus", "SENT");
         contractService.createContract(org, payload);
+        if (agreed != null && agreed.compareTo(BigDecimal.ZERO) > 0) {
+            b.setOfferedFee(agreed);
+            if (b.getCounterOfferFee() != null) {
+                b.setCounterOfferFee(agreed);
+            }
+            profBookingRepository.save(b);
+            syncEventPaymentAmountsFromContract(org, b, agreed, toDecimal(body.get("advanceAmount"), BigDecimal.ZERO));
+        }
+    }
+
+    private void syncEventPaymentAmountsFromContract(UserAccount org, EventProfessionalBooking b, BigDecimal agreed, BigDecimal advAmt) {
+        if (eventPaymentRecordRepository == null || b == null || b.getBookingCode() == null || agreed == null || agreed.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        eventPaymentRecordRepository.findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(b.getBookingCode()).ifPresent(ep -> {
+            if (ep.getOrganizer() != null && Objects.equals(ep.getOrganizer().getId(), org.getId())) {
+                BigDecimal paid = ep.getPaidAmount() != null ? ep.getPaidAmount() : BigDecimal.ZERO;
+                ep.setBookingAmount(agreed);
+                if (advAmt != null && advAmt.compareTo(BigDecimal.ZERO) > 0) {
+                    ep.setAdvanceAmount(advAmt);
+                }
+                ep.setRemainingBalance(agreed.subtract(paid).max(BigDecimal.ZERO));
+                ep.setUpdatedAt(LocalDateTime.now());
+                eventPaymentRecordRepository.save(ep);
+            }
+        });
     }
 
     private Map<String, Object> toOpportunityMap(EventOpportunity o, EventOpportunityApplication myApp) {
@@ -960,9 +1022,19 @@ public class EventProfessionalIntegrationService {
         }
         requireSignedEventContract(org, receiverId, bookingId);
 
-        BigDecimal defaultFee = bk != null
-                ? (bk.getCounterOfferFee() != null ? bk.getCounterOfferFee() : bk.getOfferedFee())
-                : BigDecimal.ZERO;
+        BigDecimal defaultFee = BigDecimal.ZERO;
+        if (bk != null) {
+            final Long bkId = bk.getId();
+            BigDecimal contractedFee = contractRepository.findByPartyId(org.getId()).stream()
+                    .filter(c -> MODULE.equalsIgnoreCase(c.getRelatedModule()) && Objects.equals(c.getRelatedRecordId(), bkId))
+                    .map(c -> c.getAgreedAmount() != null ? c.getAgreedAmount() : BigDecimal.ZERO)
+                    .filter(a -> a.compareTo(BigDecimal.ZERO) > 0)
+                    .findFirst()
+                    .orElse(BigDecimal.ZERO);
+            defaultFee = contractedFee.compareTo(BigDecimal.ZERO) > 0
+                    ? contractedFee
+                    : (bk.getCounterOfferFee() != null ? bk.getCounterOfferFee() : bk.getOfferedFee());
+        }
         BigDecimal totalAmount = toDecimal(body.get("totalAmount"),
                 toDecimal(body.get("amountInr"), defaultFee));
         if (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) <= 0) {

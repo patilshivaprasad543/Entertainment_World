@@ -272,13 +272,16 @@
     }
 
     async function loadAssignmentsAndContracts() {
+        const container = document.getElementById('pro-ev-assignments-list');
         const [assignData, contracts] = await Promise.all([
-            api('/api/professional/events/assignments'),
-            api('/api/professional/events/contracts')
+            container ? api('/api/professional/events/assignments').catch(() => null) : Promise.resolve(null),
+            api('/api/professional/events/contracts').catch((err) => {
+                console.warn('Could not load event contracts:', err?.message || err);
+                return [];
+            })
         ]);
         syncEventContractsToUnifiedStore(contracts);
 
-        const container = document.getElementById('pro-ev-assignments-list');
         if (!container) return;
         const bookings = (assignData && assignData.bookings) || [];
         const schedules = (assignData && assignData.schedules) || [];
@@ -367,6 +370,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         renderPanelShell();
+        loadAssignmentsAndContracts();
         setTimeout(loadAll, 500);
     });
 })();

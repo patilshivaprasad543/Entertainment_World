@@ -39,11 +39,11 @@ out/
 ### Local Secrets ###
 .env
 .env.local
-
-### Environment Secrets ###
-.env
-.env.local
 .env.*.local
 
 ### Runtime Uploads ###
 uploads/
+
+### Frontend Dependencies & Build ###
+frontend/node_modules/
+frontend/dist/

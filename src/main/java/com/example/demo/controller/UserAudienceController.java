@@ -500,7 +500,10 @@ public class UserAudienceController {
 
     private List<Map<String, Object>> loadRealEvents() {
         return eventRepo.findAll().stream()
-                .filter(e -> e.isPassesPublished() && !"CANCELLED".equalsIgnoreCase(e.getStatus()) && !"DRAFT".equalsIgnoreCase(e.getStatus()))
+                .filter(e -> e.isPassesPublished()
+                        && !"CANCELLED".equalsIgnoreCase(e.getStatus())
+                        && !"DRAFT".equalsIgnoreCase(e.getStatus())
+                        && !"COMPLETED".equalsIgnoreCase(e.getStatus()))
                 .map(e -> {
                     UserAccount org = e.getOrganizer();
                     OrganizerProfile op = org != null ? organizerProfileRepo.findByUserAccount(org).orElse(null) : null;

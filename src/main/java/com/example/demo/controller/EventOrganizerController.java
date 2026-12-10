@@ -129,6 +129,16 @@ public class EventOrganizerController {
         return eventService.uploadPostMedia(org, id, file);
     }
 
+    @PostMapping(value = "/organizer/posts/{id}/background", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> uploadPostBackground(
+            @PathVariable("id") Long id,
+            @RequestParam("file") MultipartFile file,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return eventService.uploadPostBackground(org, id, file);
+    }
+
     @PostMapping("/organizer/posts/{id}/like")
     public Map<String, Object> likePost(@PathVariable("id") Long id, HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
@@ -141,11 +151,73 @@ public class EventOrganizerController {
         return eventService.commentPost(org, id, body.get("comment"));
     }
 
+    @PostMapping("/organizer/posts/{id}/review")
+    public Map<String, Object> reviewPost(@PathVariable("id") Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        Integer rating = body.get("rating") instanceof Number n ? n.intValue() : null;
+        String comment = body.get("comment") != null ? String.valueOf(body.get("comment")) : null;
+        return eventService.reviewPost(org, id, rating, comment);
+    }
+
     @DeleteMapping("/organizer/posts/{id}")
     public Map<String, Boolean> deletePost(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         eventService.deletePost(org, id);
         return Map.of("deleted", true);
+    }
+
+    @PostMapping("/organizer/posts/{id}/broadcast")
+    public Map<String, Object> broadcastPost(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        String targets = body != null ? body.get("targetDashboards") : null;
+        return eventService.broadcastPost(org, id, targets);
+    }
+
+    @PatchMapping("/organizer/posts/{id}/pin")
+    public Map<String, Object> togglePinPost(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return eventService.togglePinPost(org, id);
+    }
+
+    @GetMapping("/platform/event-posts")
+    public List<Map<String, Object>> listPromotionalEventPosts(
+            @RequestParam(value = "role", required = false) String role,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        return eventService.listPromotionalPostsForDashboard(user, role);
+    }
+
+    @PostMapping("/platform/event-posts/{id}/like")
+    public Map<String, Object> likePromotionalEventPost(@PathVariable("id") Long id, HttpServletRequest request) {
+        sessionAuthService.requireUser(request);
+        return eventService.likePost(id);
+    }
+
+    @PostMapping("/platform/event-posts/{id}/comment")
+    public Map<String, Object> commentPromotionalEventPost(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        return eventService.commentPost(user, id, body.get("comment"));
+    }
+
+    @PostMapping("/platform/event-posts/{id}/review")
+    public Map<String, Object> reviewPromotionalEventPost(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        Integer rating = body.get("rating") instanceof Number n ? n.intValue() : null;
+        String comment = body.get("comment") != null ? String.valueOf(body.get("comment")) : null;
+        return eventService.reviewPost(user, id, rating, comment);
     }
 
     // ==================== EVENTS CRUD ====================
@@ -238,7 +310,7 @@ public class EventOrganizerController {
     @PatchMapping("/events/{id}/status")
     public Map<String, Object> updateEventStatus(@PathVariable("id") Long id, @RequestBody Map<String, String> body, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return eventService.updateEventStatus(org, id, body.get("status"));
+        return eventService.updateEventStatus(org, id, body.get("status"), body.get("reason"));
     }
 
     @PostMapping("/events/{id}/passes/publish")

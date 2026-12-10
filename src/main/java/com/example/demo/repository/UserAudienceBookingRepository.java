@@ -10,4 +10,5 @@ import java.util.Optional;
 public interface UserAudienceBookingRepository extends JpaRepository<UserAudienceBooking, Long> {
     List<UserAudienceBooking> findByUserAccountOrderByIdDesc(UserAccount userAccount);
     Optional<UserAudienceBooking> findByIdAndUserAccount(Long id, UserAccount userAccount);
+    List<UserAudienceBooking> findByBookingTypeIgnoreCaseAndTargetId(String bookingType, Long targetId);
 }

@@ -1390,6 +1390,63 @@ public class ProfessionalWorkspaceController {
             items.add(row);
         }
 
+        if (eventPaymentRecordRepo != null) {
+            Set<String> seenEventRefs = new HashSet<>();
+            for (EventProfessionalBooking b : myEventBookings) {
+                if (b.getBookingCode() != null) {
+                    seenEventRefs.add(b.getBookingCode().trim().toUpperCase(Locale.ROOT));
+                }
+            }
+            for (Map<String, Object> row : items) {
+                if (!"EVENTS".equals(row.get("source"))) continue;
+                Object refObj = row.get("reference");
+                if (refObj != null) seenEventRefs.add(String.valueOf(refObj).trim().toUpperCase(Locale.ROOT));
+            }
+            String myFull = me.getFullName() != null ? me.getFullName().trim() : "";
+            for (EventPaymentRecord ep : eventPaymentRecordRepo.findByPayeeTypeIgnoreCaseOrderByIdDesc("PROFESSIONAL")) {
+                String epRef = ep.getBookingReference() != null ? ep.getBookingReference().trim().toUpperCase(Locale.ROOT) : "";
+                if (!epRef.isEmpty() && seenEventRefs.contains(epRef)) continue;
+                String payee = ep.getPayeeName() != null ? ep.getPayeeName().trim() : "";
+                boolean nameMatch = !myFull.isEmpty() && payee.equalsIgnoreCase(myFull);
+                if (!nameMatch) continue;
+                BigDecimal fee = nonNullAmt(ep.getBookingAmount());
+                BigDecimal paidAmt = nonNullAmt(ep.getPaidAmount());
+                if (fee.compareTo(BigDecimal.ZERO) <= 0 && paidAmt.compareTo(BigDecimal.ZERO) <= 0) continue;
+                BigDecimal advAmt = nonNullAmt(ep.getAdvanceAmount());
+                BigDecimal pendAmt = ep.getRemainingBalance() != null ? ep.getRemainingBalance() : fee.subtract(paidAmt).max(BigDecimal.ZERO);
+                String paySt = ep.getPaymentStatus() != null ? ep.getPaymentStatus().trim().toUpperCase(Locale.ROOT) : "PENDING";
+                String payType = switch (paySt) {
+                    case "PAID" -> "Full Payment Paid";
+                    case "ADVANCE_PAID" -> "Advance Paid";
+                    case "PARTIALLY_PAID" -> "Partial / Advance Paid";
+                    default -> "Awaiting Organizer Payment";
+                };
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", "EVT-PAY-" + ep.getId());
+                row.put("source", "EVENTS");
+                row.put("sourceLabel", "Events");
+                row.put("relatedModule", "EVENT_PAYMENT");
+                row.put("reference", !epRef.isEmpty() ? ep.getBookingReference() : ("EVT-PAY-" + ep.getId()));
+                row.put("payerName", ep.getOrganizer() != null ? ep.getOrganizer().getFullName() : "Event Organizer");
+                row.put("title", ep.getEvent() != null ? ep.getEvent().getEventName() : "Event Assignment");
+                row.put("paymentType", payType);
+                row.put("totalAmount", fee);
+                row.put("advanceAmount", advAmt);
+                row.put("advancePaidAmount", "ADVANCE_PAID".equals(paySt) && advAmt.compareTo(BigDecimal.ZERO) == 0 ? paidAmt : paidAmt.min(advAmt));
+                row.put("paidAmount", paidAmt);
+                row.put("pendingAmount", pendAmt);
+                row.put("paymentStatus", paySt);
+                String rawMode = ep.getPaymentMode() != null ? ep.getPaymentMode().trim() : "";
+                row.put("paymentMethod", "MANUAL_RECORD".equalsIgnoreCase(rawMode) ? "Manual Record" : (rawMode.isEmpty() ? "PENDING" : rawMode));
+                java.time.LocalDateTime dt = ep.getUpdatedAt() != null ? ep.getUpdatedAt() : ep.getCreatedAt();
+                row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
+                row.put("paymentDateTime", dt != null ? dt.toString() : "");
+                row.put("notes", ep.getNotes() != null && !ep.getNotes().isBlank() ? ep.getNotes() : "Event professional payment");
+                items.add(row);
+                if (!epRef.isEmpty()) seenEventRefs.add(epRef);
+            }
+        }
+
         // Include Movies / Casting ProductionExpense records
         String email = me.getEmail() != null ? me.getEmail().trim() : "";
         List<Long> artistIds = email.isEmpty()

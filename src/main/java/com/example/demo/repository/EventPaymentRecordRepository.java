@@ -11,4 +11,5 @@ public interface EventPaymentRecordRepository extends JpaRepository<EventPayment
     List<EventPaymentRecord> findByOrganizerOrderByIdDesc(UserAccount organizer);
     Optional<EventPaymentRecord> findByIdAndOrganizer(Long id, UserAccount organizer);
     Optional<EventPaymentRecord> findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(String bookingReference);
+    List<EventPaymentRecord> findByPayeeTypeIgnoreCaseOrderByIdDesc(String payeeType);
 }

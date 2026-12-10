@@ -260,3 +260,285 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-card {
         padding: 1rem 1.1rem;
     }
 }
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card {
+    box-shadow: 0 4px 18px rgba(20, 18, 25, 0.05);
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody tr:hover {
+    background: #fffafa;
+}
+
+/* ==================== MANAGE EVENTS PROFESSIONAL LAYOUT ==================== */
+#view-manage-events #me-filter-form {
+    display: grid;
+    grid-template-columns: 2fr 1.15fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    background: #faf8f5;
+    border: 1px solid #e7e2d9;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 1.25rem;
+}
+
+#view-manage-events #me-filter-form .field-group {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#view-manage-events #me-filter-form label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+#view-manage-events #me-filter-form input,
+#view-manage-events #me-filter-form select {
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    padding: 0 11px;
+    font-size: 0.88rem;
+    color: #0f172a;
+}
+
+#view-manage-events #me-clear-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+#view-manage-events #manage-events-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.15rem;
+    align-items: stretch;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e7e2d9;
+    border-radius: 16px;
+    padding: 1.15rem;
+    box-shadow: 0 6px 20px rgba(20, 18, 25, 0.05);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(20, 18, 25, 0.09);
+    border-color: #d6cfc3;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card .module-tag {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card h3 {
+    margin: 2px 0 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #475569;
+    line-height: 1.45;
+}
+
+#view-manage-events #manage-events-grid .studio-work-card .btn-row {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1ece4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+@media (max-width: 960px) {
+    #view-manage-events #me-filter-form {
+        grid-template-columns: 1fr 1fr;
+    }
+    #view-manage-events #manage-events-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    #view-manage-events #me-filter-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Attractive Promotional Event Post Card with Background Image */
+.ew-promo-post-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 1.25rem;
+    min-height: 270px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    background-color: #0f172a;
+    background-size: cover;
+    background-position: center;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.ew-promo-post-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.30);
+}
+.ew-promo-post-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(155deg, rgba(15, 23, 42, 0.56) 0%, rgba(15, 23, 42, 0.84) 55%, rgba(15, 23, 42, 0.96) 100%);
+    z-index: 0;
+}
+.ew-promo-post-card.no-bg {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+}
+.ew-promo-post-card > * {
+    position: relative;
+    z-index: 1;
+}
+.ew-promo-post-card h3 {
+    margin: 0.15rem 0 0;
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.ew-promo-post-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #e2e8f0;
+}
+.ew-promo-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.ew-promo-glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #f8fafc;
+    backdrop-filter: blur(8px);
+}
+.ew-promo-glass-pill.pin {
+    background: rgba(251, 191, 36, 0.24);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+}
+.ew-promo-glass-pill.sent {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(74, 222, 128, 0.5);
+    color: #bbf7d0;
+}
+.ew-promo-glass-pill.rating {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: rgba(251, 191, 36, 0.52);
+    color: #fef3c7;
+}
+.ew-promo-meta {
+    font-size: 12px;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ew-promo-comments {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #e2e8f0;
+    display: grid;
+    gap: 4px;
+    max-height: 92px;
+    overflow-y: auto;
+    backdrop-filter: blur(6px);
+}
+.ew-promo-post-card .btn-row {
+    margin-top: auto;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ew-promo-post-card .btn-secondary {
+    background: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.ew-promo-post-card .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+.ew-promo-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+.ew-promo-stat {
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    backdrop-filter: blur(6px);
+}
+.ew-promo-stat span {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    font-weight: 600;
+}
+.ew-promo-stat strong {
+    font-size: 13px;
+    color: #ffffff;
+    font-weight: 800;
+}
+@media (max-width: 560px) {
+    .ew-promo-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

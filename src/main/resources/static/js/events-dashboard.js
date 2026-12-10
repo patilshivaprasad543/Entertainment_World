@@ -60,7 +60,6 @@
         if (view === 'wishlist') loadWishlist();
         if (view === 'team-builder') loadTeamBuilder();
         if (view === 'budget') loadBudgetView();
-        if (view === 'schedule') loadScheduleView();
         if (view === 'reviews') loadReviews();
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
@@ -71,7 +70,7 @@
 
     async function refreshEventsCache() {
         eventsCache = await api('/api/events');
-        ['tb-event', 'bg-event', 'sc-event'].forEach((id) => {
+        ['tb-event', 'bg-event'].forEach((id) => {
             const sel = document.getElementById(id);
             if (!sel) return;
             const cur = sel.value;
@@ -560,40 +559,235 @@
         return `<img src="${esc(p.mediaUrl)}" alt="${esc(p.title || 'Post')}" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:0.55rem;">`;
     }
 
-    async function loadPosts() {
-        const posts = await api('/api/organizer/posts');
-        const el = document.getElementById('posts-list');
-        el.innerHTML = '';
-        if (!posts.length) { el.innerHTML = '<p class="brand-subtitle">No posts yet.</p>'; return; }
-        posts.forEach((p) => {
-            const c = document.createElement('article');
-            c.className = 'studio-work-card';
-            c.innerHTML = `
-                ${renderPostMediaHtml(p)}
-                <span class="module-tag">${esc(p.postType)}</span>
-                <h3>${esc(p.title || 'Event Post')}</h3>
-                <p>${esc(p.description)}</p>
-                <small>By ${esc(p.organizerName)} • Likes: ${p.likesCount}</small>
-                <div class="btn-row" style="margin-top:0.5rem;">
-                    <button type="button" class="btn-sm btn-secondary p-like">👍 Like</button>
-                    <button type="button" class="btn-sm btn-danger p-del">Delete</button>
+    function parsePromoComment(cm) {
+        const raw = String(cm || '');
+        const idx = raw.indexOf(':');
+        if (idx > 0 && idx < 80) {
+            return { author: raw.slice(0, idx).trim(), text: raw.slice(idx + 1).trim() };
+        }
+        return { author: 'Member', text: raw.trim() };
+    }
+
+    function buildPromoPostCardInnerHtml(p, isPreview) {
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const targetLabel = p.targetDashboards || 'ALL';
+        const avg = Number(p.avgRating || 0);
+        const rCount = Number(p.ratingCount || 0);
+        const ratingBadge = rCount > 0
+            ? `<span class="ew-promo-glass-pill rating">★ ${avg.toFixed(1)} (${rCount})</span>`
+            : `<span class="ew-promo-glass-pill rating">★ No ratings yet</span>`;
+        return `
+            ${renderPostMediaHtml(p)}
+            <div class="ew-promo-badges">
+                ${p.pinned ? '<span class="ew-promo-glass-pill pin">📌 Pinned</span>' : ''}
+                <span class="ew-promo-glass-pill">${esc(p.category || 'PROMOTIONAL')} • ${esc(p.postType || 'ANNOUNCEMENT')}</span>
+                ${ratingBadge}
+                ${p.broadcasted ? `<span class="ew-promo-glass-pill sent">📢 Sent: ${esc(targetLabel)} (${Number(p.notifiedCount || 0)})</span>` : ''}
+            </div>
+            <h3>${esc(p.title || 'Event Post')}</h3>
+            ${(p.city || p.eventDate || p.tags) ? `<div class="ew-promo-meta">${p.city ? '<span>📍 ' + esc(p.city) + '</span>' : ''}${p.eventDate ? '<span>📅 ' + esc(p.eventDate) + '</span>' : ''}${p.tags ? '<span style="color:#a5b4fc;font-weight:700;">' + esc(p.tags) + '</span>' : ''}</div>` : ''}
+            <p>${esc(p.description || '')}</p>
+            ${(p.ctaLabel && p.ctaLink) ? `<div><a href="${esc(p.ctaLink)}" target="_blank" rel="noopener" class="btn-sm btn-primary" style="text-decoration:none;">${esc(p.ctaLabel)} ↗</a></div>` : (p.ctaLabel ? `<div><span class="ew-promo-glass-pill">${esc(p.ctaLabel)}</span></div>` : '')}
+            <small style="color:#cbd5e1;">By ${esc(p.organizerName || 'Organizer')}</small>
+            <div class="ew-promo-stats-grid">
+                <div class="ew-promo-stat"><span>👁 Viewed</span><strong>${Number(p.viewsCount || 0)}</strong></div>
+                <div class="ew-promo-stat"><span>👍 Liked</span><strong>${Number(p.likesCount || 0)}</strong></div>
+                <div class="ew-promo-stat"><span>⭐ Reviews</span><strong>${rCount > 0 ? `${rCount} (★ ${avg.toFixed(1)})` : '0'}</strong></div>
+                <div class="ew-promo-stat"><span>💬 Commented</span><strong>${comments.length}</strong></div>
+            </div>
+            ${comments.length ? `<div style="font-size:11.5px;color:#fde68a;font-weight:600;">👤 Commented by: ${Array.from(new Set(comments.map((cm) => parsePromoComment(cm).author))).map((n) => esc(n)).join(', ')}</div><div class="ew-promo-comments">${comments.map((cm) => {
+                const { author, text } = parsePromoComment(cm);
+                return `<div><strong style="color:#fef3c7;">👤 ${esc(author)}</strong>: ${esc(text)}</div>`;
+            }).join('')}</div>` : ''}
+            ${isPreview ? '' : `
+            <div class="btn-row">
+                <button type="button" class="btn-sm btn-secondary p-details">📊 Post Details</button>
+                ${p.broadcasted ? '' : '<button type="button" class="btn-sm btn-primary p-bcast">📢 Send to Dashboards</button>'}
+                <button type="button" class="btn-sm btn-secondary p-pin">${p.pinned ? 'Unpin' : '📌 Pin'}</button>
+                <button type="button" class="btn-sm btn-danger p-del">Delete</button>
+            </div>`}
+        `;
+    }
+
+    function openPostDetailsModal(p) {
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const avg = Number(p.avgRating || 0);
+        const rCount = Number(p.ratingCount || 0);
+        openModal(`📊 Post Details: ${p.title || 'Event Post'}`, `
+            <div style="display:grid;gap:12px;">
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">👁 Viewed</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${Number(p.viewsCount || 0)}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">👍 Liked</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${Number(p.likesCount || 0)}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">⭐ Reviews</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${rCount}${rCount > 0 ? ` <span style="font-size:12px;color:#d97706;">(★ ${avg.toFixed(1)})</span>` : ''}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">💬 Commented</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${comments.length}</div>
+                    </div>
                 </div>
-            `;
-            c.querySelector('.p-like').addEventListener('click', async () => { await api(`/api/organizer/posts/${p.id}/like`, { method: 'POST' }); loadPosts(); });
+                <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+                    <span><strong>Category:</strong> ${esc(p.category || 'PROMOTIONAL')}</span>
+                    <span>• <strong>Targets:</strong> ${esc(p.targetDashboards || 'ALL')}</span>
+                    <span>• <strong>Notified:</strong> ${Number(p.notifiedCount || 0)}</span>
+                    ${p.city ? `<span>• <strong>City:</strong> ${esc(p.city)}</span>` : ''}
+                    ${p.eventDate ? `<span>• <strong>Date:</strong> ${esc(p.eventDate)}</span>` : ''}
+                </div>
+                ${comments.length ? `<div>
+                    <strong style="font-size:12px;color:#475569;">People Who Commented / Reviewed</strong>
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                        ${Array.from(new Set(comments.map((cm) => parsePromoComment(cm).author))).map((name) => `<span class="pill" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">👤 ${esc(name)}</span>`).join('')}
+                    </div>
+                </div>` : ''}
+                <div>
+                    <strong style="font-size:13px;">Reviews &amp; Comments (${comments.length})</strong>
+                    <div style="margin-top:6px;display:grid;gap:6px;max-height:220px;overflow-y:auto;">
+                        ${comments.length ? comments.map((cm) => {
+                            const { author, text } = parsePromoComment(cm);
+                            return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;"><strong style="color:#1e293b;">👤 ${esc(author)}</strong><div style="color:#334155;margin-top:2px;">${esc(text)}</div></div>`;
+                        }).join('') : '<div style="color:#64748b;font-size:13px;">No reviews or comments from other dashboards yet.</div>'}
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+    let cachedPosts = [];
+    function renderPostsList() {
+        const el = document.getElementById('posts-list');
+        if (!el) return;
+        const q = (document.getElementById('ps-filter-q')?.value || '').trim().toLowerCase();
+        const cat = (document.getElementById('ps-filter-cat')?.value || 'ALL').toUpperCase();
+        const filtered = cachedPosts.filter((p) => {
+            if (cat !== 'ALL' && String(p.category || 'PROMOTIONAL').toUpperCase() !== cat) return false;
+            if (q) {
+                const hay = [p.title, p.description, p.city, p.tags, p.category, p.postType].join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+        el.innerHTML = '';
+        if (!filtered.length) {
+            el.innerHTML = `<p class="brand-subtitle">${cachedPosts.length ? 'No posts match your filter.' : 'No posts yet.'}</p>`;
+            return;
+        }
+        filtered.forEach((p) => {
+            const c = document.createElement('article');
+            c.className = 'ew-promo-post-card' + (p.backgroundImageUrl ? '' : ' no-bg');
+            if (p.backgroundImageUrl) {
+                c.style.backgroundImage = `url("${String(p.backgroundImageUrl).replace(/"/g, '%22')}")`;
+            }
+            c.innerHTML = buildPromoPostCardInnerHtml(p, false);
+            c.querySelector('.p-details').addEventListener('click', () => openPostDetailsModal(p));
+            c.querySelector('.p-bcast')?.addEventListener('click', async () => {
+                try {
+                    const res = await api(`/api/organizer/posts/${p.id}/broadcast`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ targetDashboards: p.targetDashboards || 'ALL' })
+                    });
+                    notify(`Promotional post sent to dashboards (${Number(res?.notifiedCount || 0)} notified).`);
+                    loadPosts();
+                } catch (err) { notify(err.message, 'error'); }
+            });
+            c.querySelector('.p-pin').addEventListener('click', async () => {
+                try { await api(`/api/organizer/posts/${p.id}/pin`, { method: 'PATCH' }); loadPosts(); } catch (err) { notify(err.message, 'error'); }
+            });
             c.querySelector('.p-del').addEventListener('click', async () => {
                 try { await api(`/api/organizer/posts/${p.id}`, { method: 'DELETE' }); loadPosts(); } catch (err) { notify(err.message, 'error'); }
             });
             el.appendChild(c);
         });
     }
+
+    async function loadPosts() {
+        cachedPosts = await api('/api/organizer/posts');
+        renderPostsList();
+    }
+
+    document.getElementById('ps-filter-q')?.addEventListener('input', renderPostsList);
+    document.getElementById('ps-filter-cat')?.addEventListener('change', renderPostsList);
+    const psAllBox = document.getElementById('ps-target-all');
+    const psRoleBoxes = Array.from(document.querySelectorAll('.ps-target-role'));
+    psAllBox?.addEventListener('change', () => {
+        psRoleBoxes.forEach((cb) => { cb.checked = psAllBox.checked; });
+    });
+    psRoleBoxes.forEach((cb) => cb.addEventListener('change', () => {
+        if (psAllBox) psAllBox.checked = psRoleBoxes.every((b) => b.checked);
+    }));
+
+    document.getElementById('ps-preview-btn')?.addEventListener('click', () => {
+        const bgFile = document.getElementById('ps-bg-image')?.files?.[0];
+        const mediaFile = document.getElementById('ps-media')?.files?.[0];
+        const videoLink = document.getElementById('ps-video-url')?.value.trim() || '';
+        const bgUrl = bgFile ? URL.createObjectURL(bgFile) : null;
+        const mediaUrl = mediaFile ? URL.createObjectURL(mediaFile) : (videoLink || null);
+        const isVideo = Boolean((mediaFile && mediaFile.type.startsWith('video/')) || (!mediaFile && videoLink && /mp4|webm|mov|youtube|youtu\.be|vimeo/i.test(videoLink)));
+        const selectedTargets = psAllBox?.checked
+            ? 'ALL'
+            : (psRoleBoxes.filter((b) => b.checked).map((b) => b.value).join(',') || 'ALL');
+        const previewPost = {
+            title: document.getElementById('ps-title')?.value.trim() || 'Promotional Event Post Preview',
+            category: document.getElementById('ps-category')?.value || 'PROMOTIONAL',
+            postType: document.getElementById('ps-type')?.value || 'ANNOUNCEMENT',
+            city: document.getElementById('ps-city')?.value.trim() || '',
+            eventDate: document.getElementById('ps-date')?.value || '',
+            tags: document.getElementById('ps-tags')?.value.trim() || '',
+            ctaLabel: document.getElementById('ps-cta-label')?.value.trim() || '',
+            ctaLink: document.getElementById('ps-cta-link')?.value.trim() || '',
+            description: document.getElementById('ps-desc')?.value.trim() || 'Your promotional description will appear here with crisp contrast over the background image.',
+            pinned: Boolean(document.getElementById('ps-pin')?.checked),
+            broadcasted: Boolean(document.getElementById('ps-broadcast')?.checked),
+            targetDashboards: selectedTargets,
+            notifiedCount: 0,
+            organizerName: 'Event Organizer',
+            likesCount: 0,
+            avgRating: 5.0,
+            ratingCount: 1,
+            comments: [],
+            mediaUrl,
+            isVideo,
+            backgroundImageUrl: bgUrl
+        };
+        const bgStyle = bgUrl ? `style="background-image:url('${bgUrl.replace(/'/g, "%27")}');"` : '';
+        openModal('👁 Promotional Post Card Preview', `
+            <div style="display:grid;gap:12px;">
+                <article class="ew-promo-post-card ${bgUrl ? '' : 'no-bg'}" ${bgStyle}>
+                    ${buildPromoPostCardInnerHtml(previewPost, true)}
+                </article>
+                <div style="font-size:12px;color:#64748b;">This is how your promotional post card will appear in your Event Dashboard and across target dashboards.</div>
+            </div>
+        `);
+    });
+
     document.getElementById('post-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+            const selectedTargets = psAllBox?.checked
+                ? 'ALL'
+                : psRoleBoxes.filter((b) => b.checked).map((b) => b.value).join(',');
             const created = await api('/api/organizer/posts', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: document.getElementById('ps-title').value,
+                    category: document.getElementById('ps-category')?.value || 'PROMOTIONAL',
                     postType: document.getElementById('ps-type').value,
+                    city: document.getElementById('ps-city')?.value || '',
+                    eventDate: document.getElementById('ps-date')?.value || '',
+                    tags: document.getElementById('ps-tags')?.value || '',
+                    ctaLabel: document.getElementById('ps-cta-label')?.value || '',
+                    ctaLink: document.getElementById('ps-cta-link')?.value || '',
+                    targetDashboards: selectedTargets || 'ALL',
+                    broadcastToAll: Boolean(document.getElementById('ps-broadcast')?.checked),
+                    pinned: Boolean(document.getElementById('ps-pin')?.checked),
                     videoUrl: document.getElementById('ps-video-url')?.value.trim() || '',
                     description: document.getElementById('ps-desc').value
                 })
@@ -604,8 +798,16 @@
                 fd.append('file', mediaFile);
                 await api(`/api/organizer/posts/${created.id}/media`, { method: 'POST', body: fd });
             }
-            notify('Post published.');
+            const bgFile = document.getElementById('ps-bg-image')?.files?.[0];
+            if (bgFile && created?.id) {
+                const fdBg = new FormData();
+                fdBg.append('file', bgFile);
+                await api(`/api/organizer/posts/${created.id}/background`, { method: 'POST', body: fdBg });
+            }
+            const sentN = Number(created?.notifiedCount || 0);
+            notify(created?.broadcasted ? `Promotional post published & sent to ${sentN} dashboard user(s)!` : 'Post published.');
             document.getElementById('post-form').reset();
+            if (psAllBox) { psAllBox.checked = true; psRoleBoxes.forEach((b) => { b.checked = true; }); }
             loadPosts();
         } catch (err) { notify(err.message, 'error'); }
     });
@@ -1033,7 +1235,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(readModalPayload())
                 });
-                document.getElementById('org-modal')?.close();
+                document.getElementById('org-modal').hidden = true;
                 notify('Event & customer information updated across dashboards.');
                 await loadEvents();
             } catch (err) { notify(err.message, 'error'); }
@@ -1125,7 +1327,10 @@
                 if (videoUrlInput) vfd.append('videoUrl', videoUrlInput);
                 await api(`/api/events/${savedEv.id}/videos`, { method: 'POST', body: vfd });
             }
-            notify(`Event saved (${status}).`);
+            const rCount = Number(savedEv?.rescheduleNotifiedCount || 0);
+            notify(rCount > 0
+                ? `Event saved (${status}). ${rCount} participant(s) and related dashboards notified of the new date/time.`
+                : `Event saved (${status}).`);
             resetEventFormState();
             openSection('manage-events');
         } catch (err) { notify(err.message, 'error'); }
@@ -1134,12 +1339,31 @@
     document.getElementById('ev-save-draft')?.addEventListener('click', () => saveEventWithStatus('DRAFT'));
     document.getElementById('ev-cancel-btn')?.addEventListener('click', () => { resetEventFormState(); openSection('manage-events'); });
 
-    async function loadEvents() {
-        const list = await refreshEventsCache();
+    function renderManageEventsGrid(sourceList) {
+        const list = Array.isArray(sourceList) ? sourceList : cachedEvents;
         const grid = document.getElementById('manage-events-grid');
+        if (!grid) return;
+        const q = (document.getElementById('me-search')?.value || '').trim().toLowerCase();
+        const stFilter = (document.getElementById('me-status')?.value || 'ALL').toUpperCase();
+        const fromDt = document.getElementById('me-date-from')?.value || '';
+        const toDt = document.getElementById('me-date-to')?.value || '';
+        const filtered = list.filter((ev) => {
+            if (stFilter !== 'ALL' && String(ev.status || '').toUpperCase() !== stFilter) return false;
+            const evDate = String(ev.eventDate || '');
+            if (fromDt && (!evDate || evDate < fromDt)) return false;
+            if (toDt && (!evDate || evDate > toDt)) return false;
+            if (q) {
+                const hay = [ev.eventName, ev.eventType, ev.city, ev.area, ev.address, ev.status].join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
         grid.innerHTML = '';
-        if (!list.length) { grid.innerHTML = '<p class="brand-subtitle">No events created yet.</p>'; return; }
-        list.forEach((ev) => {
+        if (!filtered.length) {
+            grid.innerHTML = `<p class="brand-subtitle">${list.length ? 'No events match your search or date filter.' : 'No events created yet.'}</p>`;
+            return;
+        }
+        filtered.forEach((ev) => {
             const photos = Array.isArray(ev.photos) && ev.photos.length ? ev.photos : (ev.imageUrl ? [ev.imageUrl] : []);
             const videos = Array.isArray(ev.videos) ? ev.videos : [];
             const cover = photos[0] || ev.imageUrl || '';
@@ -1154,15 +1378,28 @@
                     </div>
                 </div>` : ''}
                 <span class="module-tag">${esc(ev.eventType)} • ${esc(ev.status)}${ev.customerUpdateInfo?.hasInfo ? ' • 📋 Info Updated' : ''}</span>
-                <h3>${esc(ev.eventName)}</h3>
-                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Guests: ${ev.expectedGuests}</p>
+                <h3>${esc(ev.customerUpdateInfo?.hasInfo && ev.customerUpdateInfo?.eventNameAndType ? ev.customerUpdateInfo.eventNameAndType : ev.eventName)}</h3>
+                <p>${esc(ev.city)} • ${esc(ev.customerUpdateInfo?.hasInfo && ev.customerUpdateInfo?.dateAndTimings ? ev.customerUpdateInfo.dateAndTimings : ev.eventDate)} • Guests: ${ev.expectedGuests}</p>
                 <p><strong>Budget Range: ₹${Number(ev.budgetMin || ev.budget || 0).toLocaleString('en-IN')} – ₹${Number(ev.budgetMax || ev.budget || 0).toLocaleString('en-IN')}</strong></p>
+                ${ev.customerUpdateInfo?.hasInfo ? (() => {
+                    const ci = ev.customerUpdateInfo;
+                    const parts = [
+                        ci.venueOrLink ? `📍 ${esc(ci.venueOrLink)}` : '',
+                        ci.spaceFacilities ? `🏢 ${esc(ci.spaceFacilities)}` : '',
+                        ci.technicalAvFacilities ? `🎙️ ${esc(ci.technicalAvFacilities)}` : '',
+                        ci.foodHospitality ? `☕ ${esc(ci.foodHospitality)}` : '',
+                        ci.parkingSecurity ? `🅿️ ${esc(ci.parkingSecurity)}` : '',
+                        ci.extraServicesUpdates ? `🔔 ${esc(ci.extraServicesUpdates)}` : '',
+                        ci.contactPerson ? `📞 ${esc(ci.contactPerson)}` : ''
+                    ].filter(Boolean);
+                    return parts.length ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;margin:0.45rem 0;font-size:12px;color:#334155;display:grid;gap:3px;">${parts.map((line) => `<div>${line}</div>`).join('')}</div>` : '';
+                })() : ''}
                 <div class="btn-row">
                     <button type="button" class="btn-sm btn-primary ev-det">Details</button>
                     <button type="button" class="btn-sm btn-secondary ev-info">📋 Update Event Info</button>
                     <button type="button" class="btn-sm btn-secondary ev-edit">Edit / Media</button>
                     ${ev.status === 'DRAFT' ? '<button type="button" class="btn-sm btn-secondary ev-pub">Publish</button>' : ''}
-                    ${(ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED') ? '<button type="button" class="btn-sm btn-success ev-comp">Complete</button>' : ''}
+                    ${(ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED') ? '<button type="button" class="btn-sm btn-success ev-comp">Complete</button><button type="button" class="btn-sm btn-danger ev-cancel">Cancel Event</button>' : ''}
                     <button type="button" class="btn-sm btn-danger ev-del">Delete</button>
                 </div>
             `;
@@ -1217,6 +1454,21 @@
                     loadOverview();
                 } catch (err) { notify(err.message, 'error'); }
             });
+            c.querySelector('.ev-cancel')?.addEventListener('click', async () => {
+                const reason = window.prompt(`Cancel "${ev.eventName}"? Enter a short reason to notify all booked professionals, vendors, and pass holders:`, 'Unavoidable circumstances');
+                if (reason === null) return;
+                try {
+                    const res = await api(`/api/events/${ev.id}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'CANCELLED', reason: reason.trim() })
+                    });
+                    const nCount = Number(res?.notifiedCount || 0);
+                    notify(`Event cancelled. ${nCount} participant(s) and related dashboards notified.`);
+                    await loadEvents();
+                    loadOverview();
+                } catch (err) { notify(err.message, 'error'); }
+            });
             c.querySelector('.ev-del')?.addEventListener('click', async () => {
                 if (!confirm(`Delete event "${ev.eventName}"?`)) return;
                 try {
@@ -1229,6 +1481,23 @@
             grid.appendChild(c);
         });
     }
+
+    async function loadEvents() {
+        const list = await refreshEventsCache();
+        renderManageEventsGrid(list);
+    }
+
+    document.getElementById('me-search')?.addEventListener('input', () => renderManageEventsGrid());
+    document.getElementById('me-status')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-date-from')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-date-to')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-clear-btn')?.addEventListener('click', () => {
+        if (document.getElementById('me-search')) document.getElementById('me-search').value = '';
+        if (document.getElementById('me-status')) document.getElementById('me-status').value = 'ALL';
+        if (document.getElementById('me-date-from')) document.getElementById('me-date-from').value = '';
+        if (document.getElementById('me-date-to')) document.getElementById('me-date-to').value = '';
+        renderManageEventsGrid();
+    });
 
     async function loadOrganizerPasses() {
         const list = await refreshEventsCache();
@@ -2263,34 +2532,6 @@
         } catch (err) { notify(err.message, 'error'); }
     });
 
-    // 13. SCHEDULE
-    async function loadScheduleView() {
-        await refreshEventsCache();
-        const evId = document.getElementById('sc-event').value;
-        if (!evId) return;
-        const rows = await api(`/api/organizer/schedule/${evId}`);
-        const tbody = document.getElementById('sc-tbody');
-        tbody.innerHTML = rows.length ? '' : '<tr><td colspan="6">No schedule slots yet.</td></tr>';
-        rows.forEach((s) => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${esc(s.scheduleDate)}</td><td>${esc(s.startTime)} - ${esc(s.endTime)}</td><td><strong>${esc(s.title)}</strong></td><td>${esc(s.assignedProfessionalName || '-')}</td><td>${esc(s.status)}</td><td><button type="button" class="btn-sm btn-danger sc-del">Delete</button></td>`;
-            tr.querySelector('.sc-del').addEventListener('click', async () => { await api(`/api/organizer/schedule/item/${s.id}`, { method: 'DELETE' }); loadScheduleView(); });
-            tbody.appendChild(tr);
-        });
-    }
-    document.getElementById('sc-event')?.addEventListener('change', loadScheduleView);
-    document.getElementById('sc-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-            await api(`/api/organizer/schedule/${document.getElementById('sc-event').value}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title: document.getElementById('sc-title').value, scheduleDate: document.getElementById('sc-date').value, startTime: document.getElementById('sc-start').value, endTime: document.getElementById('sc-end').value, assignedProfessionalName: document.getElementById('sc-prof').value })
-            });
-            document.getElementById('sc-form').reset();
-            loadScheduleView();
-        } catch (err) { notify(err.message, 'error'); }
-    });
-
     // 14, 15, 17, 18. REVIEWS, PAYMENTS, REPORTS, SETTINGS
     async function loadReviews() {
         const rows = await api('/api/organizer/reviews');
@@ -2369,6 +2610,9 @@
                     <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="opm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
                     <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="opm-gst-total">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
                 </div>
+                <div id="opm-nonref-warn" style="grid-column:1/-1;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;line-height:1.45;" hidden>
+                    ⚠️ <strong>Non-Refundable Warning:</strong> If this event is cancelled, the advance or partial payment will <strong>not</strong> be returned/refunded.
+                </div>
                 <div id="opm-err" class="status-banner error full" hidden></div>
                 <div class="btn-row full" style="display:flex;justify-content:flex-end;gap:8px;">
                     <button type="button" class="btn-sm btn-secondary" id="opm-cancel">Cancel</button>
@@ -2394,6 +2638,14 @@
             if (totEl) totEl.textContent = `₹${tot.toLocaleString('en-IN')}`;
         };
 
+        const warnEl = document.getElementById('opm-nonref-warn');
+        const toggleNonRefWarn = () => {
+            if (!warnEl) return;
+            const t = typeSel?.value || 'FULL';
+            warnEl.hidden = (t !== 'ADVANCE' && t !== 'PARTIAL');
+        };
+        toggleNonRefWarn();
+
         typeSel?.addEventListener('change', () => {
             if (!amtInput) return;
             if (typeSel.value === 'FULL') {
@@ -2406,6 +2658,7 @@
                 amtInput.value = String(Math.max(1, Math.round(remaining / 2)));
                 if (notesInput && !notesInput.value) notesInput.placeholder = 'Partial / milestone installment';
             }
+            toggleNonRefWarn();
             updateOpmGst();
         });
         amtInput?.addEventListener('input', updateOpmGst);

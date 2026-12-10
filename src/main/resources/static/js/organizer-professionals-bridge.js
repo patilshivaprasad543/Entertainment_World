@@ -571,6 +571,9 @@
                                 <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="p6-pm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
                                 <div style="display:flex;justify-content:space-between;border-top:1px solid #e5ddd3;padding-top:4px;font-size:0.92rem;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="p6-pm-gst-tot">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
                             </div>
+                            <div id="p6-pm-nonref-warn" style="background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:10px 12px;font-size:0.82rem;font-weight:600;line-height:1.45;" hidden>
+                                ⚠️ <strong>Non-Refundable Warning:</strong> If this event is cancelled, the advance or partial payment will <strong>not</strong> be returned/refunded.
+                            </div>
                             <div id="p6-pm-err" style="color:#b91c1c;font-size:0.82rem;min-height:16px;"></div>
                             <div style="display:flex;justify-content:flex-end;gap:8px;">
                                 <button type="button" id="p6-pm-cancel" class="btn-sm btn-secondary">Cancel</button>
@@ -585,7 +588,14 @@
 
                 const typeSel = modal.querySelector('#p6-pm-type');
                 const amtInput = modal.querySelector('#p6-pm-amt');
+                const warnEl = modal.querySelector('#p6-pm-nonref-warn');
                 const errEl = modal.querySelector('#p6-pm-err');
+                const toggleWarn = () => {
+                    if (!warnEl) return;
+                    const t = typeSel?.value || 'FULL';
+                    warnEl.hidden = (t !== 'ADVANCE' && t !== 'PARTIAL');
+                };
+                toggleWarn();
                 const updateGst = () => {
                     const base = Math.max(0, Number(amtInput?.value || 0));
                     const gst = alreadyPaid > 0 ? 0 : Number((total * 0.18).toFixed(2));
@@ -610,6 +620,7 @@
                             ? String(suggestedAdv)
                             : String(Math.max(1, Math.round(remaining / 2)));
                     }
+                    toggleWarn();
                     updateGst();
                 });
                 amtInput?.addEventListener('input', () => {
@@ -620,6 +631,7 @@
                     } else if (errEl) {
                         errEl.textContent = '';
                     }
+                    toggleWarn();
                     updateGst();
                 });
                 modal.querySelector('#p6-pm-form')?.addEventListener('submit', (e) => {

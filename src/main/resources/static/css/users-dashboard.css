@@ -522,3 +522,19 @@
 .ew-nav-group-label:first-child {
     margin-top: 2px;
 }
+
+/* ==================== Users Dashboard Polish ==================== */
+.ew-promo-card,
+.ew-movie-card,
+.ew-deal-card,
+.ew-user-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.ew-promo-card:hover,
+.ew-movie-card:hover,
+.ew-deal-card:hover,
+.ew-user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(20, 18, 25, 0.1);
+}

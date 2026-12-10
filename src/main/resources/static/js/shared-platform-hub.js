@@ -49,6 +49,7 @@
             </div>
             <div style="flex-shrink:0;display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;overflow-x:auto;">
                 <button type="button" class="ew-hub-tab" data-tab="notifications" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Notifications</button>
+                <button type="button" class="ew-hub-tab" data-tab="event-posts" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">📢 Event Posts</button>
                 <button type="button" class="ew-hub-tab" data-tab="disputes" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">⚖ Disputes &amp; Mediation <span id="ew-hub-disputes-badge" style="display:none;background:#e11d48;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:3px;">0</span></button>
                 <button type="button" class="ew-hub-tab" data-tab="support" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Support</button>
                 <button type="button" class="ew-hub-tab" data-tab="referral" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.2;flex-shrink:0;">Referral</button>
@@ -166,6 +167,7 @@
         });
         try {
             if (activeTab === 'notifications') await renderNotifications(body);
+            else if (activeTab === 'event-posts') await renderEventPromoPosts(body);
             else if (activeTab === 'disputes') await renderDisputes(body);
             else if (activeTab === 'support') await renderSupport(body);
             else if (activeTab === 'referral') await renderReferral(body);
@@ -750,12 +752,15 @@
 
         window.EWWorkflowChat = {
             openWith: async function (partnerId) {
+                const resolvedId = (partnerId && typeof partnerId === 'object')
+                    ? (partnerId.id || partnerId.partnerId || partnerId.userId || null)
+                    : partnerId;
                 wfActiveTab = 'chats';
                 await refreshWorkflowChatWidget();
                 if (!wfContacts.length) {
                     wfActiveTab = 'connect';
-                } else if (partnerId) {
-                    activePartnerId = partnerId;
+                } else if (resolvedId) {
+                    activePartnerId = resolvedId;
                     wfChatView = 'thread';
                 } else {
                     wfChatView = 'list';
@@ -1047,6 +1052,245 @@
             });
         };
         draw();
+    }
+
+    function getDashboardRoleHint() {
+        const bodyRole = document.body?.dataset?.role;
+        if (bodyRole) return String(bodyRole).trim().toUpperCase();
+        if (me?.role) return String(me.role).trim().toUpperCase();
+        const p = String(window.location.pathname || '').toLowerCase();
+        if (p.includes('actors')) return 'ACTOR';
+        if (p.includes('users')) return 'USER';
+        if (p.includes('brands')) return 'BRAND';
+        if (p.includes('vendors')) return 'VENDOR';
+        if (p.includes('casting')) return 'CASTING';
+        if (p.includes('investor')) return 'INVESTOR';
+        if (p.includes('influencer')) return 'INFLUENCER';
+        if (p.includes('admin')) return 'ADMIN';
+        if (p.includes('events')) return 'EVENT_MANAGEMENT';
+        return '';
+    }
+
+    function ensureHubPromoCardStyles() {
+        if (document.getElementById('ew-hub-promo-style')) return;
+        const style = document.createElement('style');
+        style.id = 'ew-hub-promo-style';
+        style.textContent = `
+            .ew-hub-promo-card {
+                position: relative;
+                overflow: hidden;
+                border-radius: 16px;
+                padding: 14px;
+                min-height: 220px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                background-color: #0f172a;
+                background-size: cover;
+                background-position: center;
+                color: #f8fafc;
+                border: 1px solid rgba(255,255,255,0.16);
+                box-shadow: 0 12px 28px rgba(15,23,42,0.22);
+            }
+            .ew-hub-promo-card.no-bg {
+                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+            }
+            .ew-hub-promo-card::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(155deg, rgba(15,23,42,0.54) 0%, rgba(15,23,42,0.84) 55%, rgba(15,23,42,0.96) 100%);
+                z-index: 0;
+            }
+            .ew-hub-promo-card > * { position: relative; z-index: 1; }
+            .ew-hub-promo-pill {
+                display: inline-flex; align-items: center; gap: 4px;
+                padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+                background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24); color: #f8fafc;
+                backdrop-filter: blur(6px);
+            }
+            .ew-hub-promo-pill.pin { background: rgba(251,191,36,0.24); border-color: rgba(251,191,36,0.55); color: #fde68a; }
+            .ew-hub-promo-pill.rating { background: rgba(245,158,11,0.24); border-color: rgba(251,191,36,0.5); color: #fef3c7; }
+            .ew-hub-promo-btn {
+                padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+                background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #f8fafc;
+            }
+            .ew-hub-promo-btn:hover { background: rgba(255,255,255,0.25); }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function buildHubPromoPostCardHtml(p, btnPrefix, mediaMaxH) {
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const avg = Number(p.avgRating || 0);
+        const rCount = Number(p.ratingCount || 0);
+        const bgStyle = p.backgroundImageUrl
+            ? `style="background-image:url('${String(p.backgroundImageUrl).replace(/'/g, "%27")}')"`
+            : '';
+        const mediaHtml = p.mediaUrl
+            ? (p.isVideo
+                ? (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(String(p.mediaUrl)) || String(p.mediaUrl).startsWith('/api/organizer/media/')
+                    ? `<video controls style="width:100%;max-height:${mediaMaxH}px;border-radius:10px;background:#000;margin-bottom:4px;" src="${esc(p.mediaUrl)}"></video>`
+                    : `<div style="margin-bottom:4px;"><a href="${esc(p.mediaUrl)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:#c7d2fe;">🎬 Watch Video ↗</a></div>`)
+                : `<img src="${esc(p.mediaUrl)}" alt="${esc(p.title || 'Post')}" style="width:100%;max-height:${mediaMaxH}px;object-fit:cover;border-radius:10px;margin-bottom:4px;">`)
+            : '';
+        return `
+            <article class="ew-hub-promo-card ${p.backgroundImageUrl ? '' : 'no-bg'}" ${bgStyle}>
+                ${mediaHtml}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    ${p.pinned ? '<span class="ew-hub-promo-pill pin">📌 Pinned</span>' : ''}
+                    <span class="ew-hub-promo-pill">${esc(p.category || 'PROMOTIONAL')}</span>
+                    <span class="ew-hub-promo-pill rating">${rCount > 0 ? `★ ${avg.toFixed(1)} (${rCount})` : '★ Rate'}</span>
+                </div>
+                <strong style="font-size:15px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.35);">${esc(p.title || 'Event Promotional Post')}</strong>
+                <div style="font-size:11.5px;color:#cbd5e1;">By ${esc(p.organizerName || 'Organizer')}${p.city ? ' • 📍 ' + esc(p.city) : ''}${p.eventDate ? ' • 📅 ' + esc(p.eventDate) : ''}</div>
+                <p style="margin:0;font-size:12.5px;color:#e2e8f0;line-height:1.45;">${esc(p.description || '')}</p>
+                ${p.tags ? `<div style="font-size:11.5px;color:#a5b4fc;font-weight:700;">${esc(p.tags)}</div>` : ''}
+                ${(p.ctaLabel && p.ctaLink) ? `<div><a href="${esc(p.ctaLink)}" target="_blank" rel="noopener" style="display:inline-block;padding:5px 11px;background:#6366f1;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;">${esc(p.ctaLabel)} ↗</a></div>` : ''}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);">
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-like" data-id="${p.id}">👍 ${Number(p.likesCount || 0)}</button>
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-review" data-id="${p.id}">⭐ Review</button>
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-cmt" data-id="${p.id}">💬 ${comments.length}</button>
+                </div>
+                ${comments.length ? `<div style="background:rgba(15,23,42,0.56);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:6px 8px;font-size:11.5px;color:#e2e8f0;display:grid;gap:2px;max-height:76px;overflow-y:auto;">${comments.map((cm) => `<div>${esc(cm)}</div>`).join('')}</div>` : ''}
+            </article>`;
+    }
+
+    function openHubPromoReviewDialog(postId, postTitle, onDone) {
+        const existing = document.getElementById('ew-hub-review-modal');
+        if (existing) existing.remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'ew-hub-review-modal';
+        wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
+        wrap.innerHTML = `
+            <div style="background:#fff;color:#0f172a;border-radius:14px;padding:18px;width:min(420px,100%);box-shadow:0 20px 50px rgba(15,23,42,0.3);display:grid;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:15px;">⭐ Review: ${esc(postTitle || 'Event Post')}</strong>
+                    <button type="button" id="ew-hrm-close" style="border:none;background:none;font-size:18px;cursor:pointer;">✕</button>
+                </div>
+                <form id="ew-hrm-form" style="display:grid;gap:10px;">
+                    <label style="font-size:12px;font-weight:700;">Rating
+                        <select id="ew-hrm-rating" style="width:100%;height:36px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;padding:0 8px;">
+                            <option value="5">★★★★★ (5 - Excellent)</option>
+                            <option value="4">★★★★☆ (4 - Very Good)</option>
+                            <option value="3">★★★☆☆ (3 - Good)</option>
+                            <option value="2">★★☆☆☆ (2 - Fair)</option>
+                            <option value="1">★☆☆☆☆ (1 - Needs Work)</option>
+                        </select>
+                    </label>
+                    <label style="font-size:12px;font-weight:700;">Review Comment
+                        <textarea id="ew-hrm-cmt" rows="3" placeholder="Share your review..." style="width:100%;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-family:inherit;"></textarea>
+                    </label>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" id="ew-hrm-cancel" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">Cancel</button>
+                        <button type="submit" style="padding:6px 14px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:700;cursor:pointer;">Submit Review</button>
+                    </div>
+                </form>
+            </div>`;
+        document.body.appendChild(wrap);
+        const close = () => wrap.remove();
+        wrap.querySelector('#ew-hrm-close')?.addEventListener('click', close);
+        wrap.querySelector('#ew-hrm-cancel')?.addEventListener('click', close);
+        wrap.querySelector('#ew-hrm-form')?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const rating = Number(wrap.querySelector('#ew-hrm-rating')?.value || 5);
+            const comment = (wrap.querySelector('#ew-hrm-cmt')?.value || '').trim();
+            await api(`/api/platform/event-posts/${postId}/review`, {
+                method: 'POST',
+                body: JSON.stringify({ rating, comment })
+            });
+            close();
+            if (onDone) await onDone();
+        });
+    }
+
+    function bindHubPromoPostActions(container, btnPrefix, posts, onRefresh) {
+        container.querySelectorAll(`.${btnPrefix}-like`).forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                try {
+                    await api(`/api/platform/event-posts/${btn.dataset.id}/like`, { method: 'POST' });
+                    await onRefresh();
+                } catch (err) { showHubStatus(err.message, true); }
+            });
+        });
+        container.querySelectorAll(`.${btnPrefix}-review`).forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const post = posts.find((x) => String(x.id) === String(btn.dataset.id));
+                openHubPromoReviewDialog(btn.dataset.id, post?.title, onRefresh);
+            });
+        });
+        container.querySelectorAll(`.${btnPrefix}-cmt`).forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const txt = window.prompt('Write a comment:');
+                if (!txt || !txt.trim()) return;
+                try {
+                    await api(`/api/platform/event-posts/${btn.dataset.id}/comment`, {
+                        method: 'POST',
+                        body: JSON.stringify({ comment: txt.trim() })
+                    });
+                    await onRefresh();
+                } catch (err) { showHubStatus(err.message, true); }
+            });
+        });
+    }
+
+    async function renderEventPromoPosts(body) {
+        ensureHubPromoCardStyles();
+        const roleHint = getDashboardRoleHint();
+        const posts = await api('/api/platform/event-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
+        if (!Array.isArray(posts) || !posts.length) {
+            body.innerHTML = '<p style="color:#64748b;">No promotional event posts shared with your dashboard yet.</p>';
+            return;
+        }
+        body.innerHTML = `<div style="display:grid;gap:12px;">${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-hub-ep', 180)).join('')}</div>`;
+        bindHubPromoPostActions(body, 'ew-hub-ep', posts, () => renderEventPromoPosts(body));
+    }
+
+    async function mountDashboardEventPostsBanner() {
+        ensureHubPromoCardStyles();
+        const roleHint = getDashboardRoleHint();
+        if (roleHint === 'EVENT_MANAGEMENT') return;
+        const mainEl = document.querySelector('main, .ew-main, .dashboard-page, .container');
+        if (!mainEl) return;
+        let posts = [];
+        try {
+            posts = await api('/api/platform/event-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
+        } catch (_) {
+            return;
+        }
+        if (!Array.isArray(posts) || !posts.length) return;
+        let panel = document.getElementById('ew-global-event-posts-strip');
+        if (!panel) {
+            panel = document.createElement('section');
+            panel.id = 'ew-global-event-posts-strip';
+            panel.style.cssText = 'margin:0 0 16px;padding:14px 16px;border-radius:14px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;';
+            const headerEl = mainEl.querySelector(':scope > header, :scope > .top, :scope > .ew-topbar');
+            if (headerEl && headerEl.nextSibling) {
+                mainEl.insertBefore(panel, headerEl.nextSibling);
+            } else {
+                mainEl.prepend(panel);
+            }
+        }
+        panel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                    <strong style="font-size:14.5px;">📢 Event Promotional Posts (${posts.length})</strong>
+                    <span style="font-size:12px;color:#64748b;margin-left:8px;">Shared by Event Organizers</span>
+                </div>
+                <button type="button" id="ew-gep-toggle" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Hide</button>
+            </div>
+            <div id="ew-gep-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
+                ${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-gep', 150)).join('')}
+            </div>
+        `;
+        const gridEl = document.getElementById('ew-gep-grid');
+        document.getElementById('ew-gep-toggle')?.addEventListener('click', (ev) => {
+            if (!gridEl) return;
+            const hidden = gridEl.style.display === 'none';
+            gridEl.style.display = hidden ? 'grid' : 'none';
+            ev.currentTarget.textContent = hidden ? 'Hide' : 'Show';
+        });
+        bindHubPromoPostActions(panel, 'ew-gep', posts, mountDashboardEventPostsBanner);
     }
 
     async function renderNotifications(body) {
@@ -2390,9 +2634,11 @@
                 if (!res.ok) throw new Error(data.message || data.error || `Failed (${res.status})`);
 
                 close();
+                await refreshBadge();
                 if (typeof opts.onSuccess === 'function') await opts.onSuccess(data);
                 if (window.EWDisputeCenter?.openCaseModal && data?.id) {
                     await window.EWDisputeCenter.openCaseModal(data.id);
+                    showHubMsg(`Dispute ${data.caseCode} submitted! Immutable Case File locked.`);
                 }
             } catch (err) {
                 stEl.style.display = 'block';
@@ -2468,11 +2714,32 @@
 
     window.EWDisputeCenter = {
         openRaiseModal: openRaiseDisputeModal,
-        openCaseModal: openStandaloneCaseModal,
-        openDisputesTab: () => {}
+        openCaseModal: async (disputeId) => {
+            selectedDisputeId = disputeId ? String(disputeId) : null;
+            if (window.EWPlatformHub) await window.EWPlatformHub.openTab('disputes');
+            else await openStandaloneCaseModal(disputeId);
+        },
+        openDisputesTab: async () => {
+            selectedDisputeId = null;
+            if (window.EWPlatformHub) await window.EWPlatformHub.openTab('disputes');
+        }
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+        mountLauncherAndDrawer();
+        ensureWorkflowChatWidgets();
+        setTimeout(() => {
+            refreshBadge();
+            syncConnectButtons();
+            mountDashboardEventPostsBanner();
+        }, 600);
+        if (document.body) {
+            const obs = new MutationObserver(() => {
+                clearTimeout(syncConnectTimer);
+                syncConnectTimer = setTimeout(() => { syncConnectButtons(); }, 180);
+            });
+            obs.observe(document.body, { childList: true, subtree: true });
+        }
         if (!window.__ewAiChatbotInitialized && !document.getElementById('ew-ai-chatbot-script')) {
             const aiScript = document.createElement('script');
             aiScript.id = 'ew-ai-chatbot-script';

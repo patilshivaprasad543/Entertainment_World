@@ -49,6 +49,12 @@ public class CastingPortalBridgeService {
     private final InvestorWorkspaceService investorWorkspaceService;
     private final ActingRequirementRepository actingReqRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformPaymentService paymentService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformPaymentRecordRepository paymentRecordRepo;
+
     public CastingPortalBridgeService(
             CastingCompanyRepository companyRepo,
             CastingProjectRepository projectRepo,
@@ -464,10 +470,44 @@ public class CastingPortalBridgeService {
                 cBody.put("relatedRecordId", app.getProjectId());
                 cBody.put("secondPartyId", actorOpt.get().getId());
                 cBody.put("serviceDetails", strOr(body.get("serviceDetails"), "Role: " + app.getRoleName()));
-                cBody.put("agreedAmount", body.get("agreedAmount") != null ? body.get("agreedAmount") : BigDecimal.ZERO);
+                BigDecimal agreedAmt = body.get("agreedAmount") != null
+                        ? new BigDecimal(String.valueOf(body.get("agreedAmount")))
+                        : BigDecimal.ZERO;
+                cBody.put("agreedAmount", agreedAmt);
                 cBody.put("termsAndConditions", strOr(body.get("termsAndConditions"), "Standard Casting Production Artist Agreement."));
                 cBody.put("contractStatus", "SENT");
-                out.put("contract", contractService.createContract(castingUser, cBody));
+                Map<String, Object> createdContract = contractService.createContract(castingUser, cBody);
+                out.put("contract", createdContract);
+
+                if (agreedAmt.compareTo(BigDecimal.ZERO) > 0
+                        && Boolean.parseBoolean(String.valueOf(body.getOrDefault("createPaymentRecord", "true")))
+                        && paymentService != null && paymentRecordRepo != null) {
+                    List<com.example.demo.model.PlatformPaymentRecord> existing = paymentRecordRepo
+                            .findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("CASTING_PROJECT", app.getProjectId()).stream()
+                            .filter(pr -> pr.getReceiver() != null && Objects.equals(pr.getReceiver().getId(), actorOpt.get().getId()))
+                            .filter(pr -> !"PAID".equalsIgnoreCase(pr.getPaymentStatus()))
+                            .toList();
+                    if (!existing.isEmpty()) {
+                        com.example.demo.model.PlatformPaymentRecord pr = existing.get(0);
+                        BigDecimal paidSoFar = pr.getPaidAmount() != null ? pr.getPaidAmount() : BigDecimal.ZERO;
+                        pr.setTotalAmount(agreedAmt);
+                        pr.setPendingAmount(agreedAmt.subtract(paidSoFar).max(BigDecimal.ZERO));
+                        pr.setUpdatedAt(LocalDateTime.now());
+                        paymentRecordRepo.save(pr);
+                    } else {
+                        Map<String, Object> payBody = new LinkedHashMap<>();
+                        payBody.put("receiverId", actorOpt.get().getId());
+                        payBody.put("relatedModule", "CASTING_PROJECT");
+                        payBody.put("relatedRecordId", app.getProjectId());
+                        payBody.put("totalAmount", agreedAmt);
+                        payBody.put("advanceAmount", BigDecimal.ZERO);
+                        payBody.put("paidAmount", BigDecimal.ZERO);
+                        payBody.put("paymentStatus", "PENDING");
+                        payBody.put("description", "Casting Role Fee: " + app.getRoleName()
+                                + (createdContract.get("contractNumber") != null ? " (" + createdContract.get("contractNumber") + ")" : ""));
+                        out.put("payment", paymentService.createRecord(castingUser, payBody));
+                    }
+                }
             }
         }
         return out;

@@ -1208,3 +1208,49 @@ button:disabled {
         font-size: 0.76rem;
     }
 }
+
+/* ==================== Executive Polish & Micro-Interactions ==================== */
+@keyframes ewVendorPop {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.kpi-card,
+.panel-card,
+.service-card,
+.media-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.kpi-card:hover,
+.service-card:hover,
+.media-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(20, 18, 25, 0.08);
+    border-color: #dcd3c6;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(190, 18, 60, 0.3);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #eae4da;
+    border-color: #cfc6b6;
+}
+
+.modal-box,
+.ew-modal-card {
+    animation: ewVendorPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.data-table thead th {
+    background: #faf7f2;
+    border-bottom: 1px solid #e6dfd5;
+}

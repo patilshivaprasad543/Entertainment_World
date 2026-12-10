@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Super Admin Panel  Entertainment World</title>
 
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=8">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=12">
     <link rel="stylesheet" href="/css/actors-special.css?v=4">
 </head>
 <body data-role="ADMIN" data-login="/admin-login.html">
@@ -408,6 +408,27 @@
             <section class="ew-view" data-view-panel="reports-monitor">
                 <div class="ew-panel"><h2 class="ew-section-title">Live Platform Reports &amp; Admin Notifications</h2><div id="adm-reports-box"></div></div>
             </section>
+
+            <section class="ew-view" data-view-panel="disputes">
+                <div class="ew-panel">
+                    <div class="ew-section-head" style="margin-bottom:14px;">
+                        <div>
+                            <h2 class="ew-section-title" style="margin:0;">⚖ Disputes &amp; Mediation Center</h2>
+                            <p class="ew-app-meta" style="margin:4px 0 0;">Review frozen contracts, mediate threads, and resolve active Brand/Creator disputes</p>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <select id="adm-disputes-status" class="ew-select" style="width:auto;min-width:150px;">
+                                <option value="">All Statuses</option>
+                                <option value="OPEN">Open</option>
+                                <option value="UNDER_REVIEW">Under Review</option>
+                                <option value="RESOLVED">Resolved</option>
+                            </select>
+                            <button type="button" id="adm-disputes-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
+                        </div>
+                    </div>
+                    <div id="adm-disputes-list"></div>
+                </div>
+            </section>
         </main>
 
         <!-- Right Floating Navigation Card (Matches Professional Dashboard) -->
@@ -488,6 +509,10 @@
                 <button type="button" class="ew-nav-item" data-view="contracts-payments"><span>Contracts &amp; Payments</span></button>
                 <button type="button" class="ew-nav-item" data-view="audit-logs"><span>Audit Logs</span></button>
                 <button type="button" class="ew-nav-item" data-view="reports-monitor"><span>Live Reports</span></button>
+                <button type="button" class="ew-nav-item" data-view="disputes">
+                    <span>⚖ Disputes &amp; Mediation</span>
+                    <span id="admin-disputes-badge" class="ew-nav-badge">0</span>
+                </button>
             </nav>
 
             <div class="ew-sidebar-footer">
@@ -573,9 +598,9 @@
     <script src="/js/dashboard.js?v=5"></script>
     <script src="/js/ew-invoice-pdf.js?v=5"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
-    <script src="/js/admin-dashboard.js?v=3"></script>
+    <script src="/js/admin-dashboard.js?v=4"></script>
     <script src="/js/admin-monitoring.js?v=3"></script>
-    <script src="/js/shared-platform-hub.js?v=25"></script>
+    <script src="/js/shared-platform-hub.js?v=29"></script>
 
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-admin-btn-ripple-js">

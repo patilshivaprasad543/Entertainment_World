@@ -9,6 +9,7 @@ import java.util.List;
 @Repository("brandCampaignPitchRepository")
 public interface BrandCampaignPitchRepository extends JpaRepository<BrandCampaignPitch, Long> {
     List<BrandCampaignPitch> findByBrandIdOrderByCreatedAtDesc(Long brandId);
+    List<BrandCampaignPitch> findByApplicantUserIdOrderByCreatedAtDesc(Long applicantUserId);
     long countByBrandIdAndStatus(Long brandId, String status);
     boolean existsByCampaignIdAndApplicantUserId(Long campaignId, Long applicantUserId);
 }
