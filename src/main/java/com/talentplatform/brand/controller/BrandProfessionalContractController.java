@@ -57,8 +57,8 @@ public class BrandProfessionalContractController {
     @GetMapping("/api/v1/brand/{brandId}/contracts")
     public Map<String, Object> listForBrand(
             @PathVariable("brandId") Long brandId,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String q,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
         accessService.requireAccess(request, brandId);

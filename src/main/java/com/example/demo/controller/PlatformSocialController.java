@@ -502,8 +502,31 @@ public class PlatformSocialController {
     private Long resolveUserIdByTalentId(Long talentId) {
         if (talentId == null || talentProfileRepository == null) return null;
         return talentProfileRepository.findById(talentId)
-                .flatMap(tp -> findUserByEmail(tp.getAccountEmail()))
-                .map(UserAccount::getId)
+                .map(tp -> {
+                    Optional<UserAccount> existing = findUserByEmail(tp.getAccountEmail());
+                    if (existing.isPresent()) return existing.get().getId();
+                    String fullName = tp.getFullName() == null ? "" : tp.getFullName().trim();
+                    if (!fullName.isEmpty()) {
+                        Optional<UserAccount> byName = userAccountRepository.findAll().stream()
+                                .filter(u -> fullName.equalsIgnoreCase(u.getFullName() == null ? "" : u.getFullName().trim()))
+                                .findFirst();
+                        if (byName.isPresent()) return byName.get().getId();
+                    }
+                    String synthEmail = (tp.getAccountEmail() != null && !tp.getAccountEmail().isBlank())
+                            ? tp.getAccountEmail().trim().toLowerCase(Locale.ROOT)
+                            : ("creator-" + tp.getId() + "@talent.entertainmentworld.in");
+                    Optional<UserAccount> existingSynth = userAccountRepository.findFirstByEmailIgnoreCase(synthEmail);
+                    if (existingSynth.isPresent()) return existingSynth.get().getId();
+                    UserRole role = String.valueOf(tp.getCategory() == null ? "" : tp.getCategory()).toUpperCase(Locale.ROOT).contains("INFLUENCER")
+                            ? UserRole.INFLUENCER : UserRole.ACTOR;
+                    UserAccount created = userAccountRepository.save(new UserAccount(
+                            fullName.isEmpty() ? ("Creator #" + tp.getId()) : fullName,
+                            synthEmail,
+                            "ew-auto-" + tp.getId(),
+                            role
+                    ));
+                    return created.getId();
+                })
                 .orElse(null);
     }
 

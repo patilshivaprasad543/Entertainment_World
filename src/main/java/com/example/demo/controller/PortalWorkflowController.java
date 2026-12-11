@@ -261,6 +261,8 @@ public class PortalWorkflowController {
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
         return campaignRepo.findAll().stream()
                 .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())
+                        || "LIVE".equalsIgnoreCase(c.getStatus())
+                        || "OPEN".equalsIgnoreCase(c.getStatus())
                         || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
                         || "PUBLISHED".equalsIgnoreCase(c.getStatus()))
                 .map(c -> {

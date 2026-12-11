@@ -358,30 +358,63 @@
     async function loadCampaigns() {
         const box = document.getElementById('pro-br-opps-list');
         if (!box) return;
-        const rows = await api('/api/professional/campaigns/discover');
-        if (!rows.length) {
+        const [discoverRows, workflowRows] = await Promise.all([
+            api('/api/professional/campaigns/discover').catch(() => []),
+            api('/api/workflow/brand-campaigns').catch(() => [])
+        ]);
+        const merged = [];
+        const seen = new Set();
+        (Array.isArray(discoverRows) ? discoverRows : []).forEach((c) => {
+            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}`;
+            seen.add(key);
+            merged.push({ ...c, _source: 'discover' });
+        });
+        (Array.isArray(workflowRows) ? workflowRows : []).forEach((c) => {
+            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            merged.push({
+                id: c.id,
+                title: c.title,
+                brandName: c.brandName || 'Brand Partner',
+                targetPlatforms: c.shootType || c.professionalTypes || 'Brand Campaign',
+                budgetMin: Number(c.budgetPerTalent || 0),
+                budgetMax: Number(c.budgetPerTalent || 0),
+                alreadyApplied: Boolean(c.alreadyPitched),
+                myApplicationStatus: c.alreadyPitched ? 'PITCHED' : '',
+                _source: 'workflow'
+            });
+        });
+        if (!merged.length) {
             box.innerHTML = '<p style="color:#64748b;">No open brand campaigns available right now.</p>';
             return;
         }
-        box.innerHTML = rows.map(c => `
+        box.innerHTML = merged.map(c => `
             <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.85rem;background:#fff;">
                 <strong>${esc(c.title)}</strong>
                 <div style="font-size:0.84rem;color:#475569;margin:0.35rem 0;">
-                    ${esc(c.brandName)} &bull; ${esc(c.targetPlatforms || 'Social')} &bull; ₹${esc(c.budgetMin)} - ₹${esc(c.budgetMax)}
+                    ${esc(c.brandName)} &bull; ${esc(c.targetPlatforms || 'Social')} &bull; ₹${esc(c.budgetMin)}${c.budgetMax && c.budgetMax !== c.budgetMin ? ' - ₹' + esc(c.budgetMax) : ''}
                 </div>
                 ${c.alreadyApplied
-                    ? `<span style="font-size:0.82rem;font-weight:600;color:#0369a1;">Applied (${esc(c.myApplicationStatus)})</span>`
-                    : `<button type="button" class="btn-sm btn-primary pro-br-apply" data-id="${c.id}" data-fee="${c.budgetMin}">Apply</button>`}
+                    ? `<span style="font-size:0.82rem;font-weight:600;color:#0369a1;">Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
+                    : `<button type="button" class="btn-sm btn-primary pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${c.budgetMin}">Apply</button>`}
             </div>
         `).join('');
 
         box.querySelectorAll('.pro-br-apply').forEach(btn => {
             btn.addEventListener('click', async () => {
                 try {
-                    await api(`/api/professional/campaigns/${btn.dataset.id}/apply`, {
-                        method: 'POST',
-                        body: JSON.stringify({ expectedCompensation: Number(btn.dataset.fee || 0), coverMessage: 'Available for this brand campaign.' })
-                    });
+                    if (btn.dataset.src === 'workflow') {
+                        await api(`/api/workflow/brand-campaigns/${btn.dataset.id}/pitch`, {
+                            method: 'POST',
+                            body: JSON.stringify({ proposedFeeInr: Number(btn.dataset.fee || 0), message: 'Available for this brand campaign.' })
+                        });
+                    } else {
+                        await api(`/api/professional/campaigns/${btn.dataset.id}/apply`, {
+                            method: 'POST',
+                            body: JSON.stringify({ expectedCompensation: Number(btn.dataset.fee || 0), coverMessage: 'Available for this brand campaign.' })
+                        });
+                    }
                     showMsg('Applied to brand campaign!');
                     await loadAll();
                 } catch (err) { showMsg(err.message, true); }
@@ -623,6 +656,10 @@
     async function loadBrandVideos() {
         const box = document.getElementById('pro-br-videos-list');
         if (!box) return;
+        if (window.EWBrandFollow && typeof window.EWBrandFollow.mountBrandVideosShowcase === 'function') {
+            await window.EWBrandFollow.mountBrandVideosShowcase('pro-br-videos-list', { prioritizeFollowed: true });
+            return;
+        }
         const rows = await api('/api/public/brand-videos').catch(() => []);
         if (!rows.length) {
             box.innerHTML = '<p style="color:#64748b;">No brand promotional videos published yet.</p>';

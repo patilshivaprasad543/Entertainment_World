@@ -268,18 +268,128 @@
 
         const now = new Date();
         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const nowTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const startDateEl = form.elements.startDate;
         const endDateEl = form.elements.endDate;
+        const startTimeEl = form.elements.startTime;
+        const endTimeEl = form.elements.endTime;
+
+        const build12HrSlots = () => {
+            const slots = [];
+            for (let h = 0; h < 24; h++) {
+                for (const m of [0, 30]) {
+                    const val = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                    const ampm = h >= 12 ? 'PM' : 'AM';
+                    const h12 = h % 12 === 0 ? 12 : h % 12;
+                    const label = `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+                    slots.push({ val, label });
+                }
+            }
+            return slots;
+        };
+        const startTimeCustomEl = $('#evFormStartTimeCustom');
+        const endTimeCustomEl = $('#evFormEndTimeCustom');
+
+        const populateTimeSelect = (sel, defaultVal) => {
+            if (!sel) return;
+            const prev = sel.value || defaultVal;
+            sel.innerHTML = build12HrSlots().map(s => `<option value="${s.val}">${s.label}</option>`).join('')
+                + '<option value="__CUSTOM__">Custom (Enter manually)...</option>';
+            if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        };
+        populateTimeSelect(startTimeEl, '10:00');
+        populateTimeSelect(endTimeEl, '18:00');
+        if (startTimeCustomEl) startTimeCustomEl.hidden = true;
+        if (endTimeCustomEl) endTimeCustomEl.hidden = true;
+
+        const getEffectiveTime = (sel, customInp) => {
+            if (!sel) return '';
+            return sel.value === '__CUSTOM__' ? (customInp?.value || '') : sel.value;
+        };
+
+        const syncTimeConstraints = () => {
+            const cur = new Date();
+            const curDate = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+            const curTime = `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}`;
+            if (startTimeEl) {
+                const isCustom = startTimeEl.value === '__CUSTOM__';
+                if (startTimeCustomEl) {
+                    startTimeCustomEl.hidden = !isCustom;
+                    startTimeCustomEl.required = isCustom;
+                    if (isCustom) {
+                        if (startDateEl?.value === curDate) {
+                            startTimeCustomEl.min = curTime;
+                            if (!startTimeCustomEl.value || startTimeCustomEl.value < curTime) startTimeCustomEl.value = curTime;
+                        } else {
+                            startTimeCustomEl.removeAttribute('min');
+                            if (!startTimeCustomEl.value) startTimeCustomEl.value = '10:00';
+                        }
+                    }
+                }
+                const isToday = startDateEl?.value === curDate;
+                [...startTimeEl.options].forEach((opt) => {
+                    if (opt.value === '__CUSTOM__') { opt.disabled = false; return; }
+                    opt.disabled = isToday && opt.value <= curTime;
+                });
+                if (!isCustom && startTimeEl.selectedOptions[0]?.disabled) {
+                    const firstValid = [...startTimeEl.options].find((o) => !o.disabled && o.value !== '__CUSTOM__');
+                    if (firstValid) startTimeEl.value = firstValid.value;
+                }
+            }
+            if (endTimeEl) {
+                const isCustomEnd = endTimeEl.value === '__CUSTOM__';
+                const effStart = getEffectiveTime(startTimeEl, startTimeCustomEl);
+                const isEndToday = endDateEl?.value === curDate;
+                const sameDay = startDateEl?.value && endDateEl?.value && startDateEl.value === endDateEl.value;
+                const minEnd = sameDay && effStart
+                    ? (isEndToday && curTime > effStart ? curTime : effStart)
+                    : (isEndToday ? curTime : '');
+                if (endTimeCustomEl) {
+                    endTimeCustomEl.hidden = !isCustomEnd;
+                    endTimeCustomEl.required = isCustomEnd;
+                    if (isCustomEnd) {
+                        if (minEnd) {
+                            endTimeCustomEl.min = minEnd;
+                            if (!endTimeCustomEl.value || endTimeCustomEl.value < minEnd) endTimeCustomEl.value = minEnd;
+                        } else {
+                            endTimeCustomEl.removeAttribute('min');
+                            if (!endTimeCustomEl.value) endTimeCustomEl.value = '18:00';
+                        }
+                    }
+                }
+                [...endTimeEl.options].forEach((opt) => {
+                    if (opt.value === '__CUSTOM__') { opt.disabled = false; return; }
+                    opt.disabled = Boolean(minEnd && opt.value <= minEnd);
+                });
+                if (!isCustomEnd && endTimeEl.selectedOptions[0]?.disabled) {
+                    const firstValid = [...endTimeEl.options].find((o) => !o.disabled && o.value !== '__CUSTOM__');
+                    if (firstValid) endTimeEl.value = firstValid.value;
+                }
+            }
+        };
+        if (startTimeCustomEl) startTimeCustomEl.onchange = syncTimeConstraints;
+        if (endTimeCustomEl) endTimeCustomEl.onchange = syncTimeConstraints;
+
         if (startDateEl) {
             startDateEl.min = todayStr;
             if (!startDateEl.value || startDateEl.value < todayStr) startDateEl.value = todayStr;
+            startDateEl.onchange = () => {
+                if (startDateEl.value && startDateEl.value < todayStr) startDateEl.value = todayStr;
+                if (endDateEl) {
+                    endDateEl.min = startDateEl.value || todayStr;
+                    if (endDateEl.value && endDateEl.value < endDateEl.min) endDateEl.value = endDateEl.min;
+                }
+                syncTimeConstraints();
+            };
         }
         if (endDateEl) {
             endDateEl.min = startDateEl?.value || todayStr;
             if (!endDateEl.value || endDateEl.value < endDateEl.min) endDateEl.value = endDateEl.min;
+            endDateEl.onchange = syncTimeConstraints;
         }
-        if (form.elements.startTime && !form.elements.startTime.value) form.elements.startTime.value = '10:00';
-        if (form.elements.endTime && !form.elements.endTime.value) form.elements.endTime.value = '18:00';
+        if (startTimeEl) startTimeEl.onchange = syncTimeConstraints;
+        if (endTimeEl) endTimeEl.onchange = syncTimeConstraints;
+        syncTimeConstraints();
 
         // Pre-fill ONLY the modal header & hidden inputs; NEVER alter the right-side Brand workspace sidebar
         $('#evModalCompanyName').textContent = company.company_name;
@@ -726,8 +836,13 @@
             const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const startDateVal = form.elements.startDate.value;
             const endDateVal = form.elements.endDate.value;
-            const startTimeVal = form.elements.startTime.value;
-            const endTimeVal = form.elements.endTime.value;
+            const startTimeVal = form.elements.startTime.value === '__CUSTOM__' ? ($('#evFormStartTimeCustom')?.value || '') : form.elements.startTime.value;
+            const endTimeVal = form.elements.endTime.value === '__CUSTOM__' ? ($('#evFormEndTimeCustom')?.value || '') : form.elements.endTime.value;
+            const nowTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            if (startDateVal && startDateVal === todayStr && startTimeVal && startTimeVal < nowTimeStr) {
+                statusEl.textContent = 'Past time on today\'s date is blocked. Please choose a future Start Time.';
+                return;
+            }
             if (startDateVal && startDateVal < todayStr) {
                 statusEl.textContent = 'Past dates are blocked. Please choose today or a future Start Date.';
                 return;
@@ -758,8 +873,8 @@
                 placeLocality: form.elements.placeLocality.value.trim(),
                 startDate: form.elements.startDate.value,
                 endDate: form.elements.endDate.value,
-                startTime: form.elements.startTime.value,
-                endTime: form.elements.endTime.value,
+                startTime: startTimeVal,
+                endTime: endTimeVal,
                 setupBufferHours: form.elements.setupBufferHours.value.trim(),
                 expectedGuests: form.elements.expectedGuests.value ? Number(form.elements.expectedGuests.value) : null,
                 budgetAmount: form.elements.budgetAmount.value ? Number(form.elements.budgetAmount.value) : null,

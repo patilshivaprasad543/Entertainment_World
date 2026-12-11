@@ -48,10 +48,11 @@ public class SubscriptionGuardService {
     public void requireTeamSeat(Long brandId) {
         BrandProfile profile = profile(brandId);
         long usedSeats = members.findByBrandId(brandId).stream()
-                .filter(m -> "ACTIVE".equalsIgnoreCase(m.getStatus()) || "PENDING".equalsIgnoreCase(m.getStatus()))
+                .filter(m -> !"REVOKED".equalsIgnoreCase(m.getStatus()) && !"CANCELLED".equalsIgnoreCase(m.getStatus()))
                 .count();
         if (usedSeats >= profile.getTeamSeatsLimit())
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Your plan's team seat limit has been reached.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your plan's team seat limit (" + profile.getTeamSeatsLimit() + ") has been reached.");
     }
     public int aiMatchLimit(Long brandId) { return plan(brandId).getAiMatchesPerCampaign(); }
 }

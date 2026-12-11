@@ -49,6 +49,33 @@ public class Campaign {
     // Consolidated Escrow fields
     private boolean isEscrowFunded = false;
     private boolean disputeFrozen = false;
+
+    @Column(columnDefinition = "TEXT")
+    private String backgroundImageUrl;
+
+    @Column(columnDefinition = "TEXT")
+    private String backgroundAttachment = "scroll";
+
+    @Column(columnDefinition = "TEXT")
+    private String overlayDarkness = "dark85";
+
+    @Column(columnDefinition = "TEXT")
+    private String executionMode;
+
+    @Column(columnDefinition = "TEXT")
+    private String executionModeCustom;
+
+    private boolean includeLocationPin = false;
+    private boolean requireVideoSubmission = false;
+
+    @Column(columnDefinition = "TEXT")
+    private String videoAspectRatio;
+
+    @Column(columnDefinition = "TEXT")
+    private String videoMaxDuration;
+
+    @Column(columnDefinition = "TEXT")
+    private String videoScriptBrief;
     private BigDecimal totalTalentFees = BigDecimal.ZERO;
     private BigDecimal platformFee = BigDecimal.ZERO;
     private BigDecimal gstAmount = BigDecimal.ZERO;
@@ -102,6 +129,36 @@ public class Campaign {
     public void setEscrowFunded(boolean escrowFunded) { isEscrowFunded = escrowFunded; }
     public boolean isDisputeFrozen() { return disputeFrozen; }
     public void setDisputeFrozen(boolean disputeFrozen) { this.disputeFrozen = disputeFrozen; }
+
+    public String getBackgroundImageUrl() { return backgroundImageUrl; }
+    public void setBackgroundImageUrl(String backgroundImageUrl) { this.backgroundImageUrl = backgroundImageUrl; }
+
+    public String getBackgroundAttachment() { return backgroundAttachment; }
+    public void setBackgroundAttachment(String backgroundAttachment) { this.backgroundAttachment = backgroundAttachment; }
+
+    public String getOverlayDarkness() { return overlayDarkness; }
+    public void setOverlayDarkness(String overlayDarkness) { this.overlayDarkness = overlayDarkness; }
+
+    public String getExecutionMode() { return executionMode; }
+    public void setExecutionMode(String executionMode) { this.executionMode = executionMode; }
+
+    public String getExecutionModeCustom() { return executionModeCustom; }
+    public void setExecutionModeCustom(String executionModeCustom) { this.executionModeCustom = executionModeCustom; }
+
+    public boolean isIncludeLocationPin() { return includeLocationPin; }
+    public void setIncludeLocationPin(boolean includeLocationPin) { this.includeLocationPin = includeLocationPin; }
+
+    public boolean isRequireVideoSubmission() { return requireVideoSubmission; }
+    public void setRequireVideoSubmission(boolean requireVideoSubmission) { this.requireVideoSubmission = requireVideoSubmission; }
+
+    public String getVideoAspectRatio() { return videoAspectRatio; }
+    public void setVideoAspectRatio(String videoAspectRatio) { this.videoAspectRatio = videoAspectRatio; }
+
+    public String getVideoMaxDuration() { return videoMaxDuration; }
+    public void setVideoMaxDuration(String videoMaxDuration) { this.videoMaxDuration = videoMaxDuration; }
+
+    public String getVideoScriptBrief() { return videoScriptBrief; }
+    public void setVideoScriptBrief(String videoScriptBrief) { this.videoScriptBrief = videoScriptBrief; }
     public BigDecimal getTotalTalentFees() { return totalTalentFees; }
     public void setTotalTalentFees(BigDecimal totalTalentFees) { this.totalTalentFees = totalTalentFees; }
     public BigDecimal getPlatformFee() { return platformFee; }

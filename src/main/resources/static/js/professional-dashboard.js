@@ -508,6 +508,12 @@
         const statusRaw = $('#avail-date-status').value;
         const note = $('#avail-date-note').value.trim();
         if (!date) return;
+        const nowD = new Date();
+        const todayStr = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+        if (date < todayStr) {
+            showToast('Past dates are locked. Please select today or a future date.');
+            return;
+        }
         try {
             await api('/api/professional/availability', {
                 method: 'PUT',
@@ -1563,16 +1569,74 @@
 
     function openAuditionRescheduleModal(item) {
         state.activeInvRef = null;
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const initDate = (item.auditionDate && item.auditionDate >= todayStr) ? item.auditionDate : todayStr;
+
+        const slots = [];
+        for (let h = 0; h < 24; h++) {
+            for (const m of [0, 30]) {
+                const val = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const h12 = h % 12 === 0 ? 12 : h % 12;
+                slots.push({ val, label: `${h12}:${String(m).padStart(2, '0')} ${ampm}` });
+            }
+        }
+
         $('#ew-inv-modal-badge').textContent = 'Request Audition Reschedule';
         $('#ew-inv-modal-title').textContent = `${item.title} — ${item.roleName}`;
         $('#ew-inv-modal-subtitle').textContent = `Current slot: ${item.auditionDate} at ${item.auditionTime}`;
         $('#ew-inv-negotiate-form').hidden = true;
         $('#ew-inv-modal-body').innerHTML = `
             <div style="display:flex;flex-direction:column;gap:10px;">
-                <div><label style="font-weight:700;font-size:0.84rem;">Preferred Date *</label><input type="date" id="aud-resched-date" class="ew-input" value="${escapeHtml(item.auditionDate || '')}"></div>
-                <div><label style="font-weight:700;font-size:0.84rem;">Preferred Time *</label><input id="aud-resched-time" class="ew-input" placeholder="e.g. 03:30 PM" value="${escapeHtml(item.auditionTime || '')}"></div>
+                <div><label style="font-weight:700;font-size:0.84rem;">Preferred Date *</label><input type="date" id="aud-resched-date" class="ew-input" min="${todayStr}" value="${escapeHtml(initDate)}"></div>
+                <div>
+                    <label style="font-weight:700;font-size:0.84rem;">Preferred Time (12-Hr Clock) *</label>
+                    <select id="aud-resched-time" class="ew-select">
+                        ${slots.map(s => `<option value="${s.val}" data-label="${s.label}">${s.label}</option>`).join('')}
+                        <option value="__CUSTOM__">Custom (Enter manually)...</option>
+                    </select>
+                    <input type="time" id="aud-resched-time-custom" class="ew-input" hidden style="margin-top:6px;">
+                </div>
                 <div><label style="font-weight:700;font-size:0.84rem;">Reason</label><textarea id="aud-resched-reason" class="ew-input" rows="2" placeholder="Conflict with shoot / travel..."></textarea></div>
             </div>`;
+
+        const dateEl = document.getElementById('aud-resched-date');
+        const timeSel = document.getElementById('aud-resched-time');
+        const timeCustom = document.getElementById('aud-resched-time-custom');
+        const syncReschedTime = () => {
+            const cur = new Date();
+            const curDate = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+            const curTime = `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}`;
+            const isToday = dateEl?.value === curDate;
+            const isCustom = timeSel?.value === '__CUSTOM__';
+            if (timeCustom) {
+                timeCustom.hidden = !isCustom;
+                if (isCustom) {
+                    if (isToday) {
+                        timeCustom.min = curTime;
+                        if (!timeCustom.value || timeCustom.value < curTime) timeCustom.value = curTime;
+                    } else {
+                        timeCustom.removeAttribute('min');
+                        if (!timeCustom.value) timeCustom.value = '15:30';
+                    }
+                }
+            }
+            if (timeSel) {
+                [...timeSel.options].forEach((opt) => {
+                    if (opt.value === '__CUSTOM__') { opt.disabled = false; return; }
+                    opt.disabled = isToday && opt.value <= curTime;
+                });
+                if (!isCustom && timeSel.selectedOptions[0]?.disabled) {
+                    const firstValid = [...timeSel.options].find((o) => !o.disabled && o.value !== '__CUSTOM__');
+                    if (firstValid) timeSel.value = firstValid.value;
+                }
+            }
+        };
+        dateEl?.addEventListener('change', syncReschedTime);
+        timeSel?.addEventListener('change', syncReschedTime);
+        syncReschedTime();
+
         const actions = $('#ew-inv-modal-actions');
         actions.innerHTML = '';
         const btn = document.createElement('button');
@@ -1580,6 +1644,26 @@
         btn.className = 'ew-btn ew-btn-primary ew-btn-sm';
         btn.textContent = 'Send Reschedule Request';
         btn.addEventListener('click', async () => {
+            const reqDate = dateEl?.value || '';
+            const rawTime = timeSel?.value === '__CUSTOM__' ? (timeCustom?.value || '') : (timeSel?.value || '');
+            const cur = new Date();
+            const curDate = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+            const curTime = `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}`;
+            if (!reqDate || reqDate < curDate) {
+                showToast('Past dates are locked. Choose today or a future date.');
+                return;
+            }
+            if (reqDate === curDate && rawTime && rawTime <= curTime) {
+                showToast('Past time on today\'s date is locked. Choose a future time.');
+                return;
+            }
+            const format12 = (hhmm) => {
+                const [hh, mm] = String(hhmm || '').split(':').map(Number);
+                if (Number.isNaN(hh) || Number.isNaN(mm)) return hhmm;
+                const ap = hh >= 12 ? 'PM' : 'AM';
+                const h12 = hh % 12 === 0 ? 12 : hh % 12;
+                return `${h12}:${String(mm).padStart(2, '0')} ${ap}`;
+            };
             btn.disabled = true;
             try {
                 await api(`/api/professional/audition-invitations/${item.id}/respond`, {
@@ -1587,8 +1671,8 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         status: 'RESCHEDULE_REQUESTED',
-                        requestedDate: document.getElementById('aud-resched-date')?.value || '',
-                        requestedTime: document.getElementById('aud-resched-time')?.value || '',
+                        requestedDate: reqDate,
+                        requestedTime: format12(rawTime),
                         reason: document.getElementById('aud-resched-reason')?.value || ''
                     })
                 });

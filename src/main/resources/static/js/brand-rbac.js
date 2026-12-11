@@ -181,12 +181,33 @@
         if (perms.FIND_CREATORS && !perms.FIND_CREATORS.view) {
             hideSelectors.push('[data-page="talents"]', '[data-page="wishlist"]', '[data-page="team-builder"]', '[data-page="invitations"]');
         }
+        if (perms.ANALYTICS && !perms.ANALYTICS.view) {
+            hideSelectors.push('[data-page="analytics"]');
+        }
+        if (perms.CAMPAIGN_POST && !perms.CAMPAIGN_POST.view) {
+            hideSelectors.push('[data-page="campaigns"]', '[data-page="direct-hire"]', '[data-page="promo-videos"]');
+        }
+        if (!isAdmin) {
+            hideSelectors.push('[data-page="subscription"]');
+        }
         if (isViewer || role === 'APPROVER' || role === 'FINANCE_MANAGER' || role === 'CONTENT_REVIEWER' || role === 'EDITOR') {
             hideSelectors.push('[data-page="messages"]');
         }
         hideSelectors.forEach((sel) => {
             document.querySelectorAll(sel).forEach((el) => { el.style.display = 'none'; });
         });
+        if (perms.CONTRACTS && !perms.CONTRACTS.edit) {
+            document.querySelectorAll('#openContractEditorBtn, #contractEditorForm button[type="submit"], [data-ct-edit], [data-ct-send], [data-ct-countersign]').forEach((el) => {
+                el.disabled = true;
+                el.style.display = 'none';
+            });
+        }
+        if (perms.BILLING_GST && !perms.BILLING_GST.edit) {
+            document.querySelectorAll('#bfHeaderPayBtn, #bfQaPayMilestone, #bfPayCreatorForm button[type="submit"]').forEach((el) => {
+                el.disabled = true;
+                el.style.display = 'none';
+            });
+        }
 
         const header = document.querySelector('header.top');
         const c = roleColor(role);
@@ -507,7 +528,15 @@
                         ${renderPermissionMatrixHtml('inv', defaultPermsForRole('CAMPAIGN_MANAGER'))}
                     </details>
                     <div style="margin-top:12px;display:flex;justify-content:flex-end;">
-                        <button id="ew-prov-submit-btn" type="submit" ${(summary.teamsUsed ?? 0) >= (summary.maxTeamsLimit ?? 1) ? 'disabled' : ''} style="padding:9px 16px;border-radius:8px;border:none;background:${(summary.teamsUsed ?? 0) >= (summary.maxTeamsLimit ?? 1) ? '#9ca3af' : '#be123c'};color:#fff;font-weight:700;cursor:${(summary.teamsUsed ?? 0) >= (summary.maxTeamsLimit ?? 1) ? 'not-allowed' : 'pointer'};">${(summary.teamsUsed ?? 0) >= (summary.maxTeamsLimit ?? 1) ? 'Team Limit Reached (' + (summary.maxTeamsLimit ?? 1) + ' max)' : 'Create Login Credentials'}</button>
+                        ${(() => {
+                            const seatLimitHit = (summary.seatsUsed ?? 0) >= (summary.seatsLimit ?? 1);
+                            const teamLimitHit = (summary.teamsUsed ?? 0) >= (summary.maxTeamsLimit ?? 1);
+                            const limitHit = seatLimitHit || teamLimitHit;
+                            const label = seatLimitHit
+                                ? `Seat Limit Reached (${summary.seatsUsed ?? 0}/${summary.seatsLimit ?? 1})`
+                                : (teamLimitHit ? `Team Limit Reached (${summary.maxTeamsLimit ?? 1} max)` : 'Create Login Credentials');
+                            return `<button id="ew-prov-submit-btn" type="submit" ${limitHit ? 'disabled' : ''} style="padding:9px 16px;border-radius:8px;border:none;background:${limitHit ? '#9ca3af' : '#be123c'};color:#fff;font-weight:700;cursor:${limitHit ? 'not-allowed' : 'pointer'};">${label}</button>`;
+                        })()}
                     </div>
                 </form>
                 <div id="ew-invite-result" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;"></div>
@@ -792,6 +821,11 @@
         try {
             me = await api('/api/v1/brand/me');
             applyUiGuardrails(me.workspaceRole || 'VIEWER');
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.nav[data-page], .module-card[data-page]')) {
+                    setTimeout(() => applyUiGuardrails(me?.workspaceRole || 'VIEWER'), 80);
+                }
+            });
             renderPinnedSopChecklist();
             renderCampaignWorkflowPanel();
             if (me.workspaceRole === 'ADMIN') {

@@ -1,0 +1,331 @@
+(() => {
+    'use strict';
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function esc(v) {
+        return String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function inr(v) {
+        const n = Number(v || 0);
+        return '₹' + n.toLocaleString('en-IN', {
+            minimumFractionDigits: n % 1 !== 0 ? 2 : 0,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function getBrandId() {
+        return window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : 1;
+    }
+
+    async function apiFetch(url, opts = {}) {
+        const jwt = sessionStorage.getItem('ew_brand_jwt');
+        const res = await fetch(url, {
+            credentials: 'same-origin',
+            ...opts,
+            headers: {
+                ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+                ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}),
+                ...(opts.headers || {})
+            }
+        });
+        if (!res.ok) {
+            const txt = await res.text().catch(() => '');
+            let msg = `Request failed (${res.status})`;
+            try {
+                const j = JSON.parse(txt);
+                msg = j.detail || j.message || j.error || msg;
+            } catch (_) {}
+            throw new Error(msg);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    const state = {
+        filter: 'all', // 'all' | 'requests' | 'contracts' | 'unread'
+        requests: [],
+        notifications: [],
+        talents: [],
+        campaigns: [],
+        contracts: [],
+        localUnreadOverrides: new Set()
+    };
+
+    function isNotifRead(n) {
+        if (state.localUnreadOverrides.has(String(n.id))) return false;
+        return Boolean(n.read);
+    }
+
+    function syncUnreadBadges() {
+        const unreadCount = state.notifications.filter((n) => !isNotifRead(n)).length;
+        if ($('#ovNotificationCount')) $('#ovNotificationCount').textContent = String(unreadCount);
+        if ($('#sidebarNotificationCount')) {
+            $('#sidebarNotificationCount').textContent = String(unreadCount);
+            $('#sidebarNotificationCount').hidden = unreadCount === 0;
+        }
+        if ($('#raMarkAllReadBtn')) {
+            $('#raMarkAllReadBtn').disabled = unreadCount === 0;
+        }
+    }
+
+    function renderRequests() {
+        const box = $('#requestResults');
+        const wrap = $('#raRequestsWrap');
+        if (!box || !wrap) return;
+
+        if (state.filter === 'contracts' || state.filter === 'unread') {
+            wrap.hidden = true;
+            return;
+        }
+        wrap.hidden = false;
+
+        const nameMap = new Map((state.talents || []).map((t) => [String(t.id), t.fullName]));
+        const campMap = new Map((state.campaigns || []).map((c) => [String(c.id), c]));
+        const contractByTalent = new Map();
+        (state.contracts || []).forEach((c) => {
+            if (c.professionalUserId) contractByTalent.set(String(c.professionalUserId), c);
+            if (c.professionalName) contractByTalent.set(String(c.professionalName).toLowerCase(), c);
+        });
+
+        const list = (state.requests || []).slice().sort((a, b) => String(b.sentAt || '').localeCompare(String(a.sentAt || '')));
+        if (!list.length) {
+            box.innerHTML = '<div class="empty">No campaign requests yet. Send a collaboration request to a creator to track it here.</div>';
+            return;
+        }
+
+        box.innerHTML = list.map((r) => {
+            const creatorName = nameMap.get(String(r.talentId)) || r.talentName || `Creator #${r.talentId}`;
+            const statusRaw = String(r.status || 'PENDING').toUpperCase();
+            const statusLabel = statusRaw.replaceAll('_', ' ');
+            const isPending = statusRaw === 'PENDING_RESPONSE' || statusRaw === 'PENDING';
+            const isAccepted = statusRaw === 'ACCEPTED';
+
+            const camp = r.campaignId ? campMap.get(String(r.campaignId)) : null;
+            const ct = contractByTalent.get(String(r.talentId)) || contractByTalent.get(creatorName.toLowerCase()) || null;
+            const campaignName = r.campaignTitle || camp?.title || ct?.title || 'Direct Brand Collaboration';
+            const offerAmt = Number(r.offerAmount || r.proposedAmount || r.budget || camp?.budget || ct?.paymentAmount || 0);
+
+            let expiryPill = '';
+            if (isPending) {
+                const sentMs = r.sentAt ? new Date(String(r.sentAt).replace(' ', 'T')).getTime() : Date.now();
+                const expiryDate = r.expiresAt ? new Date(r.expiresAt) : new Date(sentMs + 15 * 86400000);
+                const daysLeft = Math.max(0, Math.ceil((expiryDate.getTime() - Date.now()) / 86400000));
+                expiryPill = `<span class="ra-meta-pill expiry">⏳ ${daysLeft > 0 ? `${daysLeft}-day expiry countdown` : 'Expiring today'}</span>`;
+            }
+
+            const actions = isAccepted ? `
+                <div class="card-actions" style="margin-top:12px">
+                    <button class="button" type="button" data-req-msg="${esc(r.talentId)}">💬 Message</button>
+                    <button class="button secondary" type="button" data-req-neg="${esc(r.talentId)}" data-req-id="${esc(r.id)}">🤝 Negotiate</button>
+                    <button class="button secondary" type="button" data-req-contract="${esc(ct?.id || '')}">📜 View Contract</button>
+                </div>
+            ` : '';
+
+            return `
+                <article class="card">
+                    <div class="card-top">
+                        <div>
+                            <h3>${esc(creatorName)}</h3>
+                            <div class="muted">Campaign request #${esc(r.id)} · Sent ${esc((r.sentAt || '').replace('T', ' ').slice(0, 16))}</div>
+                        </div>
+                        <span class="badge">${esc(statusLabel)}</span>
+                    </div>
+                    <div class="ra-meta-row">
+                        <span class="ra-meta-pill">🎯 ${esc(campaignName)}</span>
+                        ${offerAmt > 0 ? `<span class="ra-meta-pill offer">Offer: ${inr(offerAmt)}</span>` : ''}
+                        ${expiryPill}
+                    </div>
+                    ${actions}
+                </article>
+            `;
+        }).join('');
+
+        box.querySelectorAll('[data-req-msg]').forEach((b) => {
+            b.onclick = () => { if (typeof window.openChat === 'function') window.openChat(b.dataset.reqMsg); };
+        });
+        box.querySelectorAll('[data-req-neg]').forEach((b) => {
+            b.onclick = () => {
+                if (typeof window.openChat === 'function') {
+                    window.openChat(b.dataset.reqNeg, `Hi! Let's negotiate rates, deliverables, and timeline for Campaign Request #${b.dataset.reqId}.`);
+                }
+            };
+        });
+        box.querySelectorAll('[data-req-contract]').forEach((b) => {
+            b.onclick = () => { if (window.ewBrandPortal?.setPage) window.ewBrandPortal.setPage('contracts'); };
+        });
+    }
+
+    function renderNotifications() {
+        const box = $('#notificationResults');
+        const wrap = $('#raNotificationsWrap');
+        if (!box || !wrap) return;
+
+        if (state.filter === 'requests') {
+            wrap.hidden = true;
+            return;
+        }
+        wrap.hidden = false;
+
+        const filtered = state.notifications.filter((n) => {
+            const typeStr = `${n.type || ''} ${n.message || ''}`.toUpperCase();
+            if (state.filter === 'unread') return !isNotifRead(n);
+            if (state.filter === 'contracts') {
+                return typeStr.includes('CONTRACT') || typeStr.includes('SPONSORSHIP') || typeStr.includes('EW-CON-');
+            }
+            return true;
+        });
+
+        if (!filtered.length) {
+            box.innerHTML = '<div class="empty">No notifications match this filter.</div>';
+            return;
+        }
+
+        box.innerHTML = filtered.map((n) => {
+            const read = isNotifRead(n);
+            const typeRaw = String(n.type || 'Notification').replaceAll('_', ' ');
+            const typeUpper = `${n.type || ''} ${n.message || ''}`.toUpperCase();
+            const isContractSigned = typeUpper.includes('CONTRACT') && (typeUpper.includes('SIGNED') || typeUpper.includes('COUNTERSIGN'));
+            const isSponsorshipAccepted = typeUpper.includes('SPONSORSHIP') && (typeUpper.includes('ACCEPTED') || typeUpper.includes('APPROVED'));
+
+            let quickActions = '';
+            if (isContractSigned) {
+                quickActions += `<button type="button" class="button" data-ra-go="contracts" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Countersign Contract →</button>`;
+            }
+            if (isSponsorshipAccepted) {
+                quickActions += `<button type="button" class="button" data-ra-go="sponsor-events" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Proceed to Payment →</button>`;
+            }
+
+            return `
+                <article class="card" style="${read ? '' : 'border-left:4px solid #e11d48;background:#fffafa'}">
+                    <div class="card-top">
+                        <div>
+                            <h3>${esc(typeRaw)}</h3>
+                            <p class="sub" style="margin:4px 0 6px">${esc(n.message)}</p>
+                            <div class="muted">${esc((n.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                        </div>
+                        <button type="button" class="ra-read-pill ${read ? 'read' : 'unread'}" data-ra-toggle-read="${esc(n.id)}" title="Click to toggle Read / Unread">
+                            ${read ? 'Read' : 'Unread'}
+                        </button>
+                    </div>
+                    ${quickActions ? `<div class="card-actions" style="margin-top:10px">${quickActions}</div>` : ''}
+                </article>
+            `;
+        }).join('');
+
+        box.querySelectorAll('[data-ra-toggle-read]').forEach((btn) => {
+            btn.onclick = async () => {
+                const nid = String(btn.dataset.raToggleRead);
+                const notif = state.notifications.find((x) => String(x.id) === nid);
+                if (!notif) return;
+                const currentlyRead = isNotifRead(notif);
+                btn.disabled = true;
+                try {
+                    if (!currentlyRead) {
+                        state.localUnreadOverrides.delete(nid);
+                        await apiFetch(`/api/v1/brand/${getBrandId()}/notifications/${nid}/read`, { method: 'PATCH' });
+                        notif.read = true;
+                    } else {
+                        state.localUnreadOverrides.add(nid);
+                    }
+                    syncUnreadBadges();
+                    renderNotifications();
+                } catch (_) {
+                    btn.disabled = false;
+                }
+            };
+        });
+
+        box.querySelectorAll('[data-ra-go]').forEach((btn) => {
+            btn.onclick = async () => {
+                const targetPage = btn.dataset.raGo;
+                const nid = String(btn.dataset.raNid || '');
+                const notif = state.notifications.find((x) => String(x.id) === nid);
+                if (notif && !isNotifRead(notif)) {
+                    state.localUnreadOverrides.delete(nid);
+                    notif.read = true;
+                    apiFetch(`/api/v1/brand/${getBrandId()}/notifications/${nid}/read`, { method: 'PATCH' }).catch(() => {});
+                    syncUnreadBadges();
+                }
+                if (window.ewBrandPortal?.setPage) window.ewBrandPortal.setPage(targetPage);
+            };
+        });
+    }
+
+    function renderAll() {
+        syncUnreadBadges();
+        renderRequests();
+        renderNotifications();
+    }
+
+    async function loadAll() {
+        const brandId = getBrandId();
+        const reqBox = $('#requestResults');
+        const noticeBox = $('#notificationResults');
+        if (reqBox) reqBox.innerHTML = '<div class="empty">Loading requests…</div>';
+        if (noticeBox) noticeBox.innerHTML = '<div class="empty">Loading notifications…</div>';
+
+        try {
+            const [requests, notifications, talents, campaigns, contractsRes] = await Promise.all([
+                apiFetch(`/api/v1/brand/${brandId}/requests`),
+                apiFetch(`/api/v1/brand/${brandId}/notifications`),
+                apiFetch(`/api/v1/brand/${brandId}/talents`),
+                apiFetch(`/api/v1/brand/${brandId}/campaigns`).catch(() => []),
+                apiFetch(`/api/v1/brand/${brandId}/contracts?status=ALL&q=`).catch(() => ({ contracts: [] }))
+            ]);
+
+            state.requests = Array.isArray(requests) ? requests : [];
+            state.notifications = Array.isArray(notifications) ? notifications : [];
+            state.talents = Array.isArray(talents) ? talents : [];
+            state.campaigns = Array.isArray(campaigns) ? campaigns : [];
+            state.contracts = Array.isArray(contractsRes?.contracts) ? contractsRes.contracts : (Array.isArray(contractsRes) ? contractsRes : []);
+
+            renderAll();
+        } catch (err) {
+            if (reqBox) reqBox.innerHTML = `<div class="empty">Could not load requests: ${esc(err.message)}</div>`;
+            if (noticeBox) noticeBox.innerHTML = `<div class="empty">Could not load notifications: ${esc(err.message)}</div>`;
+        }
+    }
+
+    function bindEvents() {
+        $$('.ra-pill').forEach((pill) => {
+            pill.addEventListener('click', () => {
+                $$('.ra-pill').forEach((p) => p.classList.remove('active'));
+                pill.classList.add('active');
+                state.filter = pill.dataset.raFilter || 'all';
+                renderAll();
+            });
+        });
+
+        $('#raMarkAllReadBtn')?.addEventListener('click', async () => {
+            const btn = $('#raMarkAllReadBtn');
+            if (btn) btn.disabled = true;
+            try {
+                state.localUnreadOverrides.clear();
+                await apiFetch(`/api/v1/brand/${getBrandId()}/notifications/read-all`, { method: 'PATCH' });
+                state.notifications.forEach((n) => { n.read = true; });
+                renderAll();
+                if (typeof window.refreshWorkspaceSummary === 'function') window.refreshWorkspaceSummary();
+            } catch (_) {
+                if (btn) btn.disabled = false;
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindEvents);
+    } else {
+        bindEvents();
+    }
+
+    window.ewBrandRequestsAlerts = {
+        load: loadAll
+    };
+})();

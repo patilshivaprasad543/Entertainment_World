@@ -39,18 +39,22 @@ body { margin: 0; background: #faf7f2; color: #141219; }
     left: auto;
     bottom: auto;
     width: 268px;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100vh - 90px);
     background: linear-gradient(180deg, #16151F 0%, #201C2B 100%);
     color: #F4EFE7;
     border: 1px solid rgba(229, 169, 60, 0.22);
     border-radius: 20px;
-    padding: 20px 14px 120px;
+    padding: 20px 14px 96px;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
     box-shadow: 0 18px 40px rgba(17, 15, 24, 0.22);
 }
+.side-section-label { font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #e5a93c; padding: 14px 12px 6px; margin-top: 4px; opacity: .88; flex-shrink: 0; }
+.side-section-label:first-of-type { padding-top: 2px; margin-top: 0; }
+body[data-role="BRAND"] .ew-ai-fab,
+body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; right: 16px !important; width: 44px !important; height: 44px !important; font-size: 18px !important; }
 .side > .brand, .side > .muted, .side > .nav, .side > .plan-summary { flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; margin-bottom: 22px; color: #F4EFE7; }
 .brand b { color: #FFFFFF; font-size: 16px; }
@@ -106,7 +110,9 @@ body { margin: 0; background: #faf7f2; color: #141219; }
     margin-left: auto;
     margin-right: 308px;
     padding: 24px 32px 60px;
-    max-width: 1140px;
+    max-width: min(1140px, calc(100vw - 328px));
+    min-width: 0;
+    box-sizing: border-box;
 }
 .top {
     display: flex;
@@ -464,15 +470,238 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 .brand-slide-dot.active{width:22px;background:#fb7185}
 .ev-check-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #d1d5db;background:#f9fafb;font-size:12.5px;font-weight:600;color:#1f2937;cursor:pointer;transition:all .15s ease}
 .ev-check-pill:has(input:checked){background:#fff1f2;border-color:#e11d48;color:#be123c}
+
+/* ── Billing & GST Invoices Financial Dashboard Redesign ── */
+#page-billing{--bf-teal:#0d4a4c;--bf-teal-dark:#072d2f;--bf-teal-light:#136668;--bf-mint:#a7f3d0;--bf-bg:#f4f7f8;--bf-card:#ffffff;--bf-border:#e2e8f0;--bf-text:#0f172a;--bf-muted:#64748b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.bf-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.bf-title-wrap .eyebrow{margin-bottom:4px;color:#0d9488;font-weight:800;letter-spacing:.12em}
+.bf-title-wrap .title{margin:0;font-size:26px;font-weight:800;color:var(--bf-text)}
+.bf-search-actions{display:flex;align-items:center;gap:12px;flex:1;justify-content:flex-end;min-width:280px;flex-wrap:wrap}
+.bf-search-box{position:relative;flex:1;max-width:380px;min-width:220px}
+.bf-search-box input{width:100%;padding:10px 14px 10px 38px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;font-size:13.5px;color:var(--bf-text);outline:none;transition:border-color .15s,box-shadow .15s}
+.bf-search-box input:focus{border-color:#0d9488;box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.bf-search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:14px;pointer-events:none}
+.bf-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,#0f4c4e 0%,#0d7377 100%);color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(13,74,76,.22);transition:transform .15s,box-shadow .15s;white-space:nowrap}
+.bf-btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(13,74,76,.3)}
+.bf-kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.bf-kpi-card{background:linear-gradient(145deg,#0d4a4c 0%,#082f31 100%);color:#ffffff;border-radius:16px;padding:18px 16px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(8,47,49,.16);border:1px solid rgba(167,243,208,.12);display:flex;flex-direction:column;justify-content:space-between;min-height:118px}
+.bf-kpi-card::after{content:"";position:absolute;right:-18px;top:-18px;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.18) 0%,transparent 70%);pointer-events:none}
+.bf-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#99f6e4}
+.bf-kpi-val{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px;color:#ffffff}
+.bf-kpi-sub{font-size:11.5px;color:#cbd5e1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bf-trend-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.22);color:#6ee7b7;font-size:10.5px;font-weight:700}
+.bf-mid-split{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:18px;margin-bottom:20px;align-items:stretch}
+.bf-bot-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media(min-width:1360px){.bf-bot-split{grid-template-columns:minmax(0,1fr) 260px}}
+.bf-card{background:var(--bf-card);border:1px solid var(--bf-border);border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(15,23,42,.04);min-width:0;max-width:100%;box-sizing:border-box}
+.bf-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.bf-card-title{margin:0;font-size:16px;font-weight:800;color:var(--bf-text)}
+.bf-card-sub{margin:2px 0 0;font-size:12px;color:var(--bf-muted)}
+.bf-select{padding:7px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12.5px;font-weight:600;color:var(--bf-text);cursor:pointer}
+.bf-chart-legend{display:flex;align-items:center;gap:16px;font-size:12px;font-weight:600;color:var(--bf-muted);margin-bottom:10px}
+.bf-legend-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bf-chart-area{height:210px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 8px 0;border-bottom:1px solid #e2e8f0;position:relative}
+.bf-chart-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:8px;min-width:0}
+.bf-bar-pair{display:flex;align-items:flex-end;gap:5px;height:165px;width:100%;justify-content:center}
+.bf-bar{width:18px;max-width:42%;border-radius:6px 6px 0 0;transition:height .35s ease,opacity .15s;position:relative;cursor:pointer;min-height:4px}
+.bf-bar:hover{opacity:.85}
+.bf-bar-base{background:linear-gradient(180deg,#0d9488 0%,#0f4c4e 100%)}
+.bf-bar-tax{background:linear-gradient(180deg,#f59e0b 0%,#d97706 100%)}
+.bf-bar-label{font-size:11.5px;font-weight:700;color:#475569;padding-bottom:6px;white-space:nowrap}
+.bf-feed-list{display:flex;flex-direction:column;gap:10px;max-height:260px;overflow-y:auto;padding-right:2px}
+.bf-feed-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
+.bf-feed-left{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.bf-feed-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;flex-shrink:0;background:#e6fffa;color:#0f766e;font-weight:700}
+.bf-feed-title{font-size:13px;font-weight:700;color:var(--bf-text);line-height:1.3}
+.bf-feed-meta{font-size:11.5px;color:var(--bf-muted);margin-top:2px}
+.bf-pill-tabs{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;flex-wrap:wrap}
+.bf-pill-tab{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .15s}
+.bf-pill-tab.active{background:#0d4a4c;color:#ffffff;box-shadow:0 2px 8px rgba(13,74,76,.22)}
+.bf-table-wrap{overflow-x:auto;max-width:100%;margin-top:14px;-webkit-overflow-scrolling:touch}
+.bf-table{width:100%;border-collapse:collapse;font-size:13px}
+.bf-table th{text-align:left;padding:10px 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.bf-table td{padding:12px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;color:var(--bf-text)}
+.bf-table th:first-child,.bf-table td:first-child{white-space:nowrap}
+.bf-table tr:hover td{background:#f8fafc}
+.bf-status-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.bf-st-paid{background:#dcfce7;color:#166534}
+.bf-st-active{background:#ccfbf1;color:#0f766e}
+.bf-st-pending{background:#fef3c7;color:#92400e}
+.bf-tax-pill{display:inline-block;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
+.bf-tax-gst{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.bf-tax-nongst{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
+.bf-dl-btn{padding:6px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
+.bf-dl-btn:hover{background:#f1f5f9;border-color:#94a3b8}
+.bf-pay-btn{padding:6px 11px;border-radius:8px;border:0;background:#0d4a4c;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:6px}
+.bf-actions-stack{display:flex;flex-direction:column;gap:10px}
+.bf-action-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;color:var(--bf-text);font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;transition:all .15s}
+.bf-action-btn:hover{background:#f1f5f9;border-color:#0d9488;transform:translateX(2px)}
+.bf-action-btn.primary{background:linear-gradient(135deg,#0d4a4c 0%,#0f766e 100%);color:#ffffff;border-color:transparent;box-shadow:0 6px 16px rgba(13,74,76,.18)}
+.bf-action-btn.primary:hover{opacity:.95}
+.bf-modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.bf-modal-overlay[hidden]{display:none!important}
+.bf-modal-card{background:#ffffff;border-radius:18px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,.28)}
+.bf-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#f0fdfa;border:1px solid #99f6e4;margin:10px 0}
+.bf-calc-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0;font-size:13px;display:flex;flex-direction:column;gap:7px}
+.bf-calc-row{display:flex;justify-content:space-between;align-items:center}
+.bf-calc-total{border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:4px;font-size:15px;font-weight:800;color:#0d4a4c}
+@media(max-width:1200px){.bf-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bf-mid-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.bf-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.bf-kpi-grid{grid-template-columns:1fr}}
+
+/* ── Analytics & Audience Insights White-Indigo SaaS Redesign ── */
+#page-analytics{--an-indigo:#4f46e5;--an-indigo-soft:#eef2ff;--an-violet:#a5b4fc;--an-green:#16a34a;--an-green-bg:#dcfce7;--an-border:#e2e8f0;--an-text:#0f172a;--an-muted:#64748b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.an-topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.an-topbar .eyebrow{color:var(--an-indigo);font-weight:800;letter-spacing:.12em;margin-bottom:4px}
+.an-topbar .title{margin:0;font-size:26px;font-weight:800;color:var(--an-text)}
+.an-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:10px 14px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+.an-pills{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;flex-wrap:wrap}
+.an-pill{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .15s}
+.an-pill.active{background:var(--an-indigo);color:#ffffff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
+.an-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.an-select{padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12.5px;font-weight:600;color:var(--an-text);cursor:pointer}
+.an-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:0;background:var(--an-indigo);color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.22);white-space:nowrap;transition:background .15s}
+.an-btn-primary:hover{background:#4338ca}
+.an-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.an-kpi-card{background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:18px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(15,23,42,.03);min-width:0}
+.an-kpi-icon{width:46px;height:46px;border-radius:999px;background:var(--an-indigo-soft);color:var(--an-indigo);display:grid;place-items:center;font-size:20px;flex-shrink:0;border:1px solid #e0e7ff}
+.an-kpi-meta{min-width:0;flex:1}
+.an-kpi-label{font-size:12px;font-weight:700;color:var(--an-muted);margin-bottom:4px}
+.an-kpi-val-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.an-kpi-val{font-size:22px;font-weight:800;color:var(--an-text);letter-spacing:-.02em}
+.an-up-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--an-green-bg);color:var(--an-green);font-size:11px;font-weight:800}
+.an-kpi-sub{font-size:11.5px;color:var(--an-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-mid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.an-bot-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:18px}
+.an-card{background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(15,23,42,.03);min-width:0;max-width:100%;box-sizing:border-box}
+.an-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.an-card-title{margin:0;font-size:15px;font-weight:800;color:var(--an-text)}
+.an-card-sub{margin:2px 0 0;font-size:12px;color:var(--an-muted)}
+.an-legend{display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:600;color:var(--an-muted);margin-bottom:8px;flex-wrap:wrap}
+.an-dot{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:5px}
+.an-donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+.an-donut-legend{display:flex;flex-direction:column;gap:8px;flex:1;min-width:140px}
+.an-donut-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--an-text)}
+.an-prog-list{display:flex;flex-direction:column;gap:12px}
+.an-prog-item{display:flex;flex-direction:column;gap:5px}
+.an-prog-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;gap:8px}
+.an-prog-track{height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.an-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4f46e5 0%,#818cf8 100%)}
+.an-city-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.an-city-tile{padding:12px;border-radius:12px;border:1px solid var(--an-border);background:#f8fafc;cursor:pointer;transition:all .15s}
+.an-city-tile:hover,.an-city-tile.active{border-color:var(--an-indigo);background:#eef2ff}
+.an-city-name{font-size:13px;font-weight:800;color:var(--an-text);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.an-city-stat{font-size:11.5px;color:#475569;display:flex;justify-content:space-between;margin-top:2px}
+.an-vbar-wrap{height:185px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 6px 0;border-bottom:1px solid #e2e8f0}
+.an-vbar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px;min-width:0}
+.an-vbar{width:28px;max-width:70%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#4f46e5 0%,#818cf8 100%);transition:height .3s ease;min-height:6px;position:relative}
+.an-vbar-val{font-size:11px;font-weight:800;color:var(--an-indigo)}
+.an-vbar-lbl{font-size:11px;font-weight:700;color:#475569;padding-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.an-table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.an-table{width:100%;border-collapse:collapse;font-size:13px}
+.an-table th{text-align:left;padding:10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--an-muted);border-bottom:1px solid var(--an-border);white-space:nowrap}
+.an-table td{padding:11px 10px;border-bottom:1px solid #f1f5f9;color:var(--an-text);vertical-align:middle}
+.an-table tr:hover td{background:#f8fafc}
+.an-type-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.an-type-creator{background:#eef2ff;color:#4338ca}
+.an-type-event{background:#f3e8ff;color:#7e22ce}
+.an-modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.an-modal-overlay[hidden]{display:none!important}
+.an-modal-card{background:#ffffff;border-radius:18px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,.25)}
+@media(max-width:1180px){.an-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.an-mid-grid,.an-bot-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.an-kpi-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ── Collaboration Inbox (Messages) Split-Pane Upgrade ── */
+#page-messages{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.msg-shell{display:grid;grid-template-columns:260px minmax(0,1fr);background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.05);height:calc(100vh - 220px);min-height:420px;max-height:600px}
+.msg-sidebar{border-right:1px solid #e2e8f0;background:#f8fafc;display:flex;flex-direction:column;min-width:0;min-height:0}
+.msg-sidebar-top{padding:14px;border-bottom:1px solid #e2e8f0;background:#ffffff}
+.msg-search-wrap{position:relative}
+.msg-search-wrap input{width:100%;padding:9px 12px 9px 32px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;color:#0f172a;outline:none;box-sizing:border-box}
+.msg-search-wrap input:focus{border-color:#e11d48;background:#ffffff;box-shadow:0 0 0 3px rgba(225,29,72,.1)}
+.msg-search-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#64748b;pointer-events:none}
+.msg-conv-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.msg-conv-item{display:flex;align-items:flex-start;gap:10px;padding:10px 10px;border-radius:12px;border:1px solid transparent;background:transparent;text-align:left;cursor:pointer;width:100%;transition:all .14s;position:relative}
+.msg-conv-item:hover{background:#ffffff;border-color:#e2e8f0}
+.msg-conv-item.active{background:#fff1f2;border-color:#fecdd3}
+.msg-avatar{width:38px;height:38px;border-radius:999px;background:linear-gradient(135deg,#1e1b4b 0%,#be123c 100%);color:#ffffff;font-size:13px;font-weight:800;display:grid;place-items:center;flex-shrink:0}
+.msg-conv-body{flex:1;min-width:0}
+.msg-conv-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.msg-conv-name{font-size:13.5px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-conv-time{font-size:10.5px;color:#64748b;white-space:nowrap}
+.msg-conv-tag{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:10px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-conv-snip{font-size:12px;color:#64748b;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-unread-dot{width:8px;height:8px;border-radius:999px;background:#e11d48;flex-shrink:0;margin-top:6px;box-shadow:0 0 0 2px #fff1f2}
+.msg-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#ffffff}
+.msg-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e2e8f0;background:#ffffff;flex-wrap:wrap}
+.msg-header-left{display:flex;align-items:center;gap:10px;min-width:0}
+.msg-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.msg-qbtn{padding:6px 11px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .14s}
+.msg-qbtn:hover{background:#f1f5f9;border-color:#94a3b8}
+.msg-qbtn:disabled{opacity:.45;cursor:not-allowed}
+.msg-thread{flex:1;overflow-y:auto;padding:16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.msg-thread .bubble{max-width:74%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.45;word-break:break-word;background:#ffffff;border:1px solid #e2e8f0;color:#0f172a;align-self:flex-start}
+.msg-thread .bubble.brand-msg{background:#be123c;border-color:#be123c;color:#ffffff;align-self:flex-end}
+.msg-thread .bubble small{display:block;font-size:10.5px;opacity:.75;margin-top:4px}
+.msg-composer{flex-shrink:0;border-top:1px solid #e2e8f0;padding:10px 16px;background:#ffffff;display:flex;flex-direction:column;gap:8px}
+.msg-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.msg-chip{padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .14s}
+.msg-chip:hover:not(:disabled){background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.msg-chip:disabled{opacity:.45;cursor:not-allowed}
+.msg-attach-preview{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:8px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;width:fit-content}
+.msg-input-row{display:flex;align-items:flex-end;gap:8px}
+.msg-attach-btn{width:40px;height:40px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:17px;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:all .14s}
+.msg-attach-btn:hover:not(:disabled){background:#f1f5f9;border-color:#94a3b8}
+.msg-attach-btn:disabled{opacity:.45;cursor:not-allowed}
+.msg-input-row textarea{flex:1;min-height:42px;max-height:120px;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font:inherit;font-size:13.5px;resize:none;outline:none;line-height:1.4}
+.msg-input-row textarea:focus{border-color:#e11d48;box-shadow:0 0 0 3px rgba(225,29,72,.1)}
+@media(max-width:768px){.msg-shell{grid-template-columns:1fr;max-height:none}.msg-sidebar{border-right:0;border-bottom:1px solid #e2e8f0;max-height:240px}}
+
+/* ── Requests & Alerts Upgrade ── */
+#page-requests{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.ra-filter-pills{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;margin:14px 0 18px;flex-wrap:wrap}
+.ra-pill{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .14s}
+.ra-pill.active{background:#0f172a;color:#ffffff;box-shadow:0 2px 8px rgba(15,23,42,.18)}
+.ra-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
+.ra-section-head h2{margin:0;font-size:18px;font-weight:800;color:#0f172a}
+.ra-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ra-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#334155}
+.ra-meta-pill.offer{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.ra-meta-pill.expiry{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.ra-read-pill{border:0;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:all .14s}
+.ra-read-pill.unread{background:#ffe4e6;color:#be123c}
+.ra-read-pill.read{background:#f1f5f9;color:#475569}
+.ra-read-pill:hover{opacity:.85}
 </style>  <link rel="stylesheet" href="/css/brands-special.css?v=2">
 </head><body data-role="BRAND" data-login="/brands-login.html">
 <aside id="workspaceSide" class="side"><div class="brand"><div class="mark" id="sidebarBrandMark">B</div><div><b id="sidebarBrandName">Your Brand</b><div class="muted" style="font-size:10px;letter-spacing:.14em">CREATOR MARKETPLACE</div></div></div>
-<div class="muted" style="font-size:10px;font-weight:800;letter-spacing:.18em;padding:0 12px;margin-bottom:8px">WORKSPACE</div>
+<div class="side-section-label">WORKSPACE</div>
 <div class="nav" data-page="overview">⌂ &nbsp;Dashboard</div>
-<div class="nav" data-page="company">⚙ &nbsp;My Profile / Company</div><button id="editCompanyNav" class="nav nav-sub-action" type="button">✎ &nbsp;Edit company details</button>
+<div class="nav" data-page="company">⚙ &nbsp;My Profile / Company</div>
 <div class="nav" data-page="promo-videos">🎬 &nbsp;Promotional Videos <span id="sidebarPromoVideoCount" class="nav-plan-badge">0</span></div>
 <div class="nav" data-page="subscription">✦ &nbsp;Subscription Plan <span id="sidebarPlan" class="nav-plan-badge">Select plan</span></div>
+<<<<<<< Updated upstream
 <div class="nav" data-page="talents" data-feature="FIND_CREATORS">⌕ &nbsp;Find Creators</div><div class="nav" data-page="events-venues">🎪 &nbsp;Events &amp; Venues <span id="sidebarEventVenueCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="direct-hire" data-feature="PROJECT_POST">🎯 &nbsp;Brand Direct Hire &amp; Campaigns</div><div class="nav" data-page="brand-promotions" data-feature="PROJECT_POST">📣 &nbsp;Brand Promotions</div><div class="nav" data-page="contracts">📜 &nbsp;Contract with Professional <span id="sidebarContractCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="logistics">📦 &nbsp;Logistics &amp; Seeding <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS">✉ &nbsp;My Invitations <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="wishlist" data-feature="WISHLISTED">♡ &nbsp;Wishlisted</div><div class="nav" data-page="requests" data-feature="REQUEST_ALERTS">◷ &nbsp;Request &amp; Alerts <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="messages" data-feature="MESSAGES">▱ &nbsp;Messages <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW">★ &nbsp;Creator Review</div><div class="nav" data-page="past-collaborators">🤝 &nbsp;Past Collaborators <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="analytics">📊 &nbsp;Analytics &amp; Insights</div><div class="nav" data-page="billing">🧾 &nbsp;Billing &amp; GST Invoices</div><div class="nav" data-page="team-seats">👥 &nbsp;Team Seats &amp; Management</div>
+=======
+<div class="side-section-label">HIRING &amp; EVENTS</div>
+<div class="nav" data-page="talents" data-feature="FIND_CREATORS">⌕ &nbsp;Find Creators</div>
+<div class="nav" data-page="events-venues">🎪 &nbsp;Events &amp; Venues <span id="sidebarEventVenueCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="sponsor-events">🏆 &nbsp;Sponsor Events <span id="sidebarSponsorEventsCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="direct-hire" data-feature="PROJECT_POST">🎯 &nbsp;Brand Direct Hire &amp; Campaigns</div>
+<div class="side-section-label">CONTRACTS &amp; COLLABORATION</div>
+<div class="nav" data-page="contracts">📜 &nbsp;Contracts <span id="sidebarContractCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="logistics">📦 &nbsp;Logistics &amp; Seeding <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS">✉ &nbsp;Sent Invitations <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="wishlist" data-feature="WISHLISTED">♡ &nbsp;Wishlisted</div>
+<div class="nav" data-page="requests" data-feature="REQUEST_ALERTS">◷ &nbsp;Requests &amp; Alerts <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="messages" data-feature="MESSAGES">▱ &nbsp;Messages <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div>
+<div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW">★ &nbsp;Creator Review</div>
+<div class="nav" data-page="past-collaborators">🤝 &nbsp;Past Collaborators <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div>
+<div class="side-section-label">INSIGHTS &amp; FINANCE</div>
+<div class="nav" data-page="analytics">📊 &nbsp;Analytics &amp; Insights</div>
+<div class="nav" data-page="billing">🧾 &nbsp;Billing &amp; GST Invoices</div>
+<div class="nav" data-page="team-seats">👥 &nbsp;Team Seats &amp; Management</div>
+>>>>>>> Stashed changes
 <div class="plan-summary"><div class="muted" style="font-size:11px;font-weight:700">YOUR CURRENT PLAN</div><div id="currentPlan" style="font-weight:750;margin-top:5px">No plan selected</div><div class="muted" style="font-size:12px;margin-top:3px">Manage your plan below</div></div></aside>
 <main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns')" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
 <section id="page-overview">
@@ -516,6 +745,7 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 <div class="module-grid" aria-label="Hiring & Talent" style="margin-top:0">
 <button class="module-card" type="button" data-page="talents" data-feature="FIND_CREATORS"><div class="module-card-head"><span class="module-icon">⌕</span></div><strong>Find Creators</strong><small>Search and connect with professionals and influencers.</small></button>
 <button class="module-card" type="button" data-page="events-venues"><div class="module-card-head"><span class="module-icon">🎪</span><span class="module-count" id="ovEventVenueCount">0</span></div><strong>Events &amp; Venues</strong><small>Discover Event Management Companies, book venues, and track enquiries &amp; quotes.</small></button>
+<button class="module-card" type="button" data-page="sponsor-events"><div class="module-card-head"><span class="module-icon">🏆</span><span class="module-count">4-Tier</span></div><strong>Sponsor Events</strong><small>Apply for 4-Tier Event Sponsorships (Title, Gold, Booth, Product Barter), pay milestones, and verify proofs.</small></button>
 <button class="module-card" type="button" data-page="direct-hire" data-feature="PROJECT_POST"><div class="module-card-head"><span class="module-icon">🎯</span><span class="module-count" id="ovPitchCount">0</span></div><strong>Brand Direct Hire &amp; Campaigns</strong><small>Post campaigns, manage multi-slot shoots, and review Applicant Inbox pitches.</small></button>
 <button class="module-card" type="button" data-page="brand-promotions" data-feature="PROJECT_POST"><div class="module-card-head"><span class="module-icon">📣</span></div><strong>Brand Promotions</strong><small>Invite influencers &amp; professionals for paid/barter promo deals, escrow, and boosted briefs.</small></button>
 <button class="module-card" type="button" data-page="invitations" data-feature="REQUEST_ALERTS"><div class="module-card-head"><span class="module-icon">✉</span><span class="module-count" id="ovInvitationCount">0</span></div><strong>My Invitations</strong><small>Track invited creators, negotiated prices, profiles, and accept offers.</small></button>
@@ -527,13 +757,15 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 
 <h3 style="margin:24px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280">Operations &amp; Billing</h3>
 <div class="module-grid" aria-label="Operations & Billing" style="margin-top:0">
-<button class="module-card" type="button" data-page="contracts"><div class="module-card-head"><span class="module-icon">📜</span><span class="module-count" id="ovContractCount">0</span></div><strong>Contract with Professional</strong><small>Draft, e-sign, countersign, renew, and track expiration alerts.</small></button>
+<button class="module-card" type="button" data-page="contracts"><div class="module-card-head"><span class="module-icon">📜</span><span class="module-count" id="ovContractCount">0</span></div><strong>Contracts</strong><small>Draft, upload signed PDFs, e-sign, and manage Professional &amp; Event agreements.</small></button>
 <button class="module-card" type="button" data-page="logistics"><div class="module-card-head"><span class="module-icon">📦</span><span class="module-count" id="ovLogisticsCount">0</span></div><strong>Logistics &amp; Seeding</strong><small>Track product seeding, privacy-safe shipping addresses, and delivery countdowns.</small></button>
 <button class="module-card" type="button" data-page="requests" data-feature="REQUEST_ALERTS"><div class="module-card-head"><span class="module-icon">◷</span><span class="module-count" id="ovNotificationCount">0</span></div><strong>Request &amp; Alerts</strong><small>Notifications for creator requests, campaign updates, and alerts.</small></button>
 <button class="module-card" type="button" data-page="analytics"><div class="module-card-head"><span class="module-icon">📊</span><span class="module-count" id="ovAnalyticsTier">Basic</span></div><strong>Analytics &amp; Insights</strong><small>Track plan quotas, campaign reach, engagement, and audience insights.</small></button>
 <button class="module-card" type="button" data-page="billing"><div class="module-card-head"><span class="module-icon">🧾</span><span class="module-count">GST</span></div><strong>Billing &amp; GST Invoices</strong><small>View payment history, pay pending creator milestones via Razorpay, and download GST tax invoices.</small></button>
 <button class="module-card" type="button" data-page="team-seats"><div class="module-card-head"><span class="module-icon">👥</span><span class="module-count">Team</span></div><strong>Team Seats &amp; Management</strong><small>Add team members, assign campaigns, and manage role permissions.</small></button>
-</div></section>
+</div>
+<div id="brandFollowersBreakdownCard" class="profile-card" style="margin-top:22px;"><div class="muted">Loading Followers...</div></div>
+</section>
 <section id="page-subscription"><div class="eyebrow">BRAND SUBSCRIPTION PLANS</div><h1 class="title">Brand &amp; Agency Plans</h1><p class="sub">Ad &amp; photoshoot campaigns, influencer promotion, talent contact unlocks, 0% booking commission, and team seats. Annual billing includes 2 months free. Powered by Razorpay (18% GST applies).</p><div class="cycle-toggle" role="group" aria-label="Billing cycle"><button id="cycleMonthly" class="button is-on" type="button">Monthly</button><button id="cycleQuarterly" class="button secondary" type="button">3 Months · 5% off</button><button id="cycleHalfYearly" class="button secondary" type="button">6 Months · 10% off</button><button id="cycleAnnual" class="button secondary" type="button">Annual · 2 months free</button></div><div id="adsPlans" class="plans"></div><p class="note" style="font-style:italic">Unlimited access should have reasonable usage limits, anti-scraping controls and fair-use conditions.</p><p id="subscriptionMessage" class="note">Select a plan to complete payment securely via Razorpay Checkout (UPI, Card, NetBanking, Wallets).</p></section>
 <section id="page-company" hidden><div class="eyebrow">YOUR BRAND PROFILE</div><h1 class="title">Company details</h1><p class="sub">Add the information creators need to understand and trust your company. Fields marked <span class="required-star">*</span> are required.</p>
 <form id="companyForm" class="profile-card"><div class="form-grid">
@@ -548,9 +780,9 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 <section id="page-promo-videos" hidden>
 <div class="eyebrow">PUBLIC SHOWCASE</div><h1 class="title">Promotional Videos</h1><p class="sub">Add as many promotional videos as your plan allows via YouTube/Vimeo/MP4 URL or direct file upload. Published videos appear on End User and Professional dashboards.</p>
 <div id="brandPromoVideosSection" class="profile-card">
-    <form id="brandVideoForm" class="form-grid">
+    <form id="brandVidCategory<select name="category"><option>BrandeoForm" class="form-grid">
         <label class="field">Video title <span class="required-star">*</span><input name="title" required maxlength="180" placeholder="Summer Collection Brand Film"></label>
-        <label class="field">Category<select name="category"><option>Brand Promo</option><option>Product Launch</option><option>Behind the Scenes</option><option>Campaign Teaser</option></select></label>
+        <label class="field"> Promo</option><option>Product Launch</option><option>Behind the Scenes</option><option>Campaign Teaser</option></select></label>
         <label class="field">Video URL (YouTube / Vimeo / MP4)<input name="videoUrl" type="url" placeholder="https://www.youtube.com/watch?v=... or https://.../promo.mp4"></label>
         <label class="field">Or upload video file<input name="videoFile" type="file" accept="video/*"></label>
         <label class="field full">Description<textarea name="description" maxlength="1200" placeholder="Short description of your brand campaign or promotional video..."></textarea></label>
@@ -593,14 +825,23 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 <div id="talentResults" class="results"></div></section>
 <section id="page-wishlist" hidden><div class="eyebrow">YOUR SHORTLIST</div><h1 class="title">Wishlist</h1><p class="sub">Keep promising creators together while you plan a campaign.</p><div id="wishlistResults" class="results"></div></section>
 <section id="page-campaigns" hidden><div class="campaign-industry-hero"><div class="eyebrow">UPCOMING WORK</div><h1 class="title" style="color:#ffffff;margin:6px 0">Campaign posts</h1><p class="sub">Post an upcoming ad, shoot, or collaboration brief with campaign location and shoot workspace coordinates.</p></div>
-<form id="campaignForm" class="campaign-form"><div class="form-grid"><label class="field">Project title<input name="title" required placeholder="Summer launch creator campaign"></label>
-<label class="field">Project type<select name="shootType"><option>Advertisement</option><option>Product launch</option><option>Photo shoot</option><option>Video campaign</option><option>Event appearance</option><option>UGC collaboration</option><option>Other collaboration</option></select></label>
-<label class="field">Which type of professionals<select name="professionalTypes"><option value="">All Professionals</option><option value="Model">Model</option><option value="Photographer">Photographer</option><option value="Influencer">Influencer</option><option value="Actor">Actor</option><option value="Editor">Editor</option><option value="Crew">Crew</option><option value="Makeup Artist">Makeup Artist</option><option value="Stylist">Stylist</option><option value="Voiceover Artist">Voiceover Artist</option></select></label><label class="field">Contract duration<input name="contractDuration" placeholder="e.g. 3 months / 2 weeks"></label>
-<label class="field">Start date<input name="startDate" type="date"></label><label class="field">End date<input name="endDate" type="date"></label>
-<label class="field">Campaign location<input name="shootCity" placeholder="City or remote"></label><label class="field">Budget per talent (₹)<input name="budgetPerTalent" type="number" min="0" step="500" required placeholder="25000"></label>
-<label class="field full">Specific deliverables<input name="deliverables" placeholder="1 Reel, 3 Stories, 5 photos"></label>
-<label class="field full">Google Maps Location Pin URL (Shoot Workspace Coordinates)<input name="locationPinUrl" placeholder="https://maps.google.com/?q=..."></label>
-<label class="field full">Call Sheet &amp; Daily Shoot Instructions (Shoot Workspace Coordinates)<textarea name="callSheetNotes" rows="3" placeholder="Call times, wardrobe instructions, catering &amp; production contact..."></textarea></label>
+<form id="campaignForm" class="campaign-form"><div class="form-grid"><label class="field">Project title<input name="title" id="cp-title" required placeholder="Summer launch creator campaign"></label>
+<label class="field">Project type<select name="shootType" id="cp-proj-type"><option>Advertisement</option><option>Product launch</option><option>Photo shoot</option><option>Video campaign</option><option>Event appearance</option><option>UGC collaboration</option><option value="Others">Others</option></select></label>
+<label class="field full" id="cp-proj-custom-wrap" hidden>Specify Project type<input id="cp-proj-custom" placeholder="Please specify..."></label>
+<label class="field">Execution Mode<select name="executionMode" id="cp-exec-mode"><option value="Creator Sends Video (Remote / UGC)">Creator Sends Video (Remote / UGC)</option><option value="Creator Comes to Location (On-Site Shoot)">Creator Comes to Location (On-Site Shoot)</option><option value="Hybrid (On-Site Shoot + Remote Video Delivery)">Hybrid (On-Site Shoot + Remote Video Delivery)</option><option value="Live Event / Brand Appearance">Live Event / Brand Appearance</option><option value="Others">Others</option></select></label>
+<label class="field">Background Image (JPG, PNG, WebP, max 5MB)<input id="cp-bg-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><input type="hidden" name="backgroundImageUrl" id="cp-bg-url"></label>
+<label class="field full" id="cp-exec-custom-wrap" hidden>Specify Execution Mode<input id="cp-exec-custom" placeholder="Please specify..."><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="cp-inc-loc" style="width:auto"> Include Location &amp; Maps Pin</label><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="cp-req-vid" checked style="width:auto"> Require Video / File Submission</label></div></label>
+<label class="field">Background Behavior<select name="backgroundAttachment" id="cp-bg-attach"><option value="scroll">Standard Scroll (scroll)</option><option value="fixed">Fixed / Parallax Background (fixed)</option></select></label>
+<label class="field">Overlay Darkness<select name="overlayDarkness" id="cp-overlay"><option value="dark85">Dark (85%)</option><option value="medium70">Medium (70%)</option><option value="brandTint">Brand Tint</option></select></label>
+<label class="field">Which type of professionals<select name="professionalTypes" id="cp-pro-type"><option value="">All Professionals</option><option value="Model">Model</option><option value="Photographer">Photographer</option><option value="Influencer">Influencer</option><option value="Actor">Actor</option><option value="Editor">Editor</option><option value="Crew">Crew</option><option value="Makeup Artist">Makeup Artist</option><option value="Stylist">Stylist</option><option value="Voiceover Artist">Voiceover Artist</option><option value="Others">Others</option></select></label><label class="field">Contract duration<input name="contractDuration" placeholder="e.g. 3 months / 2 weeks"></label>
+<label class="field full" id="cp-pro-custom-wrap" hidden>Specify Professional type<input id="cp-pro-custom" placeholder="Please specify..."></label>
+<label class="field">Start date<input name="startDate" id="cp-start" type="date"></label><label class="field">End date<input name="endDate" id="cp-end" type="date"></label>
+<label class="field">Campaign location<input name="shootCity" id="cp-location" placeholder="City or remote"></label><label class="field">Budget per talent (₹)<input name="budgetPerTalent" id="cp-budget" type="number" min="0" step="500" required placeholder="25000"></label>
+<label class="field full">Specific deliverables<select id="cp-deliv-select"><option value="1 Reel, 3 Stories, 5 photos">1 Reel, 3 Stories, 5 photos</option><option value="30s Commercial Video">30s Commercial Video</option><option value="Full Day On-Site Shoot">Full Day On-Site Shoot</option><option value="Live Appearance + 3 Reels">Live Appearance + 3 Reels</option><option value="Others">Others</option></select><input name="deliverables" id="cp-deliverables" placeholder="1 Reel, 3 Stories, 5 photos" style="margin-top:6px"></label>
+<div id="cp-video-specs" class="field full" style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;gap:8px;"><strong style="font-size:12.5px">Video Specs (Remote / UGC / Hybrid)</strong><div class="form-grid"><label class="field">Aspect Ratio<input id="cp-vid-ratio" value="9:16 Vertical"></label><label class="field">Max Duration<input id="cp-vid-dur" value="60 seconds"></label></div><label class="field">Script / Brief<textarea id="cp-vid-brief" rows="2" placeholder="Hook in first 3 seconds..."></textarea></label></div>
+<label class="field full" id="cp-maps-wrap">Google Maps Location Pin URL (Shoot Workspace Coordinates)<input name="locationPinUrl" id="cp-maps-pin" placeholder="https://maps.google.com/?q=..."></label>
+<label class="field full" id="cp-callsheet-wrap">Call Sheet &amp; Daily Shoot Instructions (Shoot Workspace Coordinates)<textarea name="callSheetNotes" id="cp-callsheet" rows="3" placeholder="Call times, wardrobe instructions, catering &amp; production contact..."></textarea></label>
+<div class="field full"><div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:#64748b;margin-bottom:6px">LIVE CARD PREVIEW</div><div id="cp-live-preview"></div></div>
 <label class="field full">About campaign<textarea name="brief" maxlength="4000" required placeholder="Describe the campaign, collaboration goals, target audience, and timeline."></textarea></label>
 <label class="field full">Application instructions<textarea name="applicationInstructions" maxlength="2000" placeholder="Share portfolio links, self-tape guidelines, or how creators should apply..."></textarea></label>
 <label class="field full" style="flex-direction:row;align-items:center"><input name="productShippingRequired" type="checkbox" style="width:auto"> 📦 Requires Physical Product Shipment</label></div>
@@ -749,39 +990,299 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 </div>
   <div id="teamSeatResults" class="campaign-list"></div>
 </section><section id="page-reviews" hidden><div class="eyebrow">PAST COLLABORATIONS</div><h1 class="title">Creator reviews</h1><p class="sub">Rate creators after a collaboration is marked complete. Your review helps brands and creators build trust.</p><div id="reviewResults" class="results"></div></section><section id="page-past-collaborators" hidden><div class="eyebrow">BRAND ROSTER &amp; HISTORY</div><h1 class="title">Past Collaborators</h1><p class="sub">Creators you have completed campaigns with and reviewed. View public star ratings, total campaigns together, private internal team notes, and 1-click re-hire.</p><div id="pastCollaboratorsResults" class="results"></div></section>
-<section id="page-requests" hidden><div class="eyebrow">REQUEST TRACKER</div><h1 class="title">Requests &amp; alerts</h1><p class="sub">Unanswered campaign requests are withdrawn after 15 days. You will get a reminder before expiry.</p><div id="requestResults" class="campaign-list"></div><h2 style="margin-top:30px">Notifications</h2><div id="notificationResults" class="campaign-list"></div></section>
+<section id="page-requests" hidden>
+  <div class="eyebrow">REQUEST TRACKER</div>
+  <h1 class="title">Requests &amp; alerts</h1>
+  <p class="sub" style="margin-bottom:4px">Unanswered campaign requests are withdrawn after 15 days. You will get a reminder before expiry.</p>
+  <div class="ra-filter-pills" role="tablist" aria-label="Filter requests and alerts">
+    <button type="button" class="ra-pill active" data-ra-filter="all">All</button>
+    <button type="button" class="ra-pill" data-ra-filter="requests">Campaign Requests</button>
+    <button type="button" class="ra-pill" data-ra-filter="contracts">Contracts &amp; Sponsorships</button>
+    <button type="button" class="ra-pill" data-ra-filter="unread">Unread</button>
+  </div>
+  <div id="raRequestsWrap">
+    <div id="requestResults" class="campaign-list"></div>
+  </div>
+  <div id="raNotificationsWrap">
+    <div class="ra-section-head">
+      <h2>Notifications</h2>
+      <button type="button" id="raMarkAllReadBtn" class="button secondary" style="padding:7px 13px;font-size:12.5px">Mark all as read</button>
+    </div>
+    <div id="notificationResults" class="campaign-list"></div>
+  </div>
+</section>
 <section id="page-invitations" hidden><div class="eyebrow">INVITED CREATORS</div><h1 class="title">My Invitations</h1><p class="sub">Track invited creators, review negotiated prices, view creator profiles, and accept collaboration offers.</p><div id="invitationResults" class="campaign-list"></div></section>
 <div id="creatorProfileModal" class="modal" hidden><div class="modal-card"><div class="card-top"><h2 id="cpModalName" style="margin:0">Creator Profile</h2><button id="cpModalClose" class="button secondary" type="button">Close</button></div><p id="cpModalSub" class="muted" style="margin-top:4px"></p><div id="cpModalBody" style="margin-top:12px;line-height:1.6"></div><div id="cpModalActions" class="card-actions" style="margin-top:16px"></div></div></div>
 <div id="brandActionModal" class="modal" hidden><div class="modal-card" style="max-width:560px;"><div class="card-top"><h2 id="baModalTitle" style="margin:0">Details</h2><button id="baModalClose" class="button secondary" type="button">Close</button></div><p id="baModalSub" class="muted" style="margin-top:4px"></p><div id="baModalBody" style="margin-top:12px;"></div></div></div>
-<section id="page-billing" hidden><div class="eyebrow">PAYMENT RECORDS &amp; RAZORPAY</div><h1 class="title">Billing &amp; GST Invoices</h1><p class="sub">Log &amp; settle Brand-to-Professional campaign fees, view payment history, pay pending creator milestones via Razorpay Standard Checkout (UPI, Card, NetBanking, Wallets), and download auto-generated GST tax invoices.</p>
-<div class="profile-card" id="brand-pro-payments-panel" style="margin-bottom:24px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div>
-            <h2 style="margin:0;">Brand Professionals &amp; Agreements — Contract &amp; Payment Ledger</h2>
-            <p class="sub" id="bpPaySummary" style="margin:4px 0 0;">Paid: ₹0 • Pending: ₹0 • Total: ₹0</p>
-        </div>
-        <button type="button" id="bpPayRefreshBtn" class="button secondary" style="padding:7px 12px;font-size:12.5px;">Refresh</button>
+<section id="page-billing" hidden>
+  <!-- 1. Top Header & Search -->
+  <div class="bf-topbar">
+    <div class="bf-title-wrap">
+      <div class="eyebrow">FINANCIAL LEDGER &amp; GST COMPLIANCE</div>
+      <h1 class="title">Billing &amp; GST Invoices</h1>
     </div>
-    <div id="bpAgreementsCards" style="display:grid;gap:12px;margin-bottom:18px;"></div>
-    <form id="brandProPayForm" style="margin-bottom:18px;">
-        <div class="form-grid">
-            <label class="field">Campaign (optional)<select id="bpPayCampaign"><option value="">-- General Brand Collaboration --</option></select></label>
-            <label class="field">Professional *<select id="bpPayProfessional" required><option value="">-- Select Professional --</option></select></label>
-            <label class="field">Fee Title *<input id="bpPayTitle" type="text" required placeholder="e.g. Reel Deliverable Fee / 50% Advance"></label>
-            <label class="field">Amount (₹) *<input id="bpPayAmount" type="number" min="1" step="0.01" required placeholder="15000"></label>
-            <label class="field">Payment Type / Status<select id="bpPayStatus"><option value="PENDING">PENDING (Due)</option><option value="ADVANCE_PAID">ADVANCE PAID (Booking Advance)</option><option value="PARTIALLY_PAID">PARTIALLY PAID (Installment)</option><option value="PAID">PAID (Full Payment)</option></select></label>
-            <label class="field">Method<select id="bpPayMethod"><option value="UPI">UPI</option><option value="BANK_TRANSFER">BANK_TRANSFER</option><option value="RAZORPAY">RAZORPAY</option><option value="CASH">CASH</option></select></label>
-            <label class="field">Payment Date<input id="bpPayDate" type="date"></label>
-            <label class="field">Notes<input id="bpPayNotes" type="text" placeholder="Optional UTR, milestone, or settlement notes..."></label>
+    <div class="bf-search-actions">
+      <div class="bf-search-box">
+        <span class="bf-search-icon">⌕</span>
+        <input id="bfSearchInput" type="search" placeholder="Search creators, contracts, or invoice IDs..." autocomplete="off">
+      </div>
+      <button id="bfHeaderPayBtn" type="button" class="bf-btn-primary">+ Pay Creator</button>
+    </div>
+  </div>
+
+  <!-- 2. 5-Card KPI Summary Row -->
+  <div class="bf-kpi-grid" aria-label="Billing KPIs">
+    <div class="bf-kpi-card">
+      <div class="bf-kpi-head"><span>Total Paid Out</span><span>💳</span></div>
+      <div class="bf-kpi-val" id="bfKpiPaidOut">₹0</div>
+      <div class="bf-kpi-sub" id="bfKpiPaidTrend"><span class="bf-trend-pill">+0% this month</span><span>Verified payouts</span></div>
+    </div>
+    <div class="bf-kpi-card">
+      <div class="bf-kpi-head"><span>Pending Milestones</span><span>⏳</span></div>
+      <div class="bf-kpi-val" id="bfKpiPendingCount">0</div>
+      <div class="bf-kpi-sub" id="bfKpiPendingAmt">₹0 awaiting approval</div>
+    </div>
+    <div class="bf-kpi-card">
+      <div class="bf-kpi-head"><span>Active Contracts</span><span>📜</span></div>
+      <div class="bf-kpi-val" id="bfKpiActiveContracts">0</div>
+      <div class="bf-kpi-sub" id="bfKpiActiveSub">Countersigned &amp; active</div>
+    </div>
+    <div class="bf-kpi-card">
+      <div class="bf-kpi-head"><span>Claimable GST (ITC)</span><span>🧾</span></div>
+      <div class="bf-kpi-val" id="bfKpiGstItc">₹0</div>
+      <div class="bf-kpi-sub">18% GST on registered invoices</div>
+    </div>
+    <div class="bf-kpi-card">
+      <div class="bf-kpi-head"><span>TDS Deducted</span><span>🏛️</span></div>
+      <div class="bf-kpi-val" id="bfKpiTds">₹0</div>
+      <div class="bf-kpi-sub" id="bfKpiTdsSub">10% TDS (&gt; ₹30,000/yr)</div>
+    </div>
+  </div>
+
+  <!-- 3. Middle Split Section (65% / 35%) -->
+  <div class="bf-mid-split">
+    <div class="bf-card">
+      <div class="bf-card-head">
+        <div>
+          <h2 class="bf-card-title">Monthly Spend</h2>
+          <p class="bf-card-sub">Creator Base Fee vs Taxes &amp; Platform Fees</p>
         </div>
-        <div class="form-actions"><button class="button" type="submit">Log / Save Professional Payment</button><span id="bpPayMessage" class="status" role="status"></span></div>
+        <select id="bfChartRange" class="bf-select" aria-label="Chart range">
+          <option value="6" selected>Last 6 months</option>
+          <option value="3">Last 3 months</option>
+          <option value="12">Last 12 months</option>
+        </select>
+      </div>
+      <div class="bf-chart-legend">
+        <span><i class="bf-legend-dot" style="background:#0d9488"></i>Creator Base Fee</span>
+        <span><i class="bf-legend-dot" style="background:#f59e0b"></i>Taxes / Fees (GST &amp; TDS)</span>
+      </div>
+      <div id="bfMonthlyChart" class="bf-chart-area"></div>
+    </div>
+
+    <div class="bf-card">
+      <div class="bf-card-head">
+        <div>
+          <h2 class="bf-card-title">Recent Activity</h2>
+          <p class="bf-card-sub">Countersigns, Razorpay &amp; renewals</p>
+        </div>
+      </div>
+      <div id="bfRecentActivity" class="bf-feed-list">
+        <div class="muted" style="font-size:13px;padding:12px 0">Loading recent activity…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Bottom Split Section (70% / 30%) -->
+  <div class="bf-bot-split">
+    <div class="bf-card">
+      <div class="bf-card-head">
+        <div>
+          <h2 class="bf-card-title">Unified Invoices &amp; Ledger</h2>
+          <p class="bf-card-sub">Synced contracts, GST invoices, subscriptions &amp; Razorpay logs</p>
+        </div>
+        <div class="bf-pill-tabs" role="tablist" aria-label="Ledger views">
+          <button type="button" class="bf-pill-tab active" data-bf-tab="creator">Creator Invoices <span id="bfTabCountCreator">(0)</span></button>
+          <button type="button" class="bf-pill-tab" data-bf-tab="subscriptions">Subscriptions <span id="bfTabCountSub">(0)</span></button>
+          <button type="button" class="bf-pill-tab" data-bf-tab="razorpay">Razorpay Logs <span id="bfTabCountRzp">(0)</span></button>
+        </div>
+      </div>
+      <div class="bf-table-wrap">
+        <table class="bf-table">
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Creator / Counterparty</th>
+              <th>Tax Type</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th style="text-align:right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="bfLedgerBody">
+            <tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Loading billing ledger…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bf-card">
+      <div class="bf-card-head">
+        <div>
+          <h2 class="bf-card-title">Quick Actions</h2>
+          <p class="bf-card-sub">Payouts, contracts &amp; tax exports</p>
+        </div>
+      </div>
+      <div class="bf-actions-stack">
+        <button type="button" id="bfQaPayMilestone" class="bf-action-btn primary">
+          <span>+ Pay Creator Milestone</span><span>→</span>
+        </button>
+        <button type="button" id="bfQaCreateContract" class="bf-action-btn">
+          <span>+ Create Contract</span><span>📜</span>
+        </button>
+        <button type="button" id="bfQaExportGst" class="bf-action-btn">
+          <span>+ Export GST ITC Sheet</span><span>⬇</span>
+        </button>
+        <button type="button" id="bfQaManagePlan" class="bf-action-btn">
+          <span>+ Manage Plan</span><span>✦</span>
+        </button>
+      </div>
+      <div style="margin-top:16px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#475569;line-height:1.5">
+        <strong>Tax Compliance Rule:</strong> 18% GST is added only for GST-registered creators. 10% TDS applies only when a creator's annual payout exceeds ₹30,000.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pay Creator Milestone Modal -->
+<div id="bfPayCreatorModal" class="bf-modal-overlay" hidden>
+  <div class="bf-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:16px">
+      <div>
+        <h2 style="margin:0;font-size:18px;font-weight:800;color:#0f172a">Pay Creator Milestone</h2>
+        <p style="margin:2px 0 0;font-size:12px;color:#64748b">Auto-calculates 18% GST &amp; Section 194J TDS threshold (₹30,000/yr)</p>
+      </div>
+      <button type="button" id="bfModalClose" class="button secondary" style="padding:6px 11px">✕</button>
+    </div>
+    <form id="bfPayCreatorForm" style="display:flex;flex-direction:column;gap:12px">
+      <label class="field">Creator / Professional *
+        <select id="bfModalCreator" required><option value="">-- Select Creator --</option></select>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label class="field">Linked Contract / Campaign
+          <select id="bfModalContract"><option value="">-- Optional --</option></select>
+        </label>
+        <label class="field">Base Fee (₹) *
+          <input id="bfModalBaseFee" type="number" min="1" step="0.01" required placeholder="5000">
+        </label>
+      </div>
+      <label class="field">Milestone / Deliverable Title *
+        <input id="bfModalTitle" type="text" required placeholder="e.g., Milestone 1 — Instagram Reel Deliverable">
+      </label>
+
+      <div class="bf-toggle-row">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;color:#0f172a">Creator is GST Registered</div>
+          <div style="font-size:11.5px;color:#475569">Adds 18% GST (ITC claimable) when enabled; otherwise Non-GST Voucher</div>
+        </div>
+        <input id="bfModalGstToggle" type="checkbox" style="width:20px;height:20px;accent-color:#0d4a4c;cursor:pointer">
+      </div>
+
+      <div class="bf-calc-box">
+        <div class="bf-calc-row"><span>Creator Base Fee</span><strong id="bfCalcBase">₹0</strong></div>
+        <div class="bf-calc-row"><span>GST (18% if registered)</span><strong id="bfCalcGst" style="color:#1d4ed8">₹0</strong></div>
+        <div class="bf-calc-row">
+          <span>TDS (10% if annual &gt; ₹30,000) <small id="bfCalcTdsNote" style="color:#0f766e;font-weight:700"></small></span>
+          <strong id="bfCalcTds" style="color:#b45309">₹0</strong>
+        </div>
+        <div class="bf-calc-row bf-calc-total"><span>Net Payable Amount</span><span id="bfCalcTotal">₹0</span></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label class="field">Payment Mode
+          <select id="bfModalMethod">
+            <option value="RAZORPAY">Razorpay Checkout (UPI / Card / NetBanking)</option>
+            <option value="UPI">Log Direct UPI</option>
+            <option value="BANK_TRANSFER">Log Bank Transfer (NEFT/IMPS)</option>
+          </select>
+        </label>
+        <label class="field">Payment Date
+          <input id="bfModalDate" type="date">
+        </label>
+      </div>
+      <div id="bfModalStatus" class="status" role="status" style="min-height:18px"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:4px">
+        <button type="button" id="bfModalCancel" class="button secondary">Cancel</button>
+        <button type="submit" id="bfModalSubmit" class="bf-btn-primary">Pay &amp; Generate Receipt</button>
+      </div>
     </form>
-    <div id="brandProPaymentsList" class="campaign-list"></div>
+  </div>
 </div>
-<form id="invoiceForm" class="profile-card"><div class="form-grid"><label class="field">Invoice amount before tax (₹)<input name="subtotal" type="number" min="1" step="0.01" required placeholder="25000"></label></div><div class="form-actions"><button class="button" type="submit">Create invoice</button><span id="invoiceMessage" class="status" role="status"></span></div></form><h2 style="margin-top:30px">Subscription Billing &amp; Invoices</h2><div class="profile-card" style="margin-top:12px"><div style="overflow-x:auto"><table id="subBillingTable" style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr style="border-bottom:1px solid #e5ddd3;text-align:left"><th style="padding:10px 8px">Date</th><th style="padding:10px 8px">Plan Name</th><th style="padding:10px 8px">Razorpay Transaction ID</th><th style="padding:10px 8px">Amount</th><th style="padding:10px 8px">Invoice</th></tr></thead><tbody id="subBillingTableBody"><tr><td colspan="5" class="muted" style="padding:12px 8px">Loading subscription invoices…</td></tr></tbody></table></div></div><h2 style="margin-top:30px">Pending Creator Milestones</h2><div id="pendingMilestonesResults" class="campaign-list"></div><h2 style="margin-top:30px">GST Tax Invoices</h2><div id="invoiceResults" class="campaign-list"></div><div id="brand-razorpay-billing-history" style="margin-top:20px;"></div></section>
-<section id="page-messages" hidden><div class="eyebrow">COLLABORATION INBOX</div><h1 class="title">Messages</h1><p class="sub">Discuss ad details, timelines, rates, and collaboration ideas with creators.</p>
-<div class="message-layout"><div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><label class="field chat-picker" style="flex:1;min-width:220px">Choose a creator<select id="chatTalent"><option value="">Select a creator to open chat</option></select></label><button id="blockChatBtn" class="button secondary" type="button" hidden>Block</button></div><div id="chatMessages" class="chat-box"><div class="empty">Choose a creator to start or view a collaboration conversation.</div></div>
-<form id="chatForm" class="chat-form"><textarea id="chatText" maxlength="4000" required placeholder="Write a message about your ad or collaboration idea…" disabled></textarea><button id="sendChat" class="button" type="submit" disabled>Send message</button></form><p id="chatMessage" class="status" role="status"></p></div></section>
+<section id="page-messages" hidden>
+  <div class="eyebrow">COLLABORATION INBOX</div>
+  <h1 class="title">Messages</h1>
+  <p class="sub">Discuss campaign briefs, deliverables, timelines, and GST rates directly with creators.</p>
+
+  <div class="msg-shell">
+    <!-- Left Sidebar -->
+    <aside class="msg-sidebar" aria-label="Creator conversations">
+      <div class="msg-sidebar-top">
+        <div class="msg-search-wrap">
+          <span class="msg-search-ico">⌕</span>
+          <input id="msgCreatorSearch" type="search" placeholder="Search creators..." autocomplete="off">
+        </div>
+      </div>
+      <div id="msgConvList" class="msg-conv-list">
+        <div class="muted" style="font-size:12.5px;padding:14px;text-align:center">Loading conversations…</div>
+      </div>
+    </aside>
+
+    <!-- Right Chat Window -->
+    <div class="msg-main">
+      <div class="msg-header">
+        <div class="msg-header-left">
+          <div class="msg-avatar" id="msgActiveAvatar">C</div>
+          <div style="min-width:0">
+            <div id="msgActiveName" style="font-size:14.5px;font-weight:800;color:#0f172a">Select a creator</div>
+            <div id="msgActiveStatus" style="font-size:11.5px;color:#64748b">Choose a conversation on the left to start chatting</div>
+          </div>
+        </div>
+        <div class="msg-header-actions">
+          <button id="msgViewContractBtn" type="button" class="msg-qbtn" disabled>View Contract</button>
+          <button id="msgCreateMilestoneBtn" type="button" class="msg-qbtn" disabled>Create Milestone</button>
+          <button id="blockChatBtn" class="msg-qbtn" type="button" hidden>Block</button>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="msg-thread">
+        <div class="empty" style="margin:auto">Choose a creator from the left inbox to view or start a collaboration conversation.</div>
+      </div>
+
+      <form id="chatForm" class="msg-composer">
+        <div class="msg-chips" aria-label="Quick-reply templates">
+          <button type="button" class="msg-chip" data-msg-tpl="Hi! Sharing our campaign brief and deliverables for your review. Let us know your thoughts." disabled>📋 Share Campaign Brief</button>
+          <button type="button" class="msg-chip" data-msg-tpl="Could you please confirm your final rate and whether you are GST registered (18% GST)?" disabled>💰 Confirm Rate &amp; GST</button>
+          <button type="button" class="msg-chip" data-msg-tpl="Checking in on the delivery timeline — when can we expect the first draft?" disabled>📅 Check Delivery Timeline</button>
+          <button type="button" class="msg-chip" data-msg-tpl="Please upload your draft video/post for our team's review before publishing." disabled>🎬 Request Draft Review</button>
+        </div>
+
+        <div id="msgAttachPreview" class="msg-attach-preview" hidden>
+          <span id="msgAttachName"></span>
+          <button type="button" id="msgAttachClear" style="border:0;background:transparent;color:#3730a3;font-weight:800;cursor:pointer;padding:0">✕</button>
+        </div>
+
+        <div class="msg-input-row">
+          <input id="msgAttachInput" type="file" hidden>
+          <button id="msgAttachBtn" type="button" class="msg-attach-btn" title="Attach brief or file" disabled>📎</button>
+          <textarea id="chatText" maxlength="4000" placeholder="Write a message (Enter to send, Shift+Enter for newline)…" disabled></textarea>
+          <button id="sendChat" class="button" type="submit" disabled style="height:42px;white-space:nowrap">Send message</button>
+        </div>
+        <p id="chatMessage" class="status" role="status" style="margin:0;min-height:16px"></p>
+      </form>
+    </div>
+  </div>
+</section>
 
 <section id="page-direct-hire" hidden>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:20px">
@@ -825,10 +1326,12 @@ body { margin: 0; background: #faf7f2; color: #141219; }
   <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px">
     <div>
       <div class="eyebrow">LEGAL &amp; AGREEMENTS</div>
-      <h1 class="title">Contract with Professional</h1>
-      <p class="sub" style="margin-bottom:0">Create agreements from templates, use AI Clause Helper, track e-signatures, and manage renewals.</p>
+      <h1 class="title">Contracts</h1>
+      <p class="sub" style="margin-bottom:0">Manage Professional, Event Management &amp; Event Sponsorship agreements, upload signed PDFs, and track milestones, GST/TDS, and termination refunds.</p>
     </div>
-    <button id="openNewContractBtn" class="button" type="button">+ Create New Contract</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="openNewContractBtn" class="button" type="button">+ Create New Contract</button>
+    </div>
   </div>
 
   <div id="contractMetricCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px">
@@ -841,7 +1344,13 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 
   <div class="profile-card" style="margin-bottom:16px">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <input id="contractSearchInput" type="search" placeholder="Search by contract title, professional, or template..." style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-family:inherit">
+      <input id="contractSearchInput" type="search" placeholder="Search by contract ID, title, professional, or event company..." style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-family:inherit">
+      <select id="contractTypeFilter" style="padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-family:inherit">
+        <option value="ALL">All Types</option>
+        <option value="PROFESSIONAL">Professional</option>
+        <option value="EVENT_PRODUCTION">Event Management</option>
+        <option value="EVENT_SPONSORSHIP">Event Sponsorship</option>
+      </select>
       <select id="contractStatusFilter" style="padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;font-family:inherit">
         <option value="ALL">All Statuses</option>
         <option value="DRAFT">Draft</option>
@@ -861,8 +1370,8 @@ body { margin: 0; background: #faf7f2; color: #141219; }
       <thead>
         <tr style="text-align:left;border-bottom:1px solid #e7e5e4;color:#57534e">
           <th style="padding:10px 8px">Contract ID &amp; Title</th>
-          <th style="padding:10px 8px">Professional</th>
-          <th style="padding:10px 8px">Term &amp; Renewal</th>
+          <th style="padding:10px 8px">Counterparty</th>
+          <th style="padding:10px 8px">Term / Event Date</th>
           <th style="padding:10px 8px">Amount</th>
           <th style="padding:10px 8px">Status</th>
           <th style="padding:10px 8px">Actions</th>
@@ -883,6 +1392,18 @@ body { margin: 0; background: #faf7f2; color: #141219; }
     </div>
     <form id="contractEditorForm" class="form-grid">
       <input type="hidden" name="contractId">
+      <input type="hidden" name="partyType" id="ctPartyTypeInput" value="PROFESSIONAL">
+      <input type="hidden" name="recipientId" id="ctRecipientIdInput">
+      <input type="hidden" name="recipientName" id="ctRecipientNameInput">
+      <input type="hidden" name="recipientEmail" id="ctRecipientEmailInput">
+      <div class="field full">
+        <span>Contract Party Type <span class="required-star">*</span></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" class="button ct-party-tab" data-party="PROFESSIONAL">Professional / Creator</button>
+          <button type="button" class="button secondary ct-party-tab" data-party="EVENT_MANAGEMENT">Event Management Company</button>
+          <button type="button" class="button secondary ct-party-tab" data-party="EVENT_SPONSORSHIP">Event Sponsorship</button>
+        </div>
+      </div>
       <label class="field">Contract ID
         <input id="contractCodeInput" name="contractCode" readonly style="background:#f5f5f4" placeholder="Auto-generated (EW-CON-...)">
       </label>
@@ -894,11 +1415,21 @@ body { margin: 0; background: #faf7f2; color: #141219; }
           <option value="SERVICE_AGREEMENT">Service Agreement</option>
           <option value="PROMOTIONAL_CAMPAIGN">Promotional Campaign Contract</option>
           <option value="NDA">Non-Disclosure Agreement (NDA)</option>
+          <option value="EVENT_MANAGEMENT_AGREEMENT">Event Management Agreement</option>
+          <option value="EVENT_SPONSORSHIP_AGREEMENT">Event Sponsorship Agreement</option>
         </select>
       </label>
-      <label class="field">Assign Professional <span class="required-star">*</span>
+      <label class="field"><span id="ctRecipientLabel">Assign Professional</span> <span class="required-star">*</span>
         <select id="contractTalentSelect" name="talentId" required><option value="">Select a Professional...</option></select>
       </label>
+      <div id="ctEventFieldsWrap" class="field full" hidden style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+        <label class="field">Event Name / Venue
+          <input id="ctEventNameInput" name="eventName" placeholder="e.g., Bengaluru Tech Summit / Palace Grounds">
+        </label>
+        <label class="field">Sponsorship Tier / Service Scope
+          <input id="ctScopeOrTierInput" name="scopeOrTier" placeholder="Title Sponsor, Gold Sponsor, Booth Partner, Full Event Execution, Venue Booking">
+        </label>
+      </div>
       <label class="field full">Contract Title <span class="required-star">*</span>
         <input name="title" required maxlength="220" placeholder="e.g. Q4 Brand Ambassador Agreement">
       </label>
@@ -998,12 +1529,208 @@ body { margin: 0; background: #faf7f2; color: #141219; }
 </div>
 
 <section id="page-analytics" hidden>
-  <div class="eyebrow">CAMPAIGN ANALYTICS &amp; AUDIENCE INSIGHTS</div>
-  <h1 class="title">Analytics &amp; Audience Insights</h1>
-  <p class="sub">Monitor your monthly subscription quotas, campaign performance, and creator audience insights.</p>
-  <div id="analyticsQuotaGrid" class="plans" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:22px"></div>
-  <div id="analyticsAudienceBox" class="profile-card"></div>
+  <div class="an-topbar">
+    <div>
+      <div class="eyebrow">CAMPAIGN ANALYTICS &amp; AUDIENCE INSIGHTS</div>
+      <h1 class="title">Analytics &amp; Audience Insights</h1>
+    </div>
+  </div>
+
+  <!-- 1. Filter Bar & Channel Switcher -->
+  <div class="an-filter-bar">
+    <div class="an-pills" role="tablist" aria-label="Analytics channel filter">
+      <button type="button" class="an-pill active" data-an-channel="all">All Combined</button>
+      <button type="button" class="an-pill" data-an-channel="creator">Creator Campaigns</button>
+      <button type="button" class="an-pill" data-an-channel="events">Events &amp; Location</button>
+    </div>
+    <div class="an-controls">
+      <select id="anDateRange" class="an-select" aria-label="Date range">
+        <option value="6" selected>Last 6 Months</option>
+        <option value="3">Last 3 Months</option>
+        <option value="12">Last 12 Months</option>
+      </select>
+      <button type="button" id="anOpenLogBtn" class="an-btn-primary">+ Log Engagement Metrics</button>
+    </div>
+  </div>
+
+  <!-- 2. Top Row — 4 Clean KPI Cards -->
+  <div class="an-kpi-grid">
+    <div class="an-kpi-card">
+      <div class="an-kpi-icon">👁️</div>
+      <div class="an-kpi-meta">
+        <div class="an-kpi-label">Views &amp; Footfall</div>
+        <div class="an-kpi-val-row">
+          <span class="an-kpi-val" id="anKpiViews">0</span>
+          <span class="an-up-badge" id="anKpiViewsBadge">Live</span>
+        </div>
+        <div class="an-kpi-sub" id="anKpiViewsSub">Creator reach + event attendees</div>
+      </div>
+    </div>
+    <div class="an-kpi-card">
+      <div class="an-kpi-icon">🖱️</div>
+      <div class="an-kpi-meta">
+        <div class="an-kpi-label">Clicks &amp; QR Scans</div>
+        <div class="an-kpi-val-row">
+          <span class="an-kpi-val" id="anKpiClicks">0</span>
+          <span class="an-up-badge" id="anKpiClicksBadge">Live</span>
+        </div>
+        <div class="an-kpi-sub">Link clicks + booth QR scans</div>
+      </div>
+    </div>
+    <div class="an-kpi-card">
+      <div class="an-kpi-icon">⚡</div>
+      <div class="an-kpi-meta">
+        <div class="an-kpi-label">Leads &amp; Conversions</div>
+        <div class="an-kpi-val-row">
+          <span class="an-kpi-val" id="anKpiLeads">0</span>
+          <span class="an-up-badge" id="anKpiLeadsBadge">Live</span>
+        </div>
+        <div class="an-kpi-sub">Campaign + event booth leads</div>
+      </div>
+    </div>
+    <div class="an-kpi-card">
+      <div class="an-kpi-icon">₹</div>
+      <div class="an-kpi-meta">
+        <div class="an-kpi-label">Total Spend (₹)</div>
+        <div class="an-kpi-val-row">
+          <span class="an-kpi-val" id="anKpiSpend">₹0</span>
+          <span class="an-up-badge" id="anKpiSpendBadge">↑ Synced</span>
+        </div>
+        <div class="an-kpi-sub" id="anKpiSpendSub">Settled invoices &amp; event bookings</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Middle Row — 3-Card Grid -->
+  <div class="an-mid-grid">
+    <div class="an-card">
+      <div class="an-card-head">
+        <div>
+          <h2 class="an-card-title">Performance Over Time</h2>
+          <p class="an-card-sub">Monthly trend across channels</p>
+        </div>
+      </div>
+      <div class="an-legend">
+        <span><i class="an-dot" style="background:#4F46E5"></i>Clicks &amp; Reach</span>
+        <span><i class="an-dot" style="background:#A5B4FC"></i>Event Footfall &amp; Conversions</span>
+      </div>
+      <div id="anLineChartBox"></div>
+    </div>
+
+    <div class="an-card">
+      <div class="an-card-head">
+        <div>
+          <h2 class="an-card-title">Engagement Channels</h2>
+          <p class="an-card-sub">Share by activation type</p>
+        </div>
+      </div>
+      <div id="anDonutBox" class="an-donut-wrap"></div>
+    </div>
+
+    <div class="an-card">
+      <div class="an-card-head">
+        <div>
+          <h2 class="an-card-title">Top Campaigns &amp; Events</h2>
+          <p class="an-card-sub">Synced active contracts &amp; events</p>
+        </div>
+      </div>
+      <div id="anTopCampaignsBox" class="an-prog-list"></div>
+    </div>
+  </div>
+
+  <!-- 4. Bottom Row — Location Engagement -->
+  <div class="an-bot-grid">
+    <div class="an-card">
+      <div class="an-card-head">
+        <div>
+          <h2 class="an-card-title">Location Engagement</h2>
+          <p class="an-card-sub">Creator audience %, event footfall &amp; local leads</p>
+        </div>
+        <button type="button" id="anAddCityMetricBtn" class="button secondary" style="padding:5px 11px;font-size:12px">+ Log City</button>
+      </div>
+      <div id="anLocationGrid" class="an-city-grid"></div>
+    </div>
+  </div>
+
+  <!-- 5. Synced Performance Table -->
+  <div class="an-card">
+    <div class="an-card-head">
+      <div>
+        <h2 class="an-card-title">Synced Campaign &amp; Event Performance</h2>
+        <p class="an-card-sub">Hired creators &amp; booked/sponsored events</p>
+      </div>
+    </div>
+    <div class="an-table-wrap">
+      <table class="an-table">
+        <thead>
+          <tr>
+            <th>Campaign / Event</th>
+            <th>Type</th>
+            <th>Location</th>
+            <th>Reach / Footfall</th>
+            <th>Leads / Clicks</th>
+            <th>Spend (₹)</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody id="anPerfTableBody">
+          <tr><td colspan="7" class="muted" style="text-align:center;padding:20px">Loading performance records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
+
+<!-- Log Engagement Metrics Modal -->
+<div id="anLogMetricsModal" class="an-modal-overlay" hidden>
+  <div class="an-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px">
+      <div>
+        <h2 style="margin:0;font-size:17px;font-weight:800;color:#0f172a">Log Engagement Metrics</h2>
+        <p style="margin:2px 0 0;font-size:12px;color:#64748b">Record creator campaign or on-ground event &amp; city performance</p>
+      </div>
+      <button type="button" id="anModalClose" class="button secondary" style="padding:5px 10px">✕</button>
+    </div>
+    <form id="anLogMetricsForm" style="display:flex;flex-direction:column;gap:12px">
+      <label class="field">Campaign / Event Name *
+        <input id="anLogName" type="text" required placeholder="e.g., ask — EW-CON-0029 or Tech Fest Booth">
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Channel Type
+          <select id="anLogType">
+            <option value="creator">Creator Campaign</option>
+            <option value="events">Events &amp; Location</option>
+          </select>
+        </label>
+        <label class="field">City / Location
+          <select id="anLogCity">
+            <option value="Bengaluru">Bengaluru</option>
+            <option value="Mumbai">Mumbai</option>
+            <option value="Delhi NCR">Delhi NCR</option>
+            <option value="Hyderabad">Hyderabad</option>
+            <option value="Pune">Pune</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <label class="field">Reach / Footfall *
+          <input id="anLogReach" type="number" min="0" required placeholder="12500">
+        </label>
+        <label class="field">Clicks / QR Scans *
+          <input id="anLogClicks" type="number" min="0" required placeholder="1840">
+        </label>
+        <label class="field">Leads *
+          <input id="anLogLeads" type="number" min="0" required placeholder="320">
+        </label>
+      </div>
+      <div id="anModalStatus" class="status" role="status" style="min-height:16px"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" id="anModalCancel" class="button secondary">Cancel</button>
+        <button type="submit" class="an-btn-primary">Save Metrics</button>
+      </div>
+    </form>
+  </div>
+</div>
 <section id="page-support" hidden>
   <div class="eyebrow">BRAND SUPPORT HELPDESK</div>
   <h1 class="title">Dedicated Support &amp; Tickets</h1>
@@ -1149,9 +1876,255 @@ body { margin: 0; background: #faf7f2; color: #141219; }
     <div id="evMyEnquiriesList" class="campaign-list"></div>
   </div>
 </section>
+<section id="page-sponsor-events" hidden>
+  <div class="eyebrow">4-TIER EVENT SPONSORSHIP</div>
+  <h1 class="title">Sponsor Events</h1>
+  <p class="sub">Post your Event Sponsorship Offer for Event Companies to pitch, or browse published events to apply for Title Sponsor, Gold Sponsor, Booth Partner, or Product Barter.</p>
+
+  <details id="spnPostOfferCard" class="profile-card" style="margin-bottom:18px;" open>
+    <summary style="cursor:pointer;font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center;">
+      <span>+ Post Event Sponsorship Offer</span>
+      <span class="muted" style="font-size:12px;font-weight:600;">Click to expand / collapse</span>
+    </summary>
+    <form id="spnPostOfferForm" style="margin-top:14px;display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Event Type to Sponsor *</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Wedding"> Wedding</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Concert" checked> Concert</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Tech Summit"> Tech Summit</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="College Fest"> College Fest</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Expo / Trade Show"> Expo / Trade Show</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Lifestyle / Fashion Show"> Lifestyle / Fashion Show</label>
+          <label class="ev-check-pill"><input type="checkbox" class="spn-offer-type" value="Sports / Cultural Event"> Sports / Cultural Event</label>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">Preferred City *<input id="spnOfferCity" required placeholder="e.g., Bengaluru"></label>
+        <label class="field">Target Start Date<input id="spnOfferStart" type="date"></label>
+        <label class="field">Target End Date<input id="spnOfferEnd" type="date"></label>
+        <label class="field">Sponsorship Budget / Barter Value (INR ₹) *<input id="spnOfferBudget" type="number" min="0" value="150000" required></label>
+        <label class="field">Expected Minimum Footfall<input id="spnOfferFootfall" type="number" min="50" value="2000"></label>
+      </div>
+
+      <div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Preferred Sponsorship Tier *</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+          <label style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc;cursor:pointer;display:flex;gap:8px;align-items:flex-start;">
+            <input type="radio" name="spnOfferTier" value="Title Sponsor" checked>
+            <div><strong>Title Sponsor</strong><div class="muted" style="font-size:11px;">Naming rights, main stage &amp; LED loop</div></div>
+          </label>
+          <label style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc;cursor:pointer;display:flex;gap:8px;align-items:flex-start;">
+            <input type="radio" name="spnOfferTier" value="Gold Sponsor">
+            <div><strong>Gold Sponsor</strong><div class="muted" style="font-size:11px;">Stage wing branding &amp; break playback</div></div>
+          </label>
+          <label style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc;cursor:pointer;display:flex;gap:8px;align-items:flex-start;">
+            <input type="radio" name="spnOfferTier" value="Booth Partner">
+            <div><strong>Booth Partner</strong><div class="muted" style="font-size:11px;">10x10 ft kiosk, sampling &amp; leads</div></div>
+          </label>
+          <label style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc;cursor:pointer;display:flex;gap:8px;align-items:flex-start;">
+            <input type="radio" name="spnOfferTier" value="Product Barter">
+            <div><strong>Product Barter</strong><div class="muted" style="font-size:11px;">Free products/hampers for logo &amp; shoutouts</div></div>
+          </label>
+        </div>
+      </div>
+
+      <div id="spnOfferLogoRow" style="font-size:12.5px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;"></div>
+      <div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Attach Promotional Videos from Brand Dashboard</div>
+        <div id="spnOfferVideosBox" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+      <label class="field">Deliverables Needed<textarea id="spnOfferNotes" rows="2" placeholder="e.g., LED wall playback every 20 mins, stage branding, sampling kiosk..."></textarea></label>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="submit" class="button">Publish Sponsorship Offer</button>
+      </div>
+    </form>
+  </details>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+    <h3 style="margin:0;font-size:17px;">Published Sponsor Events from Event Companies</h3>
+    <button type="button" id="spnRefreshEventsBtn" class="button secondary" style="padding:7px 12px;font-size:12px;">Refresh Events</button>
+  </div>
+  <div id="spnOpenEventsGrid" class="results" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:24px;"></div>
+  <div class="profile-card">
+    <h3 style="margin:0 0 12px;font-size:18px;">My Sponsor Events &amp; Details</h3>
+    <div style="overflow-x:auto;">
+      <table class="data-table" style="width:100%;border-collapse:collapse;">
+        <thead><tr><th>Code</th><th>Event &amp; Organizer</th><th>Sponsorship Tier</th><th>Event Date &amp; Footfall</th><th>Budget / Agreed Amount (₹)</th><th>Media &amp; Execution Proof</th><th>Status</th><th>Rating &amp; Feedback</th></tr></thead>
+        <tbody id="spnTrackingTbodyTab"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 </main>
 
 <!-- MODALS -->
+<div id="spnNegotiateModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:480px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">NEGOTIATE SPONSORSHIP</div>
+        <h2 id="spnNegTitle" style="margin:0;font-size:18px;">Negotiate Terms</h2>
+      </div>
+      <button type="button" class="button secondary" data-close-spn-modal="spnNegotiateModal">✕</button>
+    </div>
+    <form id="spnNegotiateForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input type="hidden" id="spnNegOppCode">
+      <label class="field">Select Tier *<select id="spnNegTierSelect" required></select></label>
+      <label class="field">Proposed Amount / Counter-Offer (INR ₹) *<input id="spnNegAmount" type="number" min="0" required></label>
+      <label class="field">Negotiation Notes<textarea id="spnNegNotes" rows="3" placeholder="Explain your counter-offer or deliverable adjustments..."></textarea></label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnNegotiateModal">Cancel</button>
+        <button type="submit" class="button">Send Negotiation Offer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="spnApplySheetModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:640px;width:95%;max-height:90vh;overflow-y:auto;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:4px;">SPONSORSHIP SHEET</div>
+        <h2 id="spnApplyTitle" style="margin:0;font-size:19px;">Apply to Sponsor</h2>
+        <div id="spnApplySubtitle" class="muted" style="font-size:12.5px;margin-top:3px;"></div>
+      </div>
+      <button type="button" class="button secondary" data-close-spn-modal="spnApplySheetModal">✕</button>
+    </div>
+    <form id="spnApplyForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input type="hidden" id="spnApplyOppCode">
+      <label class="field">Select Sponsorship Tier *
+        <select id="spnApplyTierSelect" required></select>
+      </label>
+      <div id="spnApplyLogoPreview" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;"></div>
+      <div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Auto-Attached Promotional Videos (Brand Dashboard)</div>
+        <div id="spnApplyVideosList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <label class="field">Custom Deliverable Notes
+        <textarea id="spnApplyNotes" rows="3" placeholder="Specify LED playback cues, booth branding dimensions, or barter hamper details..."></textarea>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnApplySheetModal">Cancel</button>
+        <button type="submit" class="button">Submit Sponsorship Offer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="spnPaymentModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:480px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h2 id="spnPayTitle" style="margin:0;font-size:18px;">Pay Event Company (INR ₹)</h2>
+      <button type="button" class="button secondary" data-close-spn-modal="spnPaymentModal">✕</button>
+    </div>
+    <form id="spnPaymentForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input type="hidden" id="spnPayRef">
+      <input type="hidden" id="spnPayStage">
+      <div id="spnPaySummary" style="padding:12px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;"></div>
+      <div id="spnPayOptionWrap">
+        <label class="field">Milestone Option
+          <select id="spnPayOptionSelect">
+            <option value="ADVANCE">50/50 Milestone (Pay 50% Advance Now)</option>
+            <option value="FULL">100% Upfront Payment</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">Payment Method (Razorpay / Cashfree)
+        <select id="spnPayMethodSelect">
+          <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+          <option value="NetBanking">NetBanking</option>
+          <option value="NEFT/RTGS">NEFT / RTGS</option>
+          <option value="Card">Credit / Debit Card</option>
+        </select>
+      </label>
+      <label class="field">GSTIN (Optional — for Automated GST Invoice)
+        <input id="spnPayGstin" maxlength="15" placeholder="e.g., 29ABCDE1234F1Z5">
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnPaymentModal">Cancel</button>
+        <button type="submit" class="button">Confirm &amp; Pay (INR ₹)</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="spnBarterModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:460px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:18px;">Confirm Product Dispatch / Delivery</h2>
+      <button type="button" class="button secondary" data-close-spn-modal="spnBarterModal">✕</button>
+    </div>
+    <form id="spnBarterForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input type="hidden" id="spnBarterRef">
+      <label class="field">Courier / Tracking Number<input id="spnBarterTracking" placeholder="e.g., BLUEDART-984512"></label>
+      <label class="field">Dispatch / Hamper Details<textarea id="spnBarterNote" rows="2" placeholder="e.g., 200 gift hampers dispatched to venue warehouse."></textarea></label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnBarterModal">Cancel</button>
+        <button type="submit" class="button">Confirm Product Dispatch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="spnRateModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:440px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:18px;">Post-Event Rating &amp; Feedback</h2>
+      <button type="button" class="button secondary" data-close-spn-modal="spnRateModal">✕</button>
+    </div>
+    <form id="spnRateForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input type="hidden" id="spnRateRef">
+      <label class="field">Star Rating (1–5)
+        <select id="spnRateStars">
+          <option value="5">5 ★ — Outstanding Execution</option>
+          <option value="4">4 ★ — Very Good</option>
+          <option value="3">3 ★ — Satisfactory</option>
+          <option value="2">2 ★ — Needs Improvement</option>
+          <option value="1">1 ★ — Poor</option>
+        </select>
+      </label>
+      <label class="field">Feedback<textarea id="spnRateFeedback" rows="3" placeholder="Share feedback on LED wall visibility, booth footfall, and organizer coordination..."></textarea></label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnRateModal">Cancel</button>
+        <button type="submit" class="button">Submit Rating</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="spnInvoiceModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:520px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:18px;">Automated GST Tax Invoice</h2>
+      <button type="button" class="button secondary" data-close-spn-modal="spnInvoiceModal">✕</button>
+    </div>
+    <div id="spnInvoiceBody"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+      <button type="button" class="button" onclick="window.print()">Print / Save PDF</button>
+      <button type="button" class="button secondary" data-close-spn-modal="spnInvoiceModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="spnPerkModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-card" style="max-width:460px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:18px;">Send Follower-Only Perk / VIP Invite</h2>
+      <button type="button" class="button secondary" data-close-spn-modal="spnPerkModal">✕</button>
+    </div>
+    <form id="spnPerkForm" style="display:flex;flex-direction:column;gap:12px;">
+      <label class="field">Perk Title *<input id="spnPerkTitle" required placeholder="e.g., VIP Backstage Pass &amp; 20% Off"></label>
+      <label class="field">Promo Code (Optional)<input id="spnPerkCode" placeholder="e.g., BRANDVIP20"></label>
+      <label class="field">Message to Followers *<textarea id="spnPerkMsg" rows="3" required placeholder="Share exclusive invite or discount details for your followers..."></textarea></label>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="button secondary" data-close-spn-modal="spnPerkModal">Cancel</button>
+        <button type="submit" class="button">Notify All Followers</button>
+      </div>
+    </form>
+  </div>
+</div>
 <div id="evEnquiryModal" class="dh-modal-overlay" hidden>
   <div class="dh-modal-card" style="max-width:780px;width:95%;max-height:90vh;overflow-y:auto;padding:24px;border-radius:18px;background:#ffffff;box-shadow:0 24px 60px rgba(15,23,42,.28)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:16px">
@@ -1221,10 +2194,12 @@ body { margin: 0; background: #faf7f2; color: #141219; }
             <input type="date" name="endDate" required>
           </label>
           <label class="field">Start Time <span class="required-star">*</span>
-            <input type="time" name="startTime" id="evFormStartTime" value="10:00" required>
+            <select name="startTime" id="evFormStartTime" required></select>
+            <input type="time" id="evFormStartTimeCustom" hidden style="margin-top:6px">
           </label>
           <label class="field">End Time <span class="required-star">*</span>
-            <input type="time" name="endTime" id="evFormEndTime" value="18:00" required>
+            <select name="endTime" id="evFormEndTime" required></select>
+            <input type="time" id="evFormEndTimeCustom" hidden style="margin-top:6px">
           </label>
           <label class="field">Setup / Rehearsal Buffer Hours
             <input name="setupBufferHours" placeholder="e.g. 4 hours prior">
@@ -1530,7 +2505,7 @@ $('#cycleMonthly').onclick=()=>{billingCycle='MONTHLY';renderPlans()};$('#cycleQ
 function setBrandIdentityUI(brandName,logoUrl){const clean=String(brandName||'Your Brand').trim()||'Your Brand';if($('#brandLabel'))$('#brandLabel').textContent=clean;if($('#sidebarBrandName'))$('#sidebarBrandName').textContent=clean;if($('#ovHeroBrandName'))$('#ovHeroBrandName').textContent=clean;if($('#sidebarBrandMark'))$('#sidebarBrandMark').textContent=clean.slice(0,1).toUpperCase();updateBrandAvatar(clean,logoUrl)}
 function updateBrandAvatar(brandName,logoUrl){const initials=(brandName||'Your Brand').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'B';const url=String(logoUrl||'').trim();['#brandAvatar','#ovHeroAvatar'].forEach(sel=>{const av=$(sel);if(!av)return;if(url){av.innerHTML='<img src="'+esc(url)+'" alt="'+esc(brandName||'Brand logo')+'" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">';const img=av.querySelector('img');if(img)img.onerror=()=>{av.textContent=initials}}else{av.textContent=initials}})}
 function refreshCompanyLogo(){const input=$('#companyForm').elements.logoUrl,preview=$('#companyLogoPreview'),url=input.value.trim();preview.hidden=!url;if(url){preview.onerror=()=>{preview.hidden=true};preview.src=url}else preview.removeAttribute('src');updateBrandAvatar($('#brandLabel').textContent,url)};function setCompanyEditing(enabled){$('#companyForm').querySelectorAll('input,select,textarea').forEach(el=>el.disabled=!enabled);$('#editCompany').hidden=enabled;$('#saveCompany').hidden=!enabled}
-$('#companyLogoFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;const st=$('#companyLogoUploadStatus');if(st)st.textContent='Uploading logo...';try{const fd=new FormData();fd.append('file',file);const r=await fetch(API_ROOT+'/'+brandId+'/logo/upload',{method:'POST',credentials:'same-origin',body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'Logo upload failed.');$('#companyForm').elements.logoUrl.value=d.logoUrl||'';refreshCompanyLogo();if(st)st.textContent='Uploaded: '+file.name}catch(err){if(st)st.textContent=err.message}finally{e.target.value=''}});async function loadCompany(){try{const p=await api('/profile'),form=$('#companyForm');profileComplete=!!(p.isProfileComplete??p.profileComplete);form.reset();Object.entries(p).forEach(([k,v])=>{const el=form.elements.namedItem(k);if(!el||v==null)return;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v))){const option=document.createElement('option');option.value=v;option.textContent=v;el.add(option)}el.value=v});refreshCompanyLogo();applyIndustryTheme(p.industryCategory);setBrandIdentityUI(p.brandName,p.logoUrl);$('#companyMessage').textContent='';$('#goDiscover').hidden=false;setCompanyEditing(!profileComplete||editCompanyOnLoad);editCompanyOnLoad=false}catch(e){$('#companyMessage').textContent='Could not load profile: '+e.message;setCompanyEditing(true)}loadBrandVideos()}$('#companyForm').elements.logoUrl.addEventListener('input',refreshCompanyLogo);$('#editCompanyNav').onclick=()=>{editCompanyOnLoad=true;setPage('company')};$('#editCompany').onclick=()=>{setCompanyEditing(true);$('#companyMessage').textContent='Edit your company information, then save your changes.'}
+$('#companyLogoFile')?.addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;const st=$('#companyLogoUploadStatus');if(st)st.textContent='Uploading logo...';try{const fd=new FormData();fd.append('file',file);const r=await fetch(API_ROOT+'/'+brandId+'/logo/upload',{method:'POST',credentials:'same-origin',body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'Logo upload failed.');$('#companyForm').elements.logoUrl.value=d.logoUrl||'';refreshCompanyLogo();if(st)st.textContent='Uploaded: '+file.name}catch(err){if(st)st.textContent=err.message}finally{e.target.value=''}});async function loadCompany(){try{const p=await api('/profile'),form=$('#companyForm');profileComplete=!!(p.isProfileComplete??p.profileComplete);form.reset();Object.entries(p).forEach(([k,v])=>{const el=form.elements.namedItem(k);if(!el||v==null)return;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v))){const option=document.createElement('option');option.value=v;option.textContent=v;el.add(option)}el.value=v});refreshCompanyLogo();applyIndustryTheme(p.industryCategory);setBrandIdentityUI(p.brandName,p.logoUrl);$('#companyMessage').textContent='';$('#goDiscover').hidden=false;setCompanyEditing(!profileComplete||editCompanyOnLoad);editCompanyOnLoad=false}catch(e){$('#companyMessage').textContent='Could not load profile: '+e.message;setCompanyEditing(true)}loadBrandVideos()}$('#companyForm').elements.logoUrl.addEventListener('input',refreshCompanyLogo);$('#editCompany').onclick=()=>{setCompanyEditing(true);$('#companyMessage').textContent='Edit your company information, then save your changes.'}
 $('#companyForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#saveCompany'),wasComplete=profileComplete;b.disabled=true;b.textContent='Saving…';const data=Object.fromEntries(new FormData(e.currentTarget).entries());data.establishedYear=data.establishedYear?Number(data.establishedYear):null;try{const p=await api('/profile',{method:'PUT',body:JSON.stringify(data)});profileComplete=true;current=p.subscriptionTier||p.planType||current;renderPlans();applyIndustryTheme(p.industryCategory||data.industryCategory);setBrandIdentityUI(p.brandName||data.brandName,p.logoUrl||data.logoUrl);$('#companyMessage').textContent='Company details saved.';$('#goDiscover').hidden=false;setCompanyEditing(false);sessionStorage.removeItem('brand_onboarding');history.replaceState({brandPage:'overview'},'', '/brand/dashboard');setPage('overview',false);try{const overview=await api('/overview');featureFlags=overview.featureFlags||featureFlags;applyFeatureNavigation();refreshWorkspaceSummary(overview)}catch{}}catch(err){$('#companyMessage').textContent='Could not save details: '+err.message}finally{b.disabled=false;b.textContent='Save company details'}});
 function renderBrandVideoPlayer(rawUrl){const u=String(rawUrl||'').trim();if(!u)return '';const yt=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);if(yt)return '<iframe src="https://www.youtube.com/embed/'+yt[1]+'" title="Brand Promotional Video" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;margin-top:8px"></iframe>';const vm=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);if(vm)return '<iframe src="https://player.vimeo.com/video/'+vm[1]+'" title="Brand Promotional Video" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;margin-top:8px"></iframe>';return '<video controls preload="metadata" style="width:100%;max-height:240px;border-radius:10px;background:#000;margin-top:8px" src="'+esc(u)+'"></video>'}
 async function loadBrandOffersDeals(){
@@ -1592,24 +2567,36 @@ $('#brandOfferDealForm')?.addEventListener('submit',async e=>{
 async function loadBrandVideos(){loadBrandOffersDeals();const box=$('#brandVideosList');if(!box)return;try{const items=await api('/videos');if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(items.length);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(items.length);box.innerHTML=items.length?items.map(v=>{const avg=Number(v.avgRating||0).toFixed(1);const rCnt=Number(v.ratingCount||0);const cCnt=Number(v.commentCount||0);const dlCnt=Number(v.downloadCount||0);const revs=Array.isArray(v.reviews)?v.reviews:[];const revHtml='<div style="margin-top:12px;padding:10px 12px;background:#faf7f2;border:1px solid #e8e2d9;border-radius:10px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;"><strong>Audience Engagement: ★ '+avg+' / 5 ('+rCnt+' '+(rCnt===1?'rating':'ratings')+')</strong><span class="muted">💬 '+cCnt+' '+(cCnt===1?'comment':'comments')+' · ⬇ '+dlCnt+' '+(dlCnt===1?'download':'downloads')+'</span></div>'+(revs.length?'<div style="margin-top:8px;display:grid;gap:6px;max-height:180px;overflow-y:auto;">'+revs.map(r=>'<div style="padding:8px 10px;background:#fff;border:1px solid #ece6de;border-radius:8px;font-size:12.5px;"><div style="display:flex;justify-content:space-between;"><strong>'+esc(r.author||'Audience Member')+'</strong><span style="color:#b45309;font-weight:700;">★ '+Number(r.rating||5)+'/5</span></div>'+(r.comment?'<p style="margin:4px 0 0;">'+esc(r.comment)+'</p>':'')+'<div class="muted" style="font-size:11px;margin-top:3px;">'+esc(String(r.createdAt||'').replace('T',' ').slice(0,16))+'</div></div>').join('')+'</div>':'<div class="muted" style="font-size:12px;margin-top:6px;">No audience ratings or comments yet.</div>')+'</div>';return '<article class="card"><div class="card-top"><div><h3>'+esc(v.title)+'</h3><div class="muted">'+esc(v.category||'Brand Promo')+' · '+esc((v.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><button class="button secondary" type="button" data-del-video="'+v.id+'" style="padding:6px 10px;font-size:12px">Delete</button></div>'+(v.description?'<p class="sub" style="margin:6px 0">'+esc(v.description)+'</p>':'')+renderBrandVideoPlayer(v.videoUrl)+revHtml+'</article>'}).join(''):'<div class="empty">No promotional videos published yet. Add a video URL or upload a file above.</div>';box.querySelectorAll('[data-del-video]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/videos/'+b.dataset.delVideo,{method:'DELETE'});await loadBrandVideos()}catch(e){alert(e.message);b.disabled=false}})}catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#brandVideoForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,btn=$('#saveBrandVideoBtn'),msg=$('#brandVideoMsg');const title=f.elements.title.value.trim(),category=f.elements.category.value,videoUrl=f.elements.videoUrl.value.trim(),description=f.elements.description.value.trim(),file=f.elements.videoFile?.files?.[0];if(!title){msg.textContent='Please enter a video title.';return}if(!file&&!videoUrl){msg.textContent='Please provide a video URL or select a video file.';return}btn.disabled=true;btn.textContent='Publishing…';msg.textContent='';try{if(file){const fd=new FormData();fd.append('file',file);fd.append('title',title);fd.append('category',category);fd.append('description',description);const r=await fetch(API_ROOT+'/'+brandId+'/videos/upload',{method:'POST',credentials:'same-origin',body:fd});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Upload failed')}}else{await api('/videos',{method:'POST',body:JSON.stringify({title,category,videoUrl,description})})}f.reset();msg.textContent='Promotional video published! Visible to Users & Professionals.';await loadBrandVideos()}catch(err){msg.textContent='Could not publish video: '+err.message}finally{btn.disabled=false;btn.textContent='Add Promotional Video'}});
 $('#goDiscover').onclick=()=>{setPage('talents');$('#searchForm [name=q]').focus()};
-function renderTalent(t){return '<article class="card"><div class="card-top"><div><h3>'+esc(t.fullName)+'</h3><div class="muted">'+esc(t.category)+' · '+esc(t.city||'Location not listed')+'</div></div><div class="rate">★ '+Number(t.averageRating||0).toFixed(1)+'</div></div><div style="margin-top:12px"><span class="tag">'+esc(t.specialty||'General creator')+'</span><span class="tag">'+esc(t.gender||'Talent')+'</span><span class="tag">'+(t.verified?'Verified':'Community profile')+'</span><span class="tag">'+esc(t.languages||'Languages not listed')+'</span></div><p class="sub" style="margin:13px 0 0">Base rate: <b>'+money(t.baseRate)+'</b> · Engagement '+Number(t.engagementRate||0).toFixed(1)+'% · Followers '+Number(t.followerCount||0).toLocaleString('en-IN')+'</p><div class="card-actions"><button class="button light" data-wishlist="'+t.id+'">♡ Save to Wishlist</button><button class="button light" data-team="'+t.id+'">Add to Team</button><button class="button light" data-invite="'+t.id+'">Invite to Project</button><button class="button" data-message="'+t.id+'" data-ew-connect-talent="'+t.id+'">🤝 Mutual Connect</button></div></article>'}
+function renderTalent(t){return '<article class="card"><div class="card-top"><div><h3>'+esc(t.fullName)+'</h3><div class="muted">'+esc(t.category)+' · '+esc(t.city||'Location not listed')+'</div></div><div class="rate">★ '+Number(t.averageRating||0).toFixed(1)+'</div></div><div style="margin-top:12px"><span class="tag">'+esc(t.specialty||'General creator')+'</span><span class="tag">'+esc(t.gender||'Talent')+'</span><span class="tag">'+(t.verified?'Verified':'Community profile')+'</span><span class="tag">'+esc(t.languages||'Languages not listed')+'</span></div><p class="sub" style="margin:13px 0 0">Base rate: <b>'+money(t.baseRate)+'</b> · Engagement '+Number(t.engagementRate||0).toFixed(1)+'% · Followers '+Number(t.followerCount||0).toLocaleString('en-IN')+'</p><div class="card-actions"><button class="button light" data-wishlist="'+t.id+'">♡ Save to Wishlist</button><button class="button light" data-invite="'+t.id+'">Invite to Project</button><button class="button" data-message="'+t.id+'" data-ew-connect-talent="'+t.id+'">🤝 Mutual Connect</button></div></article>'}
 function bindTalentActions(root){root.querySelectorAll('[data-wishlist]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.wishlist),folderName:'My shortlist'})});b.textContent='♥ Added to wishlist';b.disabled=true}catch(e){b.textContent=e.message.includes('already')?'♥ Already saved':'Could not save'}});root.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.message)},b));root.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(featureFlags.TEAMS===false){openUpgrade('Teams');return}setPage('team-builder');setTimeout(()=>{const input=$('#teamCreatorList input[value="'+b.dataset.team+'"]');if(input){input.checked=true;renderTeamBudget()}},400)});root.querySelectorAll('[data-invite]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const reqShip=Boolean($('#inviteRequiresShippingToggle')?.checked);await api('/requests',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.invite),requiresPhysicalShipment:reqShip})});b.textContent=reqShip?'✓ Invited (📦)':'✓ Invited';}catch(e){b.disabled=false;b.textContent='Invite failed'}})}
 async function searchTalents(e){if(e)e.preventDefault();const f=new FormData($('#searchForm')),params=new URLSearchParams();for(const key of ['q','category','specialty','city'])if(f.get(key))params.set(key,f.get(key));const box=$('#talentResults');box.innerHTML='<div class="empty">Searching creators…</div>';try{const fetchPromises=[api('/talents?'+params.toString())];const onlyWishlisted=f.get('wishlistFilter')==='wishlisted';if(onlyWishlisted){fetchPromises.push(api('/wishlist'))}const results=await Promise.all(fetchPromises);allTalents=results[0].map(t=>Object.assign({},t,{specialty:t.specialty||specialtiesByName[t.fullName]||'General creator'}));if(onlyWishlisted){const wishlistItems=results[1]||[];const wishTalentIds=new Set(wishlistItems.map(w=>Number(w.talentId)));allTalents=allTalents.filter(t=>wishTalentIds.has(Number(t.id)))}if(f.get('specialty'))allTalents=allTalents.filter(t=>t.specialty.toLowerCase()===f.get('specialty').toLowerCase());const ratingInput=String(f.get('ratingRange')||'').trim();if(ratingInput){const nums=(ratingInput.match(/\d+(?:\.\d+)?/g)||[]).map(Number).filter(n=>!Number.isNaN(n));if(nums.length>=2){const low=Math.min(nums[0],nums[1]),high=Math.max(nums[0],nums[1]);allTalents=allTalents.filter(t=>{const r=Number(t.averageRating||0);return r>=low&&r<=high})}else if(nums.length===1){allTalents=allTalents.filter(t=>Number(t.averageRating||0)>=nums[0])}}const workAge=String(f.get('workAge')||'').trim();if(workAge){allTalents=allTalents.filter(t=>{const rawAge=t.workAge??t.age;if(rawAge==null||rawAge==='')return false;const numAge=Number(rawAge);if(!Number.isNaN(numAge)){if(workAge==='18-24')return numAge>=18&&numAge<=24;if(workAge==='25-34')return numAge>=25&&numAge<=34;if(workAge==='35-44')return numAge>=35&&numAge<=44;if(workAge==='45+')return numAge>=45}return String(rawAge).toLowerCase()===workAge.toLowerCase()})}box.innerHTML=allTalents.length?allTalents.map(renderTalent).join(''):'<div class="empty">'+(onlyWishlisted?'No wishlisted creators matched your filters.':'No talent matched these filters. Try another talent type or creator niche.')+'</div>';bindTalentActions(box)}catch(err){box.innerHTML='<div class="empty">'+esc(err.message)+'</div>'}}
 $('#searchForm').addEventListener('submit',searchTalents);
 let blockedTalentsMap={};
 async function refreshBlockedTalents(){try{blockedTalentsMap=await api('/blocked-talents')||{}}catch{blockedTalentsMap={}}return blockedTalentsMap}
 async function loadWishlist(){const box=$('#wishlistResults');box.innerHTML='<div class="empty">Loading your shortlist…</div>';try{const result=await Promise.all([api('/wishlist'),api('/talents')]),items=result[0],talents=result[1];allTalents=talents;const byId=new Map(talents.map(t=>[t.id,t]));box.innerHTML=items.length?items.map(i=>{const t=byId.get(i.talentId);if(!t)return '<article class="card"><p>Saved creator #'+i.talentId+'</p><button class="button secondary" data-remove="'+i.id+'">Remove</button></article>';return renderTalent(t).replace('</article>','<div class="card-actions"><button class="button secondary" data-remove="'+i.id+'">Remove from wishlist</button></div></article>')}).join(''):'<div class="empty">Your wishlist is empty. Search talent and add creators you want to revisit.</div>';bindTalentActions(box);box.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist/'+b.dataset.remove,{method:'DELETE'});loadWishlist()}catch(e){$('#companyMessage').textContent=e.message}});await loadMessageContacts(false)}catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-async function openChat(id,prefillText){activeChatId=String(id);setPage('messages');await loadMessageContacts();$('#chatTalent').value=activeChatId;await loadChat();if(prefillText&&$('#chatText'))$('#chatText').value=prefillText;$('#chatText').focus()}
-async function loadMessageContacts(){try{if(!allTalents.length)allTalents=await api('/talents');const select=$('#chatTalent'),previous=activeChatId||select.value;select.innerHTML='<option value="">Select a creator to open chat</option>'+allTalents.map(t=>'<option value="'+t.id+'">'+esc(t.fullName)+' · '+esc(t.category)+'</option>').join('');if(previous&&allTalents.some(t=>String(t.id)===String(previous)))select.value=previous;if(select.value){activeChatId=select.value;await loadChat()}else{$('#chatMessages').innerHTML='<div class="empty">Choose a creator to start or view a collaboration conversation.</div>';$('#chatText').disabled=true;$('#sendChat').disabled=true}}catch(e){$('#chatMessages').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-async function loadChat(){const id=$('#chatTalent').value;if(!id){$('#chatText').disabled=true;$('#sendChat').disabled=true;return}activeChatId=id;$('#chatText').disabled=false;$('#sendChat').disabled=false;try{const messages=await api('/chat/'+id),box=$('#chatMessages');box.innerHTML=messages.length?messages.map(m=>'<div class="bubble '+(m.senderType==='BRAND'?'brand-msg':'')+'">'+esc(m.message)+'<small>'+(m.senderType==='BRAND'?'You':'Creator')+' · '+esc((m.sentAt||'').replace('T',' ').slice(0,16))+'</small></div>').join(''):'<div class="empty">No messages yet. Start the conversation with your project details.</div>';box.scrollTop=box.scrollHeight}catch(e){$('#chatMessage').textContent=e.message}}
-$('#chatTalent')?.addEventListener('change',loadChat);
-$('#chatForm')?.addEventListener('submit',async e=>{e.preventDefault();const text=$('#chatText').value.trim(),id=$('#chatTalent').value;if(!text||!id)return;$('#sendChat').disabled=true;try{await api('/chat/'+id,{method:'POST',body:JSON.stringify({message:text})});$('#chatText').value='';$('#chatMessage').textContent='Message sent.';await loadChat();refreshWorkspaceSummary()}catch(err){$('#chatMessage').textContent='Could not send message: '+err.message}finally{$('#sendChat').disabled=false}});
+async function openChat(id,prefillText){
+  activeChatId=String(id);
+  setPage('messages');
+  if(window.ewBrandInbox&&typeof window.ewBrandInbox.open==='function'){
+    await window.ewBrandInbox.open(activeChatId,prefillText);
+  }
+}
+async function loadMessageContacts(){
+  if(window.ewBrandInbox&&typeof window.ewBrandInbox.load==='function'){
+    await window.ewBrandInbox.load(activeChatId);
+  }
+}
+async function loadChat(){
+  if(window.ewBrandInbox&&typeof window.ewBrandInbox.loadChat==='function'){
+    await window.ewBrandInbox.loadChat(activeChatId);
+  }
+}
 let allCampaignPosts=[];
 function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const activeDsp=findActiveDispute({campaignId:c.id});const frozen=Boolean(c.disputeFrozen||activeDsp);const canDispute=!frozen&&!['DRAFT','CANCELLED','COMPLETED','COMPLETED_PAID'].includes(String(c.status||'').toUpperCase());return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="badge">'+esc(c.status||'ACTIVE')+'</span>'+(frozen?'<span class="badge" style="background:#ffe4e6;color:#be123c">🔒 DISPUTE FROZEN</span>':'')+'</div></div><p class="sub"><b>About campaign:</b> '+esc(c.brief||'')+'</p><div>'+(c.professionalTypes?'<span class="tag">Professionals: '+esc(c.professionalTypes)+'</span>':'')+(c.contractDuration?'<span class="tag">Contract: '+esc(c.contractDuration)+'</span>':'')+(c.startDate||c.endDate?'<span class="tag">'+esc(c.startDate||'TBD')+' → '+esc(c.endDate||'TBD')+'</span>':'')+'<span class="tag">'+esc(c.deliverables||'Deliverables to discuss')+'</span>'+(c.productShippingRequired?'<span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Shipment</span>':'')+'<span class="tag">'+money(c.budgetPerTalent)+' / talent</span></div>'+(c.locationPinUrl?'<p style="font-size:12.5px;margin-top:8px"><a href="'+esc(c.locationPinUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#be123c;font-weight:700;text-decoration:none">📍 Shoot Workspace Coordinates (Maps Pin)</a></p>':'')+(c.callSheetNotes?'<p class="muted" style="font-size:12.5px;margin-top:6px"><b>Call sheet &amp; shoot instructions:</b> '+esc(c.callSheetNotes)+'</p>':'')+(c.applicationInstructions?'<p class="muted" style="font-size:12.5px;margin-top:6px"><b>Application instructions:</b> '+esc(c.applicationInstructions)+'</p>':'')+'<p class="muted" style="font-size:12px">Posted '+esc((c.createdAt||'').replace('T',' ').slice(0,16))+'</p><div class="card-actions"><button class="button secondary" data-edit-campaign="'+c.id+'">Edit post</button>'+(canDispute?'<button class="button secondary" style="border-color:#fecdd3;color:#be123c" data-camp-dispute="'+c.id+'">⚖ Raise Dispute</button>':'')+(activeDsp?'<button class="button light" data-view-dispute="'+activeDsp.id+'">⚖ View Dispute ('+esc(activeDsp.caseCode)+')</button>':'')+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button class="button secondary" '+(frozen?'disabled title="Cancellation frozen while dispute is active"':'')+' data-camp-cancel="'+c.id+'">'+(frozen?'🔒 Cancel Frozen':'Cancel Campaign')+'</button>':'')+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-dispute]').forEach(b=>b.onclick=()=>{const c=byId.get(String(b.dataset.campDispute));window.EWDisputeCenter?.openRaiseModal({role:'BRAND',brandId,campaignId:Number(b.dataset.campDispute),title:c?c.title:'Brand Campaign',onSuccess:()=>{loadBrandDisputes().then(loadCampaigns)}});});box.querySelectorAll('[data-view-dispute]').forEach(b=>b.onclick=()=>window.EWDisputeCenter?.openCaseModal(b.dataset.viewDispute));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
 }
 async function loadCampaigns(){try{await loadBrandDisputes();allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);renderCampaignPosts()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#campaignProfFilter')?.addEventListener('change',renderCampaignPosts);
-function beginCampaignEdit(c){if(!c)return;const f=$('#campaignForm');editingCampaignId=c.id;['title','shootType','professionalTypes','contractDuration','startDate','endDate','shootCity','budgetPerTalent','deliverables','locationPinUrl','callSheetNotes','brief','applicationInstructions'].forEach(k=>{const el=f.elements[k];if(!el)return;const val=c[k]??'';if(el.tagName==='SELECT'&&val&&![...el.options].some(o=>o.value===String(val))){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.add(opt)}el.value=val});f.elements.productShippingRequired.checked=Boolean(c.productShippingRequired);$('#postCampaign').textContent='Save project changes';$('#cancelCampaignEdit').hidden=false;$('#campaignMessage').textContent='Editing '+c.title+'.';f.scrollIntoView({behavior:'smooth',block:'center'})}function resetCampaignEdit(){editingCampaignId=null;$('#campaignForm').reset();$('#postCampaign').textContent='Post upcoming project';$('#cancelCampaignEdit').hidden=true}$('#cancelCampaignEdit').onclick=()=>{resetCampaignEdit();$('#campaignMessage').textContent='Edit cancelled.'};$('#campaignForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#postCampaign'),f=e.currentTarget,wasEditing=editingCampaignId!==null;b.disabled=true;b.textContent=wasEditing?'Saving…':'Posting…';const data=Object.fromEntries(new FormData(f).entries());data.budgetPerTalent=Number(data.budgetPerTalent||0);data.productShippingRequired=f.elements.productShippingRequired.checked;try{await api(wasEditing?'/campaigns/'+editingCampaignId:'/campaigns',{method:wasEditing?'PUT':'POST',body:JSON.stringify(data)});resetCampaignEdit();$('#campaignMessage').textContent=wasEditing?'Project post updated.':'Your upcoming project was posted.';await loadCampaigns()}catch(err){$('#campaignMessage').textContent='Could not '+(wasEditing?'save changes: ':'post the project: ')+err.message}finally{b.disabled=false;b.textContent=editingCampaignId!==null?'Save project changes':'Post upcoming project'}});
+function beginCampaignEdit(c){if(!c)return;if(typeof currentPage!=='undefined'&&currentPage!=='campaigns')setPage('campaigns');const f=$('#campaignForm');editingCampaignId=c.id;['title','shootType','professionalTypes','contractDuration','startDate','endDate','shootCity','budgetPerTalent','deliverables','locationPinUrl','callSheetNotes','brief','applicationInstructions'].forEach(k=>{const el=f.elements[k];if(!el)return;let val=c[k]??'';if(!val&&k==='shootCity')val=c.location??'';if(!val&&k==='brief')val=c.description??c.videoScriptBrief??'';if(el.tagName==='SELECT'&&val&&![...el.options].some(o=>o.value===String(val))){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.add(opt)}el.value=val});f.elements.productShippingRequired.checked=Boolean(c.productShippingRequired);$('#postCampaign').textContent='Save project changes';$('#cancelCampaignEdit').hidden=false;$('#campaignMessage').textContent='Editing '+c.title+'.';f.scrollIntoView({behavior:'smooth',block:'center'})}window.beginCampaignEdit=beginCampaignEdit;function resetCampaignEdit(){editingCampaignId=null;$('#campaignForm').reset();$('#postCampaign').textContent='Post upcoming project';$('#cancelCampaignEdit').hidden=true}$('#cancelCampaignEdit').onclick=()=>{resetCampaignEdit();$('#campaignMessage').textContent='Edit cancelled.'};$('#campaignForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#postCampaign'),f=e.currentTarget,wasEditing=editingCampaignId!==null;b.disabled=true;b.textContent=wasEditing?'Saving…':'Posting…';const data=Object.fromEntries(new FormData(f).entries());data.budgetPerTalent=Number(data.budgetPerTalent||0);data.productShippingRequired=f.elements.productShippingRequired.checked;try{await api(wasEditing?'/campaigns/'+editingCampaignId:'/campaigns',{method:wasEditing?'PUT':'POST',body:JSON.stringify(data)});resetCampaignEdit();$('#campaignMessage').textContent=wasEditing?'Project post updated.':'Your upcoming project was posted.';await loadCampaigns()}catch(err){$('#campaignMessage').textContent='Could not '+(wasEditing?'save changes: ':'post the project: ')+err.message}finally{b.disabled=false;b.textContent=editingCampaignId!==null?'Save project changes':'Post upcoming project'}});
 $('#cpModalClose')?.addEventListener('click',()=>{if($('#creatorProfileModal'))$('#creatorProfileModal').hidden=true});
 $('#creatorProfileModal')?.addEventListener('click',e=>{if(e.target===$('#creatorProfileModal'))$('#creatorProfileModal').hidden=true});
 function openCreatorProfileModal(t,req){
@@ -1745,7 +2732,11 @@ async function loadMyInvitations(){
         box.innerHTML='<div class="empty">Could not load invitations: '+esc(e.message)+'</div>';
     }
 }
-async function loadRequestsAndNotifications(){const requestBox=$('#requestResults'),noticeBox=$('#notificationResults');requestBox.innerHTML='<div class="empty">Loading requests…</div>';noticeBox.innerHTML='<div class="empty">Loading notifications…</div>';try{const [requests,notifications,talents]=await Promise.all([api('/requests'),api('/notifications'),api('/talents')]);const unreadCount=notifications.filter(n=>!n.read).length;if($('#ovNotificationCount'))$('#ovNotificationCount').textContent=String(unreadCount);if($('#sidebarNotificationCount')){$('#sidebarNotificationCount').textContent=String(unreadCount);$('#sidebarNotificationCount').hidden=unreadCount===0}const names=new Map(talents.map(t=>[String(t.id),t.fullName]));requestBox.innerHTML=requests.length?requests.slice().sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))).map(r=>{const status=String(r.status||'').replaceAll('_',' ');const expiry=r.expiresAt?new Date(r.expiresAt):null;let timing='';if(r.status==='PENDING_RESPONSE'&&expiry&&!Number.isNaN(expiry.valueOf())){const ms=expiry-Date.now();timing=ms>0?' · Expires in '+Math.ceil(ms/86400000)+' day(s)':' · Withdrawal is being processed'}const isAccepted=String(r.status||'').toUpperCase()==='ACCEPTED';const acceptedActions=isAccepted?'<div class="card-actions"><button class="button" type="button" data-req-msg="'+r.talentId+'">💬 Message</button><button class="button secondary" type="button" data-req-neg="'+r.talentId+'" data-req-id="'+r.id+'">🤝 Negotiate</button></div>':'';return '<article class="card"><div class="card-top"><div><h3>'+esc(names.get(String(r.talentId))||'Creator #'+r.talentId)+'</h3><div class="muted">Campaign request #'+r.id+'</div></div><span class="badge">'+esc(status)+'</span></div><p class="sub">Sent '+esc((r.sentAt||'').replace('T',' ').slice(0,16))+esc(timing)+'</p>'+acceptedActions+'</article>'}).join(''):'<div class="empty">No campaign requests yet. Send a collaboration request to a creator to track it here.</div>';requestBox.querySelectorAll('[data-req-msg]').forEach(b=>b.onclick=()=>openChat(b.dataset.reqMsg));requestBox.querySelectorAll('[data-req-neg]').forEach(b=>b.onclick=()=>openChat(b.dataset.reqNeg,'Hi! Let\'s negotiate rates, deliverables, and timeline for Campaign Request #'+b.dataset.reqId+'.'));const markAllBar=unreadCount>0?'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3"><strong style="font-size:13px;color:#be123c">Unread Alerts: '+unreadCount+'</strong><button type="button" class="button secondary" id="brandNotifReadAllBtn" style="padding:5px 10px;font-size:12px">Mark All Read</button></div>':'';noticeBox.innerHTML=notifications.length?(markAllBar+notifications.map(n=>'<article class="card" style="'+(n.read?'':'border-left:4px solid #e11d48;background:#fffafa')+'"><div class="card-top"><div><h3>'+esc(String(n.type||'Notification').replaceAll('_',' '))+'</h3><p class="sub">'+esc(n.message)+'</p><div class="muted">'+esc((n.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><span class="badge">'+(n.read?'Read':'New')+'</span></div>'+(n.read?'':'<div class="card-actions"><button class="button secondary" data-read="'+n.id+'">Mark as read</button></div>')+'</article>').join('')):'<div class="empty">No notifications yet. Request reminders and automatic withdrawals will appear here.</div>';$('#brandNotifReadAllBtn')?.addEventListener('click',async()=>{await api('/notifications/read-all',{method:'PATCH'});await loadRequestsAndNotifications();refreshWorkspaceSummary()});noticeBox.querySelectorAll('[data-read]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/notifications/'+b.dataset.read+'/read',{method:'PATCH'});await loadRequestsAndNotifications();refreshWorkspaceSummary()}catch(e){b.disabled=false;b.textContent='Could not mark as read'}})}catch(e){requestBox.innerHTML='<div class="empty">Could not load requests: '+esc(e.message)+'</div>';noticeBox.innerHTML='<div class="empty">Could not load notifications: '+esc(e.message)+'</div>'}}
+async function loadRequestsAndNotifications(){
+  if (window.ewBrandRequestsAlerts && typeof window.ewBrandRequestsAlerts.load === 'function') {
+    await window.ewBrandRequestsAlerts.load();
+  }
+}
 function downloadGstInvoice(inv){const f=$('#companyForm');const brandName=(f?.elements?.brandName?.value||$('#brandLabel')?.textContent||'Brand').trim();const legalName=(f?.elements?.legalEntityName?.value||brandName).trim();const gstin=(f?.elements?.gstin?.value||'Unregistered').trim();const billingAddr=(f?.elements?.billingAddress?.value||f?.elements?.permanentAddress?.value||'Address not provided').trim();const invNo=inv.invoiceNumber||('INV-'+inv.id);const issued=(inv.createdAt||'').replace('T',' ').slice(0,16)||new Date().toISOString().slice(0,10);const sub=Number(inv.subtotal||0);const gst=Number(inv.gstAmount||0);const cgst=(gst/2).toFixed(2);const sgst=(gst/2).toFixed(2);const tds=Number(inv.tdsAmount||0);const total=Number(inv.totalAmount||0);const html=`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice ${esc(invNo)}</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:32px auto;color:#1f2937;line-height:1.5}h1{margin:0 0 4px;color:#be123c}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #e5e7eb;padding:10px;text-align:left}th{background:#f9fafb}.right{text-align:right}.muted{color:#6b7280;font-size:13px}.box{background:#f9fafb;padding:14px;border-radius:8px;margin-top:16px}</style></head><body><h1>TAX INVOICE (GST)</h1><div class="muted">Invoice No: <strong>${esc(invNo)}</strong> &bull; Issued: ${esc(issued)} &bull; Status: <strong>${esc(inv.status||'PENDING')}</strong></div><div class="box"><strong>Billed To:</strong><br>${esc(legalName)} (${esc(brandName)})<br>GSTIN: ${esc(gstin)}<br>Billing Address: ${esc(billingAddr)}</div><table><thead><tr><th>Description</th><th class="right">Amount (INR)</th></tr></thead><tbody><tr><td>Brand Campaign / Creator Milestone Subtotal</td><td class="right">₹${sub.toFixed(2)}</td></tr><tr><td>CGST (9%)</td><td class="right">₹${cgst}</td></tr><tr><td>SGST (9%)</td><td class="right">₹${sgst}</td></tr><tr><td>Less: TDS (10%)</td><td class="right">-₹${tds.toFixed(2)}</td></tr><tr><th>Total Payable / Paid</th><th class="right">₹${total.toFixed(2)}</th></tr></tbody></table><p class="muted" style="margin-top:20px">This is an auto-generated GST tax invoice from Entertainment World.${inv.status==='PAID'?' Payment verified via Razorpay.':''}</p></body></html>`;const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=invNo+'-GST-Tax-Invoice.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 async function bpApi(path, opts = {}) {
     const res = await fetch(path, {
@@ -2005,12 +2996,10 @@ function openBrandPayModal(p) {
 }
 
 async function loadBrandProPayments() {
+    if (window.ewBrandBilling && typeof window.ewBrandBilling.load === 'function') {
+        await window.ewBrandBilling.load();
+    }
     const listBox = $('#brandProPaymentsList');
-    const sumEl = $('#bpPaySummary');
-    const campSel = $('#bpPayCampaign');
-    const proSel = $('#bpPayProfessional');
-    const dateEl = $('#bpPayDate');
-    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
     if (!listBox) return;
     listBox.innerHTML = '<div class="empty">Loading professional payments…</div>';
     try {
@@ -2226,8 +3215,8 @@ $('#brandProPayForm')?.addEventListener('submit', async (e) => {
 });
 async function loadPendingMilestones(){const mBox=$('#pendingMilestonesResults');if(!mBox)return;mBox.innerHTML='<div class="empty">Checking pending creator milestones…</div>';try{const camps=await dhFetch('/campaigns');const pending=(camps||[]).filter(c=>!c.escrowFunded&&c.status==='READY_FOR_ESCROW'&&Number(c.totalEscrowAmount||0)>0);mBox.innerHTML=pending.length?pending.map(c=>'<article class="card"><div class="card-top"><div><h3>'+esc(c.title||'Campaign #'+c.id)+'</h3><div class="muted">Creator Milestone / Escrow Settlement</div></div><span class="badge">PENDING</span></div><p class="sub">Total Milestone Escrow (incl. 18% GST): <b>'+money(c.totalEscrowAmount)+'</b></p><div class="card-actions"><button class="button" type="button" onclick="fundCampaignEscrowAction('+c.id+','+Number(c.totalEscrowAmount||0)+',this)">Pay Milestone via Razorpay ('+money(c.totalEscrowAmount)+')</button></div></article>').join(''):'<div class="empty">No pending creator milestones awaiting payment.</div>'}catch(e){mBox.innerHTML='<div class="empty">No pending creator milestones awaiting payment.</div>'}}
 async function loadPastCollaborators(){const box=$('#pastCollaboratorsResults');if(!box)return;box.innerHTML='<div class="empty">Loading past collaborators…</div>';try{const [reviews,talents]=await Promise.all([api('/reviews').catch(()=>[]),api('/talents').catch(()=>[])]);const tMap=new Map((talents||[]).map(t=>[String(t.id),t]));const saved=JSON.parse(localStorage.getItem('ew_past_collabs_'+brandId)||'[]');const byTalent=new Map();(Array.isArray(reviews)?reviews:[]).forEach(r=>{const tid=String(r.talentId||r.hireRequestId||'');if(!tid)return;const prev=byTalent.get(tid)||{talentId:tid,name:r.talentName||(tMap.get(tid)?.fullName)||('Creator #'+tid),ratings:[],campaigns:0};prev.ratings.push(Number(r.overallRating||r.rating||5));prev.campaigns+=1;byTalent.set(tid,prev)});(Array.isArray(saved)?saved:[]).forEach(s=>{const tid=String(s.talentId||'');if(!tid)return;if(!byTalent.has(tid)){byTalent.set(tid,{talentId:tid,name:s.name||(tMap.get(tid)?.fullName)||('Creator #'+tid),ratings:[Number(s.rating||5)],campaigns:Number(s.campaigns||1)})}});const list=[...byTalent.values()];if($('#ovPastCollabCount'))$('#ovPastCollabCount').textContent=String(list.length);if($('#sidebarPastCollabCount'))$('#sidebarPastCollabCount').textContent=String(list.length);box.innerHTML=list.length?list.map(c=>{const avg=(c.ratings.reduce((a,b)=>a+b,0)/Math.max(1,c.ratings.length)).toFixed(1);const tInfo=tMap.get(String(c.talentId));const noteKey='ew_team_notes_'+brandId+'_'+c.talentId;const noteVal=localStorage.getItem(noteKey)||'';return '<article class="card"><div class="card-top"><div><h3>'+esc(c.name)+'</h3><div class="muted">'+(tInfo?esc(tInfo.category||'Creator')+' · '+esc(tInfo.city||''):'Verified Collaborator')+'</div></div><span class="badge">★ '+esc(avg)+' / 5</span></div><p class="sub">Total campaigns worked together: <strong>'+c.campaigns+'</strong></p><label class="field" style="margin-top:8px">Internal Team Notes <span class="muted" style="font-size:11px">(Private to brand workspace team seats)</span><textarea rows="2" data-collab-note="'+esc(c.talentId)+'" placeholder="Add private notes about working with this creator…">'+esc(noteVal)+'</textarea></label><div class="card-actions" style="margin-top:10px"><button type="button" class="button secondary" data-save-note="'+esc(c.talentId)+'">Save Note</button><button type="button" class="button" data-rehire="'+esc(c.talentId)+'">1-Click Re-hire</button></div></article>'}).join(''):'<div class="empty">No past collaborators yet. Complete a campaign and submit a Creator Review to add creators here.</div>';box.querySelectorAll('[data-save-note]').forEach(b=>b.onclick=()=>{const tid=b.dataset.saveNote;const ta=box.querySelector('[data-collab-note="'+tid+'"]');localStorage.setItem('ew_team_notes_'+brandId+'_'+tid,ta?ta.value:'');b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save Note',1500)});box.querySelectorAll('[data-rehire]').forEach(b=>b.onclick=()=>{setPage('direct-hire')})}catch(e){box.innerHTML='<div class="empty">Could not load past collaborators: '+esc(e.message)+'</div>'}}
-async function loadInvoices(){const box=$('#invoiceResults');box.innerHTML='<div class="empty">Loading invoices…</div>';renderSubBillingTable();loadPendingMilestones();if(window.EWRazorpay&&$('#brand-razorpay-billing-history')){window.EWRazorpay.renderHistoryPanel('#brand-razorpay-billing-history','Verified Brand Razorpay Payments').catch(()=>{})}try{const invoices=await api('/invoices');box.innerHTML=invoices.length?invoices.map((i,idx)=>'<article class="card"><div class="card-top"><div><h3>'+esc(i.invoiceNumber||'Invoice #'+i.id)+'</h3><div class="muted">Issued '+esc((i.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><span class="badge">'+esc(i.status||'PENDING')+'</span></div><p class="sub">Subtotal '+money(i.subtotal)+' · GST '+money(i.gstAmount)+' · TDS '+money(i.tdsAmount)+'</p><p><b>Total due: '+money(i.totalAmount)+'</b></p><div class="card-actions">'+(i.status==='PAID'?'<span class="status" style="margin-right:8px">✓ Paid &amp; Verified via Razorpay</span>':'<button class="button" data-paid="'+i.id+'" data-amount="'+Number(i.totalAmount||0)+'" data-invno="'+esc(i.invoiceNumber||('INV-'+i.id))+'">Pay via Razorpay ('+money(i.totalAmount)+')</button>')+'<button class="button secondary" type="button" data-dl-inv="'+idx+'">⬇ Download GST Invoice</button></div></article>').join(''):'<div class="empty">No invoices yet. Enter an amount above to create one.</div>';box.querySelectorAll('[data-dl-inv]').forEach(b=>b.onclick=()=>downloadGstInvoice(invoices[Number(b.dataset.dlInv)]));box.querySelectorAll('[data-paid]').forEach(b=>b.onclick=async()=>{const invoiceId=Number(b.dataset.paid);const amount=Number(b.dataset.amount||0);const invNo=b.dataset.invno||('INV-'+invoiceId);b.disabled=true;try{if(amount>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');await window.EWRazorpay.checkout({amount,currency:'INR',receipt:'brand_inv_'+invoiceId,description:'Brand Promotion Invoice '+invNo,buttonEl:b,metadata:{moduleType:'BRAND_INVOICE',brandId,invoiceId}})}else{await api('/invoices/'+invoiceId+'/paid',{method:'PATCH',body:JSON.stringify({})})}await loadInvoices()}catch(e){if(e&&e.cancelled){b.disabled=false;return}b.disabled=false;b.textContent='Payment failed: '+e.message}})}catch(e){box.innerHTML='<div class="empty">Could not load invoices: '+esc(e.message)+'</div>'}}
-$('#invoiceForm').addEventListener('submit',async e=>{e.preventDefault();const message=$('#invoiceMessage'),btn=e.currentTarget.querySelector('button'),subtotal=Number(new FormData(e.currentTarget).get('subtotal'));btn.disabled=true;message.textContent='Creating invoice…';try{await api('/invoices',{method:'POST',body:JSON.stringify({subtotal})});e.currentTarget.reset();message.textContent='Invoice created.';await loadInvoices()}catch(err){message.textContent='Could not create invoice: '+err.message}finally{btn.disabled=false}});
+async function loadInvoices(){if(window.ewBrandBilling&&typeof window.ewBrandBilling.load==='function'){await window.ewBrandBilling.load()}const box=$('#invoiceResults');if(!box)return;box.innerHTML='<div class="empty">Loading invoices…</div>';renderSubBillingTable();loadPendingMilestones();if(window.EWRazorpay&&$('#brand-razorpay-billing-history')){window.EWRazorpay.renderHistoryPanel('#brand-razorpay-billing-history','Verified Brand Razorpay Payments').catch(()=>{})}try{const invoices=await api('/invoices');box.innerHTML=invoices.length?invoices.map((i,idx)=>'<article class="card"><div class="card-top"><div><h3>'+esc(i.invoiceNumber||'Invoice #'+i.id)+'</h3><div class="muted">Issued '+esc((i.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><span class="badge">'+esc(i.status||'PENDING')+'</span></div><p class="sub">Subtotal '+money(i.subtotal)+' · GST '+money(i.gstAmount)+' · TDS '+money(i.tdsAmount)+'</p><p><b>Total due: '+money(i.totalAmount)+'</b></p><div class="card-actions">'+(i.status==='PAID'?'<span class="status" style="margin-right:8px">✓ Paid &amp; Verified via Razorpay</span>':'<button class="button" data-paid="'+i.id+'" data-amount="'+Number(i.totalAmount||0)+'" data-invno="'+esc(i.invoiceNumber||('INV-'+i.id))+'">Pay via Razorpay ('+money(i.totalAmount)+')</button>')+'<button class="button secondary" type="button" data-dl-inv="'+idx+'">⬇ Download GST Invoice</button></div></article>').join(''):'<div class="empty">No invoices yet. Enter an amount above to create one.</div>';box.querySelectorAll('[data-dl-inv]').forEach(b=>b.onclick=()=>downloadGstInvoice(invoices[Number(b.dataset.dlInv)]));box.querySelectorAll('[data-paid]').forEach(b=>b.onclick=async()=>{const invoiceId=Number(b.dataset.paid);const amount=Number(b.dataset.amount||0);const invNo=b.dataset.invno||('INV-'+invoiceId);b.disabled=true;try{if(amount>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');await window.EWRazorpay.checkout({amount,currency:'INR',receipt:'brand_inv_'+invoiceId,description:'Brand Promotion Invoice '+invNo,buttonEl:b,metadata:{moduleType:'BRAND_INVOICE',brandId,invoiceId}})}else{await api('/invoices/'+invoiceId+'/paid',{method:'PATCH',body:JSON.stringify({})})}await loadInvoices()}catch(e){if(e&&e.cancelled){b.disabled=false;return}b.disabled=false;b.textContent='Payment failed: '+e.message}})}catch(e){box.innerHTML='<div class="empty">Could not load invoices: '+esc(e.message)+'</div>'}}
+$('#invoiceForm')?.addEventListener('submit',async e=>{e.preventDefault();const message=$('#invoiceMessage'),btn=e.currentTarget.querySelector('button'),subtotal=Number(new FormData(e.currentTarget).get('subtotal'));btn.disabled=true;message.textContent='Creating invoice…';try{await api('/invoices',{method:'POST',body:JSON.stringify({subtotal})});e.currentTarget.reset();message.textContent='Invoice created.';await loadInvoices()}catch(err){message.textContent='Could not create invoice: '+err.message}finally{btn.disabled=false}});
 async function loadTeamBuilder(){const creatorBox=$('#teamCreatorList'),savedBox=$('#squadResults');creatorBox.innerHTML='<div class="empty">Loading creators…</div>';$('#teamMessage').textContent='';try{const [talents,campaigns]=await Promise.all([api('/talents'),api('/campaigns')]);teamTalents=talents;$('#teamCampaign').innerHTML='<option value="">No linked project</option>'+campaigns.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('');creatorBox.innerHTML=talents.length?talents.map(t=>'<label class="team-choice"><input type="checkbox" name="talentIds" value="'+t.id+'" data-rate="'+Number(t.baseRate||0)+'"><span><strong>'+esc(t.fullName)+'</strong><span class="muted">'+esc(t.category)+' · '+esc(t.specialty||'Creator')+' · '+esc(t.city||'Location not listed')+'</span><span class="muted" style="display:block;font-size:12px;margin-top:5px">Estimated base rate '+money(t.baseRate)+'</span></span></label>').join(''):'<div class="empty">No creators are available right now.</div>';creatorBox.querySelectorAll('input[type="checkbox"]').forEach(input=>input.addEventListener('change',renderTeamBudget));renderTeamBudget();const pro=(current==='PRO'||current==='ENTERPRISE'||current==='BRAND_AGENCY');$('#teamPlanNotice').hidden=pro;$('#saveTeam').disabled=!pro;$('#saveTeam').textContent=pro?'Save creator team':'Agency / Enterprise plan required to save';if(pro){await loadSavedTeams()}else{savedBox.innerHTML='<div class="empty">Saved teams are available on the Agency / Enterprise plan.</div>'}}catch(e){creatorBox.innerHTML='<div class="empty">Could not load creators: '+esc(e.message)+'</div>';savedBox.innerHTML=''}}function renderTeamBudget(){const chosen=[...document.querySelectorAll('#teamCreatorList input[type="checkbox"]:checked')];const total=chosen.reduce((sum,input)=>sum+Number(input.dataset.rate||0),0);$('#selectedTalentCount').textContent=chosen.length+' '+(chosen.length===1?'creator':'creators')+' selected';$('#teamTotal').textContent=money(total)}let activeSquadChatId=null;
 function linkifySquadText(txt){return esc(txt).replace(/(https?:\/\/[^\s<]+)/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">'+u+'</a>')}
 async function loadSquadGroupMessages(){const box=$('#squadChatMessages');if(!box||!activeSquadChatId)return;try{const rows=await api('/squads/'+activeSquadChatId+'/messages');box.innerHTML=rows.length?rows.map(m=>{const isBrand=String(m.senderRole||'').toUpperCase()==='BRAND';return '<div class="bubble '+(isBrand?'brand-msg':'')+'" style="max-width:82%"><strong>'+esc(m.senderName||'Member')+' <span style="font-size:10px;opacity:.75">('+(isBrand?'Brand':'Creator')+')</span></strong>'+(m.message?'<div style="margin-top:4px;white-space:pre-wrap">'+linkifySquadText(m.message)+'</div>':'')+(m.linkUrl?'<div style="margin-top:6px"><a href="'+esc(m.linkUrl)+'" target="_blank" rel="noopener noreferrer" style="color:'+(isBrand?'#fde68a':'#be123c')+';font-weight:700;text-decoration:underline">🔗 '+esc(m.linkUrl)+'</a></div>':'')+(m.photoUrl?'<div style="margin-top:8px"><a href="'+esc(m.photoUrl)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(m.photoUrl)+'" alt="Group photo" style="max-width:260px;max-height:200px;border-radius:10px;object-fit:cover;display:block"></a></div>':'')+'<small>'+esc((m.sentAt||'').replace('T',' ').slice(0,16))+'</small></div>'}).join(''):'<div class="empty">No group messages yet. Share a message, link, or photo with your team!</div>';box.scrollTop=box.scrollHeight}catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
@@ -2274,6 +3263,13 @@ async function loadTeamSeats(){
   const merged=getStoredTeamMembers();
   const used=merged.length+1,available=Math.max(0,limit-used);
   if($('#seatUsage'))$('#seatUsage').textContent=used+' of '+limit+' seats used'+(available?' · '+available+' available':' · plan limit reached');
+  const submitBtn=$('#tmSubmitBtn');
+  if(submitBtn&&!tmEditingId){
+    submitBtn.disabled=used>=limit;
+    submitBtn.textContent=used>=limit?('Seat Limit Reached ('+used+'/'+limit+')'):'Add Team Member';
+    if(used>=limit&&$('#tmFormMsg'))$('#tmFormMsg').textContent='Plan seat limit reached ('+limit+' seats max). Remove a member or upgrade your plan to add more.';
+    else if(used<limit&&$('#tmFormMsg')&&$('#tmFormMsg').textContent.includes('Plan seat limit reached'))$('#tmFormMsg').textContent='';
+  }
   roster.innerHTML=merged.length?merged.map(m=>{
     const active=m.active!==false;
     const pills=(m.permissions||[]).map(p=>'<span class="tag" style="background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;font-size:11px">'+esc(p)+'</span>').join(' ');
@@ -2319,14 +3315,18 @@ $('#brandTeamMgmtForm')?.addEventListener('submit',async e=>{
   btn.disabled=true;msg.textContent='Saving team member…';
   try{
     const list=getStoredTeamMembers();
+    const limit=seatLimits[current]||1;
     if(tmEditingId){
       const idx=list.findIndex(x=>String(x.id)===String(tmEditingId));
       if(idx>=0){list[idx]={...list[idx],fullName,email,mobile,role,permissions,campaigns,password:password||list[idx].password}}
       tmEditingId=null;$('#tmSubmitBtn').textContent='Add Team Member';
     }else{
+      if((list.length+1)>=limit){
+        throw new Error('Plan seat limit reached ('+(list.length+1)+' of '+limit+' seats used). Remove a member or upgrade your plan.');
+      }
       const rUpper=role.toUpperCase();
       const roleCode=rUpper.includes('ADMIN')?'ADMIN':(rUpper.includes('FINANCE')?'FINANCE_MANAGER':(rUpper.includes('SCOUT')?'TALENT_SCOUT':(rUpper.includes('EDITOR')?'EDITOR':(rUpper.includes('REVIEW')?'CONTENT_REVIEWER':(rUpper.includes('LEGAL')?'APPROVER':'CAMPAIGN_MANAGER')))));
-      await api('/team-members',{method:'POST',body:JSON.stringify({fullName,email,designation:role,role:roleCode})}).catch(()=>{});
+      await api('/team-members',{method:'POST',body:JSON.stringify({fullName,email,designation:role,role:roleCode})});
       await fetch('/api/auth/brands/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName,email,password,phone:mobile,organizationName:($('#brandLabel')?.textContent||'Brand Workspace').trim(),address:($('#companyForm')?.elements?.permanentAddress?.value||'Brand Workspace').trim()})}).catch(()=>{});
       list.push({id:'tm_'+Date.now(),fullName,email,password,mobile,role,permissions,campaigns,active:true,createdAt:new Date().toISOString()});
     }
@@ -2335,7 +3335,10 @@ $('#brandTeamMgmtForm')?.addEventListener('submit',async e=>{
     applyTmRoleDefaults($('#tmRole').value);
     msg.textContent='Team member saved. They can now log in with their Official Email and Password.';
     await loadTeamSeats();
-  }catch(err){msg.textContent='Could not save team member: '+err.message}finally{btn.disabled=false}
+  }catch(err){msg.textContent='Could not save team member: '+err.message}finally{
+    const curUsed=getStoredTeamMembers().length+1,curLimit=seatLimits[current]||1;
+    btn.disabled=!tmEditingId&&curUsed>=curLimit;
+  }
 });
 $('#seatPlanLink').onclick=()=>setPage('subscription');
 $('#teamSeatForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=$('#addTeamSeat'),message=$('#teamSeatMessage'),data=Object.fromEntries(new FormData(form).entries());button.disabled=true;message.textContent='Adding teammate record...';try{await api('/team-members',{method:'POST',body:JSON.stringify(data)});form.reset();await loadTeamSeats();message.textContent='Teammate record added.'}catch(err){message.textContent='Could not add teammate: '+err.message;button.disabled=false}});async function loadReviews(){const box=$('#reviewResults');box.innerHTML='<div class="empty">Loading completed collaborations…</div>';try{const [items,submitted,talents]=await Promise.all([api('/requests'),api('/reviews'),api('/talents')]);const byId=new Map(talents.map(t=>[String(t.id),t]));const reviewed=new Set(submitted.map(r=>String(r.hireRequestId)));const completed=items.filter(r=>String(r.status).toUpperCase()==='COMPLETED');box.innerHTML=completed.length?completed.map(r=>{const t=byId.get(String(r.talentId));const name=t?t.fullName:'Creator #'+r.talentId;return '<article class="card"><div class="card-top"><div><h3>'+esc(name)+'</h3><div class="muted">Completed collaboration · Request #'+r.id+'</div></div><div class="rate">'+(reviewed.has(String(r.id))?'✓ Reviewed':'Ready to review')+'</div></div>'+(reviewed.has(String(r.id))?'<p class="sub">Your review has been submitted for this completed collaboration.</p>':'<form class="review-form" data-review="'+r.id+'"><label>Overall rating<select name="overallRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Content quality<select name="qualityRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Punctuality<select name="punctualityRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Communication<select name="communicationRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label class="full">Review<textarea name="reviewComment" maxlength="2000" placeholder="Share details about working with this creator"></textarea></label><label class="full" style="flex-direction:row;align-items:center"><input type="checkbox" name="wouldHireAgain"> I would work with this creator again</label><button class="button" type="submit">Submit review</button><span class="status" role="status"></span></form>')+'</article>'}).join(''):'<div class="empty">No completed collaborations to review yet. Once a project is marked complete, you can leave a rating here.</div>';box.querySelectorAll('form[data-review]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button'),status=form.querySelector('[role="status"]'),data=Object.fromEntries(new FormData(form).entries());data.hireRequestId=Number(form.dataset.review);['overallRating','qualityRating','punctualityRating','communicationRating'].forEach(k=>data[k]=Number(data[k]));data.wouldHireAgain=form.elements.wouldHireAgain.checked;btn.disabled=true;status.textContent='Submitting…';try{await api('/reviews',{method:'POST',body:JSON.stringify(data)});try{const saved=JSON.parse(localStorage.getItem('ew_past_collabs_'+brandId)||'[]');const tid=String(data.talentId||data.hireRequestId);const existing=saved.find(x=>String(x.talentId)===tid);if(existing){existing.rating=data.overallRating;existing.campaigns=(existing.campaigns||1)+1}else{saved.push({talentId:tid,name:form.closest('.card')?.querySelector('h3')?.textContent||('Creator #'+tid),rating:data.overallRating,campaigns:1})}localStorage.setItem('ew_past_collabs_'+brandId,JSON.stringify(saved));loadPastCollaborators()}catch{}status.textContent='Review submitted. Thank you for sharing your experience.';await loadReviews()}catch(err){status.textContent='Could not submit review: '+err.message;btn.disabled=false}}))}catch(e){box.innerHTML='<div class="empty">Could not load completed collaborations: '+esc(e.message)+'</div>'}}
@@ -3113,6 +4116,7 @@ const TM_PAGE_PERM_MAP={
   logistics:['MANAGE LOGISTICS & SEEDING'],
   contracts:['MANAGE CONTRACTS'],
   'events-venues':['MANAGE EVENTS & ACTIVATIONS'],
+  'sponsor-events':['MANAGE EVENTS & ACTIVATIONS'],
   analytics:['VIEW ANALYTICS & INSIGHTS'],
   billing:['VIEW BILLING & GST INVOICES'],
   subscription:['VIEW BILLING & GST INVOICES'],
@@ -3127,6 +4131,23 @@ function memberHasPagePerm(member,page){
   return reqList.some(p=>held.includes(p));
 }
 function getActiveTeamMember(profile){
+  if(profile?.workspaceRole&&String(profile.workspaceRole).toUpperCase()!=='ADMIN'){
+    const permList=[];
+    const p=profile.permissions||{};
+    if(p.CAMPAIGN_POST?.view)permList.push('POST CAMPAIGNS');
+    if(p.FIND_CREATORS?.view)permList.push('SHORTLIST & HIRE CREATORS');
+    if(p.CONTRACTS?.view)permList.push('MANAGE CONTRACTS');
+    if(p.CONTENT_APPROVALS?.approve)permList.push('APPROVE PROMO VIDEOS');
+    if(p.ANALYTICS?.view)permList.push('VIEW ANALYTICS & INSIGHTS');
+    if(p.BILLING_GST?.view)permList.push('VIEW BILLING & GST INVOICES');
+    return {
+      email:profile.actorEmail||profile.accountEmail||'',
+      role:profile.workspaceRole,
+      permissions:permList,
+      backendPerms:p,
+      active:true
+    };
+  }
   const email=String(profile?.actorEmail||profile?.accountEmail||$('#accountEmailLabel')?.textContent||'').trim().toLowerCase();
   if(!email)return null;
   const list=getStoredTeamMembers();
@@ -3188,41 +4209,9 @@ function openSupportBotModal(){if($('#supportBotModal'))$('#supportBotModal').hi
 $('#openSupportBotCard')?.addEventListener('click',openSupportBotModal);
 $('#floatingSupportBotBtn')?.addEventListener('click',openSupportBotModal);
 async function loadAnalytics(){
-  const qBox=$('#analyticsQuotaGrid'),aBox=$('#analyticsAudienceBox');
-  if(!qBox||!aBox)return;
-  qBox.innerHTML='<div class="empty">Loading analytics...</div>';
-  aBox.innerHTML='';
-  try{
-    const [ov,camps,pitches,videos,members,invoices,reviews]=await Promise.all([
-      api('/overview'),
-      api('/campaigns').catch(()=>[]),
-      api('/pitches').catch(()=>[]),
-      api('/videos').catch(()=>[]),
-      api('/team-members').catch(()=>[]),
-      api('/invoices').catch(()=>[]),
-      api('/reviews').catch(()=>[])
-    ]);
-    const isGrowth=['BRAND_GROWTH','BRAND_AGENCY','PRO','ENTERPRISE','PRO_3999'].includes(current);
-    const isAgency=['BRAND_AGENCY','ENTERPRISE'].includes(current);
-    const campLimit=isAgency?'Unlimited':(isGrowth?'20 / mo':'5 / mo');
-    const promoLimit=isAgency?'Unlimited':(isGrowth?'25':'5');
-    const seatLimit=isAgency?'10 users':(isGrowth?'5 users':'1 user');
-    const totalSpend=(invoices||[]).reduce((s,i)=>s+Number(i.totalAmount||i.subtotal||0),0);
-    const avgRating=(reviews&&reviews.length)?(reviews.reduce((s,r)=>s+Number(r.rating||0),0)/reviews.length).toFixed(1):'N/A';
-    qBox.innerHTML=[
-      ['Campaigns Used',camps.length+' / '+campLimit,'0% booking commission'],
-      ['Promotional Listings',videos.length+' / '+promoLimit,'Brand promo videos'],
-      ['Applicant Pitches',String(pitches.length),Number(ov.pendingPitches||0)+' pending review']
-    ].map(([t,v,s])=>'<article class="plan" style="padding:16px"><div class="muted" style="font-size:12px;font-weight:700">'+esc(t)+'</div><div style="font-size:24px;font-weight:800;margin:6px 0">'+esc(v)+'</div><div class="muted" style="font-size:12px">'+esc(s)+'</div></article>').join('');
-    if(!isGrowth){
-      aBox.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap"><div><div class="eyebrow">AUDIENCE INSIGHTS · LOCKED ON STARTER</div><h3 style="margin:6px 0">Upgrade to Brand Growth (₹4,999/mo) or Agency (₹9,999/mo)</h3><p class="muted" style="margin:0">Unlock engagement &amp; reach analytics, creator audience insights, and full campaign ROI tracking.</p></div><button type="button" class="button" onclick="setPage(\'subscription\')">Upgrade Plan →</button></div>';
-    }else{
-      const catCounts={};
-      (camps||[]).forEach(c=>{const k=c.category||'General';catCounts[k]=(catCounts[k]||0)+1});
-      const catSummary=Object.entries(catCounts).map(([k,n])=>esc(k)+': <strong>'+n+'</strong>').join(' · ')||'No campaigns posted yet';
-      aBox.innerHTML='<div class="eyebrow">'+(isAgency?'FULL CAMPAIGN &amp; AUDIENCE ANALYTICS':'ADVANCED ENGAGEMENT &amp; AUDIENCE INSIGHTS')+'</div><h3 style="margin:6px 0 12px">Live Engagement &amp; Reach Summary</h3><div class="form-grid"><div><div class="muted" style="font-size:12px">Total Campaign Spend (Invoices)</div><strong style="font-size:20px">'+money(totalSpend)+'</strong></div><div><div class="muted" style="font-size:12px">Creator Review Avg Rating</div><strong style="font-size:20px">'+esc(avgRating)+' ★</strong></div><div class="full"><div class="muted" style="font-size:12px">Campaign Category Reach</div><div style="margin-top:4px">'+catSummary+'</div></div></div>';
-    }
-  }catch(err){qBox.innerHTML='<div class="empty">'+esc(err.message)+'</div>'}
+  if (window.ewBrandAnalytics && typeof window.ewBrandAnalytics.load === 'function') {
+    await window.ewBrandAnalytics.load();
+  }
 }
 const brandSupportLocalKey=()=>'ew_brand_support_tickets_'+brandId;
 function renderBrandSupportTickets(){
@@ -3412,16 +4401,36 @@ async function loadContracts() {
     if ($('#ovContractCount')) $('#ovContractCount').textContent = String(sum.total ?? 0);
     if ($('#sidebarContractCount')) $('#sidebarContractCount').textContent = String(sum.total ?? 0);
 
-    cachedBrandContracts = res.contracts || [];
+    const typeFilter = ($('#contractTypeFilter')?.value || 'ALL').toUpperCase();
+    cachedBrandContracts = (res.contracts || []).filter(c => {
+      if (typeFilter === 'ALL') return true;
+      const pt = String(c.partyType || c.contractType || 'PROFESSIONAL').toUpperCase();
+      if (typeFilter === 'EVENT_PRODUCTION' || typeFilter === 'EVENT_MANAGEMENT') {
+        return pt === 'EVENT_MANAGEMENT' || pt === 'EVENT_PRODUCTION';
+      }
+      return pt === typeFilter;
+    });
     if (!cachedBrandContracts.length) {
       tbody.innerHTML = '<tr><td colspan="6" style="padding:22px;text-align:center;color:#6b7280">No contracts match the selected filter. Click "+ Create New Contract" to start.</td></tr>';
       return;
     }
     tbody.innerHTML = cachedBrandContracts.map(c => {
+      const cType = String(c.partyType || c.contractType || 'PROFESSIONAL').toUpperCase();
+      const isEvent = cType === 'EVENT_MANAGEMENT' || cType === 'EVENT_PRODUCTION' || cType === 'EVENT_SPONSORSHIP';
+      const badgeText = cType === 'EVENT_PRODUCTION' ? 'EVENT MANAGEMENT' : cType.replace(/_/g, ' ');
+      const typePillStyle = cType === 'EVENT_SPONSORSHIP'
+        ? 'background:#fff1f2;color:#be123c;border:1px solid #fecdd3'
+        : (isEvent
+          ? 'background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe'
+          : 'background:#f0fdf4;color:#166534;border:1px solid #bbf7d0');
+      const typePill = `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;${typePillStyle}">${esc(badgeText)}</span>`;
+
       const renewalTxt = c.renewalOption && c.renewalOption !== 'NONE'
         ? `<div class="muted" style="font-size:11px">Renewal: ${esc(c.renewalOption.replace(/_/g, ' '))}${c.renewalUpToDate ? ' (upto ' + esc(c.renewalUpToDate) + ')' : ''}</div>`
         : '<div class="muted" style="font-size:11px">No renewal</div>';
-      const term = `${esc(c.startDate || 'TBD')} → ${esc(c.endDate || 'TBD')}` + (c.daysRemaining != null && c.status === 'ACTIVE' ? `<div class="muted" style="font-size:11px">${c.daysRemaining}d left</div>` : '') + renewalTxt;
+      const term = isEvent
+        ? `<div>${esc(c.eventDates || (c.startDate || 'TBD') + ' → ' + (c.endDate || 'TBD'))}</div><div class="muted" style="font-size:11px">${esc(c.eventVenue ? c.eventVenue + ', ' : '')}${esc(c.eventCity || '')}</div>${c.sponsorshipTier ? `<div class="muted" style="font-size:11px">Tier/Scope: ${esc(c.sponsorshipTier)}</div>` : ''}`
+        : (`${esc(c.startDate || 'TBD')} → ${esc(c.endDate || 'TBD')}` + (c.daysRemaining != null && c.status === 'ACTIVE' ? `<div class="muted" style="font-size:11px">${c.daysRemaining}d left</div>` : '') + renewalTxt);
       const actions = [];
       if (c.status === 'DRAFT' || c.status === 'CHANGES_REQUESTED') {
         actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-edit="${c.id}">Edit</button>`);
@@ -3430,7 +4439,9 @@ async function loadContracts() {
       if (c.status === 'PROFESSIONAL_SIGNED') {
         actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-countersign="${c.id}">Countersign</button>`);
       }
-      if (c.status === 'EXPIRED' || c.status === 'ACTIVE') {
+      if (isEvent && (c.status === 'ACTIVE' || c.status === 'EXPIRED')) {
+        actions.push(`<button class="button secondary uc-proof-btn" type="button" style="padding:5px 9px;font-size:11.5px" data-cid="${c.id}">${c.executionProofApproved ? '✓ Proof Approved' : 'Milestones & Proof'}</button>`);
+      } else if (c.status === 'EXPIRED' || c.status === 'ACTIVE') {
         actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" ${c.disputeFrozen ? 'disabled title="Frozen while dispute is active"' : ''} data-ct-renew="${c.id}">Renew Contract</button>`);
       }
       const activeDsp = findActiveDispute({ contractId: c.id });
@@ -3471,13 +4482,18 @@ async function loadContracts() {
         }
       }
       if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'PENDING_SIGNATURE') {
-        actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" ${frozen ? 'disabled title="Cancellation frozen while dispute is active"' : ''} data-ct-cancel="${c.id}">${frozen ? '🔒 Cancel Frozen' : 'Cancel'}</button>`);
+        if (isEvent && !frozen) {
+          actions.push(`<button class="button secondary uc-refund-cancel-btn" type="button" style="padding:5px 9px;font-size:11.5px" data-cid="${c.id}">Cancel (Refund Calc)</button>`);
+        } else {
+          actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" ${frozen ? 'disabled title="Cancellation frozen while dispute is active"' : ''} data-ct-cancel="${c.id}">${frozen ? '🔒 Cancel Frozen' : 'Cancel'}</button>`);
+        }
       }
       actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-view="${c.id}">View</button>`);
-      actions.push(`<a class="button secondary" style="padding:5px 9px;font-size:11.5px;text-decoration:none" href="${API_ROOT}/${brandId}/contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a>`);
+      const pdfHref = c.signedPdfUrl ? c.signedPdfUrl : `${API_ROOT}/${brandId}/contracts/${c.id}/pdf`;
+      actions.push(`<a class="button secondary" style="padding:5px 9px;font-size:11.5px;text-decoration:none" href="${esc(pdfHref)}" target="_blank" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a>`);
       return `<tr style="border-bottom:1px solid #f5f5f4">
-        <td style="padding:10px 8px"><span class="muted" style="font-size:11px;font-weight:700">${esc(c.contractCode || ('#' + c.id))}</span><br><strong>${esc(c.title)}</strong><div class="muted" style="font-size:11.5px">${esc((c.templateType || '').replace(/_/g, ' '))}</div></td>
-        <td style="padding:10px 8px">${esc(c.professionalName)}<div class="muted" style="font-size:11.5px">${esc(c.professionalEmail || '')}</div></td>
+        <td style="padding:10px 8px"><span class="muted" style="font-size:11px;font-weight:700">${esc(c.contractCode || ('#' + c.id))}</span> ${typePill}<br><strong>${esc(c.title)}</strong><div class="muted" style="font-size:11.5px">${esc((c.templateType || '').replace(/_/g, ' '))}</div></td>
+        <td style="padding:10px 8px"><strong>${esc(c.professionalName)}</strong><div class="muted" style="font-size:11.5px">${esc(c.professionalEmail || '')}</div>${isEvent && c.eventName ? `<div class="muted" style="font-size:11px">${esc(c.eventName)}${c.eventCity ? ' • ' + esc(c.eventCity) : ''}</div>` : ''}</td>
         <td style="padding:10px 8px">${term}</td>
         <td style="padding:10px 8px"><b>${money(ctTotal)}</b>${ctTotal > 0 ? `<div class="muted" style="font-size:11px;">incl. 18% GST: <strong>${money(Number((ctTotal * 1.18).toFixed(2)))}</strong></div>` : ''}${ctAdvance > 0 ? `<div style="font-size:11px;color:#1d4ed8;font-weight:700;">Advance Paid: ${money(ctAdvance)}</div>` : ''}${ctPaid > 0 ? `<div style="font-size:11px;color:#0d7f44;font-weight:700;">Total Paid: ${money(ctPaid)}</div>` : ''}${ctPaid > 0 && ctRemaining > 0 ? `<div style="font-size:11px;color:#b45309;font-weight:700;">Remaining: ${money(ctRemaining)}</div>` : ''}</td>
         <td style="padding:10px 8px">${contractStatusBadge(c)}</td>
@@ -4044,6 +5060,9 @@ async function submitContractForm(sendNow) {
   }
   const id = data.contractId;
   delete data.contractId;
+  if (data.partyType && data.partyType !== 'PROFESSIONAL') {
+    delete data.talentId;
+  }
   msg.textContent = sendNow ? 'Sending contract...' : 'Saving draft...';
   try {
     await api(id ? `/contracts/${id}` : '/contracts', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) });
@@ -4098,6 +5117,7 @@ $('#saveContractDraftBtn')?.addEventListener('click', () => submitContractForm(f
 $('#contractEditorForm')?.addEventListener('submit', (e) => { e.preventDefault(); submitContractForm(true); });
 $('#refreshContractsBtn')?.addEventListener('click', loadContracts);
 $('#contractStatusFilter')?.addEventListener('change', loadContracts);
+$('#contractTypeFilter')?.addEventListener('change', loadContracts);
 $('#contractSearchInput')?.addEventListener('input', () => { clearTimeout(window._ctSearchT); window._ctSearchT = setTimeout(loadContracts, 250); });
 document.querySelectorAll('[data-contract-filter]').forEach(btn => btn.addEventListener('click', () => {
   if ($('#contractStatusFilter')) $('#contractStatusFilter').value = btn.dataset.contractFilter;
@@ -4222,6 +5242,45 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
 <script src="/js/ew-brand-promotions.js?v=2"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
   <script src="/js/brand-events-venues.js?v=6"></script>
+  <script src="/js/brand-sponsorships.js?v=5"></script>
+  <script src="/js/brand-campaign-studio.js?v=2"></script>
+  <script src="/js/brand-unified-contracts.js?v=2"></script>
+<script src="/js/brand-billing-redesign.js?v=1"></script>
+<script src="/js/brand-analytics-redesign.js?v=1"></script>
+<script src="/js/brand-messages-inbox.js?v=1"></script>
+<script src="/js/brand-requests-alerts.js?v=1"></script>
+<script>
+(() => {
+  const lockPastDates = () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    document.querySelectorAll('#workspaceMain input[type="date"], .dh-modal-overlay input[type="date"]').forEach((inp) => {
+      if (inp.id === 'ew-audit-from' || inp.id === 'ew-audit-to') return;
+      if (!inp.min || inp.min < today) inp.min = today;
+      const form = inp.closest('form');
+      if (form) {
+        form.querySelectorAll('input[type="time"]').forEach((tInp) => {
+          if (inp.value === today) {
+            tInp.min = nowTime;
+            if (tInp.value && tInp.value < nowTime) tInp.value = nowTime;
+          } else {
+            tInp.removeAttribute('min');
+          }
+        });
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lockPastDates);
+  else lockPastDates();
+  document.addEventListener('focusin', (e) => {
+    if (e.target && (e.target.matches('input[type="date"]') || e.target.matches('input[type="time"]'))) lockPastDates();
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target && (e.target.matches('input[type="date"]') || e.target.matches('input[type="time"]'))) lockPastDates();
+  });
+})();
+</script>
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-brands-btn-ripple-js">
 (() => {

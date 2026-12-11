@@ -1,0 +1,605 @@
+(() => {
+    'use strict';
+
+    const dhSection = document.getElementById('page-direct-hire');
+    if (!dhSection) return;
+
+    const esc = (v) => String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const inr = (v) => '₹' + Number(v || 0).toLocaleString('en-IN');
+
+    const state = {
+        campaigns: [],
+        uploadedBgUrl: '',
+        activeCampaignId: null,
+        activeTab: 'ALL'
+    };
+
+    async function api(url, opts = {}) {
+        const jwt = sessionStorage.getItem('ew_brand_jwt');
+        const res = await fetch(url, {
+            credentials: 'same-origin',
+            ...opts,
+            headers: {
+                ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+                ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}),
+                ...(opts.headers || {})
+            }
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+        if (!res.ok) throw new Error((data && (data.message || data.error || data.detail)) || ('Request failed (' + res.status + ')'));
+        return data;
+    }
+
+    function showToast(msg, isErr) {
+        let el = document.getElementById('bcs-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'bcs-toast';
+            el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:99999;padding:12px 18px;border-radius:12px;font-weight:700;font-size:13.5px;color:#fff;box-shadow:0 12px 28px rgba(15,23,42,.28);';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.style.background = isErr ? '#b91c1c' : '#047857';
+        el.style.display = 'block';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+
+    function getScrimGradient(overlay) {
+        if (overlay === 'medium70') return 'linear-gradient(180deg, rgba(15,23,42,0.55) 0%, rgba(15,23,42,0.70) 100%)';
+        if (overlay === 'brandTint') return 'linear-gradient(180deg, rgba(136,19,55,0.68) 0%, rgba(15,23,42,0.88) 100%)';
+        return 'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.88) 100%)';
+    }
+
+    function renderLayeredCardHtml(c, isPreview = false) {
+        const bgUrl = c.backgroundImageUrl || '';
+        const scrim = getScrimGradient(c.overlayDarkness || 'dark85');
+        const bgStyle = bgUrl
+            ? `background-image:${scrim}, url('${esc(bgUrl)}');background-size:cover;background-position:center;background-attachment:${esc(c.backgroundAttachment || 'scroll')};`
+            : `background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#881337 100%);`;
+        const execLabel = c.executionMode === 'Others' && c.executionModeCustom ? c.executionModeCustom : (c.executionMode || 'Creator Sends Video (Remote / UGC)');
+        const badgeStyle = 'padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);';
+
+        return `
+            <article style="${bgStyle}border-radius:18px;padding:20px;color:#ffffff;min-height:245px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;box-shadow:0 14px 34px rgba(15,23,42,0.22);position:relative;overflow:hidden;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <span style="${badgeStyle}">${esc(execLabel)}</span>
+                    <span style="${badgeStyle}">${esc(c.shootType || 'Brand Ad')}</span>
+                    <span style="${badgeStyle}background:rgba(190,18,60,0.72);border-color:rgba(253,164,175,0.5);">${inr(c.budgetPerTalent)} / talent</span>
+                </div>
+                <div>
+                    <h3 style="margin:0 0 6px;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.4);">${esc(c.title || 'Untitled Campaign')}</h3>
+                    <div style="font-size:13px;color:rgba(255,255,255,0.9);line-height:1.5;"><strong>Deliverables:</strong> ${esc(c.deliverables || '1 Reel + 2 Stories')}</div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.2);">
+                    <div style="font-size:12px;color:rgba(255,255,255,0.88);">
+                        📍 ${esc(c.location || 'Remote')} &nbsp;&bull;&nbsp; 📅 ${esc(c.startDate || 'TBD')}${c.endDate ? ' → ' + esc(c.endDate) : ''}
+                    </div>
+                    ${isPreview ? '<span style="font-size:11.5px;opacity:.85;">Live Preview</span>' : `
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:none;">✎ Edit Campaign</button>
+                        <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" style="padding:7px 12px;font-size:12px;background:#be123c;color:#fff;">View Applicants</button>
+                    </div>`}
+                </div>
+            </article>
+        `;
+    }
+
+    function injectStudioContainers() {
+        if (document.getElementById('bcs-studio-grid')) return;
+        const wrap = document.createElement('div');
+        wrap.style.marginTop = '26px';
+        wrap.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                <div>
+                    <h2 style="margin:0;font-size:20px;">Layered Campaign Posts</h2>
+                    <div class="muted" style="font-size:13px;">Custom background image cards with frosted glassmorphism badges. Private Maps Pin &amp; Call Sheet stay hidden until hired.</div>
+                </div>
+                <button type="button" id="bcs-refresh-btn" class="button secondary" style="padding:7px 12px;font-size:12.5px;">Refresh Campaigns</button>
+            </div>
+            <div id="bcs-studio-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;"></div>
+
+            <!-- Campaign Post Creation Modal -->
+            <div id="bcs-create-modal" class="dh-modal-overlay" hidden>
+                <div class="dh-modal-card" style="max-width:960px;width:96%;max-height:92vh;overflow-y:auto;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:16px;">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:2px;">CAMPAIGN POST STUDIO</div>
+                            <h2 style="margin:0;font-size:20px;">Create Layered Campaign Post</h2>
+                        </div>
+                        <button type="button" class="button secondary" data-close-bcs="bcs-create-modal">✕</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start;">
+                        <form id="bcs-create-form" style="display:flex;flex-direction:column;gap:12px;">
+                            <label class="field">Project Title *<input id="bcs-title" required placeholder="e.g., Summer Hydration Reel Campaign"></label>
+                            <div class="form-grid">
+                                <label class="field">Background Image (JPG, PNG, WebP, max 5MB)
+                                    <input id="bcs-bg-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                </label>
+                                <label class="field">Background Behavior
+                                    <select id="bcs-bg-attach">
+                                        <option value="scroll">Standard Scroll (scroll)</option>
+                                        <option value="fixed">Fixed / Parallax Background (fixed)</option>
+                                    </select>
+                                </label>
+                                <label class="field">Overlay Darkness
+                                    <select id="bcs-overlay">
+                                        <option value="dark85">Dark (85%)</option>
+                                        <option value="medium70">Medium (70%)</option>
+                                        <option value="brandTint">Brand Tint</option>
+                                    </select>
+                                </label>
+                                <label class="field">Budget per Talent (₹) *<input id="bcs-budget" type="number" min="0" value="15000" required></label>
+                            </div>
+
+                            <label class="field">Execution Mode *
+                                <select id="bcs-exec-mode" required>
+                                    <option value="Creator Sends Video (Remote / UGC)">Creator Sends Video (Remote / UGC)</option>
+                                    <option value="Creator Comes to Location (On-Site Shoot)">Creator Comes to Location (On-Site Shoot)</option>
+                                    <option value="Hybrid (On-Site Shoot + Remote Video Delivery)">Hybrid (On-Site Shoot + Remote Video Delivery)</option>
+                                    <option value="Live Event / Brand Appearance">Live Event / Brand Appearance</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                            </label>
+                            <input id="bcs-exec-custom" placeholder="Please specify..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+                            <div id="bcs-exec-others-checks" hidden style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;">
+                                <label><input type="checkbox" id="bcs-inc-loc"> Include Location &amp; Maps Pin</label>
+                                <label><input type="checkbox" id="bcs-req-vid" checked> Require Video / File Submission</label>
+                            </div>
+
+                            <div class="form-grid">
+                                <label class="field">Project Type
+                                    <select id="bcs-proj-type">
+                                        <option value="Brand Ad">Brand Ad</option>
+                                        <option value="UGC Reel">UGC Reel</option>
+                                        <option value="Product Launch">Product Launch</option>
+                                        <option value="Event Coverage">Event Coverage</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </label>
+                                <label class="field">Professional Type
+                                    <select id="bcs-pro-type">
+                                        <option value="Influencer / Creator">Influencer / Creator</option>
+                                        <option value="Actor / Model">Actor / Model</option>
+                                        <option value="Videographer / Editor">Videographer / Editor</option>
+                                        <option value="Anchor / Host">Anchor / Host</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <input id="bcs-proj-custom" placeholder="Please specify Project Type..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+                            <input id="bcs-pro-custom" placeholder="Please specify Professional Type..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+
+                            <label class="field">Specific Deliverables
+                                <select id="bcs-deliverables">
+                                    <option value="1 Reel + 2 Stories">1 Reel + 2 Stories</option>
+                                    <option value="30s Commercial Video">30s Commercial Video</option>
+                                    <option value="Full Day On-Site Shoot">Full Day On-Site Shoot</option>
+                                    <option value="Live Appearance + 3 Reels">Live Appearance + 3 Reels</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                            </label>
+                            <input id="bcs-deliv-custom" placeholder="Please specify Deliverables..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+
+                            <div id="bcs-video-specs" style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px;">
+                                <strong style="font-size:12.5px;">Video Delivery Specs</strong>
+                                <div class="form-grid">
+                                    <label class="field">Aspect Ratio<input id="bcs-vid-ratio" value="9:16 Vertical"></label>
+                                    <label class="field">Max Duration<input id="bcs-vid-dur" value="60 seconds"></label>
+                                </div>
+                                <label class="field">Script / Brief<textarea id="bcs-vid-brief" rows="2" placeholder="Hook in first 3 seconds, show product label clearly..."></textarea></label>
+                                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;">
+                                    <input type="checkbox" id="bcs-shipping"> Requires Product Shipping (Triggers Logistics &amp; Seeding)
+                                </label>
+                            </div>
+
+                            <div id="bcs-location-specs" hidden style="padding:12px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;display:flex;flex-direction:column;gap:8px;">
+                                <strong style="font-size:12.5px;">On-Site Location &amp; Private Shoot Coordinates</strong>
+                                <label class="field">Campaign Location *<input id="bcs-location" placeholder="e.g., Indiranagar, Bengaluru"></label>
+                                <label class="field">Google Maps Location Pin URL (Private until Hired)<input id="bcs-maps-pin" placeholder="https://maps.google.com/?q=..."></label>
+                                <label class="field">Call Sheet &amp; Shoot Instructions (Private until Hired)<textarea id="bcs-callsheet" rows="2" placeholder="Report at 9:00 AM, Gate 2..."></textarea></label>
+                            </div>
+
+                            <div class="form-grid">
+                                <label class="field">Start Date<input id="bcs-start" type="date"></label>
+                                <label class="field">End Date<input id="bcs-end" type="date"></label>
+                            </div>
+                            <button type="submit" class="button" style="margin-top:6px;">Publish Campaign Post</button>
+                        </form>
+
+                        <div>
+                            <div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:#64748b;margin-bottom:8px;">LIVE CARD PREVIEW</div>
+                            <div id="bcs-live-preview"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Creator Apply Modal -->
+            <div id="bcs-apply-modal" class="dh-modal-overlay" hidden>
+                <div class="dh-modal-card" style="max-width:480px;width:95%;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+                        <h2 id="bcs-apply-title" style="margin:0;font-size:18px;">Apply to Campaign</h2>
+                        <button type="button" class="button secondary" data-close-bcs="bcs-apply-modal">✕</button>
+                    </div>
+                    <form id="bcs-apply-form" style="display:flex;flex-direction:column;gap:12px;">
+                        <input type="hidden" id="bcs-apply-cid">
+                        <label class="field">Concept Pitch *<textarea id="bcs-apply-pitch" rows="3" required placeholder="Describe your creative angle for this campaign..."></textarea></label>
+                        <label class="field">Sample Video / Portfolio URL *<input id="bcs-apply-url" type="url" required placeholder="https://..."></label>
+                        <label class="field">Proposed Quote (₹) *<input id="bcs-apply-quote" type="number" min="0" required value="15000"></label>
+                        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;">
+                            <input type="checkbox" id="bcs-apply-avail" required checked> I confirm my availability for the campaign dates.
+                        </label>
+                        <button type="submit" class="button">Submit Application</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Brand Shortlisting Drawer -->
+            <div id="bcs-applicants-drawer" class="dh-modal-overlay" hidden>
+                <div class="dh-modal-card" style="max-width:680px;width:95%;max-height:90vh;overflow-y:auto;padding:24px;border-radius:18px;background:#fff;box-shadow:0 24px 60px rgba(15,23,42,.28);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:2px;">CREATOR SHORTLISTING PIPELINE</div>
+                            <h2 id="bcs-drawer-title" style="margin:0;font-size:18px;">Campaign Applicants</h2>
+                        </div>
+                        <button type="button" class="button secondary" data-close-bcs="bcs-applicants-drawer">✕</button>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-bottom:14px;">
+                        <button type="button" class="button bcs-tab-btn" data-tab="ALL">All Applicants</button>
+                        <button type="button" class="button secondary bcs-tab-btn" data-tab="SHORTLISTED">Shortlisted</button>
+                        <button type="button" class="button secondary bcs-tab-btn" data-tab="HIRED">Hired</button>
+                    </div>
+                    <div id="bcs-applicants-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+                </div>
+            </div>
+        `;
+        dhSection.appendChild(wrap);
+    }
+
+    function updateDynamicFormAndPreview() {
+        const mode = document.getElementById('bcs-exec-mode')?.value || 'Creator Sends Video (Remote / UGC)';
+        const isOthersMode = mode === 'Others';
+        const isRemote = mode.includes('Creator Sends Video');
+        const isHybrid = mode.includes('Hybrid');
+        const isOnSite = mode.includes('On-Site Shoot') || mode.includes('Live Event');
+
+        document.getElementById('bcs-exec-custom').hidden = !isOthersMode;
+        document.getElementById('bcs-exec-others-checks').hidden = !isOthersMode;
+
+        const showLoc = isOnSite || isHybrid || (isOthersMode && document.getElementById('bcs-inc-loc')?.checked);
+        const showVid = isRemote || isHybrid || (isOthersMode && document.getElementById('bcs-req-vid')?.checked);
+
+        document.getElementById('bcs-location-specs').hidden = !showLoc;
+        document.getElementById('bcs-video-specs').hidden = !showVid;
+
+        const projType = document.getElementById('bcs-proj-type')?.value || 'Brand Ad';
+        const proType = document.getElementById('bcs-pro-type')?.value || 'Influencer / Creator';
+        const deliv = document.getElementById('bcs-deliverables')?.value || '1 Reel + 2 Stories';
+        document.getElementById('bcs-proj-custom').hidden = projType !== 'Others';
+        document.getElementById('bcs-pro-custom').hidden = proType !== 'Others';
+        document.getElementById('bcs-deliv-custom').hidden = deliv !== 'Others';
+
+        const previewBox = document.getElementById('bcs-live-preview');
+        if (previewBox) {
+            previewBox.innerHTML = renderLayeredCardHtml({
+                title: document.getElementById('bcs-title')?.value || 'Summer Hydration Reel Campaign',
+                backgroundImageUrl: state.uploadedBgUrl,
+                backgroundAttachment: document.getElementById('bcs-bg-attach')?.value || 'scroll',
+                overlayDarkness: document.getElementById('bcs-overlay')?.value || 'dark85',
+                executionMode: mode,
+                executionModeCustom: document.getElementById('bcs-exec-custom')?.value || '',
+                shootType: projType === 'Others' ? (document.getElementById('bcs-proj-custom')?.value || 'Others') : projType,
+                deliverables: deliv === 'Others' ? (document.getElementById('bcs-deliv-custom')?.value || 'Others') : deliv,
+                budgetPerTalent: Number(document.getElementById('bcs-budget')?.value || 15000),
+                location: showLoc ? (document.getElementById('bcs-location')?.value || 'Bengaluru') : 'Remote',
+                startDate: document.getElementById('bcs-start')?.value || '2026-12-20',
+                endDate: document.getElementById('bcs-end')?.value || '2026-12-25'
+            }, true);
+        }
+    }
+
+    async function loadStudioCampaigns() {
+        const grid = document.getElementById('bcs-studio-grid');
+        if (!grid) return;
+        try {
+            const rows = await api('/api/v1/brand/campaigns/studio');
+            state.campaigns = Array.isArray(rows) ? rows : [];
+            grid.innerHTML = state.campaigns.length
+                ? state.campaigns.map(c => renderLayeredCardHtml(c, false)).join('')
+                : '<div class="empty">No layered campaign posts yet. Click "+ New Campaign Post" above to create one.</div>';
+        } catch (err) {
+            grid.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+        }
+    }
+
+    async function loadApplicants() {
+        const box = document.getElementById('bcs-applicants-list');
+        if (!box || !state.activeCampaignId) return;
+        try {
+            const rows = await api(`/api/v1/brand/campaigns/${state.activeCampaignId}/applicants?tab=${state.activeTab}`);
+            box.innerHTML = rows.length ? rows.map(p => `
+                <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <div>
+                        <strong>${esc(p.applicantName)}</strong> <span class="muted" style="font-size:12px;">(${esc(p.applicantRole)} · ${esc(p.status)})</span>
+                        <div style="font-size:12.5px;color:#334155;margin-top:3px;">${esc(p.pitchMessage || '')}</div>
+                        <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(p.quoteInr)}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        ${p.status === 'APPLIED' ? `<button type="button" class="button secondary bcs-shortlist-btn" data-pid="${esc(p.id)}">Shortlist</button>` : ''}
+                        ${p.status !== 'HIRED' ? `<button type="button" class="button bcs-hire-btn" data-pid="${esc(p.id)}">Hire &amp; Send Contract</button>` : '<span style="color:#047857;font-weight:700;font-size:12.5px;">✓ Hired &amp; Unlocked</span>'}
+                    </div>
+                </div>
+            `).join('') : `<div class="empty">No applicants in ${state.activeTab} tab.</div>`;
+        } catch (err) {
+            box.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+        }
+    }
+
+    injectStudioContainers();
+
+    document.getElementById('dhNewCampaignPostBtn')?.addEventListener('click', () => {
+        document.getElementById('bcs-create-modal').hidden = false;
+        updateDynamicFormAndPreview();
+    });
+
+    document.getElementById('bcs-bg-file')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Image must be 5MB or smaller.', true);
+            e.target.value = '';
+            return;
+        }
+        const fd = new FormData();
+        fd.append('file', file);
+        try {
+            const res = await api('/api/v1/brand/campaigns/upload-bg', { method: 'POST', body: fd });
+            state.uploadedBgUrl = res.imageUrl || '';
+            updateDynamicFormAndPreview();
+            showToast('Background image uploaded!');
+        } catch (err) { showToast(err.message, true); }
+    });
+
+    ['bcs-title', 'bcs-bg-attach', 'bcs-overlay', 'bcs-budget', 'bcs-exec-mode', 'bcs-exec-custom',
+     'bcs-inc-loc', 'bcs-req-vid', 'bcs-proj-type', 'bcs-proj-custom', 'bcs-pro-type', 'bcs-pro-custom',
+     'bcs-deliverables', 'bcs-deliv-custom', 'bcs-location', 'bcs-start', 'bcs-end'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', updateDynamicFormAndPreview);
+        document.getElementById(id)?.addEventListener('change', updateDynamicFormAndPreview);
+    });
+
+    document.getElementById('bcs-create-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mode = document.getElementById('bcs-exec-mode').value;
+        const projType = document.getElementById('bcs-proj-type').value;
+        const proType = document.getElementById('bcs-pro-type').value;
+        const deliv = document.getElementById('bcs-deliverables').value;
+        const showLoc = !document.getElementById('bcs-location-specs').hidden;
+        try {
+            const brandId = window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : 1;
+            const isEdit = Boolean(state.editingCampaignId);
+            const endpoint = isEdit ? `/api/v1/brand/${brandId}/campaigns/${state.editingCampaignId}` : '/api/v1/brand/campaigns/studio';
+            const method = isEdit ? 'PUT' : 'POST';
+            await api(endpoint, {
+                method,
+                body: JSON.stringify({
+                    title: document.getElementById('bcs-title').value.trim(),
+                    backgroundImageUrl: state.uploadedBgUrl,
+                    backgroundAttachment: document.getElementById('bcs-bg-attach').value,
+                    overlayDarkness: document.getElementById('bcs-overlay').value,
+                    budgetPerTalent: Number(document.getElementById('bcs-budget').value || 0),
+                    executionMode: mode,
+                    executionModeCustom: mode === 'Others' ? document.getElementById('bcs-exec-custom').value.trim() : '',
+                    includeLocationPin: document.getElementById('bcs-inc-loc').checked,
+                    requireVideoSubmission: document.getElementById('bcs-req-vid').checked,
+                    shootType: projType === 'Others' ? document.getElementById('bcs-proj-custom').value.trim() : projType,
+                    professionalTypes: proType === 'Others' ? document.getElementById('bcs-pro-custom').value.trim() : proType,
+                    deliverables: deliv === 'Others' ? document.getElementById('bcs-deliv-custom').value.trim() : deliv,
+                    videoAspectRatio: document.getElementById('bcs-vid-ratio').value.trim(),
+                    videoMaxDuration: document.getElementById('bcs-vid-dur').value.trim(),
+                    videoScriptBrief: document.getElementById('bcs-vid-brief').value.trim(),
+                    brief: document.getElementById('bcs-vid-brief').value.trim(),
+                    productShippingRequired: document.getElementById('bcs-shipping').checked,
+                    location: showLoc ? (document.getElementById('bcs-location').value.trim() || 'On-Site') : 'Remote',
+                    shootCity: showLoc ? (document.getElementById('bcs-location').value.trim() || 'On-Site') : 'Remote',
+                    locationPinUrl: showLoc ? document.getElementById('bcs-maps-pin').value.trim() : '',
+                    callSheetNotes: showLoc ? document.getElementById('bcs-callsheet').value.trim() : '',
+                    startDate: document.getElementById('bcs-start').value,
+                    endDate: document.getElementById('bcs-end').value
+                })
+            });
+            document.getElementById('bcs-create-modal').hidden = true;
+            document.getElementById('bcs-create-form').reset();
+            state.uploadedBgUrl = '';
+            state.editingCampaignId = null;
+            const h2 = document.getElementById('bcs-create-modal')?.querySelector('h2');
+            const submitBtn = document.getElementById('bcs-create-modal')?.querySelector('button[type="submit"]');
+            if (h2) h2.textContent = 'Create Layered Campaign Post';
+            if (submitBtn) submitBtn.textContent = 'Publish Layered Campaign Post';
+            showToast(isEdit ? 'Campaign Post updated!' : 'Layered Campaign Post published!');
+            await loadStudioCampaigns();
+            if (typeof window.loadCampaigns === 'function') window.loadCampaigns();
+        } catch (err) { showToast(err.message, true); }
+    });
+
+    document.addEventListener('click', async (e) => {
+        const closeBtn = e.target.closest('[data-close-bcs]');
+        if (closeBtn) {
+            const m = document.getElementById(closeBtn.dataset.closeBcs);
+            if (m) m.hidden = true;
+            return;
+        }
+        const editBtn = e.target.closest('.bcs-edit-btn');
+        if (editBtn) {
+            const c = state.campaigns.find((x) => String(x.id) === String(editBtn.dataset.id));
+            if (c) {
+                state.editingCampaignId = c.id;
+                state.uploadedBgUrl = c.backgroundImageUrl || '';
+                if (document.getElementById('bcs-title')) document.getElementById('bcs-title').value = c.title || '';
+                if (document.getElementById('bcs-bg-attach')) document.getElementById('bcs-bg-attach').value = c.backgroundAttachment || 'scroll';
+                if (document.getElementById('bcs-overlay')) document.getElementById('bcs-overlay').value = c.overlayDarkness || 'dark85';
+                if (document.getElementById('bcs-budget')) document.getElementById('bcs-budget').value = c.budgetPerTalent ?? '';
+                if (document.getElementById('bcs-deliverables')) document.getElementById('bcs-deliverables').value = c.deliverables || '1 Reel + 2 Stories';
+                if (document.getElementById('bcs-location')) document.getElementById('bcs-location').value = c.location || c.shootCity || '';
+                if (document.getElementById('bcs-start')) document.getElementById('bcs-start').value = c.startDate || '';
+                if (document.getElementById('bcs-end')) document.getElementById('bcs-end').value = c.endDate || '';
+                if (document.getElementById('bcs-vid-brief')) document.getElementById('bcs-vid-brief').value = c.videoScriptBrief || c.brief || '';
+                const modal = document.getElementById('bcs-create-modal');
+                const h2 = modal?.querySelector('h2');
+                const submitBtn = modal?.querySelector('button[type="submit"]');
+                if (h2) h2.textContent = 'Edit Layered Campaign Post';
+                if (submitBtn) submitBtn.textContent = 'Save Campaign Changes';
+                if (modal) modal.hidden = false;
+            }
+            return;
+        }
+        const applyBtn = e.target.closest('.bcs-apply-btn');
+        if (applyBtn) {
+            document.getElementById('bcs-apply-cid').value = applyBtn.dataset.id;
+            document.getElementById('bcs-apply-title').textContent = `Apply: ${applyBtn.dataset.title}`;
+            document.getElementById('bcs-apply-modal').hidden = false;
+            return;
+        }
+        const appDrawerBtn = e.target.closest('.bcs-applicants-btn');
+        if (appDrawerBtn) {
+            state.activeCampaignId = appDrawerBtn.dataset.id;
+            state.activeTab = 'ALL';
+            document.getElementById('bcs-drawer-title').textContent = `Applicants: ${appDrawerBtn.dataset.title}`;
+            document.getElementById('bcs-applicants-drawer').hidden = false;
+            await loadApplicants();
+            return;
+        }
+        const tabBtn = e.target.closest('.bcs-tab-btn');
+        if (tabBtn) {
+            state.activeTab = tabBtn.dataset.tab;
+            document.querySelectorAll('.bcs-tab-btn').forEach(b => {
+                b.className = 'button bcs-tab-btn ' + (b.dataset.tab === state.activeTab ? '' : 'secondary');
+            });
+            await loadApplicants();
+            return;
+        }
+        const shortlistBtn = e.target.closest('.bcs-shortlist-btn');
+        if (shortlistBtn) {
+            await api(`/api/v1/brand/campaigns/pitches/${shortlistBtn.dataset.pid}/shortlist`, { method: 'POST' });
+            showToast('Creator shortlisted!');
+            await loadApplicants();
+            return;
+        }
+        const hireBtn = e.target.closest('.bcs-hire-btn');
+        if (hireBtn) {
+            const res = await api(`/api/v1/brand/campaigns/pitches/${hireBtn.dataset.pid}/hire`, { method: 'POST' });
+            showToast(`Hired ${res.applicantName}! Contract & ${res.logisticsTriggered ? 'Logistics & Seeding' : 'shoot coordinates'} unlocked.`);
+            await loadApplicants();
+        }
+    });
+
+    document.getElementById('bcs-apply-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cid = document.getElementById('bcs-apply-cid').value;
+        try {
+            await api(`/api/brand-campaigns/${cid}/apply`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    conceptPitch: document.getElementById('bcs-apply-pitch').value.trim(),
+                    sampleVideoUrl: document.getElementById('bcs-apply-url').value.trim(),
+                    proposedQuoteInr: Number(document.getElementById('bcs-apply-quote').value || 0),
+                    availabilityConfirmed: document.getElementById('bcs-apply-avail').checked
+                })
+            });
+            document.getElementById('bcs-apply-modal').hidden = true;
+            document.getElementById('bcs-apply-form').reset();
+            showToast('Application submitted!');
+        } catch (err) { showToast(err.message, true); }
+    });
+
+    document.getElementById('bcs-refresh-btn')?.addEventListener('click', loadStudioCampaigns);
+
+    // Wire #page-campaigns (#campaignForm) controls: Background Image, Behavior, Overlay, Execution Mode, Others, Live Preview
+    function syncMainCampaignFormPreview() {
+        const mode = document.getElementById('cp-exec-mode')?.value || 'Creator Sends Video (Remote / UGC)';
+        const isOthersMode = mode === 'Others';
+        const isRemote = mode.includes('Creator Sends Video');
+        const isHybrid = mode.includes('Hybrid');
+        const isOnSite = mode.includes('On-Site Shoot') || mode.includes('Live Event');
+
+        const execCustomWrap = document.getElementById('cp-exec-custom-wrap');
+        if (execCustomWrap) execCustomWrap.hidden = !isOthersMode;
+
+        const showLoc = isOnSite || isHybrid || (isOthersMode && document.getElementById('cp-inc-loc')?.checked);
+        const showVid = isRemote || isHybrid || (isOthersMode && document.getElementById('cp-req-vid')?.checked);
+
+        const mapsWrap = document.getElementById('cp-maps-wrap');
+        const csWrap = document.getElementById('cp-callsheet-wrap');
+        const vidWrap = document.getElementById('cp-video-specs');
+        if (mapsWrap) mapsWrap.hidden = !showLoc;
+        if (csWrap) csWrap.hidden = !showLoc;
+        if (vidWrap) vidWrap.hidden = !showVid;
+
+        const locInput = document.getElementById('cp-location');
+        if (isRemote && locInput && !locInput.value) locInput.value = 'Remote';
+
+        const projType = document.getElementById('cp-proj-type')?.value || 'Advertisement';
+        const proType = document.getElementById('cp-pro-type')?.value || '';
+        const delivSel = document.getElementById('cp-deliv-select')?.value || '';
+        const projWrap = document.getElementById('cp-proj-custom-wrap');
+        const proWrap = document.getElementById('cp-pro-custom-wrap');
+        if (projWrap) projWrap.hidden = projType !== 'Others';
+        if (proWrap) proWrap.hidden = proType !== 'Others';
+
+        const delivInput = document.getElementById('cp-deliverables');
+        if (delivInput && delivSel && delivSel !== 'Others') {
+            delivInput.value = delivSel;
+        }
+
+        const preview = document.getElementById('cp-live-preview');
+        if (preview) {
+            preview.innerHTML = renderLayeredCardHtml({
+                title: document.getElementById('cp-title')?.value || 'Summer launch creator campaign',
+                backgroundImageUrl: document.getElementById('cp-bg-url')?.value || '',
+                backgroundAttachment: document.getElementById('cp-bg-attach')?.value || 'scroll',
+                overlayDarkness: document.getElementById('cp-overlay')?.value || 'dark85',
+                executionMode: mode,
+                executionModeCustom: document.getElementById('cp-exec-custom')?.value || '',
+                shootType: projType === 'Others' ? (document.getElementById('cp-proj-custom')?.value || 'Others') : projType,
+                deliverables: delivInput?.value || delivSel || '1 Reel, 3 Stories, 5 photos',
+                budgetPerTalent: Number(document.getElementById('cp-budget')?.value || 25000),
+                location: showLoc ? (locInput?.value || 'Bengaluru') : 'Remote',
+                startDate: document.getElementById('cp-start')?.value || '2026-12-20',
+                endDate: document.getElementById('cp-end')?.value || '2026-12-25'
+            }, true);
+        }
+    }
+
+    document.getElementById('cp-bg-file')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Image must be 5MB or smaller.', true);
+            e.target.value = '';
+            return;
+        }
+        const fd = new FormData();
+        fd.append('file', file);
+        try {
+            const res = await api('/api/v1/brand/campaigns/upload-bg', { method: 'POST', body: fd });
+            const urlInput = document.getElementById('cp-bg-url');
+            if (urlInput) urlInput.value = res.imageUrl || '';
+            syncMainCampaignFormPreview();
+            showToast('Background image uploaded!');
+        } catch (err) { showToast(err.message, true); }
+    });
+
+    ['cp-title', 'cp-proj-type', 'cp-proj-custom', 'cp-exec-mode', 'cp-exec-custom',
+     'cp-inc-loc', 'cp-req-vid', 'cp-bg-attach', 'cp-overlay', 'cp-pro-type', 'cp-pro-custom',
+     'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', syncMainCampaignFormPreview);
+        document.getElementById(id)?.addEventListener('change', syncMainCampaignFormPreview);
+    });
+
+    syncMainCampaignFormPreview();
+    setTimeout(loadStudioCampaigns, 400);
+})();
