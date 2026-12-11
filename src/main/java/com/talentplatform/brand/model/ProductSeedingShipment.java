@@ -47,6 +47,15 @@ public class ProductSeedingShipment {
     private LocalDateTime countdownTargetAt;
     private Integer creationWindowDays = 7;
 
+    @Column(name = "complaint_status", length = 30)
+    private String complaintStatus;
+
+    @Column(name = "complaint_reason", length = 1200)
+    private String complaintReason;
+
+    @Column(name = "complaint_reported_at")
+    private LocalDateTime complaintReportedAt;
+
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -113,6 +122,12 @@ public class ProductSeedingShipment {
     public void setCountdownTargetAt(LocalDateTime countdownTargetAt) { this.countdownTargetAt = countdownTargetAt; }
     public Integer getCreationWindowDays() { return creationWindowDays; }
     public void setCreationWindowDays(Integer creationWindowDays) { this.creationWindowDays = creationWindowDays; }
+    public String getComplaintStatus() { return complaintStatus; }
+    public void setComplaintStatus(String complaintStatus) { this.complaintStatus = complaintStatus; }
+    public String getComplaintReason() { return complaintReason; }
+    public void setComplaintReason(String complaintReason) { this.complaintReason = complaintReason; }
+    public LocalDateTime getComplaintReportedAt() { return complaintReportedAt; }
+    public void setComplaintReportedAt(LocalDateTime complaintReportedAt) { this.complaintReportedAt = complaintReportedAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

@@ -607,24 +607,31 @@
         }
         box.innerHTML = rows.map(s => {
             const isDelivered = s.status === 'DELIVERED';
+            const canReceive = !s.confirmedReceivedAt;
             const confirmed = Boolean(s.confirmedReceivedAt);
-            return `<div style="border:1px solid ${confirmed ? '#bbf7d0' : (isDelivered ? '#fde68a' : '#bfdbfe')};border-radius:10px;padding:0.75rem;margin-bottom:0.55rem;background:${confirmed ? '#f0fdf4' : (isDelivered ? '#fffbeb' : '#eff6ff')};">
+            const hasOpenComplaint = String(s.complaintStatus || '').toUpperCase() === 'OPEN';
+            return `<div style="border:1px solid ${hasOpenComplaint ? '#fecdd3' : (confirmed ? '#bbf7d0' : (isDelivered ? '#fde68a' : '#bfdbfe'))};border-radius:10px;padding:0.75rem;margin-bottom:0.55rem;background:${hasOpenComplaint ? '#fff1f2' : (confirmed ? '#f0fdf4' : (isDelivered ? '#fffbeb' : '#eff6ff'))};">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                     <strong>📦 ${esc(s.productNameSku || 'Product Seeding Package')} (${esc(s.brandName || 'Brand')})</strong>
-                    <span style="font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
+                    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                        ${hasOpenComplaint ? '<span style="font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#be123c;color:#fff;">⚠ Complaint Open</span>' : ''}
+                        <span style="font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
+                    </div>
                 </div>
                 <div style="font-size:0.83rem;color:#334155;margin-top:4px;">
                     Courier: <b>${esc(s.courierPartner || 'TBD')}</b> &bull; Tracking ID: <b>${esc(s.trackingId || 'Pending')}</b>
                     ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#be123c;font-weight:700;">Track ↗</a>` : ''}
                 </div>
+                ${hasOpenComplaint ? `<div style="font-size:0.82rem;color:#be123c;font-weight:600;margin-top:5px;">⚠ Complaint: ${esc(s.complaintReason || 'Issue reported')}</div>` : ''}
                 ${confirmed
                     ? `<div style="font-size:0.82rem;color:#15803d;font-weight:700;margin-top:5px;">▶ Confirmed Received · Content creation countdown started (Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))})</div>`
                     : (isDelivered
-                        ? `<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <span style="font-size:0.82rem;color:#92400e;font-weight:700;">Delivered! Confirm receipt to start your deliverable countdown.</span>
-                            <button type="button" class="btn-sm btn-primary pro-ship-confirm" data-id="${s.id}">✓ Confirm Product Received</button>
-                           </div>`
+                        ? `<div style="font-size:0.82rem;color:#92400e;font-weight:700;margin-top:5px;">Delivered! Confirm receipt to start your deliverable countdown.</div>`
                         : `<div style="font-size:0.82rem;color:#1e40af;font-weight:700;margin-top:5px;">⏸ Deliverable deadline paused while package is in transit.</div>`)}
+                <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                    ${canReceive ? `<button type="button" class="btn-sm btn-primary pro-ship-confirm" data-id="${s.id}">✓ Receive</button>` : ''}
+                    <button type="button" class="btn-sm btn-secondary pro-ship-complaint" data-id="${s.id}" data-brand-id="${esc(s.brandId || '')}" data-brand-name="${esc(s.brandName || 'Brand')}" data-sku="${esc(s.productNameSku || 'Product Package')}" style="border-color:#fecdd3;color:#be123c;background:#fff;">⚠ Complaint</button>
+                </div>
             </div>`;
         }).join('');
         box.querySelectorAll('.pro-ship-confirm').forEach(btn => {
@@ -635,6 +642,49 @@
                     showMsg('Product receipt confirmed! Content creation countdown started.');
                     await loadShipments();
                     window.ewProBrandContracts?.load?.();
+                } catch (err) {
+                    showMsg(err.message, true);
+                    btn.disabled = false;
+                }
+            });
+        });
+        box.querySelectorAll('.pro-ship-complaint').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reason = window.prompt(
+                    `Report a complaint for "${btn.dataset.sku}" to ${btn.dataset.brandName} (e.g., Damaged item, Wrong size, Missing product):`,
+                    'Product damaged / missing item in delivery'
+                );
+                if (reason === null || !reason.trim()) return;
+                btn.disabled = true;
+                try {
+                    await api(`/api/professional/shipments/${btn.dataset.id}/complaint`, {
+                        method: 'POST',
+                        body: JSON.stringify({ reason: reason.trim() })
+                    });
+                    showMsg('Complaint saved & opening direct message to ' + btn.dataset.brandName + '…');
+                    await loadShipments();
+
+                    // Open Direct Messages with the Brand Company directly
+                    const chatSel = document.getElementById('pro-br-chat-select');
+                    const chatInp = document.getElementById('pro-br-chat-input');
+                    const chatSec = document.getElementById('pro-br-chat-section');
+                    if (chatSel && btn.dataset.brandId) {
+                        if (![...chatSel.options].some(o => String(o.value) === String(btn.dataset.brandId))) {
+                            const opt = document.createElement('option');
+                            opt.value = btn.dataset.brandId;
+                            opt.textContent = btn.dataset.brandName || ('Brand #' + btn.dataset.brandId);
+                            chatSel.add(opt);
+                        }
+                        chatSel.value = String(btn.dataset.brandId);
+                        chatSel.dispatchEvent(new Event('change'));
+                    }
+                    if (chatInp) {
+                        chatInp.value = `Product Seeding Complaint (${btn.dataset.sku}): ${reason.trim()}`;
+                    }
+                    if (chatSec) {
+                        chatSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    setTimeout(() => chatInp?.focus(), 300);
                 } catch (err) {
                     showMsg(err.message, true);
                     btn.disabled = false;

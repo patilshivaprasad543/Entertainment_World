@@ -297,6 +297,10 @@ public class ProductSeedingShipmentService {
             s.setDeliverableDeadlinePaused(true);
         }
 
+        if (body.containsKey("complaintStatus")) {
+            String cs = str(body.get("complaintStatus")).trim().toUpperCase(Locale.ROOT);
+            s.setComplaintStatus(cs.isEmpty() ? null : cs);
+        }
         ProductSeedingShipment saved = shipmentRepo.save(s);
 
         if (!Objects.equals(prevStatus, nextStatus)) {
@@ -331,15 +335,16 @@ public class ProductSeedingShipmentService {
         if (!matchesId && !matchesEmail) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this shipment.");
         }
-        if (!STATUS_DELIVERED.equalsIgnoreCase(s.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Product can only be confirmed after shipment status is Delivered.");
-        }
         if (s.getConfirmedReceivedAt() != null) {
             return toDto(s, false);
         }
 
         LocalDateTime now = LocalDateTime.now();
+        if (s.getShippedAt() == null) s.setShippedAt(now);
+        if (!STATUS_DELIVERED.equalsIgnoreCase(s.getStatus())) {
+            s.setStatus(STATUS_DELIVERED);
+            if (s.getDeliveredAt() == null) s.setDeliveredAt(now);
+        }
         s.setConfirmedReceivedAt(now);
         s.setCountdownStartedAt(now);
         s.setDeliverableDeadlinePaused(false);
@@ -380,6 +385,33 @@ public class ProductSeedingShipmentService {
                         + "\". Content creation countdown timer has started (target: " + saved.getCountdownTargetAt().toLocalDate() + ").",
                 saved.getId());
 
+        return toDto(saved, false);
+    }
+
+    @Transactional
+    public Map<String, Object> reportComplaint(UserAccount user, Long shipmentId, Map<String, Object> body) {
+        ProductSeedingShipment s = shipmentRepo.findById(shipmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shipment not found."));
+        boolean matchesId = user.getId() != null && user.getId().equals(s.getProfessionalUserId());
+        boolean matchesEmail = user.getEmail() != null && s.getProfessionalEmail() != null
+                && user.getEmail().trim().equalsIgnoreCase(s.getProfessionalEmail().trim());
+        if (!matchesId && !matchesEmail) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this shipment.");
+        }
+        String reason = body != null ? str(body.get("reason")).trim() : "";
+        if (reason.isEmpty()) reason = "Product issue / not received as expected";
+        s.setComplaintStatus("OPEN");
+        s.setComplaintReason(reason);
+        s.setComplaintReportedAt(LocalDateTime.now());
+        s.setDeliverableDeadlinePaused(true);
+        ProductSeedingShipment saved = shipmentRepo.save(s);
+
+        BrandProfile brand = brandRepo.findById(saved.getBrandId()).orElse(null);
+        String creatorName = user.getFullName() != null ? user.getFullName() : safe(saved.getProfessionalName());
+        notifyBrand(brand, "SHIPMENT_COMPLAINT",
+                "Product Seeding Complaint: " + safe(saved.getProductNameSku()),
+                creatorName + " reported an issue with \"" + safe(saved.getProductNameSku()) + "\": " + reason,
+                saved.getId());
         return toDto(saved, false);
     }
 
@@ -516,6 +548,9 @@ public class ProductSeedingShipmentService {
         m.put("countdownStartedAt", s.getCountdownStartedAt());
         m.put("countdownTargetAt", s.getCountdownTargetAt());
         m.put("creationWindowDays", s.getCreationWindowDays());
+        m.put("complaintStatus", s.getComplaintStatus());
+        m.put("complaintReason", s.getComplaintReason());
+        m.put("complaintReportedAt", s.getComplaintReportedAt());
         m.put("createdAt", s.getCreatedAt());
         m.put("updatedAt", s.getUpdatedAt());
         return m;

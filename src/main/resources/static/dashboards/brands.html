@@ -2454,9 +2454,9 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 <script>
 const API_ROOT='/api/v1/brand';let brandId=1;
 const adsPlans=[
-{code:'BRAND_STARTER',name:'Brand Starter / Starter',price:1999,annualPrice:19990,highlight:'Starter plan for ad, shoot & brand promotion campaigns',features:[['Campaigns','5/month (2 Ad / Shoot)'],['Influencer searches','50/month'],['Talent contact unlocks','30/month'],['Collaboration invitations','20/month'],['Campaign management & analytics','Basic · Basic profile stats'],['Promotional listings','5'],['Booking commission','0%'],['Audience insights','No']]},
-{code:'BRAND_GROWTH',name:'Brand Growth / Pro',price:4999,annualPrice:49990,highlight:'Growth & Pro analytics and reach insights',features:[['Campaigns','20/month (10 Ad / Shoot)'],['Influencer searches','500/month'],['Talent contact unlocks','150/month'],['Collaboration invitations','200/month'],['Campaign management & analytics','Advanced · Engagement & reach'],['Promotional listings','25'],['Booking commission','0%'],['Audience insights','Yes']]},
-{code:'BRAND_AGENCY',name:'Agency / Enterprise',price:9999,annualPrice:99990,highlight:'Unlimited campaigns & full analytics',features:[['Campaigns','Unlimited'],['Influencer searches','Unlimited*'],['Talent contact unlocks','Unlimited'],['Collaboration invitations','1,000/month'],['Campaign management & analytics','Advanced · Full campaign analytics'],['Promotional listings','Unlimited'],['Booking commission','0%'],['Audience insights','Yes']]}
+{code:'BRAND_STARTER',name:'Brand Starter / Starter',price:1999,annualPrice:19990,highlight:'Starter plan for ad, shoot & brand promotion campaigns',features:[['Campaigns','5/month (2 Ad / Shoot)'],['Influencer searches','50/month'],['Talent contact unlocks','30/month'],['Collaboration invitations','20/month'],['Campaign management & analytics','Basic · Basic profile stats'],['Promotional listings','5'],['Booking commission','0%'],['Audience insights','No'],['Team seats','1']]},
+{code:'BRAND_GROWTH',name:'Brand Growth / Pro',price:4999,annualPrice:49990,highlight:'Growth & Pro analytics and reach insights',features:[['Campaigns','20/month (10 Ad / Shoot)'],['Influencer searches','500/month'],['Talent contact unlocks','150/month'],['Collaboration invitations','200/month'],['Campaign management & analytics','Advanced · Engagement & reach'],['Promotional listings','25'],['Booking commission','0%'],['Audience insights','Yes'],['Team seats','5']]},
+{code:'BRAND_AGENCY',name:'Agency / Enterprise',price:9999,annualPrice:99990,highlight:'Unlimited campaigns & full analytics',features:[['Campaigns','Unlimited'],['Influencer searches','Unlimited*'],['Talent contact unlocks','Unlimited'],['Collaboration invitations','1,000/month'],['Campaign management & analytics','Advanced · Full campaign analytics'],['Promotional listings','Unlimited'],['Booking commission','0%'],['Audience insights','Yes'],['Team seats','10']]}
 ];
 const legacyPlanNames={FREE:'Select plan',STARTER:'Brand Starter / Starter',PRO:'Brand Growth / Pro',ENTERPRISE:'Agency / Enterprise',PREMIUM_1499:'Brand Starter / Starter',PRO_3999:'Brand Growth / Pro'};
 const specialtiesByName={'Aanya Rao':'Food Influencer','Rohan Mehta':'Lifestyle Creator','Diya Kapoor':'Fashion Creator','Kavya Iyer':'Makeup Creator','Arjun Nair':'Makeup Creator','Meera Shah':'Food Influencer'};let current='FREE',billingCycle='MONTHLY',savedBillingCycle='MONTHLY',subscriptionLockedUntil=null,allTalents=[],activeChatId='',editingCampaignId=null,teamTalents=[],featureFlags={},profileComplete=false,subscriptionSelected=false,currentPage='',editCompanyOnLoad=false;
@@ -5141,20 +5141,61 @@ async function loadLogistics() {
     const inTransit = items.filter(s => ['PENDING_DISPATCH', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(s.status)).length;
     const delivered = items.filter(s => s.status === 'DELIVERED').length;
     const activeCd = items.filter(s => Boolean(s.confirmedReceivedAt)).length;
+    const openComplaints = items.filter(s => String(s.complaintStatus || '').toUpperCase() === 'OPEN').length;
     if (kpiBox) {
       kpiBox.innerHTML = [
         ['Total Shipments', items.length, '#141219'],
         ['Addresses Unlocked', unlocked, '#1d4ed8'],
         ['In Transit (Paused)', inTransit, '#d97706'],
         ['Delivered', delivered, '#15803d'],
-        ['Countdown Active', activeCd, '#be123c']
+        ['Countdown Active', activeCd, '#be123c'],
+        ['Open Complaints', openComplaints, openComplaints > 0 ? '#dc2626' : '#64748b']
       ].map(([t, v, c]) => `<div class="module-card" style="min-height:82px;padding:14px"><div class="muted" style="font-size:11px;font-weight:700">${esc(t.toUpperCase())}</div><div style="font-size:24px;font-weight:800;margin-top:4px;color:${c}">${v}</div></div>`).join('');
     }
     if (!items.length) {
       listBox.innerHTML = '<div class="empty">No physical product shipments yet. Toggle "Requires Physical Product Shipment" on a Campaign Post or Contract, or log one above.</div>';
       return;
     }
-    listBox.innerHTML = items.map(s => {
+    const tableHtml = `
+      <div class="profile-card" style="grid-column:1/-1;margin-bottom:16px;overflow-x:auto">
+        <h3 style="margin:0 0 10px">Seeding Deliveries &amp; Creator Complaints Table</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="border-bottom:1px solid #e2e8f0;text-align:left;color:#64748b;font-size:11px;text-transform:uppercase">
+              <th style="padding:8px">Creator</th>
+              <th style="padding:8px">Product / SKU</th>
+              <th style="padding:8px">Courier &amp; Tracking</th>
+              <th style="padding:8px">Delivery / Receipt</th>
+              <th style="padding:8px">Complaint</th>
+              <th style="padding:8px;text-align:right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(s => {
+              const compSt = String(s.complaintStatus || '').toUpperCase();
+              const isCompOpen = compSt === 'OPEN';
+              const receiptTxt = s.confirmedReceivedAt
+                ? '<span class="badge" style="background:#dcfce7;color:#166534">✓ Received</span>'
+                : `<span class="badge">${esc(String(s.status || '').replace(/_/g, ' '))}</span>`;
+              const compHtml = isCompOpen
+                ? `<div style="color:#be123c;font-weight:700">⚠ OPEN</div><div style="font-size:11.5px;color:#475569">${esc(s.complaintReason || '')}</div>`
+                : (compSt === 'RESOLVED' ? '<span style="color:#15803d;font-weight:700">✓ Resolved</span>' : '<span class="muted">None</span>');
+              return `<tr style="border-bottom:1px solid #f1f5f9">
+                <td style="padding:10px 8px"><strong>${esc(s.professionalName || 'Creator')}</strong></td>
+                <td style="padding:10px 8px">${esc(s.productNameSku || 'Package')}</td>
+                <td style="padding:10px 8px">${esc(s.courierPartner || 'TBD')}${s.trackingId ? ' · <code>' + esc(s.trackingId) + '</code>' : ''}</td>
+                <td style="padding:10px 8px">${receiptTxt}</td>
+                <td style="padding:10px 8px">${compHtml}</td>
+                <td style="padding:10px 8px;text-align:right;white-space:nowrap">
+                  ${isCompOpen ? `<button type="button" class="button secondary" style="padding:5px 9px;font-size:11.5px;margin-right:6px" data-ship-resolve="${s.id}">Mark Resolved</button>` : ''}
+                  ${s.talentId ? `<button type="button" class="button" style="padding:5px 9px;font-size:11.5px" data-ship-msg="${s.talentId}">💬 Message</button>` : ''}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    listBox.innerHTML = tableHtml + items.map(s => {
       const addrHtml = s.addressUnlocked
         ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin:10px 0;font-size:12.5px">
              <strong style="color:#15803d">✓ Privacy-Safe Shipping Address Unlocked</strong>
@@ -5200,6 +5241,14 @@ async function loadLogistics() {
       </article>`;
     }).join('');
 
+    listBox.querySelectorAll('[data-ship-msg]').forEach(b => b.onclick = () => openChat(b.dataset.shipMsg));
+    listBox.querySelectorAll('[data-ship-resolve]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await api('/shipments/' + b.dataset.shipResolve, { method: 'PUT', body: JSON.stringify({ complaintStatus: 'RESOLVED' }) });
+        await loadLogistics();
+      } catch { b.disabled = false; }
+    });
     listBox.querySelectorAll('.ship-update-form').forEach(f => {
       f.addEventListener('submit', async e => {
         e.preventDefault();

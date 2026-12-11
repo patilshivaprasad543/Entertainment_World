@@ -71,4 +71,14 @@ public class ProductSeedingShipmentController {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         return shipmentService.confirmProductReceived(user, shipmentId);
     }
+
+    @PostMapping("/api/professional/shipments/{shipmentId}/complaint")
+    public Map<String, Object> reportComplaint(
+            @PathVariable("shipmentId") Long shipmentId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        return shipmentService.reportComplaint(user, shipmentId, body);
+    }
 }
