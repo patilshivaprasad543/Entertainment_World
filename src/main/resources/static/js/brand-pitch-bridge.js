@@ -41,20 +41,15 @@
 
     root.innerHTML = `
         <div class="panel-card">
-<<<<<<< Updated upstream
-            <div class="panel-header">
-                <h2 style="margin:0;">Brand Companies</h2>
-=======
             <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                 <div>
-                    <h2 style="margin:0;">Brand Sponsorships &amp; Ad Campaigns</h2>
-                    <span class="brand-subtitle">Browse open brand campaigns, or publish your upcoming events seeking 4-tier Brand sponsorships.</span>
+                    <h2 style="margin:0;">Brand Companies &amp; Sponsorships</h2>
+                    <span class="brand-subtitle">Browse brand companies, or publish your upcoming events seeking 4-tier Brand sponsorships.</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="bp-refresh-btn" class="btn-sm btn-secondary">Refresh Campaigns</button>
+                    <button type="button" id="bp-refresh-btn" class="btn-sm btn-secondary">Refresh</button>
                     ${isEventDashboard ? '<button type="button" id="bp-post-sponsor-event-btn" class="btn-sm btn-primary">+ Post Sponsor Event</button>' : ''}
                 </div>
->>>>>>> Stashed changes
             </div>
             <div id="bp-status" style="display:none;padding:10px 14px;border-radius:10px;margin:12px 0;font-weight:600;font-size:13px;"></div>
             <div id="bp-brands-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:14px;"></div>
@@ -183,7 +178,6 @@
         setTimeout(() => { box.style.display = 'none'; }, 4500);
     }
 
-<<<<<<< Updated upstream
     function openBrandProfileModal(b) {
         const modal = document.getElementById('org-modal');
         const titleEl = document.getElementById('org-modal-title');
@@ -251,11 +245,6 @@
         });
     }
 
-    async function loadRegisteredBrands() {
-        const box = document.getElementById('bp-brands-list');
-        if (!box) return;
-        box.innerHTML = '<p class="brand-subtitle">Loading brand companies...</p>';
-=======
     async function loadOrganizerCompanyInfo() {
         if (!isEventDashboard) return;
         try {
@@ -268,11 +257,10 @@
         } catch (_) {}
     }
 
-    async function loadBrandCampaigns() {
-        const list = document.getElementById('bp-list');
-        if (!list) return;
-        list.innerHTML = '<p class="brand-subtitle">Loading brand campaigns...</p>';
->>>>>>> Stashed changes
+    async function loadRegisteredBrands() {
+        const box = document.getElementById('bp-brands-list');
+        if (!box) return;
+        box.innerHTML = '<p class="brand-subtitle">Loading brand companies...</p>';
         try {
             let items = [];
             const res = await fetch('/api/workflow/brand-companies', { credentials: 'same-origin' });
@@ -319,294 +307,20 @@
         }
     }
 
-<<<<<<< Updated upstream
-    document.querySelectorAll('[data-view="brand-campaigns"]').forEach(btn => {
-        btn.addEventListener('click', loadRegisteredBrands);
-    });
-    window.addEventListener('ew:events-sync', (ev) => {
-        if (ev?.detail?.view === 'brand-campaigns') loadRegisteredBrands();
-    });
-    loadRegisteredBrands();
-=======
-    async function loadMySponsorEventsAndApps() {
-        if (!isEventDashboard) return;
-        const evBox = document.getElementById('bp-my-sponsor-events');
-        const notifBox = document.getElementById('bp-spn-notifications');
-        const offersBox = document.getElementById('bp-open-brand-offers');
-        const contractsBox = document.getElementById('bp-brand-contracts-list');
-        const tbody = document.getElementById('bp-sponsor-apps-tbody');
-        try {
-            const [oppsRes, appsRes, offersRes, notifRes, ctRes] = await Promise.all([
-                fetch('/api/organizer/sponsorships/opportunities', { credentials: 'same-origin' }),
-                fetch('/api/organizer/sponsorships/applications', { credentials: 'same-origin' }),
-                fetch('/api/organizer/sponsorships/brand-offers', { credentials: 'same-origin' }),
-                fetch('/api/organizer/sponsorships/notifications', { credentials: 'same-origin' }),
-                fetch('/api/organizer/brand-contracts', { credentials: 'same-origin' })
-            ]);
-            const opps = oppsRes.ok ? await oppsRes.json() : [];
-            const apps = appsRes.ok ? await appsRes.json() : [];
-            const openOffers = offersRes.ok ? await offersRes.json() : [];
-            const notifs = notifRes.ok ? await notifRes.json() : [];
-            const brandContracts = ctRes.ok ? await ctRes.json() : [];
-
-            if (contractsBox) {
-                contractsBox.innerHTML = brandContracts.length ? brandContracts.map(c => `
-                    <article style="border:1px solid #c7d2fe;border-radius:12px;padding:12px;background:#eef2ff;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <span class="module-tag">${esc(c.contractCode)}</span>
-                            <span style="font-size:11px;font-weight:700;color:#3730a3;">${esc(c.partyType)} · ${esc(c.status)}</span>
-                        </div>
-                        <h4 style="margin:6px 0 3px;">${esc(c.title)}</h4>
-                        <div style="font-size:12px;color:#475569;">From: <strong>${esc(c.brandName)}</strong> &bull; ${inr(c.paymentAmount)}</div>
-                        ${c.eventName ? `<div style="font-size:11.5px;color:#334155;">Event: ${esc(c.eventName)}${c.scopeOrTier ? ' (' + esc(c.scopeOrTier) + ')' : ''}</div>` : ''}
-                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            ${c.signedPdfUrl ? `<a href="${esc(c.signedPdfUrl)}" target="_blank" class="btn-sm btn-secondary">View Signed PDF</a>` : `
-                                <input type="file" accept=".pdf,application/pdf" class="bp-ct-pdf-file" data-cid="${c.id}" style="font-size:11px;max-width:170px;">
-                                <button type="button" class="btn-sm btn-primary bp-ct-upload-pdf" data-cid="${c.id}">Upload Signed PDF</button>
-                            `}
-                        </div>
-                    </article>
-                `).join('') : '<p class="brand-subtitle">No Brand contracts assigned yet.</p>';
-            }
-
-            if (notifBox) {
-                notifBox.innerHTML = notifs.length ? `
-                    <div style="border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:12px;">
-                        <strong style="font-size:13px;color:#92400e;">🔔 Brand Sponsorship Alerts (${notifs.length})</strong>
-                        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-                            ${notifs.slice(0, 5).map(n => `
-                                <div style="font-size:12.5px;color:#78350f;padding:6px 8px;background:#fff;border-radius:8px;border:1px solid #fef3c7;">
-                                    <strong>${esc(n.title)}:</strong> ${esc(n.message)}
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                ` : '';
-            }
-
-            if (offersBox) {
-                offersBox.innerHTML = openOffers.length ? openOffers.map(o => `
-                    <article style="border:1px solid #fecdd3;border-radius:12px;padding:12px;background:#fff1f2;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <span class="module-tag">${esc(o.referenceCode)}</span>
-                            <span style="font-size:11.5px;color:#be123c;font-weight:700;">${esc(o.selectedTier)} · ${inr(o.tierRateInr)}</span>
-                        </div>
-                        <h4 style="margin:6px 0 3px;">${esc(o.brand_company_name)}</h4>
-                        <div style="font-size:12px;color:#475569;">${esc(o.brand_email)}</div>
-                        <div style="font-size:12px;color:#334155;margin-top:4px;">Seeking: <strong>${esc(o.eventCategory || '')}</strong> in <strong>${esc(o.eventCity || '')}</strong></div>
-                        <div style="font-size:11.5px;color:#64748b;">Min Footfall: ${Number(o.expectedFootfall || 0).toLocaleString('en-IN')}</div>
-                        <div style="font-size:11.5px;color:#475569;margin-top:4px;">${esc(o.tierDeliverables || '')}</div>
-                        <button type="button" class="btn-sm btn-primary bp-claim-offer-btn" data-ref="${esc(o.referenceCode)}" data-budget="${o.tierRateInr || 0}" style="margin-top:8px;">Pitch / Claim Sponsorship</button>
-                    </article>
-                `).join('') : '<p class="brand-subtitle">No open Brand Sponsorship Offers right now.</p>';
-            }
-
-            if (evBox) {
-                evBox.innerHTML = opps.length ? opps.map(o => `
-                    <article style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#fff;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <span class="module-tag">${esc(o.opportunityCode)}</span>
-                            <span style="font-size:11.5px;color:#047857;font-weight:700;">${esc(o.status)}</span>
-                        </div>
-                        <h4 style="margin:6px 0 3px;">${esc(o.eventTitle)}</h4>
-                        <div style="font-size:12px;color:#475569;">${esc(o.category)} &bull; ${esc(o.city)}${o.venueLocality ? ' (' + esc(o.venueLocality) + ')' : ''}</div>
-                        <div style="font-size:11.5px;color:#64748b;">${esc(o.startDate || '')} → ${esc(o.endDate || '')} &bull; Footfall: ${Number(o.expectedFootfall || 0).toLocaleString('en-IN')}</div>
-                        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
-                            ${(o.tiers || []).map(t => `<span style="font-size:11px;padding:2px 7px;border-radius:999px;background:#fff1f2;color:#be123c;font-weight:600;">${esc(t.tierName)}: ${inr(t.rateInr)}</span>`).join('')}
-                        </div>
-                    </article>
-                `).join('') : '<p class="brand-subtitle">No sponsor events posted yet. Click "+ Post Sponsor Event" above.</p>';
-            }
-
-            if (tbody) {
-                tbody.innerHTML = apps.length ? apps.map(a => {
-                    const vids = Array.isArray(a.attachedPromoVideos) ? a.attachedPromoVideos : [];
-                    const proofs = Array.isArray(a.proofFiles) ? a.proofFiles : [];
-                    let actions = '';
-                    if (a.status === 'APPLIED' || a.status === 'NEGOTIATING') {
-                        actions = `
-                            <button type="button" class="btn-sm btn-primary bp-spn-accept" data-ref="${esc(a.referenceCode)}">Accept</button>
-                            <button type="button" class="btn-sm btn-secondary bp-spn-decline" data-ref="${esc(a.referenceCode)}">Decline</button>
-                        `;
-                    } else if (a.status === 'ADVANCE_PAID' || a.status === 'DISPATCH_CONFIRMED' || a.status === 'PROOF_UPLOADED') {
-                        actions = `<button type="button" class="btn-sm btn-primary bp-spn-proof" data-ref="${esc(a.referenceCode)}" data-brand="${esc(a.brand_company_name)}" data-event="${esc(a.eventTitle)}">Upload Execution Proof</button>`;
-                    } else {
-                        actions = `<span style="font-size:12px;color:#64748b;">${esc(a.status)}</span>`;
-                    }
-                    return `
-                        <tr>
-                            <td><strong>${esc(a.referenceCode)}</strong><div style="font-size:11px;color:#64748b;">${esc(a.status)}</div></td>
-                            <td>
-                                <div style="display:flex;align-items:center;gap:6px;">
-                                    ${a.brandLogoUrl ? `<img src="${esc(a.brandLogoUrl)}" alt="" style="width:24px;height:24px;border-radius:4px;object-fit:cover;">` : ''}
-                                    <div><strong>${esc(a.brand_company_name)}</strong><div style="font-size:11px;color:#64748b;">${esc(a.brand_email)}</div></div>
-                                </div>
-                                ${vids.map(v => `<div style="font-size:11px;color:#be123c;">🎬 ${esc(v.title || 'Promo Video')}</div>`).join('')}
-                            </td>
-                            <td><div>${esc(a.eventTitle)}</div><div style="font-size:11px;color:#64748b;">${esc(a.eventStartDate || '')}</div></td>
-                            <td><strong>${esc(a.selectedTier)}</strong> (${inr(a.totalAmountInr != null ? a.totalAmountInr : a.tierRateInr)})${a.customDeliverableNotes ? `<div style="font-size:11px;color:#9a3412;">${esc(a.customDeliverableNotes)}</div>` : ''}</td>
-                            <td><strong>${esc(a.paymentStatus)}</strong></td>
-                            <td>${proofs.length ? proofs.map(p => `<a href="${esc(p.fileUrl)}" target="_blank" style="display:block;font-size:11px;color:#be123c;">${esc(p.fileName)}</a>`).join('') : '<span style="font-size:11.5px;color:#94a3b8;">Pending</span>'}</td>
-                            <td style="display:flex;gap:6px;flex-wrap:wrap;">${actions}</td>
-                        </tr>
-                    `;
-                }).join('') : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No incoming Brand sponsorship applications yet.</td></tr>';
-            }
-        } catch (err) {
-            if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">${esc(err.message)}</td></tr>`;
-        }
-    }
-
-    if (isEventDashboard) {
-        document.getElementById('bp-post-sponsor-event-btn')?.addEventListener('click', async () => {
-            if (!orgCompanyInfo.email) await loadOrganizerCompanyInfo();
-            document.getElementById('bp-org-company').value = orgCompanyInfo.company_name;
-            document.getElementById('bp-org-email').value = orgCompanyInfo.email;
-            document.getElementById('bp-post-event-modal').hidden = false;
-        });
-
-        document.getElementById('bp-post-event-close')?.addEventListener('click', () => {
-            document.getElementById('bp-post-event-modal').hidden = true;
-        });
-
-        document.getElementById('bp-post-event-form')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const tiers = DEFAULT_TIERS.map((t, idx) => ({
-                tierName: t.tierName,
-                enabled: Boolean(document.querySelector(`.bp-tier-en[data-idx="${idx}"]`)?.checked),
-                rateType: t.rateType,
-                rateInr: Number(document.querySelector(`.bp-tier-rate[data-idx="${idx}"]`)?.value || 0),
-                deliverables: document.querySelector(`.bp-tier-deliv[data-idx="${idx}"]`)?.value || t.deliverables
-            }));
-            try {
-                const res = await fetch('/api/organizer/sponsorships/opportunities', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        eventTitle: document.getElementById('bp-ev-title').value.trim(),
-                        category: document.getElementById('bp-ev-cat').value,
-                        city: document.getElementById('bp-ev-city').value.trim(),
-                        venueLocality: document.getElementById('bp-ev-venue').value.trim(),
-                        startDate: document.getElementById('bp-ev-start').value,
-                        endDate: document.getElementById('bp-ev-end').value,
-                        expectedFootfall: Number(document.getElementById('bp-ev-footfall').value || 1000),
-                        description: document.getElementById('bp-ev-desc').value.trim(),
-                        tiers
-                    })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.message || 'Failed to publish sponsor event');
-                document.getElementById('bp-post-event-modal').hidden = true;
-                document.getElementById('bp-post-event-form').reset();
-                showStatus(`Published Sponsor Event ${data.opportunityCode}! Now live on Brand Dashboard.`);
-                await loadMySponsorEventsAndApps();
-            } catch (err) {
-                showStatus(err.message, true);
-            }
-        });
-
-        document.getElementById('bp-proof-close')?.addEventListener('click', () => {
-            document.getElementById('bp-proof-modal').hidden = true;
-        });
-
-        document.getElementById('bp-proof-form')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const ref = document.getElementById('bp-proof-ref').value;
-            const files = document.getElementById('bp-proof-files').files;
-            if (!files.length) return;
-            const fd = new FormData();
-            for (const f of files) fd.append('files', f);
-            fd.append('proofNotes', document.getElementById('bp-proof-notes').value.trim());
-            try {
-                const res = await fetch(`/api/organizer/sponsorships/applications/${encodeURIComponent(ref)}/proof`, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    body: fd
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.message || 'Proof upload failed');
-                document.getElementById('bp-proof-modal').hidden = true;
-                document.getElementById('bp-proof-form').reset();
-                showStatus(`Execution Proof uploaded for ${ref}!`);
-                await loadMySponsorEventsAndApps();
-            } catch (err) { showStatus(err.message, true); }
-        });
-
-        root.addEventListener('click', async (e) => {
-            const pdfBtn = e.target.closest('.bp-ct-upload-pdf');
-            if (pdfBtn) {
-                const cid = pdfBtn.dataset.cid;
-                const fileInput = root.querySelector(`.bp-ct-pdf-file[data-cid="${cid}"]`);
-                const file = fileInput?.files?.[0];
-                if (!file) { showStatus('Please select a PDF file first.', true); return; }
-                const fd = new FormData();
-                fd.append('file', file);
-                const r = await fetch(`/api/organizer/brand-contracts/${cid}/upload-signed-pdf`, { method: 'POST', credentials: 'same-origin', body: fd });
-                if (r.ok) { showStatus('Signed PDF uploaded & contract activated!'); loadMySponsorEventsAndApps(); }
-                else { showStatus('Failed to upload signed PDF.', true); }
-                return;
-            }
-            const claimBtn = e.target.closest('.bp-claim-offer-btn');
-            if (claimBtn) {
-                const evTitle = window.prompt('Enter your Event Title for this Brand Sponsorship Offer:', 'Bengaluru Live Fest 2026');
-                if (evTitle === null) return;
-                const agreedStr = window.prompt('Enter Agreed Sponsorship Amount (INR ₹):', String(claimBtn.dataset.budget || '150000'));
-                if (agreedStr === null) return;
-                const res = await fetch(`/api/organizer/sponsorships/offers/${encodeURIComponent(claimBtn.dataset.ref)}/pitch`, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ eventTitle: evTitle.trim(), agreedAmountInr: Number(agreedStr || 0) })
-                });
-                if (res.ok) {
-                    showStatus(`Claimed Sponsorship Offer ${claimBtn.dataset.ref}! Brand notified to pay 50% advance.`);
-                    loadMySponsorEventsAndApps();
-                }
-                return;
-            }
-            const acceptBtn = e.target.closest('.bp-spn-accept');
-            if (acceptBtn) {
-                const res = await fetch(`/api/organizer/sponsorships/applications/${encodeURIComponent(acceptBtn.dataset.ref)}/accept`, { method: 'POST', credentials: 'same-origin' });
-                if (res.ok) { showStatus(`Accepted ${acceptBtn.dataset.ref}!`); loadMySponsorEventsAndApps(); }
-                return;
-            }
-            const declineBtn = e.target.closest('.bp-spn-decline');
-            if (declineBtn) {
-                const res = await fetch(`/api/organizer/sponsorships/applications/${encodeURIComponent(declineBtn.dataset.ref)}/decline`, { method: 'POST', credentials: 'same-origin' });
-                if (res.ok) { showStatus(`Declined ${declineBtn.dataset.ref}.`); loadMySponsorEventsAndApps(); }
-                return;
-            }
-            const proofBtn = e.target.closest('.bp-spn-proof');
-            if (proofBtn) {
-                document.getElementById('bp-proof-ref').value = proofBtn.dataset.ref;
-                document.getElementById('bp-proof-meta').textContent = `${proofBtn.dataset.ref} — ${proofBtn.dataset.brand} (${proofBtn.dataset.event})`;
-                document.getElementById('bp-proof-modal').hidden = false;
-            }
-        });
-
-        document.getElementById('bp-refresh-sponsor-btn')?.addEventListener('click', loadMySponsorEventsAndApps);
-        loadOrganizerCompanyInfo();
-        loadMySponsorEventsAndApps();
-        setInterval(() => {
-            if (!document.hidden) loadMySponsorEventsAndApps();
-        }, 10000);
-    }
-
-    document.getElementById('bp-refresh-btn')?.addEventListener('click', loadBrandCampaigns);
+    document.getElementById('bp-refresh-btn')?.addEventListener('click', loadRegisteredBrands);
     document.querySelectorAll('[data-view="brand-campaigns"]').forEach(btn => {
         btn.addEventListener('click', () => {
-            loadBrandCampaigns();
-            loadMySponsorEventsAndApps();
+            loadRegisteredBrands();
+            if (typeof loadMySponsorEventsAndApps === 'function') loadMySponsorEventsAndApps();
         });
     });
     window.addEventListener('ew:events-sync', (ev) => {
         if (ev?.detail?.view === 'brand-campaigns') {
-            loadBrandCampaigns();
-            loadMySponsorEventsAndApps();
+            loadRegisteredBrands();
+            if (typeof loadMySponsorEventsAndApps === 'function') loadMySponsorEventsAndApps();
         }
     });
-    loadBrandCampaigns();
+    loadRegisteredBrands();
 
     if (window.EWBrandFollow && typeof window.EWBrandFollow.mountBrandVideosShowcase === 'function') {
         if (document.getElementById('org-brand-videos-showcase')) {
@@ -616,5 +330,4 @@
             window.EWBrandFollow.mountBrandVideosShowcase('vendor-brand-videos-showcase', { prioritizeFollowed: false });
         }
     }
->>>>>>> Stashed changes
 })();
