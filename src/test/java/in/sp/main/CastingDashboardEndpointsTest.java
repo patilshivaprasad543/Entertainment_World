@@ -917,6 +917,176 @@ class CastingDashboardEndpointsTest {
                 .andExpect(jsonPath("$.slotStatus").value("SHORTLISTED"));
     }
 
+    @Test
+    @Transactional
+    void verifyLockedCandidateNeverRevertsToShortlistWhenShortlistingOther() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        CastingCompany company = new CastingCompany();
+        company.setRepresentativeName("Lock Guard Director " + suffix);
+        company.setCompanyName("Lock Guard Studio " + suffix);
+        company.setCompanyLogoPath("/assets/images/hero-spotlight.jpg");
+        company.setCompanyEmail("lockguard-" + suffix + "@example.org");
+        company.setContactNumber("+91 9820005500");
+        company.setPasswordHash(passwordService.hash("Test@1234"));
+        company.setCompanyAddress("Film City");
+        company.setCity("Mumbai");
+        company.setState("Maharashtra");
+        company.setCountry("India");
+        company.setCompanyDescription("Lock guard test studio");
+        company.setAccountStatus("Approved");
+        company.setAccountSuspension("Active");
+        company.setVerifiedBadge(true);
+        company.setActivePassCode("PASS_3_SUBSCRIPTION");
+        company.setActivePassName("Subscription Pass");
+        company.setSubscriptionActive(true);
+        company.setSubscriptionExpiry(LocalDate.now().plusMonths(3));
+        company.setContactViewsTotal(500);
+        company.setPortfolioViewsTotal(1000);
+        company.setAuditionInvitesTotal(500);
+        company = companyRepo.save(company);
+        seedService.createDefaultFolders(company.getId());
+
+        CastingProject project = new CastingProject();
+        project.setCompanyId(company.getId());
+        project.setProjectTitle("Lock Guard Film " + suffix);
+        project.setProjectType("Feature Film");
+        project.setProductionHouseName(company.getCompanyName());
+        project.setCastingCompanyName(company.getCompanyName());
+        project.setProjectDetails("Verify locked actor stays locked");
+        project.setProjectLanguage("Hindi");
+        project.setTargetCategory("Actor");
+        project.setStatus("ACTIVE");
+        project = projectRepo.save(project);
+
+        ArtistProfile lockedActor = new ArtistProfile();
+        lockedActor.setFullName("Locked Hero " + suffix);
+        lockedActor.setCategory("Actor");
+        lockedActor.setGender("Male");
+        lockedActor.setAge(26);
+        lockedActor.setCity("Bengaluru");
+        lockedActor.setAgencyName("Independent");
+        lockedActor.setExpertise("Professional");
+        lockedActor.setLanguages("Hindi, Kannada");
+        lockedActor.setAvatarUrl("");
+        lockedActor.setEmail("locked-hero-" + suffix + "@example.org");
+        lockedActor.setPhone("+91 9820005501");
+        lockedActor = artistRepo.save(lockedActor);
+        userAccountRepo.save(new UserAccount(lockedActor.getFullName(), lockedActor.getEmail(), "Secret123!", UserRole.ACTOR));
+
+        ArtistProfile otherActor = new ArtistProfile();
+        otherActor.setFullName("Shortlisted Side " + suffix);
+        otherActor.setCategory("Actor");
+        otherActor.setGender("Male");
+        otherActor.setAge(29);
+        otherActor.setCity("Mysuru");
+        otherActor.setAgencyName("Independent");
+        otherActor.setExpertise("Intermediate");
+        otherActor.setLanguages("Hindi, Kannada");
+        otherActor.setAvatarUrl("");
+        otherActor.setEmail("other-side-" + suffix + "@example.org");
+        otherActor.setPhone("+91 9820005502");
+        otherActor = artistRepo.save(otherActor);
+
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + company.getCompanyEmail() + "\",\"password\":\"Test@1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
+
+        MvcResult role1Res = mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/requirements").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"characterName\":\"Hero\",\"actorType\":\"Lead Actor / Hero\",\"artistsRequiredCount\":1}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long role1Id = extractFirstId(role1Res.getResponse().getContentAsString());
+
+        MvcResult role2Res = mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/requirements").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"characterName\":\"Doon\",\"actorType\":\"Villain / Antagonist\",\"artistsRequiredCount\":2}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long role2Id = extractFirstId(role2Res.getResponse().getContentAsString());
+
+        // Lock first actor on Role 1
+        MvcResult lockRes = mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"artistId\":" + lockedActor.getId() + ",\"actingRequirementId\":" + role1Id + ",\"slotStatus\":\"SELECTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slotStatus").value("SELECTED"))
+                .andReturn();
+        Matcher appMatcher = Pattern.compile("\"applicationId\"\\s*:\\s*(\\d+)").matcher(lockRes.getResponse().getContentAsString());
+        assertTrue(appMatcher.find(), "Expected numeric applicationId in response JSON: " + lockRes.getResponse().getContentAsString());
+        long lockedAppId = Long.parseLong(appMatcher.group(1));
+
+        // Add a stale unassigned duplicate SHORTLISTED row to verify filters suppress it cleanly
+        ProjectApplication staleRow = new ProjectApplication();
+        staleRow.setProjectId(project.getId());
+        staleRow.setArtistId(lockedActor.getId());
+        staleRow.setRoleName("Actor");
+        staleRow.setStatus("SHORTLISTED");
+        appRepo.save(staleRow);
+
+        // Assign & shortlist second actor onto Role 2 + bulk invite both -> locked actor MUST remain locked
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"artistId\":" + otherActor.getId() + ",\"actingRequirementId\":" + role2Id + ",\"slotStatus\":\"SHORTLISTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slotStatus").value("SHORTLISTED"));
+
+        mockMvc.perform(post("/api/dashboard/artists/bulk-action").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"INVITE_AUDITION\",\"artistIds\":[" + lockedActor.getId() + "," + otherActor.getId() + "],\"projectId\":" + project.getId() + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invitedCount").value(1))
+                .andExpect(jsonPath("$.skippedLocked").value(1));
+
+        // Direct downgrade attempt back to SHORTLISTED on Role 1 without allowUnlock must be rejected (409)
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + lockedAppId + ",\"actingRequirementId\":" + role1Id + ",\"slotStatus\":\"SHORTLISTED\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/dashboard/applications/" + lockedAppId + "/review").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SHORTLISTED\"}"))
+                .andExpect(status().isConflict());
+
+        // Locked actor must not reappear in Cast Board talentPool, Selection shortlisted, or Applications SHORTLISTED list
+        mockMvc.perform(get("/api/dashboard/projects/" + project.getId() + "/cast-board").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.talentPool[?(@.artistId==" + lockedActor.getId() + ")]").isEmpty())
+                .andExpect(jsonPath("$.roles[?(@.id==" + role1Id + ")].assignedCandidates[?(@.artistId==" + lockedActor.getId() + " && @.status=='SELECTED')]").isNotEmpty());
+
+        mockMvc.perform(get("/api/dashboard/ops/selection/summary?projectId=" + project.getId()).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shortlisted[?(@.artistId==" + lockedActor.getId() + ")]").isEmpty())
+                .andExpect(jsonPath("$.selected[?(@.applicationId==" + lockedAppId + ")]").isNotEmpty());
+
+        mockMvc.perform(get("/api/dashboard/applications?projectId=" + project.getId() + "&tab=SHORTLISTED").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applications[?(@.artistId==" + lockedActor.getId() + ")]").isEmpty());
+
+        // Assigning lockedActor to Role 2 by artistId must NOT hijack Role 1's locked row
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"artistId\":" + lockedActor.getId() + ",\"actingRequirementId\":" + role2Id + ",\"slotStatus\":\"SHORTLISTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actingRequirementId").value(role2Id));
+
+        assertEquals("SELECTED", appRepo.findById(lockedAppId).orElseThrow().getStatus());
+        assertEquals(role1Id, appRepo.findById(lockedAppId).orElseThrow().getActingRequirementId());
+
+        // Explicit unlock succeeds when user confirms
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + lockedAppId + ",\"actingRequirementId\":" + role1Id + ",\"slotStatus\":\"SHORTLISTED\",\"allowUnlock\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slotStatus").value("SHORTLISTED"));
+    }
+
     private long extractFirstId(String json) {
         Matcher m = Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(json);
         assertTrue(m.find(), "Expected numeric id in response JSON: " + json);

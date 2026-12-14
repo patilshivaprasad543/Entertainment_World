@@ -25,9 +25,9 @@
   ];
 
   const STAGE_META = {
-    OPEN: { label: 'Open', badge: 'badge-pending', accent: '#B45309', bg: '#FFFBEB', border: '#FDE68A' },
-    IN_AUDITION: { label: 'In Audition', badge: 'badge-approved', accent: '#1D4ED8', bg: '#EFF6FF', border: '#BFDBFE' },
-    LOCKED: { label: 'Locked / Cast', badge: 'badge-showcase', accent: '#0D7F44', bg: '#ECFDF5', border: '#A7F3D0' }
+    OPEN: { label: 'Open', badge: 'badge-pending', accent: '#fbbf24', bg: 'rgba(251, 191, 36, 0.10)', border: 'rgba(251, 191, 36, 0.32)' },
+    IN_AUDITION: { label: 'In Audition', badge: 'badge-approved', accent: '#38bdf8', bg: 'rgba(56, 189, 248, 0.10)', border: 'rgba(56, 189, 248, 0.32)' },
+    LOCKED: { label: 'Locked / Cast', badge: 'badge-showcase', accent: '#b8ff00', bg: 'rgba(184, 255, 0, 0.10)', border: 'rgba(184, 255, 0, 0.34)' }
   };
 
   const cbState = {
@@ -48,49 +48,59 @@
     const style = document.createElement('style');
     style.id = 'ew-cast-board-style';
     style.textContent = `
-      .cb-layout {
-        display: grid;
-        grid-template-columns: 255px minmax(0, 1fr);
-        gap: 14px;
-        align-items: start;
-      }
-      @media (max-width: 1080px) {
-        .cb-layout { grid-template-columns: 1fr; }
+      .cb-unified-box {
+        background: #131b23;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
       }
       .cb-pool-panel {
-        background: #FFFFFF;
-        border: 1px solid var(--border-light);
-        border-radius: 16px;
-        padding: 14px;
-        position: sticky;
-        top: 84px;
-        max-height: calc(100vh - 110px);
+        background: #0f161e;
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 14px 16px;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
-      .cb-pool-list {
-        overflow-y: auto;
+      .cb-pool-bar-head {
         display: flex;
-        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .cb-pool-controls {
+        display: flex;
+        align-items: center;
         gap: 8px;
-        padding-right: 2px;
-        max-height: 540px;
+        flex-wrap: wrap;
+      }
+      .cb-pool-list {
+        overflow-x: auto;
+        overflow-y: hidden;
+        display: flex;
+        flex-direction: row;
+        gap: 10px;
+        padding-bottom: 4px;
+        scrollbar-width: thin;
       }
       .cb-actor-chip {
+        flex: 0 0 245px;
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 9px 10px;
+        padding: 8px 10px;
         border-radius: 12px;
-        background: #FAF7F2;
-        border: 1px solid #E5DFD5;
+        background: #131b23;
+        border: 1px solid rgba(255, 255, 255, 0.10);
         cursor: grab;
         transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
       }
       .cb-actor-chip:hover {
-        border-color: var(--crimson);
-        box-shadow: 0 4px 12px rgba(139, 30, 63, 0.1);
+        border-color: var(--lime);
+        box-shadow: 0 4px 14px rgba(184, 255, 0, 0.14);
         transform: translateY(-1px);
       }
       .cb-actor-chip.dragging {
@@ -103,44 +113,58 @@
         object-fit: cover;
         object-position: center top;
         flex-shrink: 0;
-        border: 1px solid #E2DDD5;
+        border: 1px solid rgba(255, 255, 255, 0.14);
       }
       .cb-kanban-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 12px;
-        align-items: start;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+        align-items: stretch;
+      }
+      @media (max-width: 960px) {
+        .cb-kanban-grid { grid-template-columns: 1fr; }
       }
       .cb-roles-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
         gap: 14px;
+        padding: 16px;
         align-items: start;
       }
       .cb-column {
-        background: #FAF7F2;
-        border: 1.5px solid #E6E0D6;
-        border-radius: 16px;
-        padding: 12px;
-        min-height: 320px;
+        background: transparent;
+        border: none;
+        border-right: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 0;
+        padding: 14px;
+        min-height: 360px;
         display: flex;
         flex-direction: column;
         gap: 12px;
         transition: border-color 0.15s ease, background 0.15s ease;
       }
+      .cb-column:last-child {
+        border-right: none;
+      }
+      @media (max-width: 960px) {
+        .cb-column {
+          border-right: none;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .cb-column:last-child { border-bottom: none; }
+      }
       .cb-column.cb-drop-active,
       .cb-role-card.cb-drop-active,
       .cb-pool-panel.cb-drop-active {
-        border-color: var(--crimson) !important;
-        background: #FFF1F4 !important;
-        box-shadow: 0 0 0 3px rgba(166, 30, 68, 0.14);
+        background: rgba(163, 230, 53, 0.10) !important;
+        box-shadow: inset 0 0 0 2px rgba(184, 255, 0, 0.45);
       }
       .cb-col-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 4px 4px 8px;
-        border-bottom: 1px solid #E5DFD5;
+        padding: 2px 2px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       .cb-role-card {
         background: #FFFFFF;
@@ -348,12 +372,13 @@
       kind: 'ACTOR',
       applicationId: c.applicationId,
       artistId: c.artistId,
-      fromRoleId: roleId
+      fromRoleId: roleId,
+      isLocked: ['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED'].includes(String(c.status || '').toUpperCase())
     }).replace(/"/g, '&quot;');
     const stUpper = String(c.status || '').toUpperCase();
     const isShortlisted = stUpper === 'SHORTLISTED' || stUpper === 'APPLIED' || stUpper === 'UNDER_REVIEW';
     const isInvited = stUpper === 'INVITED' || stUpper === 'AUDITION_INVITED' || stUpper === 'AUDITION_COMPLETED';
-    const isLocked = ['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED'].includes(stUpper);
+    const isLocked = ['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED'].includes(stUpper);
 
     return `
       <div class="cb-assigned-row" draggable="true" ondragstart="EW_CAST_BOARD.onDragStart(event, ${payload})" ondragend="EW_CAST_BOARD.onDragEnd(event)">
@@ -364,13 +389,18 @@
             <div style="font-size:0.71rem; color:var(--text-muted); margin-bottom:4px;">${esc(c.city || 'India')} · ${c.age || '--'} yrs</div>
             <span class="badge ${st.cls}" style="font-size:0.64rem; padding:2px 6px;">${esc(st.text)}</span>
           </div>
-          <button type="button" title="Remove from role" onclick="EW_CAST_BOARD.unassignCandidate(${c.applicationId})" style="border:none; background:none; color:#9B1C1C; font-weight:800; cursor:pointer; padding:0 4px; font-size:0.95rem; line-height:1;">&times;</button>
+          <button type="button" title="${isLocked ? 'Unlock & remove from role' : 'Remove from role'}" onclick="EW_CAST_BOARD.unassignCandidate(${c.applicationId}, ${isLocked})" style="border:none; background:none; color:#9B1C1C; font-weight:800; cursor:pointer; padding:0 4px; font-size:0.95rem; line-height:1;">&times;</button>
         </div>
-        <div style="display:flex; gap:5px; flex-wrap:wrap;">
-          <button type="button" class="cb-mini-pill ${isShortlisted ? 'active' : ''}" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'SHORTLISTED')">Shortlist</button>
-          <button type="button" class="cb-mini-pill ${isInvited ? 'active' : ''}" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'INVITED')">In Audition</button>
-          <button type="button" class="cb-mini-pill ${isLocked ? 'active' : ''}" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'SELECTED')">Lock Cast</button>
-          <button type="button" class="cb-mini-pill" style="color:#9B1C1C; border-color:#FECACA;" onclick="EW_CAST_BOARD.rejectCandidate(${c.applicationId})">Reject</button>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+          ${isLocked ? `
+            <span class="cb-mini-pill active" style="cursor:default;">🔒 Cast / Locked</span>
+            <button type="button" class="cb-mini-pill" onclick="EW_CAST_BOARD.unlockCandidate(${c.applicationId}, ${roleId})">Unlock</button>
+          ` : `
+            <button type="button" class="cb-mini-pill ${isShortlisted ? 'active' : ''}" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'SHORTLISTED')">Shortlist</button>
+            <button type="button" class="cb-mini-pill ${isInvited ? 'active' : ''}" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'INVITED')">In Audition</button>
+            <button type="button" class="cb-mini-pill" onclick="EW_CAST_BOARD.updateSlotStatus(${c.applicationId}, ${roleId}, 'SELECTED')">Lock Cast</button>
+          `}
+          <button type="button" class="cb-mini-pill" style="color:#fda4af; border-color:rgba(251,113,133,0.38);" onclick="EW_CAST_BOARD.rejectCandidate(${c.applicationId}, ${isLocked})">Reject</button>
         </div>
       </div>`;
   }
@@ -402,7 +432,7 @@
           </div>
           <div style="display:flex; gap:4px; flex-shrink:0;">
             <button type="button" class="btn btn-outline-dark btn-sm" style="padding:3px 7px; font-size:0.74rem;" onclick="EW_CAST_BOARD.openRoleModal(${r.id})" title="Edit Role">Edit</button>
-            <button type="button" class="btn btn-outline-dark btn-sm" style="padding:3px 7px; font-size:0.74rem; color:#9B1C1C;" onclick="EW_CAST_BOARD.deleteRole(${r.id})" title="Delete Role">&times;</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" style="padding:3px 7px; font-size:0.74rem; color:#fda4af;" onclick="EW_CAST_BOARD.deleteRole(${r.id})" title="Delete Role">&times;</button>
           </div>
         </div>
 
@@ -500,33 +530,37 @@
 
       <div class="cb-kpi-strip">
         <div class="cb-kpi-box"><div class="lbl">Total Roles</div><div class="val">${s.totalRoles ?? 0}</div></div>
-        <div class="cb-kpi-box"><div class="lbl">Open Roles</div><div class="val" style="color:#B45309;">${s.openRoles ?? 0}</div></div>
-        <div class="cb-kpi-box"><div class="lbl">In Audition</div><div class="val" style="color:#1D4ED8;">${s.inAuditionRoles ?? 0}</div></div>
-        <div class="cb-kpi-box"><div class="lbl">Locked / Cast</div><div class="val" style="color:#0D7F44;">${s.lockedRoles ?? 0}</div></div>
+        <div class="cb-kpi-box"><div class="lbl">Open Roles</div><div class="val" style="color:#fbbf24;">${s.openRoles ?? 0}</div></div>
+        <div class="cb-kpi-box"><div class="lbl">In Audition</div><div class="val" style="color:#38bdf8;">${s.inAuditionRoles ?? 0}</div></div>
+        <div class="cb-kpi-box"><div class="lbl">Locked / Cast</div><div class="val" style="color:#b8ff00;">${s.lockedRoles ?? 0}</div></div>
         <div class="cb-kpi-box"><div class="lbl">Cast Slots Filled</div><div class="val">${s.totalSlotsCast ?? 0} / ${s.totalSlotsRequired ?? 0}</div></div>
       </div>
 
-      <div class="cb-layout">
+      <div class="cb-unified-box">
         <div class="cb-pool-panel"
              ondragover="EW_CAST_BOARD.onDragOver(event)"
              ondragleave="EW_CAST_BOARD.onDragLeave(event)"
              ondrop="EW_CAST_BOARD.onDropOnPool(event)">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:0.95rem;">Talent Pool (${pool.length})</strong>
-            <span style="font-size:0.72rem; color:var(--text-muted);">Drag onto a role</span>
+          <div class="cb-pool-bar-head">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong style="font-size:0.95rem; color:#f8fafc;">Talent Pool (${pool.length})</strong>
+              <span style="font-size:0.74rem; color:var(--text-muted);">Drag any actor card straight into Open, In Audition, or Locked role slots below</span>
+            </div>
+            <div class="cb-pool-controls">
+              <input class="form-control" style="width:200px; padding:6px 10px; font-size:0.8rem;" placeholder="Search actor, city, role..." value="${esc(cbState.poolQuery)}" oninput="EW_CAST_BOARD.setPoolQuery(this.value)">
+              <select class="form-select" style="width:190px; padding:6px 10px; font-size:0.8rem;" onchange="EW_CAST_BOARD.setPoolFilter(this.value)">
+                <option value="ALL" ${cbState.poolFilter === 'ALL' ? 'selected' : ''}>All Active Talent</option>
+                <option value="PROJECT_APP" ${cbState.poolFilter === 'PROJECT_APP' ? 'selected' : ''}>Project Applicants</option>
+                <option value="SAVED" ${cbState.poolFilter === 'SAVED' ? 'selected' : ''}>Saved Folder Artists</option>
+                <option value="DIRECTORY" ${cbState.poolFilter === 'DIRECTORY' ? 'selected' : ''}>Actor Directory</option>
+                <option value="REJECTED" ${cbState.poolFilter === 'REJECTED' ? 'selected' : ''}>Rejected Artists (${(b.rejectedPool || []).length})</option>
+              </select>
+            </div>
           </div>
-          <input class="form-control" style="padding:7px 10px; font-size:0.82rem;" placeholder="Search actor, city, role..." value="${esc(cbState.poolQuery)}" oninput="EW_CAST_BOARD.setPoolQuery(this.value)">
-          <select class="form-select" style="padding:7px 10px; font-size:0.8rem;" onchange="EW_CAST_BOARD.setPoolFilter(this.value)">
-            <option value="ALL" ${cbState.poolFilter === 'ALL' ? 'selected' : ''}>All Active Talent</option>
-            <option value="PROJECT_APP" ${cbState.poolFilter === 'PROJECT_APP' ? 'selected' : ''}>Project Applicants</option>
-            <option value="SAVED" ${cbState.poolFilter === 'SAVED' ? 'selected' : ''}>Saved Folder Artists</option>
-            <option value="DIRECTORY" ${cbState.poolFilter === 'DIRECTORY' ? 'selected' : ''}>Actor Directory</option>
-            <option value="REJECTED" ${cbState.poolFilter === 'REJECTED' ? 'selected' : ''}>Rejected Artists (${(b.rejectedPool || []).length})</option>
-          </select>
           <div class="cb-pool-list" id="cb-pool-list">
             ${pool.length
               ? pool.map(renderPoolChip).join('')
-              : `<div style="text-align:center; padding:24px 8px; font-size:0.82rem; color:var(--text-muted);">No matching actors in pool.</div>`}
+              : `<div style="padding:10px 4px; font-size:0.82rem; color:var(--text-muted);">No matching actors in pool.</div>`}
           </div>
         </div>
 
@@ -702,6 +736,11 @@
       EW.toast('Add at least one character role first.', 'error');
       return;
     }
+    const lockedSt = new Set(['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED']);
+    const existingApp = (cbState.board?.talentPool || []).concat(roles.flatMap(r => r.assignedCandidates || []))
+      .find(x => (applicationId && Number(x.applicationId) === Number(applicationId)) || Number(x.artistId) === Number(artistId));
+    const isAlreadyLocked = existingApp && lockedSt.has(String(existingApp.status || '').toUpperCase());
+
     document.getElementById('am-title').textContent = `Assign ${fullName} to Character Role`;
     document.getElementById('am-body').innerHTML = `
       <form id="cb-assign-actor-form" style="display:flex; flex-direction:column; gap:12px;">
@@ -714,9 +753,9 @@
         <div>
           <label class="form-label">Slot Status</label>
           <select name="slotStatus" class="form-select">
-            <option value="SHORTLISTED">Shortlisted for Role</option>
+            <option value="SHORTLISTED" ${isAlreadyLocked ? '' : 'selected'}>Shortlisted for Role</option>
             <option value="INVITED">In Audition / Screen Test</option>
-            <option value="SELECTED">Locked / Final Cast</option>
+            <option value="SELECTED" ${isAlreadyLocked ? 'selected' : ''}>Locked / Final Cast</option>
           </select>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -738,12 +777,12 @@
     };
   }
 
-  async function assignActor({ applicationId = null, artistId = null, actingRequirementId = null, slotStatus = null }) {
+  async function assignActor({ applicationId = null, artistId = null, actingRequirementId = null, slotStatus = null, allowUnlock = false }) {
     try {
       const res = await EW.api(`/api/dashboard/projects/${cbState.selectedProjectId}/cast-board/assign`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ applicationId, artistId, actingRequirementId, slotStatus })
+        body: JSON.stringify({ applicationId, artistId, actingRequirementId, slotStatus, allowUnlock })
       });
       if (slotStatus === 'SELECTED') {
         EW.toast(res.notified ? 'Actor locked for role & notification sent!' : 'Actor locked for role.');
@@ -860,11 +899,13 @@
     const data = readDragPayload(e);
     cbState.dragPayload = null;
     if (!data || data.kind !== 'ACTOR' || !data.fromRoleId || !data.applicationId) return;
+    if (data.isLocked && !confirm('This actor is Cast / Locked. Unlock and move them back to the Talent Pool?')) return;
     await assignActor({
       applicationId: data.applicationId,
       artistId: data.artistId || null,
       actingRequirementId: null,
-      slotStatus: 'SHORTLISTED'
+      slotStatus: 'SHORTLISTED',
+      allowUnlock: !!data.isLocked
     });
   }
 
@@ -888,9 +929,19 @@
     openAssignActorModal,
     changeRoleStage,
     deleteRole,
-    updateSlotStatus: (applicationId, roleId, slotStatus) => assignActor({ applicationId, actingRequirementId: roleId, slotStatus }),
-    unassignCandidate: (applicationId) => assignActor({ applicationId, actingRequirementId: null, slotStatus: 'SHORTLISTED' }),
-    rejectCandidate: (applicationId) => assignActor({ applicationId, actingRequirementId: null, slotStatus: 'REJECTED' }),
+    updateSlotStatus: (applicationId, roleId, slotStatus, allowUnlock = false) => assignActor({ applicationId, actingRequirementId: roleId, slotStatus, allowUnlock }),
+    unlockCandidate: (applicationId, roleId) => {
+      if (!confirm('Unlock this actor and move them back to Shortlisted?')) return;
+      return assignActor({ applicationId, actingRequirementId: roleId, slotStatus: 'SHORTLISTED', allowUnlock: true });
+    },
+    unassignCandidate: (applicationId, isLocked = false) => {
+      if (isLocked && !confirm('This actor is Cast / Locked. Remove from this role and move back to Talent Pool?')) return;
+      return assignActor({ applicationId, actingRequirementId: null, slotStatus: 'SHORTLISTED', allowUnlock: !!isLocked });
+    },
+    rejectCandidate: (applicationId, isLocked = false) => {
+      if (isLocked && !confirm('Mark this Cast / Locked actor as Rejected?')) return;
+      return assignActor({ applicationId, actingRequirementId: null, slotStatus: 'REJECTED', allowUnlock: !!isLocked });
+    },
     onDragStart,
     onDragEnd,
     onDragOver,
