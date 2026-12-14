@@ -670,8 +670,8 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .ra-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#334155}
 .ra-meta-pill.offer{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 .ra-meta-pill.expiry{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
-.ra-read-pill{border:0;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:all .14s}
-.ra-read-pill.unread{background:#ffe4e6;color:#be123c}
+.ra-read-pill{border:0;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:all .14s;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:5px;line-height:1.1}
+.ra-read-pill.unread{background:#dbeafe;color:#1d4ed8}
 .ra-read-pill.read{background:#f1f5f9;color:#475569}
 .ra-read-pill:hover{opacity:.85}
 </style>  <link rel="stylesheet" href="/css/brands-special.css?v=9">
@@ -759,12 +759,31 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 <label class="field full">About your company<textarea name="aboutCompany" maxlength="2000" placeholder="Tell creators what your company does and what makes your brand unique."></textarea></label>
 </div><div class="form-actions"><button id="editCompany" class="button light" type="button" hidden>Edit company details</button><button id="saveCompany" class="button" type="submit" hidden>Save company details</button><button id="goDiscover" class="button light" type="button" hidden>Find creators</button><span id="companyMessage" class="status" role="status"></span></div></form>
 </section>
-<section id="page-promo-videos" hidden>
-<div class="eyebrow">PUBLIC SHOWCASE</div><h1 class="title">Promotional Videos</h1><p class="sub">Add as many promotional videos as your plan allows via YouTube/Vimeo/MP4 URL or direct file upload. Published videos appear on End User and Professional dashboards.</p>
+<section id="page-promo-videos" hidden style="padding-top:12px">
+<div class="brand-hero-card" style="margin-bottom:20px">
+  <div class="brand-hero-left">
+    <div class="brand-hero-avatar">🎬</div>
+    <div style="min-width:0">
+      <div class="brand-hero-title">
+        <h2 style="margin:0">Brand Workspace · Promotional Videos</h2>
+        <span class="brand-verified-pill">Public Showcase</span>
+      </div>
+      <p class="brand-hero-sub">Publish brand films, product launches, and campaign teasers to End User and Professional dashboards.</p>
+    </div>
+  </div>
+  <div class="brand-hero-actions">
+    <button type="button" class="button secondary" onclick="setPage('overview')" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">&larr; Dashboard</button>
+  </div>
+</div>
+<div style="padding-top:4px">
+  <div class="eyebrow">PUBLIC SHOWCASE</div>
+  <h1 class="title">Promotional Videos</h1>
+  <p class="sub">Add as many promotional videos as your plan allows via YouTube/Vimeo/MP4 URL or direct file upload. Published videos appear on End User and Professional dashboards.</p>
+</div>
 <div id="brandPromoVideosSection" class="profile-card">
-    <form id="brandVidCategory<select name="category"><option>BrandeoForm" class="form-grid">
-        <label class="field">Video title <span class="required-star">*</span><input name="title" required maxlength="180" placeholder="Summer Collection Brand Film"></label>
-        <label class="field"> Promo</option><option>Product Launch</option><option>Behind the Scenes</option><option>Campaign Teaser</option></select></label>
+    <form id="brandVideoForm" class="form-grid">
+        <label class="field"><span>Video Title <span class="required-star">*</span></span><input name="title" required maxlength="180" placeholder="Summer Collection Brand Film"></label>
+        <label class="field">Video Category<select name="category"><option>Brand Promo</option><option>Product Launch</option><option>Behind the Scenes</option><option>Campaign Teaser</option></select></label>
         <label class="field">Video URL (YouTube / Vimeo / MP4)<input name="videoUrl" type="url" placeholder="https://www.youtube.com/watch?v=... or https://.../promo.mp4"></label>
         <label class="field">Or upload video file<input name="videoFile" type="file" accept="video/*"></label>
         <label class="field">Product Availability (Where to Buy)
@@ -993,10 +1012,133 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
   </div>
 </div>
   <div id="teamSeatResults" class="campaign-list"></div>
-</section><section id="page-reviews" hidden><div class="eyebrow">PAST COLLABORATIONS</div><h1 class="title">Creator reviews</h1><p class="sub">Rate creators after a collaboration is marked complete. Your review helps brands and creators build trust.</p><div id="reviewResults" class="results"></div></section><section id="page-past-collaborators" hidden><div class="eyebrow">BRAND ROSTER &amp; HISTORY</div><h1 class="title">Past Collaborators</h1><p class="sub">Creators you have completed campaigns with and reviewed. View public star ratings, total campaigns together, private internal team notes, and 1-click re-hire.</p><div id="pastCollaboratorsResults" class="results"></div></section>
+<section id="page-reviews" hidden>
+  <div class="eyebrow">PAST COLLABORATIONS</div>
+  <h1 class="title">Creator Reviews</h1>
+  <p class="sub">Rate creators after a Campaign or Brand Promotion is completed. Your review helps brands and creators build trust.</p>
+  <div class="profile-card" style="padding:18px 20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+      <div id="reviewFilterPills" style="display:flex;gap:8px;flex-wrap:wrap" role="tablist">
+        <button type="button" class="button" data-rev-filter="ALL" style="padding:7px 14px;font-size:12.5px;border-radius:999px">All (0)</button>
+        <button type="button" class="button secondary" data-rev-filter="PENDING" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Pending Review (0)</button>
+        <button type="button" class="button secondary" data-rev-filter="REVIEWED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Reviewed (0)</button>
+      </div>
+      <input id="reviewSearchInput" type="search" placeholder="Search creator or project..." style="min-width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px">
+    </div>
+    <div id="reviewResults" style="overflow-x:auto"></div>
+  </div>
+</section>
+<section id="page-past-collaborators" hidden>
+  <div class="eyebrow">BRAND ROSTER &amp; HISTORY</div>
+  <h1 class="title">Past Collaborators</h1>
+  <p class="sub">Creators you have completed campaigns or brand promotions with. View total collaborations, total spend, ratings, private internal team notes, and 1-click re-hire.</p>
+  <div class="profile-card" style="padding:18px 20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+      <div id="pastCollabFilterPills" style="display:flex;gap:8px;flex-wrap:wrap" role="tablist">
+        <button type="button" class="button" data-pc-filter="ALL" style="padding:7px 14px;font-size:12.5px;border-radius:999px">All (0)</button>
+        <button type="button" class="button secondary" data-pc-filter="TOP_RATED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Top Rated (4★+) (0)</button>
+        <button type="button" class="button secondary" data-pc-filter="NEEDS_REVIEW" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Needs Review (0)</button>
+      </div>
+      <input id="pastCollabSearchInput" type="search" placeholder="Search creator, handle, or city..." style="min-width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px">
+    </div>
+    <div id="pastCollaboratorsResults" style="overflow-x:auto"></div>
+  </div>
+</section>
+<div id="ewReviewModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-box" style="width:min(100%,520px)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div>
+        <h2 id="ewReviewModalTitle" style="margin:0;font-size:18px">Rate &amp; Review Creator</h2>
+        <div id="ewReviewModalSub" class="muted" style="font-size:12.5px;margin-top:2px"></div>
+      </div>
+      <button type="button" id="ewReviewModalClose" class="button secondary" style="padding:5px 10px">✕</button>
+    </div>
+    <form id="ewReviewModalForm" style="display:grid;gap:12px">
+      <div>
+        <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px">Overall Star Rating *</div>
+        <div id="ewStarPicker" style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="ew-star-btn" data-star="1" style="font-size:24px;background:none;border:0;cursor:pointer;padding:2px;color:#cbd5e1">★</button>
+          <button type="button" class="ew-star-btn" data-star="2" style="font-size:24px;background:none;border:0;cursor:pointer;padding:2px;color:#cbd5e1">★</button>
+          <button type="button" class="ew-star-btn" data-star="3" style="font-size:24px;background:none;border:0;cursor:pointer;padding:2px;color:#cbd5e1">★</button>
+          <button type="button" class="ew-star-btn" data-star="4" style="font-size:24px;background:none;border:0;cursor:pointer;padding:2px;color:#cbd5e1">★</button>
+          <button type="button" class="ew-star-btn" data-star="5" style="font-size:24px;background:none;border:0;cursor:pointer;padding:2px;color:#cbd5e1">★</button>
+          <span id="ewStarLabel" class="muted" style="font-size:12.5px;margin-left:8px;font-weight:700">Select rating</span>
+        </div>
+        <input type="hidden" name="overallRating" id="ewReviewOverallInput" required>
+      </div>
+      <label class="field">Review Comment
+        <textarea name="reviewComment" id="ewReviewCommentInput" rows="3" maxlength="2000" placeholder="Share details about content quality, communication, and timeliness..."></textarea>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155">
+        <input type="checkbox" name="wouldHireAgain" id="ewReviewHireAgain" checked> I would collaborate with this creator again
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:4px">
+        <span id="ewReviewModalStatus" class="status" style="margin-right:auto"></span>
+        <button type="button" class="button secondary" onclick="$('#ewReviewModal').hidden=true">Cancel</button>
+        <button type="submit" id="ewReviewSubmitBtn" class="button">Submit Review</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="ewTeamNoteModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-box" style="width:min(100%,460px)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 id="ewTeamNoteTitle" style="margin:0;font-size:18px">Private Team Notes</h2>
+      <button type="button" class="button secondary" onclick="$('#ewTeamNoteModal').hidden=true" style="padding:5px 10px">✕</button>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin:0 0 10px">Visible only to your brand workspace team seats.</p>
+    <textarea id="ewTeamNoteInput" rows="4" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:13px" placeholder="Add private notes about working with this creator..."></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button type="button" class="button secondary" onclick="$('#ewTeamNoteModal').hidden=true">Cancel</button>
+      <button type="button" id="ewTeamNoteSaveBtn" class="button">Save Note</button>
+    </div>
+  </div>
+</div>
+<div id="ewRehireModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-box" style="width:min(100%,580px)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px">1-CLICK RE-HIRE</div>
+        <h2 id="ewRehireTitle" style="margin:0;font-size:19px">Re-Hire Creator</h2>
+        <div id="ewRehireSummary" class="muted" style="font-size:12.5px;margin-top:4px"></div>
+      </div>
+      <button type="button" class="button secondary" onclick="$('#ewRehireModal').hidden=true" style="padding:5px 10px">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button type="button" class="button" id="ewRehireTabPromo" style="flex:1;padding:8px 12px;font-size:12.5px">📣 Send Brand Promotion Request</button>
+      <button type="button" class="button secondary" id="ewRehireTabInvite" style="flex:1;padding:8px 12px;font-size:12.5px">✉ Send Campaign Invitation</button>
+    </div>
+    <form id="ewRehirePromoForm" style="display:grid;gap:11px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Promotion Title *<input name="campaignTitle" required placeholder="e.g. Festive Skincare Reel"></label>
+        <label class="field">Deliverables / Platform *<input name="deliverables" required value="Instagram Reel + 2 Stories"></label>
+        <label class="field">Offered Fee (₹) *<input name="offerAmount" type="number" min="0" step="1" required value="15000"></label>
+        <label class="field">Deadline<input name="deadline" type="date"></label>
+      </div>
+      <label class="field">Brief &amp; Talking Points<textarea name="customBrief" rows="3" placeholder="Share campaign deliverables, key talking points, and timeline..."></textarea></label>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <span id="ewRehirePromoMsg" class="status" style="margin-right:auto"></span>
+        <button type="button" class="button secondary" onclick="$('#ewRehireModal').hidden=true">Cancel</button>
+        <button type="submit" id="ewRehirePromoBtn" class="button">Send Promotion Request</button>
+      </div>
+    </form>
+    <form id="ewRehireInviteForm" hidden style="display:grid;gap:11px">
+      <label class="field">Select Active Campaign
+        <select name="campaignId" id="ewRehireCampaignSelect"><option value="">Direct Brand Collaboration</option></select>
+      </label>
+      <label class="field">Offered Budget (₹)<input name="budget" type="number" min="0" step="1" value="15000"></label>
+      <label class="field">Message<textarea name="message" rows="3" placeholder="Write a personal invitation message..."></textarea></label>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <span id="ewRehireInviteMsg" class="status" style="margin-right:auto"></span>
+        <button type="button" class="button secondary" onclick="$('#ewRehireModal').hidden=true">Cancel</button>
+        <button type="submit" id="ewRehireInviteBtn" class="button">Send Campaign Invitation</button>
+      </div>
+    </form>
+  </div>
+</div>
 <section id="page-requests" hidden>
   <div class="eyebrow">REQUEST TRACKER</div>
-  <h1 class="title">Requests &amp; alerts</h1>
+  <h1 class="title">Requests &amp; Alerts</h1>
   <p class="sub" style="margin-bottom:4px">Unanswered campaign requests are withdrawn after 15 days. You will get a reminder before expiry.</p>
   <div class="ra-filter-pills" role="tablist" aria-label="Filter requests and alerts">
     <button type="button" class="ra-pill active" data-ra-filter="all">All</button>
@@ -1015,7 +1157,24 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
     <div id="notificationResults" class="campaign-list"></div>
   </div>
 </section>
-<section id="page-invitations" hidden><div class="eyebrow">INVITED CREATORS</div><h1 class="title">My Invitations</h1><p class="sub">Track invited creators, review negotiated prices, view creator profiles, and accept collaboration offers.</p><div id="invitationResults" class="campaign-list"></div></section>
+<section id="page-invitations" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:16px">
+    <div>
+      <div class="eyebrow">INVITED CREATORS</div>
+      <h1 class="title">Sent Invitations</h1>
+      <p class="sub" style="margin-bottom:0">Track invited creators, review negotiated prices, view creator profiles, and accept collaboration offers.</p>
+    </div>
+    <button type="button" class="button" id="invInviteCreatorBtn" onclick="setPage('talents')">+ Invite Creator</button>
+  </div>
+  <div id="invitationFilterPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px" role="tablist" aria-label="Filter invitations by status">
+    <button type="button" class="button" data-inv-filter="ALL" style="padding:7px 14px;font-size:12.5px;border-radius:999px">All</button>
+    <button type="button" class="button secondary" data-inv-filter="PENDING" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Pending</button>
+    <button type="button" class="button secondary" data-inv-filter="ACCEPTED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Accepted</button>
+    <button type="button" class="button secondary" data-inv-filter="NEGOTIATING" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Negotiating</button>
+    <button type="button" class="button secondary" data-inv-filter="DECLINED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Declined</button>
+  </div>
+  <div id="invitationResults" class="campaign-list"></div>
+</section>
 <div id="creatorProfileModal" class="modal" hidden><div class="modal-card"><div class="card-top"><h2 id="cpModalName" style="margin:0">Creator Profile</h2><button id="cpModalClose" class="button secondary" type="button">Close</button></div><p id="cpModalSub" class="muted" style="margin-top:4px"></p><div id="cpModalBody" style="margin-top:12px;line-height:1.6"></div><div id="cpModalActions" class="card-actions" style="margin-top:16px"></div></div></div>
 <div id="brandActionModal" class="modal" hidden><div class="modal-card" style="max-width:560px;"><div class="card-top"><h2 id="baModalTitle" style="margin:0">Details</h2><button id="baModalClose" class="button secondary" type="button">Close</button></div><p id="baModalSub" class="muted" style="margin-top:4px"></p><div id="baModalBody" style="margin-top:12px;"></div></div></div>
 <section id="page-billing" hidden>
@@ -1545,6 +1704,7 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
     <div class="an-pills" role="tablist" aria-label="Analytics channel filter">
       <button type="button" class="an-pill active" data-an-channel="all">All Combined</button>
       <button type="button" class="an-pill" data-an-channel="creator">Creator Campaigns</button>
+      <button type="button" class="an-pill" data-an-channel="promotions">Brand Promotions</button>
       <button type="button" class="an-pill" data-an-channel="events">Events &amp; Location</button>
     </div>
     <div class="an-controls">
@@ -1787,8 +1947,9 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
         <input name="trackingUrl" type="url" placeholder="https://www.delhivery.com/track/package/...">
       </label>
     </div>
+    <div id="logCreatorShippingBox" hidden style="margin:12px 0"></div>
     <div class="form-actions">
-      <button class="button" type="submit">+ Create Shipment Record</button>
+      <button id="createShipmentSubmitBtn" class="button" type="submit">+ Create Shipment Record</button>
       <span id="newShipmentMsg" class="status" role="status"></span>
     </div>
   </form>
@@ -2461,9 +2622,9 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 <script>
 const API_ROOT='/api/v1/brand';let brandId=1;
 const adsPlans=[
-{code:'BRAND_STARTER',name:'Brand Starter / Starter',price:1999,annualPrice:19990,highlight:'Starter plan for ad, shoot & brand promotion campaigns',features:[['Campaigns','5/month (2 Ad / Shoot)'],['Influencer searches','50/month'],['Talent contact unlocks','30/month'],['Collaboration invitations','20/month'],['Campaign management & analytics','Basic · Basic profile stats'],['Promotional listings','5'],['Booking commission','0%'],['Audience insights','No'],['Team seats','1']]},
-{code:'BRAND_GROWTH',name:'Brand Growth / Pro',price:4999,annualPrice:49990,highlight:'Growth & Pro analytics and reach insights',features:[['Campaigns','20/month (10 Ad / Shoot)'],['Influencer searches','500/month'],['Talent contact unlocks','150/month'],['Collaboration invitations','200/month'],['Campaign management & analytics','Advanced · Engagement & reach'],['Promotional listings','25'],['Booking commission','0%'],['Audience insights','Yes'],['Team seats','5']]},
-{code:'BRAND_AGENCY',name:'Agency / Enterprise',price:9999,annualPrice:99990,highlight:'Unlimited campaigns & full analytics',features:[['Campaigns','Unlimited'],['Influencer searches','Unlimited*'],['Talent contact unlocks','Unlimited'],['Collaboration invitations','1,000/month'],['Campaign management & analytics','Advanced · Full campaign analytics'],['Promotional listings','Unlimited'],['Booking commission','0%'],['Audience insights','Yes'],['Team seats','10']]}
+{code:'BRAND_STARTER',name:'Brand Starter / Starter',price:1999,annualPrice:19990,highlight:'Starter plan for ad, shoot & brand promotion campaigns',features:[['Campaigns','5/month (2 Ad / Shoot)'],['Influencer searches','50/month'],['Talent contact unlocks','30/month'],['Collaboration invitations','20/month'],['Campaign management & analytics','Basic · Basic profile stats'],['Promotional listings','5'],['Booking commission','0%'],['Audience insights','No']]},
+{code:'BRAND_GROWTH',name:'Brand Growth / Pro',price:4999,annualPrice:49990,highlight:'Growth & Pro analytics and reach insights',features:[['Campaigns','20/month (10 Ad / Shoot)'],['Influencer searches','500/month'],['Talent contact unlocks','150/month'],['Collaboration invitations','200/month'],['Campaign management & analytics','Advanced · Engagement & reach'],['Promotional listings','25'],['Booking commission','0%'],['Audience insights','Yes']]},
+{code:'BRAND_AGENCY',name:'Agency / Enterprise',price:9999,annualPrice:99990,highlight:'Unlimited campaigns & full analytics',features:[['Campaigns','Unlimited'],['Influencer searches','Unlimited*'],['Talent contact unlocks','Unlimited'],['Collaboration invitations','1,000/month'],['Campaign management & analytics','Advanced · Full campaign analytics'],['Promotional listings','Unlimited'],['Booking commission','0%'],['Audience insights','Yes']]}
 ];
 const legacyPlanNames={FREE:'Select plan',STARTER:'Brand Starter / Starter',PRO:'Brand Growth / Pro',ENTERPRISE:'Agency / Enterprise',PREMIUM_1499:'Brand Starter / Starter',PRO_3999:'Brand Growth / Pro'};
 const specialtiesByName={'Aanya Rao':'Food Influencer','Rohan Mehta':'Lifestyle Creator','Diya Kapoor':'Fashion Creator','Kavya Iyer':'Makeup Creator','Arjun Nair':'Makeup Creator','Meera Shah':'Food Influencer'};let current='FREE',billingCycle='MONTHLY',savedBillingCycle='MONTHLY',subscriptionLockedUntil=null,allTalents=[],activeChatId='',editingCampaignId=null,teamTalents=[],featureFlags={},profileComplete=false,subscriptionSelected=false,currentPage='',editCompanyOnLoad=false;
@@ -2471,7 +2632,7 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 async function api(path,options={}){const jwt=sessionStorage.getItem('ew_brand_jwt');const hdrs={'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{}),...(options.headers||{})};const r=await fetch(API_ROOT+'/'+brandId+path,{credentials:'same-origin',...options,headers:hdrs});if(r.status===401){window.location.href='/brands-login.html';throw new Error('Authentication required')}if(!r.ok){let reason='Request failed ('+r.status+')';try{const d=await r.json();reason=d.detail||d.message||d.error||reason}catch{}throw new Error(reason)}if(r.status===204)return null;return r.json()}
 function openUpgrade(feature){const modal=$('#upgradeModal');$('#upgradeFeature').textContent=feature||'This feature';modal.hidden=false}
 function applyFeatureNavigation(){document.querySelectorAll('.nav[data-feature],.module-card[data-feature]').forEach(n=>{const unlocked=featureFlags[n.dataset.feature]!==false;n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — upgrade required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire','brand-promotions':'Brand Promotions',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'My Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators','events-venues':'Events & Venues',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Request & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire')loadDirectHire();if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns')loadCampaigns();if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire','brand-promotions':'Brand Promotions',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Sent Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators','events-venues':'Events & Venues',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Requests & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire')loadDirectHire();if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns')loadCampaigns();if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
 function rememberCycle(source){const cycle=String(source&&source.billingCycle||'').toUpperCase();if(['ANNUAL','HALF_YEARLY','QUARTERLY','MONTHLY'].includes(cycle)){savedBillingCycle=cycle;billingCycle=cycle}if(source&&source.subscriptionLockedUntil!==undefined)subscriptionLockedUntil=source.subscriptionLockedUntil}
@@ -2499,7 +2660,7 @@ const industryBackgrounds={
 'Other':'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80'
 };
 function applyIndustryTheme(industry){const url=industryBackgrounds[industry]||'';const root=document.documentElement;if(url){root.style.setProperty('--industry-header-bg','linear-gradient(120deg, rgba(22,21,31,0.52), rgba(32,28,43,0.38)), url("'+url+'")');root.style.setProperty('--industry-campaign-bg','linear-gradient(120deg, rgba(22,21,31,0.58), rgba(76,17,48,0.44)), url("'+url+'")')}else{root.style.removeProperty('--industry-header-bg');root.style.removeProperty('--industry-campaign-bg')}}
-async function refreshWorkspaceSummary(overviewData){const active=catalogPlan(current);const planText=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;if($('#ovPlanName'))$('#ovPlanName').textContent=planText;if($('#ovHeroPlanBadge'))$('#ovHeroPlanBadge').textContent=planText;if($('#ovProfileStatus'))$('#ovProfileStatus').textContent=profileComplete?'Complete':'Setup';const isAdvanced=['BRAND_GROWTH','BRAND_AGENCY','PRO','ENTERPRISE','PRO_3999'].includes(current);const isDedicated=['BRAND_AGENCY','ENTERPRISE'].includes(current);if($('#ovAnalyticsTier'))$('#ovAnalyticsTier').textContent=isAdvanced?'Advanced':'Basic';if($('#ovSupportTier'))$('#ovSupportTier').textContent=isDedicated?'Priority 2h':'Standard';try{const [ov,campaigns]=await Promise.all([overviewData?Promise.resolve(overviewData):api('/overview'),api('/campaigns').catch(()=>[])]);const campTotal=Array.isArray(campaigns)?campaigns.length:0;if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(campTotal);if($('#ovHeroCampaigns'))$('#ovHeroCampaigns').textContent=String(campTotal);if($('#ovWishlistCount')&&ov.wishlistedTalent!=null)$('#ovWishlistCount').textContent=String(ov.wishlistedTalent);if($('#ovHeroWishlist')&&ov.wishlistedTalent!=null)$('#ovHeroWishlist').textContent=String(ov.wishlistedTalent);const notifTotal=Number(ov.unreadNotifications||0);if($('#ovNotificationCount'))$('#ovNotificationCount').textContent=String(notifTotal);if($('#sidebarNotificationCount')){$('#sidebarNotificationCount').textContent=String(notifTotal);$('#sidebarNotificationCount').hidden=notifTotal===0}const msgTotal=Number(ov.messageCount||0);if($('#ovMessageCount'))$('#ovMessageCount').textContent=String(msgTotal);if($('#ovMessageCardCount'))$('#ovMessageCardCount').textContent=String(msgTotal);if($('#ovHeroMessages'))$('#ovHeroMessages').textContent=String(msgTotal);if($('#sidebarMessageCount')){$('#sidebarMessageCount').textContent=String(msgTotal);$('#sidebarMessageCount').hidden=false}if($('#ovPitchCount')&&ov.pendingPitches!=null)$('#ovPitchCount').textContent=String(ov.pendingPitches);if($('#ovHeroPitches')&&ov.pendingPitches!=null)$('#ovHeroPitches').textContent=String(ov.pendingPitches);api('/videos').then(vids=>{const vCnt=Array.isArray(vids)?vids.length:0;if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(vCnt);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(vCnt)}).catch(()=>{});api('/contracts').then(res=>{const cCnt=Array.isArray(res?.contracts)?res.contracts.length:0;if($('#ovContractCount'))$('#ovContractCount').textContent=String(cCnt);if($('#sidebarContractCount'))$('#sidebarContractCount').textContent=String(cCnt)}).catch(()=>{});api('/shipments').then(list=>{const sCnt=Array.isArray(list)?list.length:0;if($('#ovLogisticsCount'))$('#ovLogisticsCount').textContent=String(sCnt);if($('#sidebarLogisticsCount'))$('#sidebarLogisticsCount').textContent=String(sCnt)}).catch(()=>{});api('/requests').then(reqs=>{const cnt=Array.isArray(reqs)?reqs.length:0;if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(cnt);if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(cnt);$('#sidebarInvitationCount').hidden=false}}).catch(()=>{})}catch{}}
+async function refreshWorkspaceSummary(overviewData){const active=catalogPlan(current);const planText=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;if($('#ovPlanName'))$('#ovPlanName').textContent=planText;if($('#ovHeroPlanBadge'))$('#ovHeroPlanBadge').textContent=planText;if($('#ovProfileStatus'))$('#ovProfileStatus').textContent=profileComplete?'Complete':'Setup';const isAdvanced=['BRAND_GROWTH','BRAND_AGENCY','PRO','ENTERPRISE','PRO_3999'].includes(current);const isDedicated=['BRAND_AGENCY','ENTERPRISE'].includes(current);if($('#ovAnalyticsTier'))$('#ovAnalyticsTier').textContent=isAdvanced?'Advanced':'Basic';if($('#ovSupportTier'))$('#ovSupportTier').textContent=isDedicated?'Priority 2h':'Standard';try{const [ov,campaigns]=await Promise.all([overviewData?Promise.resolve(overviewData):api('/overview'),api('/campaigns').catch(()=>[])]);const campTotal=Array.isArray(campaigns)?campaigns.length:0;if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(campTotal);if($('#ovHeroCampaigns'))$('#ovHeroCampaigns').textContent=String(campTotal);if($('#ovWishlistCount')&&ov.wishlistedTalent!=null)$('#ovWishlistCount').textContent=String(ov.wishlistedTalent);if($('#ovHeroWishlist')&&ov.wishlistedTalent!=null)$('#ovHeroWishlist').textContent=String(ov.wishlistedTalent);const notifTotal=Number(ov.unreadNotifications||0);if($('#ovNotificationCount'))$('#ovNotificationCount').textContent=String(notifTotal);if($('#sidebarNotificationCount')){$('#sidebarNotificationCount').textContent=String(notifTotal);$('#sidebarNotificationCount').hidden=false}const msgTotal=Number(ov.messageCount||0);if($('#ovMessageCount'))$('#ovMessageCount').textContent=String(msgTotal);if($('#ovMessageCardCount'))$('#ovMessageCardCount').textContent=String(msgTotal);if($('#ovHeroMessages'))$('#ovHeroMessages').textContent=String(msgTotal);if($('#sidebarMessageCount')){$('#sidebarMessageCount').textContent=String(msgTotal);$('#sidebarMessageCount').hidden=false}if($('#ovPitchCount')&&ov.pendingPitches!=null)$('#ovPitchCount').textContent=String(ov.pendingPitches);if($('#ovHeroPitches')&&ov.pendingPitches!=null)$('#ovHeroPitches').textContent=String(ov.pendingPitches);api('/videos').then(vids=>{const vCnt=Array.isArray(vids)?vids.length:0;if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(vCnt);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(vCnt)}).catch(()=>{});api('/contracts').then(res=>{const cCnt=Array.isArray(res?.contracts)?res.contracts.length:0;if($('#ovContractCount'))$('#ovContractCount').textContent=String(cCnt);if($('#sidebarContractCount'))$('#sidebarContractCount').textContent=String(cCnt)}).catch(()=>{});api('/shipments').then(list=>{const sCnt=Array.isArray(list)?list.length:0;if($('#ovLogisticsCount'))$('#ovLogisticsCount').textContent=String(sCnt);if($('#sidebarLogisticsCount'))$('#sidebarLogisticsCount').textContent=String(sCnt)}).catch(()=>{});api('/requests').then(reqs=>{const cnt=Array.isArray(reqs)?reqs.length:0;if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(cnt);if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(cnt);$('#sidebarInvitationCount').hidden=false}}).catch(()=>{})}catch{}}
 function buildSimplePdf(lines){const escPdf=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');let stream='BT\n/F1 11 Tf\n50 760 Td\n16 TL\n';lines.forEach((line,idx)=>{if(idx===0){stream+='/F1 15 Tf ('+escPdf(line)+') Tj T* /F1 11 Tf\n'}else{stream+='('+escPdf(line)+') Tj T*\n'}});stream+='ET';const objs=['1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n','2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n','3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n','4 0 obj << /Length '+stream.length+' >> stream\n'+stream+'\nendstream endobj\n','5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n'];let pdf='%PDF-1.4\n';const offsets=[0];objs.forEach(o=>{offsets.push(pdf.length);pdf+=o});const xrefPos=pdf.length;pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<=objs.length;i++){pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n'}pdf+='trailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
 function downloadSubscriptionPdfInvoice(tx){const f=$('#companyForm');const brandName=(f?.elements?.brandName?.value||$('#brandLabel')?.textContent||'Brand').trim();const legalName=(f?.elements?.legalEntityName?.value||brandName).trim();const gstin=(f?.elements?.gstin?.value||'Unregistered').trim();const billingAddr=(f?.elements?.billingAddress?.value||f?.elements?.permanentAddress?.value||'Address not provided').trim();const txId=tx.paymentId||tx.razorpayPaymentId||tx.id||'TXN-N/A';const planName=tx.planName||tx.description||'Brand Subscription Plan';const dateStr=(tx.date||tx.createdAt||new Date().toISOString()).replace('T',' ').slice(0,16);const total=Number(tx.amount||0);const base=Math.round((total/1.18)*100)/100;const gst=Math.round((total-base)*100)/100;const cgst=(gst/2).toFixed(2);const sgst=(gst/2).toFixed(2);const invNo='EW-SUB-'+String(txId).slice(-8).toUpperCase();const lines=['TAX INVOICE (GST) - '+invNo,'------------------------------------------------------------','Platform: Entertainment World Platform Pvt. Ltd.','Platform GSTIN: 29AABCE1234F1Z5 | Bengaluru, Karnataka, India','------------------------------------------------------------','Billed To: '+legalName+' ('+brandName+')','Brand GSTIN: '+gstin,'Billing Address: '+billingAddr,'------------------------------------------------------------','Invoice Date: '+dateStr,'Razorpay Transaction ID: '+txId,'Plan Name: '+planName,'------------------------------------------------------------','Base Plan Amount: INR '+base.toFixed(2),'CGST (9%): INR '+cgst,'SGST (9%): INR '+sgst,'Total GST (18%): INR '+gst.toFixed(2),'Total Paid (incl. 18% GST): INR '+total.toFixed(2),'------------------------------------------------------------','Status: PAID & VERIFIED VIA RAZORPAY'];const blob=buildSimplePdf(lines);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=invNo+'.pdf';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 async function renderSubBillingTable(){const tbody=$('#subBillingTableBody');if(!tbody)return;try{const res=await fetch('/api/payments/razorpay/history',{credentials:'same-origin'});const rows=res.ok?await res.json():[];const subRows=(Array.isArray(rows)?rows:[]).filter(r=>String(r.moduleType||'').toUpperCase()==='BRAND_SUBSCRIPTION'||String(r.description||'').toLowerCase().includes('brand promotion'));tbody.innerHTML=subRows.length?subRows.map((r,idx)=>'<tr style="border-bottom:1px solid #f1ece6"><td style="padding:10px 8px">'+esc((r.createdAt||'').replace('T',' ').slice(0,16))+'</td><td style="padding:10px 8px">'+esc(r.description||'Brand Subscription')+'</td><td style="padding:10px 8px"><code>'+esc(r.razorpayPaymentId||r.paymentId||('TXN-'+r.id))+'</code></td><td style="padding:10px 8px"><b>'+money(r.amount)+'</b></td><td style="padding:10px 8px"><button type="button" class="button secondary" style="padding:5px 10px;font-size:12px" data-sub-pdf="'+idx+'">Download PDF Invoice</button></td></tr>').join(''):'<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>';tbody.querySelectorAll('[data-sub-pdf]').forEach(b=>b.onclick=()=>downloadSubscriptionPdfInvoice(subRows[Number(b.dataset.subPdf)]))}catch{tbody.innerHTML='<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>'}}
@@ -2682,9 +2843,53 @@ function openCreatorProfileModal(t,req){
     }
     modal.hidden=false;
 }
+let activeInvitationFilter='ALL';
+function invTitleCase(str){
+    return String(str||'').trim().replace(/\S+/g,w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase());
+}
+function invInitials(name){
+    const parts=String(name||'C').trim().split(/\s+/).filter(Boolean);
+    if(!parts.length)return 'C';
+    if(parts.length===1)return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0]+parts[parts.length-1][0]).toUpperCase();
+}
+function fmtInvitationDate(raw){
+    if(!raw)return '';
+    const d=new Date(String(raw));
+    if(Number.isNaN(d.getTime()))return String(raw).slice(0,10);
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function matchesInvitationFilter(statusRaw,filter){
+    const st=String(statusRaw||'').toUpperCase();
+    if(filter==='ALL')return true;
+    if(filter==='PENDING')return st==='PENDING'||st==='PENDING_RESPONSE';
+    if(filter==='ACCEPTED')return st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED';
+    if(filter==='NEGOTIATING')return st==='NEGOTIATING';
+    if(filter==='DECLINED')return st==='DECLINED'||st==='REJECTED'||st==='CANCELLED';
+    return true;
+}
+function updateInvitationFilterPills(){
+    document.querySelectorAll('#invitationFilterPills [data-inv-filter]').forEach(btn=>{
+        const active=btn.dataset.invFilter===activeInvitationFilter;
+        btn.className=active?'button':'button secondary';
+    });
+}
+document.querySelectorAll('#invitationFilterPills [data-inv-filter]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        activeInvitationFilter=btn.dataset.invFilter||'ALL';
+        updateInvitationFilterPills();
+        loadMyInvitations();
+    });
+});
+document.addEventListener('click',(e)=>{
+    if(!e.target.closest('.inv-more-wrap')){
+        document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
+    }
+});
 async function loadMyInvitations(){
     const box=$('#invitationResults');
     if(!box)return;
+    updateInvitationFilterPills();
     box.innerHTML='<div class="empty">Loading invited creators…</div>';
     try{
         const [reqs,talents,campaigns,blockedMap]=await Promise.all([api('/requests'),api('/talents'),api('/campaigns').catch(()=>[]),refreshBlockedTalents()]);
@@ -2693,40 +2898,63 @@ async function loadMyInvitations(){
         if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(reqs.length);
         if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(reqs.length);$('#sidebarInvitationCount').hidden=false}
         if(!reqs.length){
-            box.innerHTML='<div class="empty">No creators invited yet. Go to Find Creators and click Send Collaboration Request to invite creators.</div>';
+            box.innerHTML='<div class="empty">No creators invited yet. Go to Find Creators and click Invite to Project to invite creators.</div>';
             return;
         }
-        box.innerHTML=reqs.slice().sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))).map(r=>{
+        const filtered=reqs.filter(r=>matchesInvitationFilter(r.status,activeInvitationFilter));
+        if(!filtered.length){
+            box.innerHTML='<div class="empty">No invitations match the selected status filter.</div>';
+            return;
+        }
+        box.innerHTML=filtered.slice().sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))).map(r=>{
             const t=talentMap.get(String(r.talentId));
             const c=r.campaignId!=null?campMap.get(String(r.campaignId)):null;
-            const name=t?t.fullName:('Creator #'+r.talentId);
-            const campTitle=r.campaignTitle||(c?c.title:'Direct Brand Collaboration');
-            const baseBudget=c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0);
+            const rawName=t?t.fullName:('Creator #'+r.talentId);
+            const name=invTitleCase(rawName);
+            const city=t&&t.city?invTitleCase(t.city):'';
+            const subLine=(t?[t.category,city].filter(Boolean).join(' · '):'Invited Creator')+' · Campaign: '+(r.campaignTitle||(c?c.title:'Direct Brand Collaboration'));
+            const rawAvatarUrl=t?(t.photoUrl||t.avatarUrl||t.profilePhotoUrl||''):'';
+            const avatarUrl=/^(https?:\/\/|\/|data:image\/)/i.test(String(rawAvatarUrl).trim())?String(rawAvatarUrl).trim():'';
+            const initials=invInitials(name);
+            const avatarHtml=avatarUrl
+                ?'<div style="width:44px;height:44px;border-radius:999px;overflow:hidden;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:14px"><img src="'+esc(avatarUrl)+'" alt="'+esc(name)+'" style="width:100%;height:100%;object-fit:cover" onerror="var p=this.parentNode;this.remove();if(p)p.textContent=\''+esc(initials)+'\'"></div>'
+                :'<div style="width:44px;height:44px;border-radius:999px;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:14px">'+esc(initials)+'</div>';
+            const baseBudget=Number(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0));
+            const budgetHtml=baseBudget>0?('Initial Budget: <strong>'+money(baseBudget)+'</strong>'):'<strong>Budget: Negotiable</strong>';
             const hasNeg=Number(r.negotiatedPrice||0)>0;
             const blk=blockedMap[String(r.talentId)]||{};
             const isBlocked=Boolean(blk.blocked);
             const canAct=!isBlocked&&(r.status==='PENDING_RESPONSE'||r.status==='NEGOTIATING');
+            const sentDateStr=fmtInvitationDate(r.sentAt);
+            const menuItemsHtml=(!isBlocked?'<button type="button" data-inv-block="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#be123c;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Block</button>':'')
+                +(blk.blockedByMe?'<button type="button" data-inv-unblock="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Unblock</button>':'');
             return '<article class="card">'
-                +'<div class="card-top"><div><h3>'+esc(name)+'</h3><div class="muted">'+(t?esc([t.category,t.city].filter(Boolean).join(' · ')):'Invited Creator')+' · Campaign: '+esc(campTitle)+'</div></div>'
+                +'<div class="card-top"><div style="display:flex;align-items:center;gap:12px;min-width:0">'+avatarHtml+'<div style="min-width:0"><h3 style="margin:0">'+esc(name)+'</h3><div class="muted">'+esc(subLine)+'</div></div></div>'
                 +'<span class="badge">'+(isBlocked?'🚫 BLOCKED':esc(String(r.status||'').replaceAll('_',' ')))+'</span></div>'
                 +(isBlocked?'<p class="muted" style="color:#b91c1c;font-weight:700;font-size:13px">'+(blk.blockedByMe?'Blocked by you':'Blocked by creator')+'</p>':'')
-                +'<p class="sub">Initial Budget: <strong>'+money(baseBudget)+'</strong>'
+                +'<p class="sub">'+budgetHtml
                 +(hasNeg?' · <span style="color:#b45309;font-weight:800">Negotiating Price: '+money(r.negotiatedPrice)+'</span>':'')
-                +' · Sent '+esc((r.sentAt||'').replace('T',' ').slice(0,16))+'</p>'
+                +(sentDateStr?' · Sent '+esc(sentDateStr):'')+'</p>'
                 +(r.negotiationNote?'<p class="muted" style="font-size:13px">Creator Note: '+esc(r.negotiationNote)+'</p>':'')
                 +(r.message?'<p class="muted" style="font-size:13px">Invitation Note: '+esc(r.message)+'</p>':'')
                 +(r.requiresPhysicalShipment?'<div style="margin:6px 0"><span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Product Shipment Required</span></div>':'')
-                +'<div class="card-actions">'
-                +(r.requiresPhysicalShipment && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
+                +'<div class="card-actions" style="align-items:center">'
                 +(!isBlocked && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button" data-inv-contract="'+r.id+'">📜 Make Contract</button>':'')
                 +(canAct?'<button class="button" data-inv-accept="'+r.id+'">'+(hasNeg?'Accept ('+money(r.negotiatedPrice)+')':'Accept')+'</button>':'')
                 +(canAct?'<button class="button secondary" data-inv-decline="'+r.id+'">Decline</button>':'')
                 +'<button class="button secondary" data-inv-profile="'+r.id+'">View Profile</button>'
-                +(!isBlocked?'<button class="button secondary" data-inv-chat="'+r.talentId+'" data-ew-connect-talent="'+r.talentId+'">🤝 Mutual Connect</button>':'')
-                +(!isBlocked?'<button class="button secondary" data-inv-block="'+r.talentId+'">Block</button>':'')
-                +(blk.blockedByMe?'<button class="button secondary" data-inv-unblock="'+r.talentId+'">Unblock</button>':'')
+                +(!isBlocked?'<button class="button secondary" data-inv-message="'+r.talentId+'">💬 Message</button>':'')
+                +(r.requiresPhysicalShipment && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
+                +(menuItemsHtml?'<div class="inv-more-wrap" style="position:relative;margin-left:auto"><button type="button" class="button secondary inv-more-btn" aria-label="More actions" style="padding:8px 11px;min-width:auto">⋮</button><div class="inv-more-menu" hidden style="position:absolute;right:0;top:calc(100% + 4px);min-width:130px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:4px;z-index:30">'+menuItemsHtml+'</div></div>':'')
                 +'</div></article>';
         }).join('');
+        box.querySelectorAll('.inv-more-btn').forEach(b=>b.onclick=(e)=>{
+            e.stopPropagation();
+            const menu=b.nextElementSibling;
+            const wasHidden=menu.hidden;
+            document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
+            menu.hidden=!wasHidden;
+        });
         box.querySelectorAll('[data-inv-accept]').forEach(b=>b.onclick=async()=>{
             b.disabled=true;
             try{await api('/requests/'+b.dataset.invAccept+'/accept',{method:'PATCH'});await loadMyInvitations();refreshWorkspaceSummary();}
@@ -2752,7 +2980,7 @@ async function loadMyInvitations(){
             const t=req?talentMap.get(String(req.talentId)):null;
             openCreatorProfileModal(t,req);
         });
-        box.querySelectorAll('[data-inv-chat]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.invChat)},b));
+        box.querySelectorAll('[data-inv-message]').forEach(b=>b.onclick=()=>openChat(b.dataset.invMessage));
         box.querySelectorAll('[data-inv-contract]').forEach(b=>b.onclick=async()=>{
             const req=reqs.find(x=>String(x.id)===String(b.dataset.invContract));
             if(!req)return;
@@ -3256,7 +3484,271 @@ $('#brandProPayForm')?.addEventListener('submit', async (e) => {
     }
 });
 async function loadPendingMilestones(){const mBox=$('#pendingMilestonesResults');if(!mBox)return;mBox.innerHTML='<div class="empty">Checking pending creator milestones…</div>';try{const camps=await dhFetch('/campaigns');const pending=(camps||[]).filter(c=>!c.escrowFunded&&c.status==='READY_FOR_ESCROW'&&Number(c.totalEscrowAmount||0)>0);mBox.innerHTML=pending.length?pending.map(c=>'<article class="card"><div class="card-top"><div><h3>'+esc(c.title||'Campaign #'+c.id)+'</h3><div class="muted">Creator Milestone / Escrow Settlement</div></div><span class="badge">PENDING</span></div><p class="sub">Total Milestone Escrow (incl. 18% GST): <b>'+money(c.totalEscrowAmount)+'</b></p><div class="card-actions"><button class="button" type="button" onclick="fundCampaignEscrowAction('+c.id+','+Number(c.totalEscrowAmount||0)+',this)">Pay Milestone via Razorpay ('+money(c.totalEscrowAmount)+')</button></div></article>').join(''):'<div class="empty">No pending creator milestones awaiting payment.</div>'}catch(e){mBox.innerHTML='<div class="empty">No pending creator milestones awaiting payment.</div>'}}
-async function loadPastCollaborators(){const box=$('#pastCollaboratorsResults');if(!box)return;box.innerHTML='<div class="empty">Loading past collaborators…</div>';try{const [reviews,talents]=await Promise.all([api('/reviews').catch(()=>[]),api('/talents').catch(()=>[])]);const tMap=new Map((talents||[]).map(t=>[String(t.id),t]));const saved=JSON.parse(localStorage.getItem('ew_past_collabs_'+brandId)||'[]');const byTalent=new Map();(Array.isArray(reviews)?reviews:[]).forEach(r=>{const tid=String(r.talentId||r.hireRequestId||'');if(!tid)return;const prev=byTalent.get(tid)||{talentId:tid,name:r.talentName||(tMap.get(tid)?.fullName)||('Creator #'+tid),ratings:[],campaigns:0};prev.ratings.push(Number(r.overallRating||r.rating||5));prev.campaigns+=1;byTalent.set(tid,prev)});(Array.isArray(saved)?saved:[]).forEach(s=>{const tid=String(s.talentId||'');if(!tid)return;if(!byTalent.has(tid)){byTalent.set(tid,{talentId:tid,name:s.name||(tMap.get(tid)?.fullName)||('Creator #'+tid),ratings:[Number(s.rating||5)],campaigns:Number(s.campaigns||1)})}});const list=[...byTalent.values()];if($('#ovPastCollabCount'))$('#ovPastCollabCount').textContent=String(list.length);if($('#sidebarPastCollabCount'))$('#sidebarPastCollabCount').textContent=String(list.length);box.innerHTML=list.length?list.map(c=>{const avg=(c.ratings.reduce((a,b)=>a+b,0)/Math.max(1,c.ratings.length)).toFixed(1);const tInfo=tMap.get(String(c.talentId));const noteKey='ew_team_notes_'+brandId+'_'+c.talentId;const noteVal=localStorage.getItem(noteKey)||'';return '<article class="card"><div class="card-top"><div><h3>'+esc(c.name)+'</h3><div class="muted">'+(tInfo?esc(tInfo.category||'Creator')+' · '+esc(tInfo.city||''):'Verified Collaborator')+'</div></div><span class="badge">★ '+esc(avg)+' / 5</span></div><p class="sub">Total campaigns worked together: <strong>'+c.campaigns+'</strong></p><label class="field" style="margin-top:8px">Internal Team Notes <span class="muted" style="font-size:11px">(Private to brand workspace team seats)</span><textarea rows="2" data-collab-note="'+esc(c.talentId)+'" placeholder="Add private notes about working with this creator…">'+esc(noteVal)+'</textarea></label><div class="card-actions" style="margin-top:10px"><button type="button" class="button secondary" data-save-note="'+esc(c.talentId)+'">Save Note</button><button type="button" class="button" data-rehire="'+esc(c.talentId)+'">1-Click Re-hire</button></div></article>'}).join(''):'<div class="empty">No past collaborators yet. Complete a campaign and submit a Creator Review to add creators here.</div>';box.querySelectorAll('[data-save-note]').forEach(b=>b.onclick=()=>{const tid=b.dataset.saveNote;const ta=box.querySelector('[data-collab-note="'+tid+'"]');localStorage.setItem('ew_team_notes_'+brandId+'_'+tid,ta?ta.value:'');b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save Note',1500)});box.querySelectorAll('[data-rehire]').forEach(b=>b.onclick=()=>{setPage('direct-hire')})}catch(e){box.innerHTML='<div class="empty">Could not load past collaborators: '+esc(e.message)+'</div>'}}
+function renderAvatarCell(name, photoUrl) {
+  const safeName = invTitleCase(name || 'Creator');
+  const initials = invInitials(safeName);
+  const validUrl = /^(https?:\/\/|\/|data:image\/)/i.test(String(photoUrl || '').trim()) ? String(photoUrl).trim() : '';
+  return validUrl
+    ? '<div style="width:36px;height:36px;border-radius:999px;overflow:hidden;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:12px"><img src="' + esc(validUrl) + '" alt="' + esc(safeName) + '" style="width:100%;height:100%;object-fit:cover" onerror="var p=this.parentNode;this.remove();if(p)p.textContent=\'' + esc(initials) + '\'"></div>'
+    : '<div style="width:36px;height:36px;border-radius:999px;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:12px">' + esc(initials) + '</div>';
+}
+function renderGoldStars(rating) {
+  const val = Number(rating || 0);
+  const full = Math.round(val);
+  let stars = '';
+  for (let i = 1; i <= 5; i++) {
+    stars += '<span style="color:' + (i <= full ? '#f59e0b' : '#cbd5e1') + ';font-size:14px">★</span>';
+  }
+  return '<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:2px">' + stars + '<strong style="margin-left:5px;font-size:12.5px;color:#0f172a">' + val.toFixed(1) + '</strong></span>';
+}
+
+let pastCollabsCache = [];
+let pastCollabFilter = 'ALL';
+let pastCollabSearch = '';
+let activeNoteCollabKey = null;
+
+function renderPastCollaboratorsTable() {
+  const box = $('#pastCollaboratorsResults');
+  if (!box) return;
+  const rows = pastCollabsCache;
+  const topRatedCnt = rows.filter(c => c.reviewed && Number(c.averageRating || 0) >= 4).length;
+  const needsRevCnt = rows.filter(c => !c.reviewed).length;
+
+  const pills = {
+    ALL: 'All (' + rows.length + ')',
+    TOP_RATED: 'Top Rated (4★+) (' + topRatedCnt + ')',
+    NEEDS_REVIEW: 'Needs Review (' + needsRevCnt + ')'
+  };
+  document.querySelectorAll('#pastCollabFilterPills [data-pc-filter]').forEach(btn => {
+    const k = btn.dataset.pcFilter;
+    if (pills[k]) btn.textContent = pills[k];
+    btn.className = (k === pastCollabFilter) ? 'button' : 'button secondary';
+  });
+
+  const ql = pastCollabSearch.trim().toLowerCase();
+  const filtered = rows.filter(c => {
+    if (pastCollabFilter === 'TOP_RATED' && !(c.reviewed && Number(c.averageRating || 0) >= 4)) return false;
+    if (pastCollabFilter === 'NEEDS_REVIEW' && c.reviewed) return false;
+    if (!ql) return true;
+    return [c.name, c.handle, c.category, c.city].join(' ').toLowerCase().includes(ql);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<div class="empty">No past collaborators match this filter.</div>';
+    return;
+  }
+
+  box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:860px">
+    <thead>
+      <tr style="border-bottom:1px solid #e2e8f0;text-align:left;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.04em">
+        <th style="padding:10px 8px">Creator</th>
+        <th style="padding:10px 8px">Collaborations</th>
+        <th style="padding:10px 8px">Total Spend</th>
+        <th style="padding:10px 8px">Avg. Rating</th>
+        <th style="padding:10px 8px">Last Worked</th>
+        <th style="padding:10px 8px">Private Team Notes</th>
+        <th style="padding:10px 8px;text-align:right">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filtered.map(c => {
+        const idKey = String(c.talentId || c.influencerId || c.key || c.name);
+        const name = invTitleCase(c.name || ('Creator #' + idKey));
+        const subMeta = [c.handle || '', c.category || 'Creator', c.city ? invTitleCase(c.city) : ''].filter(Boolean).join(' · ');
+        const totalCollabs = Number(c.totalCollaborations || 0);
+        const campCnt = Number(c.campaignCount || 0);
+        const promoCnt = Number(c.promotionCount || 0);
+        const totalPaid = Number(c.totalPaidAmount || 0);
+        const lastDate = c.lastCollaborationDate ? fmtInvitationDate(c.lastCollaborationDate) : '—';
+        const ratingHtml = c.reviewed && c.averageRating != null
+          ? renderGoldStars(c.averageRating)
+          : '<span class="badge" style="background:#fef3c7;color:#92400e">Needs Review</span>';
+        const noteKey = 'ew_team_notes_' + brandId + '_' + idKey;
+        const noteVal = (localStorage.getItem(noteKey) || '').trim();
+        const notePreview = noteVal
+          ? (noteVal.length > 42 ? esc(noteVal.slice(0, 42)) + '…' : esc(noteVal))
+          : '<span class="muted">+ Add private note</span>';
+        return `<tr style="border-bottom:1px solid #f1f5f9">
+          <td style="padding:11px 8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              ${renderAvatarCell(name, c.photoUrl)}
+              <div>
+                <div style="font-weight:700;color:#0f172a">${esc(name)}</div>
+                <div class="muted" style="font-size:11.5px">${esc(subMeta)}</div>
+              </div>
+            </div>
+          </td>
+          <td style="padding:11px 8px">
+            <strong>${totalCollabs}</strong>
+            <div class="muted" style="font-size:11.5px">${campCnt} Campaign${campCnt === 1 ? '' : 's'} · ${promoCnt} Promo${promoCnt === 1 ? '' : 's'}</div>
+          </td>
+          <td style="padding:11px 8px"><strong>${money(totalPaid)}</strong></td>
+          <td style="padding:11px 8px">${ratingHtml}</td>
+          <td style="padding:11px 8px;white-space:nowrap">${esc(lastDate)}</td>
+          <td style="padding:11px 8px;max-width:200px">
+            <button type="button" data-pc-edit-note="${esc(idKey)}" data-pc-name="${esc(name)}" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;font-size:12px;color:#334155;cursor:pointer;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${notePreview}</button>
+          </td>
+          <td style="padding:11px 8px;text-align:right;white-space:nowrap">
+            <button type="button" class="button" data-pc-rehire="${esc(idKey)}" style="padding:6px 11px;font-size:12px;margin-right:6px">Re-Hire</button>
+            <button type="button" class="button secondary" data-pc-profile="${esc(c.talentId || '')}" data-pc-name="${esc(name)}" data-pc-meta="${esc(subMeta)}" style="padding:6px 11px;font-size:12px">View Profile</button>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+
+  box.querySelectorAll('[data-pc-edit-note]').forEach(b => b.onclick = () => {
+    activeNoteCollabKey = b.dataset.pcEditNote;
+    $('#ewTeamNoteTitle').textContent = 'Private Notes — ' + b.dataset.pcName;
+    $('#ewTeamNoteInput').value = localStorage.getItem('ew_team_notes_' + brandId + '_' + activeNoteCollabKey) || '';
+    $('#ewTeamNoteModal').hidden = false;
+  });
+  box.querySelectorAll('[data-pc-rehire]').forEach(b => b.onclick = () => {
+    const c = filtered.find(x => String(x.talentId || x.influencerId || x.key || x.name) === b.dataset.pcRehire);
+    if (c) openRehireModal(c);
+  });
+  box.querySelectorAll('[data-pc-profile]').forEach(b => b.onclick = async () => {
+    const tid = b.dataset.pcProfile;
+    if (tid) {
+      if (!allTalents.length) { try { allTalents = await api('/talents'); } catch { allTalents = []; } }
+      const t = allTalents.find(x => String(x.id) === String(tid));
+      if (t) { openCreatorProfileModal(t, null); return; }
+    }
+    openCreatorProfileModal({ id: tid || 0, fullName: b.dataset.pcName, category: b.dataset.pcMeta, baseRate: 0, averageRating: 0, followerCount: 0, engagementRate: 0 }, null);
+  });
+}
+
+document.querySelectorAll('#pastCollabFilterPills [data-pc-filter]').forEach(btn => btn.addEventListener('click', () => {
+  pastCollabFilter = btn.dataset.pcFilter || 'ALL';
+  renderPastCollaboratorsTable();
+}));
+$('#pastCollabSearchInput')?.addEventListener('input', (e) => {
+  pastCollabSearch = e.target.value || '';
+  renderPastCollaboratorsTable();
+});
+$('#ewTeamNoteSaveBtn')?.addEventListener('click', () => {
+  if (!activeNoteCollabKey) return;
+  localStorage.setItem('ew_team_notes_' + brandId + '_' + activeNoteCollabKey, $('#ewTeamNoteInput').value || '');
+  $('#ewTeamNoteModal').hidden = true;
+  renderPastCollaboratorsTable();
+});
+
+let activeRehireCollab = null;
+function setRehireMode(mode) {
+  const isPromo = mode === 'promo';
+  $('#ewRehireTabPromo').className = isPromo ? 'button' : 'button secondary';
+  $('#ewRehireTabInvite').className = isPromo ? 'button secondary' : 'button';
+  $('#ewRehirePromoForm').hidden = !isPromo;
+  $('#ewRehireInviteForm').hidden = isPromo;
+}
+$('#ewRehireTabPromo')?.addEventListener('click', () => setRehireMode('promo'));
+$('#ewRehireTabInvite')?.addEventListener('click', () => setRehireMode('invite'));
+
+async function openRehireModal(c) {
+  activeRehireCollab = c;
+  const name = invTitleCase(c.name || 'Creator');
+  const idLabel = c.talentId ? `Talent #${c.talentId}` : (c.influencerId ? `Creator #${c.influencerId}` : '');
+  const ratingTxt = c.reviewed && c.averageRating ? `★ ${Number(c.averageRating).toFixed(1)}` : 'Unreviewed';
+  $('#ewRehireTitle').textContent = `Re-Hire ${name}`;
+  $('#ewRehireSummary').textContent = `${idLabel} · ${Number(c.totalCollaborations || 0)} past collaboration(s) · Total Spend: ${money(c.totalPaidAmount || 0)} · ${ratingTxt}`;
+  $('#ewRehirePromoForm')?.reset();
+  $('#ewRehireInviteForm')?.reset();
+  $('#ewRehirePromoMsg').textContent = '';
+  $('#ewRehireInviteMsg').textContent = '';
+  setRehireMode('promo');
+
+  const sel = $('#ewRehireCampaignSelect');
+  if (sel) {
+    try {
+      const camps = await api('/campaigns');
+      sel.innerHTML = '<option value="">Direct Brand Collaboration</option>'
+        + (Array.isArray(camps) ? camps : []).map(cp => `<option value="${cp.id}">${esc(cp.title)}</option>`).join('');
+    } catch {
+      sel.innerHTML = '<option value="">Direct Brand Collaboration</option>';
+    }
+  }
+  $('#ewRehireModal').hidden = false;
+}
+
+$('#ewRehirePromoForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeRehireCollab) return;
+  const f = e.currentTarget;
+  const btn = $('#ewRehirePromoBtn');
+  const msg = $('#ewRehirePromoMsg');
+  btn.disabled = true;
+  msg.textContent = 'Sending promotion request...';
+  const deadline = f.elements.deadline.value;
+  const brief = f.elements.customBrief.value.trim() + (deadline ? `\nDeadline: ${deadline}` : '');
+  try {
+    await api('/promotions/requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        influencerId: activeRehireCollab.influencerId || null,
+        talentProfileId: activeRehireCollab.talentId || null,
+        campaignTitle: f.elements.campaignTitle.value.trim(),
+        deliverables: f.elements.deliverables.value.trim(),
+        offerType: 'FIXED_PAID',
+        offerAmount: Number(f.elements.offerAmount.value || 0),
+        customBrief: brief.trim()
+      })
+    });
+    msg.textContent = 'Promotion request sent!';
+    setTimeout(() => { $('#ewRehireModal').hidden = true; }, 700);
+  } catch (err) {
+    msg.textContent = err.message || 'Could not send promotion request';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#ewRehireInviteForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeRehireCollab) return;
+  const f = e.currentTarget;
+  const btn = $('#ewRehireInviteBtn');
+  const msg = $('#ewRehireInviteMsg');
+  if (!activeRehireCollab.talentId) {
+    msg.textContent = 'This creator does not have a Talent Directory profile ID for direct invitations. Use Brand Promotion Request instead.';
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = 'Sending invitation...';
+  const campVal = f.elements.campaignId.value;
+  const budget = Number(f.elements.budget.value || 0);
+  const message = f.elements.message.value.trim() + (budget > 0 ? ` (Offered Budget: ₹${budget.toLocaleString('en-IN')})` : '');
+  try {
+    await api('/requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        talentId: Number(activeRehireCollab.talentId),
+        campaignId: campVal ? Number(campVal) : null,
+        message: message.trim()
+      })
+    });
+    msg.textContent = 'Campaign invitation sent!';
+    setTimeout(() => { $('#ewRehireModal').hidden = true; loadMyInvitations().catch(() => {}); }, 700);
+  } catch (err) {
+    msg.textContent = err.message || 'Could not send invitation';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function loadPastCollaborators(){
+  const box=$('#pastCollaboratorsResults');
+  if(!box)return;
+  box.innerHTML='<div class="empty">Loading past collaborators…</div>';
+  try{
+    const list=await api('/promotions/past-collaborators');
+    pastCollabsCache=Array.isArray(list)?list:[];
+    if($('#ovPastCollabCount'))$('#ovPastCollabCount').textContent=String(pastCollabsCache.length);
+    if($('#sidebarPastCollabCount'))$('#sidebarPastCollabCount').textContent=String(pastCollabsCache.length);
+    renderPastCollaboratorsTable();
+  }catch(e){
+    box.innerHTML='<div class="empty">Could not load past collaborators: '+esc(e.message)+'</div>';
+  }
+}
 async function loadInvoices(){if(window.ewBrandBilling&&typeof window.ewBrandBilling.load==='function'){await window.ewBrandBilling.load()}const box=$('#invoiceResults');if(!box)return;box.innerHTML='<div class="empty">Loading invoices…</div>';renderSubBillingTable();loadPendingMilestones();if(window.EWRazorpay&&$('#brand-razorpay-billing-history')){window.EWRazorpay.renderHistoryPanel('#brand-razorpay-billing-history','Verified Brand Razorpay Payments').catch(()=>{})}try{const invoices=await api('/invoices');box.innerHTML=invoices.length?invoices.map((i,idx)=>'<article class="card"><div class="card-top"><div><h3>'+esc(i.invoiceNumber||'Invoice #'+i.id)+'</h3><div class="muted">Issued '+esc((i.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><span class="badge">'+esc(i.status||'PENDING')+'</span></div><p class="sub">Subtotal '+money(i.subtotal)+' · GST '+money(i.gstAmount)+' · TDS '+money(i.tdsAmount)+'</p><p><b>Total due: '+money(i.totalAmount)+'</b></p><div class="card-actions">'+(i.status==='PAID'?'<span class="status" style="margin-right:8px">✓ Paid &amp; Verified via Razorpay</span>':'<button class="button" data-paid="'+i.id+'" data-amount="'+Number(i.totalAmount||0)+'" data-invno="'+esc(i.invoiceNumber||('INV-'+i.id))+'">Pay via Razorpay ('+money(i.totalAmount)+')</button>')+'<button class="button secondary" type="button" data-dl-inv="'+idx+'">⬇ Download GST Invoice</button></div></article>').join(''):'<div class="empty">No invoices yet. Enter an amount above to create one.</div>';box.querySelectorAll('[data-dl-inv]').forEach(b=>b.onclick=()=>downloadGstInvoice(invoices[Number(b.dataset.dlInv)]));box.querySelectorAll('[data-paid]').forEach(b=>b.onclick=async()=>{const invoiceId=Number(b.dataset.paid);const amount=Number(b.dataset.amount||0);const invNo=b.dataset.invno||('INV-'+invoiceId);b.disabled=true;try{if(amount>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');await window.EWRazorpay.checkout({amount,currency:'INR',receipt:'brand_inv_'+invoiceId,description:'Brand Promotion Invoice '+invNo,buttonEl:b,metadata:{moduleType:'BRAND_INVOICE',brandId,invoiceId}})}else{await api('/invoices/'+invoiceId+'/paid',{method:'PATCH',body:JSON.stringify({})})}await loadInvoices()}catch(e){if(e&&e.cancelled){b.disabled=false;return}b.disabled=false;b.textContent='Payment failed: '+e.message}})}catch(e){box.innerHTML='<div class="empty">Could not load invoices: '+esc(e.message)+'</div>'}}
 $('#invoiceForm')?.addEventListener('submit',async e=>{e.preventDefault();const message=$('#invoiceMessage'),btn=e.currentTarget.querySelector('button'),subtotal=Number(new FormData(e.currentTarget).get('subtotal'));btn.disabled=true;message.textContent='Creating invoice…';try{await api('/invoices',{method:'POST',body:JSON.stringify({subtotal})});e.currentTarget.reset();message.textContent='Invoice created.';await loadInvoices()}catch(err){message.textContent='Could not create invoice: '+err.message}finally{btn.disabled=false}});
 async function loadTeamBuilder(){const creatorBox=$('#teamCreatorList'),savedBox=$('#squadResults');creatorBox.innerHTML='<div class="empty">Loading creators…</div>';$('#teamMessage').textContent='';try{const [talents,campaigns]=await Promise.all([api('/talents'),api('/campaigns')]);teamTalents=talents;$('#teamCampaign').innerHTML='<option value="">No linked project</option>'+campaigns.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('');creatorBox.innerHTML=talents.length?talents.map(t=>'<label class="team-choice"><input type="checkbox" name="talentIds" value="'+t.id+'" data-rate="'+Number(t.baseRate||0)+'"><span><strong>'+esc(t.fullName)+'</strong><span class="muted">'+esc(t.category)+' · '+esc(t.specialty||'Creator')+' · '+esc(t.city||'Location not listed')+'</span><span class="muted" style="display:block;font-size:12px;margin-top:5px">Estimated base rate '+money(t.baseRate)+'</span></span></label>').join(''):'<div class="empty">No creators are available right now.</div>';creatorBox.querySelectorAll('input[type="checkbox"]').forEach(input=>input.addEventListener('change',renderTeamBudget));renderTeamBudget();const pro=(current==='PRO'||current==='ENTERPRISE'||current==='BRAND_AGENCY');$('#teamPlanNotice').hidden=pro;$('#saveTeam').disabled=!pro;$('#saveTeam').textContent=pro?'Save creator team':'Agency / Enterprise plan required to save';if(pro){await loadSavedTeams()}else{savedBox.innerHTML='<div class="empty">Saved teams are available on the Agency / Enterprise plan.</div>'}}catch(e){creatorBox.innerHTML='<div class="empty">Could not load creators: '+esc(e.message)+'</div>';savedBox.innerHTML=''}}function renderTeamBudget(){const chosen=[...document.querySelectorAll('#teamCreatorList input[type="checkbox"]:checked')];const total=chosen.reduce((sum,input)=>sum+Number(input.dataset.rate||0),0);$('#selectedTalentCount').textContent=chosen.length+' '+(chosen.length===1?'creator':'creators')+' selected';$('#teamTotal').textContent=money(total)}let activeSquadChatId=null;
@@ -3383,7 +3875,188 @@ $('#brandTeamMgmtForm')?.addEventListener('submit',async e=>{
   }
 });
 $('#seatPlanLink').onclick=()=>setPage('subscription');
-$('#teamSeatForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=$('#addTeamSeat'),message=$('#teamSeatMessage'),data=Object.fromEntries(new FormData(form).entries());button.disabled=true;message.textContent='Adding teammate record...';try{await api('/team-members',{method:'POST',body:JSON.stringify(data)});form.reset();await loadTeamSeats();message.textContent='Teammate record added.'}catch(err){message.textContent='Could not add teammate: '+err.message;button.disabled=false}});async function loadReviews(){const box=$('#reviewResults');box.innerHTML='<div class="empty">Loading completed collaborations…</div>';try{const [items,submitted,talents]=await Promise.all([api('/requests'),api('/reviews'),api('/talents')]);const byId=new Map(talents.map(t=>[String(t.id),t]));const reviewed=new Set(submitted.map(r=>String(r.hireRequestId)));const completed=items.filter(r=>String(r.status).toUpperCase()==='COMPLETED');box.innerHTML=completed.length?completed.map(r=>{const t=byId.get(String(r.talentId));const name=t?t.fullName:'Creator #'+r.talentId;return '<article class="card"><div class="card-top"><div><h3>'+esc(name)+'</h3><div class="muted">Completed collaboration · Request #'+r.id+'</div></div><div class="rate">'+(reviewed.has(String(r.id))?'✓ Reviewed':'Ready to review')+'</div></div>'+(reviewed.has(String(r.id))?'<p class="sub">Your review has been submitted for this completed collaboration.</p>':'<form class="review-form" data-review="'+r.id+'"><label>Overall rating<select name="overallRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Content quality<select name="qualityRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Punctuality<select name="punctualityRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Communication<select name="communicationRating" required><option value="">Choose 1–5</option><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label class="full">Review<textarea name="reviewComment" maxlength="2000" placeholder="Share details about working with this creator"></textarea></label><label class="full" style="flex-direction:row;align-items:center"><input type="checkbox" name="wouldHireAgain"> I would work with this creator again</label><button class="button" type="submit">Submit review</button><span class="status" role="status"></span></form>')+'</article>'}).join(''):'<div class="empty">No completed collaborations to review yet. Once a project is marked complete, you can leave a rating here.</div>';box.querySelectorAll('form[data-review]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button'),status=form.querySelector('[role="status"]'),data=Object.fromEntries(new FormData(form).entries());data.hireRequestId=Number(form.dataset.review);['overallRating','qualityRating','punctualityRating','communicationRating'].forEach(k=>data[k]=Number(data[k]));data.wouldHireAgain=form.elements.wouldHireAgain.checked;btn.disabled=true;status.textContent='Submitting…';try{await api('/reviews',{method:'POST',body:JSON.stringify(data)});try{const saved=JSON.parse(localStorage.getItem('ew_past_collabs_'+brandId)||'[]');const tid=String(data.talentId||data.hireRequestId);const existing=saved.find(x=>String(x.talentId)===tid);if(existing){existing.rating=data.overallRating;existing.campaigns=(existing.campaigns||1)+1}else{saved.push({talentId:tid,name:form.closest('.card')?.querySelector('h3')?.textContent||('Creator #'+tid),rating:data.overallRating,campaigns:1})}localStorage.setItem('ew_past_collabs_'+brandId,JSON.stringify(saved));loadPastCollaborators()}catch{}status.textContent='Review submitted. Thank you for sharing your experience.';await loadReviews()}catch(err){status.textContent='Could not submit review: '+err.message;btn.disabled=false}}))}catch(e){box.innerHTML='<div class="empty">Could not load completed collaborations: '+esc(e.message)+'</div>'}}
+$('#teamSeatForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=$('#addTeamSeat'),message=$('#teamSeatMessage'),data=Object.fromEntries(new FormData(form).entries());button.disabled=true;message.textContent='Adding teammate record...';try{await api('/team-members',{method:'POST',body:JSON.stringify(data)});form.reset();await loadTeamSeats();message.textContent='Teammate record added.'}catch(err){message.textContent='Could not add teammate: '+err.message;button.disabled=false}});let reviewsCache = [];
+let reviewFilter = 'ALL';
+let reviewSearch = '';
+let activeReviewItem = null;
+
+function setModalStarRating(val) {
+  const n = Number(val || 0);
+  $('#ewReviewOverallInput').value = n > 0 ? String(n) : '';
+  document.querySelectorAll('#ewStarPicker .ew-star-btn').forEach(btn => {
+    const s = Number(btn.dataset.star);
+    btn.style.color = s <= n ? '#f59e0b' : '#cbd5e1';
+  });
+  const labels = ['', '1 — Poor', '2 — Fair', '3 — Good', '4 — Great', '5 — Excellent'];
+  $('#ewStarLabel').textContent = n > 0 ? labels[n] : 'Select rating';
+}
+
+document.querySelectorAll('#ewStarPicker .ew-star-btn').forEach(btn => {
+  btn.addEventListener('click', () => setModalStarRating(btn.dataset.star));
+});
+$('#ewReviewModalClose')?.addEventListener('click', () => { $('#ewReviewModal').hidden = true; });
+
+function openReviewModal(item) {
+  activeReviewItem = item;
+  const name = invTitleCase(item.creatorName || 'Creator');
+  const typeLabel = item.collaborationType === 'BRAND_PROMOTION' ? 'Brand Promotion' : 'Campaign';
+  const titleLabel = invTitleCase(item.collaborationTitle || ('#' + (item.brandPromotionId || item.hireRequestId || '')));
+  $('#ewReviewModalTitle').textContent = item.reviewed ? ('Edit Review — ' + name) : ('Rate & Review — ' + name);
+  $('#ewReviewModalSub').textContent = typeLabel + ': ' + titleLabel;
+  $('#ewReviewCommentInput').value = item.existingComment || '';
+  $('#ewReviewModalStatus').textContent = '';
+  $('#ewReviewSubmitBtn').disabled = false;
+  $('#ewReviewSubmitBtn').textContent = item.reviewed ? 'Save Changes' : 'Submit Review';
+  setModalStarRating(item.existingRating || 5);
+  $('#ewReviewModal').hidden = false;
+}
+
+$('#ewReviewModalForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeReviewItem) return;
+  const overall = Number($('#ewReviewOverallInput').value || 0);
+  const status = $('#ewReviewModalStatus');
+  const btn = $('#ewReviewSubmitBtn');
+  if (!overall || overall < 1 || overall > 5) {
+    status.textContent = 'Please select a star rating (1–5).';
+    return;
+  }
+  btn.disabled = true;
+  status.textContent = 'Saving...';
+  const payload = {
+    hireRequestId: activeReviewItem.hireRequestId || null,
+    campaignId: activeReviewItem.campaignId || null,
+    brandPromotionId: activeReviewItem.brandPromotionId || null,
+    influencerId: activeReviewItem.influencerId || null,
+    talentId: activeReviewItem.talentId || null,
+    collaborationTitle: activeReviewItem.collaborationTitle || null,
+    collaborationType: activeReviewItem.collaborationType || 'CAMPAIGN',
+    overallRating: overall,
+    qualityRating: overall,
+    punctualityRating: overall,
+    communicationRating: overall,
+    reviewComment: $('#ewReviewCommentInput').value.trim(),
+    wouldHireAgain: Boolean($('#ewReviewHireAgain').checked)
+  };
+  try {
+    if (activeReviewItem.reviewed && activeReviewItem.reviewId) {
+      await api('/reviews/' + activeReviewItem.reviewId, { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await api('/reviews', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    $('#ewReviewModal').hidden = true;
+    await Promise.all([loadReviews(), loadPastCollaborators()]);
+  } catch (err) {
+    status.textContent = err.message || 'Could not save review';
+    btn.disabled = false;
+  }
+});
+
+function renderReviewsTable() {
+  const box = $('#reviewResults');
+  if (!box) return;
+  const rows = reviewsCache;
+  const pendingCnt = rows.filter(r => !r.reviewed).length;
+  const reviewedCnt = rows.filter(r => r.reviewed).length;
+
+  const pills = {
+    ALL: 'All (' + rows.length + ')',
+    PENDING: 'Pending Review (' + pendingCnt + ')',
+    REVIEWED: 'Reviewed (' + reviewedCnt + ')'
+  };
+  document.querySelectorAll('#reviewFilterPills [data-rev-filter]').forEach(btn => {
+    const k = btn.dataset.revFilter;
+    if (pills[k]) btn.textContent = pills[k];
+    btn.className = (k === reviewFilter) ? 'button' : 'button secondary';
+  });
+
+  const ql = reviewSearch.trim().toLowerCase();
+  const filtered = rows.filter(r => {
+    if (reviewFilter === 'PENDING' && r.reviewed) return false;
+    if (reviewFilter === 'REVIEWED' && !r.reviewed) return false;
+    if (!ql) return true;
+    return [r.creatorName, r.collaborationTitle, r.collaborationType, r.existingComment].join(' ').toLowerCase().includes(ql);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<div class="empty">No completed collaborations match this filter.</div>';
+    return;
+  }
+
+  box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:820px">
+    <thead>
+      <tr style="border-bottom:1px solid #e2e8f0;text-align:left;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.04em">
+        <th style="padding:10px 8px">Creator</th>
+        <th style="padding:10px 8px">Collaboration</th>
+        <th style="padding:10px 8px">Completed Date</th>
+        <th style="padding:10px 8px">Rating</th>
+        <th style="padding:10px 8px">Feedback</th>
+        <th style="padding:10px 8px;text-align:right">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filtered.map(r => {
+        const idx = rows.indexOf(r);
+        const name = invTitleCase(r.creatorName || 'Creator');
+        const isPromo = r.collaborationType === 'BRAND_PROMOTION';
+        const typeBadge = isPromo
+          ? '<span class="tag" style="background:#ffe4e6;color:#be123c;margin-right:6px">Brand Promotion</span>'
+          : '<span class="tag" style="background:#eff6ff;color:#1d4ed8;margin-right:6px">Campaign</span>';
+        const titleLabel = invTitleCase(r.collaborationTitle || ('#' + (r.brandPromotionId || r.hireRequestId || '')));
+        const dateStr = r.completedDate ? fmtInvitationDate(r.completedDate) : '—';
+        const ratingHtml = r.reviewed && r.existingRating
+          ? renderGoldStars(r.existingRating)
+          : '<span class="badge" style="background:#fef3c7;color:#92400e">Pending</span>';
+        const commentHtml = r.reviewed && r.existingComment
+          ? '<span style="color:#334155">' + esc(r.existingComment) + '</span>'
+          : '<span class="muted">—</span>';
+        const actionBtn = r.reviewed
+          ? `<button type="button" class="button secondary" data-open-review="${idx}" style="padding:6px 12px;font-size:12px">Edit Review</button>`
+          : `<button type="button" class="button" data-open-review="${idx}" style="padding:6px 12px;font-size:12px">Rate Now</button>`;
+        return `<tr style="border-bottom:1px solid #f1f5f9">
+          <td style="padding:11px 8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              ${renderAvatarCell(name, r.creatorPhotoUrl)}
+              <strong style="color:#0f172a">${esc(name)}</strong>
+            </div>
+          </td>
+          <td style="padding:11px 8px">${typeBadge}<span style="font-weight:600;color:#0f172a">${esc(titleLabel)}</span></td>
+          <td style="padding:11px 8px;white-space:nowrap">${esc(dateStr)}</td>
+          <td style="padding:11px 8px">${ratingHtml}</td>
+          <td style="padding:11px 8px;max-width:260px">${commentHtml}</td>
+          <td style="padding:11px 8px;text-align:right;white-space:nowrap">${actionBtn}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+
+  box.querySelectorAll('[data-open-review]').forEach(b => b.onclick = () => {
+    const item = reviewsCache[Number(b.dataset.openReview)];
+    if (item) openReviewModal(item);
+  });
+}
+
+document.querySelectorAll('#reviewFilterPills [data-rev-filter]').forEach(btn => btn.addEventListener('click', () => {
+  reviewFilter = btn.dataset.revFilter || 'ALL';
+  renderReviewsTable();
+}));
+$('#reviewSearchInput')?.addEventListener('input', (e) => {
+  reviewSearch = e.target.value || '';
+  renderReviewsTable();
+});
+
+async function loadReviews(){
+  const box=$('#reviewResults');
+  if(!box)return;
+  box.innerHTML='<div class="empty">Loading completed collaborations…</div>';
+  try{
+    const items=await api('/promotions/reviews/eligible');
+    reviewsCache=Array.isArray(items)?items:[];
+    renderReviewsTable();
+  }catch(e){
+    box.innerHTML='<div class="empty">Could not load completed collaborations: '+esc(e.message)+'</div>';
+  }
+}
 // ==========================================
 // BRAND DIRECT HIRE WORKFLOW LOGIC
 // ==========================================
@@ -4179,6 +4852,7 @@ function getActiveTeamMember(profile){
     if(p.CAMPAIGN_POST?.view)permList.push('POST CAMPAIGNS');
     if(p.FIND_CREATORS?.view)permList.push('SHORTLIST & HIRE CREATORS');
     if(p.CONTRACTS?.view)permList.push('MANAGE CONTRACTS');
+    if(p.CAMPAIGN_POST?.edit||p.CONTRACTS?.edit||p.CONTENT_APPROVALS?.edit)permList.push('MANAGE LOGISTICS & SEEDING');
     if(p.CONTENT_APPROVALS?.approve)permList.push('APPROVE PROMO VIDEOS');
     if(p.ANALYTICS?.view)permList.push('VIEW ANALYTICS & INSIGHTS');
     if(p.BILLING_GST?.view)permList.push('VIEW BILLING & GST INVOICES');
@@ -5186,61 +5860,20 @@ async function loadLogistics() {
     const inTransit = items.filter(s => ['PENDING_DISPATCH', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(s.status)).length;
     const delivered = items.filter(s => s.status === 'DELIVERED').length;
     const activeCd = items.filter(s => Boolean(s.confirmedReceivedAt)).length;
-    const openComplaints = items.filter(s => String(s.complaintStatus || '').toUpperCase() === 'OPEN').length;
     if (kpiBox) {
       kpiBox.innerHTML = [
         ['Total Shipments', items.length, '#141219'],
         ['Addresses Unlocked', unlocked, '#1d4ed8'],
         ['In Transit (Paused)', inTransit, '#d97706'],
         ['Delivered', delivered, '#15803d'],
-        ['Countdown Active', activeCd, '#be123c'],
-        ['Open Complaints', openComplaints, openComplaints > 0 ? '#dc2626' : '#64748b']
+        ['Countdown Active', activeCd, '#be123c']
       ].map(([t, v, c]) => `<div class="module-card" style="min-height:82px;padding:14px"><div class="muted" style="font-size:11px;font-weight:700">${esc(t.toUpperCase())}</div><div style="font-size:24px;font-weight:800;margin-top:4px;color:${c}">${v}</div></div>`).join('');
     }
     if (!items.length) {
       listBox.innerHTML = '<div class="empty">No physical product shipments yet. Toggle "Requires Physical Product Shipment" on a Campaign Post or Contract, or log one above.</div>';
       return;
     }
-    const tableHtml = `
-      <div class="profile-card" style="grid-column:1/-1;margin-bottom:16px;overflow-x:auto">
-        <h3 style="margin:0 0 10px">Seeding Deliveries &amp; Creator Complaints Table</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
-          <thead>
-            <tr style="border-bottom:1px solid #e2e8f0;text-align:left;color:#64748b;font-size:11px;text-transform:uppercase">
-              <th style="padding:8px">Creator</th>
-              <th style="padding:8px">Product / SKU</th>
-              <th style="padding:8px">Courier &amp; Tracking</th>
-              <th style="padding:8px">Delivery / Receipt</th>
-              <th style="padding:8px">Complaint</th>
-              <th style="padding:8px;text-align:right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${items.map(s => {
-              const compSt = String(s.complaintStatus || '').toUpperCase();
-              const isCompOpen = compSt === 'OPEN';
-              const receiptTxt = s.confirmedReceivedAt
-                ? '<span class="badge" style="background:#dcfce7;color:#166534">✓ Received</span>'
-                : `<span class="badge">${esc(String(s.status || '').replace(/_/g, ' '))}</span>`;
-              const compHtml = isCompOpen
-                ? `<div style="color:#be123c;font-weight:700">⚠ OPEN</div><div style="font-size:11.5px;color:#475569">${esc(s.complaintReason || '')}</div>`
-                : (compSt === 'RESOLVED' ? '<span style="color:#15803d;font-weight:700">✓ Resolved</span>' : '<span class="muted">None</span>');
-              return `<tr style="border-bottom:1px solid #f1f5f9">
-                <td style="padding:10px 8px"><strong>${esc(s.professionalName || 'Creator')}</strong></td>
-                <td style="padding:10px 8px">${esc(s.productNameSku || 'Package')}</td>
-                <td style="padding:10px 8px">${esc(s.courierPartner || 'TBD')}${s.trackingId ? ' · <code>' + esc(s.trackingId) + '</code>' : ''}</td>
-                <td style="padding:10px 8px">${receiptTxt}</td>
-                <td style="padding:10px 8px">${compHtml}</td>
-                <td style="padding:10px 8px;text-align:right;white-space:nowrap">
-                  ${isCompOpen ? `<button type="button" class="button secondary" style="padding:5px 9px;font-size:11.5px;margin-right:6px" data-ship-resolve="${s.id}">Mark Resolved</button>` : ''}
-                  ${s.talentId ? `<button type="button" class="button" style="padding:5px 9px;font-size:11.5px" data-ship-msg="${s.talentId}">💬 Message</button>` : ''}
-                </td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>`;
-    listBox.innerHTML = tableHtml + items.map(s => {
+    listBox.innerHTML = items.map(s => {
       const addrHtml = s.addressUnlocked
         ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin:10px 0;font-size:12.5px">
              <strong style="color:#15803d">✓ Privacy-Safe Shipping Address Unlocked</strong>
@@ -5280,28 +5913,31 @@ async function loadLogistics() {
           <input name="trackingUrl" value="${esc(s.trackingUrl || '')}" placeholder="Tracking URL (https://...)" style="grid-column:1 / -1;padding:8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12.5px">
           <div style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:8px">
             ${s.trackingUrl ? `<a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:#be123c;font-weight:700">Open Tracking Link ↗</a>` : '<span></span>'}
-            <button type="submit" class="button" style="padding:7px 14px;font-size:12px">Update Tracking &amp; Status</button>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ship-update-msg" style="font-size:12px;font-weight:600;color:#15803d"></span>
+              <button type="submit" class="button" style="padding:7px 14px;font-size:12px">Update Tracking &amp; Status</button>
+            </div>
           </div>
         </form>
       </article>`;
     }).join('');
 
-    listBox.querySelectorAll('[data-ship-msg]').forEach(b => b.onclick = () => openChat(b.dataset.shipMsg));
-    listBox.querySelectorAll('[data-ship-resolve]').forEach(b => b.onclick = async () => {
-      b.disabled = true;
-      try {
-        await api('/shipments/' + b.dataset.shipResolve, { method: 'PUT', body: JSON.stringify({ complaintStatus: 'RESOLVED' }) });
-        await loadLogistics();
-      } catch { b.disabled = false; }
-    });
     listBox.querySelectorAll('.ship-update-form').forEach(f => {
       f.addEventListener('submit', async e => {
         e.preventDefault();
+        const btn = f.querySelector('button[type="submit"]');
+        const msgEl = f.querySelector('.ship-update-msg');
         const fd = Object.fromEntries(new FormData(f).entries());
+        if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
+        if (msgEl) { msgEl.textContent = ''; }
         try {
           await api(`/shipments/${f.dataset.shipId}`, { method: 'PUT', body: JSON.stringify(fd) });
           await loadLogistics();
-        } catch (err) { alert(err.message); }
+        } catch (err) {
+          if (btn) { btn.disabled = false; btn.textContent = 'Update Tracking & Status'; }
+          if (msgEl) { msgEl.style.color = '#be123c'; msgEl.textContent = err.message || 'Update failed'; }
+          else alert(err.message);
+        }
       });
     });
   } catch (e) {
@@ -5309,15 +5945,141 @@ async function loadLogistics() {
   }
 }
 $('#refreshLogisticsBtn')?.addEventListener('click', loadLogistics);
+
+function buildCourierTrackingUrl(courier, trackingId) {
+  const id = String(trackingId || '').trim();
+  if (!id) return '';
+  const enc = encodeURIComponent(id);
+  switch (String(courier || '').trim()) {
+    case 'Delhivery': return `https://www.delhivery.com/track/package/${enc}`;
+    case 'BlueDart': return `https://www.bluedart.com/tracking?trackFor=0&trackNo=${enc}`;
+    case 'Shiprocket': return `https://www.shiprocket.in/shipment-tracking/?awb=${enc}`;
+    case 'DTDC': return `https://www.dtdc.in/tracking.asp?strCnno=${enc}`;
+    case 'Ecom Express': return `https://ecomexpress.in/tracking/?awb_field=${enc}`;
+    case 'FedEx': return `https://www.fedex.com/fedextrack/?trknbr=${enc}`;
+    default: return '';
+  }
+}
+
+(() => {
+  const form = $('#newShipmentForm');
+  if (!form) return;
+  const talentSel = $('#logTalentSelect');
+  const box = $('#logCreatorShippingBox');
+  const submitBtn = $('#createShipmentSubmitBtn');
+  const courierSel = form.elements.courierPartner;
+  const trackingIdInp = form.elements.trackingId;
+  const trackingUrlInp = form.elements.trackingUrl;
+
+  const syncTrackingUrl = () => {
+    if (!trackingUrlInp || !courierSel || !trackingIdInp) return;
+    if (trackingUrlInp.dataset.manualEdit === 'true' && trackingUrlInp.value.trim() !== '') return;
+    const url = buildCourierTrackingUrl(courierSel.value, trackingIdInp.value);
+    trackingUrlInp.value = url;
+    trackingUrlInp.dataset.manualEdit = 'false';
+  };
+  courierSel?.addEventListener('change', syncTrackingUrl);
+  trackingIdInp?.addEventListener('input', syncTrackingUrl);
+  trackingUrlInp?.addEventListener('input', () => {
+    trackingUrlInp.dataset.manualEdit = trackingUrlInp.value.trim() ? 'true' : 'false';
+  });
+
+  talentSel?.addEventListener('change', async () => {
+    const tid = talentSel.value;
+    if (!box) return;
+    if (!tid) {
+      box.hidden = true;
+      box.innerHTML = '';
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = '<div style="padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#475569">Checking creator shipping unlock status…</div>';
+    try {
+      let info = null;
+      try {
+        info = await api(`/shipments/creator-address?talentId=${encodeURIComponent(tid)}`);
+      } catch (apiErr) {
+        // Fallback when backend hasn't restarted yet
+        const [reqs, contractsRes, ships] = await Promise.all([
+          api('/requests').catch(() => []),
+          api('/contracts').catch(() => ({ contracts: [] })),
+          api('/shipments').catch(() => [])
+        ]);
+        const contractList = Array.isArray(contractsRes?.contracts) ? contractsRes.contracts : (Array.isArray(contractsRes) ? contractsRes : []);
+        const hasReq = (Array.isArray(reqs) ? reqs : []).some(r => String(r.talentId) === String(tid) && ['ACCEPTED', 'HIRED_IN_ESCROW', 'COMPLETED'].includes(String(r.status || '').toUpperCase()));
+        const hasContract = contractList.some(c => String(c.talentId) === String(tid) && Boolean(c.professionalSignedAt));
+        const existingShip = (Array.isArray(ships) ? ships : []).find(s => String(s.talentId) === String(tid) && s.addressUnlocked);
+        const tObj = (allTalents || []).find(t => String(t.id) === String(tid));
+        info = {
+          talentId: Number(tid),
+          professionalName: tObj?.fullName || existingShip?.professionalName || 'Creator',
+          addressUnlocked: Boolean(hasReq || hasContract || existingShip),
+          shippingAddress: existingShip?.shippingAddress || tObj?.city || null,
+          city: tObj?.city || null,
+          pinCode: existingShip?.pinCode || null,
+          contactNumber: existingShip?.contactNumber || null
+        };
+      }
+      if (info && info.addressUnlocked) {
+        const addr = info.shippingAddress || 'Creator has not saved a street address yet';
+        const city = info.city || 'Not provided';
+        const pin = info.pinCode || 'Not provided';
+        const phone = info.contactNumber || 'Not provided';
+        const copyText = [
+          info.professionalName || '',
+          info.shippingAddress || '',
+          info.city ? `City: ${info.city}` : '',
+          info.pinCode ? `PIN: ${info.pinCode}` : '',
+          info.contactNumber ? `Phone: ${info.contactNumber}` : ''
+        ].filter(Boolean).join('\n');
+
+        box.innerHTML = `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;font-size:12.5px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <strong style="color:#15803d">✓ Shipping Destination (Unlocked)</strong>
+            <button type="button" id="logCopyAddrBtn" class="button secondary" style="padding:5px 10px;font-size:11.5px">📋 Copy Address</button>
+          </div>
+          <div style="margin-top:6px;display:grid;gap:3px;color:#1e293b">
+            <div>📍 <b>Address:</b> ${esc(addr)}</div>
+            <div>🏙️ <b>City:</b> ${esc(city)} &nbsp;·&nbsp; 📮 <b>PIN Code:</b> ${esc(pin)} &nbsp;·&nbsp; 📞 <b>Phone:</b> ${esc(phone)}</div>
+          </div>
+        </div>`;
+        $('#logCopyAddrBtn')?.addEventListener('click', async () => {
+          const btn = $('#logCopyAddrBtn');
+          try {
+            await navigator.clipboard.writeText(copyText);
+            if (btn) { btn.textContent = '✓ Copied!'; setTimeout(() => { if (btn) btn.textContent = '📋 Copy Address'; }, 2000); }
+          } catch {
+            if (btn) btn.textContent = 'Copy unavailable';
+          }
+        });
+        if (submitBtn) submitBtn.disabled = false;
+      } else {
+        box.innerHTML = `<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:12px;font-size:12.5px;color:#92400e">
+          <strong>🔒 Address Privacy Locked:</strong> ${esc(info?.professionalName || 'This creator')} has not accepted an invitation or signed a contract yet. Shipping details and shipment creation remain locked until they accept or sign.
+        </div>`;
+        if (submitBtn) submitBtn.disabled = true;
+      }
+    } catch (err) {
+      box.innerHTML = `<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:10px;font-size:12.5px;color:#991b1b">${esc(err.message || 'Could not verify shipping status.')}</div>`;
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+})();
+
 $('#newShipmentForm')?.addEventListener('submit', async e => {
   e.preventDefault();
+  const form = e.currentTarget;
   const msg = $('#newShipmentMsg');
-  const fd = Object.fromEntries(new FormData(e.currentTarget).entries());
+  const fd = Object.fromEntries(new FormData(form).entries());
   fd.talentId = Number(fd.talentId);
   msg.textContent = 'Saving shipment...';
   try {
     await api('/shipments', { method: 'POST', body: JSON.stringify(fd) });
-    e.currentTarget.reset();
+    form.reset();
+    if (form.elements.trackingUrl) form.elements.trackingUrl.dataset.manualEdit = 'false';
+    if ($('#logCreatorShippingBox')) { $('#logCreatorShippingBox').hidden = true; $('#logCreatorShippingBox').innerHTML = ''; }
+    if ($('#createShipmentSubmitBtn')) $('#createShipmentSubmitBtn').disabled = false;
     msg.textContent = 'Shipment logged!';
     await loadLogistics();
   } catch (err) { msg.textContent = err.message; }

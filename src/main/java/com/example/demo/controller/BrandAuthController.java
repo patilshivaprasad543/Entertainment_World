@@ -47,14 +47,28 @@ public class BrandAuthController {
             @RequestParam("email") String email,
             @RequestParam("password") String password,
             @RequestParam(value = "phone", required = false) String phone,
+            @RequestParam(value = "address", required = false) String address,
             @RequestParam("organizationName") String organizationName,
             @RequestParam("documentType") String documentType,
             @RequestParam("documentNumber") String documentNumber,
             @RequestParam("documentFile") MultipartFile documentFile,
             @RequestParam(value = "referralCode", required = false) String referralCode
     ) {
-        return roleAuthService.registerWithDocuments(
+        ResponseEntity<AuthResponse> res = roleAuthService.registerWithDocuments(
                 UserRole.BRAND, fullName, email, password, organizationName, documentType, documentNumber, documentFile, referralCode, phone);
+        if (res.getStatusCode().is2xxSuccessful() && email != null && !email.isBlank()) {
+            String normEmail = email.trim().toLowerCase();
+            if (brandProfiles.findByAccountEmailIgnoreCase(normEmail).isEmpty()) {
+                BrandProfile profile = new BrandProfile();
+                profile.setAccountEmail(normEmail);
+                profile.setBrandName(organizationName != null ? organizationName.trim() : "");
+                if (address != null && !address.isBlank()) {
+                    profile.setPermanentAddress(address.trim());
+                }
+                brandProfiles.save(profile);
+            }
+        }
+        return res;
     }
 
     @PostMapping(value = "/register", consumes = MediaType.APPLICATION_JSON_VALUE)

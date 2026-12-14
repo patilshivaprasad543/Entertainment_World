@@ -826,12 +826,15 @@
     }
 
     let syncConnectTimer = null;
+    let isSyncingConnectButtons = false;
     async function syncConnectButtons() {
+        if (isSyncingConnectButtons) return;
         const userEls = Array.from(document.querySelectorAll('[data-ew-connect-user]'));
         const talentEls = Array.from(document.querySelectorAll('[data-ew-connect-talent]'));
         const artistEls = Array.from(document.querySelectorAll('[data-ew-connect-artist]'));
         const bookingEls = Array.from(document.querySelectorAll('[data-ew-connect-booking]'));
         if (!userEls.length && !talentEls.length && !artistEls.length && !bookingEls.length) return;
+        isSyncingConnectButtons = true;
         try {
             const res = await api('/api/platform/network/statuses', {
                 method: 'POST',
@@ -843,15 +846,23 @@
                 })
             });
             const applyStatus = (el, status) => {
+                let nextText = null;
+                let nextDisabled = null;
                 if (status === 'ACCEPTED') {
-                    el.textContent = '🤝 Connected';
-                    el.disabled = false;
+                    nextText = '🤝 Connected';
+                    nextDisabled = false;
                 } else if (status === 'PENDING_SENT') {
-                    el.textContent = '✓ Request Sent';
-                    el.disabled = true;
+                    nextText = '✓ Request Sent';
+                    nextDisabled = true;
                 } else if (status === 'PENDING_RECEIVED') {
-                    el.textContent = '🤝 Accept Connect';
-                    el.disabled = false;
+                    nextText = '🤝 Accept Connect';
+                    nextDisabled = false;
+                }
+                if (nextText !== null && el.textContent !== nextText) {
+                    el.textContent = nextText;
+                }
+                if (nextDisabled !== null && el.disabled !== nextDisabled) {
+                    el.disabled = nextDisabled;
                 }
             };
             userEls.forEach(el => applyStatus(el, res?.userStatuses?.[el.dataset.ewConnectUser]));
@@ -860,6 +871,8 @@
             bookingEls.forEach(el => applyStatus(el, res?.bookingStatuses?.[el.dataset.ewConnectBooking]));
         } catch (_) {
             // ignore if unauthenticated or endpoint unavailable
+        } finally {
+            isSyncingConnectButtons = false;
         }
     }
 
@@ -2961,7 +2974,7 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
+    const initSharedHub = () => {
         mountLauncherAndDrawer();
         ensureWorkflowChatWidgets();
         setTimeout(() => {
@@ -2971,7 +2984,19 @@
             mountDashboardCastingPostsBanner();
         }, 600);
         if (document.body) {
-            const obs = new MutationObserver(() => {
+            const obs = new MutationObserver((mutations) => {
+                if (isSyncingConnectButtons) return;
+                const hasRelevant = mutations.some(m => {
+                    const t = m.target;
+                    if (t && t.closest && (t.closest('#ew-wf-chat-drawer') || t.closest('#ew-shared-hub-drawer'))) return false;
+                    return Array.from(m.addedNodes || []).some(n =>
+                        n.nodeType === 1 && !n.classList?.contains('ew-btn-ripple') && (
+                            n.matches?.('[data-ew-connect-user],[data-ew-connect-talent],[data-ew-connect-artist],[data-ew-connect-booking]') ||
+                            n.querySelector?.('[data-ew-connect-user],[data-ew-connect-talent],[data-ew-connect-artist],[data-ew-connect-booking]')
+                        )
+                    );
+                });
+                if (!hasRelevant) return;
                 clearTimeout(syncConnectTimer);
                 syncConnectTimer = setTimeout(() => {
                     syncConnectButtons();
@@ -2988,5 +3013,10 @@
             aiScript.src = '/js/ai-chatbot.js?v=8';
             document.body.appendChild(aiScript);
         }
-    });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSharedHub);
+    } else {
+        initSharedHub();
+    }
 })();

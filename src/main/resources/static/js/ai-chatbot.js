@@ -603,15 +603,50 @@
     let isLoading = false;
     let statusState = { configured: true, model: 'gemini-2.0-flash', status: 'online' };
     let messages = [];
+    let loadedStorageKey = null;
+    let brandWelcomeMarkdown = null;
+    let brandWelcomeLoadedFor = null;
+
+    function getStorageKey() {
+        if (isBrandDashboard()) {
+            const bid = window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : null;
+            return bid ? `ew_ai_chat_brand_${bid}_v1` : STORAGE_KEY;
+        }
+        return `ew_ai_chat_${window.location.pathname}_v1`;
+    }
 
     function clearStoredMessages() {
         try {
-            sessionStorage.removeItem(STORAGE_KEY);
+            sessionStorage.removeItem(getStorageKey());
         } catch {}
     }
-    clearStoredMessages();
 
-    function saveMessages() {}
+    function loadStoredMessages(force) {
+        const key = getStorageKey();
+        if (!force && loadedStorageKey === key) return;
+        loadedStorageKey = key;
+        try {
+            const raw = sessionStorage.getItem(key);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    messages = parsed;
+                    return;
+                }
+            }
+        } catch {}
+        messages = [];
+    }
+
+    function saveMessages() {
+        try {
+            const key = getStorageKey();
+            loadedStorageKey = key;
+            sessionStorage.setItem(key, JSON.stringify(messages.slice(-40)));
+        } catch {}
+    }
+
+    loadStoredMessages(true);
 
     function escapeHtml(v) {
         return String(v ?? '').replace(/[&<>"']/g, (c) => ({
@@ -620,11 +655,129 @@
     }
 
     function formatAiText(text) {
-        let html = escapeHtml(text);
-        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-        html = html.replace(/`([^`]+)`/g, '<code style="background:rgba(15,23,42,0.07);padding:1px 5px;border-radius:4px;font-size:12px;">$1</code>');
-        html = html.replace(/\n/g, '<br>');
-        return html;
+        const raw = String(text ?? '');
+        const lines = raw.replace(/\r\n/g, '\n').split('\n');
+        const out = [];
+        let i = 0;
+
+        const inlineFormat = (str) => {
+            let s = escapeHtml(str);
+            s = s.replace(/\[([^\]]+)\]\((#tab-[a-z0-9-]+)\)/gi, (_, label, target) => {
+                const cleanLabel = label.replace(/\s*→\s*$/, '').trim();
+                return `<button type="button" class="ew-ai-inline-action" data-tab-target="${target}">${cleanLabel} →</button>`;
+            });
+            const bareActionMap = {
+                'open brand promotions': '#tab-promotions',
+                'brand promotions': '#tab-promotions',
+                'view invoices': '#tab-invoices',
+                'billing & gst invoices': '#tab-invoices',
+                'rate creators': '#tab-reviews',
+                'creator review': '#tab-reviews',
+                'past collaborators': '#tab-collaborators',
+                'open campaigns': '#tab-campaigns',
+                'open sent invitations': '#tab-invitations',
+                'sent invitations': '#tab-invitations',
+                'open contracts': '#tab-contracts',
+                'open logistics': '#tab-logistics',
+                'logistics & seeding': '#tab-logistics',
+                'open events & venues': '#tab-events',
+                'events & venues': '#tab-events',
+                'open team & plan': '#tab-team',
+                'team & plan': '#tab-team',
+                'open company profile': '#tab-company',
+                'open analytics': '#tab-analytics',
+                'requests & alerts': '#tab-requests',
+                'open brand contracts': '#tab-brand-contracts',
+                'open brand campaigns': '#tab-brand-campaigns',
+                'open opportunities': '#tab-opportunities',
+                'open my payments': '#tab-my-payments',
+                'open profile': '#tab-profile',
+                'open applications': '#tab-applications',
+                'open manage events': '#tab-manage-events',
+                'open client enquiries': '#tab-client-enquiries',
+                'open brand sponsorships': '#tab-sponsorship-opportunities',
+                'open payments': '#tab-payments',
+                'open venues': '#tab-venues',
+                'open professionals': '#tab-professionals',
+                'open projects': '#tab-projects',
+                'open auditions': '#tab-auditions',
+                'open talent search': '#tab-talent',
+                'open budget': '#tab-budget',
+                'open users & verification': '#tab-users',
+                'open enquiries & tickets': '#tab-complaints',
+                'open disputes': '#tab-disputes',
+                'open announcements': '#tab-announcements',
+                'open contracts & payments': '#tab-contracts-payments',
+                'open audit logs': '#tab-audit-logs'
+            };
+            s = s.replace(/\[(Open Brand Promotions|Brand Promotions|View Invoices|Billing &amp; GST Invoices|Rate Creators|Creator Review|Past Collaborators|Open Campaigns|Open Sent Invitations|Sent Invitations|Open Contracts|Open Logistics|Logistics &amp; Seeding|Open Events &amp; Venues|Events &amp; Venues|Open Team &amp; Plan|Team &amp; Plan|Open Company Profile|Open Analytics|Requests &amp; Alerts|Open Brand Contracts|Open Brand Campaigns|Open Opportunities|Open My Payments|Open Profile|Open Applications|Open Manage Events|Open Client Enquiries|Open Brand Sponsorships|Open Payments|Open Venues|Open Professionals|Open Projects|Open Auditions|Open Talent Search|Open Budget|Open Users &amp; Verification|Open Enquiries &amp; Tickets|Open Disputes|Open Announcements|Open Contracts &amp; Payments|Open Audit Logs)\](?!\()/gi, (m, label) => {
+                const key = label.replace(/&amp;/g, '&').toLowerCase().trim();
+                const target = bareActionMap[key];
+                return target ? `<button type="button" class="ew-ai-inline-action" data-tab-target="${target}">${label} →</button>` : m;
+            });
+            s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+            s = s.replace(/`([^`]+)`/g, '<code class="ew-ai-code">$1</code>');
+            return s;
+        };
+
+        const isTableSeparator = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
+        const splitTableRow = (line) => {
+            let trimmed = line.trim();
+            if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+            if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+            return trimmed.split('|').map((c) => c.trim());
+        };
+
+        while (i < lines.length) {
+            const line = lines[i];
+            if (line.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+                const headers = splitTableRow(line);
+                i += 2;
+                const rows = [];
+                while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+                    rows.push(splitTableRow(lines[i]));
+                    i++;
+                }
+                const thHtml = headers.map((h) => `<th>${inlineFormat(h)}</th>`).join('');
+                const trHtml = rows.map((r) => {
+                    const cells = headers.map((_, idx) => `<td>${inlineFormat(r[idx] ?? '')}</td>`).join('');
+                    return `<tr>${cells}</tr>`;
+                }).join('');
+                out.push(`<div class="ew-ai-table-wrap"><table class="ew-ai-table"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`);
+                continue;
+            }
+            if (/^\s*#{1,3}\s+/.test(line)) {
+                out.push(`<div class="ew-ai-md-h">${inlineFormat(line.replace(/^\s*#{1,3}\s+/, ''))}</div>`);
+                i++;
+                continue;
+            }
+            if (/^\s*[•\-*]\s+/.test(line)) {
+                const items = [];
+                while (i < lines.length && /^\s*[•\-*]\s+/.test(lines[i])) {
+                    items.push(`<li>${inlineFormat(lines[i].replace(/^\s*[•\-*]\s+/, ''))}</li>`);
+                    i++;
+                }
+                out.push(`<ul class="ew-ai-list">${items.join('')}</ul>`);
+                continue;
+            }
+            if (/^\s*\d+\.\s+/.test(line)) {
+                const items = [];
+                while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+                    items.push(`<li>${inlineFormat(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
+                    i++;
+                }
+                out.push(`<ol class="ew-ai-list">${items.join('')}</ol>`);
+                continue;
+            }
+            if (line.trim() === '') {
+                out.push('<div class="ew-ai-gap"></div>');
+            } else {
+                out.push(`<div class="ew-ai-p">${inlineFormat(line)}</div>`);
+            }
+            i++;
+        }
+        return out.join('');
     }
 
     function nowTime() {
@@ -784,19 +937,122 @@
                 border-color: #0f172a;
             }
             .ew-ai-chip.primary:hover { background: #1e293b; }
-            .ew-ai-msg-row { display: flex; flex-direction: column; max-width: 88%; animation: ewAiFadeIn 0.18s ease-out; }
+            .ew-ai-msg-row { display: flex; flex-direction: column; max-width: 90%; animation: ewAiFadeIn 0.18s ease-out; }
             .ew-ai-msg-row.user { align-self: flex-end; align-items: flex-end; }
             .ew-ai-msg-row.model { align-self: flex-start; align-items: flex-start; }
-            .ew-ai-bubble { padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
-            .ew-ai-msg-row.user .ew-ai-bubble { background: #e11d48; color: #ffffff; border-bottom-right-radius: 4px; }
-            .ew-ai-msg-row.model .ew-ai-bubble { background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+            .ew-ai-model-wrap { display: flex; align-items: flex-start; gap: 8px; width: 100%; }
+            .ew-ai-model-badge {
+                width: 26px;
+                height: 26px;
+                border-radius: 999px;
+                background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%);
+                color: #ffffff;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                margin-top: 2px;
+                box-shadow: 0 2px 6px rgba(225, 29, 72, 0.25);
+            }
+            .ew-ai-model-col { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+            .ew-ai-bubble { padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+            .ew-ai-msg-row.user .ew-ai-bubble {
+                background: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
+                color: #ffffff;
+                border-top-right-radius: 4px;
+                box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22);
+            }
+            .ew-ai-msg-row.model .ew-ai-bubble {
+                background: #F8FAFC;
+                color: #0f172a;
+                border: 1px solid #e2e8f0;
+                border-top-left-radius: 4px;
+                box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+            }
             .ew-ai-msg-row.error .ew-ai-bubble { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-            .ew-ai-time { font-size: 10.5px; color: #64748b; margin-top: 3px; padding: 0 2px; }
-            .ew-ai-typing { display: inline-flex; align-items: center; gap: 5px; padding: 10px 14px; border-radius: 14px; background: #ffffff; border: 1px solid #e2e8f0; align-self: flex-start; }
-            .ew-ai-typing span { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; animation: ewAiBounce 1.2s infinite ease-in-out; }
-            .ew-ai-typing span:nth-child(2) { animation-delay: 0.16s; }
-            .ew-ai-typing span:nth-child(3) { animation-delay: 0.32s; }
-            .ew-ai-footer { padding: 10px 12px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; align-items: flex-end; gap: 8px; }
+            .ew-ai-user-meta { font-size: 10px; color: rgba(255,255,255,0.85); margin-top: 4px; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+            .ew-ai-msg-meta-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 0 2px; }
+            .ew-ai-time { font-size: 10.5px; color: #64748b; }
+            .ew-ai-copy-btn {
+                border: none;
+                background: transparent;
+                color: #64748b;
+                font-family: inherit;
+                font-size: 10.5px;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                gap: 3px;
+                padding: 2px 6px;
+                border-radius: 6px;
+                cursor: pointer;
+                opacity: 0.35;
+                transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+            }
+            .ew-ai-msg-row.model:hover .ew-ai-copy-btn,
+            .ew-ai-copy-btn:focus-visible,
+            .ew-ai-copy-btn.copied { opacity: 1; }
+            .ew-ai-copy-btn:hover { background: #e2e8f0; color: #0f172a; }
+            .ew-ai-copy-btn.copied { background: #dcfce7; color: #15803d; }
+            .ew-ai-inline-action {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                margin: 4px 5px 2px 0;
+                padding: 4px 10px;
+                border-radius: 999px;
+                border: 1px solid #fecdd3;
+                background: #fff1f2;
+                color: #be123c;
+                font-family: inherit;
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s ease, transform 0.15s ease;
+            }
+            .ew-ai-inline-action:hover { background: #ffe4e6; transform: translateY(-1px); }
+            .ew-ai-code { background: rgba(15,23,42,0.07); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+            .ew-ai-md-h { font-weight: 700; font-size: 13.5px; color: #0f172a; margin: 4px 0 3px; }
+            .ew-ai-p { margin: 1px 0; }
+            .ew-ai-gap { height: 6px; }
+            .ew-ai-list { margin: 4px 0; padding-left: 18px; }
+            .ew-ai-list li { margin: 2px 0; }
+            .ew-ai-table-wrap { overflow-x: auto; margin: 8px 0 4px; border-radius: 10px; border: 1px solid #e2e8f0; background: #ffffff; }
+            .ew-ai-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            .ew-ai-table th { background: #F1F5F9; color: #475569; font-weight: 700; text-align: left; padding: 6px 9px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+            .ew-ai-table td { padding: 6px 9px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+            .ew-ai-table td:last-child { font-weight: 700; color: #0f172a; }
+            .ew-ai-table tr:last-child td { border-bottom: none; }
+            .ew-ai-typing { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 16px; border-top-left-radius: 4px; background: #F8FAFC; border: 1px solid #e2e8f0; color: #64748b; font-size: 12px; font-weight: 500; }
+            .ew-ai-typing-dots { display: inline-flex; align-items: center; gap: 4px; }
+            .ew-ai-typing-dots span { width: 6px; height: 6px; border-radius: 50%; background: #e11d48; animation: ewAiBounce 1.2s infinite ease-in-out; }
+            .ew-ai-typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+            .ew-ai-typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+            .ew-ai-quick-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 12px;
+                background: #ffffff;
+                border-top: 1px solid #e2e8f0;
+            }
+            .ew-ai-quick-chip {
+                border: 1px solid #e2e8f0;
+                background: #f8fafc;
+                color: #0f172a;
+                border-radius: 999px;
+                padding: 4px 9px;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: 600;
+                white-space: nowrap;
+                flex-shrink: 0;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .ew-ai-quick-chip:hover { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+            .ew-ai-footer { padding: 8px 12px 10px; background: #ffffff; border-top: 1px solid #f1f5f9; display: flex; align-items: flex-end; gap: 8px; }
             .ew-ai-input {
                 flex: 1;
                 resize: none;
@@ -863,7 +1119,7 @@
         `;
 
         function getDashboardBotMeta() {
-            if (isBrandDashboard()) return { title: 'Brand Workspace AI', status: 'Online \u2022 Brand Assistant', welcome: 'Hi! Welcome to <strong>Brand Workspace</strong>. Ask me about Campaigns &amp; Direct Hire, Find Creators, Past Collaborators, Contracts, Logistics &amp; Seeding, Billing &amp; GST Invoices, Analytics, Subscription Plans (1 / 5 / 10 seats), or Team Seats &amp; Management:' };
+            if (isBrandDashboard()) return { title: 'Brand Workspace AI', status: 'Online \u2022 Workspace Assistant', welcome: 'Hi! Welcome to <strong>Brand Workspace</strong>. Ask me about Campaigns &amp; Direct Hire, Brand Promotions, Past Collaborators, Contracts, Logistics &amp; Seeding, Billing &amp; GST Invoices, or Analytics:' };
             if (isProfessionalDashboard()) return { title: 'Professional Support Bot', status: 'Online \u2022 Talent Assistant', welcome: 'Hi! Welcome to <strong>Professional Dashboard Support</strong>. Choose a guide below or ask about adding photos &amp; reels, connecting with casting/brand companies &amp; actors, movie contracts, or subscriptions:' };
             if (isEventDashboard()) return { title: 'Event Management Bot', status: 'Online \u2022 Event Assistant', welcome: 'Hi! Welcome to <strong>Event Management Bot</strong>. Pick a module group below or ask about Events, Passes, Venues, Service Vendors, Talent, Casting, Brands, Team, Budget, Schedule, Payments, Reports, or Subscription:' };
             if (isServiceVendorDashboard()) return { title: 'Service Vendor Bot', status: 'Online \u2022 Service Vendor Assistant', welcome: 'Hi! Welcome to <strong>Service Vendor Dashboard</strong>. Ask me about listing production &amp; event services, managing bookings, quotations, or payouts:' };
@@ -875,8 +1131,104 @@
             if (isInfluencerDashboard()) return { title: 'Influencer Studio AI', status: 'Online \u2022 Influencer Assistant', welcome: 'Hi! Welcome to <strong>Influencer Dashboard</strong>. Ask me about brand campaign pitches, Influencer Team squads, deliverables, or Razorpay payouts:' };
             return { title: 'Entertainment World AI', status: 'Online \u2022 Smart Assistant', welcome: 'Hi! Welcome to <strong>Entertainment World</strong>. Choose <strong>Services</strong>, <strong>About</strong>, <strong>Plans</strong>, or <strong>Sign Up</strong> below:' };
         }
-        const botMeta = getDashboardBotMeta();
+        function getQuickChipsForDashboard() {
+            if (isBrandDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a workspace summary' },
+                    { label: '📣 Promotions', prompt: 'Show Brand Promotions and draft reviews' },
+                    { label: '🎯 Campaigns', prompt: 'Show campaigns, sent invitations, and wishlisted creators' },
+                    { label: '📝 Contracts', prompt: 'Show contracts status and pending countersignatures' },
+                    { label: '🎪 Events', prompt: 'Show events and venues enquiries and bookings' },
+                    { label: '📦 Logistics', prompt: 'Show logistics and seeding shipments status' },
+                    { label: '🤝 Collaborators', prompt: 'List our past collaborators, ratings, and pending reviews' },
+                    { label: '💰 Billing', prompt: 'Show billing, GST invoices, team seats, and subscription plan' },
+                    { label: '✍️ Write Copy', prompt: 'Write a campaign brief idea and brand tagline for our company' }
+                ];
+            }
+            if (isProfessionalDashboard() || isInfluencerDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a summary of my creator workspace, promotions, and contracts' },
+                    { label: '📣 Promotions', prompt: 'How are my Brand Promotions and draft approvals looking?' },
+                    { label: '🤝 Campaigns', prompt: 'Show me how to pitch to Brand Campaigns and Opportunities' },
+                    { label: '📝 Contracts', prompt: 'What is the status of my Brand Contracts and Movie Contracts?' },
+                    { label: '🎬 Auditions', prompt: 'Show my Audition Invitations and Applications status' },
+                    { label: '💰 Payments', prompt: 'Show my promotion earnings and payout records' },
+                    { label: '👤 Profile', prompt: 'How can I optimize my Profile, photos, and showreel?' },
+                    { label: '🌐 Network', prompt: 'How do I connect with Studios, Brands, and Creators in My Network?' }
+                ];
+            }
+            if (isEventDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a summary of my Event Management workspace' },
+                    { label: '🎪 Events', prompt: 'Show my created events and how to manage them' },
+                    { label: '🎟️ Passes', prompt: 'How do audience passes and Razorpay ticket sales work?' },
+                    { label: '📩 Enquiries', prompt: 'Show my pending Client and Brand Enquiries' },
+                    { label: '🏆 Sponsors', prompt: 'How do I pitch Event Sponsorships to Brands?' },
+                    { label: '🏟️ Venues', prompt: 'How do I book shooting venues and Service Vendors?' },
+                    { label: '🎭 Talent', prompt: 'How do I book Professionals and manage my Event Team?' },
+                    { label: '💰 Payments', prompt: 'Show my Event Payments, Budget, and Reports overview' }
+                ];
+            }
+            if (isCastingDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a summary of my Casting Studio projects, applications, and contracts' },
+                    { label: '🎬 Projects', prompt: 'How do I create and manage Movie Projects and Casting Calls?' },
+                    { label: '📥 Applications', prompt: 'How do I review and shortlist Talent Applications?' },
+                    { label: '🎤 Auditions', prompt: 'How do I schedule Auditions and Screen Tests?' },
+                    { label: '📝 Contracts', prompt: 'Show Artist Agreements and contract status' },
+                    { label: '🔍 Talent', prompt: 'How do I search and invite verified Talent?' },
+                    { label: '💰 Budget', prompt: 'How do I track Production Budget and Expenses?' },
+                    { label: '🤝 Investors', prompt: 'How do I pitch film slates to Investors?' }
+                ];
+            }
+            if (isAdminDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a live platform summary of users, verifications, tickets, and disputes' },
+                    { label: '👥 Users', prompt: 'How many accounts are pending Admin verification?' },
+                    { label: '🎫 Tickets', prompt: 'Show open Support Tickets and Contact Enquiries' },
+                    { label: '⚖️ Disputes', prompt: 'Show active Brand-Creator Disputes' },
+                    { label: '📢 Announces', prompt: 'How do I publish Platform Announcements?' },
+                    { label: '📜 Contracts', prompt: 'Where do I monitor platform Contracts and Payments?' },
+                    { label: '🧾 Plans', prompt: 'How do I manage Subscription Plans and Commissions?' },
+                    { label: '📋 Audit Logs', prompt: 'Where can I inspect Admin Audit Logs?' }
+                ];
+            }
+            if (isVendorDashboard() || isServiceVendorDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a summary of my Vendor workspace' },
+                    { label: '🏢 Listings', prompt: 'How do I add and manage Venue or Service listings?' },
+                    { label: '📅 Bookings', prompt: 'How do I manage incoming Booking Requests and Availability?' },
+                    { label: '📄 Quotes', prompt: 'How do I send Quotations and Invoices?' },
+                    { label: '📣 Campaigns', prompt: 'How do I pitch to Brand Campaigns?' },
+                    { label: '💰 Payments', prompt: 'How do Razorpay Vendor payouts work?' },
+                    { label: '⭐ Reviews', prompt: 'Where can I view my Ratings and Reviews?' }
+                ];
+            }
+            if (isInvestorDashboard()) {
+                return [
+                    { label: '📊 Summary', prompt: 'Give me a summary of my Investor Desk' },
+                    { label: '🎬 Projects', prompt: 'How do I explore funding-open film slates in Project Marketplace?' },
+                    { label: '🤝 Deal Rooms', prompt: 'How does the Deal Pipeline work with Casting Studios?' },
+                    { label: '💸 Tranches', prompt: 'How do I track Milestone Tranches?' },
+                    { label: '📈 ROI', prompt: 'Where can I view ROI Analytics?' },
+                    { label: '📩 Inbox', prompt: 'How do I review Studio Requests & Inbox?' }
+                ];
+            }
+            if (isUsersDashboard()) {
+                return [
+                    { label: '🎬 Movies', prompt: 'How do I stream movies and trailers?' },
+                    { label: '📣 Promos', prompt: 'Where can I watch Brand Promotional Videos?' },
+                    { label: '🎟️ Events', prompt: 'How do I book live event passes?' },
+                    { label: '❤️ Wishlist', prompt: 'How do I manage my Wishlist and followed stars?' },
+                    { label: '⭐ Plans', prompt: 'What are the User subscription plans?' }
+                ];
+            }
+            return [];
+        }
+        const quickChips = getQuickChipsForDashboard();
+        const isAnyDashboard = quickChips.length > 0;
 
+        const botMeta = getDashboardBotMeta();
         const panel = document.createElement('section');
         panel.id = 'ew-ai-panel';
         panel.className = 'ew-ai-panel';
@@ -901,6 +1253,10 @@
                 </div>
             </header>
             <div id="ew-ai-body" class="ew-ai-body"></div>
+            ${isAnyDashboard ? `
+            <div id="ew-ai-quick-bar" class="ew-ai-quick-bar" aria-label="Quick prompts">
+                ${quickChips.map((c) => `<button type="button" class="ew-ai-quick-chip" data-prompt="${escapeHtml(c.prompt)}">${escapeHtml(c.label)}</button>`).join('')}
+            </div>` : ''}
             <form id="ew-ai-form" class="ew-ai-footer">
                 <textarea id="ew-ai-input" class="ew-ai-input" rows="1" placeholder="Ask anything about Entertainment World..."></textarea>
                 <button id="ew-ai-send" class="ew-ai-send" type="submit">
@@ -1662,39 +2018,191 @@
             return null;
         }
 
+        function resolveBrandTabPage(hashTarget) {
+            const key = String(hashTarget || '').toLowerCase().replace(/^#tab-/, '');
+            const map = {
+                'promotions': 'brand-promotions',
+                'brand-promotions': 'brand-promotions',
+                'invoices': 'billing',
+                'billing': 'billing',
+                'reviews': 'reviews',
+                'collaborators': 'past-collaborators',
+                'past-collaborators': 'past-collaborators',
+                'campaigns': 'direct-hire',
+                'direct-hire': 'direct-hire',
+                'contracts': 'contracts',
+                'analytics': 'analytics',
+                'requests': 'requests',
+                'alerts': 'requests',
+                'logistics': 'logistics',
+                'invitations': 'invitations',
+                'messages': 'messages',
+                'team': 'team-seats',
+                'team-seats': 'team-seats',
+                'events': 'events-venues',
+                'events-venues': 'events-venues',
+                'company': 'company',
+                'promo-videos': 'promo-videos',
+                'subscription': 'subscription',
+                'overview': 'overview',
+                'dashboard': 'overview'
+            };
+            return map[key] || key;
+        }
+
+        function navigateDashboardTab(hashTarget) {
+            const rawKey = String(hashTarget || '').toLowerCase().replace(/^#tab-/, '');
+            if (!rawKey) return;
+            if (isBrandDashboard() && window.ewBrandPortal?.setPage) {
+                window.ewBrandPortal.setPage(resolveBrandTabPage(hashTarget));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            if (isProfessionalDashboard() || isInfluencerDashboard()) {
+                navigateProfessionalView(rawKey);
+                return;
+            }
+            if (isEventDashboard()) {
+                navigateEventView(rawKey);
+                return;
+            }
+            if (isCastingDashboard()) {
+                navigateCastingSection(rawKey, null);
+                return;
+            }
+            if (isVendorDashboard() || isServiceVendorDashboard()) {
+                navigateVendorView(rawKey);
+                return;
+            }
+            if (isInvestorDashboard()) {
+                navigateInvestorView(rawKey, null);
+                return;
+            }
+            const nav = document.querySelector(`.ew-nav-item[data-view="${rawKey}"], .nav-item[data-view="${rawKey}"], [data-view="${rawKey}"]`);
+            if (nav) {
+                nav.click();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        async function loadBrandWelcomeCard(force) {
+            if (isBrandDashboard()) {
+                const brandId = window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : null;
+                if (!brandId) return;
+                loadStoredMessages(false);
+                if (!force && brandWelcomeLoadedFor === brandId) return;
+                brandWelcomeLoadedFor = brandId;
+                try {
+                    const res = await fetch(`/api/v1/brand/${brandId}/ai-welcome`, { credentials: 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.welcomeMarkdown) {
+                            brandWelcomeMarkdown = data.welcomeMarkdown;
+                            renderMessages();
+                        }
+                    }
+                } catch {}
+                return;
+            }
+            if (!isAnyDashboard) return;
+            const ctxKey = window.location.pathname;
+            if (!force && brandWelcomeLoadedFor === ctxKey) return;
+            brandWelcomeLoadedFor = ctxKey;
+            try {
+                const pageCtx = encodeURIComponent(`${document.title} (${window.location.pathname})`);
+                const res = await fetch(`/api/ai/welcome?pageContext=${pageCtx}`, { credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.welcomeMarkdown) {
+                        brandWelcomeMarkdown = data.welcomeMarkdown;
+                        renderMessages();
+                    }
+                }
+            } catch {}
+        }
+
+        function copyIconSvg() {
+            return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+        }
+
+        function aiBadgeHtml() {
+            return `<span class="ew-ai-model-badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>`;
+        }
+
         function renderMessages() {
             bodyEl.innerHTML = '';
             const welcome = document.createElement('div');
             welcome.className = 'ew-ai-msg-row model';
+            const welcomeHtml = (isAnyDashboard && brandWelcomeMarkdown)
+                ? formatAiText(brandWelcomeMarkdown)
+                : botMeta.welcome;
             welcome.innerHTML = `
-                <div class="ew-ai-bubble">
-                    ${botMeta.welcome}
+                <div class="ew-ai-model-wrap">
+                    ${aiBadgeHtml()}
+                    <div class="ew-ai-model-col">
+                        <div class="ew-ai-bubble">${welcomeHtml}</div>
+                        <div class="ew-ai-msg-meta-row">
+                            <span class="ew-ai-time">${nowTime()}</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="ew-ai-time">${nowTime()}</div>
             `;
             bodyEl.appendChild(welcome);
-            bodyEl.appendChild(buildQuickActionsEl());
+            if (!isAnyDashboard) {
+                bodyEl.appendChild(buildQuickActionsEl());
+            }
 
-            messages.forEach((m) => {
+            messages.forEach((m, idx) => {
                 const row = document.createElement('div');
+                const t = escapeHtml(m.time || nowTime());
                 row.className = `ew-ai-msg-row ${m.role === 'user' ? 'user' : 'model'}${m.isError ? ' error' : ''}`;
-                row.innerHTML = `
-                    <div class="ew-ai-bubble">${m.role === 'user' ? escapeHtml(m.text) : formatAiText(m.text)}</div>
-                    <div class="ew-ai-time">${escapeHtml(m.time || nowTime())}</div>
-                `;
+                if (m.role === 'user') {
+                    row.innerHTML = `
+                        <div class="ew-ai-bubble">
+                            <div>${escapeHtml(m.text)}</div>
+                            <div class="ew-ai-user-meta">${t} ✓</div>
+                        </div>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <div class="ew-ai-model-wrap">
+                            ${aiBadgeHtml()}
+                            <div class="ew-ai-model-col">
+                                <div class="ew-ai-bubble">${formatAiText(m.text)}</div>
+                                <div class="ew-ai-msg-meta-row">
+                                    <span class="ew-ai-time">${t}</span>
+                                    <button type="button" class="ew-ai-copy-btn" data-copy-idx="${idx}" title="Copy response" aria-label="Copy response">
+                                        ${copyIconSvg()}<span>Copy</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
                 bodyEl.appendChild(row);
                 const extra = buildMessageActionEl(m);
                 if (extra) bodyEl.appendChild(extra);
             });
 
             if (isLoading) {
-                const typing = document.createElement('div');
-                typing.className = 'ew-ai-typing';
-                typing.setAttribute('aria-label', 'AI is typing');
-                typing.innerHTML = '<span></span><span></span><span></span>';
-                bodyEl.appendChild(typing);
+                const typingRow = document.createElement('div');
+                typingRow.className = 'ew-ai-msg-row model';
+                typingRow.innerHTML = `
+                    <div class="ew-ai-model-wrap">
+                        ${aiBadgeHtml()}
+                        <div class="ew-ai-typing" aria-label="Workspace Assistant is typing">
+                            <span class="ew-ai-typing-dots"><span></span><span></span><span></span></span>
+                            <span>Workspace Assistant is typing...</span>
+                        </div>
+                    </div>
+                `;
+                bodyEl.appendChild(typingRow);
             }
-            bodyEl.scrollTop = bodyEl.scrollHeight;
+            if (typeof bodyEl.scrollTo === 'function') {
+                bodyEl.scrollTo({ top: bodyEl.scrollHeight, behavior: 'smooth' });
+            } else {
+                bodyEl.scrollTop = bodyEl.scrollHeight;
+            }
         }
 
         async function checkStatus() {
@@ -1706,9 +2214,11 @@
                     const txt = document.getElementById('ew-ai-status-text');
                     if (dot) dot.classList.remove('warn');
                     if (txt) {
-                        txt.textContent = statusState.configured
-                            ? `Online • ${statusState.model || 'Gemini'}`
-                            : 'Online • Smart Assistant';
+                        txt.textContent = isAnyDashboard
+                            ? 'Online \u2022 Workspace Assistant'
+                            : (statusState.configured
+                                ? `Online • ${statusState.model || 'Gemini'}`
+                                : 'Online • Smart Assistant');
                     }
                 }
             } catch {}
@@ -1722,6 +2232,7 @@
             const dashPlanText = (dashName) => DASHBOARDS.find((d) => d.name === dashName)?.plans || '';
 
             if (isBrandDashboard()) {
+                if (/\b(team|seat|company|profile|gstin|usage|current)\b/i.test(lower)) return null;
                 return {
                     text: `**Brand Promotions Subscription Plans:**\n${dashPlanText('Brand Promotions')}`,
                     actionType: 'open_brand_page',
@@ -2146,13 +2657,11 @@
         function setOpen(next) {
             isOpen = next;
             panel.classList.toggle('open', isOpen);
-            if (!isOpen) {
-                messages = [];
-                clearStoredMessages();
-                renderMessages();
-            } else {
+            if (isOpen) {
+                loadStoredMessages(false);
                 positionPanelNearFab();
                 checkStatus();
+                loadBrandWelcomeCard(false);
                 renderMessages();
                 setTimeout(() => inputEl.focus(), 120);
             }
@@ -2169,15 +2678,53 @@
         document.getElementById('ew-ai-clear-btn').addEventListener('click', () => {
             if (isLoading) return;
             messages = [];
-            saveMessages();
+            clearStoredMessages();
             renderMessages();
         });
         document.getElementById('ew-ai-new-btn').addEventListener('click', () => {
             if (isLoading) return;
             messages = [];
             saveMessages();
+            loadBrandWelcomeCard(true);
             renderMessages();
             inputEl.focus();
+        });
+
+        bodyEl.addEventListener('click', async (e) => {
+            const tabBtn = e.target.closest('.ew-ai-inline-action');
+            if (tabBtn) {
+                const target = tabBtn.getAttribute('data-tab-target');
+                navigateDashboardTab(target);
+                return;
+            }
+            const copyBtn = e.target.closest('.ew-ai-copy-btn');
+            if (copyBtn) {
+                const idx = Number(copyBtn.getAttribute('data-copy-idx'));
+                const msg = messages[idx];
+                if (!msg || !msg.text) return;
+                const cleanText = String(msg.text).replace(/\[([^\]]+)\]\(#tab-[a-z0-9-]+\)/gi, '$1').trim();
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(cleanText);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = cleanText;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                    }
+                    copyBtn.classList.add('copied');
+                    const span = copyBtn.querySelector('span');
+                    if (span) span.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.classList.remove('copied');
+                        if (span) span.textContent = 'Copy';
+                    }, 1600);
+                } catch {}
+            }
         });
 
         inputEl.addEventListener('keydown', (e) => {
@@ -2194,6 +2741,15 @@
             e.preventDefault();
             submitMessage();
         });
+        const quickBar = document.getElementById('ew-ai-quick-bar');
+        if (quickBar) {
+            quickBar.addEventListener('click', (e) => {
+                const chip = e.target.closest('.ew-ai-quick-chip');
+                if (!chip || isLoading) return;
+                const p = chip.getAttribute('data-prompt');
+                if (p) submitMessage(p);
+            });
+        }
 
         ensureLucide(() => refreshIcons(document));
         renderMessages();

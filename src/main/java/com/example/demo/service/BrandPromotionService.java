@@ -3,8 +3,10 @@ package com.example.demo.service;
 import com.example.demo.model.*;
 import com.example.demo.repository.*;
 import com.talentplatform.brand.model.BrandProfile;
+import com.talentplatform.brand.model.PaymentInvoice;
 import com.talentplatform.brand.model.TalentProfile;
 import com.talentplatform.brand.repository.BrandProfileRepository;
+import com.talentplatform.brand.repository.PaymentInvoiceRepository;
 import com.talentplatform.brand.repository.TalentProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ public class BrandPromotionService {
     public static final BigDecimal BOOST_FEE_INR = new BigDecimal("999.00");
 
     private static final Set<String> OFFER_TYPES = Set.of("FIXED_PAID", "BARTER_PREMIERE", "PAID_AFFILIATE");
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentInvoiceRepository paymentInvoiceRepo;
 
     private final BrandPromotionRequestRepository promoRequestRepo;
     private final BrandProfileRepository brandProfileRepo;
@@ -253,12 +258,17 @@ public class BrandPromotionService {
         Long reach = parseLong(body.get("postReachViews"));
         if (reach != null && reach >= 0) req.setPostReachViews(reach);
 
-        boolean markCompleted = Boolean.TRUE.equals(body.get("complete")) || "COMPLETED".equalsIgnoreCase(str(body.get("status")));
-        req.setStatus(markCompleted ? "COMPLETED" : "APPROVED_LIVE");
         if ("ESCROW_FUNDED".equalsIgnoreCase(req.getPaymentStatus())) {
             req.setPaymentStatus("RELEASED");
             recordEscrowRelease(brandId, req);
         }
+        boolean paymentCompleted = "RELEASED".equalsIgnoreCase(req.getPaymentStatus())
+                || "PAID".equalsIgnoreCase(req.getPaymentStatus())
+                || "BARTER_CONFIRMED".equalsIgnoreCase(req.getPaymentStatus());
+        boolean markCompleted = paymentCompleted
+                || Boolean.TRUE.equals(body.get("complete"))
+                || "COMPLETED".equalsIgnoreCase(str(body.get("status")));
+        req.setStatus(markCompleted ? "COMPLETED" : "APPROVED_LIVE");
         req.setUpdatedAt(LocalDateTime.now());
         BrandPromotionRequest saved = promoRequestRepo.save(req);
         notifyCreator(saved,
@@ -467,6 +477,25 @@ public class BrandPromotionService {
             rec.setCreatedAt(LocalDateTime.now());
             rec.setUpdatedAt(LocalDateTime.now());
             platformPaymentRepo.save(rec);
+        }
+        if (paymentInvoiceRepo != null && req.getOfferAmount() != null && req.getOfferAmount().compareTo(BigDecimal.ZERO) > 0) {
+            String invNo = "INV-BPR-" + LocalDate.now().getYear() + "-" + String.format("%03d", req.getId());
+            boolean exists = paymentInvoiceRepo.findByBrandIdOrderByCreatedAtDesc(brandId).stream()
+                    .anyMatch(inv -> invNo.equalsIgnoreCase(inv.getInvoiceNumber()));
+            if (!exists) {
+                BigDecimal base = req.getOfferAmount();
+                BigDecimal gst = base.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP);
+                PaymentInvoice inv = new PaymentInvoice();
+                inv.setBrandId(brandId);
+                inv.setInvoiceNumber(invNo);
+                inv.setSubtotal(base);
+                inv.setGstAmount(gst);
+                inv.setTdsAmount(BigDecimal.ZERO);
+                inv.setTotalAmount(base.add(gst));
+                inv.setStatus("PAID");
+                inv.setCreatedAt(LocalDateTime.now());
+                paymentInvoiceRepo.save(inv);
+            }
         }
     }
 

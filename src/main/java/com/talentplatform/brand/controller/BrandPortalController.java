@@ -82,6 +82,12 @@ public class BrandPortalController {
     @org.springframework.context.annotation.Lazy
     private com.talentplatform.brand.service.ProductSeedingShipmentService shipmentService;
 
+    @Autowired(required = false)
+    private com.example.demo.repository.InfluencerBrandPromotionRepository influencerBrandPromotionRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.repository.BrandPromotionRequestRepository brandPromoRequestRepo;
+
     public BrandPortalController(BrandProfileRepository brands, TalentProfileRepository talents,
             CampaignRepository campaigns, WishlistItemRepository wishlists, HireRequestRepository requests,
             TeamMemberRepository members, InfluencerTeamSquadRepository squads, TalentReviewRepository reviews,
@@ -675,6 +681,84 @@ public class BrandPortalController {
     @PostMapping("/{brandId}/reviews")
     public TalentReview addReview(@PathVariable("brandId") Long brandId, @RequestBody TalentReview review, HttpServletRequest httpRequest) {
         accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
+
+        validateRating(review.getOverallRating());
+        if (review.getQualityRating() == 0) review.setQualityRating(review.getOverallRating());
+        if (review.getPunctualityRating() == 0) review.setPunctualityRating(review.getOverallRating());
+        if (review.getCommunicationRating() == 0) review.setCommunicationRating(review.getOverallRating());
+        validateRating(review.getQualityRating());
+        validateRating(review.getPunctualityRating());
+        validateRating(review.getCommunicationRating());
+
+        if (review.getBrandPromotionId() != null) {
+            Long promoId = review.getBrandPromotionId();
+            if (reviews.existsByBrandPromotionId(promoId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This brand promotion already has a review.");
+            }
+            Long resolvedInfluencerId = null;
+            Long resolvedTalentId = null;
+            String resolvedTitle = review.getCollaborationTitle();
+
+            com.example.demo.model.InfluencerBrandPromotion ibp = influencerBrandPromotionRepo != null
+                    ? influencerBrandPromotionRepo.findById(promoId).orElse(null)
+                    : null;
+            if (ibp != null) {
+                boolean hasPaid = platformPaymentRecordRepository != null && platformPaymentRecordRepository
+                        .findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("BRAND_PROMOTION_CONTENT", ibp.getId())
+                        .stream().anyMatch(rec -> "PAID".equalsIgnoreCase(rec.getPaymentStatus()));
+                boolean isDone = "COMPLETED".equalsIgnoreCase(ibp.getStatus()) || hasPaid;
+                if (!isDone) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only completed or paid brand promotions can be reviewed.");
+                }
+                resolvedInfluencerId = ibp.getInfluencerId();
+                if (resolvedTitle == null || resolvedTitle.isBlank()) {
+                    resolvedTitle = ibp.getTitle();
+                }
+                if (resolvedInfluencerId != null) {
+                    UserAccount infUser = userAccountRepository.findById(resolvedInfluencerId).orElse(null);
+                    if (infUser != null && infUser.getEmail() != null) {
+                        resolvedTalentId = talents.findByAccountEmailIgnoreCase(infUser.getEmail().trim())
+                                .map(TalentProfile::getId).orElse(null);
+                    }
+                }
+            } else if (brandPromoRequestRepo != null) {
+                com.example.demo.model.BrandPromotionRequest bpr = brandPromoRequestRepo.findByIdAndBrandId(promoId, brandId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand promotion not found."));
+                String st = String.valueOf(bpr.getStatus()).toUpperCase();
+                String ps = String.valueOf(bpr.getPaymentStatus()).toUpperCase();
+                boolean isDone = "COMPLETED".equals(st) || "RELEASED".equals(ps) || "PAID".equals(ps) || "BARTER_CONFIRMED".equals(ps);
+                if (!isDone) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only completed or paid brand promotions can be reviewed.");
+                }
+                resolvedInfluencerId = bpr.getInfluencerId();
+                resolvedTalentId = bpr.getTalentProfileId();
+                if (resolvedTitle == null || resolvedTitle.isBlank()) {
+                    resolvedTitle = bpr.getCampaignTitle();
+                }
+            } else {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand promotion not found.");
+            }
+
+            review.setBrandId(brandId);
+            review.setHireRequestId(null);
+            review.setBrandPromotionId(promoId);
+            review.setInfluencerId(resolvedInfluencerId);
+            review.setTalentId(resolvedTalentId);
+            review.setCollaborationTitle(resolvedTitle != null ? resolvedTitle : ("Brand Promotion #" + promoId));
+            review.setCollaborationType("BRAND_PROMOTION");
+
+            if (resolvedTalentId != null) {
+                talents.findById(resolvedTalentId).ifPresent(talent -> {
+                    int oldCount = talent.getTotalReviews() == null ? 0 : talent.getTotalReviews();
+                    double oldAverage = talent.getAverageRating() == null ? 0 : talent.getAverageRating();
+                    talent.setAverageRating(((oldAverage * oldCount) + review.getOverallRating()) / (oldCount + 1));
+                    talent.setTotalReviews(oldCount + 1);
+                    talents.save(talent);
+                });
+            }
+            return reviews.save(review);
+        }
+
         HireRequest request = requests.findById(review.getHireRequestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hire request not found."));
         if (!Objects.equals(request.getBrandId(), brandId) || request.getStatus() != HireRequestStatus.COMPLETED) {
@@ -683,12 +767,16 @@ public class BrandPortalController {
         if (reviews.existsByHireRequestId(request.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This hire already has a review.");
         }
-        validateRating(review.getOverallRating());
-        validateRating(review.getQualityRating());
-        validateRating(review.getPunctualityRating());
-        validateRating(review.getCommunicationRating());
         review.setBrandId(brandId);
         review.setTalentId(request.getTalentId());
+        review.setCampaignId(request.getCampaignId());
+        review.setCollaborationType(review.getCollaborationType() != null ? review.getCollaborationType() : "CAMPAIGN");
+        if (review.getCollaborationTitle() == null || review.getCollaborationTitle().isBlank()) {
+            String title = request.getCampaignId() != null
+                    ? campaigns.findById(request.getCampaignId()).map(Campaign::getTitle).orElse("Campaign #" + request.getCampaignId())
+                    : "Campaign Collaboration #" + request.getId();
+            review.setCollaborationTitle(title);
+        }
         TalentProfile talent = talents.findById(request.getTalentId()).orElseThrow();
         int oldCount = talent.getTotalReviews() == null ? 0 : talent.getTotalReviews();
         double oldAverage = talent.getAverageRating() == null ? 0 : talent.getAverageRating();
@@ -700,6 +788,29 @@ public class BrandPortalController {
 
     private void validateRating(int rating) {
         if (rating < 1 || rating > 5) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ratings must be between 1 and 5.");
+    }
+
+    @PutMapping("/{brandId}/reviews/{reviewId}")
+    public TalentReview updateReview(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("reviewId") Long reviewId,
+            @RequestBody TalentReview updated,
+            HttpServletRequest httpRequest
+    ) {
+        accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
+        TalentReview existing = reviews.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found."));
+        if (!Objects.equals(existing.getBrandId(), brandId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot edit another brand's review.");
+        }
+        validateRating(updated.getOverallRating());
+        existing.setOverallRating(updated.getOverallRating());
+        existing.setQualityRating(updated.getQualityRating() > 0 ? updated.getQualityRating() : updated.getOverallRating());
+        existing.setPunctualityRating(updated.getPunctualityRating() > 0 ? updated.getPunctualityRating() : updated.getOverallRating());
+        existing.setCommunicationRating(updated.getCommunicationRating() > 0 ? updated.getCommunicationRating() : updated.getOverallRating());
+        existing.setReviewComment(updated.getReviewComment());
+        existing.setWouldHireAgain(updated.isWouldHireAgain());
+        return reviews.save(existing);
     }
 
     @GetMapping("/{brandId}/reviews")

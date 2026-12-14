@@ -58,6 +58,7 @@
         paymentsOverview: {},
         razorpayHistory: [],
         pendingCampaigns: [],
+        promoInvoices: [],
         talents: [],
         creatorAnnualTotals: new Map(),
         ledgerRows: { creator: [], subscriptions: [], razorpay: [] }
@@ -102,6 +103,7 @@
         const invoices = Array.isArray(state.invoices) ? state.invoices : [];
         const rzpRows = Array.isArray(state.razorpayHistory) ? state.razorpayHistory : [];
         const pendingCamps = Array.isArray(state.pendingCampaigns) ? state.pendingCampaigns : [];
+        const promoInvoices = Array.isArray(state.promoInvoices) ? state.promoInvoices : [];
 
         // 1. Compute annual payout per creator (to enforce <= ₹30,000 TDS = ₹0 rule)
         const annualByCreator = new Map();
@@ -239,6 +241,42 @@
                 dateLabel: fmtDate(camp.createdAt || new Date().toISOString()),
                 amount: total,
                 rawObj: camp
+            });
+        });
+
+        promoInvoices.forEach((pi) => {
+            const code = String(pi.invoiceNumber || '').toUpperCase();
+            if (code && seenCodes.has(code)) return;
+            if (code) seenCodes.add(code);
+            const base = Number(pi.baseAmount || 0);
+            const gst = Number(pi.gstAmount || 0);
+            const total = Number(pi.totalPaid || (base + gst));
+            creatorRows.push({
+                id: pi.invoiceNumber || 'INV-BP',
+                rawId: pi.invoiceNumber,
+                source: 'invoice',
+                counterparty: pi.creatorName || 'Creator',
+                subtitle: `${pi.promotionTitle || 'Brand Promotion'}${pi.razorpayPaymentId ? ' · Razorpay: ' + pi.razorpayPaymentId : ''}`,
+                isGst: gst > 0,
+                gstAmount: gst,
+                tdsAmount: 0,
+                baseAmount: base,
+                status: pi.status || 'PAID',
+                dateRaw: pi.paymentDate || '',
+                dateLabel: fmtDate(pi.paymentDate || ''),
+                amount: total,
+                rawObj: {
+                    invoiceNumber: pi.invoiceNumber,
+                    counterpartyName: pi.creatorName,
+                    description: pi.promotionTitle,
+                    subtotal: base,
+                    gstAmount: gst,
+                    tdsAmount: 0,
+                    totalAmount: total,
+                    razorpayPaymentId: pi.razorpayPaymentId || '',
+                    status: 'PAID',
+                    createdAt: pi.paymentDate
+                }
             });
         });
 
@@ -743,13 +781,14 @@
 
     async function loadAllBillingData() {
         const brandId = getBrandId();
-        const [invoices, overview, contractsRes, rzpHistory, camps, talents] = await Promise.all([
+        const [invoices, overview, contractsRes, rzpHistory, camps, talents, promoInvoices] = await Promise.all([
             apiFetch(`/api/v1/brand/${brandId}/invoices`).catch(() => []),
             apiFetch('/api/v1/brand/payments/overview').catch(() => ({})),
             apiFetch(`/api/v1/brand/${brandId}/contracts?status=ALL&q=`).catch(() => ({ contracts: [] })),
             apiFetch('/api/payments/my').catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/direct-hire/campaigns`).catch(() => []),
-            apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => [])
+            apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => []),
+            apiFetch(`/api/v1/brand/${brandId}/promotions/invoices`).catch(() => [])
         ]);
 
         state.invoices = Array.isArray(invoices) ? invoices : [];
@@ -758,6 +797,7 @@
         state.razorpayHistory = Array.isArray(rzpHistory) ? rzpHistory : [];
         state.pendingCampaigns = (Array.isArray(camps) ? camps : []).filter((c) => !c.escrowFunded && c.status === 'READY_FOR_ESCROW' && Number(c.totalEscrowAmount || 0) > 0);
         state.talents = Array.isArray(talents) ? talents : [];
+        state.promoInvoices = Array.isArray(promoInvoices) ? promoInvoices : [];
 
         buildUnifiedData();
         renderKPIs();
