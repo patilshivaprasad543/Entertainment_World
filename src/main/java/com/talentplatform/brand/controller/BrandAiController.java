@@ -38,6 +38,8 @@ public class BrandAiController {
     private final InfluencerTeamSquadRepository squads;
     private final BrandProfessionalContractService contractService;
     private final EventVenueEnquiryRepository eventVenueEnquiries;
+    private final EventSponsorshipApplicationRepository sponsorshipApplications;
+    private final BrandFollowRepository brandFollows;
 
     @Value("${gemini.api.key:${GEMINI_API_KEY:}}")
     private String geminiApiKey;
@@ -58,7 +60,9 @@ public class BrandAiController {
                              BrandPromotionalVideoRepository videos,
                              InfluencerTeamSquadRepository squads,
                              BrandProfessionalContractService contractService,
-                             EventVenueEnquiryRepository eventVenueEnquiries) {
+                             EventVenueEnquiryRepository eventVenueEnquiries,
+                             EventSponsorshipApplicationRepository sponsorshipApplications,
+                             BrandFollowRepository brandFollows) {
         this.guard = guard;
         this.accessService = accessService;
         this.sessionAuthService = sessionAuthService;
@@ -73,6 +77,8 @@ public class BrandAiController {
         this.squads = squads;
         this.contractService = contractService;
         this.eventVenueEnquiries = eventVenueEnquiries;
+        this.sponsorshipApplications = sponsorshipApplications;
+        this.brandFollows = brandFollows;
     }
 
     @PostMapping("/{brandId}/ai-assistant")
@@ -116,12 +122,37 @@ public class BrandAiController {
         String contractSummary = contractService.summarizeContractsForBrand(brandId);
         String eventVenueSummary = summarizeEventVenueEnquiries(venueEnquiries);
 
+        String brandEmail = profile.getAccountEmail() != null ? profile.getAccountEmail().trim() : "";
+        List<EventSponsorshipApplication> brandSponsorships = brandEmail.isBlank()
+                ? List.of()
+                : sponsorshipApplications.findByBrandEmailIgnoreCaseOrderByCreatedAtDesc(brandEmail);
+        List<BrandFollow> followers = brandEmail.isBlank()
+                ? List.of()
+                : brandFollows.findByBrandEmailIgnoreCaseOrderByFollowedAtDesc(brandEmail);
+
+        String sponsorshipSummary = brandSponsorships.isEmpty()
+                ? "No event sponsorships yet"
+                : brandSponsorships.stream().limit(8)
+                .map(s -> s.getReferenceCode() + " (" + s.getEventTitle() + " · " + s.getSelectedTier()
+                        + " · Status: " + s.getStatus()
+                        + " · Payment: " + s.getPaymentStatus()
+                        + " · Proofs: " + (s.getProofUploadedAt() != null ? "Uploaded" : "Pending") + ")")
+                .collect(Collectors.joining("; "));
+
+        long fUsers = followers.stream().filter(f -> "USER".equalsIgnoreCase(f.getFollowerRole())).count();
+        long fPros = followers.stream().filter(f -> "PROFESSIONAL".equalsIgnoreCase(f.getFollowerRole())).count();
+        long fEvents = followers.stream().filter(f -> "EVENT_MANAGEMENT".equalsIgnoreCase(f.getFollowerRole())).count();
+        long fVendors = followers.stream().filter(f -> "VENDOR".equalsIgnoreCase(f.getFollowerRole())).count();
+        String followerSummary = String.format("%d total (Users: %d, Professionals: %d, Event Companies: %d, Vendors: %d)",
+                followers.size(), fUsers, fPros, fEvents, fVendors);
+
         String contextSnapshot = String.format(
-                "Brand: %s | Industry: %s | Plan: %s (%s) | Campaigns: %d (%s) | Pending Pitches: %d | Total Pitches: %d | Wishlist: %d | Unread Notifications: %d | Pending Hire Requests: %d | Team Seats Used: %d | Invoices: %d | Promotional Videos: %d | Event & Venue Enquiries (%d):\n%s\n| Contracts with Professionals:\n%s",
+                "Brand: %s | Industry: %s | Plan: %s (%s) | Campaigns: %d (%s) | Pending Pitches: %d | Total Pitches: %d | Wishlist: %d | Unread Notifications: %d | Pending Hire Requests: %d | Team Seats Used: %d | Invoices: %d | Promotional Videos: %d | Followers: %s | Event Sponsorships (%d): %s | Event & Venue Enquiries (%d):\n%s\n| Contracts with Professionals:\n%s",
                 brandName, industry, planName, profile.getBillingCycle(),
                 brandCampaigns.size(), campaignSummary,
                 brandPitches.stream().filter(p -> "PENDING".equalsIgnoreCase(p.getStatus())).count(),
                 brandPitches.size(), wishlistCount, unreadNotifs, pendingRequests, teamCount, brandInvoices.size(), brandVideos.size(),
+                followerSummary, brandSponsorships.size(), sponsorshipSummary,
                 venueEnquiries.size(), eventVenueSummary, contractSummary
         );
 
@@ -140,9 +171,32 @@ public class BrandAiController {
             );
         }
 
-        if (prompt.toLowerCase().contains("venue") || prompt.toLowerCase().contains("event")
-                || prompt.toLowerCase().contains("enquir") || prompt.toLowerCase().contains("quote")
-                || prompt.toLowerCase().contains("schedule")) {
+        String lowerPrompt = prompt.toLowerCase(Locale.ROOT);
+        if (lowerPrompt.contains("sponsor") || lowerPrompt.contains("tier") || lowerPrompt.contains("barter")
+                || lowerPrompt.contains("proof") || lowerPrompt.contains("milestone") || lowerPrompt.contains("advance")) {
+            return Map.of(
+                    "reply", "Event Sponsorships for " + brandName + " (" + brandSponsorships.size() + " total):\n\n"
+                            + sponsorshipSummary
+                            + "\n\nOpen the 'Sponsor Events' tab to browse 4-tier event sponsorships, pay 50% advance / release balance, verify proofs, or confirm barter dispatch.",
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
+
+        if (lowerPrompt.contains("follow") || lowerPrompt.contains("subscriber") || lowerPrompt.contains("fan")
+                || lowerPrompt.contains("perk") || lowerPrompt.contains("vip")) {
+            return Map.of(
+                    "reply", "Follower Network for " + brandName + ":\n"
+                            + followerSummary
+                            + "\n\nFollowers automatically receive instant notifications when you upload Promotional Videos, announce sponsored events, or share follower-only promo codes.",
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
+
+        if (lowerPrompt.contains("venue") || lowerPrompt.contains("event")
+                || lowerPrompt.contains("enquir") || lowerPrompt.contains("quote")
+                || lowerPrompt.contains("schedule")) {
             return Map.of(
                     "reply", "Events & Venues Enquiries for " + brandName + " (" + venueEnquiries.size() + " total):\n\n"
                             + eventVenueSummary

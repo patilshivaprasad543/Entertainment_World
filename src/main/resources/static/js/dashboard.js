@@ -2,13 +2,20 @@
     const role = document.body.dataset.role;
     const loginUrl = document.body.dataset.login || '/index.html';
     const sessionKey = role ? `ew_session_${role}` : null;
+    let activeSessionRole = role || '';
 
     function applySessionToDom(user) {
         if (!user) return;
+        activeSessionRole = user.role || role || '';
         const nameEl = document.getElementById('user-name');
         const emailEl = document.getElementById('user-email');
         if (nameEl) nameEl.textContent = user.fullName || '';
         if (emailEl) emailEl.textContent = user.email || '';
+
+        const brandSubEl = document.querySelector('.ew-brand-sub');
+        if (brandSubEl && user.role === 'INFLUENCER') {
+            brandSubEl.textContent = 'CREATOR & PROFESSIONAL DASHBOARD';
+        }
 
         const categoryEl = document.getElementById('professional-category');
         if (categoryEl && user.professionalCategory) {
@@ -27,7 +34,10 @@
 
     function redirectToLogin() {
         if (sessionKey) sessionStorage.removeItem(sessionKey);
-        window.location.href = loginUrl;
+        const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
+            ? '/influencer-login.html'
+            : loginUrl;
+        window.location.href = targetLogin;
     }
 
     async function verifyServerSession() {
@@ -65,7 +75,10 @@
             // ignore network errors on sign out
         }
         if (sessionKey) sessionStorage.removeItem(sessionKey);
-        window.location.href = loginUrl;
+        const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
+            ? '/influencer-login.html'
+            : loginUrl;
+        window.location.href = targetLogin;
     }
 
     document.getElementById('signout-btn')?.addEventListener('click', signOut);

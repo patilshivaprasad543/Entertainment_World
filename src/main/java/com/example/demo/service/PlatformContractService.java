@@ -54,10 +54,16 @@ public class PlatformContractService {
                         .filter(c -> c.getFirstParty().getId().equals(actor.getId()) || c.getSecondParty().getId().equals(actor.getId()))
                         .toList();
             }
-        } else if (actor.getRole() == UserRole.ADMIN) {
-            list = contractRepository.findAll();
         } else {
-            list = contractRepository.findByPartyId(actor.getId());
+            list = (actor.getRole() == UserRole.ADMIN)
+                    ? contractRepository.findAll()
+                    : contractRepository.findByPartyId(actor.getId());
+            if (relatedModule != null && !relatedModule.isBlank()) {
+                String mod = relatedModule.trim().toUpperCase();
+                list = list.stream()
+                        .filter(c -> c.getRelatedModule() != null && c.getRelatedModule().trim().equalsIgnoreCase(mod))
+                        .toList();
+            }
         }
         return list.stream().map(this::toMap).toList();
     }

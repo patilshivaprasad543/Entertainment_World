@@ -575,13 +575,44 @@ public class BrandCampaignService {
         payload.put("contractType", strOrDefault(body.get("contractType"), "BRAND_CAMPAIGN_PARTICIPANT"));
         payload.put("serviceDetails", strOrDefault(body.get("serviceDetails"),
                 camp.getTitle() + " (" + camp.getCampaignCode() + ")"));
-        payload.put("agreedAmount", nonNegative(toDecimal(body.get("agreedAmount"), camp.getBudgetMin()), "agreedAmount"));
+        BigDecimal agreedAmt = nonNegative(toDecimal(body.get("agreedAmount"), camp.getBudgetMin()), "agreedAmount");
+        payload.put("agreedAmount", agreedAmt);
         if (camp.getStartDate() != null) payload.put("startDate", camp.getStartDate().toString());
         if (camp.getEndDate() != null) payload.put("endDate", camp.getEndDate().toString());
         payload.put("termsAndConditions", strOrDefault(body.get("termsAndConditions"),
                 "Standard Entertainment World Brand Campaign Agreement."));
         payload.put("contractStatus", strOrDefault(body.get("contractStatus"), "SENT"));
-        return contractService.createContract(brand, payload);
+        Map<String, Object> contract = contractService.createContract(brand, payload);
+
+        if (agreedAmt.compareTo(BigDecimal.ZERO) > 0 && toBool(body.get("createPaymentRecord"), true)) {
+            List<PlatformPaymentRecord> existingPending = paymentRecordRepository.findByParticipantId(brand.getId()).stream()
+                    .filter(pr -> pr.getPayer() != null && Objects.equals(pr.getPayer().getId(), brand.getId()))
+                    .filter(pr -> pr.getReceiver() != null && Objects.equals(pr.getReceiver().getId(), secondPartyId))
+                    .filter(pr -> MODULE.equalsIgnoreCase(pr.getRelatedModule()) && Objects.equals(pr.getRelatedRecordId(), camp.getId()))
+                    .filter(pr -> !"PAID".equalsIgnoreCase(pr.getPaymentStatus()))
+                    .toList();
+            if (!existingPending.isEmpty()) {
+                PlatformPaymentRecord primary = existingPending.get(0);
+                BigDecimal paidSoFar = primary.getPaidAmount() != null ? primary.getPaidAmount() : BigDecimal.ZERO;
+                primary.setTotalAmount(agreedAmt);
+                primary.setPendingAmount(agreedAmt.subtract(paidSoFar).max(BigDecimal.ZERO));
+                primary.setUpdatedAt(LocalDateTime.now());
+                paymentRecordRepository.save(primary);
+            } else {
+                Map<String, Object> payPayload = new LinkedHashMap<>();
+                payPayload.put("receiverId", secondPartyId);
+                payPayload.put("relatedModule", MODULE);
+                payPayload.put("relatedRecordId", camp.getId());
+                payPayload.put("totalAmount", agreedAmt);
+                payPayload.put("advanceAmount", toDecimal(body.get("advanceAmount"), BigDecimal.ZERO));
+                payPayload.put("paidAmount", BigDecimal.ZERO);
+                payPayload.put("paymentStatus", "PENDING");
+                payPayload.put("description", "Brand Campaign Fee: " + camp.getTitle()
+                        + (contract.get("contractNumber") != null ? " (" + contract.get("contractNumber") + ")" : ""));
+                paymentService.createRecord(brand, payPayload);
+            }
+        }
+        return contract;
     }
 
     public List<Map<String, Object>> listBrandContracts(UserAccount brand) {

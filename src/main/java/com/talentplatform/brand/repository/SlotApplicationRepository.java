@@ -14,4 +14,5 @@ public interface SlotApplicationRepository extends JpaRepository<SlotApplication
     List<SlotApplication> findByRoleSlotId(Long roleSlotId);
     List<SlotApplication> findByRoleSlotIdAndStatus(Long roleSlotId, SlotApplicationStatus status);
     Optional<SlotApplication> findByRoleSlotIdAndProfessionalId(Long roleSlotId, Long professionalId);
+    List<SlotApplication> findByProfessionalIdOrderByIdDesc(Long professionalId);
 }

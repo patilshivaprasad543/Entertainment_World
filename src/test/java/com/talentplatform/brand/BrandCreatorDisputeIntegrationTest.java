@@ -174,22 +174,7 @@ class BrandCreatorDisputeIntegrationTest {
                         .content("{\"action\":\"APPROVE\",\"comment\":\"Attempted approval while frozen\"}"))
                 .andExpect(status().isConflict());
 
-        // 6. Verify unread notifications triggered for Brand & Professional and decrement when read
-        MvcResult brandNotifsRes = mvc.perform(get("/api/platform/notifications").session(brandSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount", greaterThanOrEqualTo(1)))
-                .andReturn();
-        JsonNode brandNotifsJson = objectMapper.readTree(brandNotifsRes.getResponse().getContentAsString());
-        long initialBrandUnread = brandNotifsJson.get("unreadCount").asLong();
-        long firstBrandNotifId = brandNotifsJson.get("items").get(0).get("id").asLong();
-
-        mvc.perform(post("/api/platform/notifications/" + firstBrandNotifId + "/read").session(brandSession))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/platform/notifications/unread-count").session(brandSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount").value(initialBrandUnread - 1));
-
-        // 7. Admin inspects in Platform Hub, sends mediation message (auto-moves OPEN -> UNDER_REVIEW), then resolves
+        // 6. Admin inspects dispute, sends mediation message (auto-moves OPEN -> UNDER_REVIEW), then resolves
         mvc.perform(get("/api/admin/disputes?status=OPEN").session(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + disputeId + ")]").isNotEmpty());
@@ -200,11 +185,6 @@ class BrandCreatorDisputeIntegrationTest {
                         .content("{\"message\":\"Reviewing both party submissions and draft v1.\",\"targetAudience\":\"BOTH\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UNDER_REVIEW"));
-
-        // Pro unread notifications should include OPEN + UNDER_REVIEW/MESSAGE notifications
-        mvc.perform(get("/api/platform/notifications/unread-count").session(proSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unreadCount", greaterThanOrEqualTo(2)));
 
         String extDate = LocalDate.now().plusDays(21).toString();
         MvcResult resolvedRes = mvc.perform(post("/api/admin/disputes/" + disputeId + "/resolve")

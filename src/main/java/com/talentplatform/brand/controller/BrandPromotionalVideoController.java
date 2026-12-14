@@ -7,8 +7,11 @@ import com.talentplatform.brand.enums.WorkspaceRole;
 import com.talentplatform.brand.model.BrandProfile;
 import com.talentplatform.brand.model.BrandPromotionalVideo;
 import com.talentplatform.brand.model.BrandPromotionalVideoReview;
+import com.talentplatform.brand.repository.BrandFollowRepository;
+import com.talentplatform.brand.repository.BrandProfileRepository;
 import com.talentplatform.brand.repository.BrandPromotionalVideoRepository;
 import com.talentplatform.brand.repository.BrandPromotionalVideoReviewRepository;
+import com.talentplatform.brand.service.BrandFollowerNotificationService;
 import com.talentplatform.brand.service.SubscriptionGuardService;
 import com.talentplatform.brand.service.WorkspaceAccessService;
 import com.talentplatform.brand.service.WorkspaceAuditService;
@@ -37,6 +40,9 @@ public class BrandPromotionalVideoController {
 
     private final BrandPromotionalVideoRepository videoRepository;
     private final BrandPromotionalVideoReviewRepository reviewRepository;
+    private final BrandProfileRepository brandProfileRepository;
+    private final BrandFollowRepository brandFollowRepository;
+    private final BrandFollowerNotificationService followerNotificationService;
     private final SubscriptionGuardService guard;
     private final SessionAuthService sessionAuthService;
     private final WorkspaceAccessService accessService;
@@ -47,12 +53,18 @@ public class BrandPromotionalVideoController {
 
     public BrandPromotionalVideoController(BrandPromotionalVideoRepository videoRepository,
                                            BrandPromotionalVideoReviewRepository reviewRepository,
+                                           BrandProfileRepository brandProfileRepository,
+                                           BrandFollowRepository brandFollowRepository,
+                                           BrandFollowerNotificationService followerNotificationService,
                                            SubscriptionGuardService guard,
                                            SessionAuthService sessionAuthService,
                                            WorkspaceAccessService accessService,
                                            WorkspaceAuditService auditService) {
         this.videoRepository = videoRepository;
         this.reviewRepository = reviewRepository;
+        this.brandProfileRepository = brandProfileRepository;
+        this.brandFollowRepository = brandFollowRepository;
+        this.followerNotificationService = followerNotificationService;
         this.guard = guard;
         this.sessionAuthService = sessionAuthService;
         this.accessService = accessService;
@@ -130,13 +142,27 @@ public class BrandPromotionalVideoController {
                 .stream()
                 .collect(Collectors.groupingBy(BrandPromotionalVideoReview::getVideoId));
 
+        Map<Long, BrandProfile> brandById = brandProfileRepository.findAll().stream()
+                .filter(bp -> bp.getId() != null)
+                .collect(Collectors.toMap(BrandProfile::getId, bp -> bp, (a, b) -> a));
+
         return videos.stream().map(v -> {
             List<BrandPromotionalVideoReview> revs = byVideo.getOrDefault(v.getId(), List.of());
             Map<String, Object> summary = buildReviewSummary(v.getId(), revs);
+            BrandProfile bp = v.getBrandId() != null ? brandById.get(v.getBrandId()) : null;
+            String brandCompanyName = bp != null && bp.getBrandName() != null && !bp.getBrandName().isBlank()
+                    ? bp.getBrandName() : v.getBrandName();
+            String brandEmail = bp != null && bp.getAccountEmail() != null ? bp.getAccountEmail() : "";
+            long followerCount = !brandEmail.isBlank() ? brandFollowRepository.countByBrandEmailIgnoreCase(brandEmail) : 0L;
+
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", v.getId());
             m.put("brandId", v.getBrandId());
-            m.put("brandName", v.getBrandName());
+            m.put("brandName", brandCompanyName);
+            m.put("brand_company_name", brandCompanyName);
+            m.put("brand_email", brandEmail);
+            m.put("brandLogoUrl", bp != null && bp.getLogoUrl() != null ? bp.getLogoUrl() : "");
+            m.put("followerCount", followerCount);
             m.put("title", v.getTitle());
             m.put("description", v.getDescription());
             m.put("videoUrl", v.getVideoUrl());
@@ -197,7 +223,17 @@ public class BrandPromotionalVideoController {
         video.setVideoUrl(videoUrl);
         video.setCategory(category.isEmpty() ? "Brand Promo" : category);
         video.setCreatedAt(LocalDateTime.now());
-        return videoRepository.save(video);
+        BrandPromotionalVideo saved = videoRepository.save(video);
+        if (profile.getAccountEmail() != null && !profile.getAccountEmail().isBlank()) {
+            followerNotificationService.notifyFollowers(
+                    saved.getBrandName(),
+                    profile.getAccountEmail(),
+                    saved.getBrandName() + " — New Promotional Video",
+                    saved.getBrandName() + " uploaded a new Promotional Video: \"" + saved.getTitle() + "\".",
+                    "BRAND_NEW_VIDEO"
+            );
+        }
+        return saved;
     }
 
     @PostMapping("/api/v1/brand/{brandId}/videos/upload")
@@ -238,7 +274,17 @@ public class BrandPromotionalVideoController {
         video.setVideoUrl("/uploads/brand-videos/" + storedName);
         video.setCategory(category == null || category.isBlank() ? "Brand Promo" : category.trim());
         video.setCreatedAt(LocalDateTime.now());
-        return videoRepository.save(video);
+        BrandPromotionalVideo saved = videoRepository.save(video);
+        if (profile.getAccountEmail() != null && !profile.getAccountEmail().isBlank()) {
+            followerNotificationService.notifyFollowers(
+                    saved.getBrandName(),
+                    profile.getAccountEmail(),
+                    saved.getBrandName() + " — New Promotional Video",
+                    saved.getBrandName() + " uploaded a new Promotional Video: \"" + saved.getTitle() + "\".",
+                    "BRAND_NEW_VIDEO"
+            );
+        }
+        return saved;
     }
 
     @DeleteMapping("/api/v1/brand/{brandId}/videos/{videoId}")

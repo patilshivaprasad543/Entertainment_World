@@ -39,10 +39,28 @@
 
     function switchView(target) {
         banner.hidden = true;
-        navItems.forEach((b) => b.classList.toggle('active', b.dataset.view === target));
+        navItems.forEach((b) => {
+            const isActive = b.dataset.view === target;
+            b.classList.toggle('active', isActive);
+            if (isActive) {
+                const grp = b.closest('.nav-group');
+                if (grp && grp.classList.contains('collapsed')) {
+                    grp.classList.remove('collapsed');
+                    grp.querySelector('.nav-group-toggle')?.setAttribute('aria-expanded', 'true');
+                }
+            }
+        });
         views.forEach((v) => { v.hidden = v.id !== `view-${target}`; });
         if (sidebar) sidebar.classList.remove('open');
     }
+    document.querySelectorAll('.nav-group-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const grp = btn.closest('.nav-group');
+            if (!grp) return;
+            const collapsed = grp.classList.toggle('collapsed');
+            btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        });
+    });
     function openSection(view) {
         switchView(view);
         if (view === 'overview') loadOverview();
@@ -60,7 +78,6 @@
         if (view === 'wishlist') loadWishlist();
         if (view === 'team-builder') loadTeamBuilder();
         if (view === 'budget') loadBudgetView();
-        if (view === 'schedule') loadScheduleView();
         if (view === 'reviews') loadReviews();
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
@@ -71,7 +88,7 @@
 
     async function refreshEventsCache() {
         eventsCache = await api('/api/events');
-        ['tb-event', 'bg-event', 'sc-event'].forEach((id) => {
+        ['tb-event', 'bg-event'].forEach((id) => {
             const sel = document.getElementById(id);
             if (!sel) return;
             const cur = sel.value;
@@ -192,9 +209,9 @@
                                     </div>` : ''}
                                 ${grandTotal > 0 ? `
                                     <div style="margin-top:8px; padding:9px 11px; border-radius:8px; background:${st === 'QUOTED' ? '#fff7ed' : '#f0fdf4'}; border:1px solid ${st === 'QUOTED' ? '#fed7aa' : '#bbf7d0'}; font-size:0.82rem;">
-                                        <div><strong>💰 Quote Sent:</strong> Total ₹${grandTotal.toLocaleString('en-IN')} · <strong>Advance Required:</strong> ₹${advAmt.toLocaleString('en-IN')} · <strong>Paid:</strong> ₹${paidAmt.toLocaleString('en-IN')} <span class="pill">${esc(paySt)}</span></div>
+                                        <div><strong>💰 Quote Sent:</strong> Total ₹${grandTotal.toLocaleString('en-IN')} · <strong>Advance Required:</strong> ₹${advAmt.toLocaleString('en-IN')} · <strong>Paid:</strong> ₹${paidAmt.toLocaleString('en-IN')} <span class="pill">${esc(paySt)}</span> ${r.contractId ? `<span class="pill" style="background:${r.contractSigned ? '#dcfce7' : '#fef3c7'};color:${r.contractSigned ? '#166534' : '#92400e'};">${r.contractSigned ? `✅ Contract Signed (${esc(r.contractNumber)})` : `⏳ Contract Sent (${esc(r.contractNumber)})`}</span>` : `<span class="pill">📄 No Contract Yet</span>`}</div>
                                         ${r.quoteValidUntil ? `<div style="margin-top:2px; color:#64748b;">Valid Until: ${esc(r.quoteValidUntil)}${r.razorpayPaymentId ? ` · Razorpay Ref: <code>${esc(r.razorpayPaymentId)}</code>` : ''}</div>` : ''}
-                                        ${st === 'QUOTED' ? `<div style="margin-top:3px; color:#b45309; font-weight:600;">⏳ Waiting for Casting Company to pay the advance — request will accept automatically once paid.</div>` : ''}
+                                        ${st === 'QUOTED' ? `<div style="margin-top:3px; color:#b45309; font-weight:600;">${r.contractSigned ? '✅ Contract signed — waiting for Casting Company to pay the advance.' : (r.contractId ? '✍️ Contract sent — both parties must sign before payment unlocks.' : '📄 Create &amp; sign the contract before Casting Company can pay advance.')}</div>` : ''}
                                         ${r.quoteNotes ? `<div style="margin-top:2px; color:#475569;">Terms: ${esc(r.quoteNotes)}</div>` : ''}
                                     </div>` : ''}
                                 ${r.managerResponseNote ? `<div style="font-size:0.8rem; color:#0f766e; margin-top:4px;"><strong>Your Response Note:</strong> ${esc(r.managerResponseNote)}</div>` : ''}
@@ -204,6 +221,8 @@
                             ${r.companyId ? `<button type="button" class="btn-sm btn-secondary org-cr-explore" data-company-id="${r.companyId}">🏢 Explore About Company</button>` : ''}
                             ${(st === 'PENDING' || st === 'QUOTED') ? `
                                 <button type="button" class="btn-sm btn-primary org-cr-quote" data-id="${r.id}">${st === 'QUOTED' ? 'Update Quote' : 'Send Quote'}</button>
+                                ${grandTotal > 0 && !r.contractId ? `<button type="button" class="btn-sm btn-primary org-cr-contract" data-id="${r.id}">📄 Create Contract</button>` : ''}
+                                ${r.contractId && !r.contractSigned ? `<button type="button" class="btn-sm btn-primary org-cr-sign" data-id="${r.id}">✍️ Sign Contract</button>` : ''}
                                 <button type="button" class="btn-sm btn-secondary org-cr-act" data-id="${r.id}" data-act="REJECTED">Reject</button>
                             ` : ''}
                             ${(st === 'ACCEPTED' || st === 'IN_PROGRESS') ? `
@@ -328,6 +347,34 @@
                         notify(err.message || 'Unable to send quote.', 'error');
                     }
                 });
+            }));
+
+            reqBox.querySelectorAll('.org-cr-contract').forEach(b => b.addEventListener('click', async () => {
+                b.disabled = true;
+                try {
+                    await api(`/api/organizer/casting-requests/${b.dataset.id}/contract`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+                    });
+                    notify('Contract created & sent to Casting Studio!');
+                    loadCastingRequests();
+                } catch (err) {
+                    b.disabled = false;
+                    notify(err.message || 'Unable to create contract.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-cr-sign').forEach(b => b.addEventListener('click', async () => {
+                b.disabled = true;
+                try {
+                    await api(`/api/organizer/casting-requests/${b.dataset.id}/contract/sign`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+                    });
+                    notify('Contract signed! Casting Studio can now proceed with advance payment.');
+                    loadCastingRequests();
+                } catch (err) {
+                    b.disabled = false;
+                    notify(err.message || 'Unable to sign contract.', 'error');
+                }
             }));
 
             reqBox.querySelectorAll('.org-cr-act').forEach(b => b.addEventListener('click', async () => {
@@ -560,40 +607,231 @@
         return `<img src="${esc(p.mediaUrl)}" alt="${esc(p.title || 'Post')}" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin-bottom:0.55rem;">`;
     }
 
-    async function loadPosts() {
-        const posts = await api('/api/organizer/posts');
-        const el = document.getElementById('posts-list');
-        el.innerHTML = '';
-        if (!posts.length) { el.innerHTML = '<p class="brand-subtitle">No posts yet.</p>'; return; }
-        posts.forEach((p) => {
-            const c = document.createElement('article');
-            c.className = 'studio-work-card';
-            c.innerHTML = `
-                ${renderPostMediaHtml(p)}
-                <span class="module-tag">${esc(p.postType)}</span>
-                <h3>${esc(p.title || 'Event Post')}</h3>
-                <p>${esc(p.description)}</p>
-                <small>By ${esc(p.organizerName)} • Likes: ${p.likesCount}</small>
-                <div class="btn-row" style="margin-top:0.5rem;">
-                    <button type="button" class="btn-sm btn-secondary p-like">👍 Like</button>
-                    <button type="button" class="btn-sm btn-danger p-del">Delete</button>
+    function parsePromoComment(cm) {
+        const raw = String(cm || '');
+        const idx = raw.indexOf(':');
+        if (idx > 0 && idx < 80) {
+            return { author: raw.slice(0, idx).trim(), text: raw.slice(idx + 1).trim() };
+        }
+        return { author: 'Member', text: raw.trim() };
+    }
+
+    function buildPromoPostCardInnerHtml(p, isPreview) {
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const targetLabel = p.targetDashboards || 'ALL';
+        const avg = Number(p.avgRating || 0);
+        const rCount = Number(p.ratingCount || 0);
+        const ratingBadge = rCount > 0
+            ? `<span class="ew-promo-glass-pill rating">★ ${avg.toFixed(1)} (${rCount})</span>`
+            : `<span class="ew-promo-glass-pill rating">★ No ratings yet</span>`;
+        return `
+            ${renderPostMediaHtml(p)}
+            <div class="ew-promo-badges">
+                ${p.pinned ? '<span class="ew-promo-glass-pill pin">📌 Pinned</span>' : ''}
+                <span class="ew-promo-glass-pill">${esc(p.category || 'PROMOTIONAL')} • ${esc(p.postType || 'ANNOUNCEMENT')}</span>
+                ${ratingBadge}
+                ${p.broadcasted ? `<span class="ew-promo-glass-pill sent">📢 Sent: ${esc(targetLabel)} (${Number(p.notifiedCount || 0)})</span>` : ''}
+            </div>
+            <h3>${esc(p.title || 'Event Post')}</h3>
+            ${(p.city || p.eventDate || p.tags) ? `<div class="ew-promo-meta">${p.city ? '<span>📍 ' + esc(p.city) + '</span>' : ''}${p.eventDate ? '<span>📅 ' + esc(p.eventDate) + '</span>' : ''}${p.tags ? '<span style="color:#a5b4fc;font-weight:700;">' + esc(p.tags) + '</span>' : ''}</div>` : ''}
+            <p>${esc(p.description || '')}</p>
+            ${(p.ctaLabel && p.ctaLink) ? `<div><a href="${esc(p.ctaLink)}" target="_blank" rel="noopener" class="btn-sm btn-primary" style="text-decoration:none;">${esc(p.ctaLabel)} ↗</a></div>` : (p.ctaLabel ? `<div><span class="ew-promo-glass-pill">${esc(p.ctaLabel)}</span></div>` : '')}
+            <small style="color:#cbd5e1;">By ${esc(p.organizerName || 'Organizer')}</small>
+            <div class="ew-promo-stats-grid">
+                <div class="ew-promo-stat"><span>👁 Viewed</span><strong>${Number(p.viewsCount || 0)}</strong></div>
+                <div class="ew-promo-stat"><span>👍 Liked</span><strong>${Number(p.likesCount || 0)}</strong></div>
+                <div class="ew-promo-stat"><span>⭐ Reviews</span><strong>${rCount > 0 ? `${rCount} (★ ${avg.toFixed(1)})` : '0'}</strong></div>
+                <div class="ew-promo-stat"><span>💬 Commented</span><strong>${comments.length}</strong></div>
+            </div>
+            ${isPreview ? '' : `
+            <div class="btn-row">
+                <button type="button" class="btn-sm btn-secondary p-details">📊 Post Details</button>
+                ${p.broadcasted ? '' : '<button type="button" class="btn-sm btn-primary p-bcast">📢 Send to Dashboards</button>'}
+                <button type="button" class="btn-sm btn-secondary p-pin">${p.pinned ? 'Unpin' : '📌 Pin'}</button>
+                <button type="button" class="btn-sm btn-danger p-del">Delete</button>
+            </div>`}
+        `;
+    }
+
+    function openPostDetailsModal(p) {
+        const comments = Array.isArray(p.comments) ? p.comments : [];
+        const avg = Number(p.avgRating || 0);
+        const rCount = Number(p.ratingCount || 0);
+        openModal(`📊 Post Details: ${p.title || 'Event Post'}`, `
+            <div style="display:grid;gap:12px;">
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">👁 Viewed</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${Number(p.viewsCount || 0)}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">👍 Liked</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${Number(p.likesCount || 0)}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">⭐ Reviews</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${rCount}${rCount > 0 ? ` <span style="font-size:12px;color:#d97706;">(★ ${avg.toFixed(1)})</span>` : ''}</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">💬 Commented</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;">${comments.length}</div>
+                    </div>
                 </div>
-            `;
-            c.querySelector('.p-like').addEventListener('click', async () => { await api(`/api/organizer/posts/${p.id}/like`, { method: 'POST' }); loadPosts(); });
+                <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+                    <span><strong>Category:</strong> ${esc(p.category || 'PROMOTIONAL')}</span>
+                    <span>• <strong>Targets:</strong> ${esc(p.targetDashboards || 'ALL')}</span>
+                    <span>• <strong>Notified:</strong> ${Number(p.notifiedCount || 0)}</span>
+                    ${p.city ? `<span>• <strong>City:</strong> ${esc(p.city)}</span>` : ''}
+                    ${p.eventDate ? `<span>• <strong>Date:</strong> ${esc(p.eventDate)}</span>` : ''}
+                </div>
+                ${comments.length ? `<div>
+                    <strong style="font-size:12px;color:#475569;">People Who Commented / Reviewed</strong>
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                        ${Array.from(new Set(comments.map((cm) => parsePromoComment(cm).author))).map((name) => `<span class="pill" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">👤 ${esc(name)}</span>`).join('')}
+                    </div>
+                </div>` : ''}
+                <div>
+                    <strong style="font-size:13px;">Reviews &amp; Comments (${comments.length})</strong>
+                    <div style="margin-top:6px;display:grid;gap:6px;max-height:220px;overflow-y:auto;">
+                        ${comments.length ? comments.map((cm) => {
+                            const { author, text } = parsePromoComment(cm);
+                            return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;"><strong style="color:#1e293b;">👤 ${esc(author)}</strong><div style="color:#334155;margin-top:2px;">${esc(text)}</div></div>`;
+                        }).join('') : '<div style="color:#64748b;font-size:13px;">No reviews or comments from other dashboards yet.</div>'}
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+    let cachedPosts = [];
+    function renderPostsList() {
+        const el = document.getElementById('posts-list');
+        if (!el) return;
+        const q = (document.getElementById('ps-filter-q')?.value || '').trim().toLowerCase();
+        const cat = (document.getElementById('ps-filter-cat')?.value || 'ALL').toUpperCase();
+        const filtered = cachedPosts.filter((p) => {
+            if (cat !== 'ALL' && String(p.category || 'PROMOTIONAL').toUpperCase() !== cat) return false;
+            if (q) {
+                const hay = [p.title, p.description, p.city, p.tags, p.category, p.postType].join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+        el.innerHTML = '';
+        if (!filtered.length) {
+            el.innerHTML = `<p class="brand-subtitle">${cachedPosts.length ? 'No posts match your filter.' : 'No posts yet.'}</p>`;
+            return;
+        }
+        filtered.forEach((p) => {
+            const c = document.createElement('article');
+            c.className = 'ew-promo-post-card' + (p.backgroundImageUrl ? '' : ' no-bg');
+            if (p.backgroundImageUrl) {
+                c.style.backgroundImage = `url("${String(p.backgroundImageUrl).replace(/"/g, '%22')}")`;
+            }
+            c.innerHTML = buildPromoPostCardInnerHtml(p, false);
+            c.querySelector('.p-details').addEventListener('click', () => openPostDetailsModal(p));
+            c.querySelector('.p-bcast')?.addEventListener('click', async () => {
+                try {
+                    const res = await api(`/api/organizer/posts/${p.id}/broadcast`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ targetDashboards: p.targetDashboards || 'ALL' })
+                    });
+                    notify(`Promotional post sent to dashboards (${Number(res?.notifiedCount || 0)} notified).`);
+                    loadPosts();
+                } catch (err) { notify(err.message, 'error'); }
+            });
+            c.querySelector('.p-pin').addEventListener('click', async () => {
+                try { await api(`/api/organizer/posts/${p.id}/pin`, { method: 'PATCH' }); loadPosts(); } catch (err) { notify(err.message, 'error'); }
+            });
             c.querySelector('.p-del').addEventListener('click', async () => {
                 try { await api(`/api/organizer/posts/${p.id}`, { method: 'DELETE' }); loadPosts(); } catch (err) { notify(err.message, 'error'); }
             });
             el.appendChild(c);
         });
     }
+
+    async function loadPosts() {
+        cachedPosts = await api('/api/organizer/posts');
+        renderPostsList();
+    }
+
+    document.getElementById('ps-filter-q')?.addEventListener('input', renderPostsList);
+    document.getElementById('ps-filter-cat')?.addEventListener('change', renderPostsList);
+    const psAllBox = document.getElementById('ps-target-all');
+    const psRoleBoxes = Array.from(document.querySelectorAll('.ps-target-role'));
+    psAllBox?.addEventListener('change', () => {
+        psRoleBoxes.forEach((cb) => { cb.checked = psAllBox.checked; });
+    });
+    psRoleBoxes.forEach((cb) => cb.addEventListener('change', () => {
+        if (psAllBox) psAllBox.checked = psRoleBoxes.every((b) => b.checked);
+    }));
+
+    document.getElementById('ps-preview-btn')?.addEventListener('click', () => {
+        const bgFile = document.getElementById('ps-bg-image')?.files?.[0];
+        const mediaFile = document.getElementById('ps-media')?.files?.[0];
+        const videoLink = document.getElementById('ps-video-url')?.value.trim() || '';
+        const bgUrl = bgFile ? URL.createObjectURL(bgFile) : null;
+        const mediaUrl = mediaFile ? URL.createObjectURL(mediaFile) : (videoLink || null);
+        const isVideo = Boolean((mediaFile && mediaFile.type.startsWith('video/')) || (!mediaFile && videoLink && /mp4|webm|mov|youtube|youtu\.be|vimeo/i.test(videoLink)));
+        const selectedTargets = psAllBox?.checked
+            ? 'ALL'
+            : (psRoleBoxes.filter((b) => b.checked).map((b) => b.value).join(',') || 'ALL');
+        const previewPost = {
+            title: document.getElementById('ps-title')?.value.trim() || 'Promotional Event Post Preview',
+            category: document.getElementById('ps-category')?.value || 'PROMOTIONAL',
+            postType: document.getElementById('ps-type')?.value || 'ANNOUNCEMENT',
+            city: document.getElementById('ps-city')?.value.trim() || '',
+            eventDate: document.getElementById('ps-date')?.value || '',
+            tags: document.getElementById('ps-tags')?.value.trim() || '',
+            ctaLabel: document.getElementById('ps-cta-label')?.value.trim() || '',
+            ctaLink: document.getElementById('ps-cta-link')?.value.trim() || '',
+            description: document.getElementById('ps-desc')?.value.trim() || 'Your promotional description will appear here with crisp contrast over the background image.',
+            pinned: Boolean(document.getElementById('ps-pin')?.checked),
+            broadcasted: Boolean(document.getElementById('ps-broadcast')?.checked),
+            targetDashboards: selectedTargets,
+            notifiedCount: 0,
+            organizerName: 'Event Organizer',
+            likesCount: 0,
+            avgRating: 5.0,
+            ratingCount: 1,
+            comments: [],
+            mediaUrl,
+            isVideo,
+            backgroundImageUrl: bgUrl
+        };
+        const bgStyle = bgUrl ? `style="background-image:url('${bgUrl.replace(/'/g, "%27")}');"` : '';
+        openModal('👁 Promotional Post Card Preview', `
+            <div style="display:grid;gap:12px;">
+                <article class="ew-promo-post-card ${bgUrl ? '' : 'no-bg'}" ${bgStyle}>
+                    ${buildPromoPostCardInnerHtml(previewPost, true)}
+                </article>
+                <div style="font-size:12px;color:#64748b;">This is how your promotional post card will appear in your Event Dashboard and across target dashboards.</div>
+            </div>
+        `);
+    });
+
     document.getElementById('post-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+            const selectedTargets = psAllBox?.checked
+                ? 'ALL'
+                : psRoleBoxes.filter((b) => b.checked).map((b) => b.value).join(',');
             const created = await api('/api/organizer/posts', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: document.getElementById('ps-title').value,
+                    category: document.getElementById('ps-category')?.value || 'PROMOTIONAL',
                     postType: document.getElementById('ps-type').value,
+                    city: document.getElementById('ps-city')?.value || '',
+                    eventDate: document.getElementById('ps-date')?.value || '',
+                    tags: document.getElementById('ps-tags')?.value || '',
+                    ctaLabel: document.getElementById('ps-cta-label')?.value || '',
+                    ctaLink: document.getElementById('ps-cta-link')?.value || '',
+                    targetDashboards: selectedTargets || 'ALL',
+                    broadcastToAll: Boolean(document.getElementById('ps-broadcast')?.checked),
+                    pinned: Boolean(document.getElementById('ps-pin')?.checked),
                     videoUrl: document.getElementById('ps-video-url')?.value.trim() || '',
                     description: document.getElementById('ps-desc').value
                 })
@@ -604,8 +842,16 @@
                 fd.append('file', mediaFile);
                 await api(`/api/organizer/posts/${created.id}/media`, { method: 'POST', body: fd });
             }
-            notify('Post published.');
+            const bgFile = document.getElementById('ps-bg-image')?.files?.[0];
+            if (bgFile && created?.id) {
+                const fdBg = new FormData();
+                fdBg.append('file', bgFile);
+                await api(`/api/organizer/posts/${created.id}/background`, { method: 'POST', body: fdBg });
+            }
+            const sentN = Number(created?.notifiedCount || 0);
+            notify(created?.broadcasted ? `Promotional post published & sent to ${sentN} dashboard user(s)!` : 'Post published.');
             document.getElementById('post-form').reset();
+            if (psAllBox) { psAllBox.checked = true; psRoleBoxes.forEach((b) => { b.checked = true; }); }
             loadPosts();
         } catch (err) { notify(err.message, 'error'); }
     });
@@ -1033,7 +1279,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(readModalPayload())
                 });
-                document.getElementById('org-modal')?.close();
+                document.getElementById('org-modal').hidden = true;
                 notify('Event & customer information updated across dashboards.');
                 await loadEvents();
             } catch (err) { notify(err.message, 'error'); }
@@ -1125,7 +1371,10 @@
                 if (videoUrlInput) vfd.append('videoUrl', videoUrlInput);
                 await api(`/api/events/${savedEv.id}/videos`, { method: 'POST', body: vfd });
             }
-            notify(`Event saved (${status}).`);
+            const rCount = Number(savedEv?.rescheduleNotifiedCount || 0);
+            notify(rCount > 0
+                ? `Event saved (${status}). ${rCount} participant(s) and related dashboards notified of the new date/time.`
+                : `Event saved (${status}).`);
             resetEventFormState();
             openSection('manage-events');
         } catch (err) { notify(err.message, 'error'); }
@@ -1134,12 +1383,31 @@
     document.getElementById('ev-save-draft')?.addEventListener('click', () => saveEventWithStatus('DRAFT'));
     document.getElementById('ev-cancel-btn')?.addEventListener('click', () => { resetEventFormState(); openSection('manage-events'); });
 
-    async function loadEvents() {
-        const list = await refreshEventsCache();
+    function renderManageEventsGrid(sourceList) {
+        const list = Array.isArray(sourceList) ? sourceList : cachedEvents;
         const grid = document.getElementById('manage-events-grid');
+        if (!grid) return;
+        const q = (document.getElementById('me-search')?.value || '').trim().toLowerCase();
+        const stFilter = (document.getElementById('me-status')?.value || 'ALL').toUpperCase();
+        const fromDt = document.getElementById('me-date-from')?.value || '';
+        const toDt = document.getElementById('me-date-to')?.value || '';
+        const filtered = list.filter((ev) => {
+            if (stFilter !== 'ALL' && String(ev.status || '').toUpperCase() !== stFilter) return false;
+            const evDate = String(ev.eventDate || '');
+            if (fromDt && (!evDate || evDate < fromDt)) return false;
+            if (toDt && (!evDate || evDate > toDt)) return false;
+            if (q) {
+                const hay = [ev.eventName, ev.eventType, ev.city, ev.area, ev.address, ev.status].join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
         grid.innerHTML = '';
-        if (!list.length) { grid.innerHTML = '<p class="brand-subtitle">No events created yet.</p>'; return; }
-        list.forEach((ev) => {
+        if (!filtered.length) {
+            grid.innerHTML = `<p class="brand-subtitle">${list.length ? 'No events match your search or date filter.' : 'No events created yet.'}</p>`;
+            return;
+        }
+        filtered.forEach((ev) => {
             const photos = Array.isArray(ev.photos) && ev.photos.length ? ev.photos : (ev.imageUrl ? [ev.imageUrl] : []);
             const videos = Array.isArray(ev.videos) ? ev.videos : [];
             const cover = photos[0] || ev.imageUrl || '';
@@ -1154,15 +1422,28 @@
                     </div>
                 </div>` : ''}
                 <span class="module-tag">${esc(ev.eventType)} • ${esc(ev.status)}${ev.customerUpdateInfo?.hasInfo ? ' • 📋 Info Updated' : ''}</span>
-                <h3>${esc(ev.eventName)}</h3>
-                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Guests: ${ev.expectedGuests}</p>
+                <h3>${esc(ev.customerUpdateInfo?.hasInfo && ev.customerUpdateInfo?.eventNameAndType ? ev.customerUpdateInfo.eventNameAndType : ev.eventName)}</h3>
+                <p>${esc(ev.city)} • ${esc(ev.customerUpdateInfo?.hasInfo && ev.customerUpdateInfo?.dateAndTimings ? ev.customerUpdateInfo.dateAndTimings : ev.eventDate)} • Guests: ${ev.expectedGuests}</p>
                 <p><strong>Budget Range: ₹${Number(ev.budgetMin || ev.budget || 0).toLocaleString('en-IN')} – ₹${Number(ev.budgetMax || ev.budget || 0).toLocaleString('en-IN')}</strong></p>
+                ${ev.customerUpdateInfo?.hasInfo ? (() => {
+                    const ci = ev.customerUpdateInfo;
+                    const parts = [
+                        ci.venueOrLink ? `📍 ${esc(ci.venueOrLink)}` : '',
+                        ci.spaceFacilities ? `🏢 ${esc(ci.spaceFacilities)}` : '',
+                        ci.technicalAvFacilities ? `🎙️ ${esc(ci.technicalAvFacilities)}` : '',
+                        ci.foodHospitality ? `☕ ${esc(ci.foodHospitality)}` : '',
+                        ci.parkingSecurity ? `🅿️ ${esc(ci.parkingSecurity)}` : '',
+                        ci.extraServicesUpdates ? `🔔 ${esc(ci.extraServicesUpdates)}` : '',
+                        ci.contactPerson ? `📞 ${esc(ci.contactPerson)}` : ''
+                    ].filter(Boolean);
+                    return parts.length ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;margin:0.45rem 0;font-size:12px;color:#334155;display:grid;gap:3px;">${parts.map((line) => `<div>${line}</div>`).join('')}</div>` : '';
+                })() : ''}
                 <div class="btn-row">
                     <button type="button" class="btn-sm btn-primary ev-det">Details</button>
                     <button type="button" class="btn-sm btn-secondary ev-info">📋 Update Event Info</button>
                     <button type="button" class="btn-sm btn-secondary ev-edit">Edit / Media</button>
                     ${ev.status === 'DRAFT' ? '<button type="button" class="btn-sm btn-secondary ev-pub">Publish</button>' : ''}
-                    ${(ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED') ? '<button type="button" class="btn-sm btn-success ev-comp">Complete</button>' : ''}
+                    ${(ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED') ? '<button type="button" class="btn-sm btn-success ev-comp">Complete</button><button type="button" class="btn-sm btn-danger ev-cancel">Cancel Event</button>' : ''}
                     <button type="button" class="btn-sm btn-danger ev-del">Delete</button>
                 </div>
             `;
@@ -1217,6 +1498,21 @@
                     loadOverview();
                 } catch (err) { notify(err.message, 'error'); }
             });
+            c.querySelector('.ev-cancel')?.addEventListener('click', async () => {
+                const reason = window.prompt(`Cancel "${ev.eventName}"? Enter a short reason to notify all booked professionals, vendors, and pass holders:`, 'Unavoidable circumstances');
+                if (reason === null) return;
+                try {
+                    const res = await api(`/api/events/${ev.id}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'CANCELLED', reason: reason.trim() })
+                    });
+                    const nCount = Number(res?.notifiedCount || 0);
+                    notify(`Event cancelled. ${nCount} participant(s) and related dashboards notified.`);
+                    await loadEvents();
+                    loadOverview();
+                } catch (err) { notify(err.message, 'error'); }
+            });
             c.querySelector('.ev-del')?.addEventListener('click', async () => {
                 if (!confirm(`Delete event "${ev.eventName}"?`)) return;
                 try {
@@ -1230,6 +1526,23 @@
         });
     }
 
+    async function loadEvents() {
+        const list = await refreshEventsCache();
+        renderManageEventsGrid(list);
+    }
+
+    document.getElementById('me-search')?.addEventListener('input', () => renderManageEventsGrid());
+    document.getElementById('me-status')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-date-from')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-date-to')?.addEventListener('change', () => renderManageEventsGrid());
+    document.getElementById('me-clear-btn')?.addEventListener('click', () => {
+        if (document.getElementById('me-search')) document.getElementById('me-search').value = '';
+        if (document.getElementById('me-status')) document.getElementById('me-status').value = 'ALL';
+        if (document.getElementById('me-date-from')) document.getElementById('me-date-from').value = '';
+        if (document.getElementById('me-date-to')) document.getElementById('me-date-to').value = '';
+        renderManageEventsGrid();
+    });
+
     async function loadOrganizerPasses() {
         const list = await refreshEventsCache();
         const grid = document.getElementById('organizer-passes-grid');
@@ -1241,12 +1554,43 @@
         }
         list.forEach((ev) => {
             const published = Boolean(ev.passesPublished);
+            const totalQty = Number(ev.passTotalQuantity || ev.expectedGuests || 100);
+            const sold = Number(ev.passesSold || 0);
+            const remaining = ev.passesRemaining != null ? Number(ev.passesRemaining) : Math.max(0, totalQty - sold);
+            const soldOut = Boolean(ev.passesSoldOut) || (totalQty > 0 && remaining === 0);
+            const revenue = Number(ev.passRevenue || 0);
+            const pct = totalQty > 0 ? Math.min(100, Math.round((sold / totalQty) * 100)) : 0;
             const c = document.createElement('article');
             c.className = 'studio-work-card';
             c.innerHTML = `
-                <span class="module-tag">${esc(ev.eventType)} • ${published ? 'Passes Published ✓' : 'Not Published'}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="module-tag">${esc(ev.eventType)} • ${published ? 'Passes Published ✓' : 'Not Published'}</span>
+                    ${published && soldOut ? '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;">SOLD OUT</span>' : ''}
+                </div>
                 <h3>${esc(ev.eventName)}</h3>
                 <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Status: <strong>${esc(ev.status)}</strong></p>
+                ${published ? `
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;">
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;text-align:center;">
+                        <div style="font-size:11px;color:#64748b;font-weight:700;">Total</div>
+                        <div style="font-size:14px;font-weight:800;color:#0f172a;">${totalQty}</div>
+                    </div>
+                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;text-align:center;">
+                        <div style="font-size:11px;color:#1d4ed8;font-weight:700;">Sold</div>
+                        <div style="font-size:14px;font-weight:800;color:#1e3a8a;">${sold}</div>
+                    </div>
+                    <div style="background:${soldOut ? '#fef2f2' : '#ecfdf5'};border:1px solid ${soldOut ? '#fecaca' : '#a7f3d0'};border-radius:8px;padding:6px 8px;text-align:center;">
+                        <div style="font-size:11px;color:${soldOut ? '#b91c1c' : '#047857'};font-weight:700;">Remaining</div>
+                        <div style="font-size:14px;font-weight:800;color:${soldOut ? '#991b1b' : '#065f46'};">${remaining}</div>
+                    </div>
+                    <div style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;text-align:center;">
+                        <div style="font-size:11px;color:#a16207;font-weight:700;">Revenue</div>
+                        <div style="font-size:14px;font-weight:800;color:#854d0e;">₹${revenue.toLocaleString('en-IN')}</div>
+                    </div>
+                </div>
+                <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:8px;">
+                    <div style="height:100%;width:${pct}%;background:${soldOut ? '#dc2626' : '#4f46e5'};transition:width 0.25s ease;"></div>
+                </div>` : ''}
                 <div class="form-grid" style="margin:10px 0;">
                     <div class="field-group">
                         <label>Pass Price (₹)</label>
@@ -1254,7 +1598,7 @@
                     </div>
                     <div class="field-group">
                         <label>Total Passes</label>
-                        <input type="number" min="1" step="1" class="op-qty" value="${Number(ev.passTotalQuantity || ev.expectedGuests || 100)}">
+                        <input type="number" min="1" step="1" class="op-qty" value="${totalQty}">
                     </div>
                 </div>
                 <div class="btn-row">
@@ -1522,69 +1866,6 @@
         });
     }
 
-    async function loadOrganizerPasses() {
-        const list = await refreshEventsCache();
-        const grid = document.getElementById('organizer-passes-grid');
-        if (!grid) return;
-        grid.innerHTML = '';
-        if (!list.length) {
-            grid.innerHTML = '<p class="brand-subtitle">No saved events yet. Create an event first, then publish passes for it here.</p>';
-            return;
-        }
-        list.forEach((ev) => {
-            const published = Boolean(ev.passesPublished);
-            const c = document.createElement('article');
-            c.className = 'studio-work-card';
-            c.innerHTML = `
-                <span class="module-tag">${esc(ev.eventType)} • ${published ? 'Passes Published ✓' : 'Not Published'}</span>
-                <h3>${esc(ev.eventName)}</h3>
-                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Status: <strong>${esc(ev.status)}</strong></p>
-                <div class="form-grid" style="margin:10px 0;">
-                    <div class="field-group">
-                        <label>Pass Price (₹)</label>
-                        <input type="number" min="0" step="1" class="op-price" value="${Number(ev.passPrice || 0)}">
-                    </div>
-                    <div class="field-group">
-                        <label>Total Passes</label>
-                        <input type="number" min="1" step="1" class="op-qty" value="${Number(ev.passTotalQuantity || ev.expectedGuests || 100)}">
-                    </div>
-                </div>
-                <div class="btn-row">
-                    <button type="button" class="btn-sm btn-primary op-pub">${published ? 'Update &amp; Republish Passes' : 'Publish Passes to Users'}</button>
-                    ${published ? '<button type="button" class="btn-sm btn-secondary op-unpub">Unpublish Passes</button>' : ''}
-                </div>
-            `;
-            c.querySelector('.op-pub')?.addEventListener('click', async () => {
-                const passPrice = Number(c.querySelector('.op-price')?.value || 0);
-                const totalQuantity = Number(c.querySelector('.op-qty')?.value || 100);
-                try {
-                    await api(`/api/events/${ev.id}/passes/publish`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ passPrice, totalQuantity, published: true })
-                    });
-                    notify(`Passes published for "${ev.eventName}" — now bookable in User Dashboard!`);
-                    await loadOrganizerPasses();
-                } catch (err) {
-                    notify(err.message, 'error');
-                }
-            });
-            c.querySelector('.op-unpub')?.addEventListener('click', async () => {
-                try {
-                    await api(`/api/events/${ev.id}/passes/publish`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ published: false })
-                    });
-                    notify(`Passes unpublished for "${ev.eventName}".`);
-                    await loadOrganizerPasses();
-                } catch (err) {
-                    notify(err.message, 'error');
-                }
-            });
-            grid.appendChild(c);
-        });
-    }
     document.getElementById('pr-search-btn')?.addEventListener('click', loadProfessionals);
     document.getElementById('pr-clear-btn')?.addEventListener('click', () => { document.getElementById('pr-q').value = ''; document.getElementById('pr-cat').value = ''; document.getElementById('pr-city').value = ''; loadProfessionals(); });
 
@@ -1938,7 +2219,14 @@
         rows.forEach((q) => {
             const tr = document.createElement('tr');
             const st = String(q.status || 'ENQUIRY_SENT').toUpperCase();
-            const budget = Number(q.amount || 0) > 0 ? `₹${Number(q.amount).toLocaleString('en-IN')}` : 'On Enquiry';
+            const cStatus = String(q.contractStatus || 'NONE').toUpperCase();
+            const contractSigned = Boolean(q.contractSigned);
+            const hasContract = Boolean(q.contractId) && cStatus !== 'NONE';
+            const totalAmt = Number(q.totalAmount || q.amount || 0);
+            const paidAmt = Number(q.paidAmount || 0);
+            const remAmt = Number(q.remainingBalance != null ? q.remainingBalance : Math.max(0, totalAmt - paidAmt));
+            const paySt = String(q.paymentStatus || 'PENDING').toUpperCase();
+            const budget = totalAmt > 0 ? `₹${totalAmt.toLocaleString('en-IN')}` : 'On Enquiry';
             const locMatch = String(q.notes || '').match(/Location URL:\s*(https?:\/\/[^\s|]+)/i);
             const locLinkHtml = locMatch ? `<div style="margin-top:4px;"><a href="${esc(locMatch[1])}" target="_blank" rel="noopener noreferrer" style="color:#be123c;font-weight:700;">📍 Open Location Link ↗</a></div>` : '';
             tr.innerHTML = `
@@ -1946,15 +2234,70 @@
                 <td><div><strong>${esc(q.clientName)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(q.clientPhone || '')}${q.clientEmail ? ' • ' + esc(q.clientEmail) : ''}</div></td>
                 <td><div><strong>${esc(q.title)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(q.venueOrHost || '')}</div></td>
                 <td>${esc(q.scheduledSlot || 'TBD')}</td>
-                <td>${budget}</td>
-                <td style="max-width:260px;font-size:0.82rem;">${esc(q.notes || '—')}${locLinkHtml}</td>
-                <td><span class="pill">${esc(st)}</span></td>
                 <td>
-                    <button type="button" class="btn-sm btn-primary ce-act" data-st="CONFIRMED">Confirm</button>
-                    <button type="button" class="btn-sm btn-secondary ce-act" data-st="REVIEWED">Reviewed</button>
-                    <button type="button" class="btn-sm btn-danger ce-act" data-st="DECLINED">Decline</button>
+                    <div>${budget}</div>
+                    ${totalAmt > 0 ? `<div style="font-size:0.76rem;color:#64748b;">Paid: ₹${paidAmt.toLocaleString('en-IN')} • Rem: ₹${remAmt.toLocaleString('en-IN')}</div>` : ''}
+                </td>
+                <td style="max-width:260px;font-size:0.82rem;">${esc(q.notes || '—')}${locLinkHtml}</td>
+                <td>
+                    <div><span class="pill">${esc(st)}</span></div>
+                    <div style="margin-top:4px;font-size:0.75rem;">
+                        ${contractSigned
+                            ? `<span class="pill" style="background:#dcfce7;color:#166534;">✅ Signed (${esc(q.contractNumber)})</span>`
+                            : hasContract
+                                ? `<span class="pill" style="background:#fef3c7;color:#92400e;">⏳ Sent (${esc(q.contractNumber)})</span>`
+                                : '<span class="pill">📄 No Contract</span>'}
+                    </div>
+                    ${hasContract ? `<div style="margin-top:4px;font-size:0.74rem;color:#475569;">Pay: <strong>${esc(paySt)}</strong></div>` : ''}
+                </td>
+                <td>
+                    ${st === 'CONFIRMED' || st === 'PAID' || st === 'PARTIALLY_PAID'
+                        ? `<span class="pill" style="background:#dcfce7;color:#166534;border-color:#86efac;">✓ ${esc(st)}</span>`
+                        : st === 'DECLINED'
+                            ? '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;">✕ Declined</span>'
+                            : `
+                                <button type="button" class="btn-sm btn-primary ce-act" data-st="CONFIRMED">Confirm</button>
+                                ${st === 'REVIEWED' ? '' : '<button type="button" class="btn-sm btn-secondary ce-act" data-st="REVIEWED">Reviewed</button>'}
+                                <button type="button" class="btn-sm btn-danger ce-act" data-st="DECLINED">Decline</button>
+                            `}
+                    ${st !== 'DECLINED' && !hasContract ? `<button type="button" class="btn-sm btn-primary ce-contract">📄 Create Contract</button>` : ''}
                     ${q.clientUserId ? `<button type="button" class="btn-sm btn-secondary ce-connect" data-ew-connect-user="${q.clientUserId}">🤝 Mutual Connect</button>` : ''}
                 </td>`;
+            tr.querySelector('.ce-contract')?.addEventListener('click', () => {
+                openModal(`📄 Create Contract — ${q.bookingCode} (${q.clientName})`, `
+                    <form id="ce-contract-form" style="display:grid;gap:12px;">
+                        <div style="font-size:0.86rem;color:#475569;">Client: <strong>${esc(q.clientName)}</strong> • Event: <strong>${esc(q.title)}</strong></div>
+                        <div class="field-group">
+                            <label for="cec-amt">Agreed Contract Amount (₹) *</label>
+                            <input type="number" id="cec-amt" min="1" step="1" required value="${totalAmt > 0 ? totalAmt : 25000}">
+                        </div>
+                        <div class="field-group">
+                            <label for="cec-terms">Contract Terms &amp; Conditions</label>
+                            <textarea id="cec-terms" rows="3" placeholder="Deliverables, schedule, and payment terms...">Standard Event Management & Client Contract (${esc(q.bookingCode)}). Payment unlocks after both parties sign.</textarea>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;">
+                            <button type="submit" class="btn-sm btn-primary">Create &amp; Send Contract</button>
+                        </div>
+                    </form>
+                `);
+                document.getElementById('ce-contract-form')?.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    try {
+                        const agreedAmount = Number(document.getElementById('cec-amt').value || 0);
+                        const termsAndConditions = document.getElementById('cec-terms').value.trim();
+                        await api(`/api/organizer/client-enquiries/${q.id}/contract`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ agreedAmount, termsAndConditions })
+                        });
+                        closeModal();
+                        notify(`Contract created and sent to ${q.clientName}!`);
+                        await loadClientEnquiries();
+                    } catch (err) {
+                        notify(err.message || 'Could not create contract', 'error');
+                    }
+                });
+            });
             tr.querySelector('.ce-connect')?.addEventListener('click', (e) => {
                 window.EWWorkflowChat?.mutualConnect({ targetUserId: Number(q.clientUserId) }, e.currentTarget);
             });
@@ -2263,34 +2606,6 @@
         } catch (err) { notify(err.message, 'error'); }
     });
 
-    // 13. SCHEDULE
-    async function loadScheduleView() {
-        await refreshEventsCache();
-        const evId = document.getElementById('sc-event').value;
-        if (!evId) return;
-        const rows = await api(`/api/organizer/schedule/${evId}`);
-        const tbody = document.getElementById('sc-tbody');
-        tbody.innerHTML = rows.length ? '' : '<tr><td colspan="6">No schedule slots yet.</td></tr>';
-        rows.forEach((s) => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${esc(s.scheduleDate)}</td><td>${esc(s.startTime)} - ${esc(s.endTime)}</td><td><strong>${esc(s.title)}</strong></td><td>${esc(s.assignedProfessionalName || '-')}</td><td>${esc(s.status)}</td><td><button type="button" class="btn-sm btn-danger sc-del">Delete</button></td>`;
-            tr.querySelector('.sc-del').addEventListener('click', async () => { await api(`/api/organizer/schedule/item/${s.id}`, { method: 'DELETE' }); loadScheduleView(); });
-            tbody.appendChild(tr);
-        });
-    }
-    document.getElementById('sc-event')?.addEventListener('change', loadScheduleView);
-    document.getElementById('sc-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-            await api(`/api/organizer/schedule/${document.getElementById('sc-event').value}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title: document.getElementById('sc-title').value, scheduleDate: document.getElementById('sc-date').value, startTime: document.getElementById('sc-start').value, endTime: document.getElementById('sc-end').value, assignedProfessionalName: document.getElementById('sc-prof').value })
-            });
-            document.getElementById('sc-form').reset();
-            loadScheduleView();
-        } catch (err) { notify(err.message, 'error'); }
-    });
-
     // 14, 15, 17, 18. REVIEWS, PAYMENTS, REPORTS, SETTINGS
     async function loadReviews() {
         const rows = await api('/api/organizer/reviews');
@@ -2369,6 +2684,9 @@
                     <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ₹${total.toLocaleString('en-IN')}):</span><strong id="opm-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : `₹${Number((total * 0.18).toFixed(2)).toLocaleString('en-IN')}`}</strong></div>
                     <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;font-size:13.5px;color:#be123c;"><span>Total Payable (incl. GST):</span><strong id="opm-gst-total">₹${Number((remaining + (alreadyPaid > 0 ? 0 : total * 0.18)).toFixed(2)).toLocaleString('en-IN')}</strong></div>
                 </div>
+                <div id="opm-nonref-warn" style="grid-column:1/-1;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;line-height:1.45;" hidden>
+                    ⚠️ <strong>Non-Refundable Warning:</strong> If this event is cancelled, the advance or partial payment will <strong>not</strong> be returned/refunded.
+                </div>
                 <div id="opm-err" class="status-banner error full" hidden></div>
                 <div class="btn-row full" style="display:flex;justify-content:flex-end;gap:8px;">
                     <button type="button" class="btn-sm btn-secondary" id="opm-cancel">Cancel</button>
@@ -2394,6 +2712,14 @@
             if (totEl) totEl.textContent = `₹${tot.toLocaleString('en-IN')}`;
         };
 
+        const warnEl = document.getElementById('opm-nonref-warn');
+        const toggleNonRefWarn = () => {
+            if (!warnEl) return;
+            const t = typeSel?.value || 'FULL';
+            warnEl.hidden = (t !== 'ADVANCE' && t !== 'PARTIAL');
+        };
+        toggleNonRefWarn();
+
         typeSel?.addEventListener('change', () => {
             if (!amtInput) return;
             if (typeSel.value === 'FULL') {
@@ -2406,6 +2732,7 @@
                 amtInput.value = String(Math.max(1, Math.round(remaining / 2)));
                 if (notesInput && !notesInput.value) notesInput.placeholder = 'Partial / milestone installment';
             }
+            toggleNonRefWarn();
             updateOpmGst();
         });
         amtInput?.addEventListener('input', updateOpmGst);

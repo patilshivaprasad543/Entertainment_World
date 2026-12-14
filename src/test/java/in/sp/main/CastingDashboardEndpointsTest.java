@@ -1,9 +1,13 @@
 package in.sp.main;
 
 import com.example.demo.EntertainmentWorldApplication;
+import com.example.demo.model.Event;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
+import com.example.demo.model.VerificationStatus;
+import com.example.demo.repository.EventRepository;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.repository.VendorNotificationRepository;
 import in.sp.main.entity.ArtistProfile;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
@@ -58,10 +62,16 @@ class CastingDashboardEndpointsTest {
     private UserAccountRepository userAccountRepo;
 
     @Autowired
+    private VendorNotificationRepository vendorNotificationRepo;
+
+    @Autowired
     private CastingProjectRepository projectRepo;
 
     @Autowired
     private ProjectApplicationRepository appRepo;
+
+    @Autowired
+    private EventRepository eventRepo;
 
     @Test
     @Transactional
@@ -74,6 +84,7 @@ class CastingDashboardEndpointsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("ew-dashboard-ops.js")));
         mockMvc.perform(get("/js/ew-dashboard-ops.js")).andExpect(status().isOk());
+        mockMvc.perform(get("/js/ew-cast-board.js")).andExpect(status().isOk());
         mockMvc.perform(get("/js/ew-dashboard.js")).andExpect(status().isOk());
 
         // 2. Create isolated transactional Casting Company & Artist fixtures and authenticate
@@ -474,6 +485,52 @@ class CastingDashboardEndpointsTest {
                 .andExpect(jsonPath("$.viewedItems.length()").value(2))
                 .andExpect(jsonPath("$.searchHistory").isArray())
                 .andExpect(jsonPath("$.expensePayments").isArray());
+
+        // Specialized actor role types filter (Fresh Face, Senior Artist, Model, Villain, Comedian, Supporting Actor)
+        String specTag = "RoleSpec" + suffix;
+        java.util.Map<String, ArtistProfile> specProfiles = new java.util.LinkedHashMap<>();
+        Object[][] specRows = new Object[][]{
+                {"FRESH_FACE", "Fresh Face " + specTag, "Actor", "Fresh Face, Romantic", "Fresher (0-1 years)", 21},
+                {"SENIOR_ARTIST", "Senior Veteran " + specTag, "Actor", "Senior Artist, Character", "Professional", 52},
+                {"VILLAIN", "Villain Star " + specTag, "Actor", "Villain, Action", "Professional", 35},
+                {"COMEDIAN", "Comedy King " + specTag, "Actor", "Comedian", "Intermediate (1-3 years)", 29},
+                {"SUPPORTING_ACTOR", "Side Actor " + specTag, "Actor", "Side Actor, Supporting", "Intermediate (1-3 years)", 31},
+                {"MODEL", "Runway Model " + specTag, "Model", "Commercial Model", "Professional", 23}
+        };
+        for (int idx = 0; idx < specRows.length; idx++) {
+            Object[] row = specRows[idx];
+            ArtistProfile p = new ArtistProfile();
+            p.setFullName((String) row[1]);
+            p.setCategory((String) row[2]);
+            p.setSecondaryRoles((String) row[3]);
+            p.setExpertise((String) row[4]);
+            p.setAge((Integer) row[5]);
+            p.setGender("Male");
+            p.setCity("Mumbai");
+            p.setAgencyName("Independent");
+            p.setLanguages("Hindi, English");
+            p.setAvatarUrl("");
+            p.setEmail("spec-" + idx + "-" + suffix + "@example.org");
+            p.setPhone("+91 98200033" + idx + "0");
+            specProfiles.put((String) row[0], artistRepo.save(p));
+        }
+
+        for (java.util.Map.Entry<String, ArtistProfile> entry : specProfiles.entrySet()) {
+            mockMvc.perform(post("/api/dashboard/artists/search").session(session)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"professionalType\":\"" + entry.getKey() + "\",\"keyword\":\"" + specTag + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.artists.length()").value(1))
+                    .andExpect(jsonPath("$.artists[0].id").value(entry.getValue().getId()));
+        }
+
+        // Expertise partial matching ("Fresher" matches "Fresher (0-1 years)")
+        mockMvc.perform(post("/api/dashboard/artists/search").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"professionalType\":\"FRESH_FACE\",\"expertise\":\"Fresher\",\"keyword\":\"" + specTag + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.artists.length()").value(1))
+                .andExpect(jsonPath("$.artists[0].id").value(specProfiles.get("FRESH_FACE").getId()));
     }
 
     @Test
@@ -574,6 +631,290 @@ class CastingDashboardEndpointsTest {
         companyRepo.save(company);
         mockMvc.perform(get("/api/dashboard/overview").session(session))
                 .andExpect(status().isPaymentRequired());
+    }
+
+    @Test
+    @Transactional
+    void castingSubscriptionAndLandingExposeLivePlatformStats() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        // Create approved Actor, Vendor, Investor, Organizer + Event, and Casting Company
+        UserAccount actor = new UserAccount("Live Actor " + suffix, "live-act-" + suffix + "@example.org", "Test@1234", UserRole.ACTOR);
+        actor.setVerificationStatus(VerificationStatus.APPROVED);
+        userAccountRepo.save(actor);
+
+        UserAccount vendor = new UserAccount("Live Vendor " + suffix, "live-vnd-" + suffix + "@example.org", "Test@1234", UserRole.VENDOR);
+        vendor.setVerificationStatus(VerificationStatus.APPROVED);
+        userAccountRepo.save(vendor);
+
+        UserAccount investor = new UserAccount("Live Investor " + suffix, "live-inv-" + suffix + "@example.org", "Test@1234", UserRole.INVESTOR);
+        investor.setVerificationStatus(VerificationStatus.APPROVED);
+        userAccountRepo.save(investor);
+
+        UserAccount organizer = new UserAccount("Live Organizer " + suffix, "live-org-" + suffix + "@example.org", "Test@1234", UserRole.EVENT_MANAGEMENT);
+        organizer.setVerificationStatus(VerificationStatus.APPROVED);
+        organizer = userAccountRepo.save(organizer);
+
+        Event ev = new Event();
+        ev.setOrganizer(organizer);
+        ev.setEventName("Live Casting Expo " + suffix);
+        ev.setEventType("Film Festival");
+        ev.setCity("Mumbai");
+        ev.setEventDate(LocalDate.now().plusDays(14));
+        ev.setStatus("PUBLISHED");
+        eventRepo.save(ev);
+
+        CastingCompany company = new CastingCompany();
+        company.setRepresentativeName("Rep " + suffix);
+        company.setCompanyName("Live Pass Studio " + suffix);
+        company.setCompanyLogoPath("/assets/images/hero-spotlight.jpg");
+        company.setCompanyEmail("live-cast-" + suffix + "@example.org");
+        company.setContactNumber("+91 9820000088");
+        company.setPasswordHash(passwordService.hash("Test@1234"));
+        company.setCompanyAddress("Mumbai");
+        company.setCity("Mumbai");
+        company.setState("Maharashtra");
+        company.setCountry("India");
+        company.setCompanyDescription("Live stats verification studio");
+        company.setAccountStatus("Approved");
+        company.setAccountSuspension("Active");
+        company.setVerifiedBadge(true);
+        company = companyRepo.save(company);
+
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + company.getCompanyEmail() + "\",\"password\":\"Test@1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
+        assertNotNull(session);
+
+        mockMvc.perform(get("/api/public/casting-live-stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actorsRegisteredCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.actorsAvailableCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.eventsAvailableCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.vendorsAvailableCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.investorsAvailableCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.updatedAt").isNotEmpty());
+
+        mockMvc.perform(get("/api/public/landing-data"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liveStats.actorsRegisteredCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.eventsAvailableCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.vendorsAvailableCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.investorsAvailableCount").isNumber());
+
+        mockMvc.perform(get("/api/subscription/passes").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.liveStats.actorsRegisteredCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.actorsAvailableCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.eventsAvailableCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.vendorsAvailableCount").isNumber())
+                .andExpect(jsonPath("$.liveStats.investorsAvailableCount").isNumber());
+
+        mockMvc.perform(get("/passes.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ls-actors-reg")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ls-investors-avail")));
+
+        mockMvc.perform(get("/dashboards/casting.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("cl-actors-reg")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("cl-investors-avail")));
+    }
+
+    @Test
+    @Transactional
+    void verifyRoleBreakdownAndCastBoardKanbanWorkflow() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        CastingCompany company = new CastingCompany();
+        company.setRepresentativeName("Board Director " + suffix);
+        company.setCompanyName("Cast Board Studio " + suffix);
+        company.setCompanyLogoPath("/assets/images/hero-spotlight.jpg");
+        company.setCompanyEmail("board-" + suffix + "@example.org");
+        company.setContactNumber("+91 9820004400");
+        company.setPasswordHash(passwordService.hash("Test@1234"));
+        company.setCompanyAddress("Film City");
+        company.setCity("Mumbai");
+        company.setState("Maharashtra");
+        company.setCountry("India");
+        company.setCompanyDescription("Cast board verification studio");
+        company.setAccountStatus("Approved");
+        company.setAccountSuspension("Active");
+        company.setVerifiedBadge(true);
+        company.setActivePassCode("PASS_3_SUBSCRIPTION");
+        company.setActivePassName("Subscription Pass");
+        company.setSubscriptionActive(true);
+        company.setSubscriptionExpiry(LocalDate.now().plusMonths(3));
+        company.setContactViewsTotal(500);
+        company.setPortfolioViewsTotal(1000);
+        company.setAuditionInvitesTotal(500);
+        company = companyRepo.save(company);
+        seedService.createDefaultFolders(company.getId());
+
+        CastingProject project = new CastingProject();
+        project.setCompanyId(company.getId());
+        project.setProjectTitle("Action Feature " + suffix);
+        project.setProjectType("Feature Film");
+        project.setProductionHouseName(company.getCompanyName());
+        project.setCastingCompanyName(company.getCompanyName());
+        project.setProjectDetails("Multi-role casting breakdown");
+        project.setProjectLanguage("Hindi");
+        project.setTargetCategory("Actor");
+        project.setStatus("ACTIVE");
+        project = projectRepo.save(project);
+
+        ArtistProfile leadCandidate = new ArtistProfile();
+        leadCandidate.setFullName("Lead Applicant " + suffix);
+        leadCandidate.setCategory("Actor");
+        leadCandidate.setGender("Male");
+        leadCandidate.setAge(27);
+        leadCandidate.setCity("Mumbai");
+        leadCandidate.setAgencyName("Independent");
+        leadCandidate.setExpertise("Professional");
+        leadCandidate.setLanguages("Hindi, English");
+        leadCandidate.setAvatarUrl("");
+        leadCandidate.setEmail("lead-cb-" + suffix + "@example.org");
+        leadCandidate.setPhone("+91 9820004401");
+        leadCandidate = artistRepo.save(leadCandidate);
+
+        UserAccount leadActorUser = new UserAccount("Lead Applicant " + suffix, "lead-cb-" + suffix + "@example.org", "Secret123!", UserRole.ACTOR);
+        leadActorUser = userAccountRepo.save(leadActorUser);
+
+        ArtistProfile villainCandidate = new ArtistProfile();
+        villainCandidate.setFullName("Senior Villain " + suffix);
+        villainCandidate.setCategory("Actor");
+        villainCandidate.setGender("Male");
+        villainCandidate.setAge(50);
+        villainCandidate.setCity("Delhi");
+        villainCandidate.setAgencyName("Independent");
+        villainCandidate.setExpertise("Senior Artist");
+        villainCandidate.setLanguages("Hindi");
+        villainCandidate.setAvatarUrl("");
+        villainCandidate.setEmail("villain-cb-" + suffix + "@example.org");
+        villainCandidate.setPhone("+91 9820004402");
+        villainCandidate = artistRepo.save(villainCandidate);
+
+        ProjectApplication app = new ProjectApplication();
+        app.setProjectId(project.getId());
+        app.setArtistId(leadCandidate.getId());
+        app.setRoleName("Actor");
+        app.setStatus("SHORTLISTED");
+        app = appRepo.save(app);
+
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + company.getCompanyEmail() + "\",\"password\":\"Test@1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
+
+        // Save villainCandidate into folders so they show up in SAVED talent pool
+        mockMvc.perform(post("/api/dashboard/folders/toggle/" + villainCandidate.getId()).session(session))
+                .andExpect(status().isOk());
+
+        // 1. Create named character roles with budget ranges & required counts
+        MvcResult leadRoleRes = mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/requirements").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"characterName\":\"Vikram - Lead Hero\",\"actorType\":\"Lead Actor / Hero\",\"ageMin\":25,\"ageMax\":30,\"artistsRequiredCount\":1,\"remuneration\":50000,\"remunerationMax\":120000,\"remunerationBasis\":\"Per project\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.boardStage").value("OPEN"))
+                .andExpect(jsonPath("$.remunerationMax").value(120000))
+                .andReturn();
+        long leadRoleId = extractFirstId(leadRoleRes.getResponse().getContentAsString());
+
+        MvcResult villainRoleRes = mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/requirements").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"characterName\":\"Kaala - Villain\",\"actorType\":\"Villain / Antagonist\",\"ageMin\":40,\"ageMax\":60,\"artistsRequiredCount\":1,\"remuneration\":40000,\"remunerationMax\":90000}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long villainRoleId = extractFirstId(villainRoleRes.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/requirements").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"characterName\":\"Comic Sidekick\",\"actorType\":\"Comedian / Comedy Artist\",\"artistsRequiredCount\":2,\"remuneration\":15000,\"remunerationMax\":30000}"))
+                .andExpect(status().isCreated());
+
+        // 2. Load Cast Board: 3 OPEN roles, unassigned applicant + saved artist in talentPool
+        mockMvc.perform(get("/api/dashboard/projects/" + project.getId() + "/cast-board").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.totalRoles").value(3))
+                .andExpect(jsonPath("$.summary.openRoles").value(3))
+                .andExpect(jsonPath("$.summary.totalSlotsRequired").value(4))
+                .andExpect(jsonPath("$.talentPool[?(@.artistId==" + leadCandidate.getId() + ")]").isNotEmpty())
+                .andExpect(jsonPath("$.talentPool[?(@.artistId==" + villainCandidate.getId() + ")]").isNotEmpty());
+
+        // 3. Assign shortlisted applicant to Lead Hero -> moves role to IN_AUDITION
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + app.getId() + ",\"actingRequirementId\":" + leadRoleId + ",\"slotStatus\":\"INVITED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.boardStage").value("IN_AUDITION"))
+                .andExpect(jsonPath("$.slotStatus").value("INVITED"));
+
+        // 4. Lock Lead Hero cast -> moves role to LOCKED and notifies actor
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + app.getId() + ",\"actingRequirementId\":" + leadRoleId + ",\"slotStatus\":\"SELECTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.boardStage").value("LOCKED"))
+                .andExpect(jsonPath("$.slotStatus").value("SELECTED"))
+                .andExpect(jsonPath("$.notified").value(true));
+
+        assertTrue(vendorNotificationRepo.findByRecipientOrderByCreatedAtDesc(leadActorUser).stream()
+                .anyMatch(n -> "CASTING_ROLE_LOCKED".equals(n.getType()) && n.getMessage().contains("Vikram - Lead Hero")));
+
+        // 5. Assign saved artist (without prior applicationId) onto Villain role
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"artistId\":" + villainCandidate.getId() + ",\"actingRequirementId\":" + villainRoleId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actingRequirementId").value(villainRoleId))
+                .andExpect(jsonPath("$.boardStage").value("IN_AUDITION"));
+
+        // 6. Verify board KPIs reflect 1 OPEN, 1 IN_AUDITION, 1 LOCKED & 1 slot filled
+        mockMvc.perform(get("/api/dashboard/projects/" + project.getId() + "/cast-board").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.openRoles").value(1))
+                .andExpect(jsonPath("$.summary.inAuditionRoles").value(1))
+                .andExpect(jsonPath("$.summary.lockedRoles").value(1))
+                .andExpect(jsonPath("$.summary.totalSlotsCast").value(1));
+
+        // 7. Manual Kanban stage move + unassign back to talentPool
+        mockMvc.perform(patch("/api/dashboard/requirements/" + villainRoleId + "/board-stage").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"boardStage\":\"LOCKED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.boardStage").value("LOCKED"));
+
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + app.getId() + ",\"actingRequirementId\":null,\"slotStatus\":\"SHORTLISTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actingRequirementId").doesNotExist());
+
+        // 8. Reject candidate -> moves out of active talentPool into rejectedPool; assigning restores them
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + app.getId() + ",\"actingRequirementId\":null,\"slotStatus\":\"REJECTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slotStatus").value("REJECTED"));
+
+        mockMvc.perform(get("/api/dashboard/projects/" + project.getId() + "/cast-board").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.talentPool[?(@.artistId==" + leadCandidate.getId() + ")]").isEmpty())
+                .andExpect(jsonPath("$.rejectedPool[?(@.artistId==" + leadCandidate.getId() + ")]").isNotEmpty())
+                .andExpect(jsonPath("$.summary.rejectedCount").value(1));
+
+        mockMvc.perform(post("/api/dashboard/projects/" + project.getId() + "/cast-board/assign").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"applicationId\":" + app.getId() + ",\"actingRequirementId\":" + leadRoleId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slotStatus").value("SHORTLISTED"));
     }
 
     private long extractFirstId(String json) {

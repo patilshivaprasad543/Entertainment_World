@@ -209,7 +209,9 @@ public class SharedPlatformService {
                 UserAccount other = nc.getRequester() != null && nc.getRequester().getId().equals(me.getId())
                         ? nc.getRecipient()
                         : nc.getRequester();
-                addPartnerId(ids, me, other);
+                if (isWorkflowRolePairAllowed(me, other)) {
+                    addPartnerId(ids, me, other);
+                }
             });
         }
         // Venue Enquiries, Quotations, and Bookings (Organizer <-> Venue Vendor)
@@ -304,15 +306,17 @@ public class SharedPlatformService {
                     projectApplicationRepository.findByProjectIdInOrderByAppliedAtDesc(projIds).forEach(app -> {
                         artistProfileRepository.findById(app.getArtistId()).ifPresent(ap -> {
                             if (ap.getEmail() != null) {
-                                userAccountRepository.findByEmailAndRole(ap.getEmail().trim().toLowerCase(), UserRole.ACTOR)
+                                String emailNorm = ap.getEmail().trim().toLowerCase(Locale.ROOT);
+                                userAccountRepository.findByEmailAndRole(emailNorm, UserRole.ACTOR)
+                                        .or(() -> userAccountRepository.findByEmailAndRole(emailNorm, UserRole.INFLUENCER))
                                         .ifPresent(u -> addPartnerId(ids, me, u));
                             }
                         });
                     });
                 }
             });
-        } else if (me.getRole() == UserRole.ACTOR && me.getEmail() != null) {
-            artistProfileRepository.findByEmailIgnoreCase(me.getEmail()).ifPresent(ap -> {
+        } else if ((me.getRole() == UserRole.ACTOR || me.getRole() == UserRole.INFLUENCER) && me.getEmail() != null) {
+            artistProfileRepository.findAllByEmailIgnoreCaseOrderByIdDesc(me.getEmail().trim()).forEach(ap -> {
                 projectApplicationRepository.findByArtistIdOrderByAppliedAtDesc(ap.getId()).forEach(app -> {
                     castingProjectRepository.findById(app.getProjectId()).ifPresent(proj -> {
                         castingCompanyRepository.findById(proj.getCompanyId()).ifPresent(cc -> {
@@ -337,6 +341,17 @@ public class SharedPlatformService {
         return ids;
     }
 
+    private static boolean isWorkflowRolePairAllowed(UserAccount me, UserAccount other) {
+        if (me == null || other == null || me.getRole() == null || other.getRole() == null) {
+            return true;
+        }
+        boolean meCasting = me.getRole() == UserRole.CASTING;
+        boolean otherCasting = other.getRole() == UserRole.CASTING;
+        boolean meBlockedForCasting = me.getRole() == UserRole.BRAND || me.getRole() == UserRole.USER;
+        boolean otherBlockedForCasting = other.getRole() == UserRole.BRAND || other.getRole() == UserRole.USER;
+        return !((meCasting && otherBlockedForCasting) || (otherCasting && meBlockedForCasting));
+    }
+
     public List<Map<String, Object>> listMessagingContacts(UserAccount me, String roleFilter, String q) {
         Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
         if (connectedIds.isEmpty()) {
@@ -348,6 +363,7 @@ public class SharedPlatformService {
                 .filter(u -> !u.getId().equals(me.getId()))
                 .filter(u -> !u.isSuspended())
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED)
+                .filter(u -> isWorkflowRolePairAllowed(me, u))
                 .filter(u -> rNorm.isEmpty() || u.getRole().name().equalsIgnoreCase(rNorm))
                 .filter(u -> qNorm.isEmpty()
                         || containsIgnoreCase(u.getFullName(), qNorm)

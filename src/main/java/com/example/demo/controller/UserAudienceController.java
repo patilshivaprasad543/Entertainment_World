@@ -52,6 +52,9 @@ public class UserAudienceController {
     private final ArtistProfileRepository artistRepo;
     private final OrganizerProfileRepository organizerProfileRepo;
     private final SavedWishlistItemRepository wishlistRepo;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.EventManagementService eventManagementService;
+
     private final UserAudienceBookingRepository bookingRepo;
     private final VendorNotificationRepository notificationRepo;
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
@@ -283,6 +286,28 @@ public class UserAudienceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toBookingMap(saved));
     }
 
+    @PostMapping("/enquiries/{id}/contract/sign")
+    public Map<String, Object> signEnquiryContract(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount user = requireSubscribedUser(request);
+        if (eventManagementService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Event service unavailable.");
+        }
+        return eventManagementService.signClientEnquiryContract(user, id);
+    }
+
+    @PostMapping("/enquiries/{id}/pay")
+    public Map<String, Object> payEnquiry(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = requireSubscribedUser(request);
+        if (eventManagementService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Event service unavailable.");
+        }
+        return eventManagementService.payClientEnquiry(user, id, body);
+    }
+
     @PostMapping("/bookings/{id}/cancel")
     @Transactional
     public Map<String, Object> cancelBooking(@PathVariable("id") Long id, HttpServletRequest request) {
@@ -500,7 +525,10 @@ public class UserAudienceController {
 
     private List<Map<String, Object>> loadRealEvents() {
         return eventRepo.findAll().stream()
-                .filter(e -> e.isPassesPublished() && !"CANCELLED".equalsIgnoreCase(e.getStatus()) && !"DRAFT".equalsIgnoreCase(e.getStatus()))
+                .filter(e -> e.isPassesPublished()
+                        && !"CANCELLED".equalsIgnoreCase(e.getStatus())
+                        && !"DRAFT".equalsIgnoreCase(e.getStatus())
+                        && !"COMPLETED".equalsIgnoreCase(e.getStatus()))
                 .map(e -> {
                     UserAccount org = e.getOrganizer();
                     OrganizerProfile op = org != null ? organizerProfileRepo.findByUserAccount(org).orElse(null) : null;
@@ -745,6 +773,9 @@ public class UserAudienceController {
         m.put("ticketCode", nonBlank(b.getTicketCode(), ""));
         m.put("notes", nonBlank(b.getNotes(), ""));
         m.put("refundNote", nonBlank(b.getRefundNote(), ""));
+        if ("MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && eventManagementService != null) {
+            eventManagementService.enrichClientEnquiryContractAndPayment(m, b);
+        }
         return m;
     }
 

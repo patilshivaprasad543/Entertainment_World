@@ -73,9 +73,6 @@
                                 <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">Show</button>
                             </div>
                         </div>
-                        <div class="demo-credentials" style="margin-top: 10px; padding: 10px; background: rgba(255, 251, 235, 0.85); border: 1px solid #fef3c7; border-radius: 8px; font-size: 0.8rem; color: #92400e;">
-                            <strong>Demo Brand Account:</strong> <code>brand@entertainmentworld.com</code> / <code>brand123</code>
-                        </div>
                         <button type="submit" class="submit-btn" id="login-submit">Sign In to Brand Dashboard</button>
                         <p class="terms-note">By signing in, you agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button>.</p>
                     </form>

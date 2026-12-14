@@ -6,10 +6,13 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
     async function api(url, opts) {
-        const res = await fetch(url, Object.assign({
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' }
-        }, opts || {}));
+        const jwt = sessionStorage.getItem('ew_brand_jwt');
+        const headers = Object.assign(
+            { 'Content-Type': 'application/json' },
+            jwt ? { Authorization: 'Bearer ' + jwt } : {},
+            (opts && opts.headers) || {}
+        );
+        const res = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts || {}, { headers }));
         const text = await res.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }

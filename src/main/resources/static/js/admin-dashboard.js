@@ -820,6 +820,74 @@
         loadAllAdminData().then(() => showToast('Admin console refreshed'));
     });
 
+    async function loadAdminDisputes() {
+        const listEl = document.getElementById('adm-disputes-list');
+        const badgeEl = document.getElementById('admin-disputes-badge');
+        const statusSel = document.getElementById('adm-disputes-status');
+        if (!listEl) return;
+        const st = statusSel ? statusSel.value : '';
+        listEl.innerHTML = '<div class="ew-app-meta">Loading disputes...</div>';
+        try {
+            const url = st ? `/api/admin/disputes?status=${encodeURIComponent(st)}` : '/api/admin/disputes';
+            const rows = await api(url);
+            const items = Array.isArray(rows) ? rows : [];
+            const activeCount = items.filter((d) => ['OPEN', 'UNDER_REVIEW'].includes(String(d.status || '').toUpperCase())).length;
+            if (badgeEl) badgeEl.textContent = String(activeCount);
+            if (!items.length) {
+                listEl.innerHTML = '<div class="ew-empty-state">No disputes match this filter.</div>';
+                return;
+            }
+            listEl.innerHTML = items.map((d) => {
+                const stUp = String(d.status || 'OPEN').toUpperCase();
+                const isResolved = stUp === 'RESOLVED';
+                const badgeCls = isResolved ? 'accepted' : (stUp === 'UNDER_REVIEW' ? 'shortlisted' : 'rejected');
+                return `
+                <article class="ew-card" style="padding:16px;margin-bottom:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                        <div>
+                            <div style="font-size:12px;font-weight:700;color:#be123c;">${escapeHtml(d.caseCode || ('DSP-' + d.id))} · Raised by ${escapeHtml(d.raisedByRole || '')} (${escapeHtml(d.raisedByName || '')})</div>
+                            <h3 style="margin:3px 0 2px;font-size:16px;">${escapeHtml(d.reason || 'Contract Dispute')}</h3>
+                            <div class="ew-app-meta">${escapeHtml(d.contextTitle || '')} · Brand: <strong>${escapeHtml(d.brandName || '—')}</strong> · Creator: <strong>${escapeHtml(d.professionalName || '—')}</strong></div>
+                        </div>
+                        <span class="ew-badge ${badgeCls}">${escapeHtml(stUp.replace(/_/g, ' '))}</span>
+                    </div>
+                    <p style="margin:10px 0;font-size:13.5px;color:#334155;">${escapeHtml(d.description || '')}</p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-dsp-inspect" data-id="${d.id}">⚖ Inspect &amp; Mediate</button>
+                        ${!isResolved ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm adm-dsp-resolve" data-id="${d.id}">✓ Mark Resolved</button>` : ''}
+                    </div>
+                </article>`;
+            }).join('');
+            listEl.querySelectorAll('.adm-dsp-inspect').forEach((btn) => {
+                btn.addEventListener('click', () => window.EWDisputeCenter?.openCaseModal(btn.dataset.id));
+            });
+            listEl.querySelectorAll('.adm-dsp-resolve').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const notes = prompt('Enter resolution notes for both parties:', 'Resolved via Admin mediation.');
+                    if (notes === null) return;
+                    try {
+                        await api(`/api/admin/disputes/${btn.dataset.id}/resolve`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                resolutionOutcome: 'MUTUAL_SETTLEMENT',
+                                resolutionNotes: notes.trim() || 'Resolved via Admin mediation.'
+                            })
+                        });
+                        showToast('Dispute resolved and contract unfrozen.');
+                        await loadAdminDisputes();
+                    } catch (err) {
+                        showToast(err.message);
+                    }
+                });
+            });
+        } catch (err) {
+            listEl.innerHTML = `<div class="ew-app-meta" style="color:#b91c1c;">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    document.getElementById('adm-disputes-status')?.addEventListener('change', loadAdminDisputes);
+    document.getElementById('adm-disputes-refresh')?.addEventListener('click', loadAdminDisputes);
+
     async function loadAllAdminData() {
         await Promise.all([
             loadOverviewMetrics(),
@@ -830,7 +898,8 @@
             loadContactEnquiries(),
             loadComplaints(),
             loadAnnouncements(),
-            loadSettings()
+            loadSettings(),
+            loadAdminDisputes()
         ]);
     }
 

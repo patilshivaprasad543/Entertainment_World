@@ -161,9 +161,27 @@
             </div>
         `).join('') || '<div class="ew-meta-note">No activity recorded.</div>';
 
-        const brandSigDisplay = c.brandSignatureType === 'DRAWN' && c.brandSignatureData
-            ? `<img src="${esc(c.brandSignatureData)}" alt="Brand Signature" style="max-height:38px;border:1px solid #e2e8f0;border-radius:4px;background:#fff;vertical-align:middle">`
-            : esc(c.brandSignatureData || c.brandSignatureName || 'Pending');
+        const formatSignatureDisplay = (sigType, sigData, fallbackText, altLabel) => {
+            const data = String(sigData || '').trim();
+            if ((sigType === 'DRAWN' || data.startsWith('data:image/')) && data) {
+                return `<span style="display:inline-block;background:#ffffff !important;border:1px solid #cbd5e1;border-radius:8px;padding:6px 12px;vertical-align:middle;"><img src="${esc(data)}" alt="${esc(altLabel)}" style="display:block;max-height:54px;min-height:36px;width:auto;background:#ffffff !important;"></span>`;
+            }
+            if (data) {
+                return `<span style="display:inline-block;background:#ffffff !important;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-family:Georgia,serif;font-style:italic;font-size:15px;font-weight:600;color:#0f172a;vertical-align:middle;">${esc(data)}</span>`;
+            }
+            return esc(fallbackText);
+        };
+
+        const proSigDisplay = c.professionalSignedAt
+            ? `${formatSignatureDisplay(c.professionalSignatureType, c.professionalSignatureData, `Signed (${c.professionalSignatureType || 'E-SIGN'})`, 'Professional Signature')} <span class="ew-meta-note">(✓ Signed ${esc(String(c.professionalSignedAt).replace('T', ' ').slice(0, 16))})</span>`
+            : 'Awaiting your signature';
+
+        const brandSigDisplay = formatSignatureDisplay(
+            c.brandSignatureType,
+            c.brandSignatureData,
+            c.brandSignatureName || 'Pending',
+            'Brand Signature'
+        );
 
         const activeDsp = activeDisputeForContract(c.id);
         const canDispute = !activeDsp && (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED');
@@ -221,11 +239,11 @@
                         <div class="ew-bc-sig-grid">
                             <div>
                                 <div class="ew-bc-kpi-label">Professional E-Signature</div>
-                                <div style="margin-top:4px;">${c.professionalSignedAt ? `✓ Signed (${esc(c.professionalSignatureType)}) at ${esc(String(c.professionalSignedAt).replace('T', ' ').slice(0, 16))}` : 'Awaiting your signature'}</div>
+                                <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${proSigDisplay}</div>
                             </div>
                             <div>
                                 <div class="ew-bc-kpi-label">Brand / Company Signature</div>
-                                <div style="margin-top:4px;">${brandSigDisplay}${c.brandCountersignedAt ? ` <span class="ew-meta-note">(Countersigned ${esc(String(c.brandCountersignedAt).replace('T', ' ').slice(0, 16))})</span>` : ''}</div>
+                                <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${brandSigDisplay}${c.brandCountersignedAt ? ` <span class="ew-meta-note">(Countersigned ${esc(String(c.brandCountersignedAt).replace('T', ' ').slice(0, 16))})</span>` : ''}</div>
                             </div>
                         </div>
                         <hr style="margin:18px 0;border:0;border-top:1px solid #ece6de">
@@ -348,7 +366,12 @@
         const canvas = document.getElementById('bcSigCanvas');
         if (canvas) {
             const ctx = canvas.getContext('2d');
-            ctx.lineWidth = 2;
+            const fillWhiteCanvas = () => {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            };
+            fillWhiteCanvas();
+            ctx.lineWidth = 2.5;
             ctx.lineCap = 'round';
             ctx.strokeStyle = '#0f172a';
             let drawing = false;
@@ -361,6 +384,7 @@
             window.addEventListener('pointerup', () => { drawing = false; });
             document.getElementById('bcSigClearBtn')?.addEventListener('click', () => {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                fillWhiteCanvas();
                 hasDrawn = false;
             });
         }

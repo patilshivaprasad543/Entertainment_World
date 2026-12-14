@@ -55,6 +55,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
     @Autowired private SubscriptionPlanRepository subscriptionPlanRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
+    @Autowired private CastingPitchProfileRepository pitchProfileRepository;
     @Autowired private PasswordService passwordService;
 
     @MockitoBean
@@ -157,6 +158,20 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
         CastingProject p2 = createOpenProject(studio, "Project Two " + suffix);
         CastingProject p3 = createOpenProject(studio, "Project Three " + suffix);
         CastingProject p4 = createOpenProject(studio, "Project Four " + suffix);
+
+        // Seed Admin-approved Section 42 Pitch Profile for the studio (required alongside project fundraising approval)
+        CastingPitchProfile approvedPitchProfile = new CastingPitchProfile();
+        approvedPitchProfile.setCastingCompanyId(studio.getId());
+        approvedPitchProfile.setProjectId(p1.getId());
+        approvedPitchProfile.setFinancialYear(com.example.demo.service.FundraisingComplianceService.currentFinancialYear());
+        approvedPitchProfile.setIncorporationCertificateUrl("https://docs.example.org/incorp-" + suffix + ".pdf");
+        approvedPitchProfile.setRegisteredValuerReportUrl("https://docs.example.org/valuer-" + suffix + ".pdf");
+        approvedPitchProfile.setBoardResolutionUrl("https://docs.example.org/board-" + suffix + ".pdf");
+        approvedPitchProfile.setAdminApprovalStatus("APPROVED");
+        approvedPitchProfile.setMaxOffereesAllowed(200);
+        approvedPitchProfile.setCurrentOffereesCount(0);
+        approvedPitchProfile.setOffereeUserIdsJson("[]");
+        pitchProfileRepository.save(approvedPitchProfile);
 
         // Marketplace redacts NDA pitch deck & financials for FREE user
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))

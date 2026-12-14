@@ -4,48 +4,181 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vendor Portal — Entertainment World</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/vendor-auth.css?v=3">
-    <link rel="stylesheet" href="/css/ew-unified-dashboard.css?v=4">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body.vendor-auth-page {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #faf7f4;
+            color: #0f1014;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .simple-topbar {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            transition: max-width 0.25s ease;
+        }
+        .simple-topbar.wide { max-width: 720px; }
+        .vendor-auth-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1px solid #e5e0d8;
+            color: #0f1014;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .vendor-auth-back:hover { border-color: #d4a853; }
+        .simple-brand-pill {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #9f1239;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        .vendor-auth-box {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border: 1px solid #e7e2da;
+            border-radius: 16px;
+            padding: 28px 26px;
+            box-shadow: 0 10px 30px rgba(15, 16, 20, 0.06);
+            transition: max-width 0.25s ease;
+        }
+        .vendor-auth-box.is-register { max-width: 720px; }
+        .vendor-auth-header h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #0f1014; }
+        .vendor-auth-header p { margin: 0 0 18px; font-size: 13.5px; color: #64748b; }
+        .vendor-auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f4f1ec;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+        .tab-btn {
+            border: none;
+            background: transparent;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            color: #0f1014;
+            box-shadow: 0 1px 4px rgba(15, 16, 20, 0.08);
+        }
+        .status-banner {
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .status-banner.success {
+            background: #ecfdf5;
+            color: #065f46;
+            border-color: #a7f3d0;
+        }
+        .vendor-auth-form { display: flex; flex-direction: column; gap: 14px; }
+        .vendor-auth-form[hidden] { display: none; }
+        .vendor-auth-field { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        .vendor-auth-field label { font-size: 13px; font-weight: 600; color: #1e293b; }
+        .vendor-auth-req { color: #e11d48; }
+        .vendor-auth-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d6d0c4;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #0f1014;
+            background: #ffffff;
+            outline: none;
+        }
+        .vendor-auth-input:focus {
+            border-color: #e11d48;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+        }
+        .vendor-auth-password-wrap { position: relative; display: flex; align-items: center; }
+        .vendor-auth-password-wrap .vendor-auth-input { padding-right: 60px; }
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            border: none;
+            background: #f4f1ec;
+            color: #334155;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .vendor-auth-button {
+            width: 100%;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 10px;
+            background: #e11d48;
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .vendor-auth-button:hover { background: #be123c; }
+        .vendor-auth-button:disabled { opacity: 0.65; cursor: not-allowed; }
+        .vendor-auth-footer { margin: 4px 0 0; text-align: center; font-size: 13px; color: #64748b; }
+        .vendor-auth-switch-link, .terms-link {
+            border: none;
+            background: none;
+            color: #e11d48;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            font-size: inherit;
+        }
+        .vendor-auth-reg-note { margin: 0; font-size: 12.5px; color: #64748b; }
+        .vendor-auth-reg-scroll { display: flex; flex-direction: column; gap: 16px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+        .vendor-auth-reg-section { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid #f1ede6; }
+        .vendor-auth-section-title { margin: 0; font-size: 13.5px; font-weight: 700; color: #0f1014; }
+        .vendor-auth-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .vendor-auth-terms-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+        .vendor-auth-hint { font-size: 12px; color: #64748b; }
+        @media (max-width: 600px) { .vendor-auth-field-row { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body class="vendor-auth-page" data-role="VENDOR" data-endpoint="/api/auth/vendors" data-mode="document-verification">
-    <main class="vendor-auth-shell">
-        <canvas id="vendor-3d-canvas" class="vendor-3d-canvas" aria-hidden="true"></canvas>
-        <div class="vendor-cursor-glow" aria-hidden="true"></div>
-        <aside class="vendor-auth-visual" aria-label="Entertainment World Vendor Portal">
-            <div class="vendor-spotlight-beams" aria-hidden="true"></div>
+    <div id="simple-topbar" class="simple-topbar">
+        <a href="/index.html" class="vendor-auth-back">&larr; All Modules</a>
+        <span class="simple-brand-pill">Vendor Portal</span>
+    </div>
 
-            <div class="vendor-auth-top">
-                <a href="/index.html" class="vendor-auth-back">&larr; All Modules</a>
-            </div>
-
-            <div class="vendor-auth-copy">
-                <div class="vendor-auth-brand">
-                    <span class="vendor-auth-brand-mark" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#D6AE64"/>
-                        </svg>
-                    </span>
-                    <div>
-                        <span class="vendor-auth-brand-name">Entertainment World</span>
-                        <span class="vendor-auth-brand-sub">VENDOR PORTAL</span>
-                    </div>
-                </div>
-
-                <h1 class="vendor-auth-headline">
-                    Your Business.<br>
-                    <span>Your Spotlight.</span>
-                </h1>
-                <p class="vendor-auth-supporting">
-                    Connect with productions, event organizers and entertainment opportunities through one unified platform.
-                </p>
-            </div>
-        </aside>
-
-        <section class="vendor-auth-panel">
-            <section class="vendor-auth-box" id="vendor-auth-box" aria-labelledby="module-title">
+    <section class="vendor-auth-box" id="vendor-auth-box" aria-labelledby="module-title">
                 <header class="vendor-auth-header">
                     <h2 id="module-title">Welcome Back</h2>
                     <p id="module-subtitle">Sign in to your vendor workspace.</p>
@@ -245,57 +378,15 @@
                         <button type="button" id="vendor-goto-login" class="vendor-auth-switch-link">Sign In</button>
                     </p>
                 </form>
-            </section>
-        </section>
-    </main>
+    </section>
 
-    <!-- Vendor Dashboard Video Tour Modal -->
-    <div id="tour-modal" class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="tour-modal-title" hidden>
-        <div class="terms-modal-card tour-modal-card">
-            <div class="terms-modal-header">
-                <div>
-                    <span class="tour-eyebrow">INTERACTIVE WALKTHROUGH</span>
-                    <h2 id="tour-modal-title">Vendor Dashboard Video Tour</h2>
-                </div>
-                <button type="button" id="tour-modal-close" class="terms-modal-close" aria-label="Close Video Tour">&times;</button>
-            </div>
-
-            <div class="tour-player-stage">
-                <div class="tour-stage-top">
-                    <span id="tour-chapter-pill" class="tour-chapter-pill">Chapter 1 of 4</span>
-                    <span id="tour-time-label" class="tour-time-label">00:00 / 00:28</span>
-                </div>
-                <div class="tour-video-wrap">
-                    <canvas id="tour-canvas" width="1280" height="720" hidden></canvas>
-                    <video id="tour-video" class="tour-video" autoplay muted playsinline></video>
-                </div>
-                <div id="tour-progress-track" class="tour-progress-track" title="Click to seek">
-                    <div id="tour-progress-bar" class="tour-progress-bar" style="width: 0%;"></div>
-                </div>
-                <div class="tour-controls">
-                    <div class="tour-controls-left">
-                        <button type="button" id="tour-prev-btn" class="tour-ctrl-btn" aria-label="Previous chapter">&larr; Prev</button>
-                        <button type="button" id="tour-play-btn" class="tour-ctrl-btn primary">Pause</button>
-                        <button type="button" id="tour-next-btn" class="tour-ctrl-btn" aria-label="Next chapter">Next &rarr;</button>
-                        <button type="button" id="tour-sound-btn" class="tour-ctrl-btn" aria-label="Toggle voiceover sound" aria-pressed="true">Sound: On</button>
-                        <button type="button" id="tour-fullscreen-btn" class="tour-ctrl-btn" aria-label="Fullscreen video">Fullscreen</button>
-                    </div>
-                    <button type="button" id="tour-try-demo" class="tour-demo-btn">Go to Sign In</button>
-                </div>
-            </div>
-
-            <div id="tour-chapters" class="tour-chapters"></div>
-        </div>
-    </div>
-
-    <script src="https://unpkg.com/three@0.160.0/build/three.min.js" defer></script>
-    <script src="/js/vendor-auth-3d.js?v=2" defer></script>
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/forgot-password.js?v=1"></script>
     <script src="/js/ew-terms.js?v=1"></script>
     <script>
         (() => {
+            const topbar = document.getElementById('simple-topbar');
             const box = document.getElementById('vendor-auth-box');
             const titleEl = document.getElementById('module-title');
             const subtitleEl = document.getElementById('module-subtitle');
@@ -308,6 +399,7 @@
             document.addEventListener('ew:tabchange', (e) => {
                 const isReg = e.detail?.tab === 'register';
                 box?.classList.toggle('is-register', isReg);
+                topbar?.classList.toggle('wide', isReg);
                 if (titleEl) titleEl.textContent = isReg ? 'Create Vendor Account' : 'Welcome Back';
                 if (subtitleEl) {
                     subtitleEl.textContent = isReg
@@ -325,60 +417,7 @@
             };
             bindLoadingLabel('login-submit', 'Signing in...', 'Sign In');
             bindLoadingLabel('register-submit', 'Creating account...', 'Create Vendor Account');
-
-            const fpModal = document.getElementById('ew-fp-modal');
-            if (fpModal) {
-                fpModal.style.background = 'rgba(7, 7, 9, 0.78)';
-                const fpCard = fpModal.querySelector(':scope > div');
-                if (fpCard) {
-                    fpCard.style.background = '#17171B';
-                    fpCard.style.color = '#F5F2EC';
-                    fpCard.style.border = '1px solid rgba(214, 174, 100, 0.28)';
-                    fpCard.style.boxShadow = '0 28px 72px rgba(0, 0, 0, 0.72)';
-                }
-                fpModal.querySelectorAll('p').forEach((p) => { p.style.color = '#96918A'; });
-                fpModal.querySelectorAll('input').forEach((inp) => {
-                    inp.style.background = '#0D0D10';
-                    inp.style.color = '#F5F2EC';
-                    inp.style.borderColor = 'rgba(214, 174, 100, 0.25)';
-                });
-                const fpClose = document.getElementById('ew-fp-close');
-                if (fpClose) { fpClose.style.background = '#0D0D10'; fpClose.style.color = '#F5F2EC'; fpClose.style.border = '1px solid rgba(214, 174, 100, 0.25)'; }
-                const fpSend = document.getElementById('ew-fp-send-btn');
-                if (fpSend) fpSend.style.background = '#E91E4D';
-                const fpVerify = document.getElementById('ew-fp-verify-btn');
-                if (fpVerify) { fpVerify.style.background = '#D6AE64'; fpVerify.style.color = '#0D0D10'; }
-                const fpSubmit = document.getElementById('ew-fp-submit-btn');
-                if (fpSubmit) fpSubmit.style.background = 'linear-gradient(135deg, #E91E4D, #C8153F)';
-            }
-
-            const otpModal = document.getElementById('panel-register-otp-modal');
-            if (otpModal) {
-                otpModal.style.background = 'rgba(7, 7, 9, 0.78)';
-                const otpCard = otpModal.querySelector(':scope > div');
-                if (otpCard) {
-                    otpCard.style.background = '#17171B';
-                    otpCard.style.color = '#F5F2EC';
-                    otpCard.style.border = '1px solid rgba(214, 174, 100, 0.28)';
-                    otpCard.style.boxShadow = '0 28px 72px rgba(0, 0, 0, 0.72)';
-                }
-                const desc = otpModal.querySelector('.ew-otp-modal-desc');
-                if (desc) desc.style.color = '#96918A';
-                const otpInput = otpModal.querySelector('.ew-otp-modal-input');
-                if (otpInput) {
-                    otpInput.style.background = '#0D0D10';
-                    otpInput.style.color = '#F5F2EC';
-                    otpInput.style.borderColor = 'rgba(214, 174, 100, 0.35)';
-                }
-                const cancelBtn = otpModal.querySelector('.ew-otp-modal-cancel');
-                if (cancelBtn) { cancelBtn.style.background = '#0D0D10'; cancelBtn.style.color = '#F5F2EC'; cancelBtn.style.borderColor = 'rgba(255,255,255,0.12)'; }
-                const resendBtn = otpModal.querySelector('.ew-otp-modal-resend');
-                if (resendBtn) { resendBtn.style.background = '#17171B'; resendBtn.style.color = '#D6AE64'; resendBtn.style.borderColor = 'rgba(214, 174, 100, 0.35)'; }
-                const verifyBtn = otpModal.querySelector('.ew-otp-modal-verify');
-                if (verifyBtn) verifyBtn.style.background = '#E91E4D';
-            }
         })();
     </script>
-    <script src="/js/ew-unified-rope-bg.js?v=2"></script>
 </body>
 </html>

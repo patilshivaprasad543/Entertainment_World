@@ -1,5 +1,6 @@
 package in.sp.main.controller;
 
+import com.example.demo.service.CastingLiveStatsService;
 import com.example.demo.service.PortalBridgeService;
 import in.sp.main.entity.ArtistProfile;
 import in.sp.main.entity.CastingCompany;
@@ -39,6 +40,7 @@ public class AuthAndPublicController {
     private final PortalBridgeService portalBridgeService;
     private final CastingMediaJsonHelper mediaJsonHelper;
     private final com.example.demo.service.EmailOtpService emailOtpService;
+    private final CastingLiveStatsService castingLiveStatsService;
 
     public AuthAndPublicController(CastingCompanyRepository companyRepo,
                                    SuperAdminRepository adminRepo,
@@ -51,7 +53,8 @@ public class AuthAndPublicController {
                                    SessionAuthHelper authHelper,
                                    PortalBridgeService portalBridgeService,
                                    CastingMediaJsonHelper mediaJsonHelper,
-                                   com.example.demo.service.EmailOtpService emailOtpService) {
+                                   com.example.demo.service.EmailOtpService emailOtpService,
+                                   CastingLiveStatsService castingLiveStatsService) {
         this.companyRepo = companyRepo;
         this.adminRepo = adminRepo;
         this.passRepo = passRepo;
@@ -64,6 +67,12 @@ public class AuthAndPublicController {
         this.portalBridgeService = portalBridgeService;
         this.mediaJsonHelper = mediaJsonHelper;
         this.emailOtpService = emailOtpService;
+        this.castingLiveStatsService = castingLiveStatsService;
+    }
+
+    @GetMapping("/public/casting-live-stats")
+    public ResponseEntity<?> getCastingLiveStats() {
+        return ResponseEntity.ok(castingLiveStatsService.getCastingLiveStats());
     }
 
     @GetMapping("/public/passes")
@@ -91,11 +100,13 @@ public class AuthAndPublicController {
                     m.put("verifiedBadge", c.isVerifiedBadge());
                     return m;
                 }).toList();
+        Map<String, Object> liveStats = castingLiveStatsService.getCastingLiveStats();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("passes", passRepo.findAllByOrderByDisplayOrderAsc());
         out.put("categoryCounts", categoryCounts);
-        out.put("artistsCount", artists.size());
-        out.put("approvedStudiosCount", companyRepo.count());
+        out.put("artistsCount", liveStats.get("actorsRegisteredCount"));
+        out.put("approvedStudiosCount", liveStats.get("approvedStudiosCount"));
+        out.put("liveStats", liveStats);
         out.put("approvedStudios", approvedStudios);
         out.put("featuredArtists", artists.stream().limit(8).map(a -> Map.of(
                 "id", a.getId(),

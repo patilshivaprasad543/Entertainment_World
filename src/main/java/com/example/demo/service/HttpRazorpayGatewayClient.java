@@ -32,6 +32,7 @@ public class HttpRazorpayGatewayClient implements RazorpayGatewayClient {
     public HttpRazorpayGatewayClient(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(15))
                 .build();
     }
@@ -61,6 +62,7 @@ public class HttpRazorpayGatewayClient implements RazorpayGatewayClient {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(ORDERS_URI)
+                .version(HttpClient.Version.HTTP_1_1)
                 .timeout(Duration.ofSeconds(20))
                 .header("Authorization", "Basic " + basicToken)
                 .header("Content-Type", "application/json")
@@ -68,30 +70,39 @@ public class HttpRazorpayGatewayClient implements RazorpayGatewayClient {
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
                 .build();
 
-        try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                String reason = extractRazorpayError(response.body(), response.statusCode());
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, reason);
+        IOException lastIo = null;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    String reason = extractRazorpayError(response.body(), response.statusCode());
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, reason);
+                }
+                Map<String, Object> parsed = objectMapper.readValue(response.body(), MAP_TYPE);
+                String orderId = parsed != null && parsed.get("id") != null ? String.valueOf(parsed.get("id")) : "";
+                if (orderId.isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Razorpay API returned an empty order ID.");
+                }
+                long returnedAmount = parsed.get("amount") != null ? Long.parseLong(String.valueOf(parsed.get("amount"))) : amountPaise;
+                String returnedCurrency = parsed.get("currency") != null ? String.valueOf(parsed.get("currency")) : currency;
+                String returnedReceipt = parsed.get("receipt") != null ? String.valueOf(parsed.get("receipt")) : (receipt != null ? receipt : "");
+                String status = parsed.get("status") != null ? String.valueOf(parsed.get("status")) : "created";
+                return new RazorpayOrderResult(orderId, returnedAmount, returnedCurrency, returnedReceipt, status);
+            } catch (ResponseStatusException ex) {
+                throw ex;
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Razorpay request was interrupted.");
+            } catch (IOException ex) {
+                lastIo = ex;
             }
-            Map<String, Object> parsed = objectMapper.readValue(response.body(), MAP_TYPE);
-            String orderId = parsed != null && parsed.get("id") != null ? String.valueOf(parsed.get("id")) : "";
-            if (orderId.isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Razorpay API returned an empty order ID.");
-            }
-            long returnedAmount = parsed.get("amount") != null ? Long.parseLong(String.valueOf(parsed.get("amount"))) : amountPaise;
-            String returnedCurrency = parsed.get("currency") != null ? String.valueOf(parsed.get("currency")) : currency;
-            String returnedReceipt = parsed.get("receipt") != null ? String.valueOf(parsed.get("receipt")) : (receipt != null ? receipt : "");
-            String status = parsed.get("status") != null ? String.valueOf(parsed.get("status")) : "created";
-            return new RazorpayOrderResult(orderId, returnedAmount, returnedCurrency, returnedReceipt, status);
-        } catch (ResponseStatusException ex) {
-            throw ex;
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Razorpay request was interrupted.");
-        } catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to reach Razorpay API: " + ex.getMessage());
         }
+        String errDetail = lastIo != null
+                ? (lastIo.getMessage() != null && !lastIo.getMessage().isBlank()
+                    ? lastIo.getMessage()
+                    : lastIo.getClass().getSimpleName())
+                : "Unknown network error";
+        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to reach Razorpay API: " + errDetail);
     }
 
     @SuppressWarnings("unchecked")

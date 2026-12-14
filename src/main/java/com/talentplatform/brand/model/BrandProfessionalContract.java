@@ -96,6 +96,66 @@ public class BrandProfessionalContract {
     private boolean disputeFrozen;
     private boolean requiresPhysicalShipment;
 
+    @Column(length = 40)
+    private String contractType = "PROFESSIONAL";
+
+    @Column(length = 40)
+    private String partyType = "PROFESSIONAL";
+
+    @Column(length = 120)
+    private String recipientId;
+
+    @Column(length = 180)
+    private String recipientName;
+
+    @Column(columnDefinition = "TEXT")
+    private String scopeOrTier;
+
+    @Column(columnDefinition = "TEXT")
+    private String eventName;
+
+    @Column(columnDefinition = "TEXT")
+    private String eventVenue;
+
+    @Column(length = 120)
+    private String eventCity;
+
+    @Column(length = 120)
+    private String eventDates;
+
+    @Column(length = 40)
+    private String counterpartyGstin;
+
+    @Column(length = 80)
+    private String sponsorshipTier;
+
+    private BigDecimal baseAmount = BigDecimal.ZERO;
+    private boolean gstAdded = false;
+    private BigDecimal gstAmount = BigDecimal.ZERO;
+    private boolean tdsDeducted = false;
+    private BigDecimal tdsAmount = BigDecimal.ZERO;
+
+    @Column(length = 40)
+    private String payoutSplit = "50/50";
+
+    private Integer payoutWindowDays = 7;
+
+    @Column(length = 40)
+    private String lateInterestPct = "1.5%/month";
+
+    private Integer breachCureHours = 48;
+
+    @Column(columnDefinition = "TEXT")
+    private String refundTiersJson;
+
+    @Column(columnDefinition = "TEXT")
+    private String signedPdfUrl;
+
+    @Column(columnDefinition = "TEXT")
+    private String executionProofUrl;
+
+    private boolean executionProofApproved = false;
+
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -180,6 +240,78 @@ public class BrandProfessionalContract {
     public void setDisputeFrozen(boolean disputeFrozen) { this.disputeFrozen = disputeFrozen; }
     public boolean isRequiresPhysicalShipment() { return requiresPhysicalShipment; }
     public void setRequiresPhysicalShipment(boolean requiresPhysicalShipment) { this.requiresPhysicalShipment = requiresPhysicalShipment; }
+
+    public String getContractType() { return contractType; }
+    public void setContractType(String contractType) { this.contractType = contractType; }
+
+    public String getPartyType() { return partyType; }
+    public void setPartyType(String partyType) { this.partyType = partyType; }
+
+    public String getRecipientId() { return recipientId; }
+    public void setRecipientId(String recipientId) { this.recipientId = recipientId; }
+
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
+
+    public String getScopeOrTier() { return scopeOrTier; }
+    public void setScopeOrTier(String scopeOrTier) { this.scopeOrTier = scopeOrTier; }
+
+    public String getEventName() { return eventName; }
+    public void setEventName(String eventName) { this.eventName = eventName; }
+
+    public String getEventVenue() { return eventVenue; }
+    public void setEventVenue(String eventVenue) { this.eventVenue = eventVenue; }
+
+    public String getEventCity() { return eventCity; }
+    public void setEventCity(String eventCity) { this.eventCity = eventCity; }
+
+    public String getEventDates() { return eventDates; }
+    public void setEventDates(String eventDates) { this.eventDates = eventDates; }
+
+    public String getCounterpartyGstin() { return counterpartyGstin; }
+    public void setCounterpartyGstin(String counterpartyGstin) { this.counterpartyGstin = counterpartyGstin; }
+
+    public String getSponsorshipTier() { return sponsorshipTier; }
+    public void setSponsorshipTier(String sponsorshipTier) { this.sponsorshipTier = sponsorshipTier; }
+
+    public BigDecimal getBaseAmount() { return baseAmount; }
+    public void setBaseAmount(BigDecimal baseAmount) { this.baseAmount = baseAmount; }
+
+    public boolean isGstAdded() { return gstAdded; }
+    public void setGstAdded(boolean gstAdded) { this.gstAdded = gstAdded; }
+
+    public BigDecimal getGstAmount() { return gstAmount; }
+    public void setGstAmount(BigDecimal gstAmount) { this.gstAmount = gstAmount; }
+
+    public boolean isTdsDeducted() { return tdsDeducted; }
+    public void setTdsDeducted(boolean tdsDeducted) { this.tdsDeducted = tdsDeducted; }
+
+    public BigDecimal getTdsAmount() { return tdsAmount; }
+    public void setTdsAmount(BigDecimal tdsAmount) { this.tdsAmount = tdsAmount; }
+
+    public String getPayoutSplit() { return payoutSplit; }
+    public void setPayoutSplit(String payoutSplit) { this.payoutSplit = payoutSplit; }
+
+    public Integer getPayoutWindowDays() { return payoutWindowDays; }
+    public void setPayoutWindowDays(Integer payoutWindowDays) { this.payoutWindowDays = payoutWindowDays; }
+
+    public String getLateInterestPct() { return lateInterestPct; }
+    public void setLateInterestPct(String lateInterestPct) { this.lateInterestPct = lateInterestPct; }
+
+    public Integer getBreachCureHours() { return breachCureHours; }
+    public void setBreachCureHours(Integer breachCureHours) { this.breachCureHours = breachCureHours; }
+
+    public String getRefundTiersJson() { return refundTiersJson; }
+    public void setRefundTiersJson(String refundTiersJson) { this.refundTiersJson = refundTiersJson; }
+
+    public String getSignedPdfUrl() { return signedPdfUrl; }
+    public void setSignedPdfUrl(String signedPdfUrl) { this.signedPdfUrl = signedPdfUrl; }
+
+    public String getExecutionProofUrl() { return executionProofUrl; }
+    public void setExecutionProofUrl(String executionProofUrl) { this.executionProofUrl = executionProofUrl; }
+
+    public boolean isExecutionProofApproved() { return executionProofApproved; }
+    public void setExecutionProofApproved(boolean executionProofApproved) { this.executionProofApproved = executionProofApproved; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

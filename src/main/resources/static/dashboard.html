@@ -510,7 +510,7 @@
           <div id="notif-panel" class="notif-panel"></div>
         </div>
         <div id="hdr-studio-badge" style="display:flex; align-items:center; gap:6px; font-size:0.86rem; font-weight:700;"></div>
-        <button type="button" onclick="EW.logout()" class="btn btn-primary btn-sm">Sign Out</button>
+        <button type="button" id="ew-signout-btn" onclick="EW.logout()" class="btn btn-primary btn-sm">Sign Out</button>
       </div>
     </div>
   </header>
@@ -586,6 +586,26 @@
           <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>My Actors &amp; Payments</span>
         </span>
+      </button>
+      <button class="side-link" data-sec="cast-board" onclick="switchSection('cast-board')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Cast Board (Roles)</span>
+        </span>
+      </button>
+      <button class="side-link" data-sec="casting-posts" onclick="switchSection('casting-posts')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+          <span>Casting Posts</span>
+        </span>
+        <span id="side-badge-casting-posts" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
+      </button>
+      <button class="side-link" data-sec="company-reviews" onclick="switchSection('company-reviews')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Website Reviews</span>
+        </span>
+        <span id="side-badge-company-reviews" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
       </button>
 
       <div class="side-group-label">Production &amp; Partners</div>
@@ -707,6 +727,13 @@
         <button type="button" onclick="closeModal('edit-profile-modal')" aria-label="Close" title="Close" class="btn btn-outline-dark btn-sm">&times;</button>
       </div>
       <form id="edit-profile-form">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+          <img id="ep-logo-preview" src="/assets/images/hero-spotlight.jpg" alt="Studio Profile Picture" style="width:64px; height:64px; border-radius:14px; object-fit:cover; border:2px solid #fff; flex-shrink:0;">
+          <div style="flex:1; min-width:0;">
+            <label for="ep-logo-file" class="form-label" style="margin-bottom:4px;">Profile Picture / Studio Logo</label>
+            <input type="file" id="ep-logo-file" class="form-control" accept="image/*" style="padding:6px 10px; font-size:0.82rem;">
+          </div>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
           <div>
             <label class="form-label">Representative Name</label>
@@ -776,11 +803,14 @@
   <script src="/js/razorpay-checkout.js?v=3"></script>
   <script src="/js/ew-availability-calendar.js?v=4"></script>
   <script src="/js/ew-invoice-pdf.js?v=2"></script>
-  <script src="/js/ew-dashboard-ops.js?v=10"></script>
-  <script src="/js/ew-casting-modules.js?v=19"></script>
+  <script src="/js/ew-dashboard-ops.js?v=11"></script>
+  <script src="/js/ew-casting-modules.js?v=20"></script>
 
   <script src="/js/ew-movie-promotions.js?v=3"></script>
-  <script src="/js/ew-dashboard.js?v=45"></script>
+  <script src="/js/ew-casting-posts.js?v=3"></script>
+  <script src="/js/ew-casting-reviews.js?v=2"></script>
+  <script src="/js/ew-cast-board.js?v=3"></script>
+  <script src="/js/ew-dashboard.js?v=53"></script>
   <script src="/js/shared-platform-hub.js?v=25"></script>
   <script src="/js/ai-chatbot.js"></script>
 </body>

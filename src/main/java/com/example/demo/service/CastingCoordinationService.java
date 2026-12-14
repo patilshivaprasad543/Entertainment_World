@@ -56,6 +56,12 @@ public class CastingCoordinationService {
     private final CastingMediaJsonHelper mediaJsonHelper;
     private final FileStorageService fileStorage;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformContractRepository platformContractRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformContractService platformContractService;
+
     public CastingCoordinationService(
             ProductionCoordinationRequestRepository coordRepo,
             ProductionCoordinationMessageRepository coordMsgRepo,
@@ -711,6 +717,11 @@ public class CastingCoordinationService {
         if (req.getQuoteSentAt() == null || req.getGrandTotal() == null || req.getGrandTotal().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Event Manager has not sent a quotation yet.");
+        }
+        PlatformContract activeContract = findActiveCoordinationContract(req.getId());
+        if (activeContract == null || !isContractSigned(activeContract)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Contract must be created and signed before making payment. Please create and sign the contract first.");
         }
 
         BigDecimal payNow = parseDecimal(body.get("advancePaidAmount"),
@@ -1680,7 +1691,123 @@ public class CastingCoordinationService {
         out.put("cancelDeadline", cancelDeadline != null ? cancelDeadline.toString() : "");
         out.put("canCancel", canCancel);
         out.put("slotReleased", Set.of("COMPLETED", "CANCELLED", "REJECTED").contains(st));
+        PlatformContract ct = findActiveCoordinationContract(r.getId());
+        if (ct != null) {
+            String cStatus = ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "SENT";
+            out.put("contractId", ct.getId());
+            out.put("contractNumber", ct.getContractNumber());
+            out.put("contractStatus", cStatus);
+            out.put("contractSigned", isContractSigned(ct));
+            out.put("contractFirstPartyId", ct.getFirstParty() != null ? ct.getFirstParty().getId() : null);
+            out.put("contractSecondPartyId", ct.getSecondParty() != null ? ct.getSecondParty().getId() : null);
+            out.put("acceptedByFirstParty", ct.isAcceptedByFirstParty());
+            out.put("acceptedBySecondParty", ct.isAcceptedBySecondParty());
+            out.put("contractTerms", nonBlank(ct.getTermsAndConditions(), ""));
+        } else {
+            out.put("contractId", null);
+            out.put("contractNumber", "");
+            out.put("contractStatus", "NONE");
+            out.put("contractSigned", false);
+            out.put("contractFirstPartyId", null);
+            out.put("contractSecondPartyId", null);
+            out.put("acceptedByFirstParty", false);
+            out.put("acceptedBySecondParty", false);
+            out.put("contractTerms", "");
+        }
         return out;
+    }
+
+    private PlatformContract findActiveCoordinationContract(Long requestId) {
+        if (platformContractRepository == null || requestId == null) return null;
+        return platformContractRepository.findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("EVENT_COORDINATION", requestId)
+                .stream()
+                .filter(c -> !"CANCELLED".equalsIgnoreCase(c.getContractStatus()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean isContractSigned(PlatformContract ct) {
+        if (ct == null || ct.getContractStatus() == null) return false;
+        String s = ct.getContractStatus().trim().toUpperCase(Locale.ROOT);
+        return Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(s);
+    }
+
+    @Transactional
+    public Map<String, Object> createCoordinationContractAsOrganizer(UserAccount organizer, Long requestId, Map<String, Object> body) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        UserAccount castingUser = resolveCastingUserAccount(req.getCompany());
+        return createCoordinationContractInternal(organizer, req, castingUser, body);
+    }
+
+    @Transactional
+    public Map<String, Object> createCoordinationContractAsCompany(CastingCompany company, Long requestId, Map<String, Object> body) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        UserAccount actor = resolveCastingUserAccount(company);
+        return createCoordinationContractInternal(actor, req, req.getEventManager(), body);
+    }
+
+    private Map<String, Object> createCoordinationContractInternal(
+            UserAccount actor,
+            ProductionCoordinationRequest req,
+            UserAccount counterparty,
+            Map<String, Object> body
+    ) {
+        if (req.getQuoteSentAt() == null || req.getGrandTotal() == null || req.getGrandTotal().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A quotation must be sent before creating the contract.");
+        }
+        if (platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Contract service unavailable.");
+        }
+        PlatformContract existing = findActiveCoordinationContract(req.getId());
+        if (existing != null) {
+            return toCoordMap(req);
+        }
+        Map<String, Object> cBody = new LinkedHashMap<>();
+        cBody.put("secondPartyId", counterparty.getId());
+        cBody.put("contractType", "CASTING_EVENT_COORDINATION");
+        cBody.put("relatedModule", "EVENT_COORDINATION");
+        cBody.put("relatedRecordId", req.getId());
+        cBody.put("serviceDetails", nonBlank(req.getTitle(), "Event Coordination") + " (" + req.getRequestCode() + ")");
+        cBody.put("agreedAmount", req.getGrandTotal());
+        if (req.getShootingStartDate() != null) cBody.put("startDate", req.getShootingStartDate().toString());
+        if (req.getShootingEndDate() != null) cBody.put("endDate", req.getShootingEndDate().toString());
+        String customTerms = body != null ? str(body.get("termsAndConditions")) : "";
+        String defaultTerms = "Standard Casting & Event Management Coordination Contract. Grand Total: ₹"
+                + req.getGrandTotal().toPlainString()
+                + ", Advance Required: ₹" + (req.getAdvanceAmount() != null ? req.getAdvanceAmount().toPlainString() : "0")
+                + ". Payment unlocks only after both parties sign/accept this contract.";
+        cBody.put("termsAndConditions", notBlank(customTerms) ? customTerms : defaultTerms);
+        cBody.put("contractStatus", "SENT");
+        platformContractService.createContract(actor, cBody);
+        return toCoordMap(req);
+    }
+
+    @Transactional
+    public Map<String, Object> signCoordinationContractAsOrganizer(UserAccount organizer, Long requestId) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        return signCoordinationContractInternal(organizer, req);
+    }
+
+    @Transactional
+    public Map<String, Object> signCoordinationContractAsCompany(CastingCompany company, Long requestId) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        UserAccount actor = resolveCastingUserAccount(company);
+        return signCoordinationContractInternal(actor, req);
+    }
+
+    private Map<String, Object> signCoordinationContractInternal(UserAccount actor, ProductionCoordinationRequest req) {
+        PlatformContract ct = findActiveCoordinationContract(req.getId());
+        if (ct == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No active contract found. Please create the contract first.");
+        }
+        if (!isContractSigned(ct) && platformContractService != null) {
+            platformContractService.updateStatus(actor, ct.getId(), "ACCEPTED");
+        }
+        return toCoordMap(req);
     }
 
     private Map<String, Object> toCoordMsgMap(ProductionCoordinationMessage m) {

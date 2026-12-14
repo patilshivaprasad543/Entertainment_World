@@ -64,6 +64,12 @@ public class EventManagementService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformPaymentRecordRepository platformPaymentRecordRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserAudienceBookingRepository audienceBookingRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformContractService platformContractService;
+
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -261,7 +267,33 @@ public class EventManagementService {
     // ==================== EVENT POSTS ====================
 
     public List<Map<String, Object>> listPosts() {
-        return postRepository.findAllByOrderByIdDesc().stream().map(this::toPostMap).toList();
+        return postRepository.findAllByOrderByIdDesc().stream()
+                .sorted(Comparator.comparing(EventPost::isPinned).reversed())
+                .map(this::toPostMap)
+                .toList();
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listPromotionalPostsForDashboard(UserAccount viewer, String roleOverride) {
+        String viewerRole = isNotBlank(roleOverride)
+                ? roleOverride.trim().toUpperCase(Locale.ROOT)
+                : (viewer != null && viewer.getRole() != null ? viewer.getRole().name() : "USER");
+        boolean countView = viewer == null || viewer.getRole() != UserRole.EVENT_MANAGEMENT;
+        List<EventPost> matched = postRepository.findAllByOrderByIdDesc().stream()
+                .filter(EventPost::isBroadcasted)
+                .filter(p -> {
+                    if ("ADMIN".equals(viewerRole)) return true;
+                    String targets = p.getTargetDashboards() == null ? "ALL" : p.getTargetDashboards().trim().toUpperCase(Locale.ROOT);
+                    if (targets.isEmpty() || "ALL".equals(targets)) return true;
+                    return Arrays.stream(targets.split(",")).map(String::trim).anyMatch(t -> t.equals(viewerRole) || "ALL".equals(t));
+                })
+                .sorted(Comparator.comparing(EventPost::isPinned).reversed())
+                .toList();
+        if (countView && !matched.isEmpty()) {
+            matched.forEach(p -> p.setViewsCount(p.getViewsCount() + 1));
+            postRepository.saveAll(matched);
+        }
+        return matched.stream().map(p -> toPostMap(p, viewer)).toList();
     }
 
     @Transactional
@@ -272,13 +304,92 @@ public class EventManagementService {
         p.setOrganizer(org);
         p.setTitle(trimOrNull(str(body.get("title"))));
         p.setDescription(desc.trim());
-        p.setPostType(strOrDefault(body.get("postType"), "ANNOUNCEMENT"));
+        p.setPostType(strOrDefault(body.get("postType"), "ANNOUNCEMENT").toUpperCase(Locale.ROOT));
+        p.setCategory(strOrDefault(body.get("category"), "PROMOTIONAL").toUpperCase(Locale.ROOT));
+        String targets = strOrDefault(body.get("targetDashboards"), "ALL").toUpperCase(Locale.ROOT);
+        p.setTargetDashboards(targets.isBlank() ? "ALL" : targets);
+        p.setCity(trimOrNull(str(body.get("city"))));
+        p.setEventDate(parseDate(body.get("eventDate")));
+        p.setCtaLabel(trimOrNull(str(body.get("ctaLabel"))));
+        p.setCtaLink(trimOrNull(str(body.get("ctaLink"))));
+        p.setTags(trimOrNull(str(body.get("tags"))));
+        p.setPinned(toBool(body.get("pinned"), false));
         String mediaUrl = trimOrNull(str(body.get("videoUrl")));
         if (!isNotBlank(mediaUrl)) mediaUrl = trimOrNull(str(body.get("mediaUrl")));
         if (isNotBlank(mediaUrl)) p.setMediaFileName(mediaUrl);
         p.setCreatedAt(LocalDateTime.now());
         p.setUpdatedAt(LocalDateTime.now());
+        EventPost saved = postRepository.save(p);
+        if (toBool(body.get("broadcastToAll"), true) && !"NONE".equalsIgnoreCase(saved.getTargetDashboards())) {
+            dispatchPostBroadcast(org, saved, saved.getTargetDashboards());
+        }
+        return toPostMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> broadcastPost(UserAccount org, Long id, String targetDashboardsRaw) {
+        EventPost p = postRepository.findByIdAndOrganizer(id, org)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event post not found."));
+        String targets = isNotBlank(targetDashboardsRaw) ? targetDashboardsRaw.trim().toUpperCase(Locale.ROOT)
+                : (isNotBlank(p.getTargetDashboards()) ? p.getTargetDashboards() : "ALL");
+        p.setTargetDashboards(targets);
+        dispatchPostBroadcast(org, p, targets);
         return toPostMap(postRepository.save(p));
+    }
+
+    @Transactional
+    public Map<String, Object> togglePinPost(UserAccount org, Long id) {
+        EventPost p = postRepository.findByIdAndOrganizer(id, org)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event post not found."));
+        p.setPinned(!p.isPinned());
+        p.setUpdatedAt(LocalDateTime.now());
+        return toPostMap(postRepository.save(p));
+    }
+
+    private int dispatchPostBroadcast(UserAccount org, EventPost p, String targetsRaw) {
+        List<UserRole> roles = resolveTargetRoles(targetsRaw);
+        List<UserAccount> recipients = userAccountRepository.findByRoleInOrderByIdDesc(roles);
+        String headline = isNotBlank(p.getTitle()) ? p.getTitle() : "Event Promotional Post";
+        String bodyText = org.getFullName() + " shared a promotional post: " + headline
+                + (isNotBlank(p.getCity()) ? " (" + p.getCity() + ")" : "")
+                + " — " + (p.getDescription().length() > 160 ? p.getDescription().substring(0, 160) + "..." : p.getDescription());
+        int sent = 0;
+        for (UserAccount u : recipients) {
+            if (u.isSuspended() || Objects.equals(u.getId(), org.getId())) continue;
+            if (u.getVerificationStatus() != null && u.getVerificationStatus() != VerificationStatus.APPROVED) continue;
+            notificationRepository.save(new VendorNotification(
+                    u,
+                    "Promo: " + headline,
+                    bodyText,
+                    "EVENT_PROMO_POST",
+                    p.getId()
+            ));
+            sent++;
+        }
+        p.setBroadcasted(true);
+        p.setNotifiedCount(p.getNotifiedCount() + sent);
+        p.setUpdatedAt(LocalDateTime.now());
+        postRepository.save(p);
+        return sent;
+    }
+
+    private static List<UserRole> resolveTargetRoles(String targetsRaw) {
+        List<UserRole> allDashboardRoles = List.of(
+                UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER,
+                UserRole.BRAND, UserRole.VENDOR, UserRole.CASTING, UserRole.INVESTOR
+        );
+        if (!isNotBlank(targetsRaw) || "ALL".equalsIgnoreCase(targetsRaw.trim())) {
+            return allDashboardRoles;
+        }
+        List<UserRole> parsed = new ArrayList<>();
+        for (String token : targetsRaw.split(",")) {
+            String t = token.trim().toUpperCase(Locale.ROOT);
+            if ("ALL".equals(t)) return allDashboardRoles;
+            try {
+                parsed.add(UserRole.valueOf(t));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return parsed.isEmpty() ? allDashboardRoles : parsed;
     }
 
     @Transactional
@@ -309,19 +420,100 @@ public class EventManagementService {
     }
 
     @Transactional
+    public Map<String, Object> uploadPostBackground(UserAccount org, Long postId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a background image file.");
+        }
+        EventPost p = postRepository.findByIdAndOrganizer(postId, org)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event post not found."));
+        String ct = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+        String orig = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        boolean isImg = ct.startsWith("image/") || orig.matches(".*\\.(png|jpe?g|gif|webp|avif|bmp)$");
+        if (!isImg) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only image files (JPG, PNG, WEBP, AVIF) are supported for card background.");
+        }
+        try {
+            String stored = storeFile(file, ORG_MEDIA_DIR);
+            p.setBackgroundImageFileName(stored);
+            p.setUpdatedAt(LocalDateTime.now());
+            return toPostMap(postRepository.save(p));
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store post background image.");
+        }
+    }
+
+    private static boolean hasActorId(String csv, Long userId) {
+        if (userId == null || !isNotBlank(csv)) return false;
+        String target = String.valueOf(userId);
+        return Arrays.stream(csv.split(",")).map(String::trim).anyMatch(target::equals);
+    }
+
+    private static String appendActorId(String csv, Long userId) {
+        if (userId == null) return csv;
+        if (hasActorId(csv, userId)) return csv;
+        String idStr = String.valueOf(userId);
+        return isNotBlank(csv) ? csv + "," + idStr : idStr;
+    }
+
+    @Transactional
     public Map<String, Object> likePost(Long id) {
+        return likePost(null, id);
+    }
+
+    @Transactional
+    public Map<String, Object> likePost(UserAccount actor, Long id) {
         EventPost p = postRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (actor != null && hasActorId(p.getLikedUserIds(), actor.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already liked this post.");
+        }
         p.setLikesCount(p.getLikesCount() + 1);
-        return toPostMap(postRepository.save(p));
+        if (actor != null) {
+            p.setLikedUserIds(appendActorId(p.getLikedUserIds(), actor.getId()));
+        }
+        return toPostMap(postRepository.save(p), actor);
     }
 
     @Transactional
     public Map<String, Object> commentPost(UserAccount org, Long id, String comment) {
         if (!isNotBlank(comment)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment cannot be empty.");
         EventPost p = postRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
-        String entry = org.getFullName() + ": " + comment.trim();
+        if (org != null && hasActorId(p.getCommentedUserIds(), org.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already commented on this post.");
+        }
+        String entry = (org != null ? org.getFullName() : "Member") + ": " + comment.trim();
         p.setCommentsLog(p.getCommentsLog() == null ? entry : p.getCommentsLog() + "\n" + entry);
-        return toPostMap(postRepository.save(p));
+        if (org != null) {
+            p.setCommentedUserIds(appendActorId(p.getCommentedUserIds(), org.getId()));
+        }
+        return toPostMap(postRepository.save(p), org);
+    }
+
+    @Transactional
+    public Map<String, Object> reviewPost(UserAccount actor, Long id, Integer rating, String comment) {
+        if (rating == null && !isNotBlank(comment)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please provide a rating (1-5) or review text.");
+        }
+        if (rating != null && (rating < 1 || rating > 5)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5.");
+        }
+        EventPost p = postRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (actor != null && hasActorId(p.getRatedUserIds(), actor.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already rated this post.");
+        }
+        if (rating != null) {
+            p.setRatingSum(p.getRatingSum() + rating);
+            p.setRatingCount(p.getRatingCount() + 1);
+        }
+        if (actor != null) {
+            p.setRatedUserIds(appendActorId(p.getRatedUserIds(), actor.getId()));
+        }
+        String stars = rating != null ? ("★" + rating + "/5 ") : "";
+        String body = isNotBlank(comment) ? comment.trim() : "Rated this promotional post";
+        String entry = (actor != null ? actor.getFullName() : "Member") + ": " + stars + body;
+        p.setCommentsLog(p.getCommentsLog() == null ? entry : p.getCommentsLog() + "\n" + entry);
+        p.setUpdatedAt(LocalDateTime.now());
+        return toPostMap(postRepository.save(p), actor);
     }
 
     @Transactional
@@ -409,6 +601,14 @@ public class EventManagementService {
         Event ev = id != null
                 ? eventRepository.findByIdAndOrganizer(id, org).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."))
                 : new Event();
+        LocalDate oldDate = id != null ? ev.getEventDate() : null;
+        String oldStart = id != null ? ev.getStartTime() : null;
+        String oldEnd = id != null ? ev.getEndTime() : null;
+        boolean scheduleShifted = id != null && (
+                !Objects.equals(oldDate, date)
+                        || !Objects.equals(trimOrNull(oldStart), start)
+                        || !Objects.equals(trimOrNull(oldEnd), end)
+        );
         ev.setOrganizer(org);
         ev.setEventName(name.trim());
         ev.setEventType(type.trim());
@@ -434,9 +634,28 @@ public class EventManagementService {
             Map<String, Object> castMap = (Map<String, Object>) infoMap;
             applyCustomerInfoFromMap(ev, castMap);
         }
+        if (scheduleShifted) {
+            String oldTiming = formatTimingLabel(oldDate, oldStart, oldEnd);
+            String newTiming = formatTimingLabel(date, start, end);
+            String reason = trimOrNull(str(body.get("rescheduleReason")));
+            if (reason == null) reason = trimOrNull(str(body.get("reason")));
+            Map<String, Object> infoMap = new LinkedHashMap<>(extractCustomerUpdateInfo(ev));
+            infoMap.put("dateAndTimings", newTiming);
+            String shiftNote = "EVENT RESCHEDULED: Shifted from " + oldTiming + " to " + newTiming
+                    + (reason != null ? " (" + reason + ")" : "");
+            String existingExtra = trimOrNull(str(infoMap.get("extraServicesUpdates")));
+            infoMap.put("extraServicesUpdates", existingExtra != null ? shiftNote + " | " + existingExtra : shiftNote);
+            applyCustomerInfoFromMap(ev, infoMap);
+        }
         if (ev.getCreatedAt() == null) ev.setCreatedAt(LocalDateTime.now());
         ev.setUpdatedAt(LocalDateTime.now());
-        return toEventMap(eventRepository.save(ev));
+        Event saved = eventRepository.save(ev);
+        Map<String, Object> out = new LinkedHashMap<>(toEventMap(saved));
+        if (scheduleShifted) {
+            int notified = broadcastEventReschedule(org, saved, oldDate, oldStart, oldEnd, trimOrNull(str(body.get("rescheduleReason"))));
+            out.put("rescheduleNotifiedCount", notified);
+        }
+        return out;
     }
 
     @Transactional
@@ -772,6 +991,11 @@ public class EventManagementService {
 
     @Transactional
     public Map<String, Object> updateEventStatus(UserAccount org, Long id, String status) {
+        return updateEventStatus(org, id, status, null);
+    }
+
+    @Transactional
+    public Map<String, Object> updateEventStatus(UserAccount org, Long id, String status, String reason) {
         Event ev = eventRepository.findByIdAndOrganizer(id, org)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
         String st = status == null ? "" : status.trim().toUpperCase();
@@ -788,6 +1012,13 @@ public class EventManagementService {
         }
         ev.setStatus(st);
         ev.setUpdatedAt(LocalDateTime.now());
+        if ("CANCELLED".equals(st)) {
+            Map<String, Object> infoMap = new LinkedHashMap<>(extractCustomerUpdateInfo(ev));
+            String cancelNote = "EVENT CANCELLED" + (isNotBlank(reason) ? ": " + reason.trim() : " by organizer.");
+            String existingExtra = trimOrNull(str(infoMap.get("extraServicesUpdates")));
+            infoMap.put("extraServicesUpdates", existingExtra != null ? cancelNote + " | " + existingExtra : cancelNote);
+            applyCustomerInfoFromMap(ev, infoMap);
+        }
         Event saved = eventRepository.save(ev);
         if ("COMPLETED".equals(st)) {
             profBookingRepository.findByOrganizerOrderByIdDesc(org).stream()
@@ -805,8 +1036,121 @@ public class EventManagementService {
                                 b.getId()
                         ));
                     });
+        } else if ("CANCELLED".equals(st)) {
+            int notified = broadcastEventCancellation(org, saved, reason);
+            Map<String, Object> out = new LinkedHashMap<>(toEventMap(saved));
+            out.put("notifiedCount", notified);
+            return out;
         }
         return toEventMap(saved);
+    }
+
+    private static String formatTimingLabel(LocalDate date, String start, String end) {
+        StringBuilder sb = new StringBuilder(date != null ? date.toString() : "TBD");
+        if (isNotBlank(start)) sb.append(" ").append(start.trim());
+        if (isNotBlank(end)) sb.append("-").append(end.trim());
+        return sb.toString();
+    }
+
+    private int broadcastEventReschedule(UserAccount org, Event ev, LocalDate oldDate, String oldStart, String oldEnd, String reason) {
+        String oldTiming = formatTimingLabel(oldDate, oldStart, oldEnd);
+        String newTiming = formatTimingLabel(ev.getEventDate(), ev.getStartTime(), ev.getEndTime());
+        String reasonSuffix = isNotBlank(reason) ? " Reason: " + reason.trim() : "";
+        String msgBody = "The event '" + ev.getEventName() + "' has been rescheduled from " + oldTiming
+                + " to " + newTiming + " by " + org.getFullName() + "." + reasonSuffix;
+
+        // Sync active professional bookings to the new date/time
+        for (EventProfessionalBooking b : profBookingRepository.findByOrganizerOrderByIdDesc(org)) {
+            if (b.getEvent() == null || !Objects.equals(b.getEvent().getId(), ev.getId())) continue;
+            String bSt = b.getStatus() == null ? "" : b.getStatus().trim().toUpperCase();
+            if (!"CANCELLED".equals(bSt) && !"REJECTED".equals(bSt) && !"COMPLETED".equals(bSt)) {
+                b.setEventDate(ev.getEventDate());
+                if (ev.getStartTime() != null) b.setStartTime(ev.getStartTime());
+                if (ev.getEndTime() != null) b.setEndTime(ev.getEndTime());
+                b.setUpdatedAt(LocalDateTime.now());
+                profBookingRepository.save(b);
+            }
+        }
+        return notifyEventStakeholders(org, ev, "Event Rescheduled: " + ev.getEventName(), msgBody, "EVENT_RESCHEDULED", false);
+    }
+
+    private int broadcastEventCancellation(UserAccount org, Event ev, String reason) {
+        String reasonSuffix = isNotBlank(reason) ? " Reason: " + reason.trim() : "";
+        String msgBody = "The event '" + ev.getEventName() + "' scheduled on " + ev.getEventDate()
+                + " has been cancelled by " + org.getFullName() + "." + reasonSuffix;
+        return notifyEventStakeholders(org, ev, "Event Cancelled: " + ev.getEventName(), msgBody, "EVENT_CANCELLED", true);
+    }
+
+    private int notifyEventStakeholders(UserAccount org, Event ev, String title, String msgBody, String notifType, boolean cancelBookings) {
+        int count = 0;
+        Set<Long> notifiedUserIds = new HashSet<>();
+
+        // 1. Professionals
+        for (EventProfessionalBooking b : profBookingRepository.findByOrganizerOrderByIdDesc(org)) {
+            if (b.getEvent() == null || !Objects.equals(b.getEvent().getId(), ev.getId())) continue;
+            if (cancelBookings) {
+                String bSt = b.getStatus() == null ? "" : b.getStatus().trim().toUpperCase();
+                if (!"CANCELLED".equals(bSt) && !"REJECTED".equals(bSt) && !"COMPLETED".equals(bSt)) {
+                    b.setStatus("CANCELLED");
+                    b.setUpdatedAt(LocalDateTime.now());
+                    profBookingRepository.save(b);
+                }
+            }
+            if (b.getProfessional() != null && notifiedUserIds.add(b.getProfessional().getId())) {
+                notificationRepository.save(new VendorNotification(b.getProfessional(), title, msgBody, notifType, ev.getId()));
+                count++;
+            }
+        }
+
+        // 2. Venue vendors
+        for (VenueBooking vb : venueBookingRepository.findByEventIdOrderByIdDesc(ev.getId())) {
+            if (cancelBookings) {
+                String vSt = vb.getStatus() == null ? "" : vb.getStatus().trim().toUpperCase();
+                if (!"CANCELLED".equals(vSt) && !"REJECTED".equals(vSt) && !"COMPLETED".equals(vSt)) {
+                    vb.setStatus("CANCELLED");
+                    vb.setUpdatedAt(LocalDateTime.now());
+                    venueBookingRepository.save(vb);
+                }
+            }
+            if (vb.getVendor() != null && notifiedUserIds.add(vb.getVendor().getId())) {
+                notificationRepository.save(new VendorNotification(vb.getVendor(), title, msgBody, notifType, ev.getId()));
+                count++;
+            }
+        }
+
+        // 3. Service vendors
+        if (categoryVendorBookingRepository != null) {
+            for (CategoryVendorBooking cb : categoryVendorBookingRepository.findByOrganizerOrderByIdDesc(org)) {
+                if (!Objects.equals(cb.getEventId(), ev.getId())) continue;
+                if (cancelBookings) {
+                    String cSt = cb.getStatus() == null ? "" : cb.getStatus().trim().toUpperCase();
+                    if (!"CANCELLED".equals(cSt) && !"REJECTED".equals(cSt) && !"COMPLETED".equals(cSt)) {
+                        cb.setStatus("CANCELLED");
+                        cb.setUpdatedAt(LocalDateTime.now());
+                        categoryVendorBookingRepository.save(cb);
+                    }
+                }
+                if (cb.getVendor() != null && notifiedUserIds.add(cb.getVendor().getId())) {
+                    notificationRepository.save(new VendorNotification(cb.getVendor(), title, msgBody, notifType, ev.getId()));
+                    count++;
+                }
+            }
+        }
+
+        // 4. Audience pass holders (Users Dashboard)
+        if (audienceBookingRepository != null) {
+            for (UserAudienceBooking ab : audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", ev.getId())) {
+                if (cancelBookings && !"CANCELLED".equalsIgnoreCase(ab.getStatus())) {
+                    ab.setStatus("CANCELLED");
+                    audienceBookingRepository.save(ab);
+                }
+                if (ab.getUserAccount() != null && notifiedUserIds.add(ab.getUserAccount().getId())) {
+                    notificationRepository.save(new VendorNotification(ab.getUserAccount(), title, msgBody, notifType, ev.getId()));
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     @Transactional
@@ -1377,10 +1721,24 @@ public class EventManagementService {
         if (ref == null || ref.isBlank()) return;
         String status = saved.getPaymentStatus() != null ? saved.getPaymentStatus().toUpperCase() : "PAID";
         try {
-            profBookingRepository.findByOrganizerOrderByIdDesc(org).stream()
+            List<EventProfessionalBooking> orgBookings = profBookingRepository.findByOrganizerOrderByIdDesc(org);
+            EventProfessionalBooking matchedBooking = orgBookings.stream()
                     .filter(b -> ref.equalsIgnoreCase(b.getBookingCode()))
                     .findFirst()
-                    .ifPresent(b -> {
+                    .orElseGet(() -> {
+                        if (!"PROFESSIONAL".equalsIgnoreCase(saved.getPayeeType()) || saved.getPayeeName() == null || saved.getPayeeName().isBlank()) {
+                            return null;
+                        }
+                        String targetName = saved.getPayeeName().trim();
+                        return orgBookings.stream()
+                                .filter(b -> b.getProfessional() != null)
+                                .filter(b -> saved.getEvent() == null || b.getEvent() == null || Objects.equals(saved.getEvent().getId(), b.getEvent().getId()))
+                                .filter(b -> targetName.equalsIgnoreCase(String.valueOf(b.getProfessional().getFullName()).trim()))
+                                .findFirst()
+                                .orElse(null);
+                    });
+            if (matchedBooking != null) {
+                EventProfessionalBooking b = matchedBooking;
                         if (platformPaymentRecordRepository != null && b.getProfessional() != null) {
                             List<PlatformPaymentRecord> existingList = platformPaymentRecordRepository
                                     .findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("EVENT_MANAGEMENT", b.getId());
@@ -1428,7 +1786,7 @@ public class EventManagementService {
                                 "PAYMENT_" + status,
                                 saved.getId()
                         ));
-                    });
+            }
         } catch (Exception ignored) {}
         try {
             venueBookingRepository.findByRequesterOrderByIdDesc(org).stream()
@@ -1668,17 +2026,54 @@ public class EventManagementService {
         m.put("photos", toPhotoUrls(e));
         m.put("videos", toVideoUrls(e));
         m.put("customerUpdateInfo", extractCustomerUpdateInfo(e));
+        int totalPassQty = e.getPassTotalQuantity() != null ? e.getPassTotalQuantity() : 100;
+        int passesSold = 0;
+        BigDecimal passRevenue = BigDecimal.ZERO;
+        if (audienceBookingRepository != null && e.getId() != null) {
+            java.util.regex.Pattern guestPat = java.util.regex.Pattern.compile("Guests:\\s*(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+            for (UserAudienceBooking ab : audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", e.getId())) {
+                String st = ab.getStatus() == null ? "" : ab.getStatus().toUpperCase(Locale.ROOT);
+                if (st.contains("CANCEL")) continue;
+                int qty = 1;
+                if (ab.getNotes() != null) {
+                    java.util.regex.Matcher gm = guestPat.matcher(ab.getNotes());
+                    if (gm.find()) {
+                        try { qty = Math.max(1, Integer.parseInt(gm.group(1))); } catch (NumberFormatException ignored) {}
+                    }
+                }
+                passesSold += qty;
+                if (ab.getAmount() != null) {
+                    passRevenue = passRevenue.add(ab.getAmount());
+                }
+            }
+        }
+        int passesRemaining = Math.max(0, totalPassQty - passesSold);
         m.put("passesPublished", e.isPassesPublished());
         m.put("passPrice", e.getPassPrice() != null ? e.getPassPrice() : BigDecimal.ZERO);
-        m.put("passTotalQuantity", e.getPassTotalQuantity() != null ? e.getPassTotalQuantity() : 100);
+        m.put("passTotalQuantity", totalPassQty);
+        m.put("passesSold", passesSold);
+        m.put("passesRemaining", passesRemaining);
+        m.put("passesSoldOut", totalPassQty > 0 && passesRemaining == 0);
+        m.put("passRevenue", passRevenue);
         return m;
     }
 
     private Map<String, Object> toPostMap(EventPost p) {
+        return toPostMap(p, null);
+    }
+
+    private Map<String, Object> toPostMap(EventPost p, UserAccount viewer) {
         String rawMedia = p.getMediaFileName();
         String mediaUrl = isNotBlank(rawMedia)
                 ? (rawMedia.startsWith("/") || rawMedia.startsWith("http") ? rawMedia : "/api/organizer/media/" + rawMedia)
                 : null;
+        String rawBg = p.getBackgroundImageFileName();
+        String backgroundImageUrl = isNotBlank(rawBg)
+                ? (rawBg.startsWith("/") || rawBg.startsWith("http") ? rawBg : "/api/organizer/media/" + rawBg)
+                : null;
+        double avgRating = p.getRatingCount() > 0
+                ? Math.round((p.getRatingSum() * 10.0) / p.getRatingCount()) / 10.0
+                : 0.0;
         boolean isVid = isNotBlank(mediaUrl) && ("VIDEO".equalsIgnoreCase(p.getPostType())
                 || mediaUrl.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|webm|mov|ogg|m4v)(\\?.*)?$")
                 || mediaUrl.toLowerCase(Locale.ROOT).contains("youtube")
@@ -1691,10 +2086,31 @@ public class EventManagementService {
         m.put("title", p.getTitle());
         m.put("description", p.getDescription());
         m.put("postType", p.getPostType());
+        m.put("category", p.getCategory() != null ? p.getCategory() : "PROMOTIONAL");
+        m.put("targetDashboards", p.getTargetDashboards() != null ? p.getTargetDashboards() : "ALL");
+        m.put("city", p.getCity());
+        m.put("eventDate", p.getEventDate() != null ? p.getEventDate().toString() : null);
+        m.put("ctaLabel", p.getCtaLabel());
+        m.put("ctaLink", p.getCtaLink());
+        m.put("tags", p.getTags());
+        m.put("pinned", p.isPinned());
+        m.put("broadcasted", p.isBroadcasted());
+        m.put("notifiedCount", p.getNotifiedCount());
         m.put("mediaUrl", mediaUrl);
+        m.put("backgroundImageUrl", backgroundImageUrl);
+        m.put("ratingCount", p.getRatingCount());
+        m.put("avgRating", avgRating);
+        m.put("viewsCount", p.getViewsCount());
+        m.put("likedByMe", viewer != null && hasActorId(p.getLikedUserIds(), viewer.getId()));
+        m.put("commentedByMe", viewer != null && hasActorId(p.getCommentedUserIds(), viewer.getId()));
+        m.put("ratedByMe", viewer != null && hasActorId(p.getRatedUserIds(), viewer.getId()));
         m.put("isVideo", isVid);
         m.put("likesCount", p.getLikesCount());
         m.put("commentsLog", p.getCommentsLog());
+        List<String> comments = isNotBlank(p.getCommentsLog())
+                ? Arrays.stream(p.getCommentsLog().split("\\r?\\n")).filter(EventManagementService::isNotBlank).toList()
+                : List.of();
+        m.put("comments", comments);
         m.put("createdAt", p.getCreatedAt());
         return m;
     }
@@ -1928,6 +2344,252 @@ public class EventManagementService {
         String safeName = UUID.randomUUID() + "_" + original.replaceAll("[^a-zA-Z0-9._-]", "_");
         Files.copy(file.getInputStream(), targetDir.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
         return safeName;
+    }
+
+    // ==================== CLIENT ENQUIRIES (EVENT <-> USERS CONTRACT & PAYMENT) ====================
+
+    public List<Map<String, Object>> listClientEnquiries(UserAccount org) {
+        if (audienceBookingRepository == null) return List.of();
+        return audienceBookingRepository.findAll().stream()
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && org.getId().equals(b.getTargetId()))
+                .sorted(Comparator.comparing(UserAudienceBooking::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(b -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    UserAccount client = b.getUserAccount();
+                    m.put("id", b.getId());
+                    m.put("bookingCode", b.getBookingCode());
+                    m.put("title", b.getTitle());
+                    m.put("venueOrHost", b.getVenueOrHost());
+                    m.put("scheduledSlot", b.getScheduledSlot());
+                    m.put("amount", b.getAmount());
+                    m.put("notes", b.getNotes() == null ? "" : b.getNotes());
+                    m.put("status", b.getStatus());
+                    m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
+                    m.put("clientUserId", client != null ? client.getId() : null);
+                    m.put("clientName", client != null ? client.getFullName() : "Guest User");
+                    m.put("clientEmail", client != null ? client.getEmail() : "");
+                    m.put("clientPhone", client != null && client.getPhone() != null ? client.getPhone() : "");
+                    enrichClientEnquiryContractAndPayment(m, b);
+                    return m;
+                })
+                .toList();
+    }
+
+    public void enrichClientEnquiryContractAndPayment(Map<String, Object> m, UserAudienceBooking b) {
+        if (b == null || b.getId() == null) return;
+        PlatformContract ct = findActiveClientEnquiryContract(b.getId());
+        if (ct != null) {
+            String cStatus = ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "SENT";
+            boolean signed = Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus);
+            m.put("contractId", ct.getId());
+            m.put("contractNumber", ct.getContractNumber());
+            m.put("contractStatus", cStatus);
+            m.put("contractSigned", signed);
+            m.put("contractAmount", ct.getAgreedAmount());
+            m.put("contractTerms", ct.getTermsAndConditions() != null ? ct.getTermsAndConditions() : "");
+            m.put("acceptedByFirstParty", ct.isAcceptedByFirstParty());
+            m.put("acceptedBySecondParty", ct.isAcceptedBySecondParty());
+        } else {
+            m.put("contractId", null);
+            m.put("contractNumber", "");
+            m.put("contractStatus", "NONE");
+            m.put("contractSigned", false);
+            m.put("contractAmount", b.getAmount() != null ? b.getAmount() : BigDecimal.ZERO);
+            m.put("contractTerms", "");
+            m.put("acceptedByFirstParty", false);
+            m.put("acceptedBySecondParty", false);
+        }
+
+        BigDecimal total = ct != null && ct.getAgreedAmount() != null && ct.getAgreedAmount().compareTo(BigDecimal.ZERO) > 0
+                ? ct.getAgreedAmount()
+                : (b.getAmount() != null ? b.getAmount() : BigDecimal.ZERO);
+        EventPaymentRecord pay = isNotBlank(b.getBookingCode())
+                ? paymentRepository.findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(b.getBookingCode()).orElse(null)
+                : null;
+        BigDecimal paid = pay != null && pay.getPaidAmount() != null ? pay.getPaidAmount() : BigDecimal.ZERO;
+        BigDecimal rem = pay != null && pay.getRemainingBalance() != null
+                ? pay.getRemainingBalance()
+                : total.subtract(paid).max(BigDecimal.ZERO);
+        String payStatus = pay != null && isNotBlank(pay.getPaymentStatus())
+                ? pay.getPaymentStatus()
+                : (paid.compareTo(BigDecimal.ZERO) > 0 && rem.compareTo(BigDecimal.ZERO) <= 0 ? "PAID" : "PENDING");
+        m.put("totalAmount", total);
+        m.put("paidAmount", paid);
+        m.put("remainingBalance", rem);
+        m.put("paymentStatus", payStatus);
+    }
+
+    private PlatformContract findActiveClientEnquiryContract(Long bookingId) {
+        if (platformContractRepository == null || bookingId == null) return null;
+        return platformContractRepository.findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("CLIENT_ENQUIRY", bookingId)
+                .stream()
+                .filter(c -> !"CANCELLED".equalsIgnoreCase(c.getContractStatus()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    @Transactional
+    public Map<String, Object> createClientEnquiryContract(UserAccount org, Long bookingId, Map<String, Object> body) {
+        if (audienceBookingRepository == null || platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Client enquiry contract service unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findById(bookingId)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && org.getId().equals(b.getTargetId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        if (booking.getUserAccount() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Client account not found for this enquiry.");
+        }
+        PlatformContract existing = findActiveClientEnquiryContract(bookingId);
+        if (existing != null) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            enrichClientEnquiryContractAndPayment(out, booking);
+            return out;
+        }
+        BigDecimal agreed = toDecimal(body != null ? body.get("agreedAmount") : null,
+                booking.getAmount() != null ? booking.getAmount() : BigDecimal.ZERO);
+        if (agreed.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a valid agreed contract amount (> 0).");
+        }
+        booking.setAmount(agreed);
+        if ("ENQUIRY_SENT".equalsIgnoreCase(booking.getStatus()) || "REVIEWED".equalsIgnoreCase(booking.getStatus())) {
+            booking.setStatus("CONFIRMED");
+        }
+        audienceBookingRepository.save(booking);
+
+        String terms = body != null && isNotBlank(str(body.get("termsAndConditions")))
+                ? str(body.get("termsAndConditions")).trim()
+                : "Standard Event Management & Client Contract (" + booking.getBookingCode()
+                        + "). Agreed Amount: ₹" + agreed.toPlainString()
+                        + ". Payment unlocks only after both parties sign/accept this contract.";
+        Map<String, Object> cBody = new LinkedHashMap<>();
+        cBody.put("secondPartyId", booking.getUserAccount().getId());
+        cBody.put("contractType", "EVENT_CLIENT_ENQUIRY");
+        cBody.put("relatedModule", "CLIENT_ENQUIRY");
+        cBody.put("relatedRecordId", booking.getId());
+        cBody.put("serviceDetails", booking.getTitle() + " (" + booking.getBookingCode() + ")");
+        cBody.put("agreedAmount", agreed);
+        cBody.put("termsAndConditions", terms);
+        cBody.put("contractStatus", "SENT");
+        platformContractService.createContract(org, cBody);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> signClientEnquiryContract(UserAccount actor, Long bookingId) {
+        if (audienceBookingRepository == null || platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Client enquiry contract service unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findById(bookingId)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        boolean isClient = booking.getUserAccount() != null && Objects.equals(booking.getUserAccount().getId(), actor.getId());
+        boolean isOrg = Objects.equals(booking.getTargetId(), actor.getId());
+        if (!isClient && !isOrg) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a party to this client enquiry.");
+        }
+        PlatformContract ct = findActiveClientEnquiryContract(bookingId);
+        if (ct == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No contract found for this enquiry yet. Event Manager must create the contract first.");
+        }
+        String cStatus = ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "SENT";
+        if (!Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus)) {
+            platformContractService.updateStatus(actor, ct.getId(), "ACCEPTED");
+        }
+        if ("ENQUIRY_SENT".equalsIgnoreCase(booking.getStatus()) || "REVIEWED".equalsIgnoreCase(booking.getStatus())) {
+            booking.setStatus("CONFIRMED");
+            audienceBookingRepository.save(booking);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> payClientEnquiry(UserAccount client, Long bookingId, Map<String, Object> body) {
+        if (audienceBookingRepository == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Enquiry repository unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findByIdAndUserAccount(bookingId, client)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        PlatformContract ct = findActiveClientEnquiryContract(bookingId);
+        String cStatus = ct != null && ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "NONE";
+        if (ct == null || !Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Contract must be created and signed before making payment.");
+        }
+        BigDecimal total = ct.getAgreedAmount() != null && ct.getAgreedAmount().compareTo(BigDecimal.ZERO) > 0
+                ? ct.getAgreedAmount()
+                : (booking.getAmount() != null ? booking.getAmount() : BigDecimal.ZERO);
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Contract amount must be greater than zero.");
+        }
+        UserAccount organizer = booking.getTargetId() != null
+                ? userAccountRepository.findById(booking.getTargetId()).orElse(null)
+                : null;
+        if (organizer == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event organizer not found.");
+        }
+        EventPaymentRecord rec = paymentRepository.findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(booking.getBookingCode())
+                .orElseGet(() -> {
+                    EventPaymentRecord np = new EventPaymentRecord();
+                    np.setOrganizer(organizer);
+                    np.setBookingReference(booking.getBookingCode());
+                    np.setPayeeType("CLIENT_ENQUIRY");
+                    np.setPayeeName(client.getFullName());
+                    np.setBookingAmount(total);
+                    np.setPaidAmount(BigDecimal.ZERO);
+                    np.setRemainingBalance(total);
+                    np.setContractStatus("SIGNED");
+                    np.setCreatedAt(LocalDateTime.now());
+                    return np;
+                });
+
+        BigDecimal alreadyPaid = rec.getPaidAmount() != null ? rec.getPaidAmount() : BigDecimal.ZERO;
+        BigDecimal remAllowed = total.subtract(alreadyPaid).max(BigDecimal.ZERO);
+        BigDecimal payNow = toDecimal(body != null ? body.get("paidAmount") : null,
+                toDecimal(body != null ? body.get("amount") : null, remAllowed));
+        if (payNow.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero.");
+        }
+        if (payNow.compareTo(remAllowed) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Payment amount (₹" + payNow + ") exceeds remaining balance (₹" + remAllowed + ").");
+        }
+
+        BigDecimal newPaid = alreadyPaid.add(payNow);
+        BigDecimal newRem = total.subtract(newPaid).max(BigDecimal.ZERO);
+        String payStatus = newRem.compareTo(BigDecimal.ZERO) <= 0 ? "PAID" : "PARTIALLY_PAID";
+        rec.setBookingAmount(total);
+        rec.setPaidAmount(newPaid);
+        rec.setRemainingBalance(newRem);
+        rec.setPaymentStatus(payStatus);
+        rec.setContractStatus("SIGNED");
+        rec.setPaymentMode(strOrDefault(body != null ? body.get("paymentMode") : null, "RAZORPAY"));
+        rec.setUpdatedAt(LocalDateTime.now());
+        paymentRepository.save(rec);
+
+        booking.setStatus(payStatus);
+        audienceBookingRepository.save(booking);
+
+        notificationRepository.save(new VendorNotification(
+                organizer,
+                "Client Enquiry Payment: " + booking.getBookingCode(),
+                client.getFullName() + " paid ₹" + payNow.toPlainString() + " (" + payStatus + ") for " + booking.getTitle() + ".",
+                "CLIENT_ENQUIRY_PAYMENT",
+                booking.getId()
+        ));
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        out.put("status", booking.getStatus());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
     }
 
     private static String str(Object o) { return o == null ? null : String.valueOf(o); }

@@ -58,6 +58,9 @@ aside.sidebar,
 }
 
 .sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     position: relative;
     overflow: hidden;
     color: #e9d8e0 !important;
@@ -65,6 +68,34 @@ aside.sidebar,
     font-weight: 600 !important;
     border: 1px solid transparent !important;
     transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+}
+
+.sidebar .nav-item svg {
+    color: #fbbf24 !important;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+.sidebar .nav-item.active svg {
+    color: #ffffff !important;
+    opacity: 1;
+}
+
+.sidebar .ew-nav-group-label {
+    margin: 14px 0 6px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+}
+
+.sidebar .ew-nav-group-label:first-child {
+    margin-top: 4px;
 }
 
 .sidebar .nav-item:hover {

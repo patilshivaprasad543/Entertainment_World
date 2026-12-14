@@ -109,7 +109,7 @@
                         <div class="ew-hero-info">
                             <div class="ew-hero-title-row">
                                 <h1>Vendor &amp; Venue Studio</h1>
-                                <span class="ew-verified-tick" title="Verified Vendor">?</span>
+                                <span class="ew-verified-tick" title="Verified Vendor">✓</span>
                                 <span class="ew-verified-pill">Verified Vendor</span>
                             </div>
                             <p class="ew-hero-sub">Banquet halls, auditoriums, studios &amp; event locations  &bull;  <span id="user-email"></span></p>
@@ -921,7 +921,7 @@
                         <div class="field-group"><label>SKU / Asset Code</label><input type="text" id="mc-inv-sku" placeholder="SND-001"></div>
                         <div class="field-group"><label>Total Quantity *</label><input type="number" id="mc-inv-total" min="1" value="10" required></div>
                         <div class="field-group"><label>Reserved Quantity</label><input type="number" id="mc-inv-reserved" min="0" value="0"></div>
-                        <div class="field-group"><label>Purchase Cost (?  &bull;  Private)</label><input type="number" id="mc-inv-cost" min="0" value="0"></div>
+                        <div class="field-group"><label>Purchase Cost (₹  &bull;  Private)</label><input type="number" id="mc-inv-cost" min="0" value="0"></div>
                         <div class="field-group"><label>Condition</label>
                             <select id="mc-inv-cond"><option value="GOOD">Good</option><option value="FAIR">Fair</option><option value="DAMAGED">Damaged</option></select>
                         </div>
@@ -948,6 +948,13 @@
                 </div>
                 <div class="vp-panel-card">
                     <div id="mc-payments-summary" style="overflow-x:auto;"></div>
+                </div>
+                <div class="vp-panel-card" style="margin-top:16px;">
+                    <div class="vp-panel-head">
+                        <h3>Invoices &amp; PDF Downloads</h3>
+                        <span style="font-size:0.8rem;color:#6E6A85;">Service Invoices &amp; Venue Booking Invoices</span>
+                    </div>
+                    <div id="mc-invoices-list" style="overflow-x:auto;"></div>
                 </div>
             </section>
 
@@ -1002,29 +1009,35 @@
                 </div>
             </div>
             <nav class="ew-nav">
-                <div class="vp-nav-section-label">MAIN MENU</div>
-                <button type="button" class="nav-item ew-nav-item active" data-view="overview"><span></span><span>Dashboard</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="profile"><span></span><span>Business Profile</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="all-listings"><span></span><span>All Services / Listings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="unified-bookings"><span></span><span>All Bookings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="booking-requests"><span></span><span>Booking Requests</span><span id="enq-badge" class="ew-nav-badge" hidden>0</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="unified-quotations"><span></span><span>Quotations</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="availability"><span></span><span>Availability Calendar</span></button>
+                <div class="ew-nav-group-label">Overview &amp; Profile</div>
+                <button type="button" class="nav-item ew-nav-item active" data-view="overview"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Dashboard</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="profile"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Business Profile</span></button>
 
-                <div class="vp-nav-section-label">MY CATEGORIES</div>
+                <div class="ew-nav-group-label">Services &amp; Venues</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="all-listings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span>All Services / Listings</span></button>
                 <div id="mc-sidebar-categories"></div>
+                <button type="button" class="nav-item ew-nav-item" data-view="inventory"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span>Private Inventory</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="locations"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Locations</span></button>
 
-                <div class="vp-nav-section-label">BUSINESS MANAGEMENT</div>
-                <button type="button" class="nav-item ew-nav-item" data-view="inventory"><span></span><span>Inventory</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="team"><span></span><span>Team Management</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="locations"><span></span><span>Locations</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="brand-campaigns"><span></span><span>Brand Campaigns</span></button>
-                <button type="button" class="nav-item ew-nav-item" id="mc-sidebar-chat-btn" data-ew-wf-chat-trigger style="display:none;" disabled><span></span><span>Chat &amp; Messages</span><span class="ew-nav-badge ew-wf-trig-badge" hidden>0</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="payments"><span></span><span>Payments &amp; Earnings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="reviews"><span>?</span><span>Reviews &amp; Ratings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="analytics"><span></span><span>Analytics &amp; Reports</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="subscription"><span></span><span>Subscription</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="settings"><span></span><span>Notifications &amp; Settings</span><span id="notif-badge" class="ew-nav-badge" hidden>0</span></button>
+                <div class="ew-nav-group-label">Events &amp; Bookings</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="unified-bookings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>All Bookings</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="booking-requests"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span><span>Booking Requests</span><span id="enq-badge" class="ew-nav-badge" hidden>0</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="unified-quotations"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>Quotations</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="availability"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span>Availability Calendar</span></button>
+
+                <div class="ew-nav-group-label">Casting &amp; Brands</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="casting-studios"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span>Casting Studios &amp; Reels</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="brand-campaigns"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span>Brand Campaigns</span></button>
+
+                <div class="ew-nav-group-label">Payments &amp; Reports</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="payments"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span>Payments &amp; Invoices</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="reviews"><span>★</span><span>Reviews &amp; Ratings</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="analytics"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Analytics &amp; Reports</span></button>
+
+                <div class="ew-nav-group-label">Team &amp; Account</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="team"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Team Management</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="subscription"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span><span>Subscription</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="settings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Notifications &amp; Settings</span><span id="notif-badge" class="ew-nav-badge" hidden>0</span></button>
             </nav>
 
             <button type="button" id="mc-open-add-category-btn" class="vp-add-cat-cta">+ Add New Category</button>
@@ -1065,10 +1078,9 @@
     <script src="/js/subscription-widget.js?v=5"></script>
     <script src="/js/casting-showcase-widget.js?v=3"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/vendor-dashboard.js?v=20"></script>
-    <script src="/js/vendor-category-management.js?v=9"></script>
-    <script src="/js/brand-pitch-bridge.js?v=1"></script>
-    <script src="/js/shared-platform-hub.js?v=24"></script>
+    <script src="/js/vendor-dashboard.js?v=21"></script>
+    <script src="/js/vendor-category-management.js?v=10"></script>
+    <script src="/js/brand-pitch-bridge.js?v=2"></script>
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-vendors-btn-ripple-js">
 (() => {

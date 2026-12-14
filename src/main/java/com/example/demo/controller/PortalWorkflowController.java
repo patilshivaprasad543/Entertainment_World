@@ -56,6 +56,15 @@ public class PortalWorkflowController {
     private final NotificationRepository brandNotificationRepo;
     private final BrandCampaignPitchRepository brandPitchRepo;
     private final ArtistProfileRepository artistRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.PlatformContractService platformContractService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformContractRepository platformContractRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepository;
     private final ProjectApplicationRepository applicationRepo;
     private final UserAccountRepository userAccountRepo;
     private final NotificationService notificationService;
@@ -153,17 +162,115 @@ public class PortalWorkflowController {
         return result;
     }
 
-    @GetMapping("/brand-campaigns")
-    public List<Map<String, Object>> listOpenBrandCampaigns(HttpServletRequest request) {
+    @GetMapping("/brand-companies")
+    public List<Map<String, Object>> listRegisteredBrandCompanies(
+            @RequestParam(value = "q", required = false) String q,
+            HttpServletRequest request) {
         UserAccount user = sessionAuthService.requireUser(request);
+        String qLower = q != null ? q.trim().toLowerCase(Locale.ROOT) : "";
+        Set<Long> directRequestedBrandIds = brandPitchRepo.findByApplicantUserIdOrderByCreatedAtDesc(user.getId()).stream()
+                .filter(p -> p.getCampaignId() == null && p.getBrandId() != null)
+                .map(BrandCampaignPitch::getBrandId)
+                .collect(Collectors.toSet());
+        Map<Long, Long> activeCountByBrand = campaignRepo.findAll().stream()
+                .filter(c -> c.getBrandId() != null && ("ACTIVE".equalsIgnoreCase(c.getStatus())
+                        || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
+                        || "PUBLISHED".equalsIgnoreCase(c.getStatus())))
+                .collect(Collectors.groupingBy(Campaign::getBrandId, Collectors.counting()));
+
+        return brandRepo.findAll().stream()
+                .map(b -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("brandId", b.getId());
+                    m.put("brandName", b.getBrandName() != null && !b.getBrandName().isBlank() ? b.getBrandName() : b.getLegalEntityName());
+                    m.put("companyName", b.getLegalEntityName() != null ? b.getLegalEntityName() : "");
+                    m.put("industry", b.getIndustryCategory() != null ? b.getIndustryCategory() : "Brand Partner");
+                    m.put("about", b.getAboutCompany() != null ? b.getAboutCompany() : "");
+                    m.put("website", b.getWebsiteUrl() != null ? b.getWebsiteUrl() : "");
+                    m.put("email", b.getAccountEmail() != null ? b.getAccountEmail() : "");
+                    m.put("logoUrl", b.getLogoUrl() != null ? b.getLogoUrl() : "");
+                    m.put("instagram", b.getInstagramHandle() != null ? b.getInstagramHandle() : "");
+                    m.put("location", b.getBillingState() != null && !b.getBillingState().isBlank()
+                            ? b.getBillingState() : (b.getBillingCountry() != null ? b.getBillingCountry() : "India"));
+                    m.put("activeCampaignsCount", activeCountByBrand.getOrDefault(b.getId(), 0L));
+                    m.put("alreadyRequested", directRequestedBrandIds.contains(b.getId()));
+                    return m;
+                })
+                .filter(m -> qLower.isEmpty() || (
+                        String.valueOf(m.get("brandName")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(m.get("companyName")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(m.get("industry")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(m.get("location")).toLowerCase(Locale.ROOT).contains(qLower)))
+                .toList();
+    }
+
+    @PostMapping("/brand-companies/{brandId}/request")
+    public Map<String, Object> sendDirectBrandRequest(
+            @PathVariable("brandId") Long brandId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.VENDOR);
+        BrandProfile brand = brandRepo.findById(brandId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand company not found."));
+
+        BrandCampaignPitch pitch = new BrandCampaignPitch();
+        pitch.setBrandId(brand.getId());
+        pitch.setCampaignId(null);
+        String reqTitle = String.valueOf(body.getOrDefault("title", "Event Product Promotion Collaboration")).trim();
+        pitch.setCampaignTitle(reqTitle.isEmpty() ? "Event Product Promotion Collaboration" : reqTitle);
+        pitch.setApplicantUserId(user.getId());
+        String name = user.getFullName() != null && !user.getFullName().isBlank() ? user.getFullName() : user.getEmail();
+        pitch.setApplicantName(name);
+        pitch.setApplicantEmail(user.getEmail());
+        pitch.setApplicantRole(user.getRole().name());
+        pitch.setPortfolioUrl(String.valueOf(body.getOrDefault("portfolioUrl", "")).trim());
+        Object rawQuote = body.get("quoteInr");
+        try {
+            pitch.setQuoteInr(rawQuote != null && !String.valueOf(rawQuote).isBlank()
+                    ? new java.math.BigDecimal(String.valueOf(rawQuote))
+                    : java.math.BigDecimal.ZERO);
+        } catch (Exception ignored) {
+            pitch.setQuoteInr(java.math.BigDecimal.ZERO);
+        }
+        pitch.setPitchMessage(String.valueOf(body.getOrDefault("pitchMessage", "")).trim());
+        pitch.setStatus("PENDING");
+        BrandCampaignPitch saved = brandPitchRepo.save(pitch);
+
+        com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();
+        note.setBrandId(brand.getId());
+        note.setType("APPLICANT_PITCH");
+        note.setMessage(name + " (" + user.getRole().name() + ") sent a product promotion request: \""
+                + saved.getCampaignTitle() + "\" (Quote ₹" + saved.getQuoteInr().toPlainString() + ").");
+        note.setRead(false);
+        brandNotificationRepo.save(note);
+
+        return Map.of("ok", true, "pitchId", saved.getId(), "message", "Collaboration request sent to " + (brand.getBrandName() != null ? brand.getBrandName() : "Brand") + "!");
+    }
+
+    @GetMapping("/brand-campaigns")
+    public List<Map<String, Object>> listOpenBrandCampaigns(
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "location", required = false) String location,
+            @RequestParam(value = "shootType", required = false) String shootType,
+            HttpServletRequest request) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        String qLower = q != null ? q.trim().toLowerCase(Locale.ROOT) : "";
+        String locLower = location != null ? location.trim().toLowerCase(Locale.ROOT) : "";
+        String typeLower = shootType != null ? shootType.trim().toLowerCase(Locale.ROOT) : "";
         Map<Long, BrandProfile> brandsById = brandRepo.findAll().stream()
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+        Map<Long, BrandCampaignPitch> myPitchesByCampaign = brandPitchRepo.findByApplicantUserIdOrderByCreatedAtDesc(user.getId())
+                .stream()
+                .collect(Collectors.toMap(BrandCampaignPitch::getCampaignId, Function.identity(), (a, b) -> a));
         return campaignRepo.findAll().stream()
                 .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())
+                        || "LIVE".equalsIgnoreCase(c.getStatus())
+                        || "OPEN".equalsIgnoreCase(c.getStatus())
                         || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
                         || "PUBLISHED".equalsIgnoreCase(c.getStatus()))
                 .map(c -> {
                     BrandProfile brand = brandsById.get(c.getBrandId());
+                    BrandCampaignPitch myPitch = myPitchesByCampaign.get(c.getId());
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("id", c.getId());
                     item.put("brandId", c.getBrandId());
@@ -179,10 +286,85 @@ public class PortalWorkflowController {
                     item.put("brief", c.getBrief() != null ? c.getBrief() : "");
                     item.put("startDate", c.getStartDate() != null ? c.getStartDate() : "");
                     item.put("endDate", c.getEndDate() != null ? c.getEndDate() : "");
-                    item.put("alreadyPitched", brandPitchRepo.existsByCampaignIdAndApplicantUserId(c.getId(), user.getId()));
+                    item.put("alreadyPitched", myPitch != null);
+                    item.put("pitchStatus", myPitch != null ? myPitch.getStatus() : null);
+                    item.put("pitchQuoteInr", myPitch != null ? myPitch.getQuoteInr() : null);
                     return item;
                 })
+                .filter(item -> qLower.isEmpty() || (
+                        String.valueOf(item.get("title")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(item.get("brandName")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(item.get("brief")).toLowerCase(Locale.ROOT).contains(qLower)
+                        || String.valueOf(item.get("deliverables")).toLowerCase(Locale.ROOT).contains(qLower)))
+                .filter(item -> locLower.isEmpty() || String.valueOf(item.get("location")).toLowerCase(Locale.ROOT).contains(locLower))
+                .filter(item -> typeLower.isEmpty() || String.valueOf(item.get("shootType")).toLowerCase(Locale.ROOT).contains(typeLower))
                 .toList();
+    }
+
+    @GetMapping("/brand-campaigns/my-pitches")
+    public List<Map<String, Object>> listMyBrandPitches(HttpServletRequest request) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        Map<Long, BrandProfile> brandsById = brandRepo.findAll().stream()
+                .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+        List<com.example.demo.model.PlatformContract> myContracts = platformContractRepository != null
+                ? platformContractRepository.findByPartyId(user.getId()) : List.of();
+        List<com.example.demo.model.PlatformPaymentRecord> myPayments = platformPaymentRecordRepository != null
+                ? platformPaymentRecordRepository.findByParticipantId(user.getId()) : List.of();
+
+        return brandPitchRepo.findByApplicantUserIdOrderByCreatedAtDesc(user.getId()).stream().map(p -> {
+            Long recId = p.getCampaignId() != null ? p.getCampaignId() : p.getId();
+            BrandProfile brand = p.getBrandId() != null ? brandsById.get(p.getBrandId()) : null;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", p.getId());
+            row.put("campaignId", p.getCampaignId());
+            row.put("campaignTitle", p.getCampaignTitle());
+            row.put("brandId", p.getBrandId());
+            row.put("brandName", brand != null && brand.getBrandName() != null ? brand.getBrandName() : "Brand Partner");
+            row.put("quoteInr", p.getQuoteInr());
+            row.put("portfolioUrl", p.getPortfolioUrl());
+            row.put("pitchMessage", p.getPitchMessage());
+            row.put("status", p.getStatus());
+            row.put("createdAt", p.getCreatedAt() != null ? p.getCreatedAt().toString() : "");
+
+            myContracts.stream()
+                    .filter(c -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(c.getRelatedModule())
+                            && Objects.equals(c.getRelatedRecordId(), recId))
+                    .findFirst()
+                    .ifPresent(c -> {
+                        Map<String, Object> cm = new LinkedHashMap<>();
+                        cm.put("id", c.getId());
+                        cm.put("contractNumber", c.getContractNumber());
+                        cm.put("agreedAmount", c.getAgreedAmount());
+                        cm.put("contractStatus", c.getContractStatus());
+                        row.put("contract", cm);
+                    });
+
+            myPayments.stream()
+                    .filter(pay -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(pay.getRelatedModule())
+                            && Objects.equals(pay.getRelatedRecordId(), recId))
+                    .findFirst()
+                    .ifPresent(pay -> {
+                        Map<String, Object> pm = new LinkedHashMap<>();
+                        pm.put("id", pay.getId());
+                        pm.put("transactionReference", pay.getTransactionReference());
+                        pm.put("totalAmount", pay.getTotalAmount());
+                        pm.put("paidAmount", pay.getPaidAmount());
+                        pm.put("pendingAmount", pay.getPendingAmount());
+                        pm.put("paymentStatus", pay.getPaymentStatus());
+                        pm.put("paymentMethod", pay.getPaymentMethod());
+                        row.put("payment", pm);
+                    });
+            return row;
+        }).toList();
+    }
+
+    @PostMapping("/brand-campaigns/contracts/{contractId}/sign")
+    public Map<String, Object> signBrandCollabContract(@PathVariable("contractId") Long contractId, HttpServletRequest request) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        if (platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Contract service unavailable.");
+        }
+        return platformContractService.updateStatus(user, contractId, "ACCEPTED");
     }
 
     @PostMapping("/brand-campaigns/{campaignId}/pitch")
@@ -216,7 +398,7 @@ public class PortalWorkflowController {
             pitch.setQuoteInr(java.math.BigDecimal.ZERO);
         }
         pitch.setPitchMessage(String.valueOf(body.getOrDefault("pitchMessage", "")).trim());
-        pitch.setStatus("PENDING");
+        pitch.setStatus("SUBMITTED");
         BrandCampaignPitch saved = brandPitchRepo.save(pitch);
 
         com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();
@@ -231,7 +413,7 @@ public class PortalWorkflowController {
 
     @PostMapping("/brand-campaigns/{campaignId}/interest")
     public Map<String, Object> showBrandCampaignInterest(@PathVariable("campaignId") Long campaignId, HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         Campaign campaign = campaignRepo.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
         com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();
@@ -435,8 +617,10 @@ public class PortalWorkflowController {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listProfessionalApplications(HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        Optional<ArtistProfile> artistOpt = artistRepo.findByEmailIgnoreCase(me.getEmail());
-        if (artistOpt.isEmpty()) {
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
+        if (artistIds.isEmpty()) {
             return List.of();
         }
 
@@ -445,7 +629,9 @@ public class PortalWorkflowController {
         Map<Long, CastingCompany> companiesById = companyRepo.findAll().stream()
                 .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
 
-        return applicationRepo.findByArtistIdOrderByAppliedAtDesc(artistOpt.get().getId()).stream()
+        return artistIds.stream()
+                .flatMap(aid -> applicationRepo.findByArtistIdOrderByAppliedAtDesc(aid).stream())
+                .sorted(Comparator.comparing(ProjectApplication::getAppliedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(app -> {
                     CastingProject project = projectsById.get(app.getProjectId());
                     CastingCompany studio = project != null ? companiesById.get(project.getCompanyId()) : null;
@@ -595,9 +781,11 @@ public class PortalWorkflowController {
     @PostMapping("/professional/applications/{applicationId}/withdraw")
     public ResponseEntity<?> withdrawApplication(@PathVariable("applicationId") Long applicationId, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail()).orElse(null);
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
         ProjectApplication app = applicationRepo.findById(applicationId).orElse(null);
-        if (app == null || artist == null || !Objects.equals(app.getArtistId(), artist.getId())) {
+        if (app == null || !artistIds.contains(app.getArtistId())) {
             return ResponseEntity.notFound().build();
         }
         if ("CONFIRMED".equalsIgnoreCase(app.getStatus()) || "CONTRACT_SIGNED".equalsIgnoreCase(app.getStatus())) {
@@ -624,9 +812,11 @@ public class PortalWorkflowController {
             HttpServletRequest request
     ) {
         UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
-        ArtistProfile artist = artistRepo.findByEmailIgnoreCase(me.getEmail()).orElse(null);
+        String email = me.getEmail() != null ? me.getEmail().trim() : "";
+        List<Long> artistIds = email.isEmpty() ? List.of()
+                : artistRepo.findAllByEmailIgnoreCaseOrderByIdDesc(email).stream().map(ArtistProfile::getId).toList();
         ProjectApplication app = applicationRepo.findById(applicationId).orElse(null);
-        if (app == null || artist == null || !Objects.equals(app.getArtistId(), artist.getId())) {
+        if (app == null || !artistIds.contains(app.getArtistId())) {
             return ResponseEntity.notFound().build();
         }
         String status = payload.getOrDefault("status", "ACCEPTED").toUpperCase(Locale.ROOT);

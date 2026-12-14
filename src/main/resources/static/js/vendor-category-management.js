@@ -492,7 +492,7 @@
                                         `<option value="${opt}" ${r.status === opt ? 'selected' : ''}>${opt}</option>`
                                     ).join('')}
                                 </select>` : '<small>Legacy</small>';
-                                const qtnHtml = r.source === 'CATEGORY_BOOKING' ? `<button type="button" class="vp-btn-outline mc-send-cat-quote" data-id="${r.id}" ${quoteSent ? 'disabled' : ''} style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">${quoteSent ? 'Quote Sent' : 'Send Quote'}</button>` : '';
+                                const qtnHtml = r.source === 'CATEGORY_BOOKING' ? `<button type="button" class="vp-btn-outline mc-send-cat-quote" data-id="${r.id}" ${quoteSent ? 'disabled' : ''} style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">${quoteSent ? 'Quote Sent' : 'Send Quote'}</button><button type="button" class="vp-btn-outline mc-cat-chat-btn" data-id="${r.id}" data-title="${esc(r.bookingCode || r.serviceTitle || 'Booking')}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Chat</button>` : '';
                                 return selHtml + qtnHtml;
                             })()}
                         </td>
@@ -529,14 +529,58 @@
                     if (row) openCategoryQuoteModal(row);
                 });
             });
+
+            host.querySelectorAll('.mc-cat-chat-btn').forEach((btn) => {
+                btn.addEventListener('click', () => openBookingChatModal(Number(btn.dataset.id), btn.dataset.title));
+            });
         } catch (err) {
             host.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
         }
     }
 
+    async function openBookingChatModal(bookingId, title) {
+        const modal = $('ew-modal');
+        const mTitle = $('ew-modal-title');
+        const mBody = $('ew-modal-body');
+        if (!modal || !mBody) return;
+        if (mTitle) mTitle.textContent = `Booking Chat • ${title}`;
+        mBody.innerHTML = '<p style="color:#6E6A85;">Loading messages...</p>';
+        modal.hidden = false;
+
+        async function refreshThread() {
+            try {
+                const msgs = await api(`/api/category-vendors/bookings/${bookingId}/messages`);
+                const listHtml = (msgs || []).length
+                    ? msgs.map((m) => `<div style="padding:7px 10px;border-radius:8px;background:#f8fafc;margin-bottom:6px;"><strong>${esc(m.senderName || 'User')}:</strong> ${esc(m.message || '')}</div>`).join('')
+                    : '<p style="color:#6E6A85;">No messages yet. Start the conversation below.</p>';
+                mBody.innerHTML = `
+                    <div id="mc-bchat-list" style="max-height:240px;overflow-y:auto;margin-bottom:10px;">${listHtml}</div>
+                    <form id="mc-bchat-form" style="display:flex;gap:8px;">
+                        <input type="text" id="mc-bchat-input" placeholder="Type message..." required style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #d6d0c4;">
+                        <button type="submit" class="vp-btn-primary">Send</button>
+                    </form>
+                `;
+                $('mc-bchat-form')?.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const txt = ($('mc-bchat-input')?.value || '').trim();
+                    if (!txt) return;
+                    await api(`/api/category-vendors/bookings/${bookingId}/messages`, {
+                        method: 'POST',
+                        body: JSON.stringify({ message: txt })
+                    });
+                    await refreshThread();
+                });
+            } catch (err) {
+                mBody.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
+            }
+        }
+        await refreshThread();
+    }
+
     async function loadUnifiedQuotations() {
         const host = $('mc-unified-quotations-table');
         if (!host) return;
+        host.innerHTML = '<p style="color:#6E6A85;">Loading quotations...</p>';
         try {
             const rows = await api('/api/vendor/multi/quotations');
             if (!rows.length) {
@@ -544,20 +588,39 @@
                 return;
             }
             host.innerHTML = `<table class="vp-table">
-                <thead><tr><th>Code</th><th>Category</th><th>Service / Venue</th><th>Client</th><th>Event Date</th><th>Amount</th><th>Advance / Paid</th><th>Status</th></tr></thead>
+                <thead><tr><th>Code</th><th>Category</th><th>Service / Venue</th><th>Client</th><th>Event Date</th><th>Amount</th><th>Advance / Paid</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
-                    ${rows.map((q) => `<tr>
-                        <td><strong>${esc(q.quotationCode)}</strong></td>
-                        <td>${esc(q.categoryName)}</td>
-                        <td>${esc(q.serviceName)}</td>
-                        <td>${esc(q.customerName)}</td>
-                        <td>${esc(q.eventDate || '-')}</td>
-                        <td><strong>${money(q.amount)}</strong></td>
-                        <td>Adv Req: ${money(q.advanceAmount || 0)}<br><small style="color:#059669;">Paid: ${money(q.paidAmount || 0)}</small> <span class="vp-status-pill ${statusPillClass(q.paymentStatus || 'PENDING')}" style="font-size:0.66rem;">${esc(q.paymentStatus || 'PENDING')}</span></td>
-                        <td><span class="vp-status-pill ${statusPillClass(q.status)}">${esc(q.status)}</span></td>
-                    </tr>`).join('')}
+                    ${rows.map((q) => {
+                        const hasCounter = q.source === 'VENUE_QUOTATION' && q.counterOfferAmount != null && Number(q.counterOfferAmount) > 0;
+                        const pdfHref = q.pdfUrl || (q.source === 'VENUE_QUOTATION' ? `/api/vendor/quotations/${q.id}/pdf` : `/api/category-vendors/quotations/${q.id}/pdf`);
+                        return `<tr>
+                            <td><strong>${esc(q.quotationCode)}</strong></td>
+                            <td>${esc(q.categoryName)}</td>
+                            <td>${esc(q.serviceName)}</td>
+                            <td>${esc(q.customerName)}</td>
+                            <td>${esc(q.eventDate || '-')}</td>
+                            <td><strong>${money(q.amount)}</strong>${hasCounter ? `<br><small style="color:#b45309;font-weight:700;">Counter: ${money(q.counterOfferAmount)}</small>` : ''}</td>
+                            <td>Adv Req: ${money(q.advanceAmount || 0)}<br><small style="color:#059669;">Paid: ${money(q.paidAmount || 0)}</small> <span class="vp-status-pill ${statusPillClass(q.paymentStatus || 'PENDING')}" style="font-size:0.66rem;">${esc(q.paymentStatus || 'PENDING')}</span></td>
+                            <td><span class="vp-status-pill ${statusPillClass(q.status)}">${esc(q.status)}</span></td>
+                            <td style="white-space:nowrap;">
+                                <a href="${pdfHref}" target="_blank" class="vp-btn-outline" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;">PDF</a>
+                                ${hasCounter ? `<button type="button" class="vp-btn-primary mc-q-cacc" data-id="${q.id}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Accept Counter</button>` : ''}
+                            </td>
+                        </tr>`;
+                    }).join('')}
                 </tbody>
             </table>`;
+            host.querySelectorAll('.mc-q-cacc').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/quotations/${btn.dataset.id}/counteroffer-respond`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'ACCEPT' })
+                        });
+                        await loadUnifiedQuotations();
+                    } catch (err) { alert(err.message); }
+                });
+            });
         } catch (err) {
             host.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
         }
@@ -566,7 +629,18 @@
     async function loadInventory() {
         const host = $('mc-inventory-table');
         if (!host) return;
-        const cat = $('mc-inv-cat-filter')?.value || '';
+        const filterEl = $('mc-inv-cat-filter');
+        if (filterEl && filterEl.options.length <= 1) {
+            const invCats = ['SOUND_LIGHTING', 'FURNITURE_RENTAL', 'DECORATION', 'PHOTOGRAPHY', 'TRANSPORTATION', 'EVENT_PRODUCTION', 'PRINTING_INVITATIONS'];
+            invCats.forEach((k) => {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = (ALL_META[k] || {}).label || k;
+                filterEl.appendChild(opt);
+            });
+        }
+        const cat = filterEl?.value || '';
+        host.innerHTML = '<p style="color:#6E6A85;">Loading inventory...</p>';
         try {
             const rows = await api(`/api/vendor/multi/inventory${cat ? '?categoryKey=' + encodeURIComponent(cat) : ''}`);
             if (!rows.length) {
@@ -582,14 +656,36 @@
                         <td>${i.totalQuantity} / <strong style="color:#059669;">${i.availableQuantity}</strong> / ${i.reservedQuantity}</td>
                         <td>${money(i.purchaseCost)}</td>
                         <td>${esc(i.conditionStatus)} • ${esc(i.maintenanceStatus)}<br><small style="color:#6E6A85;">${esc(i.damageNotes || '')}</small></td>
-                        <td><button type="button" class="vp-btn-outline mc-del-inv" data-id="${i.id}" style="padding:4px 10px;font-size:0.74rem;color:#EF4444;">Remove</button></td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="vp-btn-outline mc-edit-inv" data-id="${i.id}" style="padding:4px 10px;font-size:0.74rem;margin-right:4px;">Edit</button>
+                            <button type="button" class="vp-btn-outline mc-del-inv" data-id="${i.id}" style="padding:4px 10px;font-size:0.74rem;color:#EF4444;">Remove</button>
+                        </td>
                     </tr>`).join('')}
                 </tbody>
             </table>`;
+            host.querySelectorAll('.mc-edit-inv').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const item = rows.find((x) => String(x.id) === btn.dataset.id);
+                    if (!item) return;
+                    if ($('mc-inv-id')) $('mc-inv-id').value = item.id;
+                    if ($('mc-inv-cat')) $('mc-inv-cat').value = item.categoryKey || 'SOUND_LIGHTING';
+                    if ($('mc-inv-name')) $('mc-inv-name').value = item.itemName || '';
+                    if ($('mc-inv-sku')) $('mc-inv-sku').value = item.sku || '';
+                    if ($('mc-inv-total')) $('mc-inv-total').value = item.totalQuantity || 1;
+                    if ($('mc-inv-reserved')) $('mc-inv-reserved').value = item.reservedQuantity || 0;
+                    if ($('mc-inv-cost')) $('mc-inv-cost').value = item.purchaseCost || 0;
+                    if ($('mc-inv-cond')) $('mc-inv-cond').value = item.conditionStatus || 'GOOD';
+                    if ($('mc-inv-maint')) $('mc-inv-maint').value = item.maintenanceStatus || 'READY';
+                    if ($('mc-inv-notes')) $('mc-inv-notes').value = item.damageNotes || '';
+                    $('mc-inv-form')?.scrollIntoView({ behavior: 'smooth' });
+                });
+            });
             host.querySelectorAll('.mc-del-inv').forEach((btn) => {
                 btn.addEventListener('click', async () => {
-                    await api(`/api/vendor/multi/inventory/${btn.dataset.id}`, { method: 'DELETE' });
-                    await loadInventory();
+                    try {
+                        await api(`/api/vendor/multi/inventory/${btn.dataset.id}`, { method: 'DELETE' });
+                        await loadInventory();
+                    } catch (err) { alert(err.message); }
                 });
             });
         } catch (err) {
@@ -819,22 +915,26 @@
         $('mc-inv-cat-filter')?.addEventListener('change', loadInventory);
         $('mc-inv-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await api('/api/vendor/multi/inventory', {
-                method: 'POST',
-                body: JSON.stringify({
-                    categoryKey: $('mc-inv-cat').value,
-                    itemName: $('mc-inv-name').value.trim(),
-                    sku: $('mc-inv-sku').value.trim(),
-                    totalQuantity: Number($('mc-inv-total').value || 1),
-                    reservedQuantity: Number($('mc-inv-reserved').value || 0),
-                    purchaseCost: Number($('mc-inv-cost').value || 0),
-                    conditionStatus: $('mc-inv-cond').value,
-                    maintenanceStatus: $('mc-inv-maint').value,
-                    damageNotes: $('mc-inv-notes').value.trim()
-                })
-            });
-            $('mc-inv-form').reset();
-            await loadInventory();
+            const invId = ($('mc-inv-id')?.value || '').trim();
+            try {
+                await api(invId ? `/api/vendor/multi/inventory/${invId}` : '/api/vendor/multi/inventory', {
+                    method: invId ? 'PUT' : 'POST',
+                    body: JSON.stringify({
+                        categoryKey: $('mc-inv-cat').value,
+                        itemName: $('mc-inv-name').value.trim(),
+                        sku: $('mc-inv-sku').value.trim(),
+                        totalQuantity: Number($('mc-inv-total').value || 1),
+                        reservedQuantity: Number($('mc-inv-reserved').value || 0),
+                        purchaseCost: Number($('mc-inv-cost').value || 0),
+                        conditionStatus: $('mc-inv-cond').value,
+                        maintenanceStatus: $('mc-inv-maint').value,
+                        damageNotes: $('mc-inv-notes').value.trim()
+                    })
+                });
+                $('mc-inv-form').reset();
+                if ($('mc-inv-id')) $('mc-inv-id').value = '';
+                await loadInventory();
+            } catch (err) { alert(err.message); }
         });
 
         // Load view data when clicking sidebar/topbar items
@@ -853,14 +953,6 @@
         });
 
         $('mc-all-listings-cat-filter')?.addEventListener('change', loadAllListings);
-        $('mc-sidebar-chat-btn')?.addEventListener('click', () => {
-            if (window.EWWorkflowChat && typeof window.EWWorkflowChat.openWith === 'function') {
-                window.EWWorkflowChat.openWith();
-            } else {
-                const btn = document.getElementById('ew-wf-chat-btn');
-                if (btn && btn.style.display !== 'none') btn.click();
-            }
-        });
 
         // Onboarding multi-category setup
         const onboardGrid = $('mc-onboard-grid');

@@ -227,7 +227,19 @@ class InvestorModuleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")]").isEmpty());
 
-        // Casting submits Fundraising Request -> Admin approves -> Project becomes live in Investor Marketplace
+        // Casting submits Section 42 Certificates + Fundraising Request -> Admin approves BOTH -> Project becomes live in Investor Marketplace
+        MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + projectId
+                                + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp-" + suffix + ".pdf\""
+                                + ",\"registeredValuerReportUrl\":\"https://docs.example.org/valuer-" + suffix + ".pdf\""
+                                + ",\"boardResolutionUrl\":\"https://docs.example.org/board-" + suffix + ".pdf\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminApprovalStatus").value("PENDING_REVIEW"))
+                .andReturn();
+        Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
+
         MvcResult frRes = mockMvc.perform(post("/api/dashboard/investments/fundraising-requests")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -243,6 +255,21 @@ class InvestorModuleIntegrationTest {
                         .content("{\"remarks\":\"Approved after due diligence\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Direct pitch must still be blocked until Admin approves Section 42 Pitch Profile certificates!
+        mockMvc.perform(post("/api/dashboard/investments/requests")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + projectId + ",\"investorUserId\":" + investorAccount.getId()
+                                + ",\"askAmount\":1500000,\"proposedTerms\":\"12% Equity\",\"pitchMessage\":\"Blocked before Sec 42.\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/admin/compliance/pitch-profiles/" + pitchProfileId + "/approve")
+                        .session(admSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"remarks\":\"Section 42 certificates verified\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminApprovalStatus").value("APPROVED"));
 
         // Approved project now reflects in Investor Marketplace
         mockMvc.perform(get("/api/investor/marketplace").session(invSession).param("genre", "Thriller"))

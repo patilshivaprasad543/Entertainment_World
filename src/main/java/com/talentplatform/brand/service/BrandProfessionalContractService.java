@@ -158,20 +158,49 @@ public class BrandProfessionalContractService {
     public Map<String, Object> createOrSave(Long brandId, Map<String, Object> body, boolean sendImmediately) {
         BrandProfile brand = brandRepo.findById(brandId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand workspace not found."));
-        Long talentId = parseLong(body.get("talentId"));
-        if (talentId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a Professional.");
-        }
-        TalentProfile talent = talentRepo.findById(talentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected Professional not found."));
+        String partyType = str(body.get("partyType"));
+        if (partyType == null || partyType.isBlank()) partyType = "PROFESSIONAL";
+        partyType = partyType.trim().toUpperCase(Locale.ROOT);
 
         BrandProfessionalContract c = new BrandProfessionalContract();
         c.setBrandId(brandId);
         c.setBrandName(brand.getBrandName() != null && !brand.getBrandName().isBlank() ? brand.getBrandName() : "Brand Partner");
-        c.setTalentId(talent.getId());
-        c.setProfessionalName(talent.getFullName());
-        c.setProfessionalEmail(talent.getAccountEmail());
-        resolveUserByEmail(talent.getAccountEmail()).ifPresent(u -> c.setProfessionalUserId(u.getId()));
+        c.setPartyType(partyType);
+
+        if ("PROFESSIONAL".equals(partyType)) {
+            Long talentId = parseLong(body.get("talentId"));
+            if (talentId == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a Professional.");
+            }
+            TalentProfile talent = talentRepo.findById(talentId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected Professional not found."));
+            c.setContractType("PROFESSIONAL");
+            c.setTalentId(talent.getId());
+            c.setRecipientId(String.valueOf(talent.getId()));
+            c.setRecipientName(talent.getFullName());
+            c.setProfessionalName(talent.getFullName());
+            c.setProfessionalEmail(talent.getAccountEmail());
+            resolveUserByEmail(talent.getAccountEmail()).ifPresent(u -> c.setProfessionalUserId(u.getId()));
+        } else {
+            String recName = firstNonBlank(str(body.get("recipientName")), str(body.get("professionalName")));
+            String recEmail = firstNonBlank(str(body.get("recipientEmail")), str(body.get("professionalEmail")));
+            String recId = firstNonBlank(str(body.get("recipientId")), recEmail);
+            if (recName.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select an Event Company or Event.");
+            }
+            c.setContractType("EVENT_SPONSORSHIP".equals(partyType) ? "EVENT_SPONSORSHIP" : "EVENT_PRODUCTION");
+            c.setRecipientId(recId);
+            c.setRecipientName(recName);
+            c.setProfessionalName(recName);
+            c.setProfessionalEmail(recEmail);
+            c.setEventName(str(body.get("eventName")));
+            String scopeOrTier = firstNonBlank(str(body.get("scopeOrTier")), str(body.get("sponsorshipTier")));
+            c.setScopeOrTier(scopeOrTier);
+            c.setSponsorshipTier(scopeOrTier);
+            if (!recEmail.isBlank()) {
+                resolveUserByEmail(recEmail).ifPresent(u -> c.setProfessionalUserId(u.getId()));
+            }
+        }
 
         applyContractFields(c, body);
         c.setStatus(sendImmediately ? STATUS_PENDING_SIGNATURE : STATUS_DRAFT);
@@ -666,6 +695,30 @@ public class BrandProfessionalContractService {
         m.put("status", c.getStatus());
         m.put("disputeFrozen", c.isDisputeFrozen());
         m.put("requiresPhysicalShipment", c.isRequiresPhysicalShipment());
+        m.put("contractType", c.getContractType() != null ? c.getContractType() : "PROFESSIONAL");
+        m.put("partyType", c.getPartyType() != null ? c.getPartyType() : "PROFESSIONAL");
+        m.put("recipientId", c.getRecipientId() != null ? c.getRecipientId() : (c.getTalentId() != null ? String.valueOf(c.getTalentId()) : ""));
+        m.put("recipientName", c.getRecipientName() != null ? c.getRecipientName() : c.getProfessionalName());
+        m.put("scopeOrTier", c.getScopeOrTier() != null ? c.getScopeOrTier() : (c.getSponsorshipTier() != null ? c.getSponsorshipTier() : ""));
+        m.put("eventName", c.getEventName() != null ? c.getEventName() : "");
+        m.put("eventVenue", c.getEventVenue() != null ? c.getEventVenue() : "");
+        m.put("eventCity", c.getEventCity() != null ? c.getEventCity() : "");
+        m.put("eventDates", c.getEventDates() != null ? c.getEventDates() : "");
+        m.put("counterpartyGstin", c.getCounterpartyGstin() != null ? c.getCounterpartyGstin() : "");
+        m.put("sponsorshipTier", c.getSponsorshipTier() != null ? c.getSponsorshipTier() : "");
+        m.put("baseAmount", c.getBaseAmount());
+        m.put("gstAdded", c.isGstAdded());
+        m.put("gstAmount", c.getGstAmount());
+        m.put("tdsDeducted", c.isTdsDeducted());
+        m.put("tdsAmount", c.getTdsAmount());
+        m.put("payoutSplit", c.getPayoutSplit() != null ? c.getPayoutSplit() : "50/50");
+        m.put("payoutWindowDays", c.getPayoutWindowDays() != null ? c.getPayoutWindowDays() : 7);
+        m.put("lateInterestPct", c.getLateInterestPct() != null ? c.getLateInterestPct() : "1.5%/month");
+        m.put("breachCureHours", c.getBreachCureHours() != null ? c.getBreachCureHours() : 48);
+        m.put("refundTiersJson", c.getRefundTiersJson() != null ? c.getRefundTiersJson() : "");
+        m.put("signedPdfUrl", c.getSignedPdfUrl() != null ? c.getSignedPdfUrl() : "");
+        m.put("executionProofUrl", c.getExecutionProofUrl() != null ? c.getExecutionProofUrl() : "");
+        m.put("executionProofApproved", c.isExecutionProofApproved());
         if (shipmentService != null) {
             Map<String, Object> ship = shipmentService.getContractShipmentDto(c.getId());
             if (ship != null) {
@@ -732,6 +785,11 @@ public class BrandProfessionalContractService {
     }
 
     private static String safe(String s) { return s == null ? "" : s; }
+    private static String firstNonBlank(String... vals) {
+        for (String v : vals) if (v != null && !v.isBlank()) return v.trim();
+        return "";
+    }
+
     private static String str(Object o) { return o == null ? null : String.valueOf(o); }
     private static Long parseLong(Object o) {
         if (o == null || String.valueOf(o).isBlank()) return null;

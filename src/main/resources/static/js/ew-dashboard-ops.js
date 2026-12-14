@@ -1429,7 +1429,7 @@ window.EW_OPS = (() => {
                   <div>
                     <label class="form-label">Initial Status</label>
                     <select name="contractStatus" class="form-select">
-                      <option>DRAFT</option><option>SENT</option><option>SIGNED</option><option>ACTIVE</option>
+                      <option value="SENT" selected>SENT</option><option value="DRAFT">DRAFT</option><option value="SIGNED">SIGNED</option><option value="ACTIVE">ACTIVE</option>
                     </select>
                   </div>
                 </div>

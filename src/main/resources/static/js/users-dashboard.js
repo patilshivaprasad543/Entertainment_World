@@ -285,12 +285,18 @@
 
         const statsEl = $('#home-stats-grid');
         if (statsEl) {
+            const kpiIcons = {
+                movies: '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg>',
+                events: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg>',
+                bookings: '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg>',
+                wishlist: '<svg viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg>'
+            };
             statsEl.innerHTML = [
                 { label: 'Studio Movies & Reels', val: state.movies.length, view: 'movies' },
                 { label: 'Active Events & Shows', val: state.events.length, view: 'events' },
                 { label: 'My Bookings', val: activeBookings, view: 'bookings' },
                 { label: 'Wishlist / Following', val: `${wishCount} / ${followCount}`, view: 'wishlist' }
-            ].map((k) => `<article class="ew-stat-card" style="cursor:pointer;" data-home-jump="${k.view}"><span class="ew-stat-label">${esc(k.label)}</span><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
+            ].map((k) => `<article class="ew-stat-card" style="cursor:pointer;" data-home-jump="${k.view}"><div class="ew-stat-head"><span class="ew-stat-label">${esc(k.label)}</span><span class="ew-stat-svg-badge" aria-hidden="true">${kpiIcons[k.view] || ''}</span></div><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
             statsEl.querySelectorAll('[data-home-jump]').forEach((el) => el.addEventListener('click', () => switchView(el.dataset.homeJump)));
         }
 
@@ -313,6 +319,18 @@
             trGrid.innerHTML = state.events.length
                 ? state.events.slice(0, 3).map(eventCardHtml).join('')
                 : '<p class="ew-meta-note">No live events scheduled yet.</p>';
+        }
+
+        const homeBrandVideosGrid = $('#home-brand-videos-grid');
+        if (homeBrandVideosGrid) {
+            const sortedBrandVids = [...state.brandVideos].sort((a, b) => {
+                const fa = window.EWBrandFollow?.isFollowing(a.brand_email) ? 1 : 0;
+                const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
+                return fb - fa;
+            });
+            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
+                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
+                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
         const recentGrid = $('#home-recent-grid');
@@ -712,23 +730,46 @@
         }
 
         if (tab === 'videos') {
-            grid.innerHTML = state.brandVideos.length
-                ? state.brandVideos.map(brandVideoCardHtml).join('')
-                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
+            const followedVids = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+            const otherVids = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+            let html = '';
+            if (followedVids.length) {
+                html += `<div style="grid-column:1/-1;"><h3 style="margin:0 0 8px;color:#be123c;">★ From Brands You Follow (${followedVids.length})</h3></div>` + followedVids.map(brandVideoCardHtml).join('');
+            }
+            if (otherVids.length) {
+                if (followedVids.length) html += `<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 8px;">Explore More Brand Promotional Videos</h3></div>`;
+                html += otherVids.map(brandVideoCardHtml).join('');
+            }
+            grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
             return;
         }
 
         const followedBrandIds = new Set(state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND').map((s) => Number(s.targetId)));
         const items = state.promotions.filter((p) => {
             const followId = Number(p.brandId || p.id);
-            if (tab === 'followed') return followedBrandIds.has(followId);
+            if (tab === 'followed') return followedBrandIds.has(followId) || window.EWBrandFollow?.isFollowing(p.brandEmail || p.brand_email);
             if (tab === 'videos') return Boolean(p.videoUrl);
             if (tab === 'offers') return Boolean(p.offerCode);
             return true;
         });
         const promoCards = items.map((p) => promoCardHtml(p, { inWishlist: false }));
-        const videoCards = (tab === 'all' ? state.brandVideos : []).map(brandVideoCardHtml);
-        const combined = [...videoCards, ...promoCards];
+        const followedVideos = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+        const otherVideos = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+        let combined = [];
+        if (tab === 'followed') {
+            combined = [...followedVideos.map(brandVideoCardHtml), ...promoCards];
+        } else if (tab === 'all') {
+            if (followedVideos.length) {
+                combined.push(`<div style="grid-column:1/-1;"><h3 style="margin:0 0 6px;color:#be123c;">★ From Brands You Follow (${followedVideos.length})</h3></div>`);
+                combined.push(...followedVideos.map(brandVideoCardHtml));
+                if (otherVideos.length || promoCards.length) {
+                    combined.push(`<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 6px;">Explore All Brand Promotions</h3></div>`);
+                }
+            }
+            combined.push(...otherVideos.map(brandVideoCardHtml), ...promoCards);
+        } else {
+            combined = promoCards;
+        }
         grid.innerHTML = combined.length ? combined.join('') : '<p class="ew-meta-note">No active brand promotion campaigns published yet.</p>';
     }
 
@@ -755,11 +796,12 @@
                     ${dlCount > 0 ? `<span style="color:#047857;">⬇ ${dlCount}</span>` : ''}
                 </div>
                 <p style="font-size:13px; margin-top:8px;">${esc(v.description || '')}</p>
+                ${buildInlineBrandVideoHtml(v.videoUrl)}
                 <div class="ew-card-actions">
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-brand-video="${esc(v.id)}">Watch</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-video="${esc(v.id)}">⬇ Download</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-brand-video="${esc(v.id)}">★ Rate &amp; Comment</button>
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_FOLLOW_BRAND" data-id="${brandId}" data-title="${esc(v.brandName || 'Brand')}" data-sub="${esc(v.title)}">${following ? 'Following Brand' : 'Follow Brand'}</button>
+                    ${window.EWBrandFollow ? window.EWBrandFollow.renderFollowButton(v.brand_company_name || v.brandName || 'Brand', v.brand_email || '') : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_PROMO" data-id="${saveId}" data-title="${esc(v.title)}" data-sub="${esc(v.brandName || 'Brand')}">${wishBtnLabel}</button>
                 </div>
             </article>`;
@@ -1085,16 +1127,36 @@
             const gMatch = String(b.notes || '').match(/Guests:\s*(\d+)/i);
             const gCount = gMatch ? Math.max(1, Number(gMatch[1])) : 1;
             const passBtnText = gCount > 1 ? `⬇ Download Event Passes (${gCount})` : '⬇ Download Event Pass';
+            const isMgrEnq = b.bookingType === 'MANAGER_ENQUIRY';
+            const hasContract = Boolean(b.contractId) && String(b.contractStatus || 'NONE').toUpperCase() !== 'NONE';
+            const contractSigned = Boolean(b.contractSigned);
+            const totalAmt = Number(b.totalAmount || b.amount || 0);
+            const paidAmt = Number(b.paidAmount || 0);
+            const remAmt = Number(b.remainingBalance != null ? b.remainingBalance : Math.max(0, totalAmt - paidAmt));
             return `
             <article class="ew-panel">
                 <h3>${esc(b.title)}</h3>
                 <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}</p>
-                <p style="margin-top:8px;">Amount: <strong>₹${Number(b.amount || 0).toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}</p>
+                <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}</p>
+                ${isMgrEnq ? `
+                    <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">
+                        <div><strong>Contract:</strong> ${contractSigned
+                            ? `<span style="color:#15803d;font-weight:700;">✅ Signed (${esc(b.contractNumber)})</span>`
+                            : (hasContract
+                                ? `<span style="color:#b45309;font-weight:700;">✍️ Ready to Sign (${esc(b.contractNumber)})</span>`
+                                : '<span style="color:#64748b;">⏳ Waiting for Event Manager to create contract</span>')}</div>
+                        ${hasContract ? `<div><strong>Paid:</strong> ₹${paidAmt.toLocaleString('en-IN')} • <strong>Remaining:</strong> ₹${remAmt.toLocaleString('en-IN')} • <strong>Payment:</strong> ${esc(b.paymentStatus || 'PENDING')}</div>` : ''}
+                        ${b.contractTerms ? `<div style="font-size:0.78rem;color:#475569;">${esc(b.contractTerms)}</div>` : ''}
+                    </div>
+                ` : ''}
                 ${b.ticketCode ? `<p class="ew-meta-note">Ticket Code: <strong>${esc(b.ticketCode)}</strong></p>` : ''}
                 ${b.notes ? `<p class="ew-meta-note">${esc(b.notes)}</p>` : ''}
                 ${b.refundNote ? `<p class="ew-meta-note">${esc(b.refundNote)}</p>` : ''}
                 ${b.status !== 'CANCELLED_REFUNDED' ? `
                     <div class="ew-card-actions">
+                        ${isMgrEnq && hasContract && !contractSigned ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-sign-enq-contract="${b.id}">✍️ Sign Contract</button>` : ''}
+                        ${isMgrEnq && contractSigned && remAmt > 0 ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pay-enq="${b.id}" data-rem="${remAmt}" data-title="${esc(b.title)}">💳 Pay ₹${remAmt.toLocaleString('en-IN')}</button>` : ''}
+                        ${isMgrEnq && hasContract && !contractSigned ? `<span class="ew-meta-note" style="align-self:center;">🔒 Sign contract to unlock payment</span>` : ''}
                         ${(b.bookingType === 'EVENT_PASS' || b.ticketCode) ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-download-pass="${b.id}">${passBtnText}</button>` : ''}
                         ${Number(b.amount || 0) > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button>` : ''}
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-cancel-booking="${b.id}">Cancel Booking</button>
@@ -1367,11 +1429,24 @@
         renderSubscriptionModule();
     }
 
+    async function refreshBrandVideos() {
+        try {
+            const res = await fetch('/api/public/brand-videos', { credentials: 'same-origin' });
+            if (res.ok) {
+                const list = await res.json();
+                state.brandVideos = Array.isArray(list) ? list : [];
+                renderHome();
+                renderPromotions();
+            }
+        } catch (_) {}
+    }
+
     async function loadOverview() {
         const [d, brandVideos, subData] = await Promise.all([
             api('/api/users/dashboard/overview'),
             api('/api/public/brand-videos').catch(() => []),
-            api('/api/subscriptions/my').catch(() => null)
+            api('/api/subscriptions/my').catch(() => null),
+            window.EWBrandFollow ? window.EWBrandFollow.loadFollowing().catch(() => []) : Promise.resolve([])
         ]);
         state.profile = d.profile;
         state.movies = d.movies || [];
@@ -1386,7 +1461,14 @@
         state.notifications = d.notifications || [];
         state.subscriptionDashboard = subData || null;
         state.subscription = subData?.activeSubscription || null;
-        await syncInAppDownloadsWithSubscription();
+        try { await syncInAppDownloadsWithSubscription(); } catch (_) {}
+        if (window.EWBrandFollow && typeof window.EWBrandFollow.onChange === 'function' && !window._ewUserFollowBound) {
+            window._ewUserFollowBound = true;
+            window.EWBrandFollow.onChange(() => {
+                renderHome();
+                renderPromotions();
+            });
+        }
         renderAll();
     }
 
@@ -1401,7 +1483,10 @@
             sub.parentElement.querySelectorAll('.ew-subtab').forEach((b) => b.classList.remove('active'));
             sub.classList.add('active');
             if (sub.dataset.moviePromoTab) state.tabs.moviePromo = sub.dataset.moviePromoTab;
-            if (sub.dataset.promoTab) state.tabs.promo = sub.dataset.promoTab;
+            if (sub.dataset.promoTab) {
+                state.tabs.promo = sub.dataset.promoTab;
+                refreshBrandVideos();
+            }
             if (sub.dataset.eventTab) state.tabs.event = sub.dataset.eventTab;
             if (sub.dataset.talentTab) state.tabs.talent = sub.dataset.talentTab;
             if (sub.dataset.managerTab) state.tabs.manager = sub.dataset.managerTab;
@@ -2484,6 +2569,63 @@
             return;
         }
 
+        const signEnqBtn = e.target.closest('[data-sign-enq-contract]');
+        if (signEnqBtn) {
+            signEnqBtn.disabled = true;
+            try {
+                await api(`/api/users/dashboard/enquiries/${signEnqBtn.dataset.signEnqContract}/contract/sign`, { method: 'POST' });
+                showToast('Contract signed! You can now proceed with payment.');
+                await loadOverview();
+            } catch (err) {
+                signEnqBtn.disabled = false;
+                showToast(err.message || 'Could not sign contract.');
+            }
+            return;
+        }
+
+        const payEnqBtn = e.target.closest('[data-pay-enq]');
+        if (payEnqBtn) {
+            const enqId = payEnqBtn.dataset.payEnq;
+            const remAmt = Number(payEnqBtn.dataset.rem || 0);
+            const title = payEnqBtn.dataset.title || 'Event Enquiry';
+            openModal(`Pay Event Contract — ${title}`, `
+                <form id="user-enq-pay-form" class="ew-form-grid">
+                    <label>Amount to Pay (₹, Max ₹${remAmt.toLocaleString('en-IN')})
+                        <input id="uep-amt" type="number" min="1" max="${remAmt}" step="1" required value="${remAmt}">
+                    </label>
+                    <label>Payment Method
+                        <select id="uep-mode">
+                            <option value="RAZORPAY">Razorpay / Online</option>
+                            <option value="DIRECT">Direct / UPI</option>
+                        </select>
+                    </label>
+                    <div class="full">
+                        <button type="submit" id="uep-submit" class="ew-btn ew-btn-primary ew-btn-sm">Confirm &amp; Pay ₹${remAmt.toLocaleString('en-IN')}</button>
+                    </div>
+                </form>
+            `);
+            document.getElementById('user-enq-pay-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const payAmt = Number(document.getElementById('uep-amt')?.value || 0);
+                const mode = document.getElementById('uep-mode')?.value || 'RAZORPAY';
+                const btn = document.getElementById('uep-submit');
+                if (btn) btn.disabled = true;
+                try {
+                    await api(`/api/users/dashboard/enquiries/${enqId}/pay`, {
+                        method: 'POST',
+                        body: JSON.stringify({ paidAmount: payAmt, paymentMode: mode })
+                    });
+                    closeModal();
+                    showToast(`Payment of ₹${payAmt.toLocaleString('en-IN')} recorded!`);
+                    await loadOverview();
+                } catch (err) {
+                    if (btn) btn.disabled = false;
+                    showToast(err.message || 'Payment failed.');
+                }
+            });
+            return;
+        }
+
         const cancelBtn = e.target.closest('[data-cancel-booking]');
         if (cancelBtn) {
             try {
@@ -2678,6 +2820,14 @@
             });
         });
     }
+
+    refreshBrandVideos();
+    setInterval(() => { if (!document.hidden) refreshBrandVideos(); }, 15000);
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-view="promotions"], [data-goto-view="promotions"]')) {
+            refreshBrandVideos();
+        }
+    });
 
     (async () => {
         if (window.EWAuth?.getReadySession) {

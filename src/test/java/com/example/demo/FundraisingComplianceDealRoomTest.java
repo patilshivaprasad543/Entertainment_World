@@ -144,7 +144,14 @@ class FundraisingComplianceDealRoomTest {
         invProf.setPlanExpiryDate(java.time.LocalDateTime.now().plusDays(30));
         invProf = investorProfileRepository.save(invProf);
 
-        // 3. Casting submits Section 42 Pitch Profile -> stays hidden in Marketplace until Super Admin approves
+        // 3. Casting submits Section 42 Pitch Profile -> missing docs rejected; complete submission stays hidden & blocked until Super Admin approves
+        mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + project.getId()
+                                + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp.pdf\"}"))
+                .andExpect(status().isBadRequest());
+
         MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -157,6 +164,21 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(jsonPath("$.maxOffereesAllowed").value(200))
                 .andReturn();
         Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Even though FundraisingRequest is APPROVED, pitching investors & marketplace stay blocked (409) until Admin approves Section 42 Pitch Profile!
+        mockMvc.perform(post("/api/dashboard/investments/requests")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"investorUserId\":" + investor.getId()
+                                + ",\"projectId\":" + project.getId()
+                                + ",\"askAmount\":1500000,\"proposedTerms\":\"12% Equity\",\"pitchMessage\":\"Blocked before Sec 42 approval\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/investor/marketplace/" + project.getId() + "/express-interest")
+                        .session(invSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"notes\":\"Blocked before Sec 42 approval\"}"))
+                .andExpect(status().isConflict());
 
         MvcResult hiddenMp = mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())

@@ -243,15 +243,15 @@ public class WorkspaceGovernanceController {
     }
 
     private void enforceTeamCountLimit(BrandProfile brand) {
-        int maxTeams = brand.getPlanType() != null ? brand.getPlanType().getMaxTeamsLimit() : 1;
-        long activeTeams = members.findByBrandIdOrderByCreatedAtAscIdAsc(brand.getId()).stream()
+        int maxSeats = brand.getTeamSeatsLimit() > 0
+                ? brand.getTeamSeatsLimit()
+                : (brand.getPlanType() != null ? brand.getPlanType().getMaxTeamsLimit() : 1);
+        long activeSeats = members.findByBrandIdOrderByCreatedAtAscIdAsc(brand.getId()).stream()
                 .filter(m -> !"REVOKED".equalsIgnoreCase(m.getStatus()) && !"CANCELLED".equalsIgnoreCase(m.getStatus()))
-                .filter(m -> brand.getAccountEmail() == null || m.getEmail() == null
-                        || !brand.getAccountEmail().trim().equalsIgnoreCase(m.getEmail().trim()))
                 .count();
-        if (activeTeams >= maxTeams) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Your current plan allows creating up to " + maxTeams + " teams.");
+        if (activeSeats >= maxSeats) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your current plan allows up to " + maxSeats + " team seats. Remove a seat or upgrade your plan.");
         }
     }
 
