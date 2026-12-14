@@ -6,6 +6,7 @@ import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.service.EmailOtpService;
 import com.example.demo.service.RoleAuthService;
 import com.talentplatform.brand.model.BrandProfile;
 import com.talentplatform.brand.repository.BrandProfileRepository;
@@ -29,11 +30,13 @@ public class BrandAuthController {
     private final RoleAuthService roleAuthService;
     private final UserAccountRepository accounts;
     private final BrandProfileRepository brandProfiles;
+    private final EmailOtpService emailOtpService;
 
-    public BrandAuthController(RoleAuthService roleAuthService, UserAccountRepository accounts, BrandProfileRepository brandProfiles) {
+    public BrandAuthController(RoleAuthService roleAuthService, UserAccountRepository accounts, BrandProfileRepository brandProfiles, EmailOtpService emailOtpService) {
         this.roleAuthService = roleAuthService;
         this.accounts = accounts;
         this.brandProfiles = brandProfiles;
+        this.emailOtpService = emailOtpService;
     }
 
     @PostMapping("/login")
@@ -68,11 +71,15 @@ public class BrandAuthController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Contact name, company name, address, valid email, and a password of at least 6 characters are required.");
         if (accounts.existsByEmailAndRole(email, UserRole.BRAND))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A Brand account with this email already exists.");
+        emailOtpService.consumeVerifiedEmailOtp(email, UserRole.BRAND);
         UserAccount account = new UserAccount(fullName, email, password, UserRole.BRAND);
         account.setOrganizationName(organization);
-        account.setVerificationStatus(VerificationStatus.APPROVED);
-        accounts.save(account);
+        account.setEmailVerified(true);
+        account.setEmailVerifiedAt(java.time.LocalDateTime.now());
+        account.setVerificationStatus(VerificationStatus.PENDING);
+        UserAccount saved = accounts.save(account);
         BrandProfile profile = new BrandProfile(); profile.setAccountEmail(email); profile.setBrandName(organization); profile.setPermanentAddress(address); brandProfiles.save(profile);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(true, "Brand account created. Complete your company setup to open the workspace.", fullName, email, "BRAND", null, null, null, null, null, null, "/brand/onboarding"));
+        emailOtpService.notifyAdminsOfNewRegistration(saved);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(true, "Brand registration submitted! Your email is verified and your account is waiting for Admin approval.", fullName, email, "BRAND", null, null, null, null, null, null, "/brand/onboarding"));
     }
 }

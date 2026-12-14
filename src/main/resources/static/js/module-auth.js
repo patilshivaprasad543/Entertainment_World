@@ -240,7 +240,7 @@
         regStartAgeEl?.addEventListener('input', applyAgeAndExperienceRestriction);
     }
 
-    const useDeferredOtp = role === 'VENDOR' || role === 'EVENT_MANAGEMENT';
+    const useDeferredOtp = role !== 'ADMIN';
 
     const otpGate = (window.EWEmailOtpGate && registerForm && role && role !== 'ADMIN')
         ? window.EWEmailOtpGate.attach({
@@ -299,6 +299,13 @@
 
         const submitBtn = document.getElementById('register-submit');
         const referralCode = document.getElementById('register-referral-code')?.value.trim() || '';
+        const runWithOtp = (submitFn) => {
+            if (useDeferredOtp && otpGate && !otpGate.isVerified()) {
+                otpGate.requireOtpAndRun(submitFn, (errMsg) => showStatus(errMsg, 'error'));
+                return;
+            }
+            submitFn();
+        };
         if (mode === 'brand-simple') {
             const organizationName = document.getElementById('register-org').value.trim();
             const address = document.getElementById('register-address')?.value.trim() || '';
@@ -312,15 +319,16 @@
                 document.getElementById('register-address')?.focus();
                 return;
             }
-            sendRequest(`${apiBase}/register`, {
+            runWithOtp(() => sendRequest(`${apiBase}/register`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ fullName, email, password, organizationName, address })
             }, submitBtn, (data) => {
                 registerForm.reset();
+                otpGate?.reset?.();
                 switchTab('login');
                 document.getElementById('login-email').value = data.email;
-                showStatus(data.message, 'success');
-            });
+                showStatus(data.message || 'Brand registration submitted and sent for Admin approval.', 'success');
+            }));
             return;
         }
 
@@ -397,7 +405,7 @@
             formData.append('photoFile', photoInput.files[0]);
             if (referralCode) formData.append('referralCode', referralCode);
 
-            sendRequest(
+            runWithOtp(() => sendRequest(
                 `${apiBase}/register`,
                 {
                     method: 'POST',
@@ -415,7 +423,7 @@
                     document.getElementById('login-email').value = data.email;
                     showStatus(`${data.message} You can now sign in.`, 'success');
                 }
-            );
+            ));
             return;
         }
 
@@ -542,7 +550,7 @@
             if (docFile) formData.append('documentFile', docFile);
             if (referralCode) formData.append('referralCode', referralCode);
 
-            sendRequest(
+            runWithOtp(() => sendRequest(
                 `${apiBase}/register`,
                 { method: 'POST', body: formData },
                 submitBtn,
@@ -551,9 +559,9 @@
                     otpGate?.reset?.();
                     switchTab('login');
                     document.getElementById('login-email').value = data.email;
-                    showStatus(`${data.message} You can now sign in.`, 'success');
+                    showStatus(data.message || 'Investor registration submitted and sent for Admin approval.', 'success');
                 }
-            );
+            ));
             return;
         }
 
@@ -563,7 +571,7 @@
             const preferredLanguages = document.getElementById('register-languages')?.value.trim() || '';
             const portfolioOrBio = document.getElementById('register-bio')?.value.trim() || '';
 
-            sendRequest(
+            runWithOtp(() => sendRequest(
                 `${apiBase}/register`,
                 {
                     method: 'POST',
@@ -585,9 +593,9 @@
                     otpGate?.reset?.();
                     switchTab('login');
                     document.getElementById('login-email').value = data.email;
-                    showStatus(`${data.message} You can now sign in.`, 'success');
+                    showStatus(data.message, 'success');
                 }
-            );
+            ));
         }
     });
 
