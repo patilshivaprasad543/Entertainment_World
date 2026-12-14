@@ -2,49 +2,424 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Investor Dashboard — Entertainment World</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Investor Dashboard — Entertainment World</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
     <style>
-        .ew-progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0; }
-        .ew-progress-fill { height: 100%; background: linear-gradient(90deg, #be123c, #f59e0b); border-radius: 999px; transition: width 0.3s ease; }
+        /* StreamNest Investors · dashboard theme
+           Deep navy, emerald accent, Fraunces headings, Inter body, frosted-glass cards. */
+        :root {
+            --bg: #07111f;
+            --ink: #f8fafc;
+            --head: #e2e8f0;
+            --text: #cbd5e1;
+            --muted: #94a3b8;
+            --line: rgb(255 255 255 / .12);
+            --line-soft: rgb(255 255 255 / .07);
+            --accent: #34d399;
+            --accent2: #6ee7b7;
+            --accent-d: #059669;
+            --focus: #6ee7b7;
+            --danger: #fb7185;
+            --ok: #34d399;
+            --blue: #60a5fa;
+            --gold: #fcd34d;
+            --violet: #a78bfa;
+            --hair: rgb(52 211 153 / .4);
+            --ease: cubic-bezier(.2, .7, .2, 1);
+            --card: linear-gradient(180deg, rgb(16 29 48 / .78), rgb(9 18 32 / .82));
+            --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+            --ew-topbar-bg: rgb(7 17 31 / .82);
+            --ew-sidebar-bg: linear-gradient(180deg, rgb(16 29 48 / .78), rgb(9 18 32 / .82));
+            --ew-sidebar-hover: rgb(255 255 255 / .07);
+            --ew-sidebar-active: rgb(52 211 153 / .16);
+            --ew-crimson: #34d399;
+            --ew-crimson-hover: #059669;
+            --ew-gold: #fcd34d;
+            --ew-gold-light: #fde68a;
+            --ew-main-bg: transparent;
+            --ew-card-bg: rgb(16 29 48 / .78);
+            --ew-border: rgb(255 255 255 / .12);
+            --ew-text: #f8fafc;
+            --ew-text-secondary: #cbd5e1;
+            --ew-shadow-sm: inset 0 1px 0 rgb(255 255 255 / .08), 0 0 0 1px rgb(0 0 0 / .3), 0 18px 40px -24px rgb(0 0 0 / .85);
+            --ew-shadow-md: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 1px rgb(0 0 0 / .35), 0 30px 70px -40px rgb(0 0 0 / .9);
+            color-scheme: dark;
+        }
+
+        html {
+            text-rendering: optimizeLegibility;
+            scroll-padding-top: 84px;
+            background:
+                radial-gradient(55% 40% at 85% -5%, rgb(52 211 153 / .16), transparent 70%),
+                radial-gradient(50% 50% at 0% 100%, rgb(59 130 246 / .18), transparent 70%),
+                linear-gradient(180deg, #0a1626 0%, #07111f 60%, #050c17 100%) fixed, var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+        }
+        body {
+            background: transparent;
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 15px;
+            line-height: 1.55;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgb(255 255 255 / .04) 1px, transparent 1px),
+                linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px);
+            background-size: 56px 56px;
+            -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
+            mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
+        }
+        ::selection { background: rgb(52 211 153 / .35); color: #fff; }
+        :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
+
+        .coins { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+        h1, h2, h3, .ew-brand {
+            font-family: var(--serif);
+            letter-spacing: -.015em;
+            color: var(--ink);
+        }
+        .ew-page-subtitle, .ew-hero-meta { color: var(--muted); }
+        .ew-main, .ew-sidebar {
+            text-shadow: 0 1px 3px rgb(2 6 14 / .85);
+        }
+        .ew-btn-primary, .ew-btn-gold, .ew-nav-item.active, .ew-stage-step.active {
+            text-shadow: none;
+        }
+        .ew-stat-label { color: var(--muted) !important; }
+        .ew-stat-value, .ew-stat-card strong, .ew-stat-card b { color: var(--ink) !important; }
+        .ew-meta-note {
+            background: transparent !important;
+            border-color: transparent !important;
+            color: var(--text) !important;
+            font-size: 0.88rem;
+            padding: 0;
+        }
+        .ew-panel p, .ew-card p { color: var(--text); }
+        .ew-panel strong, .ew-card strong { color: var(--ink); }
+
+        /* Topbar & Navigation */
+        .ew-topbar {
+            background: rgb(7 17 31 / .75);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+        }
+        .ew-brand-logo {
+            background: linear-gradient(145deg, #6ee7b7, #10b981);
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 8px 20px -8px rgb(16 185 129 / .7);
+        }
+        .ew-brand-logo svg { fill: #04201a; }
+        .ew-brand-sub { color: var(--accent2); }
+        .ew-topbar-link { color: var(--muted); border-radius: 10px; transition: color .2s, background .2s; display: inline-flex; align-items: center; gap: 6px; }
+        .ew-topbar-link svg { flex-shrink: 0; }
+        .ew-topbar-link:hover { color: var(--ink); background: rgb(255 255 255 / .05); }
+        .ew-topbar-link.active {
+            color: var(--ink);
+            background: rgb(52 211 153 / .12);
+            box-shadow: inset 0 0 0 1px rgb(52 211 153 / .25);
+        }
+        .ew-topbar-signout { color: var(--accent2); border-color: rgb(52 211 153 / .28); background: rgb(52 211 153 / .08); }
+        .ew-topbar-signout:hover { color: #fff; background: rgb(52 211 153 / .18); }
+        .ew-avatar-btn { background: rgb(255 255 255 / .05); border: 1px solid var(--line); color: var(--ink); }
+        .ew-avatar-fallback, .ew-hero-avatar-fallback {
+            background: linear-gradient(145deg, rgb(96 165 250 / .35), rgb(52 211 153 / .3));
+            border: 1px solid rgb(255 255 255 / .18);
+            color: var(--ink);
+        }
+        .ew-icon-btn { color: var(--head); background: rgb(255 255 255 / .05); border: 1px solid var(--line); }
+        .ew-icon-btn:hover { color: var(--ink); background: rgb(255 255 255 / .1); }
+
+        /* Frosted-Glass Cards & Sidebar (preserving promotional post card background) */
+        .ew-sidebar,
+        .ew-hero-card,
+        .ew-panel:not(.ew-hub-promo-card),
+        .ew-card:not(.ew-hub-promo-card),
+        .ew-stat-card,
+        .ew-plan-quota-card,
+        .ew-plan-card,
+        .ew-compact-strip,
+        .ew-featured-banner,
+        .ew-soft-lock-panel {
+            background: var(--card);
+            border: 1px solid rgb(255 255 255 / .16);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            box-shadow: var(--ew-shadow-md);
+            color: var(--text);
+        }
+        #ew-global-event-posts-strip,
+        #ew-global-casting-posts-strip {
+            background: var(--card) !important;
+            border: 1px solid rgb(255 255 255 / .16) !important;
+            color: var(--ink) !important;
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            box-shadow: var(--ew-shadow-md);
+        }
+        #ew-global-event-posts-strip span,
+        #ew-global-casting-posts-strip span {
+            color: var(--muted);
+        }
+        #ew-gep-toggle,
+        #ew-gcp-toggle {
+            background: rgb(255 255 255 / .08) !important;
+            color: var(--ink) !important;
+            border: 1px solid rgb(255 255 255 / .18) !important;
+        }
+        /* Profile Referral Card (#ew-profile-referral-card) */
+        #ew-profile-referral-card h3,
+        #ew-profile-referral-card div[style*="color:#0f172a"] {
+            color: var(--head) !important;
+        }
+        #ew-profile-referral-card div[style*="color:#64748b"],
+        #ew-profile-referral-card span[style*="color:#64748b"] {
+            color: var(--muted) !important;
+        }
+        #ew-profile-referral-card span[style*="border-radius:999px"] {
+            background: rgb(16 185 129 / .14) !important;
+            color: var(--accent) !important;
+            border: 1px solid rgb(16 185 129 / .3);
+        }
+        #ew-profile-referral-card div[style*="background:#f8fafc"] {
+            background: transparent !important;
+            border-color: var(--line) !important;
+        }
+        #ew-profile-referral-card .ew-ref-code-val {
+            color: var(--accent) !important;
+        }
+        #ew-profile-referral-card .ew-copy-ref-btn {
+            background: rgb(255 255 255 / .06) !important;
+            border-color: rgb(255 255 255 / .18) !important;
+            color: var(--ink) !important;
+        }
+        #ew-profile-referral-card .ew-copy-ref-btn:hover {
+            background: rgb(16 185 129 / .14) !important;
+            border-color: var(--hair) !important;
+            color: #fff !important;
+        }
+        #ew-profile-referral-card div[style*="background:#fff"] {
+            background: rgb(255 255 255 / .04) !important;
+            border-color: var(--line) !important;
+            color: var(--ink) !important;
+        }
+        .ew-popover,
+        .ew-modal {
+            background: linear-gradient(180deg, rgb(16 29 48 / .92), rgb(9 18 32 / .94));
+            border: 1px solid rgb(255 255 255 / .12);
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
+            box-shadow: var(--ew-shadow-md);
+            color: var(--text);
+        }
+        .ew-sidebar { border-radius: 20px; }
+        .ew-sidebar-title { color: var(--accent2); letter-spacing: .1em; }
+        .ew-nav-item { color: var(--muted); border-radius: 10px; transition: color .2s, background .2s; display: flex; align-items: center; gap: 10px; }
+        .ew-nav-item svg { flex-shrink: 0; }
+        .ew-nav-item .ew-nav-badge, .ew-nav-item .ew-lock-pill { margin-left: auto; }
+        .ew-nav-item:hover { color: var(--ink); background: rgb(255 255 255 / .05); }
+        .ew-nav-item.active {
+            color: #03201a;
+            background: linear-gradient(180deg, #6ee7b7, #34d399);
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 18px -8px rgb(16 185 129 / .75);
+        }
+        .ew-nav-badge {
+            background: rgb(52 211 153 / .16);
+            color: var(--accent2);
+            border: 1px solid rgb(52 211 153 / .28);
+        }
+        .ew-nav-item.active .ew-nav-badge {
+            background: rgb(3 32 26 / .18);
+            color: #03201a;
+            border-color: rgb(3 32 26 / .25);
+        }
+        .ew-menu-toggle {
+            background: rgb(255 255 255 / .06);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+        }
+        .ew-link-btn { color: var(--accent2); }
+        .ew-link-btn:hover { color: #fff; }
+
+        /* Buttons matching deep navy & emerald theme */
+        .ew-btn {
+            border-radius: 12px;
+            font-family: var(--font);
+            font-weight: 600;
+            transition: filter .2s, background .2s, border-color .2s, box-shadow .2s;
+        }
+        .ew-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+            filter: saturate(.7);
+        }
+        .ew-btn-primary {
+            border: 1px solid rgb(110 231 183 / .5);
+            background: linear-gradient(180deg, #34d399, #059669);
+            color: #03201a;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 12px 26px -12px rgb(16 185 129 / .8);
+        }
+        .ew-btn-primary:hover:not(:disabled) {
+            filter: brightness(1.07);
+            background: linear-gradient(180deg, #34d399, #059669);
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 14px 30px -12px rgb(16 185 129 / .95);
+        }
+        .ew-btn-outline {
+            background: rgb(255 255 255 / .05);
+            color: var(--head);
+            border: 1px solid rgb(255 255 255 / .16);
+            box-shadow: none;
+        }
+        .ew-btn-outline:hover:not(:disabled) {
+            background: rgb(52 211 153 / .1);
+            color: #fff;
+            border-color: var(--hair);
+            box-shadow: 0 6px 18px -10px rgb(52 211 153 / .45);
+        }
+        .ew-btn-gold {
+            border: 1px solid rgb(253 230 138 / .5);
+            background: linear-gradient(180deg, #fde68a, #f59e0b);
+            color: #1c1000;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 24px -12px rgb(245 158 11 / .7);
+        }
+        .ew-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
+
+        /* Badges & Pills matching deep navy & emerald theme */
+        .ew-verified-pill,
+        .ew-category-pill {
+            background: rgb(52 211 153 / .12);
+            color: var(--accent2);
+            border: 1px solid rgb(52 211 153 / .28);
+        }
+        .ew-badge {
+            background: rgb(255 255 255 / .08);
+            color: var(--head);
+            border: 1px solid var(--line);
+        }
+        .ew-badge.accepted,
+        .ew-badge.shortlisted {
+            background: rgb(52 211 153 / .14);
+            color: var(--ok);
+            border-color: rgb(52 211 153 / .3);
+        }
+        .ew-badge.pending,
+        .ew-badge.review {
+            background: rgb(252 211 77 / .12);
+            color: var(--gold);
+            border-color: rgb(252 211 77 / .3);
+        }
+        .ew-badge.negotiating,
+        .ew-badge.audition {
+            background: rgb(96 165 250 / .14);
+            color: var(--blue);
+            border-color: rgb(96 165 250 / .32);
+        }
+        .ew-badge.declined,
+        .ew-badge.rejected,
+        .ew-badge.closed {
+            background: rgb(251 113 133 / .14);
+            color: var(--danger);
+            border-color: rgb(251 113 133 / .32);
+        }
+
+        /* Inputs, Selects, Textareas */
+        .ew-input, .ew-select, .ew-textarea {
+            background: rgb(255 255 255 / .045);
+            border: 1px solid rgb(255 255 255 / .12);
+            color: var(--ink);
+            border-radius: 12px;
+            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3);
+        }
+        .ew-select option { background: #0a1626; color: var(--ink); }
+        .ew-input::placeholder, .ew-textarea::placeholder { color: rgb(127 147 170 / .7); }
+        .ew-input:focus, .ew-select:focus, .ew-textarea:focus {
+            background: rgb(255 255 255 / .07);
+            border-color: var(--hair);
+            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3), 0 0 0 3px rgb(16 185 129 / .16);
+            outline: none;
+        }
+        .ew-input:disabled,
+        .ew-input[readonly],
+        .ew-select:disabled,
+        .ew-textarea:disabled {
+            background: rgb(255 255 255 / .025);
+            color: var(--muted);
+            border-color: rgb(255 255 255 / .08);
+            opacity: .75;
+            cursor: not-allowed;
+        }
+        .ew-field label { color: var(--head); }
+
+        /* Tables */
+        .ew-table th, table th { color: var(--muted); border-bottom: 1px solid var(--line); }
+        .ew-table td, table td { color: var(--ink); border-top: 1px solid var(--line-soft); }
+        .ew-table tr:hover, tbody tr:hover { background: rgb(255 255 255 / .03); }
+
+        /* Investor-specific components */
+        .ew-progress-bar { width: 100%; height: 8px; background: rgb(255 255 255 / .08); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+        .ew-progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #60a5fa); border-radius: 999px; transition: width 0.3s ease; }
         .ew-stage-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
         @media (max-width: 780px) { .ew-stage-track { grid-template-columns: repeat(2, 1fr); } }
-        .ew-stage-step { padding: 8px 10px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
-        .ew-stage-step.done { background: #ecfdf5; border-color: #10b981; color: #065f46; }
-        .ew-stage-step.active { background: #be123c; border-color: #be123c; color: #fff; }
+        .ew-stage-step { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgb(255 255 255 / .04); color: var(--text); font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
+        .ew-stage-step.done { background: rgb(52 211 153 / .14); border-color: rgb(52 211 153 / .35); color: var(--accent2); }
+        .ew-stage-step.active { background: linear-gradient(180deg, #34d399, #059669); border-color: rgb(110 231 183 / .5); color: #03201a; }
         .ew-genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-        .ew-genre-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px; cursor: pointer; }
-        .ew-deal-thread { max-height: 280px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #faf8f5; margin: 10px 0; }
-        .ew-thread-msg { padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #e7e2d9; margin-bottom: 8px; font-size: 13px; }
-        .ew-badge-verified { display: inline-flex; align-items: center; gap: 4px; background: #dbeafe; color: #1d4ed8; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
-        .ew-badge-unverified { display: inline-flex; align-items: center; gap: 4px; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+        .ew-genre-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .05); color: var(--head); font-size: 13px; cursor: pointer; }
+        .ew-deal-thread { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgb(7 17 31 / .65); margin: 10px 0; }
+        .ew-thread-msg { padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / .05); border: 1px solid var(--line-soft); color: var(--ink); margin-bottom: 8px; font-size: 13px; }
+        .ew-badge-verified { display: inline-flex; align-items: center; gap: 4px; background: rgb(52 211 153 / .14); color: var(--accent2); border: 1px solid rgb(52 211 153 / .3); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+        .ew-badge-unverified { display: inline-flex; align-items: center; gap: 4px; background: rgb(252 211 77 / .12); color: var(--gold); border: 1px solid rgb(252 211 77 / .3); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
         .ew-tier-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 999px; letter-spacing: 0.03em; }
-        .ew-tier-FREE { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-        .ew-tier-PRO { background: #fdf2f8; color: #be123c; border: 1px solid #fda4af; }
-        .ew-tier-ENTERPRISE { background: linear-gradient(135deg, #312e81, #7c3aed); color: #fff; }
-        .ew-badge-promoted { display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
-        .ew-lock-pill { display: inline-flex; align-items: center; gap: 4px; background: #fef2f2; color: #991b1b; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: auto; }
-        .ew-plan-quota-card { background: linear-gradient(135deg, #fff, #fff8f6); border: 1px solid #f3d6dc; border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .ew-featured-banner { background: linear-gradient(135deg, #1e1b4b, #881337); color: #fff; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
+        .ew-tier-FREE { background: rgb(255 255 255 / .07); color: var(--head); border: 1px solid rgb(255 255 255 / .16); }
+        .ew-tier-PRO { background: rgb(52 211 153 / .14); color: var(--accent2); border: 1px solid rgb(52 211 153 / .35); }
+        .ew-tier-ENTERPRISE { background: linear-gradient(135deg, rgb(52 211 153 / .28), rgb(59 130 246 / .28)); color: var(--ink); border: 1px solid rgb(110 231 183 / .4); }
+        .ew-badge-promoted { display: inline-flex; align-items: center; gap: 4px; background: rgb(252 211 77 / .16); color: var(--gold); border: 1px solid rgb(252 211 77 / .38); font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
+        .ew-lock-pill { display: inline-flex; align-items: center; gap: 4px; background: rgb(251 113 133 / .14); color: var(--danger); border: 1px solid rgb(251 113 133 / .32); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: auto; }
+        .ew-plan-quota-card { border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+        .ew-featured-banner { border-color: rgb(52 211 153 / .3); color: var(--ink); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
         .ew-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-        .ew-plan-card { border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
-        .ew-plan-card.recommended { border: 2px solid #be123c; background: #fff9fa; }
-        .ew-soft-lock-panel { text-align: center; padding: 36px 22px; border: 2px dashed #fda4af; border-radius: 16px; background: #fff9fb; }
+        .ew-plan-card { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .ew-plan-card.recommended { border: 2px solid var(--accent); background: transparent; }
+        .ew-soft-lock-panel { text-align: center; padding: 36px 22px; border: 2px dashed rgb(52 211 153 / .35); border-radius: 16px; background: transparent; color: var(--text); }
         .ew-chart-bar-row { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
-        .ew-chart-bar-track { height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
-        .ew-chart-bar-fill { height: 100%; background: linear-gradient(90deg, #be123c, #7c3aed); border-radius: 999px; }
+        .ew-chart-bar-track { height: 10px; background: rgb(255 255 255 / .08); border-radius: 999px; overflow: hidden; }
+        .ew-chart-bar-fill { height: 100%; background: linear-gradient(90deg, #34d399, #60a5fa); border-radius: 999px; }
         [id^="deal-card-"] { scroll-margin-top: 84px; }
-        .ew-compact-strip { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: rgba(255,255,255,0.82); border: 1px solid rgba(139,92,246,0.18); border-radius: 14px; margin-bottom: 16px; }
+        .ew-compact-strip { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-radius: 14px; margin-bottom: 16px; }
+        .ew-modal-backdrop { background: rgb(4 9 18 / .76); backdrop-filter: blur(8px); }
+        .ew-modal-header { border-bottom: 1px solid var(--line); }
+        .ew-popover-header, .ew-user-menu-head { border-bottom: 1px solid var(--line); }
+        .ew-menu-action { color: var(--head); }
+        .ew-menu-action:hover { background: rgb(255 255 255 / .06); color: #fff; }
+        .ew-toast { background: #0f1d31; color: var(--ink); border: 1px solid var(--hair); }
+
         @media (min-width: 901px) {
             body[data-role="INVESTOR"] .ew-shell { grid-template-columns: 268px minmax(0, 1fr); }
             body[data-role="INVESTOR"] #ew-sidebar { order: -1; }
         }
         body[data-role="INVESTOR"] .ew-cards-grid { grid-template-columns: minmax(0, 1fr); }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body data-role="INVESTOR" data-login="/investor-login.html">
+    <canvas id="coins" class="coins" aria-hidden="true"></canvas>
     <header class="ew-topbar">
         <div class="ew-topbar-left">
             <button type="button" id="ew-menu-toggle" class="ew-menu-toggle" aria-label="Toggle navigation">&#9776;</button>
@@ -58,13 +433,59 @@
         </div>
 
         <nav class="ew-topbar-nav" aria-label="Investor views">
-            <button type="button" class="ew-topbar-link active" data-goto-view="requests">Requests</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="marketplace">Marketplace</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="deals">Pipeline</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="tranches">Tranches</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="analytics">Analytics</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="transactions">Transactions</button>
-            <button type="button" class="ew-topbar-link" data-goto-view="profile">Profile</button>
+            <button type="button" class="ew-topbar-link active" data-goto-view="requests">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="3" fill="#059669"></rect>
+                    <path d="M2 7l10 6 10-6" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span>Requests</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="marketplace">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="3" fill="#2563eb"></rect>
+                    <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                    <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                </svg>
+                <span>Marketplace</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="deals">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3" y="4" width="5" height="16" rx="1.5" fill="#34d399"></rect>
+                    <rect x="10" y="4" width="5" height="11" rx="1.5" fill="#60a5fa"></rect>
+                    <rect x="17" y="4" width="4" height="7" rx="1.5" fill="#fcd34d"></rect>
+                </svg>
+                <span>Pipeline</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="tranches">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <ellipse cx="12" cy="7" rx="7" ry="3" fill="#fcd34d"></ellipse>
+                    <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" fill="#d97706"></path>
+                    <path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" fill="#b45309"></path>
+                </svg>
+                <span>Tranches</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="analytics">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3" y="13" width="4" height="8" rx="1" fill="#60a5fa"></rect>
+                    <rect x="10" y="9" width="4" height="12" rx="1" fill="#34d399"></rect>
+                    <rect x="17" y="4" width="4" height="17" rx="1" fill="#fcd34d"></rect>
+                </svg>
+                <span>Analytics</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="transactions">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 3h14a1 1 0 0 1 1 1v17l-2.5-1.5L15 21l-3-1.5L9 21l-2.5-1.5L4 21V4a1 1 0 0 1 1-1z" fill="#10b981"></path>
+                    <path d="M8 8h8M8 12h8M8 16h5" stroke="#03201a" stroke-width="2" stroke-linecap="round"></path>
+                </svg>
+                <span>Transactions</span>
+            </button>
+            <button type="button" class="ew-topbar-link" data-goto-view="profile">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
+                    <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#34d399"></path>
+                </svg>
+                <span>Profile</span>
+            </button>
         </nav>
 
         <div class="ew-topbar-right">
@@ -280,7 +701,7 @@
                             </div>
                             <input id="ip-genres-text" class="ew-input" style="margin-top:8px;" placeholder="Comma-separated genres (e.g., Feature Film, Thriller, Web Series)">
                         </div>
-                                                <div class="ew-field full" style="background:#faf8f5;border:1px solid #e7e2d9;border-radius:10px;padding:12px;">
+                        <div class="ew-field full" style="background:rgb(255 255 255 / .04);border:1px solid rgb(255 255 255 / .1);border-radius:12px;padding:14px;">
                             <div id="ip-kyc-status-box" style="font-size:13px;font-weight:700;margin-bottom:8px;">KYC Status: PENDING_REVIEW</div>
                             <div class="ew-form-grid">
                                 <div class="ew-field">
@@ -330,14 +751,75 @@
         <aside id="ew-sidebar" class="ew-sidebar" aria-label="Investor navigation">
             <h2 class="ew-sidebar-title">INVESTOR DESK</h2>
             <nav class="ew-nav">
-                <button type="button" class="ew-nav-item active" data-view="requests">1. Requests &amp; Inbox <span id="badge-requests" class="ew-nav-badge">0</span></button>
-                <button type="button" class="ew-nav-item" data-view="marketplace">2. Project Marketplace <span id="badge-marketplace" class="ew-nav-badge">0</span></button>
-                <button type="button" class="ew-nav-item" data-view="deals">3. Deal Pipeline <span id="badge-deals" class="ew-nav-badge">0</span></button>
-                <button type="button" class="ew-nav-item" data-view="tranches" id="nav-tranches">4. Tranche Tracker <span id="lock-tranches" class="ew-lock-pill">ENT</span></button>
-                <button type="button" class="ew-nav-item" data-view="analytics" id="nav-analytics">5. ROI Analytics <span id="lock-analytics" class="ew-lock-pill">ENT</span></button>
-                <button type="button" class="ew-nav-item" data-view="team" id="nav-team">6. Team Access <span id="lock-team" class="ew-lock-pill">ENT</span></button>
-                <button type="button" class="ew-nav-item" data-view="transactions">7. Transaction History <span id="badge-transactions" class="ew-nav-badge">0</span></button>
-                <button type="button" class="ew-nav-item" data-view="profile">8. My Investor Profile</button>
+                <button type="button" class="ew-nav-item active" data-view="requests">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#059669"></rect>
+                        <path d="M2 7l10 6 10-6" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>1. Requests &amp; Inbox</span>
+                    <span id="badge-requests" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="marketplace">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#2563eb"></rect>
+                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                        <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                    </svg>
+                    <span>2. Project Marketplace</span>
+                    <span id="badge-marketplace" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="deals">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="4" width="5" height="16" rx="1.5" fill="#34d399"></rect>
+                        <rect x="10" y="4" width="5" height="11" rx="1.5" fill="#60a5fa"></rect>
+                        <rect x="17" y="4" width="4" height="7" rx="1.5" fill="#fcd34d"></rect>
+                    </svg>
+                    <span>3. Deal Pipeline</span>
+                    <span id="badge-deals" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="tranches" id="nav-tranches">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <ellipse cx="12" cy="7" rx="7" ry="3" fill="#fcd34d"></ellipse>
+                        <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" fill="#d97706"></path>
+                        <path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" fill="#b45309"></path>
+                    </svg>
+                    <span>4. Tranche Tracker</span>
+                    <span id="lock-tranches" class="ew-lock-pill">ENT</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="analytics" id="nav-analytics">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="13" width="4" height="8" rx="1" fill="#60a5fa"></rect>
+                        <rect x="10" y="9" width="4" height="12" rx="1" fill="#34d399"></rect>
+                        <rect x="17" y="4" width="4" height="17" rx="1" fill="#fcd34d"></rect>
+                    </svg>
+                    <span>5. ROI Analytics</span>
+                    <span id="lock-analytics" class="ew-lock-pill">ENT</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="team" id="nav-team">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="9" cy="8" r="3.5" fill="#60a5fa"></circle>
+                        <path d="M2.5 19c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5v1H2.5v-1z" fill="#3b82f6"></path>
+                        <circle cx="17" cy="9" r="2.5" fill="#a78bfa"></circle>
+                        <path d="M15.5 19.5c0-2.2 1.6-3.7 4-3.7 1.3 0 2.5.6 2.5 2.7v1h-6.5z" fill="#7c3aed"></path>
+                    </svg>
+                    <span>6. Team Access</span>
+                    <span id="lock-team" class="ew-lock-pill">ENT</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="transactions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 3h14a1 1 0 0 1 1 1v17l-2.5-1.5L15 21l-3-1.5L9 21l-2.5-1.5L4 21V4a1 1 0 0 1 1-1z" fill="#10b981"></path>
+                        <path d="M8 8h8M8 12h8M8 16h5" stroke="#03201a" stroke-width="2" stroke-linecap="round"></path>
+                    </svg>
+                    <span>7. Transaction History</span>
+                    <span id="badge-transactions" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="profile">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
+                        <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#34d399"></path>
+                    </svg>
+                    <span>8. My Investor Profile</span>
+                </button>
             </nav>
             <div class="ew-sidebar-footer" style="display:grid;gap:8px;">
                 <span class="ew-category-pill" id="side-model-pill">Investor</span>
@@ -364,6 +846,96 @@
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/investor-dashboard.js?v=13"></script>
     <script src="/js/shared-platform-hub.js?v=36"></script>
-  <script src="/js/ai-chatbot.js"></script>
+    <script src="/js/ai-chatbot.js"></script>
+    <script>
+        /* Falling money background: gold coins ($ € ₹ £ ¥) and green banknotes */
+        (function () {
+            var cv = document.getElementById('coins'); if (!cv) return;
+            var ctx = cv.getContext('2d'); if (!ctx) return;
+            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var SYM = ['$', '\u20ac', '\u20b9', '\u00a3', '\u00a5'];
+            var W = 1, H = 1, items = [];
+            function rnd(a, b) { return a + Math.random() * (b - a); }
+            function make(initial) {
+                var z = rnd(.35, 1), bill = Math.random() < .42;
+                return {
+                    bill: bill, z: z, r: bill ? 0 : 12 + z * 24, w: bill ? 44 + z * 58 : 0, x: rnd(0, W), y: initial ? rnd(-40, H) : rnd(-90, -30),
+                    vy: (bill ? 26 : 24) + z * 56, sway: rnd(14, 46) * z, sp: rnd(.5, 1.4), ph: rnd(0, 6.28), spin: rnd(0, 6.28),
+                    ss: rnd(1.2, 2.8) * (Math.random() < .5 ? -1 : 1), sym: SYM[(Math.random() * SYM.length) | 0], rot: rnd(-.6, .6)
+                };
+            }
+            function size() {
+                var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                var n = W < 700 ? 8 : Math.min(20, Math.round(W / 85));
+                while (items.length < n) items.push(make(true)); items.length = n;
+            }
+            size(); addEventListener('resize', size);
+
+            function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+            function star(x, y, k, a) {
+                ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * .18, -k * .18); ctx.lineTo(k, 0); ctx.lineTo(k * .18, k * .18);
+                ctx.lineTo(0, k); ctx.lineTo(-k * .18, k * .18); ctx.lineTo(-k, 0); ctx.lineTo(-k * .18, -k * .18); ctx.closePath(); ctx.fill(); ctx.restore();
+            }
+
+            function drawCoin(c) {
+                var s = Math.cos(c.spin), a = Math.abs(s), r = c.r, rx = Math.max(r * a, 1.4);
+                ctx.fillStyle = '#e6c27a'; ctx.beginPath(); ctx.ellipse(0, 0, rx + (1 - a) * r * .13, r, 0, 0, 6.2832); ctx.fill();
+                var g = ctx.createLinearGradient(-rx, -r, rx, r);
+                g.addColorStop(0, '#fffbeb'); g.addColorStop(.5, '#fef08a'); g.addColorStop(1, '#fcd34d');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, r, 0, 0, 6.2832); ctx.fill();
+                ctx.strokeStyle = 'rgba(180,130,40,.45)'; ctx.lineWidth = Math.max(1, r * .07);
+                ctx.beginPath(); ctx.ellipse(0, 0, rx * .78, r * .78, 0, 0, 6.2832); ctx.stroke();
+                if (a > .28) {
+                    ctx.save(); ctx.scale(a, 1); ctx.fillStyle = '#b47b1e'; ctx.font = '700 ' + Math.round(r * .95) + 'px Inter,Arial,sans-serif';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.sym, 0, r * .05); ctx.restore();
+                }
+                if (a > .92) star(-rx * .42, -r * .46, r * .42, (a - .92) / .08 * .7);
+            }
+
+            function drawBill(c) {
+                var s = Math.cos(c.spin), a = Math.abs(s), w = c.w, h = w * .44;
+                ctx.scale(1, Math.max(a, .12));
+                var g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+                if (s >= 0) { g.addColorStop(0, '#ecfdf5'); g.addColorStop(.5, '#d1fae5'); g.addColorStop(1, '#bbf7d0'); }
+                else { g.addColorStop(0, '#d1fae5'); g.addColorStop(1, '#a7f3d0'); }
+                ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, w * .03); ctx.fill();
+                ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = Math.max(1.5, w * .03); rr(-w / 2 + w * .03, -h / 2 + w * .03, w - w * .06, h - w * .06, w * .02); ctx.stroke();
+                ctx.strokeStyle = 'rgba(110,231,183,.65)'; ctx.lineWidth = 1; rr(-w / 2 + w * .08, -h / 2 + w * .08, w - w * .16, h - w * .16, w * .015); ctx.stroke();
+                if (s >= 0) {
+                    ctx.fillStyle = 'rgba(167,243,208,.5)'; ctx.beginPath(); ctx.ellipse(0, 0, h * .3, h * .32, 0, 0, 6.2832); ctx.fill();
+                    ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 1.2; ctx.stroke();
+                    ctx.fillStyle = '#10b981'; ctx.font = '700 ' + Math.round(h * .3) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('$', 0, h * .02); ctx.font = '700 ' + Math.round(h * .2) + 'px Georgia,serif'; ctx.fillText('100', -w * .33, 0); ctx.fillText('100', w * .33, 0);
+                } else { ctx.fillStyle = 'rgba(52,211,153,.35)'; ctx.fillRect(-w * .17, -h * .14, w * .34, h * .28); }
+                if (a < .7) { ctx.fillStyle = 'rgba(20,60,45,' + (.2 * (1 - a / .7)) + ')'; rr(-w / 2, -h / 2, w, h, w * .03); ctx.fill(); }
+            }
+
+            function render(t) {
+                ctx.clearRect(0, 0, W, H);
+                items.sort(function (p, q) { return p.z - q.z; });
+                for (var i = 0; i < items.length; i++) {
+                    var c = items[i], cx = c.x + Math.sin(t * c.sp + c.ph) * c.sway;
+                    ctx.save(); ctx.translate(cx, c.y);
+                    ctx.rotate(c.bill ? c.rot + Math.sin(t * c.sp * 1.6 + c.ph) * .5 : c.rot);
+                    ctx.globalAlpha = .16 + .24 * c.z;
+                    if (c.bill) drawBill(c); else drawCoin(c);
+                    ctx.restore();
+                }
+            }
+
+            if (calm) { render(0); return; }
+            var last = performance.now(), t = 0;
+            (function loop(now) {
+                var dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+                for (var i = 0; i < items.length; i++) {
+                    var c = items[i]; c.y += c.vy * dt; c.spin += c.ss * dt;
+                    if (c.y > H + 80) items[i] = make(false);
+                }
+                render(t); requestAnimationFrame(loop);
+            })(last);
+        })();
+    </script>
 </body>
 </html>

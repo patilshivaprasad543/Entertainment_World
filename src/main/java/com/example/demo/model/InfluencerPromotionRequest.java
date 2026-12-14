@@ -34,6 +34,8 @@ public class InfluencerPromotionRequest {
 
     private LocalDate releaseOrAuditionDate;
 
+    private LocalDate contractExpiryDate;
+
     @Column(nullable = false, length = 200)
     private String deliverables = "Instagram Reel";
 
@@ -150,4 +152,6 @@ public class InfluencerPromotionRequest {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public LocalDate getContractExpiryDate() { return contractExpiryDate; }
+    public void setContractExpiryDate(LocalDate contractExpiryDate) { this.contractExpiryDate = contractExpiryDate; }
 }

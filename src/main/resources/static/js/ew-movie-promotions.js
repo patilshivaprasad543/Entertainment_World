@@ -146,6 +146,10 @@
           <label class="form-label">Mandatory Hashtags</label>
           <input id="mpc-hashtags" class="form-control" placeholder="#CoastalMystery #EntertainmentWorld">
         </div>
+        <div>
+          <label class="form-label">Contract Expiry Date</label>
+          <input id="mpc-expiry" type="date" class="form-control">
+        </div>
         <div style="grid-column:span 2;">
           <label class="form-label">Campaign Guidelines</label>
           <textarea id="mpc-guidelines" class="form-textarea" rows="2" placeholder="Visual style, audio sync, do's &amp; don'ts..."></textarea>
@@ -179,6 +183,7 @@
             movieTitle: document.getElementById('mpc-title').value.trim(),
             posterOrMediaKitUrl: document.getElementById('mpc-mediakit').value.trim(),
             releaseOrAuditionDate: document.getElementById('mpc-date').value || '',
+            contractExpiryDate: document.getElementById('mpc-expiry').value || '',
             deliverableType: document.getElementById('mpc-deliverable').value,
             targetLanguage: document.getElementById('mpc-lang').value.trim(),
             targetRegion: document.getElementById('mpc-region').value.trim(),
@@ -246,6 +251,10 @@
           <label class="form-label">Poster / Media Kit URL</label>
           <input id="mpr-mediakit" type="url" class="form-control" value="${esc(firstCamp ? firstCamp.posterOrMediaKitUrl : '')}" placeholder="https://...">
         </div>
+        <div>
+          <label class="form-label">Contract Expiry Date</label>
+          <input id="mpr-expiry" type="date" class="form-control" value="${esc(firstCamp ? (firstCamp.contractExpiryDate || '') : '')}">
+        </div>
         <div style="grid-column:span 2;">
           <label class="form-label">Talking Points / Custom Offer Brief</label>
           <textarea id="mpr-brief" class="form-textarea" rows="3" placeholder="Share deliverables timeline, talking points &amp; creative guidelines...">${esc(firstCamp ? [firstCamp.guidelines, firstCamp.talkingPoints].filter(Boolean).join('\n') : '')}</textarea>
@@ -273,6 +282,7 @@
       document.getElementById('mpr-amount').value = Number(c.budgetPerInfluencer || 0);
       document.getElementById('mpr-hashtags').value = c.mandatoryHashtags || '';
       document.getElementById('mpr-mediakit').value = c.posterOrMediaKitUrl || '';
+      document.getElementById('mpr-expiry').value = c.contractExpiryDate || '';
       document.getElementById('mpr-brief').value = [c.guidelines, c.talkingPoints].filter(Boolean).join('\n');
     });
 
@@ -295,6 +305,7 @@
             offerAmount: Number(document.getElementById('mpr-amount').value || 0),
             mandatoryHashtags: document.getElementById('mpr-hashtags').value.trim(),
             posterOrMediaKitUrl: document.getElementById('mpr-mediakit').value.trim(),
+            contractExpiryDate: document.getElementById('mpr-expiry').value || '',
             customBrief: document.getElementById('mpr-brief').value.trim()
           })
         });

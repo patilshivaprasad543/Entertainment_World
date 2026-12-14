@@ -69,6 +69,7 @@
                     ${m.revisionNotes ? `<div class="ew-app-meta" style="color:#b91c1c;"><strong>Revision Note:</strong> ${esc(m.revisionNotes)}</div>` : ''}
                     ${m.draftUrl ? `<div class="ew-app-meta"><strong>Draft Link:</strong> <a href="${esc(m.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.draftUrl)} ↗</a></div>` : ''}
                     ${m.livePostUrl ? `<div class="ew-app-meta"><strong>Live Post:</strong> <a href="${esc(m.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.livePostUrl)} ↗</a></div>` : ''}
+                    ${m.contractExpiryDate ? `<div class="ew-app-meta"><strong>Contract Expiry:</strong> ${esc(m.contractExpiryDate)} ${m.contractExpired ? '<span class="ew-badge" style="background:#dcfce7;color:#166534;">Expired · Delete Unlocked</span>' : '<span class="ew-badge" style="background:#fef3c7;color:#92400e;">Active</span>'}</div>` : ''}
                     ${m.posterOrMediaKitUrl ? `<div style="margin-top:4px;"><a href="${esc(m.posterOrMediaKitUrl)}" target="_blank" rel="noopener noreferrer" class="ew-app-meta">Open Poster / Media Kit ↗</a></div>` : ''}
                 </div>
                 <div class="ew-bridge-row-actions">
@@ -79,6 +80,9 @@
                     ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(m.status) ? `
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-mod-draft" data-id="${m.id}" data-cur="${esc(m.draftUrl || '')}">Submit Draft / Live Link</button>
                     ` : ''}
+                    ${(m.draftUrl || m.livePostUrl) ? (m.canDeleteVideo
+                        ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-mod-del" data-id="${m.id}" style="color:#be123c;border-color:#fecdd3;">Delete Promotion Video</button>`
+                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled title="${esc(m.contractExpiryDate ? 'Locked until contract expiry ' + m.contractExpiryDate : 'Contract expiry date not set')}">${esc(m.contractExpiryDate ? 'Delete Locked until ' + m.contractExpiryDate : 'Delete Locked (No Expiry)')}</button>`) : ''}
                 </div>
             </article>`;
         }).join('');
@@ -112,6 +116,17 @@
             } catch (err) {
                 b.disabled = false;
                 alert(err.message || 'Could not submit deliverable.');
+            }
+        }));
+        listEl.querySelectorAll('.mp-mod-del').forEach((b) => b.addEventListener('click', async () => {
+            if (!confirm('Delete your promotion video link(s) for this expired contract?')) return;
+            b.disabled = true;
+            try {
+                await api(`/api/professional/movie-promotions/${b.dataset.id}/video`, { method: 'DELETE' });
+                await loadLiveAuditionsAndContracts();
+            } catch (err) {
+                b.disabled = false;
+                alert(err.message || 'Could not delete promotion video.');
             }
         }));
     }
@@ -562,44 +577,158 @@
         else refreshAllContracts();
     });
 
+    function ensureDigitalSigModalStyles() {
+        if (document.getElementById('ew-digital-sig-style')) return;
+        const style = document.createElement('style');
+        style.id = 'ew-digital-sig-style';
+        style.textContent = `
+            #ew-digital-sig-backdrop {
+                position: fixed; inset: 0; z-index: 9995;
+                background: rgba(15, 23, 42, 0.72);
+                backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+                display: flex; align-items: center; justify-content: center; padding: 18px;
+                animation: ewSigFadeIn 0.18s ease-out;
+            }
+            #ew-digital-sig-backdrop[hidden] { display: none !important; }
+            @keyframes ewSigFadeIn { from { opacity: 0; } to { opacity: 1; } }
+            .ew-sig-dialog {
+                width: min(100%, 540px); max-height: 92vh; overflow-y: auto;
+                background: #ffffff; color: #0f172a; border-radius: 18px;
+                border: 1px solid #e2e8f0;
+                box-shadow: 0 28px 70px rgba(15, 23, 42, 0.42);
+                font-family: inherit;
+            }
+            .ew-sig-head {
+                display: flex; justify-content: space-between; align-items: center; gap: 12px;
+                padding: 16px 22px;
+                background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+                color: #ffffff;
+            }
+            .ew-sig-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #ffffff; letter-spacing: -0.01em; }
+            .ew-sig-head-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
+            .ew-sig-close {
+                width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+                background: rgba(255,255,255,0.1); color: #ffffff; font-size: 20px; line-height: 1;
+                cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+                transition: background 0.15s ease;
+            }
+            .ew-sig-close:hover { background: rgba(255,255,255,0.22); }
+            .ew-sig-body { padding: 20px 22px; display: grid; gap: 15px; }
+            .ew-sig-summary {
+                padding: 12px 14px; border-radius: 12px;
+                background: #f8fafc; border: 1px solid #e2e8f0;
+                display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            }
+            .ew-sig-summary-title { font-size: 14px; font-weight: 800; color: #0f172a; }
+            .ew-sig-summary-sub { font-size: 12.5px; color: #475569; margin-top: 2px; }
+            .ew-sig-fee-pill {
+                padding: 4px 10px; border-radius: 999px;
+                background: #dcfce7; color: #166534; font-size: 12px; font-weight: 800; white-space: nowrap;
+            }
+            .ew-sig-label { display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 6px; }
+            .ew-sig-input {
+                width: 100%; box-sizing: border-box;
+                padding: 10px 13px; border-radius: 10px;
+                border: 1.5px solid #cbd5e1; background: #ffffff; color: #0f172a;
+                font-size: 14px; font-family: inherit; outline: none;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+            .ew-sig-input:focus { border-color: #be123c; box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.14); }
+            .ew-sig-pad-wrap {
+                padding: 8px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+            }
+            #ew-sig-canvas {
+                display: block; width: 100%; height: 155px;
+                border: 1.5px dashed #94a3b8; border-radius: 10px;
+                background: #ffffff; cursor: crosshair; touch-action: none;
+            }
+            .ew-sig-agree {
+                display: flex; align-items: flex-start; gap: 10px;
+                padding: 10px 12px; border-radius: 10px;
+                background: #f8fafc; border: 1px solid #e2e8f0;
+                font-size: 13px; color: #334155; cursor: pointer; line-height: 1.4;
+            }
+            .ew-sig-agree input[type="checkbox"] {
+                width: 16px !important; height: 16px !important; margin: 2px 0 0;
+                flex-shrink: 0; accent-color: #be123c; cursor: pointer;
+            }
+            .ew-sig-err {
+                padding: 9px 12px; border-radius: 10px;
+                background: #fef2f2; border: 1px solid #fecaca;
+                color: #b91c1c; font-size: 12.5px; font-weight: 600; margin: 0;
+            }
+            .ew-sig-footer {
+                display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px;
+                border-top: 1px solid #f1f5f9;
+            }
+            .ew-sig-btn-clear {
+                padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+                background: #ffffff; color: #475569; border: 1px solid #cbd5e1; cursor: pointer;
+            }
+            .ew-sig-btn-clear:hover { background: #f1f5f9; color: #0f172a; }
+            .ew-sig-btn-cancel {
+                padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+                background: #ffffff; color: #334155; border: 1px solid #cbd5e1; cursor: pointer;
+            }
+            .ew-sig-btn-cancel:hover { background: #f8fafc; }
+            .ew-sig-btn-submit {
+                padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 700;
+                background: linear-gradient(135deg, #e11d48, #be123c); color: #ffffff;
+                border: none; cursor: pointer; box-shadow: 0 6px 16px rgba(190, 18, 60, 0.25);
+            }
+            .ew-sig-btn-submit:hover:not(:disabled) { filter: brightness(1.05); }
+            .ew-sig-btn-submit:disabled { opacity: 0.65; cursor: wait; }
+        `;
+        document.head.appendChild(style);
+    }
+
     function openDigitalSignatureModal(contract) {
+        ensureDigitalSigModalStyles();
         let backdrop = document.getElementById('ew-digital-sig-backdrop');
         if (!backdrop) {
             backdrop = document.createElement('div');
             backdrop.id = 'ew-digital-sig-backdrop';
             document.body.appendChild(backdrop);
         }
-        backdrop.style.cssText = 'position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,0.68);display:flex;align-items:center;justify-content:center;padding:16px;';
+        backdrop.removeAttribute('style');
         backdrop.innerHTML = `
-            <div role="dialog" aria-modal="true" style="width:min(100%,540px);background:#ffffff;color:#0f172a;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,0.35);overflow:hidden;max-height:92vh;overflow-y:auto;">
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">
-                    <h2 style="margin:0;font-size:18px;font-weight:800;">Digital Contract Signature</h2>
-                    <button type="button" id="ew-sig-close" aria-label="Close" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:#475569;">&times;</button>
+            <div class="ew-sig-dialog" role="dialog" aria-modal="true" aria-labelledby="ew-sig-modal-title">
+                <div class="ew-sig-head">
+                    <div>
+                        <h2 id="ew-sig-modal-title">✍ Digital Contract Signature</h2>
+                        <div class="ew-sig-head-sub">Sign below to legally accept this agreement</div>
+                    </div>
+                    <button type="button" id="ew-sig-close" class="ew-sig-close" aria-label="Close">&times;</button>
                 </div>
-                <div style="padding:18px 20px;display:grid;gap:12px;">
-                    <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
-                        <strong>${esc(contract.title)}</strong>
-                        <div class="ew-app-meta">${esc(contract.subtitle)} • Fee: ₹${Number(contract.amount || 0).toLocaleString('en-IN')}</div>
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">Full Legal Name <span style="color:#be123c;">*</span></label>
-                        <input type="text" id="ew-sig-name" class="ew-input" placeholder="Enter your full legal name" required>
-                    </div>
-                    <div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                            <label style="font-size:13px;font-weight:700;">Draw Your Signature Below <span style="color:#be123c;">*</span></label>
-                            <button type="button" id="ew-sig-clear" class="ew-btn ew-btn-outline ew-btn-sm">Clear Pad</button>
+                <div class="ew-sig-body">
+                    <div class="ew-sig-summary">
+                        <div style="min-width:0;">
+                            <div class="ew-sig-summary-title">${esc(contract.title)}</div>
+                            <div class="ew-sig-summary-sub">${esc(contract.subtitle)}</div>
                         </div>
-                        <canvas id="ew-sig-canvas" width="480" height="150" style="width:100%;height:150px;border:1.5px dashed #94a3b8;border-radius:10px;background:#fff;cursor:crosshair;touch-action:none;"></canvas>
+                        <span class="ew-sig-fee-pill">Fee: ₹${Number(contract.amount || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                    <div>
+                        <label class="ew-sig-label" for="ew-sig-name">Full Legal Name <span style="color:#be123c;">*</span></label>
+                        <input type="text" id="ew-sig-name" class="ew-sig-input" placeholder="Enter your full legal name" required>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <label class="ew-sig-label" style="margin:0;">Draw Your Signature Below <span style="color:#be123c;">*</span></label>
+                            <button type="button" id="ew-sig-clear" class="ew-sig-btn-clear">Clear Pad</button>
+                        </div>
+                        <div class="ew-sig-pad-wrap">
+                            <canvas id="ew-sig-canvas" width="480" height="155"></canvas>
+                        </div>
+                    </div>
+                    <label class="ew-sig-agree">
                         <input type="checkbox" id="ew-sig-agree">
                         <span>I have read the contract terms and agree to sign digitally.</span>
                     </label>
-                    <p id="ew-sig-err" class="ew-app-meta" style="color:#be123c;margin:0;" hidden></p>
-                    <div style="display:flex;justify-content:flex-end;gap:8px;">
-                        <button type="button" id="ew-sig-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
-                        <button type="button" id="ew-sig-submit" class="ew-btn ew-btn-primary ew-btn-sm">Sign &amp; Submit Contract</button>
+                    <p id="ew-sig-err" class="ew-sig-err" hidden></p>
+                    <div class="ew-sig-footer">
+                        <button type="button" id="ew-sig-cancel" class="ew-sig-btn-cancel">Cancel</button>
+                        <button type="button" id="ew-sig-submit" class="ew-sig-btn-submit">Sign &amp; Submit Contract</button>
                     </div>
                 </div>
             </div>`;
@@ -901,6 +1030,9 @@
                                         ${m.customBrief ? `<div class="ew-app-meta">${esc(m.customBrief)}</div>` : ''}
                                         ${m.mandatoryHashtags ? `<div class="ew-app-meta" style="color:#be123c;"><strong>Hashtags:</strong> ${esc(m.mandatoryHashtags)}</div>` : ''}
                                         ${m.revisionNotes ? `<div class="ew-app-meta" style="color:#b91c1c;"><strong>Revision Note:</strong> ${esc(m.revisionNotes)}</div>` : ''}
+                                        ${m.draftUrl ? `<div class="ew-app-meta"><strong>Draft Link:</strong> <a href="${esc(m.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.draftUrl)} ↗</a></div>` : ''}
+                                        ${m.livePostUrl ? `<div class="ew-app-meta"><strong>Live Post:</strong> <a href="${esc(m.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.livePostUrl)} ↗</a></div>` : ''}
+                                        ${m.contractExpiryDate ? `<div class="ew-app-meta"><strong>Contract Expiry:</strong> ${esc(m.contractExpiryDate)} ${m.contractExpired ? '(Expired · Delete Unlocked)' : '(Active)'}</div>` : ''}
                                         ${m.posterOrMediaKitUrl ? `<div style="margin-top:4px;"><a href="${esc(m.posterOrMediaKitUrl)}" target="_blank" rel="noopener noreferrer" class="ew-app-meta">Open Poster / Media Kit ↗</a></div>` : ''}
                                     </div>
                                     <div class="ew-bridge-row-actions">
@@ -911,6 +1043,9 @@
                                         ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(m.status) ? `
                                             <button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-pro-draft" data-id="${m.id}" data-cur="${esc(m.draftUrl || '')}">Submit Draft / Live Link</button>
                                         ` : ''}
+                                        ${(m.draftUrl || m.livePostUrl) ? (m.canDeleteVideo
+                                            ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-pro-del" data-id="${m.id}" style="color:#be123c;border-color:#fecdd3;">Delete Promotion Video</button>`
+                                            : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled>${esc(m.contractExpiryDate ? 'Delete Locked until ' + m.contractExpiryDate : 'Delete Locked (No Expiry)')}</button>`) : ''}
                                     </div>
                                 </div>`).join('') || '<div class="ew-bridge-empty">No movie promotion requests from casting studios yet.</div>'}
                         </div>
@@ -1093,6 +1228,17 @@
                     body: JSON.stringify({ draftUrl: draftUrl.trim(), livePostUrl: livePostUrl.trim() })
                 });
                 loadLiveAuditionsAndContracts();
+            }));
+            box.querySelectorAll('.mp-pro-del').forEach((b) => b.addEventListener('click', async () => {
+                if (!confirm('Delete your promotion video link(s) for this expired contract?')) return;
+                b.disabled = true;
+                try {
+                    await api(`/api/professional/movie-promotions/${b.dataset.id}/video`, { method: 'DELETE' });
+                    loadLiveAuditionsAndContracts();
+                } catch (err) {
+                    b.disabled = false;
+                    alert(err.message || 'Could not delete promotion video.');
+                }
             }));
             box.querySelectorAll('.pa-acc').forEach((b) => b.addEventListener('click', async () => {
                 b.disabled = true;

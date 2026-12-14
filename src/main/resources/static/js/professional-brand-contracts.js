@@ -6,6 +6,7 @@
     let disputes = [];
     let selectedId = null;
     let sigMode = 'TYPED';
+    let statusFilter = 'ALL';
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -77,9 +78,12 @@
     function renderList() {
         const listEl = document.getElementById('brand-contracts-list');
         const q = String(document.getElementById('brand-contracts-search')?.value || '').trim().toLowerCase();
-        const filtered = contracts.filter((c) => !q
-            || String(c.title || '').toLowerCase().includes(q)
-            || String(c.brandName || '').toLowerCase().includes(q));
+        const filtered = contracts.filter((c) => {
+            if (statusFilter === 'PENDING' && !(c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED')) return false;
+            if (statusFilter === 'SIGNED' && !(c.status === 'PROFESSIONAL_SIGNED' || c.status === 'ACTIVE')) return false;
+            if (q && !String(c.title || '').toLowerCase().includes(q) && !String(c.brandName || '').toLowerCase().includes(q)) return false;
+            return true;
+        });
         if (!filtered.length) {
             listEl.innerHTML = '<div class="ew-empty-state">No Brand contracts assigned to your profile yet.</div>';
             const viewer = document.getElementById('brand-contract-viewer');
@@ -505,6 +509,13 @@
 
     document.getElementById('brand-contracts-refresh')?.addEventListener('click', loadContracts);
     document.getElementById('brand-contracts-search')?.addEventListener('input', renderList);
+    document.querySelectorAll('#brand-contracts-filters [data-bc-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            statusFilter = btn.dataset.bcFilter || 'ALL';
+            document.querySelectorAll('#brand-contracts-filters [data-bc-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+            renderList();
+        });
+    });
     document.querySelector('.ew-nav-item[data-view="brand-contracts"]')?.addEventListener('click', loadContracts);
 
     window.ewProBrandContracts = { load: loadContracts };

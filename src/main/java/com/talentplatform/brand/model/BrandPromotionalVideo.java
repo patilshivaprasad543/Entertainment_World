@@ -29,6 +29,18 @@ public class BrandPromotionalVideo {
     @Column(length = 80)
     private String category = "Brand Promo";
 
+    @Column(length = 20)
+    private String availabilityType = "NONE";
+
+    @Column(length = 1000)
+    private String onlineProductUrl;
+
+    @Column(length = 1000)
+    private String offlineLocationUrl;
+
+    @Column(length = 300)
+    private String offlineStoreAddress;
+
     private Integer downloadCount = 0;
 
     private LocalDateTime createdAt;
@@ -49,6 +61,14 @@ public class BrandPromotionalVideo {
     public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl; }
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
+    public String getAvailabilityType() { return availabilityType; }
+    public void setAvailabilityType(String availabilityType) { this.availabilityType = availabilityType; }
+    public String getOnlineProductUrl() { return onlineProductUrl; }
+    public void setOnlineProductUrl(String onlineProductUrl) { this.onlineProductUrl = onlineProductUrl; }
+    public String getOfflineLocationUrl() { return offlineLocationUrl; }
+    public void setOfflineLocationUrl(String offlineLocationUrl) { this.offlineLocationUrl = offlineLocationUrl; }
+    public String getOfflineStoreAddress() { return offlineStoreAddress; }
+    public void setOfflineStoreAddress(String offlineStoreAddress) { this.offlineStoreAddress = offlineStoreAddress; }
     public Integer getDownloadCount() { return downloadCount; }
     public void setDownloadCount(Integer downloadCount) { this.downloadCount = downloadCount; }
     public LocalDateTime getCreatedAt() { return createdAt; }

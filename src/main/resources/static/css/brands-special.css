@@ -506,10 +506,10 @@ header.top .avatar {
 #ew-global-event-posts-strip {
     position: relative;
     isolation: isolate;
-    background: transparent !important;
-    backdrop-filter: blur(4px) saturate(125%) !important;
-    -webkit-backdrop-filter: blur(4px) saturate(125%) !important;
-    border: 1px solid rgb(30 58 138 / .2) !important;
+    background: rgb(219 234 254 / .65) !important;
+    backdrop-filter: blur(12px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+    border: 1px solid rgb(30 58 138 / .22) !important;
     border-radius: 24px !important;
     box-shadow: 0 14px 34px -18px rgb(30 58 138 / .24), inset 0 1px 0 rgb(255 255 255 / .45) !important;
     transition: box-shadow .3s var(--ease), transform .3s var(--ease), border-color .25s var(--ease) !important;
@@ -534,9 +534,9 @@ header.top .avatar {
 }
 
 #brandOffersDealsList > .card {
-    background: rgb(255 255 255 / .46) !important;
-    backdrop-filter: blur(8px) saturate(135%) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+    background: rgb(219 234 254 / .72) !important;
+    backdrop-filter: blur(12px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
 }
 
 .card::before,

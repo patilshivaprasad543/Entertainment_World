@@ -25,15 +25,15 @@
         return `
             <div style="margin:10px 0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-                    <span style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.04em;">Section 42 Deal Compliance Stepper</span>
-                    <span class="ew-verified-pill" style="${isTerminal ? 'background:#fef2f2;color:#991b1b;' : ''}">${esc(st.replace(/_/g, ' '))}</span>
+                    <span style="font-size:11.5px;font-weight:700;color:var(--muted, #5d728a);text-transform:uppercase;letter-spacing:0.04em;">Section 42 Deal Compliance Stepper</span>
+                    <span class="ew-verified-pill" style="${isTerminal ? 'background:rgba(225,29,72,0.14);color:var(--danger, #e11d48);border-color:rgba(225,29,72,0.32);' : ''}">${esc(st.replace(/_/g, ' '))}</span>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(8,minmax(90px,1fr));gap:4px;overflow-x:auto;padding-bottom:2px;">
                     ${SECTION42_STEPS.map((label, idx) => {
                         const n = idx + 1;
-                        const bg = n < cur ? '#ecfdf5' : (n === cur ? '#be123c' : '#f8fafc');
-                        const fg = n < cur ? '#065f46' : (n === cur ? '#fff' : '#64748b');
-                        const bd = n < cur ? '#a7f3d0' : (n === cur ? '#be123c' : '#e2e8f0');
+                        const bg = n < cur ? 'rgba(16,185,129,0.14)' : (n === cur ? 'linear-gradient(180deg, #10b981, #047857)' : 'rgba(255,255,255,0.04)');
+                        const fg = n < cur ? 'var(--ok, #10b981)' : (n === cur ? '#03201a' : 'var(--muted, #5d728a)');
+                        const bd = n < cur ? 'rgba(16,185,129,0.35)' : (n === cur ? 'rgba(16,185,129,0.5)' : 'rgba(255,255,255,0.1)');
                         return `<div style="padding:5px 6px;border-radius:7px;border:1px solid ${bd};background:${bg};color:${fg};font-size:10.5px;font-weight:700;text-align:center;white-space:nowrap;">${n < cur ? '✓ ' : ''}${esc(label)}</div>`;
                     }).join('')}
                 </div>
@@ -588,7 +588,7 @@
                         <span class="ew-meta-note">Expiry: <strong>${esc(expiryStr)}</strong></span>
                     </div>
                     ${bankMissing ? `
-                        <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                        <div class="ew-kyc-alert-banner" style="margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.35);color:var(--gold, #d97706);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                             <span><strong>Section 42 Bank &amp; PAN Setup Needed:</strong> Register your PAN/CIN, Bank Last-4 &amp; IFSC to submit bank-matched escrow transfers.</span>
                             <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="profile">Complete KYC Profile →</button>
                         </div>` : ''}
@@ -660,14 +660,14 @@
                         <h3 style="margin-top:6px;">${esc(r.projectTitle)}</h3>
                         <p class="ew-meta-note">${esc(r.companyName)} ${r.companyVerified ? '✓ Verified Studio' : ''} • ${esc(r.companyCity || '')}</p>
                     </div>
-                    <strong style="color:#be123c;font-size:1.05rem;">Ask: ${inr(r.askAmount)}</strong>
+                    <strong style="color:var(--accent, #10b981);font-size:1.05rem;">Ask: ${inr(r.askAmount)}</strong>
                 </div>
                 <p style="font-size:13px;margin:8px 0;"><strong>Logline:</strong> ${esc(r.logline || '—')}</p>
                 ${renderSection42Stepper(r.stepperStep, r.complianceStatus)}
                 <p style="font-size:13px;margin:4px 0;"><strong>Proposed Terms:</strong> ${esc(r.proposedTerms || 'Negotiable')} • <strong>Stage:</strong> ${esc(r.productionStage || '—')}</p>
-                ${r.pas4OfferLetterUrl ? `<p class="ew-meta-note">📄 <strong>PAS-4 Offer Letter:</strong> <a href="${esc(r.pas4OfferLetterUrl)}" target="_blank" rel="noopener noreferrer" style="color:#be123c;font-weight:700;">View PAS-4 Offer ↗</a></p>` : ''}
-                ${r.complianceStatus === 'PAYMENT_CONFIRMED' && r.allotmentDeadlineDate ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#92400e;margin:6px 0;">⏳ <strong>60-Day Statutory Share Allotment Window:</strong> ${Math.max(0, Number(r.allotmentDaysRemaining || 0))} Days Remaining (Due ${esc(r.allotmentDeadlineDate)})</div>` : ''}
-                ${r.pitchMessage ? `<p style="font-size:13px;margin:6px 0;background:#faf8f5;padding:8px;border-radius:8px;">${esc(r.pitchMessage)}</p>` : ''}
+                ${r.pas4OfferLetterUrl ? `<p class="ew-meta-note">📄 <strong>PAS-4 Offer Letter:</strong> <a href="${esc(r.pas4OfferLetterUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent, #10b981);font-weight:700;">View PAS-4 Offer ↗</a></p>` : ''}
+                ${r.complianceStatus === 'PAYMENT_CONFIRMED' && r.allotmentDeadlineDate ? `<div style="background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.35);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--gold, #d97706);margin:6px 0;">⏳ <strong>60-Day Statutory Share Allotment Window:</strong> ${Math.max(0, Number(r.allotmentDaysRemaining || 0))} Days Remaining (Due ${esc(r.allotmentDeadlineDate)})</div>` : ''}
+                ${r.pitchMessage ? `<p style="font-size:13px;margin:6px 0;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--text, #7e93ab);padding:8px 10px;border-radius:8px;">${esc(r.pitchMessage)}</p>` : ''}
                 ${r.investorResponseNote ? `<p class="ew-meta-note"><strong>Response Note:</strong> ${esc(r.investorResponseNote)}</p>` : ''}
                 <div class="ew-card-actions" style="margin-top:10px;">
                     ${r.direction !== 'INVESTOR_TO_COMPANY' && ['PENDING', 'REQUEST_SENT', 'VIEWED', 'MORE_INFO_REQUESTED'].includes(String(r.status || '').toUpperCase()) ? `
@@ -720,7 +720,7 @@
             const isSaved = Boolean(state.wishlistByProjectId[String(p.projectId)]);
             const isCmp = state.compareProjectIds.includes(Number(p.projectId));
             return `
-                <article class="ew-panel" style="${promo ? 'border:2px solid #f59e0b;background:#fffdf7;' : (p.isSmartMatch ? 'border:2px solid #be123c;' : '')}">
+                <article class="ew-panel" style="${promo ? 'border:2px solid var(--gold, #d97706);background:transparent;' : (p.isSmartMatch ? 'border:2px solid var(--accent, #10b981);' : '')}">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                         <div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -734,7 +734,7 @@
                         </div>
                         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
                             <strong>${pct}% Funded</strong>
-                            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;color:#475569;">
+                            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--muted, #5d728a);">
                                 <input type="checkbox" data-compare-proj="${p.projectId}" ${isCmp ? 'checked' : ''}> Compare
                             </label>
                         </div>
@@ -742,13 +742,13 @@
                     <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${pct}%;"></div></div>
                     <p class="ew-meta-note">Syndicate: <strong>${Number(p.coInvestorsCount || 0)} Co-Investor${Number(p.coInvestorsCount || 0) === 1 ? '' : 's'}</strong> • Raised <strong>${inr(p.amountRaised)}</strong> of Goal <strong>${inr(p.fundingGoal)}</strong> • Remaining: <strong>${inr(p.remainingFundingGoal ?? Math.max(0, Number(p.fundingGoal || 0) - Number(p.amountRaised || 0)))}</strong>${p.totalEstimatedBudget ? ` • Est. Budget: <strong>${inr(p.totalEstimatedBudget)}</strong>` : ''}</p>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;font-size:11.5px;">
-                        <span class="ew-verified-pill" style="background:#f1f5f9;color:#0f172a;">🎬 ${esc(rd.readinessLabel || 'Casting Active')}</span>
-                        <span class="ew-verified-pill" style="background:#f1f5f9;color:#0f172a;">Confirmed Cast: ${Number(rd.confirmedCastCount || 0)}</span>
-                        <span class="ew-verified-pill" style="background:#f1f5f9;color:#0f172a;">Shortlisted: ${Number(rd.shortlistedCount || 0)}</span>
-                        <span class="ew-verified-pill" style="background:#f1f5f9;color:#0f172a;">Influencer Promos: ${Number(rd.activePromoRequestsCount || 0)}</span>
+                        <span class="ew-verified-pill" style="background:rgba(255,255,255,0.06);color:var(--head, #a8bbd0);border-color:rgba(255,255,255,0.14);">🎬 ${esc(rd.readinessLabel || 'Casting Active')}</span>
+                        <span class="ew-verified-pill" style="background:rgba(255,255,255,0.06);color:var(--head, #a8bbd0);border-color:rgba(255,255,255,0.14);">Confirmed Cast: ${Number(rd.confirmedCastCount || 0)}</span>
+                        <span class="ew-verified-pill" style="background:rgba(255,255,255,0.06);color:var(--head, #a8bbd0);border-color:rgba(255,255,255,0.14);">Shortlisted: ${Number(rd.shortlistedCount || 0)}</span>
+                        <span class="ew-verified-pill" style="background:rgba(255,255,255,0.06);color:var(--head, #a8bbd0);border-color:rgba(255,255,255,0.14);">Influencer Promos: ${Number(rd.activePromoRequestsCount || 0)}</span>
                     </div>
                     <p style="font-size:13px;margin:8px 0;">${esc(p.logline || '')}</p>
-                    <p class="ew-meta-note"><strong>Returns / ROI:</strong> ${esc(p.expectedReturns || 'Public Summary Only')}${smartReasons.length ? ` • <span style="color:#be123c;font-weight:700;">Match: ${esc(smartReasons.join(', '))}</span>` : ''}</p>
+                    <p class="ew-meta-note"><strong>Returns / ROI:</strong> ${esc(p.expectedReturns || 'Public Summary Only')}${smartReasons.length ? ` • <span style="color:var(--accent, #10b981);font-weight:700;">Match: ${esc(smartReasons.join(', '))}</span>` : ''}</p>
                     <div class="ew-card-actions" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-express-proj="${p.projectId}" ${quotaBlocked ? 'data-quota-blocked="true" style="opacity:0.75;"' : ''}>
                             ${quotaBlocked ? '🔒 Limit Reached (Upgrade to Send Request)' : 'Send Request / Commit Funds'}

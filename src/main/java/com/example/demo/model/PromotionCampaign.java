@@ -29,6 +29,8 @@ public class PromotionCampaign {
 
     private LocalDate releaseOrAuditionDate;
 
+    private LocalDate contractExpiryDate;
+
     @Column(nullable = false, length = 80)
     private String deliverableType = "Instagram Reel"; // Instagram Reel, YouTube Short, Trailer Reaction, Story Shoutout, Event Appearance
 
@@ -96,4 +98,6 @@ public class PromotionCampaign {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public LocalDate getContractExpiryDate() { return contractExpiryDate; }
+    public void setContractExpiryDate(LocalDate contractExpiryDate) { this.contractExpiryDate = contractExpiryDate; }
 }

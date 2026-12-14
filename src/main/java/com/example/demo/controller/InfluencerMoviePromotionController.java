@@ -50,4 +50,13 @@ public class InfluencerMoviePromotionController {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
         return moviePromotionService.submitDeliverableAsInfluencer(user, id, body);
     }
+
+    @DeleteMapping("/{id}/video")
+    public Map<String, Object> deletePromotionVideo(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        return moviePromotionService.deletePromotionVideoAsInfluencer(user, id);
+    }
 }

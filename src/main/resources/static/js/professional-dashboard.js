@@ -2570,24 +2570,38 @@
                     ? `<img src="${escapeHtml(p.profilePhotoUrl)}" alt="${escapeHtml(p.fullName)}" class="ew-actor-avatar" style="width:48px;height:48px;border-radius:50%;flex-shrink:0;">`
                     : `<span class="ew-avatar-fallback" style="width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">${escapeHtml((p.fullName || 'A').slice(0, 2).toUpperCase())}</span>`;
 
+                const renderVideoThumb = (v) => {
+                    const url = String(v.videoUrl || '');
+                    const isFile = url.startsWith('/api/') || url.startsWith('/uploads/') || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url);
+                    const vType = String(v.videoType || 'PORTFOLIO').toUpperCase();
+                    const typeBadge = vType === 'COMPANY_PROMO'
+                        ? `<span class="module-tag" style="background:#fef3c7;color:#92400e;">🏢 Company Promo${v.companyName ? ': ' + escapeHtml(v.companyName) : ''}</span>`
+                        : (vType === 'MOVIE_PROMO'
+                            ? `<span class="module-tag" style="background:#ffe4e6;color:#be123c;">🎬 Movie Promo${v.movieTitle ? ': ' + escapeHtml(v.movieTitle) : ''}</span>`
+                            : `<span class="module-tag">🎥 Reel</span>`);
+                    return `
+                        <div class="ew-video-card" style="padding:8px;">
+                            ${isFile
+                                ? `<video src="${escapeHtml(url)}" controls preload="metadata" class="ew-video-player" style="width:100%;border-radius:8px;background:#111;"></video>`
+                                : `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="width:100%;justify-content:center;margin-bottom:6px;text-decoration:none;">▶ Open Promo Video ↗</a>`}
+                            <div style="margin-top:6px;">
+                                <div style="margin-bottom:4px;">${typeBadge}</div>
+                                <div style="font-weight:600;font-size:12px;">${escapeHtml(v.title || 'Showreel')}</div>
+                                <div class="ew-app-meta" style="font-size:11px;">${escapeHtml(v.category || 'Showreel')}${v.durationLabel ? ' • ' + escapeHtml(v.durationLabel) : ''}</div>
+                            </div>
+                        </div>`;
+                };
+
                 const reelsHtml = previewReels.length ? `
                     <div class="ew-profile-videos-section" style="margin-top:10px;padding-top:10px;">
                         <div class="ew-profile-videos-header">
-                            <strong style="font-size:12px;">Uploaded Reels (${reels.length})</strong>
-                            ${reels.length > 2 ? `<button type="button" class="ew-link-btn view-reels-link" style="font-size:12px;">See all ${reels.length} reels</button>` : ''}
+                            <strong style="font-size:12px;">Reels, Company &amp; Movie Promotions (${reels.length})</strong>
+                            ${reels.length > 2 ? `<button type="button" class="ew-link-btn view-reels-link" style="font-size:12px;">See all ${reels.length} videos</button>` : ''}
                         </div>
                         <div class="ew-profile-videos-grid">
-                            ${previewReels.map((v) => `
-                                <div class="ew-video-card" style="padding:8px;">
-                                    <video src="${escapeHtml(v.videoUrl)}" controls preload="metadata" class="ew-video-player" style="width:100%;border-radius:8px;background:#111;"></video>
-                                    <div style="margin-top:6px;">
-                                        <div style="font-weight:600;font-size:12px;">${escapeHtml(v.title || 'Showreel')}</div>
-                                        <div class="ew-app-meta" style="font-size:11px;">${escapeHtml(v.category || 'Showreel')}${v.durationLabel ? ' • ' + escapeHtml(v.durationLabel) : ''}</div>
-                                    </div>
-                                </div>
-                            `).join('')}
+                            ${previewReels.map(renderVideoThumb).join('')}
                         </div>
-                    </div>` : '<div class="ew-app-meta" style="margin-top:6px;">No reels uploaded yet.</div>';
+                    </div>` : '<div class="ew-app-meta" style="margin-top:6px;">No reels or promotional videos uploaded yet.</div>';
 
                 const card = document.createElement('article');
                 card.className = 'ew-app-card ew-actor-card';
@@ -2696,21 +2710,33 @@
             </div>
             <div class="ew-profile-videos-section">
                 <div class="ew-profile-videos-header">
-                    <strong>Uploaded Reels (${reels.length})</strong>
+                    <strong>Reels, Company &amp; Movie Promotions (${reels.length})</strong>
                 </div>
                 ${reels.length ? `
                     <div class="ew-profile-videos-grid">
-                        ${reels.map((v) => `
+                        ${reels.map((v) => {
+                            const url = String(v.videoUrl || '');
+                            const isFile = url.startsWith('/api/') || url.startsWith('/uploads/') || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url);
+                            const vType = String(v.videoType || 'PORTFOLIO').toUpperCase();
+                            const badge = vType === 'COMPANY_PROMO'
+                                ? `<span class="module-tag" style="background:#fef3c7;color:#92400e;">🏢 Company Promo${v.companyName ? ': ' + escapeHtml(v.companyName) : ''}</span>`
+                                : (vType === 'MOVIE_PROMO'
+                                    ? `<span class="module-tag" style="background:#ffe4e6;color:#be123c;">🎬 Movie Promo${v.movieTitle ? ': ' + escapeHtml(v.movieTitle) : ''}</span>`
+                                    : `<span class="module-tag">🎥 Reel</span>`);
+                            return `
                             <div class="ew-video-card" style="padding:8px;">
-                                <video src="${escapeHtml(v.videoUrl)}" controls preload="metadata" class="ew-video-player" style="width:100%;border-radius:8px;background:#111;"></video>
+                                ${isFile
+                                    ? `<video src="${escapeHtml(url)}" controls preload="metadata" class="ew-video-player" style="width:100%;border-radius:8px;background:#111;"></video>`
+                                    : `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="width:100%;justify-content:center;margin-bottom:6px;text-decoration:none;">▶ Open Promo Video ↗</a>`}
                                 <div style="margin-top:6px;">
+                                    <div style="margin-bottom:4px;">${badge}</div>
                                     <div style="font-weight:600;font-size:13px;">${escapeHtml(v.title || 'Showreel')}</div>
                                     <div class="ew-app-meta" style="font-size:11px;">${escapeHtml(v.category || 'Showreel')}${v.durationLabel ? ' • ' + escapeHtml(v.durationLabel) : ''}</div>
                                 </div>
-                            </div>
-                        `).join('')}
+                            </div>`;
+                        }).join('')}
                     </div>
-                ` : '<p class="ew-app-meta" style="margin:0;">This actor has not uploaded any reels yet.</p>'}
+                ` : '<p class="ew-app-meta" style="margin:0;">This actor has not uploaded any reels or promotional videos yet.</p>'}
             </div>
         `;
         body.querySelector('.modal-like-btn')?.addEventListener('click', () => toggleLike(person));

@@ -94,6 +94,9 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EventPaymentRecordRepository eventPaymentRecordRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.SubscriptionService subscriptionService;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -269,6 +272,7 @@ public class ProfessionalWorkspaceController {
     public List<Map<String, Object>> listVideos(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
         return videoRepository.findByUserOrderByUploadedAtDescIdDesc(me).stream()
+                .filter(v -> !"COMPANY_PROMO".equalsIgnoreCase(v.getVideoType()))
                 .map(this::toVideoMap)
                 .toList();
     }
@@ -328,6 +332,118 @@ public class ProfessionalWorkspaceController {
         UserAccount me = requireProfessional(request);
         ProfessionalVideo video = videoRepository.findByIdAndUser(id, me)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found."));
+        videoRepository.delete(video);
+        return Map.of("deleted", true);
+    }
+
+    private int resolveCompanyPromoLimit(UserAccount me) {
+        String tier = "FREE";
+        if (subscriptionService != null) {
+            UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(me);
+            if (active != null && active.getPlan() != null && active.getPlan().getTier() != null) {
+                tier = active.getPlan().getTier().trim().toUpperCase(Locale.ROOT);
+            }
+        }
+        return switch (tier) {
+            case "PRO" -> 25;
+            case "PREMIUM" -> 10;
+            default -> 2;
+        };
+    }
+
+    private String resolvePlanLabel(UserAccount me) {
+        if (subscriptionService != null) {
+            UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(me);
+            if (active != null && active.getPlan() != null) {
+                return active.getPlan().getPlanName();
+            }
+        }
+        return "Professional Free";
+    }
+
+    @GetMapping("/company-promos")
+    public Map<String, Object> listCompanyPromos(HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        List<Map<String, Object>> items = videoRepository.findByUserAndVideoTypeOrderByUploadedAtDescIdDesc(me, "COMPANY_PROMO")
+                .stream()
+                .map(this::toVideoMap)
+                .toList();
+        int limit = resolveCompanyPromoLimit(me);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("planName", resolvePlanLabel(me));
+        out.put("limit", limit);
+        out.put("used", items.size());
+        out.put("items", items);
+        return out;
+    }
+
+    @PostMapping(value = "/company-promos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadCompanyPromo(
+            @RequestParam("title") String title,
+            @RequestParam("companyName") String companyName,
+            @RequestParam(value = "category", defaultValue = "Brand Commercial") String category,
+            @RequestParam(value = "description", required = false, defaultValue = "") String description,
+            @RequestParam(value = "videoUrl", required = false, defaultValue = "") String externalVideoUrl,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            HttpServletRequest request
+    ) throws IOException {
+        UserAccount me = requireProfessional(request);
+        if (title == null || title.isBlank() || companyName == null || companyName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promo title and company name are required.");
+        }
+        int limit = resolveCompanyPromoLimit(me);
+        long used = videoRepository.countByUserAndVideoType(me, "COMPANY_PROMO");
+        if (used >= limit) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYMENT_REQUIRED,
+                    "Plan limit reached: Your " + resolvePlanLabel(me) + " plan allows up to " + limit
+                            + " company promotional videos. Upgrade your plan in Plans & Billing to upload more."
+            );
+        }
+
+        boolean hasFile = file != null && !file.isEmpty();
+        String trimmedUrl = externalVideoUrl == null ? "" : externalVideoUrl.trim();
+        if (!hasFile && trimmedUrl.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a video file or provide a video URL.");
+        }
+        if (!hasFile && !trimmedUrl.startsWith("http://") && !trimmedUrl.startsWith("https://")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video URL must start with http:// or https://");
+        }
+
+        ProfessionalVideo video = new ProfessionalVideo();
+        video.setUser(me);
+        video.setVideoType("COMPANY_PROMO");
+        video.setTitle(title.trim());
+        video.setCompanyName(companyName.trim());
+        video.setCategory(category == null || category.isBlank() ? "Brand Commercial" : category.trim());
+        video.setDescription(description == null ? "" : description.trim());
+
+        if (hasFile) {
+            Files.createDirectories(VIDEO_DIR);
+            String safeName = UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "company-promo.mp4");
+            Files.copy(file.getInputStream(), VIDEO_DIR.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
+            video.setFileName(safeName);
+            video.setVideoUrl("/api/professional/videos/file/" + safeName);
+            video.setMimeType(file.getContentType());
+            video.setSizeBytes(file.getSize());
+            video.setDurationLabel(Math.max(1, Math.round(file.getSize() / (1024.0 * 1024.0))) + " MB");
+        } else {
+            video.setVideoUrl(trimmedUrl);
+            video.setDurationLabel("External Link");
+        }
+
+        ProfessionalVideo saved = videoRepository.save(video);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toVideoMap(saved));
+    }
+
+    @DeleteMapping("/company-promos/{id}")
+    public Map<String, Boolean> deleteCompanyPromo(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        ProfessionalVideo video = videoRepository.findByIdAndUser(id, me)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Company promotional video not found."));
+        if (!"COMPANY_PROMO".equalsIgnoreCase(video.getVideoType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a company promotional video.");
+        }
         videoRepository.delete(video);
         return Map.of("deleted", true);
     }
@@ -1985,6 +2101,9 @@ public class ProfessionalWorkspaceController {
         m.put("category", v.getCategory());
         m.put("videoUrl", v.getVideoUrl());
         m.put("durationLabel", v.getDurationLabel());
+        m.put("videoType", v.getVideoType() != null ? v.getVideoType() : "PORTFOLIO");
+        m.put("companyName", v.getCompanyName() != null ? v.getCompanyName() : "");
+        m.put("description", v.getDescription() != null ? v.getDescription() : "");
         m.put("uploadedAt", v.getUploadedAt() != null ? v.getUploadedAt().toLocalDate().toString() : "");
         return m;
     }

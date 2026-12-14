@@ -200,6 +200,10 @@ public class BrandPromotionService {
         req.setOfferAmount(offerAmount);
         req.setCustomBrief(str(body.get("customBrief")));
         req.setMandatoryHashtags(truncate(str(body.get("mandatoryHashtags")), 500));
+        String expiryStr = str(body.get("contractExpiryDate"));
+        if (!expiryStr.isBlank()) {
+            try { req.setContractExpiryDate(LocalDate.parse(expiryStr)); } catch (Exception ignored) {}
+        }
         req.setStatus("REQUEST_SENT");
         req.setPaymentStatus(("BARTER_PREMIERE".equals(offerType) || offerAmount.compareTo(BigDecimal.ZERO) == 0) ? "BARTER_CONFIRMED" : "UNPAID");
         req.setBoosted(false);
@@ -391,6 +395,33 @@ public class BrandPromotionService {
         return enrichRequests(List.of(promoRequestRepo.save(req))).get(0);
     }
 
+    @Transactional
+    public Map<String, Object> deletePromotionVideoAsCreator(UserAccount creatorUser, Long requestId) {
+        BrandPromotionRequest req = findOwnedCreatorRequest(creatorUser, requestId);
+        LocalDate expiry = req.getContractExpiryDate();
+        if (expiry == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Contract expiry date is not set; promotion video cannot be deleted yet."
+            );
+        }
+        if (LocalDate.now().isBefore(expiry)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Contract expiry date (" + expiry + ") has not been reached yet. You can delete the promotion video on or after " + expiry + "."
+            );
+        }
+        if ((req.getDraftUrl() == null || req.getDraftUrl().isBlank())
+                && (req.getLivePostUrl() == null || req.getLivePostUrl().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No promotion video link to delete.");
+        }
+        req.setDraftUrl(null);
+        req.setLivePostUrl(null);
+        req.setUpdatedAt(LocalDateTime.now());
+        BrandPromotionRequest saved = promoRequestRepo.save(req);
+        return enrichRequests(List.of(saved)).get(0);
+    }
+
     // ==================== HELPERS ====================
 
     private BrandPromotionRequest findOwnedCreatorRequest(UserAccount user, Long requestId) {
@@ -498,6 +529,13 @@ public class BrandPromotionService {
             m.put("status", r.getStatus());
             m.put("draftUrl", nonBlank(r.getDraftUrl(), ""));
             m.put("livePostUrl", nonBlank(r.getLivePostUrl(), ""));
+            LocalDate expiry = r.getContractExpiryDate();
+            boolean expired = expiry != null && !LocalDate.now().isBefore(expiry);
+            boolean hasVideo = (r.getDraftUrl() != null && !r.getDraftUrl().isBlank())
+                    || (r.getLivePostUrl() != null && !r.getLivePostUrl().isBlank());
+            m.put("contractExpiryDate", expiry != null ? expiry.toString() : "");
+            m.put("contractExpired", expired);
+            m.put("canDeleteVideo", expired && hasVideo);
             m.put("postReachViews", r.getPostReachViews() != null ? r.getPostReachViews() : 0L);
             m.put("revisionNotes", nonBlank(r.getRevisionNotes(), ""));
             m.put("paymentStatus", r.getPaymentStatus());

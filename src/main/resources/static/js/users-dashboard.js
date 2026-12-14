@@ -131,6 +131,60 @@
         return `<p><a class="ew-btn ew-btn-primary ew-btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open Video Link ↗</a></p>`;
     }
 
+    const FREE_LOCKED_VIEWS = new Set(['movies', 'downloaded-movies', 'events', 'talent', 'event-managers', 'bookings']);
+
+    function isViewLocked(viewId) {
+        return getPlanEntitlements().isFree && FREE_LOCKED_VIEWS.has(viewId);
+    }
+
+    function syncSidebarLockState() {
+        const isFree = getPlanEntitlements().isFree;
+        document.querySelectorAll('.ew-nav-item[data-view]').forEach((btn) => {
+            const locked = isFree && FREE_LOCKED_VIEWS.has(btn.dataset.view);
+            btn.classList.toggle('ew-nav-locked', locked);
+            let tag = btn.querySelector('.ew-lock-tag');
+            if (locked && !tag) {
+                tag = document.createElement('span');
+                tag.className = 'ew-lock-tag';
+                tag.textContent = '🔒';
+                tag.title = 'Upgrade plan to unlock';
+                tag.style.cssText = 'margin-left:auto;font-size:11px;opacity:0.85;';
+                btn.appendChild(tag);
+            } else if (!locked && tag) {
+                tag.remove();
+            }
+        });
+    }
+
+    function applyFreeViewGate(viewId) {
+        const panel = document.querySelector(`.ew-view[data-view-panel="${viewId}"]`);
+        if (!panel) return;
+        const locked = isViewLocked(viewId);
+        let gateBox = panel.querySelector('.ew-free-view-gate');
+        Array.from(panel.children).forEach((ch) => {
+            if (ch.classList.contains('ew-free-view-gate') || ch.classList.contains('ew-page-header')) return;
+            ch.style.display = locked ? 'none' : '';
+        });
+        if (locked) {
+            if (!gateBox) {
+                gateBox = document.createElement('article');
+                gateBox.className = 'ew-panel ew-free-view-gate';
+                gateBox.style.cssText = 'border-left:4px solid #e11d48;margin-top:14px;';
+                gateBox.innerHTML = `
+                    <h3 style="margin:0 0 6px;">🔒 Upgrade Required — Audience Free Plan</h3>
+                    <p class="ew-meta-note" style="margin:0 0 12px;">Your <strong>Audience Free</strong> plan gives you access to <strong>Movie Promotions</strong>, <strong>Brand Promotions</strong>, <strong>Wishlist</strong>, <strong>Following</strong>, and <strong>Notifications</strong>. Upgrade to <strong>Audience Standard</strong>, <strong>Premium</strong>, or <strong>VIP Pro</strong> to unlock Full Movies, Downloads, Events &amp; Passes, Professionals, Event Managers, and Bookings.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription">Upgrade Plan</button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="movie-promotions">Go to Movie Promotions</button>
+                    </div>`;
+                panel.appendChild(gateBox);
+            }
+            gateBox.hidden = false;
+        } else if (gateBox) {
+            gateBox.remove();
+        }
+    }
+
     function switchView(viewId) {
         state.activeView = viewId;
         document.querySelectorAll('.ew-view').forEach((v) => v.classList.toggle('active', v.dataset.viewPanel === viewId));
@@ -139,6 +193,7 @@
         document.getElementById('ew-sidebar')?.classList.remove('open');
         document.getElementById('ew-sidebar-backdrop')?.classList.remove('open');
         renderAll();
+        applyFreeViewGate(viewId);
     }
 
     document.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
@@ -250,17 +305,19 @@
 
     function getPlanEntitlements() {
         const sub = state.subscription || {};
-        const tier = String(sub.tier || 'STANDARD').toUpperCase();
+        const tier = String(sub.tier || 'FREE').toUpperCase();
+        const isFree = tier === 'FREE';
         const isVip = tier === 'VIP' || tier === 'PRO';
         const isPremium = tier === 'PREMIUM' || isVip;
-        const rawLimit = sub.usageLimit != null ? Number(sub.usageLimit) : (isVip ? -1 : (isPremium ? 25 : 10));
+        const rawLimit = sub.usageLimit != null ? Number(sub.usageLimit) : (isVip ? -1 : (isPremium ? 25 : (isFree ? 0 : 10)));
         const downloadLimit = rawLimit < 0 ? Infinity : rawLimit;
         const downloadLimitLabel = downloadLimit === Infinity ? 'Unlimited' : String(downloadLimit);
-        const eventLimit = isVip ? 15 : (isPremium ? 10 : 5);
-        const streamQuality = isVip ? '4K Dolby' : (isPremium ? '4K Ultra HD' : 'Full HD');
+        const eventLimit = isVip ? 15 : (isPremium ? 10 : (isFree ? 0 : 5));
+        const streamQuality = isVip ? '4K Dolby' : (isPremium ? '4K Ultra HD' : (isFree ? 'Trailers & Promos' : 'Full HD'));
         return {
             tier,
-            planName: sub.planName || (isVip ? 'Audience VIP Pro' : (isPremium ? 'Audience Premium' : 'Audience Standard')),
+            planName: sub.planName || (isVip ? 'Audience VIP Pro' : (isPremium ? 'Audience Premium' : (isFree ? 'Audience Free' : 'Audience Standard'))),
+            isFree,
             isVip,
             isPremium,
             downloadLimit,
@@ -276,8 +333,11 @@
         const passMeta = document.querySelector('.ew-pass-meta');
         const heroPill = document.querySelector('.ew-hero-title-row .ew-verified-pill');
         if (passPillText) passPillText.textContent = `${ent.planName} • Active`;
-        if (passMeta) passMeta.textContent = `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
+        if (passMeta) passMeta.textContent = ent.isFree
+            ? 'Free Plan • Movie Promotions & Brand Promotions Unlocked'
+            : `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
         if (heroPill) heroPill.textContent = `${ent.tier} Member`;
+        syncSidebarLockState();
         const wishCount = state.savedItems.filter((s) => s.itemType.startsWith('USER_WISHLIST_')).length;
         const followCount = state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND' || s.itemType === 'USER_FOLLOW_MANAGER').length
             + state.talent.filter((t) => Boolean(t.following)).length;
@@ -302,23 +362,53 @@
 
         const featGrid = $('#home-featured-grid');
         if (featGrid) {
-            featGrid.innerHTML = state.movies.length
-                ? state.movies.slice(0, 3).map(movieCardHtml).join('')
-                : '<p class="ew-meta-note">No movies or casting showreels published by studios yet.</p>';
+            if (ent.isFree) {
+                featGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #e11d48;">
+                        <h3 style="margin:0 0 6px;">🎬 Audience Free Plan — Movie Promotions &amp; Trailers</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">You can explore <strong>Movie Promotions</strong>, <strong>Brand Promotions</strong>, <strong>Wishlist</strong>, and <strong>Following</strong> on the Free plan. Upgrade to unlock Full Movies, Downloads, Events &amp; Passes, and Bookings.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="movie-promotions">Open Movie Promotions</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade Plan</button>
+                        </div>
+                    </article>`;
+            } else {
+                featGrid.innerHTML = state.movies.length
+                    ? state.movies.slice(0, 3).map(movieCardHtml).join('')
+                    : '<p class="ew-meta-note">No movies or casting showreels published by studios yet.</p>';
+            }
         }
 
         const recGrid = $('#home-recommended-grid');
         if (recGrid) {
-            recGrid.innerHTML = state.talent.length
-                ? state.talent.slice(0, 3).map(talentCardHtml).join('')
-                : '<p class="ew-meta-note">No verified actors or influencers registered yet.</p>';
+            if (ent.isFree) {
+                recGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #f59e0b;">
+                        <h3 style="margin:0 0 6px;">🔒 Professionals &amp; Talent Discovery</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">Upgrade from Audience Free to explore verified actors, influencers, and creators.</p>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade to Unlock</button>
+                    </article>`;
+            } else {
+                recGrid.innerHTML = state.talent.length
+                    ? state.talent.slice(0, 3).map(talentCardHtml).join('')
+                    : '<p class="ew-meta-note">No verified actors or influencers registered yet.</p>';
+            }
         }
 
         const trGrid = $('#home-trending-grid');
         if (trGrid) {
-            trGrid.innerHTML = state.events.length
-                ? state.events.slice(0, 3).map(eventCardHtml).join('')
-                : '<p class="ew-meta-note">No live events scheduled yet.</p>';
+            if (ent.isFree) {
+                trGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #ec4899;">
+                        <h3 style="margin:0 0 6px;">🔒 Live Events &amp; Passes</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">Upgrade from Audience Free to browse upcoming premieres, shows, and book event passes.</p>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade to Unlock</button>
+                    </article>`;
+            } else {
+                trGrid.innerHTML = state.events.length
+                    ? state.events.slice(0, 3).map(eventCardHtml).join('')
+                    : '<p class="ew-meta-note">No live events scheduled yet.</p>';
+            }
         }
 
         const homeBrandVideosGrid = $('#home-brand-videos-grid');
@@ -335,10 +425,10 @@
 
         const recentGrid = $('#home-recent-grid');
         if (recentGrid) {
-            const recentMovies = state.movies.filter((m) => state.recentMovieIds.includes(Number(m.id)));
+            const recentMovies = state.movies.filter((m) => state.recentMovieIds.includes(Number(m.id)) && (!ent.isFree || moviePromoKind(m) !== null));
             recentGrid.innerHTML = recentMovies.length
                 ? recentMovies.map(movieCardHtml).join('')
-                : '<p class="ew-meta-note">Play a studio movie or trailer to see your recently viewed content here.</p>';
+                : '<p class="ew-meta-note">Play a studio trailer or promotional video to see your recently viewed content here.</p>';
         }
     }
 
@@ -445,6 +535,16 @@
         }
     }
 
+    function buildBookMyShowUrl(movieTitle, city, explicitUrl) {
+        const direct = String(explicitUrl || '').trim();
+        if (/^https?:\/\/([^/]+\.)?bookmyshow\.com/i.test(direct)) return direct;
+        const raw = String(movieTitle || '').trim();
+        const clean = raw.replace(/\s*[—–-]\s*(official\s*)?(trailer|teaser|promo|poster|first\s*look|casting\s*call|release\s*date).*$/i, '').trim() || raw;
+        if (!clean) return 'https://in.bookmyshow.com/';
+        const cityStr = String(city || '').trim();
+        return `https://www.google.com/search?q=${encodeURIComponent(`site:in.bookmyshow.com "${clean}"${cityStr ? ' ' + cityStr : ''} movie tickets`)}`;
+    }
+
     function movieCardHtml(m, opts = {}) {
         const saved = isSaved('USER_WISHLIST_MOVIE', m.id);
         const dl = state.downloadedMovies[Number(m.id)];
@@ -466,12 +566,15 @@
                 ${dl ? `<p class="ew-meta-note" style="color:#059669;font-weight:700;margin-top:6px;">✓ Saved inside website • Expires ${esc(dl.expiresAt)}</p>` : ''}
                 <p style="font-size:13px; margin-top:8px;">${esc(m.desc || '')}</p>
                 <div class="ew-card-actions">
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-movie="${m.id}">Watch</button>
-                    ${dl
+                    ${getPlanEntitlements().isFree && moviePromoKind(m) === null
+                        ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">🔒 Upgrade to Watch</button>`
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-movie="${m.id}">Watch</button>`}
+                    ${getPlanEntitlements().isFree ? '' : (dl
                         ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-play-downloaded="${m.id}" style="border-color:#059669;color:#059669;">Play In-App Download</button>
                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-remove-download="${m.id}">Remove</button>`
-                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-movie="${m.id}">⬇ Download</button>`}
+                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-movie="${m.id}">⬇ Download</button>`)}
                     ${m.companyId && m.movieId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-movie="${m.id}">★ Rate &amp; Comment</button>` : ''}
+                    ${opts.showBookMyShow && moviePromoKind(m) === 'trailers' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bms-check="1" data-bms-title="${esc(m.title)}" data-bms-city="${esc(state.profile?.city || '')}" data-bms-url="${esc(m.bookMyShowUrl || '')}" style="border-color:#fda4af;color:#be123c;font-weight:700;">🎟️ BookMyShow</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_MOVIE" data-id="${m.id}" data-title="${esc(m.title)}" data-sub="${esc(m.studio)}">${wishBtnLabel}</button>
                 </div>
             </article>`;
@@ -491,8 +594,9 @@
         const mGenreTokens = new Set(tokenize(mGenre));
         const mTextTokens = new Set(tokenize(`${movie.title || ''} ${movie.desc || ''}`).filter((w) => w.length >= 4));
 
+        const isFree = getPlanEntitlements().isFree;
         return state.movies
-            .filter((x) => Number(x.id) !== targetId)
+            .filter((x) => Number(x.id) !== targetId && (!isFree || moviePromoKind(x) !== null))
             .map((x) => {
                 let score = 0;
                 const xGenre = norm(x.genre);
@@ -624,6 +728,62 @@
         return null;
     }
 
+    const bmsStatusCache = new Map();
+    const bmsIntimatedMovies = new Set();
+
+    function applyBmsButtonState(btn, res) {
+        if (!btn) return;
+        const status = String(res?.status || 'NOT_AVAILABLE').toUpperCase();
+        if (status === 'AVAILABLE') {
+            btn.style.background = '#16a34a';
+            btn.style.borderColor = '#16a34a';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+            btn.textContent = '🎟️ Tickets Available (BookMyShow)';
+        } else {
+            btn.style.background = '#dc2626';
+            btn.style.borderColor = '#dc2626';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+            btn.textContent = status === 'NOT_AVAILABLE'
+                ? '🎟️ Not Released (BookMyShow)'
+                : '🎟️ Check BookMyShow';
+        }
+    }
+
+    async function checkTrailerBookMyShowButtons() {
+        const btns = Array.from(document.querySelectorAll('#movie-promotions-grid [data-bms-check]'));
+        if (!btns.length) return;
+        const releasedNames = [];
+        await Promise.all(btns.map(async (btn) => {
+            const title = btn.dataset.bmsTitle || '';
+            const city = btn.dataset.bmsCity || '';
+            const explicitUrl = btn.dataset.bmsUrl || '';
+            const cacheKey = `${title}|${city}|${explicitUrl}`;
+            let res = bmsStatusCache.get(cacheKey);
+            if (!res) {
+                try {
+                    const qs = new URLSearchParams({ title, city, explicitUrl });
+                    res = await api(`/api/public/bookmyshow/check?${qs.toString()}`);
+                    bmsStatusCache.set(cacheKey, res);
+                } catch (_) {
+                    res = { status: 'UNVERIFIED', movieTitle: title };
+                }
+            }
+            applyBmsButtonState(btn, res);
+            if (String(res?.status || '').toUpperCase() === 'AVAILABLE') {
+                const mName = res.movieTitle || title;
+                if (mName && !bmsIntimatedMovies.has(mName.toLowerCase())) {
+                    bmsIntimatedMovies.add(mName.toLowerCase());
+                    releasedNames.push(mName);
+                }
+            }
+        }));
+        if (releasedNames.length) {
+            showToast(`🎟️ Movie tickets released on BookMyShow: ${releasedNames.join(', ')}!`);
+        }
+    }
+
     function renderMoviePromotions() {
         const promoItems = state.movies.filter((m) => moviePromoKind(m) !== null);
         const studioSelect = $('#movie-promo-studio-filter');
@@ -650,8 +810,9 @@
         const grid = $('#movie-promotions-grid');
         if (grid) {
             grid.innerHTML = filtered.length
-                ? filtered.map(movieCardHtml).join('')
+                ? filtered.map((m) => movieCardHtml(m, { showBookMyShow: true })).join('')
                 : '<p class="ew-meta-note">No trailers or promotional videos uploaded by casting production companies match your filter yet.</p>';
+            checkTrailerBookMyShowButtons();
         }
     }
 
@@ -712,10 +873,61 @@
         return `<video controls preload="metadata" style="width:100%;max-height:240px;border-radius:10px;background:#000;margin-top:8px;" src="${esc(url)}"></video>`;
     }
 
+    function safePurchaseUrl(raw) {
+        const s = String(raw || '').trim();
+        return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function matchesPromoAvailability(item, filterVal) {
+        if (!filterVal || filterVal === 'ALL') return true;
+        const av = String(item?.availabilityType || 'NONE').toUpperCase();
+        if (filterVal === 'ONLINE') return av === 'ONLINE' || av === 'BOTH';
+        if (filterVal === 'OFFLINE') return av === 'OFFLINE' || av === 'BOTH';
+        return av === filterVal;
+    }
+
+    function buildWhereToBuyHtml(item, opts = {}) {
+        const av = String(item?.availabilityType || 'NONE').toUpperCase();
+        const onlineUrl = safePurchaseUrl(item?.onlineProductUrl);
+        const offlineUrl = safePurchaseUrl(item?.offlineLocationUrl);
+        const storeAddr = String(item?.offlineStoreAddress || '').trim();
+        const hasOnline = (av === 'ONLINE' || av === 'BOTH') && Boolean(onlineUrl);
+        const hasOffline = (av === 'OFFLINE' || av === 'BOTH') && Boolean(offlineUrl);
+        if (!hasOnline && !hasOffline && av === 'NONE') return '';
+
+        const badges = [];
+        if (av === 'ONLINE' || av === 'BOTH') {
+            badges.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;">🛒 Online Available</span>`);
+        }
+        if (av === 'OFFLINE' || av === 'BOTH') {
+            badges.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#b45309;">📍 Offline Store</span>`);
+        }
+
+        const actions = [];
+        if (hasOnline) {
+            actions.push(`<a href="${esc(onlineUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">🛒 Buy Online ↗</a>`);
+        }
+        if (hasOffline) {
+            actions.push(`<a href="${esc(offlineUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;">📍 Store Location ↗</a>`);
+        }
+
+        const pad = opts.modal ? '10px 12px' : '8px 10px';
+        return `
+            <div style="margin-top:8px;padding:${pad};border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:grid;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:11.5px;font-weight:700;color:#475569;">Where to Buy:</span>
+                    ${badges.join('')}
+                </div>
+                ${storeAddr ? `<div class="ew-meta-note" style="margin:0;">📍 Store: <strong>${esc(storeAddr)}</strong></div>` : ''}
+                ${actions.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">${actions.join('')}</div>` : ''}
+            </div>`;
+    }
+
     function renderPromotions() {
         const tab = state.tabs.promo;
         const grid = $('#promotions-grid');
         if (!grid) return;
+        const availFilter = ($('#promo-availability-filter')?.value || 'ALL').toUpperCase();
         const ent = getPlanEntitlements();
 
         if (tab === 'offers' && !ent.isPremium) {
@@ -730,8 +942,9 @@
         }
 
         if (tab === 'videos') {
-            const followedVids = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
-            const otherVids = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+            const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
+            const followedVids = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+            const otherVids = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
             let html = '';
             if (followedVids.length) {
                 html += `<div style="grid-column:1/-1;"><h3 style="margin:0 0 8px;color:#be123c;">★ From Brands You Follow (${followedVids.length})</h3></div>` + followedVids.map(brandVideoCardHtml).join('');
@@ -740,12 +953,13 @@
                 if (followedVids.length) html += `<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 8px;">Explore More Brand Promotional Videos</h3></div>`;
                 html += otherVids.map(brandVideoCardHtml).join('');
             }
-            grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
+            grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos match this filter yet.</p>';
             return;
         }
 
         const followedBrandIds = new Set(state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND').map((s) => Number(s.targetId)));
         const items = state.promotions.filter((p) => {
+            if (!matchesPromoAvailability(p, availFilter)) return false;
             const followId = Number(p.brandId || p.id);
             if (tab === 'followed') return followedBrandIds.has(followId) || window.EWBrandFollow?.isFollowing(p.brandEmail || p.brand_email);
             if (tab === 'videos') return Boolean(p.videoUrl);
@@ -753,8 +967,9 @@
             return true;
         });
         const promoCards = items.map((p) => promoCardHtml(p, { inWishlist: false }));
-        const followedVideos = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
-        const otherVideos = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+        const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
+        const followedVideos = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+        const otherVideos = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
         let combined = [];
         if (tab === 'followed') {
             combined = [...followedVideos.map(brandVideoCardHtml), ...promoCards];
@@ -796,6 +1011,7 @@
                     ${dlCount > 0 ? `<span style="color:#047857;">⬇ ${dlCount}</span>` : ''}
                 </div>
                 <p style="font-size:13px; margin-top:8px;">${esc(v.description || '')}</p>
+                ${buildWhereToBuyHtml(v)}
                 ${buildInlineBrandVideoHtml(v.videoUrl)}
                 <div class="ew-card-actions">
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-brand-video="${esc(v.id)}">Watch</button>
@@ -841,6 +1057,7 @@
                     <span style="color:#475569;">💬 ${rCount} ${rCount === 1 ? 'comment' : 'comments'}</span>
                 </div>
                 <p style="font-size:13px; margin-top:8px;">${esc(p.desc || '')}</p>
+                ${buildWhereToBuyHtml(p)}
                 <div class="ew-card-actions">
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-view-brand-promo="${esc(p.id)}">${p.videoUrl ? 'Watch' : 'View Promo'}</button>
                     ${p.videoUrl ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-promo="${esc(p.id)}">⬇ Download</button>` : ''}
@@ -1002,15 +1219,23 @@
                 <div><strong>Availability:</strong> ${esc(t.availabilityLabel || 'Available for projects')}</div>
             </div>
             <div>
-                <h3 style="margin:0 0 10px;font-size:15px;">Uploaded Reels &amp; Videos (${reels.length})</h3>
-                ${reels.length ? `<div style="display:grid;gap:12px;">${reels.map((v) => `
+                <h3 style="margin:0 0 10px;font-size:15px;">Reels, Company &amp; Movie Promotions (${reels.length})</h3>
+                ${reels.length ? `<div style="display:grid;gap:12px;">${reels.map((v) => {
+                    const vType = String(v.videoType || 'PORTFOLIO').toUpperCase();
+                    const typeTag = vType === 'COMPANY_PROMO'
+                        ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;margin-right:6px;">🏢 Company Promo${v.companyName ? ': ' + esc(v.companyName) : ''}</span>`
+                        : (vType === 'MOVIE_PROMO'
+                            ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ffe4e6;color:#be123c;margin-right:6px;">🎬 Movie Promo${v.movieTitle ? ': ' + esc(v.movieTitle) : ''}</span>`
+                            : `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;margin-right:6px;">🎥 Reel</span>`);
+                    return `
                     <div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#fff;">
+                        <div style="margin-bottom:4px;">${typeTag}</div>
                         <div style="font-weight:600;font-size:13px;margin-bottom:6px;">${esc(v.title || 'Showreel')} <span class="ew-meta-note">• ${esc(v.category || 'Showreel')}${v.durationLabel ? ' • ' + esc(v.durationLabel) : ''}</span></div>
                         ${/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(String(v.videoUrl || '')) || String(v.videoUrl || '').startsWith('/uploads/') || String(v.videoUrl || '').startsWith('/api/')
                             ? `<video controls preload="metadata" style="width:100%;max-height:280px;border-radius:10px;background:#000;" src="${esc(v.videoUrl)}"></video>`
                             : buildPopupPlayerHtml(v.videoUrl)}
-                    </div>
-                `).join('')}</div>` : '<p class="ew-meta-note">No showreels uploaded yet.</p>'}
+                    </div>`;
+                }).join('')}</div>` : '<p class="ew-meta-note">No showreels or promotional videos uploaded yet.</p>'}
             </div>
         `;
         openModal(t.name || 'Profile', html);
@@ -1561,6 +1786,11 @@
                     return;
                 }
                 const ent = getPlanEntitlements();
+                if (ent.isFree || ent.downloadLimit <= 0) {
+                    showToast('In-app movie downloads require Audience Standard or higher.');
+                    switchView('subscription');
+                    return;
+                }
                 const currentDlCount = Object.keys(state.downloadedMovies || {}).length;
                 if (!state.downloadedMovies[movieId] && currentDlCount >= ent.downloadLimit) {
                     showToast(`Download limit reached (${currentDlCount}/${ent.downloadLimitLabel}). Upgrade your plan in My Subscription for more downloads.`);
@@ -1755,6 +1985,7 @@
                 `${playerHtml}
                  <p style="margin-top:10px;"><strong>${esc(v.brandName || 'Brand Partner')}</strong> · <span class="ew-meta-note">${esc(v.category || 'Promotional Video')}</span></p>
                  ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+                 ${buildWhereToBuyHtml(v, { modal: true })}
                  <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                      <strong>Audience Rating: ★ <span id="bv-rev-avg">${initAvg}</span> / 5 (<span id="bv-rev-cnt">${initCnt}</span> ratings)</strong>
@@ -1898,6 +2129,7 @@
                  <p style="margin-top:10px;"><strong>${esc(p.brand)}</strong> · <span class="ew-meta-note">${esc(p.productCategory || p.platforms || 'Multi-channel')}</span></p>
                  <p>${esc(p.desc || '')}</p>
                  <p class="ew-meta-note">Offer Code: <strong>${esc(p.offerCode || '—')}</strong> • Locations: ${esc(p.targetLocations || 'Pan-India')}${p.offerEndDate ? ` • Valid Until: <strong>${esc(p.offerEndDate)}</strong>` : ''}</p>
+                 ${buildWhereToBuyHtml(p, { modal: true })}
                  <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                      <strong>Audience Rating: ★ <span id="bp-rev-avg">${initBpAvg}</span> / 5 (<span id="bp-rev-cnt">${initBp.length}</span> ratings)</strong>
@@ -1950,12 +2182,70 @@
             return;
         }
 
+        const bmsBtn = e.target.closest('[data-bms-check]');
+        if (bmsBtn) {
+            const title = bmsBtn.dataset.bmsTitle || '';
+            const city = bmsBtn.dataset.bmsCity || '';
+            const explicitUrl = bmsBtn.dataset.bmsUrl || '';
+            const origText = bmsBtn.textContent;
+            bmsBtn.disabled = true;
+            bmsBtn.textContent = 'Checking…';
+            try {
+                const qs = new URLSearchParams({ title, city, explicitUrl });
+                const res = await api(`/api/public/bookmyshow/check?${qs.toString()}`);
+                bmsStatusCache.set(`${title}|${city}|${explicitUrl}`, res);
+                applyBmsButtonState(bmsBtn, res);
+                const status = String(res.status || 'NOT_AVAILABLE').toUpperCase();
+                const targetUrl = res.bookMyShowUrl || buildBookMyShowUrl(title, city, explicitUrl);
+                if (status === 'AVAILABLE') {
+                    showToast(`🎟️ Tickets available on BookMyShow for ${res.movieTitle || title}!`);
+                    openModal('BookMyShow — Tickets Available', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:700;">✅ ${esc(res.message)}</div>
+                            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                <a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">🎟️ Book Tickets on BookMyShow ↗</a>
+                            </div>
+                        </div>`);
+                } else if (status === 'NOT_AVAILABLE') {
+                    showToast(`Movie is not available in BookMyShow.`);
+                    openModal('BookMyShow — Not Available', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:700;">❌ ${esc(res.message || 'Movie is not available in BookMyShow.')}</div>
+                            <p class="ew-meta-note" style="margin:0;">Tickets for this title have not been listed on BookMyShow yet.</p>
+                            <div><a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;">Check Manually on BookMyShow ↗</a></div>
+                        </div>`);
+                } else {
+                    openModal('BookMyShow — Check Availability', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:700;">ℹ️ ${esc(res.message)}</div>
+                            <div><a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">Open BookMyShow ↗</a></div>
+                        </div>`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Could not check BookMyShow.');
+            } finally {
+                bmsBtn.disabled = false;
+                const cached = bmsStatusCache.get(`${title}|${city}|${explicitUrl}`);
+                if (cached) {
+                    applyBmsButtonState(bmsBtn, cached);
+                } else {
+                    bmsBtn.textContent = origText;
+                }
+            }
+            return;
+        }
+
         const playBtn = e.target.closest('[data-play-movie]');
         const rateBtn = e.target.closest('[data-rate-movie]');
         if (playBtn || rateBtn) {
             const targetMovieId = Number((playBtn || rateBtn).dataset.playMovie || (playBtn || rateBtn).dataset.rateMovie);
             const m = state.movies.find((x) => Number(x.id) === targetMovieId);
             if (!m) return;
+            if (playBtn && getPlanEntitlements().isFree && moviePromoKind(m) === null) {
+                showToast('Full movie streaming requires Audience Standard or higher. Upgrade your plan to watch.');
+                switchView('subscription');
+                return;
+            }
             if (playBtn) {
                 state.lastWatchedMovieId = Number(m.id);
                 state.recentMovieIds = [Number(m.id), ...state.recentMovieIds.filter((x) => x !== Number(m.id))].slice(0, 6);
@@ -2651,6 +2941,7 @@
     document.getElementById('downloaded-movies-search')?.addEventListener('input', renderDownloadedMovies);
     document.getElementById('movie-promo-search-input')?.addEventListener('input', renderMoviePromotions);
     document.getElementById('movie-promo-studio-filter')?.addEventListener('change', renderMoviePromotions);
+    document.getElementById('promo-availability-filter')?.addEventListener('change', renderPromotions);
     document.getElementById('event-search-input')?.addEventListener('input', renderEvents);
     document.getElementById('talent-search-input')?.addEventListener('input', renderTalent);
     document.getElementById('talent-sort-select')?.addEventListener('change', renderTalent);
@@ -2837,6 +3128,9 @@
         try {
             setDashboardVisible(true);
             await loadOverview();
+            if (getPlanEntitlements().isFree && state.activeView === 'home') {
+                switchView('movie-promotions');
+            }
         } catch (err) {
             showToast(err.message);
         }

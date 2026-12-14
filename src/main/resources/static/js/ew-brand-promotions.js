@@ -234,6 +234,9 @@
                         <label class="bp-field">Mandatory Hashtags
                             <input id="bp-hashtags" type="text" placeholder="#BrandLaunch #Ad">
                         </label>
+                        <label class="bp-field">Contract Expiry Date
+                            <input id="bp-expiry" type="date">
+                        </label>
                         <label class="bp-field full">Media Kit / Product Link
                             <input id="bp-media-url" type="url" placeholder="https://...">
                         </label>
@@ -287,6 +290,7 @@
                         targetLanguage: document.getElementById('bp-target-lang').value.trim(),
                         mandatoryHashtags: document.getElementById('bp-hashtags').value.trim(),
                         mediaKitUrl: document.getElementById('bp-media-url').value.trim(),
+                        contractExpiryDate: document.getElementById('bp-expiry').value || '',
                         customBrief: document.getElementById('bp-brief').value.trim()
                     })
                 });

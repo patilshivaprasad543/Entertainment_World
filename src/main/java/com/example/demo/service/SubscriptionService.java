@@ -40,12 +40,7 @@ public class SubscriptionService {
         List<SubscriptionPlan> plans = (role == null
                 ? planRepository.findByOrderByDashboardRoleAscMonthlyPriceAsc().stream()
                     .filter(p -> p.isActive() && p.isVisible()).toList()
-                : planRepository.findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(role))
-                .stream()
-                .filter(p -> !(p.getDashboardRole() == UserRole.USER
-                        && ("FREE".equalsIgnoreCase(p.getTier())
-                            || (p.getMonthlyPrice() != null && p.getMonthlyPrice().compareTo(BigDecimal.ZERO) <= 0))))
-                .toList();
+                : planRepository.findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(role));
         return plans.stream().map(this::toPlanMap).toList();
     }
 
@@ -359,10 +354,13 @@ public class SubscriptionService {
     @Transactional
     public void requireActiveSubscription(UserAccount user) {
         if (!hasActiveSubscription(user)) {
-            throw new ResponseStatusException(
-                    HttpStatus.PAYMENT_REQUIRED,
-                    "Active user subscription required to enter the User Dashboard."
-            );
+            UserSubscription assigned = ensureActiveOrDefaultFree(user);
+            if (assigned == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.PAYMENT_REQUIRED,
+                        "Active user subscription required to enter the User Dashboard."
+                );
+            }
         }
     }
 
@@ -376,9 +374,6 @@ public class SubscriptionService {
             } else {
                 return active;
             }
-        }
-        if (user.getRole() == UserRole.USER) {
-            return null;
         }
         return planRepository.findByDashboardRoleAndTier(effectivePlanRole(user.getRole()), "FREE")
                 .map(freePlan -> {

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Professional Dashboard - Entertainment World</title>
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
-    <link rel="stylesheet" href="/css/actors-special.css?v=38">
+    <link rel="stylesheet" href="/css/actors-special.css?v=39">
 </head>
 <body data-role="ACTOR" data-login="/actors-login.html">
     <div class="ew-cinematic-bg" aria-hidden="true">
@@ -775,6 +775,11 @@
                     </div>
                     <button type="button" id="brand-contracts-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
                 </div>
+                <div class="ew-chip-row" id="brand-contracts-filters" style="margin-bottom:10px;">
+                    <button type="button" class="ew-chip active" data-bc-filter="ALL">All Contracts</button>
+                    <button type="button" class="ew-chip" data-bc-filter="PENDING">Pending Signature</button>
+                    <button type="button" class="ew-chip" data-bc-filter="SIGNED">Signed / Active</button>
+                </div>
                 <div class="ew-toolbar" style="margin-bottom:14px;">
                     <input id="brand-contracts-search" class="ew-input ew-search-input" type="search" placeholder="Search by Brand name or contract title...">
                 </div>
@@ -1503,11 +1508,11 @@
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script src="/js/casting-showcase-widget.js?v=2"></script>
-    <script src="/js/professional-dashboard.js?v=47"></script>
-    <script src="/js/professional-casting-bridge.js?v=10"></script>
+    <script src="/js/professional-dashboard.js?v=48"></script>
+    <script src="/js/professional-casting-bridge.js?v=11"></script>
     <script src="/js/professional-events-bridge.js?v=2"></script>
     <script src="/js/professional-brands-bridge.js?v=5"></script>
-    <script src="/js/professional-brand-contracts.js?v=7"></script>
+    <script src="/js/professional-brand-contracts.js?v=8"></script>
     <script src="/js/shared-platform-hub.js?v=36"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
   <script src="/js/ai-chatbot.js"></script>

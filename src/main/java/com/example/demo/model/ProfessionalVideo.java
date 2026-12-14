@@ -35,6 +35,15 @@ public class ProfessionalVideo {
     @Column(length = 40)
     private String durationLabel;
 
+    @Column(length = 32)
+    private String videoType = "PORTFOLIO";
+
+    @Column(length = 150)
+    private String companyName;
+
+    @Column(length = 1000)
+    private String description;
+
     @Column(nullable = false)
     private LocalDateTime uploadedAt = LocalDateTime.now();
 
@@ -58,6 +67,12 @@ public class ProfessionalVideo {
     public void setSizeBytes(Long sizeBytes) { this.sizeBytes = sizeBytes; }
     public String getDurationLabel() { return durationLabel; }
     public void setDurationLabel(String durationLabel) { this.durationLabel = durationLabel; }
+    public String getVideoType() { return videoType; }
+    public void setVideoType(String videoType) { this.videoType = videoType; }
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
     public LocalDateTime getUploadedAt() { return uploadedAt; }
     public void setUploadedAt(LocalDateTime uploadedAt) { this.uploadedAt = uploadedAt; }
 }

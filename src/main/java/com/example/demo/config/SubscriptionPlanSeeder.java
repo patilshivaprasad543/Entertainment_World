@@ -47,12 +47,9 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
     }
 
     private void seedPlans() {
-        // Hide any legacy INFLUENCER plans and any USER FREE plans
+        // Hide any legacy INFLUENCER plans
         planRepository.findByOrderByDashboardRoleAscMonthlyPriceAsc().stream()
-                .filter(p -> p.getDashboardRole() == UserRole.INFLUENCER
-                        || (p.getDashboardRole() == UserRole.USER
-                            && ("FREE".equalsIgnoreCase(p.getTier())
-                                || (p.getMonthlyPrice() != null && p.getMonthlyPrice().compareTo(BigDecimal.ZERO) <= 0))))
+                .filter(p -> p.getDashboardRole() == UserRole.INFLUENCER)
                 .forEach(p -> {
                     p.setActive(false);
                     p.setVisible(false);
@@ -108,7 +105,9 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
                 new PlanSeed(UserRole.INVESTOR, "ENTERPRISE", "Investor Enterprise", 14999, -1, 10,
                         "Everything in PRO|Milestone & Tranche Funding Tracker|ROI & Portfolio Analytics Charts|Priority Top-of-List Request Placement|Multi-Member Team Access (10 Seats)"),
 
-                // 8. Users & Audience (Paid plans only — subscription gate required)
+                // 8. Users & Audience (Free tier + Paid plans)
+                new PlanSeed(UserRole.USER, "FREE", "Audience Free", 0, 0, 1,
+                        "Movie Promotions & Trailers|Brand Promotions|Wishlist & Following|Profile & Notifications"),
                 new PlanSeed(UserRole.USER, "STANDARD", "Audience Standard", 99, 10, 1,
                         "Full Movies & Streaming Access|10 In-App Movie Downloads|Event Pass Bookings|Movie & Brand Promotions|Wishlist & Following"),
                 new PlanSeed(UserRole.USER, "PREMIUM", "Audience Premium", 199, 25, 1,
@@ -119,7 +118,7 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
 
         for (PlanSeed seed : seeds) {
             var existingOpt = planRepository.findByDashboardRoleAndTier(seed.role, seed.tier);
-            if (existingOpt.isEmpty() || seed.role == UserRole.INVESTOR) {
+            if (existingOpt.isEmpty() || seed.role == UserRole.INVESTOR || (seed.role == UserRole.USER && "FREE".equalsIgnoreCase(seed.tier))) {
                 SubscriptionPlan p = existingOpt.orElseGet(SubscriptionPlan::new);
                 p.setDashboardRole(seed.role);
                 p.setTier(seed.tier);

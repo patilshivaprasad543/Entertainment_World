@@ -65,6 +65,9 @@ public class UserAudienceController {
     private final MediaPromoViewRepository mediaPromoViewRepo;
     private final BrandPromotionalPostRepository brandPromoPostRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private InfluencerPromotionRequestRepository promoRequestRepo;
+
     @Autowired(required = false)
     private SmsWhatsAppNotificationService smsWhatsAppNotificationService;
 
@@ -503,6 +506,10 @@ public class UserAudienceController {
             m.put("offerEndDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
             m.put("videoUrl", p.getVideoUrl());
             m.put("thumbUrl", p.getThumbUrl());
+            m.put("availabilityType", nonBlank(p.getAvailabilityType(), "NONE"));
+            m.put("onlineProductUrl", nonBlank(p.getOnlineProductUrl(), ""));
+            m.put("offlineLocationUrl", nonBlank(p.getOfflineLocationUrl(), ""));
+            m.put("offlineStoreAddress", nonBlank(p.getOfflineStoreAddress(), ""));
             list.add(m);
         });
         brandCampaignRepo.findAll().stream()
@@ -603,6 +610,30 @@ public class UserAudienceController {
                 Comparator.comparing(ProfessionalVideo::getUploadedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(ProfessionalVideo::getId, Comparator.nullsLast(Comparator.reverseOrder()))
         ));
+        Map<Long, List<Map<String, Object>>> moviePromosByUserId = new HashMap<>();
+        if (promoRequestRepo != null) {
+            for (InfluencerPromotionRequest req : promoRequestRepo.findAll()) {
+                if (req.getInfluencerId() == null) continue;
+                String st = req.getStatus() == null ? "" : req.getStatus().trim().toUpperCase(Locale.ROOT);
+                if (!("APPROVED_LIVE".equals(st) || "COMPLETED".equals(st) || "DRAFT_SUBMITTED".equals(st))) continue;
+                String mediaUrl = req.getLivePostUrl() != null && !req.getLivePostUrl().isBlank()
+                        ? req.getLivePostUrl().trim()
+                        : (req.getDraftUrl() != null ? req.getDraftUrl().trim() : "");
+                if (mediaUrl.isBlank()) continue;
+                Map<String, Object> mp = new LinkedHashMap<>();
+                mp.put("id", "mp-" + req.getId());
+                mp.put("title", (req.getMovieTitle() != null && !req.getMovieTitle().isBlank() ? req.getMovieTitle() : "Movie Promotion")
+                        + (req.getDeliverables() != null && !req.getDeliverables().isBlank() ? " — " + req.getDeliverables() : ""));
+                mp.put("category", nonBlank(req.getDeliverables(), "Movie Promotion"));
+                mp.put("videoType", "MOVIE_PROMO");
+                mp.put("movieTitle", nonBlank(req.getMovieTitle(), ""));
+                mp.put("companyName", "");
+                mp.put("description", nonBlank(req.getCustomBrief(), ""));
+                mp.put("videoUrl", mediaUrl);
+                mp.put("durationLabel", st.replace('_', ' '));
+                moviePromosByUserId.computeIfAbsent(req.getInfluencerId(), k -> new ArrayList<>()).add(mp);
+            }
+        }
 
         return userAccountRepo.findByRoleInOrderByIdDesc(List.of(UserRole.ACTOR, UserRole.INFLUENCER)).stream()
                 .filter(u -> !u.isSuspended() && u.isPublicProfile())
@@ -629,24 +660,35 @@ public class UserAudienceController {
                     m.put("liked", myLikedIds.contains(uid));
                     List<Map<String, Object>> videos = videosByUserId.getOrDefault(uid, List.of()).stream()
                             .filter(v -> v.getVideoUrl() != null && !v.getVideoUrl().isBlank())
-                            .map(v -> Map.<String, Object>of(
-                                    "id", v.getId(),
-                                    "title", nonBlank(v.getTitle(), "Showreel"),
-                                    "category", nonBlank(v.getCategory(), "Showreel"),
-                                    "videoUrl", v.getVideoUrl(),
-                                    "durationLabel", nonBlank(v.getDurationLabel(), "")
-                            ))
+                            .map(v -> {
+                                Map<String, Object> vm = new LinkedHashMap<>();
+                                vm.put("id", v.getId());
+                                vm.put("title", nonBlank(v.getTitle(), "Showreel"));
+                                vm.put("category", nonBlank(v.getCategory(), "Showreel"));
+                                vm.put("videoType", v.getVideoType() == null || v.getVideoType().isBlank() ? "PORTFOLIO" : v.getVideoType());
+                                vm.put("companyName", nonBlank(v.getCompanyName(), ""));
+                                vm.put("description", nonBlank(v.getDescription(), ""));
+                                vm.put("videoUrl", v.getVideoUrl());
+                                vm.put("durationLabel", nonBlank(v.getDurationLabel(), ""));
+                                return vm;
+                            })
                             .collect(Collectors.toCollection(ArrayList::new));
                     if (videos.isEmpty() && ap != null && ap.getVideoUrl() != null && !ap.getVideoUrl().isBlank()) {
-                        videos.add(Map.of(
-                                "id", 0L,
-                                "title", "Profile Showreel",
-                                "category", "Showreel",
-                                "videoUrl", ap.getVideoUrl(),
-                                "durationLabel", ""
-                        ));
+                        Map<String, Object> fallback = new LinkedHashMap<>();
+                        fallback.put("id", 0L);
+                        fallback.put("title", "Profile Showreel");
+                        fallback.put("category", "Showreel");
+                        fallback.put("videoType", "PORTFOLIO");
+                        fallback.put("companyName", "");
+                        fallback.put("description", "");
+                        fallback.put("videoUrl", ap.getVideoUrl());
+                        fallback.put("durationLabel", "");
+                        videos.add(fallback);
                     }
+                    List<Map<String, Object>> moviePromos = moviePromosByUserId.getOrDefault(uid, List.of());
+                    videos.addAll(moviePromos);
                     m.put("videos", videos);
+                    m.put("moviePromotions", moviePromos);
                     m.put("videosCount", videos.size());
                     return m;
                 }).toList();

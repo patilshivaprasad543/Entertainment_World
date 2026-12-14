@@ -545,8 +545,14 @@
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify({ planId: p.id, billingCycle: cycle })
                                     });
-                                    if (!r.ok) throw new Error('Activation failed');
+                                    if (!r.ok) {
+                                        const errData = await r.json().catch(() => ({}));
+                                        throw new Error(errData.message || errData.error || `Activation failed (${r.status})`);
+                                    }
                                     window.EWRazorpay.notify(`${p.planName} activated!`, 'success');
+                                    if (role === 'USER') {
+                                        setTimeout(() => { window.location.href = '/dashboards/users.html'; }, 700);
+                                    }
                                 }
                             } catch (err) {
                                 if (!err || !err.cancelled) window.EWRazorpay.notify(err.message, 'error');

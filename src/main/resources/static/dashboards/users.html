@@ -356,6 +356,14 @@
                     <button type="button" class="ew-subtab" data-promo-tab="offers">Offers &amp; Deals</button>
                     <button type="button" class="ew-subtab" data-promo-tab="followed">Followed Brands</button>
                 </div>
+                <div class="ew-toolbar">
+                    <select id="promo-availability-filter" class="ew-select" style="max-width:260px;" aria-label="Filter by product availability">
+                        <option value="ALL">All Availability</option>
+                        <option value="ONLINE">Online Available (Website)</option>
+                        <option value="OFFLINE">Offline Available (Store Location)</option>
+                        <option value="BOTH">Both Online &amp; Offline</option>
+                    </select>
+                </div>
                 <div id="promotions-grid" class="ew-cards-grid"></div>
             </section>
 
@@ -843,8 +851,8 @@
     <script src="/js/ew-invoice-pdf.js?v=5"></script>
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
-    <script src="/js/users-dashboard.js?v=27"></script>
-    <script src="/js/shared-platform-hub.js?v=29"></script>
+    <script src="/js/users-dashboard.js?v=37"></script>
+    <script src="/js/shared-platform-hub.js?v=32"></script>
     <script src="/js/ai-chatbot.js"></script>
     <script>
         (() => {

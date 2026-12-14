@@ -138,6 +138,7 @@
                         ${r.mediaKitUrl ? `<div style="font-size:0.82rem;margin-top:3px;"><a href="${esc(r.mediaKitUrl)}" target="_blank" rel="noopener noreferrer">Open Media Kit / Brief ↗</a></div>` : ''}
                         ${r.draftUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Draft:</b> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></div>` : ''}
                         ${r.livePostUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Live Post:</b> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a></div>` : ''}
+                        ${r.contractExpiryDate ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Contract Expiry:</b> ${esc(r.contractExpiryDate)} ${r.contractExpired ? '<span style="color:#15803d;font-weight:700;">(Expired · Delete Unlocked)</span>' : '<span style="color:#b45309;font-weight:700;">(Active)</span>'}</div>` : ''}
                     </div>
                     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
                         ${r.status === 'REQUEST_SENT' ? `
@@ -147,6 +148,9 @@
                         ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(String(r.status || '').toUpperCase()) ? `
                             <button type="button" class="btn-sm btn-primary pro-bp-sub" data-id="${r.id}" data-cur="${esc(r.draftUrl || '')}">Submit Draft / Live Link</button>
                         ` : ''}
+                        ${(r.draftUrl || r.livePostUrl) ? (r.canDeleteVideo
+                            ? `<button type="button" class="btn-sm btn-danger pro-bp-del" data-id="${r.id}">Delete Promotion Video</button>`
+                            : `<button type="button" class="btn-sm btn-secondary" disabled>${esc(r.contractExpiryDate ? 'Delete Locked until ' + r.contractExpiryDate : 'Delete Locked (No Expiry)')}</button>`) : ''}
                     </div>
                 </div>
             </div>
@@ -182,6 +186,21 @@
                     showMsg('Brand promotion deliverable submitted!');
                     await loadBrandPromotionRequests();
                 } catch (err) { showMsg(err.message, true); }
+            });
+        });
+
+        box.querySelectorAll('.pro-bp-del').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Delete your promotion video link(s) for this expired contract?')) return;
+                btn.disabled = true;
+                try {
+                    await api(`/api/professional/brand-promotions/${btn.dataset.id}/video`, { method: 'DELETE' });
+                    showMsg('Company promotion video deleted.');
+                    await loadBrandPromotionRequests();
+                } catch (err) {
+                    btn.disabled = false;
+                    showMsg(err.message, true);
+                }
             });
         });
     }

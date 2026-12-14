@@ -1139,6 +1139,16 @@
         document.head.appendChild(style);
     }
 
+    function buildBookMyShowUrl(movieTitle, city, explicitUrl) {
+        const direct = String(explicitUrl || '').trim();
+        if (/^https?:\/\/([^/]+\.)?bookmyshow\.com/i.test(direct)) return direct;
+        const raw = String(movieTitle || '').trim();
+        const clean = raw.replace(/\s*[—–-]\s*(official\s*)?(trailer|teaser|promo|poster|first\s*look|casting\s*call|release\s*date).*$/i, '').trim() || raw;
+        if (!clean) return 'https://in.bookmyshow.com/';
+        const cityStr = String(city || '').trim();
+        return `https://www.google.com/search?q=${encodeURIComponent(`site:in.bookmyshow.com "${clean}"${cityStr ? ' ' + cityStr : ''} movie tickets`)}`;
+    }
+
     function buildHubPromoPostCardHtml(p, btnPrefix, mediaMaxH) {
         const comments = Array.isArray(p.comments) ? p.comments : [];
         const avg = Number(p.avgRating || 0);

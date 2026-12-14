@@ -176,6 +176,42 @@ public class CastingPostService {
         String mediaUrl = trimOrNull(str(body.get("videoUrl")));
         if (!isNotBlank(mediaUrl)) mediaUrl = trimOrNull(str(body.get("mediaUrl")));
         if (isNotBlank(mediaUrl)) p.setMediaFileName(mediaUrl);
+
+        enforceMoviePosterLimit(company, p);
+    }
+
+    public static final int MAX_POSTERS_PER_MOVIE = 3;
+
+    private boolean isMoviePosterPost(CastingPost p) {
+        if (p == null) return false;
+        return "MOVIE_POSTER".equalsIgnoreCase(p.getCategory()) || "POSTER".equalsIgnoreCase(p.getPostType());
+    }
+
+    private void enforceMoviePosterLimit(CastingCompany company, CastingPost candidate) {
+        if (!isMoviePosterPost(candidate)) return;
+        Long companyId = company.getId();
+        Long projId = candidate.getProjectId();
+        String normTitle = str(candidate.getTitle()).trim();
+        if (projId == null && normTitle.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a Movie / Project or enter a Movie Title for your poster.");
+        }
+        long existingCount = postRepository.findByCastingCompanyIdOrderByIdDesc(companyId).stream()
+                .filter(this::isMoviePosterPost)
+                .filter(existing -> !Objects.equals(existing.getId(), candidate.getId()))
+                .filter(existing -> {
+                    if (projId != null) {
+                        return Objects.equals(projId, existing.getProjectId());
+                    }
+                    return existing.getProjectId() == null && normTitle.equalsIgnoreCase(str(existing.getTitle()).trim());
+                })
+                .count();
+        if (existingCount >= MAX_POSTERS_PER_MOVIE) {
+            String movieLabel = isNotBlank(candidate.getProjectTitle()) ? candidate.getProjectTitle() : normTitle;
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Poster limit reached: Maximum " + MAX_POSTERS_PER_MOVIE + " posters allowed per movie (\"" + movieLabel + "\"). Delete an existing poster to post a new one."
+            );
+        }
     }
 
     @Transactional
@@ -365,6 +401,8 @@ public class CastingPostService {
         m.put("description", p.getDescription());
         m.put("postType", p.getPostType());
         m.put("category", p.getCategory() != null ? p.getCategory() : "CASTING_CALL");
+        m.put("isMoviePoster", isMoviePosterPost(p));
+        m.put("maxPostersPerMovie", MAX_POSTERS_PER_MOVIE);
         m.put("targetDashboards", p.getTargetDashboards() != null ? p.getTargetDashboards() : "ALL");
         m.put("city", p.getCity());
         m.put("talentSought", p.getTalentSought());
