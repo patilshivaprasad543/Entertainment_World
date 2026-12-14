@@ -6,16 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Brand Promotions Login — Entertainment World</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/auth.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/brand-megaphone-jsp.css?v=3">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/brand-megaphone-jsp.css?v=4">
 </head>
 <body class="ew-br-mega-page" data-role="BRAND" data-endpoint="/api/auth/brands" data-mode="brand-simple">
+    <div class="bg" aria-hidden="true"><div class="photo"></div><div class="shade"></div><i class="glo g1"></i><i class="glo g2"></i><i class="glo g3"></i><div class="spark"><i style="--x:8%;--y:14%;--s:22px;--d:5s;--t:-0s"></i><i style="--x:22%;--y:62%;--s:16px;--d:6s;--t:-2s"></i><i style="--x:38%;--y:22%;--s:26px;--d:7s;--t:-4s"></i><i style="--x:55%;--y:78%;--s:18px;--d:5.5s;--t:-1s"></i><i style="--x:70%;--y:12%;--s:24px;--d:6.5s;--t:-3s"></i><i style="--x:86%;--y:48%;--s:20px;--d:5s;--t:-5s"></i><i style="--x:92%;--y:84%;--s:16px;--d:7s;--t:-2.5s"></i><i style="--x:46%;--y:50%;--s:14px;--d:6s;--t:-1.5s"></i><i style="--x:14%;--y:86%;--s:18px;--d:6.5s;--t:-4.5s"></i><i style="--x:78%;--y:30%;--s:14px;--d:5.5s;--t:-0.5s"></i></div><div class="dots"><i class="dot" style="--x:58%;--s:8px;--d:28s;--t:-14s;--w:-20px;--c:#38bdf8"></i><i class="dot" style="--x:24%;--s:8px;--d:29s;--t:-20s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:13%;--s:6px;--d:23s;--t:-4s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:69%;--s:3px;--d:26s;--t:-14s;--w:-20px;--c:#7dd3fc"></i><i class="dot" style="--x:80%;--s:3px;--d:30s;--t:-2s;--w:-40px;--c:#bae6fd"></i><i class="dot" style="--x:5%;--s:4px;--d:21s;--t:-19s;--w:-40px;--c:#38bdf8"></i><i class="dot" style="--x:60%;--s:5px;--d:28s;--t:-18s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:67%;--s:4px;--d:23s;--t:-15s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:85%;--s:3px;--d:28s;--t:-20s;--w:20px;--c:#7dd3fc"></i><i class="dot" style="--x:53%;--s:8px;--d:16s;--t:-8s;--w:20px;--c:#bae6fd"></i></div></div>
     <div class="ew-mega-stage">
         <div id="ew-mega-layout" class="ew-mega-layout" data-mega="closed">
-            <!-- LEFT SIDE: Large Shaking Red Handheld Loudspeaker -->
+            <!-- LEFT SIDE: Handheld Loudspeaker -->
             <div class="ew-mega-unit">
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-                    <a href="${pageContext.request.contextPath}/" style="padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.85);border:1px solid #e2e8f0;color:#0f172a;font-size:12px;font-weight:700;text-decoration:none;">&larr; All Modules</a>
-                    <span style="padding:5px 12px;border-radius:999px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:800;letter-spacing:0.08em;">BRAND PROMOTIONS PORTAL</span>
+                    <a href="${pageContext.request.contextPath}/" style="padding:6px 14px;border-radius:999px;background:transparent;backdrop-filter:blur(4px);border:1px solid rgba(15,23,42,0.24);color:#081542;font-size:12px;font-weight:700;text-decoration:none;">&larr; All Modules</a>
+                    <span style="padding:5px 12px;border-radius:999px;background:rgba(14,165,233,0.16);border:1px solid rgba(14,165,233,0.36);color:#062f4f;font-size:11px;font-weight:800;letter-spacing:0.08em;">BRAND PROMOTIONS PORTAL</span>
                 </div>
 
                 <button type="button" id="ew-mega-login-btn" class="ew-mega-shake-wrap" aria-label="Click yellow loudspeaker to open Brand Login">
@@ -30,21 +31,21 @@
                     </div>
                 </button>
 
-                <p style="margin:10px 0 0;font-size:13px;font-weight:700;color:#b45309;text-align:center;">
-                    Click the <strong>yellow loudspeaker</strong> to launch your Brand Portal!
+                <p style="margin:10px 0 0;font-size:13px;font-weight:700;color:#081542;text-align:center;">
+                    Click the <strong>megaphone</strong> to launch your Brand Portal!
                 </p>
             </div>
 
-            <!-- RIGHT SIDE: Crystal Glass Login Box (Emerges from Horn Sound Hole) -->
+            <!-- RIGHT SIDE: Transparent Glass Login Box (Emerges from Horn Sound Hole) -->
             <section class="ew-crystal-auth-pane" aria-label="Brand Promotions Crystal Login">
                 <section class="auth-card pro-auth-card" aria-labelledby="module-title">
                     <header class="pro-card-header" style="margin-bottom:10px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                            <span class="pro-portal-pill" style="background:rgba(225,29,72,0.12);color:#9f1239;border-color:rgba(225,29,72,0.28);">Brands &bull; Agencies &bull; D2C</span>
-                            <button type="button" id="ew-mega-close-btn" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,0.5);background:rgba(255,255,255,0.75);color:#334155;font-size:11px;font-weight:700;cursor:pointer;">&larr; Close</button>
+                            <span class="pro-portal-pill" style="background:rgba(14,165,233,0.16);color:#062f4f;border-color:rgba(14,165,233,0.34);">Brands &bull; Agencies &bull; D2C</span>
+                            <button type="button" id="ew-mega-close-btn" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(15,23,42,0.24);background:transparent;color:#020617;font-size:11px;font-weight:700;cursor:pointer;">&larr; Close</button>
                         </div>
-                        <h2 id="module-title" style="margin:0 0 2px;font-size:1.35rem;color:#0f172a;">Brand Promotions Portal</h2>
-                        <p id="module-subtitle" style="margin:0;font-size:12px;color:#475569;">Sign in or register your agency to launch campaigns.</p>
+                        <h2 id="module-title" style="margin:0 0 2px;font-size:1.35rem;color:#081542;">Brand Promotions Portal</h2>
+                        <p id="module-subtitle" style="margin:0;font-size:12px;color:#1e293b;">Sign in or register your agency to launch campaigns.</p>
                     </header>
 
                     <div class="tab-bar" role="tablist" aria-label="Brand Promotions authentication">
@@ -55,11 +56,11 @@
                     <div id="status-banner" class="status-banner" role="alert" hidden></div>
 
                     <form id="panel-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
-                        <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:8px;background:rgba(255,255,255,0.72);border:1px solid rgba(148,163,184,0.35);font-size:0.85rem;font-weight:600;cursor:pointer">
-                            <input type="checkbox" id="is-team-member-login" style="width:auto;accent-color:#be123c">
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:12px;background:transparent;border:1px solid rgba(15,23,42,0.24);color:#020617;font-size:0.85rem;font-weight:600;cursor:pointer">
+                            <input type="checkbox" id="is-team-member-login" style="width:auto;accent-color:#0369a1">
                             <span>I am a Brand Team Member (No Sign Up required)</span>
                         </label>
-                        <div id="team-member-login-note" hidden style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:0.82rem">
+                        <div id="team-member-login-note" hidden style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:transparent;border:1px solid rgba(5,56,25,0.36);color:#053819;font-size:0.82rem;font-weight:600">
                             Team members added by your Brand Admin do not need to sign up. Enter your Official Email and Password below to sign in directly.
                         </div>
                         <div class="field-group">
@@ -73,15 +74,15 @@
                                 <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">Show</button>
                             </div>
                         </div>
-                        <div class="demo-credentials" style="margin-top: 10px; padding: 10px; background: rgba(255, 251, 235, 0.85); border: 1px solid #fef3c7; border-radius: 8px; font-size: 0.8rem; color: #92400e;">
-                            <strong>Demo Brand Account:</strong> <code>brand@entertainmentworld.com</code> / <code>brand123</code>
+                        <div class="demo-credentials" style="margin-top: 10px; padding: 10px; background: transparent; border: 1px solid rgba(14, 165, 233, 0.45); border-radius: 12px; font-size: 0.8rem; color: #081542;">
+                            <strong>Demo Brand Account:</strong> <code style="color:#062f4f;font-weight:700;">brand@entertainmentworld.com</code> / <code style="color:#062f4f;font-weight:700;">brand123</code>
                         </div>
                         <button type="submit" class="submit-btn" id="login-submit">Sign In to Brand Dashboard</button>
                         <p class="terms-note">By signing in, you agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button>.</p>
                     </form>
 
                     <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
-                        <p style="margin: 0 0 4px; font-size: 0.78rem; color: #64748b;">Fields marked with <span style="color: #e11d48; font-weight: 700;">*</span> are mandatory.</p>
+                        <p style="margin: 0 0 4px; font-size: 0.78rem; color: #1e293b; font-weight: 600;">Fields marked with <span style="color: #8c1212; font-weight: 700;">*</span> are mandatory.</p>
                         <div class="field-group">
                             <label for="register-name">Brand Manager / Contact Name <span style="color: #e11d48;">*</span></label>
                             <input type="text" id="register-name" placeholder="Full Name" autocomplete="name" required>
@@ -208,6 +209,15 @@
     <script src="${pageContext.request.contextPath}/js/forgot-password.js?v=1"></script>
     <script src="${pageContext.request.contextPath}/js/ew-terms.js?v=1"></script>
     <script src="${pageContext.request.contextPath}/js/brand-invite.js?v=1"></script>
-    <script src="${pageContext.request.contextPath}/js/ew-unified-rope-bg.js?v=2"></script>
+    <script>
+        (() => {
+            const bg = document.querySelector('.bg');
+            if (!bg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            addEventListener('pointermove', (e) => {
+                bg.style.setProperty('--px', (e.clientX / innerWidth - 0.5).toFixed(3));
+                bg.style.setProperty('--py', (e.clientY / innerHeight - 0.5).toFixed(3));
+            }, { passive: true });
+        })();
+    </script>
 </body>
 </html>

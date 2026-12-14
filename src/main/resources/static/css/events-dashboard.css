@@ -542,3 +542,53 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody tr:hover {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Categorized Sidebar Navigation Groups */
+.sidebar-nav .nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.sidebar-nav .nav-group:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+.sidebar-nav .nav-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.sidebar-nav .nav-group-toggle:hover {
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.06);
+}
+.sidebar-nav .nav-group-chevron {
+    font-size: 11px;
+    transition: transform 0.18s ease;
+}
+.sidebar-nav .nav-group.collapsed .nav-group-chevron {
+    transform: rotate(-90deg);
+}
+.sidebar-nav .nav-group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sidebar-nav .nav-group.collapsed .nav-group-items {
+    display: none;
+}

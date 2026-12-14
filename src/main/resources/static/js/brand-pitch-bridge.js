@@ -39,6 +39,81 @@
 
     let orgCompanyInfo = { company_name: '', email: '' };
 
+    const STATIC_BRAND_COMPANIES = [
+        {
+            brandId: 1,
+            brandName: 'Nova Pulse Beverages',
+            companyName: 'Nova Consumer Products Pvt Ltd',
+            industry: 'Food & Beverage',
+            location: 'Mumbai',
+            activeCampaignsCount: 3,
+            about: 'Title sponsorships, VIP lounge hydration bars, and live concert sampling booths.',
+            email: 'partnerships@novapulse.in',
+            instagram: '@novapulse.in',
+            website: 'https://novapulse.in'
+        },
+        {
+            brandId: 2,
+            brandName: 'Aether Audio & Acoustics',
+            companyName: 'Aether Electronics India',
+            industry: 'Consumer Tech',
+            location: 'Bengaluru',
+            activeCampaignsCount: 2,
+            about: 'Stage audio experiential zones, creator lounges, and headphone demo pods.',
+            email: 'events@aetheraudio.in',
+            instagram: '@aetheraudio',
+            website: 'https://aetheraudio.in'
+        },
+        {
+            brandId: 3,
+            brandName: 'KalaVastra Couture',
+            companyName: 'KalaVastra Lifestyle Ltd',
+            industry: 'Fashion & Apparel',
+            location: 'New Delhi',
+            activeCampaignsCount: 4,
+            about: 'Red-carpet styling, award night wardrobe partnerships, and influencer gifting suites.',
+            email: 'collab@kalavastra.com',
+            instagram: '@kalavastra.official',
+            website: 'https://kalavastra.com'
+        },
+        {
+            brandId: 4,
+            brandName: 'VoltDrive Mobility',
+            companyName: 'VoltDrive EV Motors',
+            industry: 'Automotive',
+            location: 'Pune',
+            activeCampaignsCount: 2,
+            about: 'VIP fleet shuttles, outdoor festival display pavilions, and test-drive activations.',
+            email: 'brand@voltdrive.in',
+            instagram: '@voltdrive.ev',
+            website: 'https://voltdrive.in'
+        },
+        {
+            brandId: 5,
+            brandName: 'Lumina Skincare',
+            companyName: 'Lumina Botanics Pvt Ltd',
+            industry: 'Beauty & Wellness',
+            location: 'Hyderabad',
+            activeCampaignsCount: 3,
+            about: 'Backstage green-room hampers, college fest pop-up studios, and creator kits.',
+            email: 'marketing@luminabotanics.in',
+            instagram: '@luminabotanics',
+            website: 'https://luminabotanics.in'
+        },
+        {
+            brandId: 6,
+            brandName: 'CineStream Play',
+            companyName: 'CineStream Digital Media',
+            industry: 'Entertainment & OTT',
+            location: 'Chennai',
+            activeCampaignsCount: 5,
+            about: 'Premiere nights, fan-fest zones, and co-branded live event digital streams.',
+            email: 'events@cinestream.tv',
+            instagram: '@cinestream.tv',
+            website: 'https://cinestream.tv'
+        }
+    ];
+
     root.innerHTML = `
         <div class="panel-card">
             <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -187,7 +262,7 @@
         bodyEl.innerHTML = `
             <div style="display:grid;gap:10px;">
                 <div style="display:flex;align-items:center;gap:12px;">
-                    ${b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="${esc(b.brandName)}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid #e2e8f0;">` : `<div style="width:52px;height:52px;border-radius:12px;background:#1e1b4b;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;">${esc((b.brandName || 'B').slice(0, 2).toUpperCase())}</div>`}
+                    <div style="width:52px;height:52px;border-radius:12px;background:#1e1b4b;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;">${esc((b.brandName || 'B').slice(0, 2).toUpperCase())}</div>
                     <div>
                         <strong style="font-size:1.05rem;">${esc(b.brandName || 'Brand Company')}</strong>
                         <div class="brand-subtitle">${esc(b.companyName || '')}${b.industry ? ` • ${esc(b.industry)}` : ''}</div>
@@ -202,46 +277,18 @@
                 </div>` : ''}
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
                     <button type="button" id="bp-prof-close" class="btn-sm btn-secondary">Close</button>
-                    ${b.brandId ? (b.alreadyRequested
-                        ? '<button type="button" class="btn-sm btn-secondary" disabled>Request Sent ✓</button>'
-                        : `<button type="button" id="bp-prof-send-req" class="btn-sm btn-primary">Send Request</button>`) : ''}
+                    ${b.alreadyRequested
+                        ? '<button type="button" class="btn-sm btn-secondary" disabled>Interest Noted ✓</button>'
+                        : '<button type="button" id="bp-prof-send-req" class="btn-sm btn-primary">Note Sponsorship Interest</button>'}
                 </div>
             </div>
         `;
         modal.hidden = false;
         document.getElementById('bp-prof-close')?.addEventListener('click', () => { modal.hidden = true; });
-        document.getElementById('bp-prof-send-req')?.addEventListener('click', async (ev) => {
-            const btn = ev.currentTarget;
-            const title = window.prompt('Proposal / Event Title for ' + b.brandName + ':', 'Product Promotion at Our Event');
-            if (title === null) return;
-            const quoteStr = window.prompt('Enter your Proposed Quote (₹ INR):', '25000');
-            if (quoteStr === null) return;
-            const portfolioUrl = window.prompt('Enter your Portfolio / Event Deck URL:', 'https://entertainmentworld.in/portfolio');
-            if (portfolioUrl === null) return;
-            const pitchMessage = window.prompt('Short collaboration message for ' + b.brandName + ':', 'We would like to promote your brand products at our upcoming event.');
-            if (pitchMessage === null) return;
-            btn.disabled = true;
-            try {
-                const r = await fetch('/api/workflow/brand-companies/' + b.brandId + '/request', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        title: title.trim(),
-                        quoteInr: Number(quoteStr || 0),
-                        portfolioUrl: portfolioUrl.trim(),
-                        pitchMessage: pitchMessage.trim()
-                    })
-                });
-                const data = await r.json().catch(() => ({}));
-                if (!r.ok) throw new Error(data.message || 'Request failed');
-                modal.hidden = true;
-                b.alreadyRequested = true;
-                showStatus(data.message || 'Request sent to Brand Company!');
-            } catch (err) {
-                btn.disabled = false;
-                showStatus(err.message, true);
-            }
+        document.getElementById('bp-prof-send-req')?.addEventListener('click', () => {
+            b.alreadyRequested = true;
+            modal.hidden = true;
+            showStatus(`Sponsorship interest noted for ${b.brandName} (Static mode).`);
         });
     }
 
@@ -260,51 +307,25 @@
     async function loadRegisteredBrands() {
         const box = document.getElementById('bp-brands-list');
         if (!box) return;
-        box.innerHTML = '<p class="brand-subtitle">Loading brand companies...</p>';
-        try {
-            let items = [];
-            const res = await fetch('/api/workflow/brand-companies', { credentials: 'same-origin' });
-            if (res.ok) {
-                items = await res.json();
-            } else {
-                const dirRes = await fetch('/api/platform/directory?role=BRAND', { credentials: 'same-origin' });
-                if (!dirRes.ok) throw new Error('Could not load brand companies (' + res.status + ')');
-                const dirRows = await dirRes.json();
-                items = (Array.isArray(dirRows) ? dirRows : []).map(d => ({
-                    brandId: d.id,
-                    brandName: d.organizationName || d.fullName || 'Brand Company',
-                    companyName: d.fullName || '',
-                    industry: d.professionalCategory || 'Brand Partner',
-                    location: d.city || 'India',
-                    about: d.bio || '',
-                    email: d.email || ''
-                }));
-            }
-            if (!items.length) {
-                box.innerHTML = '<p class="brand-subtitle">No registered brand companies yet.</p>';
-                return;
-            }
-            box.innerHTML = items.map((b, idx) => `
-                <article class="bp-brand-card" data-brand-idx="${idx}" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                        <span class="module-tag">${esc(b.industry || 'Brand Partner')}</span>
-                        <span style="font-size:12px;color:#64748b;">${esc(b.location || 'India')}</span>
-                    </div>
-                    <h3 style="margin:2px 0 0;font-size:16px;color:#0f172a;">${esc(b.brandName || 'Brand')}</h3>
-                    ${b.companyName && b.companyName !== b.brandName ? `<div style="font-size:12.5px;color:#475569;">${esc(b.companyName)}</div>` : ''}
-                    ${b.about ? `<p style="margin:0;font-size:12.5px;color:#64748b;line-height:1.45;">${esc(b.about)}</p>` : ''}
-                </article>
-            `).join('');
+        const items = STATIC_BRAND_COMPANIES;
+        box.innerHTML = items.map((b, idx) => `
+            <article class="bp-brand-card" data-brand-idx="${idx}" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span class="module-tag">${esc(b.industry || 'Brand Partner')}</span>
+                    <span style="font-size:12px;color:#64748b;">${esc(b.location || 'India')}</span>
+                </div>
+                <h3 style="margin:2px 0 0;font-size:16px;color:#0f172a;">${esc(b.brandName || 'Brand')}</h3>
+                ${b.companyName && b.companyName !== b.brandName ? `<div style="font-size:12.5px;color:#475569;">${esc(b.companyName)}</div>` : ''}
+                ${b.about ? `<p style="margin:0;font-size:12.5px;color:#64748b;line-height:1.45;">${esc(b.about)}</p>` : ''}
+            </article>
+        `).join('');
 
-            box.querySelectorAll('.bp-brand-card').forEach(card => {
-                card.addEventListener('click', () => {
-                    const b = items[Number(card.dataset.brandIdx)];
-                    if (b) openBrandProfileModal(b);
-                });
+        box.querySelectorAll('.bp-brand-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const b = items[Number(card.dataset.brandIdx)];
+                if (b) openBrandProfileModal(b);
             });
-        } catch (err) {
-            box.innerHTML = `<p class="brand-subtitle">${esc(err.message)}</p>`;
-        }
+        });
     }
 
     document.getElementById('bp-refresh-btn')?.addEventListener('click', loadRegisteredBrands);

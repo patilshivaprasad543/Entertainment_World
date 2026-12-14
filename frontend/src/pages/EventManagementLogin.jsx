@@ -291,22 +291,22 @@ export default function EventManagementLogin() {
   return (
     <div className="ew-ev-page">
       <UnifiedRopeBackground />
-      {/* Decorative Floating Lavender & Pink Shapes */}
+      {/* Decorative Floating Amber & Sky-Blue Shapes */}
       <div className="ew-ev-bg-shape is-1" aria-hidden="true" />
       <div className="ew-ev-bg-shape is-2" aria-hidden="true" />
       <div className="ew-ev-bg-shape is-3" aria-hidden="true" />
 
       <main className="ew-ev-card relative z-10" data-view={view}>
-        {/* WHITE FORM / WELCOME PANE (Left on Welcome -> Slides Right on Sign In / Register) */}
+        {/* WHITE GLASS FORM / WELCOME PANE (Left on Welcome -> Slides Right on Sign In / Register) */}
         <section className="ew-ev-form-pane" aria-label="Event Management Authentication">
           <div className="mb-4 flex items-center justify-between">
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-xs font-bold text-purple-900 transition hover:bg-purple-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-[#172554] transition hover:bg-blue-100"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> All Modules
             </a>
-            <span className="text-[11px] font-extrabold tracking-widest text-pink-600">
+            <span className="text-[11px] font-extrabold tracking-widest text-[#172554]">
               EVENT MANAGEMENT PORTAL
             </span>
           </div>
@@ -327,13 +327,13 @@ export default function EventManagementLogin() {
           {/* STATE A: WELCOME SCREEN */}
           {view === 'welcome' && (
             <div key="welcome" className="ew-ev-stage-panel">
-              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-3 py-1 text-[11px] font-bold tracking-wider text-pink-600">
+              <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold tracking-wider text-[#172554]">
                 <Sparkles className="h-3.5 w-3.5" /> LIVE SHOWS &bull; PREMIERES &bull; AWARD NIGHTS
               </span>
-              <h1 className="mb-3 text-3xl font-extrabold tracking-tight text-[#1E1B4B] sm:text-4xl">
+              <h1 className="mb-3 text-3xl font-extrabold tracking-tight text-[#060d1f] sm:text-4xl">
                 Welcome Back
               </h1>
-              <p className="mb-7 text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="mb-7 text-sm leading-relaxed text-[#24324a] sm:text-base">
                 Manage your entertainment journey with Entertainment World.
               </p>
 
@@ -350,7 +350,7 @@ export default function EventManagementLogin() {
                   type="button"
                   id="ev-welcome-register"
                   onClick={() => switchView('register')}
-                  className="w-full rounded-xl border border-purple-200 bg-purple-50/70 py-2.5 text-sm font-bold text-purple-900 transition hover:bg-purple-100 cursor-pointer"
+                  className="w-full rounded-full border border-blue-200 bg-blue-50/80 py-2.5 text-sm font-bold text-[#172554] transition hover:bg-blue-100 cursor-pointer"
                 >
                   Register &amp; Verify Agency
                 </button>
@@ -361,16 +361,16 @@ export default function EventManagementLogin() {
           {/* STATE B: SIGN IN SCREEN */}
           {view === 'signin' && (
             <div key="signin" className="ew-ev-stage-panel">
-              <h2 id="module-title" className="mb-1 text-2xl font-extrabold text-[#1E1B4B]">
+              <h2 id="module-title" className="mb-1 text-2xl font-extrabold text-[#060d1f]">
                 Sign In
               </h2>
-              <p className="mb-5 text-xs text-slate-500">
+              <p className="mb-5 text-xs text-[#24324a]">
                 Access your Event Management Dashboard or verify your agency.
               </p>
 
               <form id="panel-login" onSubmit={handleLoginSubmit} className="space-y-4" noValidate>
                 <div>
-                  <label htmlFor="login-email" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="login-email" className="mb-1 block text-xs font-bold text-[#24324a]">
                     Event Agency Email
                   </label>
                   <input
@@ -387,14 +387,14 @@ export default function EventManagementLogin() {
 
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="login-password" className="text-xs font-bold text-slate-700">
+                    <label htmlFor="login-password" className="text-xs font-bold text-[#24324a]">
                       Password
                     </label>
                     <button
                       type="button"
                       id="ew-forgot-password-btn"
                       onClick={() => { setFpEmail(loginEmail); setFpStep(1); setFpMsg({ text: '', ok: true }); setFpOpen(true); }}
-                      className="text-xs font-bold text-pink-600 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -414,7 +414,7 @@ export default function EventManagementLogin() {
                       type="button"
                       onClick={() => setShowLoginPw((v) => !v)}
                       aria-label={showLoginPw ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-pink-600 cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#24324a] hover:text-[#1d4ed8] cursor-pointer"
                     >
                       {showLoginPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -426,12 +426,12 @@ export default function EventManagementLogin() {
                 </button>
               </form>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#24324a]">
                 <button
                   type="button"
                   id="tab-register"
                   onClick={() => switchView('register')}
-                  className="font-bold text-pink-600 hover:underline cursor-pointer"
+                  className="font-bold text-[#1d4ed8] hover:underline cursor-pointer"
                 >
                   New Agency? Register &amp; Verify &rarr;
                 </button>
@@ -440,7 +440,7 @@ export default function EventManagementLogin() {
                   id="ev-terms-btn"
                   data-open-terms="true"
                   onClick={() => setTermsOpen(true)}
-                  className="font-semibold text-purple-700 hover:underline cursor-pointer"
+                  className="font-semibold text-[#172554] hover:underline cursor-pointer"
                 >
                   Terms &amp; Conditions
                 </button>
@@ -452,12 +452,12 @@ export default function EventManagementLogin() {
           {view === 'register' && (
             <div key="register" className="ew-ev-stage-panel">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-xl font-extrabold text-[#1E1B4B]">Register &amp; Verify</h2>
+                <h2 className="text-xl font-extrabold text-[#060d1f]">Register &amp; Verify</h2>
                 <button
                   type="button"
                   id="tab-login"
                   onClick={() => switchView('signin')}
-                  className="text-xs font-bold text-pink-600 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
                 >
                   &larr; Back to Sign In
                 </button>
@@ -571,13 +571,13 @@ export default function EventManagementLogin() {
                         type="button"
                         onClick={() => setShowRegPw((v) => !v)}
                         aria-label="Toggle registration password"
-                        className="absolute right-2.5 top-[30px] text-slate-500 hover:text-pink-600 cursor-pointer"
+                        className="absolute right-2.5 top-[30px] text-[#24324a] hover:text-[#1d4ed8] cursor-pointer"
                       >
                         {showRegPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </button>
                     </div>
                     <div className="relative">
-                      <label htmlFor="register-confirm" className="mb-1 block text-[11px] font-bold text-slate-700">
+                      <label htmlFor="register-confirm" className="mb-1 block text-[11px] font-bold text-[#24324a]">
                         Confirm Password
                       </label>
                       <input
@@ -593,7 +593,7 @@ export default function EventManagementLogin() {
                         type="button"
                         onClick={() => setShowRegConfirmPw((v) => !v)}
                         aria-label="Toggle confirm password"
-                        className="absolute right-2.5 top-[30px] text-slate-500 hover:text-pink-600 cursor-pointer"
+                        className="absolute right-2.5 top-[30px] text-[#24324a] hover:text-[#1d4ed8] cursor-pointer"
                       >
                         {showRegConfirmPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </button>
@@ -622,7 +622,7 @@ export default function EventManagementLogin() {
           )}
         </section>
 
-        {/* SLIDING MAGENTA / PINK ILLUSTRATED OVERLAY PANE */}
+        {/* SLIDING BLUE-INDIGO ILLUSTRATED OVERLAY PANE */}
         <aside className="ew-ev-overlay-pane" aria-label="Event Management Showcase">
           <div className="ew-ev-deco is-a" aria-hidden="true" />
           <div className="ew-ev-deco is-b" aria-hidden="true" />
@@ -639,7 +639,7 @@ export default function EventManagementLogin() {
             <h2 className="mt-1 text-2xl font-extrabold text-white">
               {view === 'welcome' ? 'Hello, Event Creator!' : 'Create Unforgettable Live Experiences'}
             </h2>
-            <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-pink-100">
+            <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-blue-100">
               Manage live shows, premieres, award nights, celebrity invites and production vendors from one unified platform.
             </p>
           </div>
@@ -649,7 +649,7 @@ export default function EventManagementLogin() {
               <button
                 type="button"
                 onClick={() => switchView('signin')}
-                className="rounded-full border border-white/50 bg-white/15 px-5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-pink-700 cursor-pointer"
+                className="rounded-full border border-white/50 bg-white/15 px-5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-[#172554] cursor-pointer"
               >
                 Get Started &rarr;
               </button>
@@ -657,7 +657,7 @@ export default function EventManagementLogin() {
               <button
                 type="button"
                 onClick={() => switchView('welcome')}
-                className="rounded-full border border-white/50 bg-white/15 px-5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-pink-700 cursor-pointer"
+                className="rounded-full border border-white/50 bg-white/15 px-5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-[#172554] cursor-pointer"
               >
                 &larr; Welcome Overview
               </button>
@@ -668,15 +668,15 @@ export default function EventManagementLogin() {
 
       {/* Email OTP Verification Modal */}
       {otpModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060d1f]/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-blue-200 bg-white p-6 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#1E1B4B]">Verify Agency Email</h3>
-              <button type="button" onClick={() => setOtpModalOpen(false)} className="text-slate-500 cursor-pointer">
+              <h3 className="text-lg font-extrabold text-[#060d1f]">Verify Agency Email</h3>
+              <button type="button" onClick={() => setOtpModalOpen(false)} className="text-[#24324a] cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mb-3 text-xs text-slate-600">{otpMsg}</p>
+            <p className="mb-3 text-xs text-[#24324a]">{otpMsg}</p>
             <form onSubmit={handleVerifyOtpAndRegister} className="space-y-3">
               <input
                 type="text"
@@ -695,11 +695,11 @@ export default function EventManagementLogin() {
 
       {/* Forgot Password Modal */}
       {fpOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060d1f]/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-blue-200 bg-white p-6 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#1E1B4B]">Reset Agency Password</h3>
-              <button type="button" onClick={() => setFpOpen(false)} className="text-slate-500 cursor-pointer">
+              <h3 className="text-lg font-extrabold text-[#060d1f]">Reset Agency Password</h3>
+              <button type="button" onClick={() => setFpOpen(false)} className="text-[#24324a] cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -756,15 +756,15 @@ export default function EventManagementLogin() {
 
       {/* Terms & Conditions Modal */}
       {termsOpen && (
-        <div id="terms-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-purple-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+        <div id="terms-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#060d1f]/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-lg rounded-2xl border border-blue-200 bg-white p-6 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-[#1E1B4B]">Event Management Portal — Terms &amp; Conditions</h3>
-              <button type="button" onClick={() => setTermsOpen(false)} className="text-slate-500 cursor-pointer">
+              <h3 className="text-lg font-extrabold text-[#060d1f]">Event Management Portal — Terms &amp; Conditions</h3>
+              <button type="button" onClick={() => setTermsOpen(false)} className="text-[#24324a] cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="space-y-2.5 text-xs leading-relaxed text-slate-600">
+            <div className="space-y-2.5 text-xs leading-relaxed text-[#24324a]">
               <p><strong>1. Agency Verification:</strong> Event organizers must submit valid business licenses, permits, or tax certificates for Admin verification before accessing the dashboard.</p>
               <p><strong>2. Event Listings &amp; Passes:</strong> Published event dates, venues, and ticket/pass allocations must be accurate and honored by the organizing agency.</p>
               <p><strong>3. Talent &amp; Vendor Conduct:</strong> All invitations and contracts with actors, influencers, and production vendors must remain professional and transparent.</p>

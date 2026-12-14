@@ -4,10 +4,425 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subscription Pricing — Entertainment World</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/auth.css?v=4">
     <link rel="stylesheet" href="/css/vendor-portal.css?v=4">
+    <style>
+        :root {
+            --bg: #fbe9c8;
+            --ink: #160a0a;
+            --head: #660d0d;
+            --text: #271b1b;
+            --muted: #3f2e2e;
+            --line: rgb(127 29 29 / .22);
+            --fill: rgb(255 255 255 / .46);
+            --page:
+                radial-gradient(40% 55% at 24% 45%, rgb(255 251 242 / .85), transparent 70%),
+                radial-gradient(45% 55% at 100% 100%, #f5e6d5, transparent 70%),
+                linear-gradient(100deg, #f5ddb5 0%, #fbe9c8 52%, #fdf7f0 100%);
+            --a1: #e23b3b;
+            --a2: #b91c1c;
+            --ew-crimson: #8f1414;
+            --ew-gold: #9a6314;
+            --grad: linear-gradient(120deg, var(--a1), var(--a2));
+            --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            --ease: cubic-bezier(.2, .7, .2, 1);
+            color-scheme: light;
+        }
+        html {
+            background: var(--bg) !important;
+            overflow-x: clip;
+            scrollbar-gutter: stable;
+        }
+        body.vendor-shell {
+            display: block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            min-height: 100svh;
+            font-family: var(--font) !important;
+            color: var(--text) !important;
+            background: transparent !important;
+            overflow-x: clip;
+            position: relative;
+        }
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+            background: var(--page), var(--bg);
+        }
+        .aur {
+            position: absolute;
+            inset: -20%;
+            transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -18px), 0);
+            transition: transform .8s var(--ease);
+        }
+        .aur i {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: .55;
+            will-change: transform;
+            mix-blend-mode: multiply;
+        }
+        .aur i:nth-child(1) { width: 46vmax; height: 46vmax; left: 2%; top: -6%; background: radial-gradient(circle, #f3b66a 0%, transparent 68%); animation: ewDrift1 26s ease-in-out infinite alternate; }
+        .aur i:nth-child(2) { width: 40vmax; height: 40vmax; right: -4%; top: 8%; background: radial-gradient(circle, #e23b3b 0%, transparent 68%); opacity: .32; animation: ewDrift2 32s ease-in-out infinite alternate; }
+        .aur i:nth-child(3) { width: 44vmax; height: 44vmax; left: 26%; bottom: -18%; background: radial-gradient(circle, #f7d9a0 0%, transparent 68%); opacity: .7; mix-blend-mode: normal; animation: ewDrift3 30s ease-in-out infinite alternate; }
+        .aur i:nth-child(4) { width: 30vmax; height: 30vmax; left: -8%; bottom: 6%; background: radial-gradient(circle, #b91c1c 0%, transparent 68%); opacity: .2; animation: ewDrift2 38s ease-in-out infinite alternate-reverse; }
+        .aur i:nth-child(5) { width: 26vmax; height: 26vmax; right: 14%; bottom: 2%; background: radial-gradient(circle, #ffe9b8 0%, transparent 68%); opacity: .8; mix-blend-mode: normal; animation: ewDrift1 34s ease-in-out infinite alternate-reverse; }
+        @keyframes ewDrift1 { to { transform: translate3d(9vw, 7vh, 0) scale(1.18); } }
+        @keyframes ewDrift2 { to { transform: translate3d(-10vw, 9vh, 0) scale(.9); } }
+        @keyframes ewDrift3 { to { transform: translate3d(7vw, -9vh, 0) scale(1.12); } }
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: .5;
+            background-image: linear-gradient(rgb(127 29 29 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(127 29 29 / .045) 1px, transparent 1px);
+            background-size: 56px 56px;
+            -webkit-mask: radial-gradient(70% 70% at 50% 40%, #000, transparent 100%);
+            mask: radial-gradient(70% 70% at 50% 40%, #000, transparent 100%);
+        }
+        .bg-grain {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: .16;
+            mix-blend-mode: multiply;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        .vig {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(139 26 26 / .10) 100%);
+        }
+        .cine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .reel { position: absolute; color: #8b1a1a; opacity: .13; will-change: transform; }
+        .reel svg { display: block; width: 100%; height: 100%; }
+        .r1 { width: min(52vmax, 720px); aspect-ratio: 1; right: -12vmax; top: -14vmax; animation: ewReelSpin 70s linear infinite; }
+        .r2 { width: min(40vmax, 560px); aspect-ratio: 1; left: -10vmax; bottom: -12vmax; color: #c9892b; opacity: .2; animation: ewReelSpin 90s linear infinite reverse; }
+        .r3 { width: min(20vmax, 280px); aspect-ratio: 1; right: 12%; bottom: 8%; color: #b91c1c; opacity: .1; filter: blur(1px); animation: ewReelSpin 38s linear infinite; }
+        .r4 { width: min(14vmax, 200px); aspect-ratio: 1; left: 38%; top: 3%; color: #c9892b; opacity: .16; filter: blur(1.5px); animation: ewReelSpin 50s linear infinite reverse; }
+        @keyframes ewReelSpin { to { transform: rotate(360deg); } }
+        .strip {
+            position: absolute;
+            left: -10%;
+            width: 120%;
+            height: 74px;
+            background:
+                radial-gradient(circle at 10px 9px, rgb(251 233 200 / .95) 0 4px, transparent 5px) 0 0 / 28px 100% repeat-x,
+                radial-gradient(circle at 10px calc(100% - 9px), rgb(251 233 200 / .95) 0 4px, transparent 5px) 0 0 / 28px 100% repeat-x,
+                repeating-linear-gradient(90deg, rgb(255 255 255 / .16) 0 92px, transparent 92px 112px) 0 50% / auto 38px no-repeat,
+                linear-gradient(rgb(139 26 26 / .12), rgb(139 26 26 / .12));
+            animation: ewFilmRoll 40s linear infinite;
+        }
+        .st1 { top: 64%; transform: rotate(-9deg); }
+        .st2 { top: 18%; transform: rotate(7deg); opacity: .55; animation-duration: 60s; animation-direction: reverse; }
+        @keyframes ewFilmRoll { to { background-position: 560px 0, 560px 0, 560px 50%, 0 0; } }
+
+        /* User Dashboard Glass Header & Structured Professional Pricing Layout */
+        .ew-navbar {
+            width: 100% !important;
+            background: rgb(251 233 200 / .82) !important;
+            backdrop-filter: blur(22px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+            border-bottom: 1px solid var(--line) !important;
+            padding: 12px clamp(16px, 3vw, 40px) !important;
+            color: var(--ink) !important;
+        }
+        .ew-logo-box {
+            background: var(--grad) !important;
+            box-shadow: 0 8px 20px -4px rgb(185 28 28 / .45) !important;
+        }
+        .ew-brand-text strong {
+            color: var(--head) !important;
+        }
+        .ew-brand-text span {
+            color: var(--ew-gold) !important;
+        }
+        .ew-nav-links a {
+            color: var(--ink) !important;
+            font-weight: 700 !important;
+        }
+        .ew-nav-links a:hover {
+            color: var(--head) !important;
+        }
+        .dashboard-page {
+            width: 100% !important;
+            max-width: 1200px !important;
+            margin: 28px auto 64px !important;
+            padding: 0 clamp(16px, 3vw, 32px) !important;
+            align-self: stretch !important;
+        }
+        .studio-topbar,
+        .studio-work-card {
+            background: transparent !important;
+            backdrop-filter: blur(10px) saturate(125%) !important;
+            -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
+            border: 1px solid var(--line) !important;
+            border-radius: 24px !important;
+            box-shadow: 0 10px 28px -14px rgb(127 29 29 / .22), inset 0 1px 0 rgb(255 255 255 / .85) !important;
+            color: var(--ink) !important;
+        }
+        .studio-topbar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 20px !important;
+            padding: 28px 30px !important;
+            margin-bottom: 28px !important;
+        }
+        .pricing-header-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .pricing-title-block {
+            flex: 1 1 100%;
+            min-width: 0;
+        }
+        .studio-topbar h1 {
+            margin: 12px 0 6px !important;
+            font-size: clamp(24px, 2.6vw, 32px) !important;
+            font-weight: 800 !important;
+            letter-spacing: -.03em;
+            line-height: 1.15;
+            color: var(--head) !important;
+        }
+        .studio-topbar .brand-subtitle {
+            margin: 0 !important;
+            font-size: 14.5px !important;
+            color: var(--muted) !important;
+        }
+        .pricing-controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+        .btn-row {
+            display: inline-flex !important;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px !important;
+            padding: 5px;
+            border-radius: 999px;
+            background: rgb(255 255 255 / .34);
+            border: 1px solid var(--line);
+        }
+        .btn-row .btn-sm {
+            padding: 8px 16px !important;
+            font-size: 13px !important;
+        }
+        #pricing-cards.dashboard-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 22px !important;
+            align-items: stretch !important;
+        }
+        .studio-work-card {
+            padding: 28px 26px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0 !important;
+            height: 100%;
+            transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s ease !important;
+        }
+        .studio-work-card:hover {
+            border-color: rgb(185 28 28 / .42) !important;
+            box-shadow: 0 18px 40px -14px rgb(127 29 29 / .30), inset 0 1px 0 rgb(255 255 255 / .92) !important;
+        }
+        .studio-work-card.is-featured {
+            border: 2px solid #b91c1c !important;
+            box-shadow: 0 20px 44px -14px rgb(127 29 29 / .34), inset 0 1px 0 rgb(255 255 255 / .92) !important;
+        }
+        .studio-work-card p {
+            flex: none !important;
+        }
+        .studio-work-card h3 {
+            color: var(--head) !important;
+            font-size: 1.32rem !important;
+            font-weight: 800 !important;
+            letter-spacing: -.02em;
+            margin: 0 0 6px !important;
+        }
+        .pricing-amount {
+            font-size: clamp(28px, 2.7vw, 36px);
+            font-weight: 800;
+            color: var(--ink);
+            letter-spacing: -.03em;
+            line-height: 1.15;
+            margin: 6px 0 10px !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .pricing-amount small {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--muted) !important;
+        }
+        .pricing-meta {
+            display: inline-block;
+            align-self: flex-start;
+            padding: 5px 12px;
+            border-radius: 10px;
+            background: rgb(255 255 255 / .36);
+            border: 1px solid rgb(127 29 29 / .16);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 18px !important;
+        }
+        .pricing-features {
+            flex: 1;
+            list-style: none !important;
+            margin: 0 0 24px !important;
+            padding: 18px 0 0 !important;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text) !important;
+        }
+        .pricing-features li {
+            position: relative;
+            padding-left: 22px;
+            color: var(--text) !important;
+        }
+        .pricing-features li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 800;
+            color: #0b4f24;
+        }
+        .pricing-cta {
+            width: 100%;
+            height: 46px;
+            margin-top: auto;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px !important;
+            font-weight: 700 !important;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgb(255 255 255 / .46);
+            border: 1px solid var(--line);
+            color: var(--ew-crimson) !important;
+            font-size: 13px;
+            font-weight: 700 !important;
+            text-decoration: none;
+            transition: background .2s ease, border-color .2s ease, transform .2s var(--ease);
+        }
+        .back-link:hover {
+            background: var(--fill);
+            border-color: rgb(185 28 28 / .42);
+            color: var(--head) !important;
+        }
+        .module-tag {
+            align-self: flex-start;
+            margin-bottom: 14px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: rgb(185 28 28 / .12) !important;
+            color: var(--head) !important;
+            border: 1px solid var(--line) !important;
+            font-weight: 800 !important;
+        }
+        .studio-work-card.is-featured .module-tag {
+            background: var(--grad) !important;
+            color: #ffffff !important;
+            border-color: transparent !important;
+        }
+        .btn-primary {
+            background: var(--grad) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 999px !important;
+            box-shadow: 0 8px 20px -4px rgb(185 28 28 / .42) !important;
+        }
+        .btn-primary:hover {
+            filter: brightness(1.08);
+        }
+        .btn-secondary {
+            background: transparent !important;
+            border: 1px solid transparent !important;
+            color: var(--ink) !important;
+            border-radius: 999px !important;
+            font-weight: 700 !important;
+        }
+        .btn-secondary:hover {
+            background: var(--fill) !important;
+            border-color: var(--line) !important;
+            color: var(--head) !important;
+        }
+        @media (max-width: 980px) {
+            #pricing-cards.dashboard-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+        @media (max-width: 640px) {
+            #pricing-cards.dashboard-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .studio-topbar {
+                padding: 20px 18px !important;
+            }
+            .btn-row {
+                border-radius: 18px;
+                width: 100%;
+            }
+            .btn-row .btn-sm {
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+        }
+    </style>
 </head>
 <body class="vendor-shell">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="ew-reel" viewBox="0 0 200 200">
+            <path fill="currentColor" fill-rule="evenodd" d="M4.00 100a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM76.00 42.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM76.00 158.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM110.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM125.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM110.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM65.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM89.00 100a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="100" cy="100" r="47" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/>
+            <circle cx="100" cy="100" r="18" fill="none" stroke="currentColor" stroke-width="3"/>
+        </symbol>
+    </svg>
+    <div class="bg" aria-hidden="true">
+        <div class="aur"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cine">
+            <div class="strip st2"></div>
+            <div class="strip st1"></div>
+            <div class="reel r1"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r2"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r4"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r3"><svg><use href="#ew-reel"/></svg></div>
+        </div>
+        <div class="bg-grid"></div>
+        <div class="bg-grain"></div>
+        <div class="vig"></div>
+    </div>
     <nav class="ew-navbar">
         <a href="/index.html" class="ew-brand">
             <div class="ew-logo-box" aria-hidden="true">&#9733;</div>
@@ -18,44 +433,36 @@
         </a>
         <div class="ew-nav-links">
             <a href="/index.html">Main Modules</a>
-            <a href="/pricing.html" style="color:#fff;">3 Passes &amp; Pricing</a>
-        </div>
-        <div class="ew-nav-actions">
-            <a href="/admin-login.html" class="ew-pill-btn ew-btn-outline">Super Admin</a>
-            <a href="/vendors-login.html" class="ew-pill-btn ew-btn-crimson">Vendor Login</a>
+            <a href="/pricing.html" style="color:#660d0d;font-weight:800;">3 Passes &amp; Pricing</a>
         </div>
     </nav>
 
     <main class="dashboard-page">
         <header class="studio-topbar">
-            <div>
-                <a href="/index.html" class="back-link" style="margin-bottom:0.35rem;">&larr; Back to Main Modules</a>
-                <h1>Entertainment World — Subscription Plans</h1>
-                <p class="brand-subtitle">Proposed launch pricing in INR, before applicable taxes (18% GST)</p>
+            <div class="pricing-header-top">
+                <div class="pricing-title-block">
+                    <a href="/users-login.html" class="back-link">&larr; Back to Users Login</a>
+                    <h1>Entertainment World &mdash; Subscription Plans</h1>
+                    <p class="brand-subtitle">Transparent membership passes in INR, with automatic 3-month, 6-month &amp; annual savings (18% GST applies)</p>
+                </div>
             </div>
-            <div class="btn-row">
-                <select id="pricing-role-select" class="filter-bar" style="margin:0;">
-                    <option value="USER">1. Users (₹116.82 / ₹234.82 / ₹470.82 incl. GST)</option>
-                    <option value="ACTOR">2. Professional (₹0 / ₹199 / ₹399 + GST)</option>
-                    <option value="VENDOR">3. Vendors (₹799 / ₹999 / ₹2,499 + GST)</option>
-                    <option value="BRAND">4. Brands &amp; Companies (₹999 / ₹1,499 / ₹3,999)</option>
-                    <option value="EVENT_MANAGEMENT">5. Event Management (₹599 / ₹799 / ₹1,999 + GST)</option>
-                    <option value="INVESTOR">6. Investors (₹0 / ₹234.82 / ₹470.82 incl. GST)</option>
-                </select>
-                <button type="button" id="cycle-monthly" class="btn-sm btn-primary">Monthly</button>
-                <button type="button" id="cycle-quarterly" class="btn-sm btn-secondary">3 Months (5% OFF)</button>
-                <button type="button" id="cycle-halfyearly" class="btn-sm btn-secondary">6 Months (10% OFF)</button>
-                <button type="button" id="cycle-annual" class="btn-sm btn-secondary">Yearly (20% OFF)</button>
+            <div class="pricing-controls-bar">
+                <div class="btn-row" role="group" aria-label="Billing cycle">
+                    <button type="button" id="cycle-monthly" class="btn-sm btn-primary">Monthly</button>
+                    <button type="button" id="cycle-quarterly" class="btn-sm btn-secondary">3 Months (5% OFF)</button>
+                    <button type="button" id="cycle-halfyearly" class="btn-sm btn-secondary">6 Months (10% OFF)</button>
+                    <button type="button" id="cycle-annual" class="btn-sm btn-secondary">Yearly (20% OFF)</button>
+                </div>
             </div>
         </header>
 
-        <section id="pricing-cards" class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));"></section>
+        <section id="pricing-cards" class="dashboard-grid"></section>
     </main>
 
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script>
         (() => {
-            const roleSelect = document.getElementById('pricing-role-select');
+            const selectedRole = (new URLSearchParams(location.search).get('role') || 'USER').toUpperCase();
             const cardsEl = document.getElementById('pricing-cards');
             const btnM = document.getElementById('cycle-monthly');
             const btnQ = document.getElementById('cycle-quarterly');
@@ -91,7 +498,7 @@
             }
 
             async function loadPlans() {
-                const role = roleSelect.value;
+                const role = selectedRole;
                 const res = await fetch(`/api/subscriptions/plans?role=${encodeURIComponent(role)}`);
                 const plans = await res.json();
                 cardsEl.innerHTML = '';
@@ -103,19 +510,18 @@
                     const showInclGst = role === 'USER' || role === 'INVESTOR';
                     const displayPrice = showInclGst ? totalInclGst : price;
                     const card = document.createElement('article');
-                    card.className = 'studio-work-card';
-                    if (p.tier === 'PREMIUM') card.style.borderColor = '#e11d48';
+                    card.className = 'studio-work-card' + (p.tier === 'PREMIUM' ? ' is-featured' : '');
                     const feats = (p.features || []).map((f) => `<li>${f}</li>`).join('');
                     const signedInSameRole = currentUser && currentUser.role === role;
                     const actionHtml = signedInSameRole
-                        ? `<button type="button" class="btn-sm btn-primary pricing-pay-btn" style="margin-top:auto; justify-content:center;">${totalInclGst > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : `Activate ${p.tier}`}</button>`
-                        : `<a class="btn-sm btn-primary" style="margin-top:auto; justify-content:center;" href="${loginLinks[role] || '/index.html'}">Sign In to Subscribe</a>`;
+                        ? `<button type="button" class="btn-sm btn-primary pricing-cta pricing-pay-btn">${totalInclGst > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : `Activate ${p.tier}`}</button>`
+                        : `<a class="btn-sm btn-primary pricing-cta" href="${loginLinks[role] || '/index.html'}">Sign In to Subscribe</a>`;
                     card.innerHTML = `
                         <span class="module-tag">${p.tier}${p.tier === 'PREMIUM' ? ' &bull; Suggested' : ''}</span>
-                        <h3 style="font-size:1.2rem;">${p.planName}</h3>
-                        <p style="font-size:1.8rem; font-weight:800; color:#141219; margin:0.4rem 0;">₹${displayPrice.toLocaleString('en-IN', { minimumFractionDigits: displayPrice % 1 ? 2 : 0, maximumFractionDigits: 2 })} <small style="font-size:0.85rem; color:#5c5966;">${suffix}${displayPrice > 0 ? (showInclGst ? ' (incl. 18% GST)' : (taxPct > 0 ? ' + GST' : '')) : ''}</small></p>
-                        <p><small>Limit: ${p.usageLimit} | Team Accounts: ${p.teamAccountsLimit}</small></p>
-                        <ul style="margin:0.65rem 0; padding-left:1.1rem; color:#5c5966; font-size:0.86rem; line-height:1.55;">${feats}</ul>
+                        <h3>${p.planName}</h3>
+                        <p class="pricing-amount">₹${displayPrice.toLocaleString('en-IN', { minimumFractionDigits: displayPrice % 1 ? 2 : 0, maximumFractionDigits: 2 })} <small>${suffix}${displayPrice > 0 ? (showInclGst ? ' (incl. 18% GST)' : (taxPct > 0 ? ' + GST' : '')) : ''}</small></p>
+                        <p class="pricing-meta">Limit: ${p.usageLimit} &bull; Team Accounts: ${p.teamAccountsLimit}</p>
+                        <ul class="pricing-features">${feats}</ul>
                         ${actionHtml}
                     `;
                     const payBtn = card.querySelector('.pricing-pay-btn');
@@ -164,7 +570,6 @@
                     loadPlans();
                 });
             });
-            roleSelect.addEventListener('change', loadPlans);
             detectSession().then(loadPlans);
         })();
     </script>

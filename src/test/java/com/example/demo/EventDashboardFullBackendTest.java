@@ -268,7 +268,31 @@ class EventDashboardFullBackendTest {
                         .content("{\"rating\":5,\"comment\":\"Stunning promotional poster!\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ratingCount").value(1))
-                .andExpect(jsonPath("$.avgRating").value(5.0));
+                .andExpect(jsonPath("$.avgRating").value(5.0))
+                .andExpect(jsonPath("$.ratedByMe").value(true));
+
+        // Second rating by same user is blocked
+        mockMvc.perform(post("/api/platform/event-posts/" + postId + "/review").session(actorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":4,\"comment\":\"Trying again\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Like once & comment once by actor
+        mockMvc.perform(post("/api/platform/event-posts/" + postId + "/like").session(actorSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.likedByMe").value(true));
+        mockMvc.perform(post("/api/platform/event-posts/" + postId + "/like").session(actorSession))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/platform/event-posts/" + postId + "/comment").session(actorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"Excited to join!\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.commentedByMe").value(true));
+        mockMvc.perform(post("/api/platform/event-posts/" + postId + "/comment").session(actorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"Second comment\"}"))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/platform/event-posts").session(actorSession))
                 .andExpect(status().isOk())

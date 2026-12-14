@@ -74,6 +74,15 @@ public class EventPost {
     @Column(length = 2000)
     private String commentsLog;
 
+    @Column(length = 2000)
+    private String likedUserIds;
+
+    @Column(length = 2000)
+    private String commentedUserIds;
+
+    @Column(length = 2000)
+    private String ratedUserIds;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -122,6 +131,12 @@ public class EventPost {
     public void setLikesCount(int likesCount) { this.likesCount = likesCount; }
     public String getCommentsLog() { return commentsLog; }
     public void setCommentsLog(String commentsLog) { this.commentsLog = commentsLog; }
+    public String getLikedUserIds() { return likedUserIds; }
+    public void setLikedUserIds(String likedUserIds) { this.likedUserIds = likedUserIds; }
+    public String getCommentedUserIds() { return commentedUserIds; }
+    public void setCommentedUserIds(String commentedUserIds) { this.commentedUserIds = commentedUserIds; }
+    public String getRatedUserIds() { return ratedUserIds; }
+    public void setRatedUserIds(String ratedUserIds) { this.ratedUserIds = ratedUserIds; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

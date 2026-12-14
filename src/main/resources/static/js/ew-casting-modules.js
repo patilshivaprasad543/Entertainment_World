@@ -965,7 +965,12 @@
               const paidAmt = Number(r.paidAmount || 0);
               const balAmt = Math.max(0, grandAmt - paidAmt);
               const paySt = String(r.paymentStatus || 'PENDING').toUpperCase();
-              const canPay = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && balAmt > 0 && (st === 'QUOTED' || ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(st));
+              const cStatus = String(r.contractStatus || 'NONE').toUpperCase();
+              const contractSigned = Boolean(r.contractSigned);
+              const hasContract = cStatus !== 'NONE' && Boolean(r.contractId);
+              const canCreateContract = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && !hasContract;
+              const canSignContract = !['REJECTED', 'CANCELLED'].includes(st) && hasContract && !contractSigned;
+              const canPay = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && balAmt > 0 && contractSigned && (st === 'QUOTED' || ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(st));
               const canMarkComplete = ['ACCEPTED', 'IN_PROGRESS'].includes(st) && (grandAmt <= 0 || balAmt <= 0);
               const datesText = r.shootingDatesSummary || ((r.shootingStartDate || 'TBD') + ' → ' + (r.shootingEndDate || 'TBD'));
               return `
@@ -978,6 +983,9 @@
                       ${r.locationType === 'OUR_LAND' ? '<span class="badge badge-neutral" style="font-size:0.68rem;">Our Land</span>' : (r.locationType === 'EVENT_OWN_LOCATION' ? '<span class="badge badge-showcase" style="font-size:0.68rem;">Event Own Location</span>' : '')}
                       <span class="badge ${EW_OPS.opBadge(r.status)}">${esc(r.status)}</span>
                       ${grandAmt > 0 ? `<span class="badge ${EW_OPS.opBadge(paySt)}">${esc(paySt)}</span>` : ''}
+                      ${grandAmt > 0 ? (contractSigned
+                        ? `<span class="badge badge-approved">📄 Contract Signed ✓</span>`
+                        : (hasContract ? `<span class="badge badge-showcase">✍️ Sign Contract (${esc(r.contractNumber)})</span>` : `<span class="badge badge-neutral">📄 Contract Needed</span>`)) : ''}
                     </div>
                     <div style="font-size:0.83rem; color:var(--text-muted); margin-top:4px;">
                       ${r.hostedEventName ? `🎯 Event: <strong>${esc(r.hostedEventName)}</strong> (${esc(r.hostedEventType || '')}${r.hostedEventDate ? ' · ' + esc(r.hostedEventDate) : ''}) · ` : ''}
@@ -995,6 +1003,8 @@
                       </div>` : ''}
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    ${canCreateContract ? `<button type="button" class="btn btn-dark btn-sm ev-create-contract-btn" data-id="${r.id}">📄 Create Contract</button>` : ''}
+                    ${canSignContract ? `<button type="button" class="btn btn-primary btn-sm ev-sign-contract-btn" data-id="${r.id}">✍️ Sign Contract</button>` : ''}
                     ${canPay ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? 'Pay Advance &amp; Accept' : 'Pay Balance'}</button>` : ''}
                     <button type="button" class="btn btn-dark btn-sm ev-chat-btn" data-id="${r.id}" data-code="${esc(r.requestCode)}">Chat &amp; Docs (${(r.sharedDocuments || []).length})</button>
                     ${canMarkComplete ? `<button type="button" class="btn btn-outline-dark btn-sm ev-done-btn" data-id="${r.id}">Mark Complete</button>` : ''}
@@ -1010,7 +1020,9 @@
                       ${r.quoteValidUntil ? ` · Valid: ${esc(r.quoteValidUntil)}` : ''}
                       ${r.quoteNotes ? ` · <em>${esc(r.quoteNotes)}</em>` : ''}
                     </div>
-                    ${canPay ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? `Pay ${money(advAmt)} Advance &amp; Accept →` : `Pay ${money(balAmt)} Balance →`}</button>` : ''}
+                    ${canPay
+                      ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? `Pay ${money(advAmt)} Advance &amp; Accept →` : `Pay ${money(balAmt)} Balance →`}</button>`
+                      : (!contractSigned && balAmt > 0 ? `<span style="font-size:0.78rem;font-weight:700;color:#b45309;">🔒 Create &amp; sign the contract first to unlock payment</span>` : '')}
                   </div>` : `<div style="margin-top:6px; font-size:0.78rem; color:var(--text-muted);">⏳ Awaiting quote &amp; advance payment terms from Event Manager.</div>`}
               </div>`;
             }).join('')}
@@ -1326,6 +1338,38 @@
         }
       });
     };
+
+    document.querySelectorAll('.ev-create-contract-btn').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await EW.api(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        EW.toast('Contract created! Please sign the contract to unlock payment.');
+        await renderEventCoordination();
+      } catch (err) {
+        b.disabled = false;
+        EW.toast(err.message || 'Could not create contract', 'error');
+      }
+    }));
+
+    document.querySelectorAll('.ev-sign-contract-btn').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await EW.api(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract/sign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        EW.toast('Contract signed! You can now proceed with advance payment.');
+        await renderEventCoordination();
+      } catch (err) {
+        b.disabled = false;
+        EW.toast(err.message || 'Could not sign contract', 'error');
+      }
+    }));
 
     document.querySelectorAll('.ev-pay-btn').forEach(b => b.addEventListener('click', () => {
       const r = requests.find(x => Number(x.id) === Number(b.dataset.id));

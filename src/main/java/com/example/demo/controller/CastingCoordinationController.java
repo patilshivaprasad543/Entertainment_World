@@ -113,6 +113,25 @@ public class CastingCoordinationController {
         return coordService.updateEventRequestStatusAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id, body);
     }
 
+    @PostMapping("/event-coordination/requests/{id}/contract")
+    public Map<String, Object> createEventCoordinationContract(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request,
+            HttpSession session
+    ) {
+        return coordService.createCoordinationContractAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id, body);
+    }
+
+    @PostMapping("/event-coordination/requests/{id}/contract/sign")
+    public Map<String, Object> signEventCoordinationContract(
+            @PathVariable("id") Long id,
+            HttpServletRequest request,
+            HttpSession session
+    ) {
+        return coordService.signCoordinationContractAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id);
+    }
+
     @PostMapping("/event-coordination/requests/{id}/pay-advance")
     public Map<String, Object> payEventCoordinationAdvance(
             @PathVariable("id") Long id,

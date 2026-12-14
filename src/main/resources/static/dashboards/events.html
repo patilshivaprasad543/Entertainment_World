@@ -4,31 +4,94 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Event Management Dashboard - Entertainment World</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/auth.css?v=4">
     <link rel="stylesheet" href="/css/vendor-portal.css?v=6">
-    <link rel="stylesheet" href="/css/events-dashboard.css?v=5">
-    <link rel="stylesheet" href="/css/events-special.css?v=1">
+    <link rel="stylesheet" href="/css/events-dashboard.css?v=6">
+    <link rel="stylesheet" href="/css/events-special.css?v=6">
 </head>
 <body class="vendor-shell" data-role="EVENT_MANAGEMENT" data-login="/events-login.html">
+    <div class="holo" aria-hidden="true"><div class="aur a1"></div><div class="aur a2"></div><div class="beam" style="--x:18%;--c:59 130 246;--d:7s;--t:0s"></div><div class="beam" style="--x:50%;--c:251 191 36;--d:9s;--t:-3s"></div><div class="beam" style="--x:82%;--c:56 189 248;--d:8s;--t:-5s"></div><div class="floor"></div><div id="cf"></div></div>
     <nav class="ew-navbar">
         <a href="/index.html" class="ew-brand">
-            <span class="ew-logo-box">?</span>
+            <span class="ew-logo-box" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fbbf24">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+            </span>
             <span class="ew-brand-text">
                 <strong>Entertainment World</strong>
                 <span>EVENT MANAGEMENT PORTAL</span>
             </span>
         </a>
         <div class="ew-nav-links">
-            <a href="/index.html">All Modules</a>
-            <a href="#" data-jump="organizer-passes">Organizer Passes</a>
-            <a href="#" data-jump="create-event">Create Event</a>
-            <a href="#" data-jump="venues">Venue Search</a>
-            <a href="#" data-jump="professionals">Hire Talent</a>
-            <a href="#" data-jump="subscription">My Subscription</a>
+            <a href="/index.html">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
+                    <rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect>
+                    <rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect>
+                    <rect x="3" y="13" width="8" height="8" rx="2" fill="#3b82f6"></rect>
+                </svg>
+                <span>All Modules</span>
+            </a>
+            <a href="#" data-jump="organizer-passes">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" fill="#8b5cf6"></path>
+                    <circle cx="12" cy="12" r="2.5" fill="#fde68a"></circle>
+                </svg>
+                <span>Organizer Passes</span>
+            </a>
+            <a href="#" data-jump="create-event">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="17" rx="3" fill="#2563eb"></rect>
+                    <rect x="3" y="4" width="18" height="5" rx="2" fill="#60a5fa"></rect>
+                    <path d="M12 12v6M9 15h6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></path>
+                </svg>
+                <span>Create Event</span>
+            </a>
+            <a href="#" data-jump="venues">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#ef4444"></path>
+                    <circle cx="12" cy="9" r="2.7" fill="#fde68a"></circle>
+                </svg>
+                <span>Venue Search</span>
+            </a>
+            <a href="#" data-jump="professionals">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.25" stroke="#10b981" stroke-width="2.2"></circle>
+                    <line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"></line>
+                </svg>
+                <span>Hire Talent</span>
+            </a>
+            <a href="#" data-jump="subscription">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z" fill="#f59e0b"></path>
+                    <rect x="4" y="19" width="16" height="2.5" rx="1.2" fill="#1e3a8a"></rect>
+                </svg>
+                <span>My Subscription</span>
+            </a>
         </div>
         <div class="ew-nav-actions">
-            <span class="ew-user-chip"><strong id="user-name"></strong> <span class="ew-verified-tick" title="Verified Organizer">?</span></span>
-            <button type="button" class="ew-btn-signout" onclick="document.getElementById('signout-btn').click()">Sign Out</button>
+            <span class="ew-user-chip">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
+                    <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path>
+                </svg>
+                <strong id="user-name"></strong>
+                <span class="ew-verified-tick" title="Verified Organizer">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+            </span>
+            <button type="button" class="ew-btn-signout" onclick="document.getElementById('signout-btn').click()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Sign Out</span>
+            </button>
         </div>
     </nav>
 
@@ -42,29 +105,221 @@
                 </div>
             </div>
             <nav class="sidebar-nav">
-                <button type="button" class="nav-item active" data-view="overview"><span class="nav-item-label">Dashboard Home</span></button>
-                <button type="button" class="nav-item" data-view="profile"><span class="nav-item-label">Profile &amp; Verification</span></button>
-                <button type="button" class="nav-item" data-view="posts"><span class="nav-item-label">Event Posts</span></button>
-                <button type="button" class="nav-item" data-view="create-event"><span class="nav-item-label">Create Event</span></button>
-                <button type="button" class="nav-item" data-view="manage-events"><span class="nav-item-label">Manage Events</span></button>
-                <button type="button" class="nav-item" data-view="organizer-passes"><span class="nav-item-label">Organizer Passes</span></button>
-                <button type="button" class="nav-item" data-view="professionals"><span class="nav-item-label">Professional Search</span></button>
-                <button type="button" class="nav-item" data-view="casting-studios"><span class="nav-item-label">Casting Studios &amp; Reels</span></button>
-                <button type="button" class="nav-item" data-view="brand-campaigns"><span class="nav-item-label">Brand Campaigns</span></button>
-                <button type="button" class="nav-item" data-view="sponsorship-opportunities"><span class="nav-item-label">Sponsorship Opportunities</span></button>
-                <button type="button" class="nav-item" data-view="prof-bookings"><span class="nav-item-label">Hire &amp; Responses</span><span id="org-prof-resp-badge" class="badge-count" hidden>0</span></button>
-                <button type="button" class="nav-item" data-view="client-enquiries"><span class="nav-item-label">Client Enquiries</span><span id="org-client-enq-badge" class="badge-count" hidden>0</span></button>
-                <button type="button" class="nav-item" data-view="shortlist"><span class="nav-item-label">Shortlist &amp; Compare</span></button>
-                <button type="button" class="nav-item" data-view="venues"><span class="nav-item-label">Venue Search &amp; Booking</span></button>
-                <button type="button" class="nav-item" data-view="service-vendors"><span class="nav-item-label">Service Vendors &amp; Quotes</span></button>
-                <button type="button" class="nav-item" data-view="wishlist"><span class="nav-item-label">Wishlist</span></button>
-                <button type="button" class="nav-item" data-view="team-builder"><span class="nav-item-label">Event Team Builder</span></button>
-                <button type="button" class="nav-item" data-view="budget"><span class="nav-item-label">Event Budget Planner</span></button>
-                <button type="button" class="nav-item" data-view="reviews"><span class="nav-item-label">Ratings &amp; Reviews</span></button>
-                <button type="button" class="nav-item" data-view="payments"><span class="nav-item-label">Contracts &amp; Payments</span></button>
-                <button type="button" class="nav-item" data-view="subscription"><span class="nav-item-label">Subscription</span></button>
-                <button type="button" class="nav-item" data-view="reports"><span class="nav-item-label">Reports</span></button>
-                <button type="button" class="nav-item" data-view="settings"><span class="nav-item-label">Settings, Chat &amp; Alerts</span><span id="org-notif-badge" class="badge-count" hidden>0</span></button>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Overview &amp; Identity</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item active" data-view="overview">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
+                                <rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect>
+                                <rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect>
+                                <rect x="3" y="13" width="8" height="8" rx="2" fill="#3b82f6"></rect>
+                            </svg>
+                            <span class="nav-item-label">Dashboard Home</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="profile">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
+                                <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path>
+                            </svg>
+                            <span class="nav-item-label">Profile &amp; Verification</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="client-enquiries">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="3" fill="#0ea5e9"></rect>
+                                <path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                            <span class="nav-item-label">Client Enquiries</span><span id="org-client-enq-badge" class="badge-count" hidden>0</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Events &amp; Promotion</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item" data-view="create-event">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="17" rx="3" fill="#2563eb"></rect>
+                                <rect x="3" y="4" width="18" height="5" rx="2" fill="#60a5fa"></rect>
+                                <path d="M12 12v6M9 15h6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></path>
+                            </svg>
+                            <span class="nav-item-label">Create Event</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="manage-events">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect>
+                                <rect x="3" y="5" width="18" height="5" rx="2" fill="#f43f5e"></rect>
+                                <line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></line>
+                                <line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></line>
+                                <circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle>
+                                <circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Manage Events</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="posts">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon>
+                                <path d="M16 8.5a5 5 0 0 1 0 7" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></path>
+                                <path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"></path>
+                            </svg>
+                            <span class="nav-item-label">Event Posts</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="organizer-passes">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" fill="#8b5cf6"></path>
+                                <circle cx="12" cy="12" r="2.5" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Organizer Passes</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Talent, Brands &amp; Casting</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item" data-view="professionals">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.25" stroke="#10b981" stroke-width="2.2"></circle>
+                                <line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"></line>
+                            </svg>
+                            <span class="nav-item-label">Professional Search</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="prof-bookings">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#fbbf24" stroke-width="2"></path>
+                                <rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect>
+                                <rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect>
+                            </svg>
+                            <span class="nav-item-label">Hire &amp; Responses</span><span id="org-prof-resp-badge" class="badge-count" hidden>0</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="casting-studios">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
+                                <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                                <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                            </svg>
+                            <span class="nav-item-label">Casting Studios &amp; Reels</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="brand-campaigns">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
+                                <circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Brand Campaigns</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="sponsorship-opportunities">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#f59e0b"></path>
+                                <path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"></path>
+                                <rect x="9" y="17" width="6" height="3" rx="1" fill="#1e3a8a"></rect>
+                            </svg>
+                            <span class="nav-item-label">Sponsorship Opportunities</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="shortlist">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
+                                <rect x="8" y="2" width="8" height="4" rx="1.5" fill="#fde68a"></rect>
+                                <line x1="8" y1="11" x2="16" y2="11" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                                <line x1="8" y1="15.5" x2="14" y2="15.5" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"></line>
+                            </svg>
+                            <span class="nav-item-label">Shortlist &amp; Compare</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Venues, Vendors &amp; Team</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item" data-view="venues">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#ef4444"></path>
+                                <circle cx="12" cy="9" r="2.7" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Venue Search &amp; Booking</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="service-vendors">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#14b8a6"></path>
+                                <polygon points="14 2 14 8 20 8" fill="#99f6e4"></polygon>
+                                <line x1="8" y1="13" x2="16" y2="13" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                                <line x1="8" y1="17" x2="13" y2="17" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line>
+                            </svg>
+                            <span class="nav-item-label">Service Vendors &amp; Quotes</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="team-builder">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle>
+                                <path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path>
+                                <circle cx="17" cy="8.5" r="2.6" fill="#fbbf24"></circle>
+                                <path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"></path>
+                            </svg>
+                            <span class="nav-item-label">Event Team Builder</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="wishlist">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path>
+                                <polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon>
+                            </svg>
+                            <span class="nav-item-label">Wishlist</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Finance &amp; Analytics</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item" data-view="budget">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="4" y="2" width="16" height="20" rx="3" fill="#6366f1"></rect>
+                                <rect x="7" y="5" width="10" height="4" rx="1" fill="#fde68a"></rect>
+                                <circle cx="8.5" cy="13" r="1.3" fill="#ffffff"></circle>
+                                <circle cx="12" cy="13" r="1.3" fill="#ffffff"></circle>
+                                <circle cx="15.5" cy="13" r="1.3" fill="#ffffff"></circle>
+                                <circle cx="8.5" cy="17" r="1.3" fill="#ffffff"></circle>
+                                <circle cx="12" cy="17" r="1.3" fill="#ffffff"></circle>
+                                <circle cx="15.5" cy="17" r="1.3" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Event Budget Planner</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="payments">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="3" fill="#22c55e"></rect>
+                                <rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect>
+                                <rect x="5" y="14" width="5" height="2.2" rx="1" fill="#fde68a"></rect>
+                            </svg>
+                            <span class="nav-item-label">Contracts &amp; Payments</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="reports">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="3" y="12" width="4" height="9" rx="1.5" fill="#60a5fa"></rect>
+                                <rect x="10" y="7" width="4" height="14" rx="1.5" fill="#2563eb"></rect>
+                                <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#f59e0b"></rect>
+                            </svg>
+                            <span class="nav-item-label">Reports</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="reviews">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#f59e0b"></polygon>
+                            </svg>
+                            <span class="nav-item-label">Ratings &amp; Reviews</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="nav-group">
+                    <button type="button" class="nav-group-toggle" aria-expanded="true"><span>Account &amp; Settings</span><span class="nav-group-chevron">▾</span></button>
+                    <div class="nav-group-items">
+                        <button type="button" class="nav-item" data-view="subscription">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z" fill="#f59e0b"></path>
+                                <rect x="4" y="19" width="16" height="2.5" rx="1.2" fill="#1e3a8a"></rect>
+                            </svg>
+                            <span class="nav-item-label">Subscription</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="settings">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" fill="#64748b"></circle>
+                                <circle cx="12" cy="12" r="3.5" fill="#fde68a"></circle>
+                            </svg>
+                            <span class="nav-item-label">Settings, Chat &amp; Alerts</span><span id="org-notif-badge" class="badge-count" hidden>0</span>
+                        </button>
+                    </div>
+                </div>
             </nav>
             <div class="sidebar-footer">
                 <div class="sidebar-status-chip"><span class="status-dot"></span><span>Organizer Active</span></div>
@@ -74,13 +329,30 @@
 
         <main class="main-area">
             <header class="studio-topbar">
-                <div>
-                    <button type="button" id="org-mobile-menu-btn" class="mobile-menu-btn">&#9776; Menu</button>
-                    <span class="module-tag">Weddings, Concerts, Corporate &amp; Live Events</span>
-                    <h1>Event Management Dashboard</h1>
+                <div class="studio-topbar-head">
+                    <span class="studio-module-logo" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                            <rect x="3" y="5" width="18" height="16" rx="3" fill="#60a5fa"></rect>
+                            <rect x="3" y="5" width="18" height="5" rx="2" fill="#fde68a"></rect>
+                            <line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></line>
+                            <line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></line>
+                            <polygon points="12 11 13.2 13.5 16 13.9 14 15.8 14.5 18.5 12 17.2 9.5 18.5 10 15.8 8 13.9 10.8 13.5 12 11" fill="#fde68a"></polygon>
+                        </svg>
+                    </span>
+                    <div>
+                        <button type="button" id="org-mobile-menu-btn" class="mobile-menu-btn">&#9776; Menu</button>
+                        <span class="module-tag">Weddings, Concerts, Corporate &amp; Live Events</span>
+                        <h1>Event Management Dashboard</h1>
+                    </div>
                 </div>
                 <div class="topbar-actions">
-                    <button type="button" class="cta-glow-btn" data-jump="create-event">+ Create Event</button>
+                    <button type="button" class="cta-glow-btn" data-jump="create-event">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="17" rx="3" fill="#60a5fa"></rect>
+                            <path d="M12 9v8M8 13h8" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round"></path>
+                        </svg>
+                        <span>Create Event</span>
+                    </button>
                     <div class="dashboard-user"><div class="user-meta"><span id="user-email"></span></div></div>
                 </div>
             </header>
@@ -587,13 +859,26 @@
     <script src="/js/subscription-widget.js?v=5"></script>
     <script src="/js/casting-showcase-widget.js?v=3"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/events-dashboard.js?v=37"></script>
+    <script src="/js/events-dashboard.js?v=44"></script>
     <script src="/js/events-sponsorships.js?v=1"></script>
-    <script src="/js/brand-pitch-bridge.js?v=6"></script>
+    <script src="/js/brand-pitch-bridge.js?v=7"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>
-    <script src="/js/shared-platform-hub.js?v=29"></script>
+    <script src="/js/shared-platform-hub.js?v=36"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
   <script src="/js/ai-chatbot.js"></script>
+<script id="ew-events-confetti-js">
+(() => {
+  const cf = document.getElementById('cf');
+  if (!cf || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#3b82f6', '#60a5fa', '#fbbf24', '#f87171', '#38bdf8'];
+  let html = '';
+  for (let i = 0; i < 26; i++) {
+    const r = (k) => Math.random() * k;
+    html += `<i class="cf" style="--x:${r(100)}%;--w:${5 + r(6)}px;--c:${colors[i % 5]};--d:${9 + r(9)}s;--t:-${r(16)}s;--dx:${-60 + r(120)}px"></i>`;
+  }
+  cf.innerHTML = html;
+})();
+</script>
 <script id="ew-events-btn-ripple-js">
 (() => {
   document.addEventListener('pointerdown', (e) => {

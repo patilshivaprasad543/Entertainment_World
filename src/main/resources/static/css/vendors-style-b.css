@@ -13,6 +13,13 @@
     --ew-border: rgba(2, 132, 199, 0.22);
 }
 
+html {
+    height: auto !important;
+    min-height: 100%;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+}
+
 html,
 body,
 body.ew-vendor-dashboard,
@@ -58,7 +65,6 @@ body[data-dashboard="vendors"] {
 .ew-topbar-link.active {
     background: linear-gradient(135deg, rgba(225, 29, 72, 0.24), rgba(217, 119, 6, 0.24)) !important;
     color: #fde68a !important;
-    transform: translateY(-1px);
 }
 
 /* Super Stylish VIP Dark Obsidian-Burgundy Right Sidebar */
@@ -97,7 +103,6 @@ body[data-dashboard="vendors"] {
 }
 
 .ew-nav-item:hover {
-    transform: translateX(4px);
     background: rgba(255, 255, 255, 0.08) !important;
     border-color: rgba(251, 191, 36, 0.18) !important;
     color: #ffffff !important;
@@ -175,7 +180,6 @@ body[data-dashboard="vendors"] {
 .ew-kpi-card:hover,
 .analytics-card:hover,
 .studio-card:hover {
-    transform: translateY(-3px);
     box-shadow: 0 18px 36px -14px rgba(190, 18, 60, 0.18) !important;
 }
 
@@ -228,14 +232,12 @@ button,
 .btn-primary:hover,
 .cta-glow-btn:hover {
     filter: brightness(1.06);
-    transform: translateY(-2px);
     box-shadow: 0 14px 28px -6px rgba(225, 29, 72, 0.52) !important;
 }
 
 .ew-btn-outline:hover,
 .btn-secondary:hover,
 .qa-btn:hover {
-    transform: translateY(-2px);
     border-color: rgba(225, 29, 72, 0.48) !important;
     background: rgba(255, 241, 242, 0.85) !important;
     color: #9f1239 !important;

@@ -285,12 +285,18 @@
 
         const statsEl = $('#home-stats-grid');
         if (statsEl) {
+            const kpiIcons = {
+                movies: '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg>',
+                events: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg>',
+                bookings: '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg>',
+                wishlist: '<svg viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg>'
+            };
             statsEl.innerHTML = [
                 { label: 'Studio Movies & Reels', val: state.movies.length, view: 'movies' },
                 { label: 'Active Events & Shows', val: state.events.length, view: 'events' },
                 { label: 'My Bookings', val: activeBookings, view: 'bookings' },
                 { label: 'Wishlist / Following', val: `${wishCount} / ${followCount}`, view: 'wishlist' }
-            ].map((k) => `<article class="ew-stat-card" style="cursor:pointer;" data-home-jump="${k.view}"><span class="ew-stat-label">${esc(k.label)}</span><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
+            ].map((k) => `<article class="ew-stat-card" style="cursor:pointer;" data-home-jump="${k.view}"><div class="ew-stat-head"><span class="ew-stat-label">${esc(k.label)}</span><span class="ew-stat-svg-badge" aria-hidden="true">${kpiIcons[k.view] || ''}</span></div><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
             statsEl.querySelectorAll('[data-home-jump]').forEach((el) => el.addEventListener('click', () => switchView(el.dataset.homeJump)));
         }
 
@@ -1121,16 +1127,36 @@
             const gMatch = String(b.notes || '').match(/Guests:\s*(\d+)/i);
             const gCount = gMatch ? Math.max(1, Number(gMatch[1])) : 1;
             const passBtnText = gCount > 1 ? `⬇ Download Event Passes (${gCount})` : '⬇ Download Event Pass';
+            const isMgrEnq = b.bookingType === 'MANAGER_ENQUIRY';
+            const hasContract = Boolean(b.contractId) && String(b.contractStatus || 'NONE').toUpperCase() !== 'NONE';
+            const contractSigned = Boolean(b.contractSigned);
+            const totalAmt = Number(b.totalAmount || b.amount || 0);
+            const paidAmt = Number(b.paidAmount || 0);
+            const remAmt = Number(b.remainingBalance != null ? b.remainingBalance : Math.max(0, totalAmt - paidAmt));
             return `
             <article class="ew-panel">
                 <h3>${esc(b.title)}</h3>
                 <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}</p>
-                <p style="margin-top:8px;">Amount: <strong>₹${Number(b.amount || 0).toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}</p>
+                <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}</p>
+                ${isMgrEnq ? `
+                    <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">
+                        <div><strong>Contract:</strong> ${contractSigned
+                            ? `<span style="color:#15803d;font-weight:700;">✅ Signed (${esc(b.contractNumber)})</span>`
+                            : (hasContract
+                                ? `<span style="color:#b45309;font-weight:700;">✍️ Ready to Sign (${esc(b.contractNumber)})</span>`
+                                : '<span style="color:#64748b;">⏳ Waiting for Event Manager to create contract</span>')}</div>
+                        ${hasContract ? `<div><strong>Paid:</strong> ₹${paidAmt.toLocaleString('en-IN')} • <strong>Remaining:</strong> ₹${remAmt.toLocaleString('en-IN')} • <strong>Payment:</strong> ${esc(b.paymentStatus || 'PENDING')}</div>` : ''}
+                        ${b.contractTerms ? `<div style="font-size:0.78rem;color:#475569;">${esc(b.contractTerms)}</div>` : ''}
+                    </div>
+                ` : ''}
                 ${b.ticketCode ? `<p class="ew-meta-note">Ticket Code: <strong>${esc(b.ticketCode)}</strong></p>` : ''}
                 ${b.notes ? `<p class="ew-meta-note">${esc(b.notes)}</p>` : ''}
                 ${b.refundNote ? `<p class="ew-meta-note">${esc(b.refundNote)}</p>` : ''}
                 ${b.status !== 'CANCELLED_REFUNDED' ? `
                     <div class="ew-card-actions">
+                        ${isMgrEnq && hasContract && !contractSigned ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-sign-enq-contract="${b.id}">✍️ Sign Contract</button>` : ''}
+                        ${isMgrEnq && contractSigned && remAmt > 0 ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pay-enq="${b.id}" data-rem="${remAmt}" data-title="${esc(b.title)}">💳 Pay ₹${remAmt.toLocaleString('en-IN')}</button>` : ''}
+                        ${isMgrEnq && hasContract && !contractSigned ? `<span class="ew-meta-note" style="align-self:center;">🔒 Sign contract to unlock payment</span>` : ''}
                         ${(b.bookingType === 'EVENT_PASS' || b.ticketCode) ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-download-pass="${b.id}">${passBtnText}</button>` : ''}
                         ${Number(b.amount || 0) > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button>` : ''}
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-cancel-booking="${b.id}">Cancel Booking</button>
@@ -2540,6 +2566,63 @@
                     entryNote: pick('Note') || ''
                 });
             }
+            return;
+        }
+
+        const signEnqBtn = e.target.closest('[data-sign-enq-contract]');
+        if (signEnqBtn) {
+            signEnqBtn.disabled = true;
+            try {
+                await api(`/api/users/dashboard/enquiries/${signEnqBtn.dataset.signEnqContract}/contract/sign`, { method: 'POST' });
+                showToast('Contract signed! You can now proceed with payment.');
+                await loadOverview();
+            } catch (err) {
+                signEnqBtn.disabled = false;
+                showToast(err.message || 'Could not sign contract.');
+            }
+            return;
+        }
+
+        const payEnqBtn = e.target.closest('[data-pay-enq]');
+        if (payEnqBtn) {
+            const enqId = payEnqBtn.dataset.payEnq;
+            const remAmt = Number(payEnqBtn.dataset.rem || 0);
+            const title = payEnqBtn.dataset.title || 'Event Enquiry';
+            openModal(`Pay Event Contract — ${title}`, `
+                <form id="user-enq-pay-form" class="ew-form-grid">
+                    <label>Amount to Pay (₹, Max ₹${remAmt.toLocaleString('en-IN')})
+                        <input id="uep-amt" type="number" min="1" max="${remAmt}" step="1" required value="${remAmt}">
+                    </label>
+                    <label>Payment Method
+                        <select id="uep-mode">
+                            <option value="RAZORPAY">Razorpay / Online</option>
+                            <option value="DIRECT">Direct / UPI</option>
+                        </select>
+                    </label>
+                    <div class="full">
+                        <button type="submit" id="uep-submit" class="ew-btn ew-btn-primary ew-btn-sm">Confirm &amp; Pay ₹${remAmt.toLocaleString('en-IN')}</button>
+                    </div>
+                </form>
+            `);
+            document.getElementById('user-enq-pay-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const payAmt = Number(document.getElementById('uep-amt')?.value || 0);
+                const mode = document.getElementById('uep-mode')?.value || 'RAZORPAY';
+                const btn = document.getElementById('uep-submit');
+                if (btn) btn.disabled = true;
+                try {
+                    await api(`/api/users/dashboard/enquiries/${enqId}/pay`, {
+                        method: 'POST',
+                        body: JSON.stringify({ paidAmount: payAmt, paymentMode: mode })
+                    });
+                    closeModal();
+                    showToast(`Payment of ₹${payAmt.toLocaleString('en-IN')} recorded!`);
+                    await loadOverview();
+                } catch (err) {
+                    if (btn) btn.disabled = false;
+                    showToast(err.message || 'Payment failed.');
+                }
+            });
             return;
         }
 

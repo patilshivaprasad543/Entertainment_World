@@ -1117,6 +1117,7 @@
                 content: "";
                 position: absolute;
                 inset: 0;
+                pointer-events: none;
                 background: linear-gradient(155deg, rgba(15,23,42,0.54) 0%, rgba(15,23,42,0.84) 55%, rgba(15,23,42,0.96) 100%);
                 z-index: 0;
             }
@@ -1167,13 +1168,34 @@
                 <p style="margin:0;font-size:12.5px;color:#e2e8f0;line-height:1.45;">${esc(p.description || '')}</p>
                 ${p.tags ? `<div style="font-size:11.5px;color:#a5b4fc;font-weight:700;">${esc(p.tags)}</div>` : ''}
                 ${(p.ctaLabel && p.ctaLink) ? `<div><a href="${esc(p.ctaLink)}" target="_blank" rel="noopener" style="display:inline-block;padding:5px 11px;background:#6366f1;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;">${esc(p.ctaLabel)} ↗</a></div>` : ''}
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);">
-                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-like" data-id="${p.id}">👍 ${Number(p.likesCount || 0)}</button>
-                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-review" data-id="${p.id}">⭐ Review</button>
-                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-cmt" data-id="${p.id}">💬 ${comments.length}</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#cbd5e1;padding:4px 0;">
+                    <span>👍 <strong>${Number(p.likesCount || 0)}</strong> Likes</span>
+                    <span>⭐ <strong>${rCount}</strong> Ratings${rCount > 0 ? ` (★ ${avg.toFixed(1)})` : ''}</span>
+                    <span>💬 <strong>${comments.length}</strong> Comments</span>
+                    <span>👁 <strong>${Number(p.viewsCount || 0)}</strong> Views</span>
                 </div>
-                ${comments.length ? `<div style="background:rgba(15,23,42,0.56);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:6px 8px;font-size:11.5px;color:#e2e8f0;display:grid;gap:2px;max-height:76px;overflow-y:auto;">${comments.map((cm) => `<div>${esc(cm)}</div>`).join('')}</div>` : ''}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);">
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-like" data-id="${p.id}" ${p.likedByMe ? 'disabled style="opacity:0.65;cursor:not-allowed;"' : ''}>${p.likedByMe ? '👍 Liked' : '👍 Like'} (${Number(p.likesCount || 0)})</button>
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-review" data-id="${p.id}" ${p.ratedByMe ? 'disabled style="opacity:0.65;cursor:not-allowed;"' : ''}>${p.ratedByMe ? '⭐ Rated' : '⭐ Review'} (${rCount})</button>
+                    <button type="button" class="ew-hub-promo-btn ${btnPrefix}-cmt" data-id="${p.id}">💬 Comment (${comments.length})</button>
+                </div>
             </article>`;
+    }
+
+    function notifyPromoPost(msg, isErr) {
+        showHubMsg(msg, isErr);
+        const stripStatus = document.getElementById('ew-gep-status');
+        if (stripStatus) {
+            stripStatus.textContent = msg;
+            stripStatus.style.display = 'block';
+            stripStatus.style.background = isErr ? '#fef2f2' : '#ecfdf5';
+            stripStatus.style.color = isErr ? '#b91c1c' : '#047857';
+            stripStatus.style.borderColor = isErr ? '#fecaca' : '#a7f3d0';
+            clearTimeout(stripStatus._hideTimer);
+            stripStatus._hideTimer = setTimeout(() => { stripStatus.style.display = 'none'; }, 4000);
+        } else if (isErr) {
+            window.alert(msg);
+        }
     }
 
     function openHubPromoReviewDialog(postId, postTitle, onDone, apiBase = '/api/platform/event-posts') {
@@ -1201,9 +1223,10 @@
                     <label style="font-size:12px;font-weight:700;">Review Comment
                         <textarea id="ew-hrm-cmt" rows="3" placeholder="Share your review..." style="width:100%;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-family:inherit;"></textarea>
                     </label>
+                    <div id="ew-hrm-err" style="display:none;color:#b91c1c;font-size:12px;font-weight:600;"></div>
                     <div style="display:flex;justify-content:flex-end;gap:8px;">
                         <button type="button" id="ew-hrm-cancel" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">Cancel</button>
-                        <button type="submit" style="padding:6px 14px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:700;cursor:pointer;">Submit Review</button>
+                        <button type="submit" id="ew-hrm-submit" style="padding:6px 14px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:700;cursor:pointer;">Submit Review</button>
                     </div>
                 </form>
             </div>`;
@@ -1211,45 +1234,154 @@
         const close = () => wrap.remove();
         wrap.querySelector('#ew-hrm-close')?.addEventListener('click', close);
         wrap.querySelector('#ew-hrm-cancel')?.addEventListener('click', close);
+        wrap.addEventListener('click', (ev) => { if (ev.target === wrap) close(); });
         wrap.querySelector('#ew-hrm-form')?.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            const rating = Number(wrap.querySelector('#ew-hrm-rating')?.value || 5);
-            const comment = (wrap.querySelector('#ew-hrm-cmt')?.value || '').trim();
-            await api(`${apiBase}/${postId}/review`, {
-                method: 'POST',
-                body: JSON.stringify({ rating, comment })
-            });
-            close();
-            if (onDone) await onDone();
+            const submitBtn = wrap.querySelector('#ew-hrm-submit');
+            const errEl = wrap.querySelector('#ew-hrm-err');
+            if (errEl) errEl.style.display = 'none';
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const rating = Number(wrap.querySelector('#ew-hrm-rating')?.value || 5);
+                const comment = (wrap.querySelector('#ew-hrm-cmt')?.value || '').trim();
+                await api(`${apiBase}/${postId}/review`, {
+                    method: 'POST',
+                    body: JSON.stringify({ rating, comment })
+                });
+                close();
+                if (onDone) await onDone();
+                notifyPromoPost('Review submitted!', false);
+            } catch (err) {
+                if (errEl) {
+                    errEl.textContent = err.message || 'Could not submit review.';
+                    errEl.style.display = 'block';
+                }
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
+
+    function renderHubCommentItemsHtml(comments) {
+        if (!Array.isArray(comments) || !comments.length) {
+            return '<div style="color:#64748b;font-size:12.5px;padding:8px 0;">No comments yet. Be the first to comment!</div>';
+        }
+        return comments.map((cm) => {
+            const raw = String(cm || '');
+            const idx = raw.indexOf(':');
+            if (idx > 0 && idx < 80) {
+                return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12.5px;"><strong style="color:#1e293b;">👤 ${esc(raw.slice(0, idx).trim())}</strong><div style="color:#334155;margin-top:2px;">${esc(raw.slice(idx + 1).trim())}</div></div>`;
+            }
+            return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#334155;">${esc(raw)}</div>`;
+        }).join('');
+    }
+
+    function openHubPromoCommentDialog(post, onDone, apiBase = '/api/platform/event-posts') {
+        const postId = post?.id;
+        const postTitle = post?.title;
+        const comments = Array.isArray(post?.comments) ? post.comments : [];
+        const existing = document.getElementById('ew-hub-comment-modal');
+        if (existing) existing.remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'ew-hub-comment-modal';
+        wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.62);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
+        wrap.innerHTML = `
+            <div style="background:#fff;color:#0f172a;border-radius:14px;padding:18px;width:min(460px,100%);max-height:86vh;overflow-y:auto;box-shadow:0 20px 50px rgba(15,23,42,0.3);display:grid;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:15px;">💬 Comments: ${esc(postTitle || 'Event Post')}</strong>
+                    <button type="button" id="ew-hcm-close" style="border:none;background:none;font-size:18px;cursor:pointer;">✕</button>
+                </div>
+                ${post?.commentedByMe
+                    ? '<div id="ew-hcm-done" style="padding:8px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:12.5px;font-weight:600;">✓ You have already commented on this post.</div>'
+                    : `<form id="ew-hcm-form" style="display:grid;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+                        <label style="font-size:12px;font-weight:700;">Add Your Comment
+                            <textarea id="ew-hcm-txt" rows="3" required placeholder="Type your comment..." style="width:100%;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-family:inherit;"></textarea>
+                        </label>
+                        <div id="ew-hcm-err" style="display:none;color:#b91c1c;font-size:12px;font-weight:600;"></div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;">
+                            <button type="button" id="ew-hcm-cancel" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">Close</button>
+                            <button type="submit" id="ew-hcm-submit" style="padding:6px 14px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:700;cursor:pointer;">Post Comment</button>
+                        </div>
+                    </form>`}
+                <div>
+                    <div id="ew-hcm-count" style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px;">All Comments (${comments.length})</div>
+                    <div id="ew-hcm-list" style="display:grid;gap:6px;max-height:220px;overflow-y:auto;">
+                        ${renderHubCommentItemsHtml(comments)}
+                    </div>
+                </div>
+            </div>`;
+        document.body.appendChild(wrap);
+        const close = () => wrap.remove();
+        wrap.querySelector('#ew-hcm-close')?.addEventListener('click', close);
+        wrap.querySelector('#ew-hcm-cancel')?.addEventListener('click', close);
+        wrap.addEventListener('click', (ev) => { if (ev.target === wrap) close(); });
+        wrap.querySelector('#ew-hcm-form')?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const txtEl = wrap.querySelector('#ew-hcm-txt');
+            const txt = (txtEl?.value || '').trim();
+            if (!txt) return;
+            const submitBtn = wrap.querySelector('#ew-hcm-submit');
+            const errEl = wrap.querySelector('#ew-hcm-err');
+            if (errEl) errEl.style.display = 'none';
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const updated = await api(`${apiBase}/${postId}/comment`, {
+                    method: 'POST',
+                    body: JSON.stringify({ comment: txt })
+                });
+                const nextComments = Array.isArray(updated?.comments) ? updated.comments : [...comments, txt];
+                const listEl = wrap.querySelector('#ew-hcm-list');
+                const cntEl = wrap.querySelector('#ew-hcm-count');
+                if (listEl) {
+                    listEl.innerHTML = renderHubCommentItemsHtml(nextComments);
+                    listEl.scrollTop = listEl.scrollHeight;
+                }
+                if (cntEl) cntEl.textContent = `All Comments (${nextComments.length})`;
+                const formEl = wrap.querySelector('#ew-hcm-form');
+                if (formEl) {
+                    formEl.outerHTML = '<div id="ew-hcm-done" style="padding:8px 12px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:12.5px;font-weight:600;">✓ Your comment has been posted.</div>';
+                }
+                if (onDone) await onDone();
+                notifyPromoPost('Comment posted!', false);
+            } catch (err) {
+                if (errEl) {
+                    errEl.textContent = err.message || 'Could not post comment.';
+                    errEl.style.display = 'block';
+                }
+                if (submitBtn) submitBtn.disabled = false;
+            }
         });
     }
 
     function bindHubPromoPostActions(container, btnPrefix, posts, onRefresh, apiBase = '/api/platform/event-posts') {
         container.querySelectorAll(`.${btnPrefix}-like`).forEach((btn) => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                btn.disabled = true;
                 try {
                     await api(`${apiBase}/${btn.dataset.id}/like`, { method: 'POST' });
                     await onRefresh();
-                } catch (err) { showHubStatus(err.message, true); }
+                    notifyPromoPost('Liked post!', false);
+                } catch (err) {
+                    btn.disabled = false;
+                    notifyPromoPost(err.message || 'Could not like post.', true);
+                }
             });
         });
         container.querySelectorAll(`.${btnPrefix}-review`).forEach((btn) => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
                 const post = posts.find((x) => String(x.id) === String(btn.dataset.id));
                 openHubPromoReviewDialog(btn.dataset.id, post?.title, onRefresh, apiBase);
             });
         });
         container.querySelectorAll(`.${btnPrefix}-cmt`).forEach((btn) => {
-            btn.addEventListener('click', async () => {
-                const txt = window.prompt('Write a comment:');
-                if (!txt || !txt.trim()) return;
-                try {
-                    await api(`${apiBase}/${btn.dataset.id}/comment`, {
-                        method: 'POST',
-                        body: JSON.stringify({ comment: txt.trim() })
-                    });
-                    await onRefresh();
-                } catch (err) { showHubStatus(err.message, true); }
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const post = posts.find((x) => String(x.id) === String(btn.dataset.id)) || { id: btn.dataset.id, comments: [] };
+                openHubPromoCommentDialog(post, onRefresh, apiBase);
             });
         });
     }
@@ -1328,17 +1460,28 @@
         bindHubPromoPostActions(panel, 'ew-gcp', posts, mountDashboardCastingPostsBanner, '/api/platform/casting-posts');
     }
 
-    async function mountDashboardEventPostsBanner() {
+    let cachedBannerPosts = null;
+    function resolveEventPostsHost() {
+        const main = document.querySelector('main, .ew-main, .dashboard-page');
+        if (main) return main;
+        const containers = Array.from(document.querySelectorAll('.container'));
+        return containers.find((el) => !el.closest('header, nav')) || null;
+    }
+
+    async function mountDashboardEventPostsBanner(useCache) {
         ensureHubPromoCardStyles();
         const roleHint = getDashboardRoleHint();
         if (roleHint === 'EVENT_MANAGEMENT') return;
-        const mainEl = document.querySelector('main, .ew-main, .dashboard-page, .container');
+        const mainEl = resolveEventPostsHost();
         if (!mainEl) return;
-        let posts = [];
-        try {
-            posts = await api('/api/platform/event-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
-        } catch (_) {
-            return;
+        let posts = Array.isArray(cachedBannerPosts) && useCache ? cachedBannerPosts : [];
+        if (!posts.length || !useCache) {
+            try {
+                posts = await api('/api/platform/event-posts' + (roleHint ? '?role=' + encodeURIComponent(roleHint) : ''));
+                cachedBannerPosts = Array.isArray(posts) ? posts : [];
+            } catch (_) {
+                return;
+            }
         }
         if (!Array.isArray(posts) || !posts.length) return;
         let panel = document.getElementById('ew-global-event-posts-strip');
@@ -1346,7 +1489,7 @@
             panel = document.createElement('section');
             panel.id = 'ew-global-event-posts-strip';
             panel.style.cssText = 'margin:0 0 16px;padding:14px 16px;border-radius:14px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;';
-            const headerEl = mainEl.querySelector(':scope > header, :scope > .top, :scope > .ew-topbar');
+            const headerEl = mainEl.querySelector(':scope > header, :scope > .top, :scope > .ew-topbar, :scope > .dash-topbar, :scope > .profile-hero');
             if (headerEl && headerEl.nextSibling) {
                 mainEl.insertBefore(panel, headerEl.nextSibling);
             } else {
@@ -1361,6 +1504,7 @@
                 </div>
                 <button type="button" id="ew-gep-toggle" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Hide</button>
             </div>
+            <div id="ew-gep-status" style="display:none;margin-bottom:10px;padding:7px 11px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:600;"></div>
             <div id="ew-gep-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
                 ${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-gep', 150)).join('')}
             </div>
@@ -2819,7 +2963,12 @@
         if (document.body) {
             const obs = new MutationObserver(() => {
                 clearTimeout(syncConnectTimer);
-                syncConnectTimer = setTimeout(() => { syncConnectButtons(); }, 180);
+                syncConnectTimer = setTimeout(() => {
+                    syncConnectButtons();
+                    if (cachedBannerPosts && cachedBannerPosts.length && !document.getElementById('ew-global-event-posts-strip')) {
+                        mountDashboardEventPostsBanner(true);
+                    }
+                }, 180);
             });
             obs.observe(document.body, { childList: true, subtree: true });
         }

@@ -141,8 +141,8 @@ public class EventOrganizerController {
 
     @PostMapping("/organizer/posts/{id}/like")
     public Map<String, Object> likePost(@PathVariable("id") Long id, HttpServletRequest request) {
-        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return eventService.likePost(id);
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return eventService.likePost(org, id);
     }
 
     @PostMapping("/organizer/posts/{id}/comment")
@@ -194,8 +194,8 @@ public class EventOrganizerController {
 
     @PostMapping("/platform/event-posts/{id}/like")
     public Map<String, Object> likePromotionalEventPost(@PathVariable("id") Long id, HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
-        return eventService.likePost(id);
+        UserAccount user = sessionAuthService.requireUser(request);
+        return eventService.likePost(user, id);
     }
 
     @PostMapping("/platform/event-posts/{id}/comment")
@@ -717,6 +717,25 @@ public class EventOrganizerController {
         return castingCoordinationService.sendEventQuoteAsOrganizer(org, id, body);
     }
 
+    @PostMapping("/organizer/casting-requests/{id}/contract")
+    public Map<String, Object> createCastingRequestContract(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.createCoordinationContractAsOrganizer(org, id, body);
+    }
+
+    @PostMapping("/organizer/casting-requests/{id}/contract/sign")
+    public Map<String, Object> signCastingRequestContract(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.signCoordinationContractAsOrganizer(org, id);
+    }
+
     @PostMapping("/organizer/casting-requests/{id}/cancel")
     public Map<String, Object> cancelCastingRequest(
             @PathVariable("id") Long id,
@@ -778,29 +797,26 @@ public class EventOrganizerController {
     @GetMapping("/organizer/client-enquiries")
     public List<Map<String, Object>> listClientEnquiries(HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        if (audienceBookingRepository == null) return List.of();
-        return audienceBookingRepository.findAll().stream()
-                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && org.getId().equals(b.getTargetId()))
-                .sorted(java.util.Comparator.comparing(com.example.demo.model.UserAudienceBooking::getId, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
-                .map(b -> {
-                    Map<String, Object> m = new java.util.LinkedHashMap<>();
-                    UserAccount client = b.getUserAccount();
-                    m.put("id", b.getId());
-                    m.put("bookingCode", b.getBookingCode());
-                    m.put("title", b.getTitle());
-                    m.put("venueOrHost", b.getVenueOrHost());
-                    m.put("scheduledSlot", b.getScheduledSlot());
-                    m.put("amount", b.getAmount());
-                    m.put("notes", b.getNotes() == null ? "" : b.getNotes());
-                    m.put("status", b.getStatus());
-                    m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
-                    m.put("clientUserId", client != null ? client.getId() : null);
-                    m.put("clientName", client != null ? client.getFullName() : "Guest User");
-                    m.put("clientEmail", client != null ? client.getEmail() : "");
-                    m.put("clientPhone", client != null && client.getPhone() != null ? client.getPhone() : "");
-                    return m;
-                })
-                .toList();
+        return eventService.listClientEnquiries(org);
+    }
+
+    @PostMapping("/organizer/client-enquiries/{id}/contract")
+    public Map<String, Object> createClientEnquiryContract(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return eventService.createClientEnquiryContract(org, id, body);
+    }
+
+    @PostMapping("/organizer/client-enquiries/{id}/contract/sign")
+    public Map<String, Object> signClientEnquiryContract(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return eventService.signClientEnquiryContract(org, id);
     }
 
     @PatchMapping("/organizer/client-enquiries/{id}")

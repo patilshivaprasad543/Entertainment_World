@@ -1,67 +1,273 @@
 /* ==========================================================================
-   Entertainment World — Professional Dashboard (actors.html) Special Luxury Theme
-   1. Architectural Warm Champagne + Small Subtle Cinema/Sparkle SVG Motifs
-   2. Dark Obsidian-Burgundy VIP Right-Side Sidebar & Popover Dropdowns
-   3. Button Shimmer Hover Effects + Click Ripple Animations
+   Entertainment World — Professional Dashboard (actors.html)
+   Unified Cinematic Stage Theme (Crimson Stage + Warm Cream Cards)
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --ew-main-bg: #e8f3ff;
-    --ew-border: rgba(2, 132, 199, 0.22);
+    --ew-stage-bg: #0b0405;
+    --ew-crimson: #dc2626;
+    --ew-crimson-dark: #991b1b;
+    --ew-cream-card: rgba(24, 9, 12, 0.54);
+    --ew-ink: #ffffff;
+    --ew-body: #ead6d0;
+    --ew-line: rgba(255, 214, 170, 0.20);
+    --ew-main-bg: #0b0405;
+    --ew-card-bg: rgba(24, 9, 12, 0.54);
+    --ew-text: #ffffff;
+    --ew-text-secondary: #e6cdc3;
+    --ew-border: rgba(255, 214, 170, 0.20);
+}
+
+html {
+    height: auto !important;
+    min-height: 100%;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
 }
 
 html,
 body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
-    background-color: #e8f3ff !important;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M24 18 L26 24 L32 26 L26 28 L24 34 L22 28 L16 26 L22 24 Z' fill='%230284c7' fill-opacity='0.11'/%3E%3Ccircle cx='88' cy='28' r='2.2' fill='%2310b981' fill-opacity='0.14'/%3E%3Cpath d='M86 82 L88 87 L93 89 L88 91 L86 96 L84 91 L79 89 L84 87 Z' fill='%230284c7' fill-opacity='0.10'/%3E%3Crect x='20' y='84' width='7' height='7' rx='1.5' transform='rotate(45 23.5 87.5)' stroke='%230369a1' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M54 52 Q62 44 70 52' stroke='%2310b981' stroke-opacity='0.10' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"),
-        radial-gradient(circle at 10% 12%, rgba(2, 132, 199, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 88% 16%, rgba(16, 185, 129, 0.14) 0%, transparent 44%),
-        radial-gradient(circle at 48% 92%, rgba(56, 189, 248, 0.12) 0%, transparent 46%),
-        linear-gradient(165deg, #eff6ff 0%, #e0f2fe 54%, #ecfdf5 100%) !important;
-    background-size: 120px 120px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
-    background-attachment: fixed !important;
+    background: #0b0405 !important;
+    color: #ead6d0 !important;
+    height: auto !important;
+    overflow-x: clip;
 }
 
-/* Sleek Obsidian-Crimson Topbar */
+/* ==================== CINEMATIC STAGE BACKGROUND ==================== */
+.ew-cinematic-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(75% 60% at 50% -12%, #5e1318 0%, #2a090c 48%, #0b0405 100%);
+}
+
+.ew-cinematic-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(40% 30% at 50% 108%, rgba(245, 158, 11, 0.22), transparent 70%);
+}
+
+/* Anamorphic lens-flare streak */
+.ew-cinematic-bg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 30%;
+    height: 3px;
+    border-radius: 50%;
+    filter: blur(2px);
+    mix-blend-mode: screen;
+    background: linear-gradient(90deg, transparent, rgba(255, 170, 90, 0) 15%, rgba(255, 190, 120, 0.85) 40%, #fff 50%, rgba(120, 200, 255, 0.8) 60%, transparent 85%);
+    animation: ewStreak 13s ease-in-out infinite;
+}
+
+@keyframes ewStreak {
+    0% { transform: translateX(-70%); opacity: 0; }
+    15% { opacity: 0.9; }
+    50% { opacity: 0.7; }
+    85% { opacity: 0.9; }
+    100% { transform: translateX(70%); opacity: 0; }
+}
+
+.ew-cinematic-bg .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.4;
+    animation: ewOrbDrift 18s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ew-cinematic-bg .orb.o1 { width: 460px; height: 460px; background: #b91c1c; opacity: 0.5; top: -120px; right: -80px; }
+.ew-cinematic-bg .orb.o2 { width: 420px; height: 420px; background: #f59e0b; opacity: 0.26; bottom: -140px; left: 22%; animation-duration: 22s; animation-delay: -6s; }
+.ew-cinematic-bg .orb.o3 { width: 360px; height: 360px; background: #0e7490; opacity: 0.3; top: 36%; right: 18%; animation-duration: 26s; animation-delay: -12s; }
+
+@keyframes ewOrbDrift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(-50px, 40px) scale(1.08); }
+    66% { transform: translate(40px, -30px) scale(0.94); }
+}
+
+/* Stage-light beams */
+.ew-cinematic-bg .beam {
+    position: absolute;
+    top: -12%;
+    width: 36vw;
+    height: 125vh;
+    transform-origin: 50% 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 214, 170, 0.38), rgba(255, 214, 170, 0.06) 65%, transparent);
+    clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+    filter: blur(12px);
+    mix-blend-mode: screen;
+    animation: ewBeamSway 17s ease-in-out infinite alternate, ewBeamBreathe 8s ease-in-out infinite;
+}
+
+.ew-cinematic-bg .beam.b1 { left: 2%; --a: -16deg; --b: 8deg; }
+.ew-cinematic-bg .beam.b2 { left: 32%; --a: 10deg; --b: -12deg; animation-duration: 21s, 10s; animation-delay: -5s; }
+.ew-cinematic-bg .beam.b3 { right: 0; --a: 14deg; --b: -6deg; animation-duration: 19s, 9s; animation-delay: -9s; }
+
+@keyframes ewBeamSway { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+@keyframes ewBeamBreathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* Soft bokeh discs */
+.ew-cinematic-bg .float {
+    position: absolute;
+    border-radius: 50%;
+    border: 0;
+    filter: blur(1.5px);
+    opacity: 0.52;
+    scale: 2.3;
+    background: radial-gradient(circle at 35% 35%, rgba(255, 225, 180, 0.7), rgba(255, 150, 80, 0.2) 60%, transparent 72%);
+    animation: ewBokehBob 7s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ew-cinematic-bg .float.f1 { width: 46px; height: 46px; top: 14%; right: 6%; }
+.ew-cinematic-bg .float.f2 { width: 34px; height: 34px; top: 58%; right: 3%; animation-delay: -3s; background: radial-gradient(circle at 35% 35%, rgba(150, 220, 255, 0.55), rgba(14, 116, 144, 0.18) 60%, transparent 72%); }
+.ew-cinematic-bg .float.f3 { width: 40px; height: 40px; bottom: 10%; right: 24%; animation-delay: -5s; animation-duration: 9s; }
+.ew-cinematic-bg .float.f4 { width: 30px; height: 30px; top: 8%; right: 36%; animation-delay: -2s; animation-duration: 8s; background: radial-gradient(circle at 35% 35%, rgba(150, 220, 255, 0.55), rgba(14, 116, 144, 0.18) 60%, transparent 72%); }
+.ew-cinematic-bg .float.f5 { width: 38px; height: 38px; bottom: 26%; left: 270px; animation-delay: -4s; }
+
+@keyframes ewBokehBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+/* Drifting dust motes */
+.ew-cinematic-bg .mote {
+    position: absolute;
+    bottom: -10px;
+    border-radius: 50%;
+    background: rgba(255, 226, 190, 0.9);
+    box-shadow: 0 0 8px rgba(255, 200, 140, 0.8);
+    opacity: 0;
+    animation: ewMoteDrift var(--d) linear infinite;
+    animation-delay: var(--dl);
+}
+
+@keyframes ewMoteDrift {
+    0% { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: var(--o); }
+    85% { opacity: var(--o); }
+    100% { transform: translate(var(--x), -105vh); opacity: 0; }
+}
+
+/* Vignette + subtle film grain (click-through) */
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    pointer-events: none;
+    z-index: 5;
+}
+
+body::before {
+    inset: 0;
+    background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.52) 100%);
+}
+
+body::after {
+    inset: 0;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ==================== LAYOUT SHELL (LEFT SIDEBAR + MAIN STAGE) ==================== */
+.ew-shell {
+    position: relative;
+    z-index: 1;
+    display: grid !important;
+    grid-template-columns: 260px minmax(0, 1fr) !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    padding: var(--ew-topbar-h) 0 0 !important;
+}
+
+.ew-main {
+    position: relative;
+    z-index: 1;
+    padding: 28px clamp(18px, 3vw, 40px) 52px !important;
+    min-width: 0;
+}
+
+/* ==================== TOPBAR & POPOVERS ==================== */
 .ew-topbar {
-    background: linear-gradient(90deg, #11090e 0%, #240c17 52%, #11090e 100%) !important;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.28) !important;
-    box-shadow: 0 10px 28px rgba(17, 9, 14, 0.24) !important;
+    background: rgba(18, 7, 9, 0.78) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+    z-index: 40;
+}
+
+.ew-brand {
+    color: #ffffff !important;
+}
+
+.ew-brand-sub {
+    color: #e6cdc3 !important;
+}
+
+.ew-brand-logo {
+    background: #dc2626 !important;
+    border: 2px solid #ffffff !important;
+    border-radius: 50% !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35) !important;
 }
 
 .ew-topbar-link {
     position: relative;
     overflow: hidden;
-    border-radius: 999px !important;
+    border-radius: 10px !important;
     font-weight: 600 !important;
+    color: #ead6d0 !important;
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
 }
 
 .ew-topbar-link:hover,
 .ew-topbar-link.active {
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.24), rgba(217, 119, 6, 0.24)) !important;
-    color: #fde68a !important;
-    transform: translateY(-1px);
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32) !important;
 }
 
-/* Top-Right Popover / Notification & User Dropdowns */
 .ew-popover {
-    background: linear-gradient(165deg, #190a12 0%, #260d19 100%) !important;
-    color: #f8fafc !important;
-    border: 1px solid rgba(251, 191, 36, 0.3) !important;
-    border-radius: 18px !important;
-    box-shadow: 0 24px 52px rgba(15, 7, 11, 0.45) !important;
+    background: rgba(24, 9, 12, 0.96) !important;
+    backdrop-filter: blur(16px) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.55) !important;
 }
 
 .ew-popover-header,
 .ew-user-menu-head {
-    border-bottom: 1px solid rgba(251, 191, 36, 0.16) !important;
-    color: #fff7ed !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
 }
+
+.ew-user-menu-head strong { color: #ffffff !important; }
+.ew-user-menu-head span { color: #e6cdc3 !important; }
+
+.ew-notif-item {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: transparent !important;
+}
+
+.ew-notif-item.unread {
+    background: rgba(220, 38, 38, 0.14) !important;
+}
+
+.ew-notif-item p { color: #fff7ed !important; }
+.ew-notif-item span { color: #e6cdc3 !important; }
 
 .ew-menu-action {
     position: relative;
@@ -71,343 +277,1969 @@ body {
 }
 
 .ew-menu-action:hover {
-    background: rgba(225, 29, 72, 0.2) !important;
-    color: #fde68a !important;
+    background: rgba(220, 38, 38, 0.22) !important;
+    color: #ffffff !important;
 }
 
-/* Super Stylish VIP Dark Obsidian-Burgundy Right Sidebar */
+/* ==================== LEFT STICKY STAGE SIDEBAR ==================== */
 .ew-sidebar {
-    background: linear-gradient(172deg, #160910 0%, #260d19 56%, #180c21 100%) !important;
-    color: #f5ebf0 !important;
-    border: 1px solid rgba(251, 191, 36, 0.28) !important;
-    border-radius: 22px !important;
-    box-shadow:
-        0 24px 54px -14px rgba(22, 9, 16, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    padding: 14px 12px !important;
+    order: -1 !important;
+    position: sticky !important;
+    top: var(--ew-topbar-h) !important;
+    height: calc(100vh - var(--ew-topbar-h)) !important;
+    max-height: calc(100vh - var(--ew-topbar-h)) !important;
+    background: rgba(18, 7, 9, 0.68) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    color: #ead6d0 !important;
+    border: none !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 20px 14px !important;
 }
 
 .ew-sidebar-title {
-    color: #fbbf24 !important;
-    letter-spacing: 0.14em !important;
+    color: #ffffff !important;
+    letter-spacing: 0.12em !important;
     font-weight: 800 !important;
-}
-
-.ew-nav {
-    gap: 4px !important;
-}
-
-.ew-nav-item {
-    position: relative;
-    overflow: hidden;
-    color: #e9d8e0 !important;
-    border-radius: 12px !important;
-    font-weight: 600 !important;
-    padding: 10px 12px !important;
-    border: 1px solid transparent !important;
-    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
-}
-
-.ew-nav-item svg {
-    color: #fbbf24 !important;
-    opacity: 0.85;
-}
-
-.ew-nav-item:hover {
-    transform: translateX(4px);
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(251, 191, 36, 0.18) !important;
-    color: #ffffff !important;
-}
-
-.ew-nav-item.active {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border-color: rgba(253, 230, 138, 0.32) !important;
-    box-shadow: 0 10px 22px -6px rgba(225, 29, 72, 0.55) !important;
-}
-
-.ew-nav-item.active svg {
-    color: #ffffff !important;
-    opacity: 1;
-}
-
-.ew-nav-badge {
-    background: rgba(251, 191, 36, 0.2) !important;
-    color: #fde68a !important;
-    border: 1px solid rgba(251, 191, 36, 0.32) !important;
-    font-weight: 800 !important;
-}
-
-.ew-nav-badge.free {
-    background: linear-gradient(135deg, #e11d48, #d97706) !important;
-    color: #ffffff !important;
-    border: none !important;
-}
-
-.ew-sidebar-footer {
-    margin-top: 12px !important;
-    padding: 12px !important;
-    border-radius: 14px !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(251, 191, 36, 0.2) !important;
-    color: #f5ebf0 !important;
-}
-
-.ew-sidebar-footer * {
-    color: #f5ebf0 !important;
-}
-
-/* Plan / Pass Strip */
-.ew-plan-banner,
-.ew-pass-banner {
-    background: linear-gradient(135deg, #fffdf9 0%, #fdefdf 100%) !important;
-    border: 1px solid rgba(217, 119, 6, 0.28) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 24px -12px rgba(120, 53, 15, 0.16) !important;
-}
-
-/* Hero Welcome Card */
-.ew-hero-card {
-    background: linear-gradient(135deg, #fffefb 0%, #fdf2e6 55%, #f9e4ce 100%) !important;
-    border: 1px solid rgba(217, 119, 6, 0.3) !important;
-    border-top: 4px solid #be123c !important;
-    border-radius: 22px !important;
-    box-shadow: 0 20px 44px -18px rgba(120, 20, 42, 0.22) !important;
-}
-
-.ew-hero-avatar-box {
-    border: 3px solid #d97706 !important;
-    box-shadow: 0 10px 24px rgba(180, 83, 9, 0.22) !important;
-    border-radius: 18px !important;
-}
-
-/* Usage KPI Strip */
-.ew-usage-strip {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    gap: 14px !important;
-    padding: 0 !important;
-}
-
-.ew-usage-item {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(217, 119, 6, 0.22) !important;
-    border-top: 3px solid #e11d48 !important;
-    border-radius: 16px !important;
-    padding: 16px 18px !important;
-    box-shadow: 0 10px 26px -14px rgba(23, 10, 16, 0.14) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
-}
-
-.ew-usage-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 32px -14px rgba(190, 18, 60, 0.2) !important;
-}
-
-/* Stylish Quick-Action Tiles */
-.ew-action-tile {
-    position: relative;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(217, 119, 6, 0.22) !important;
-    border-left: 4px solid #be123c !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 24px -14px rgba(23, 10, 16, 0.12) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
-}
-
-.ew-action-tile:hover {
-    transform: translateY(-3px);
-    border-color: rgba(225, 29, 72, 0.42) !important;
-    box-shadow: 0 18px 34px -14px rgba(190, 18, 60, 0.2) !important;
-}
-
-.ew-action-tile:hover .ew-action-arrow {
-    transform: translateX(4px);
-    color: #be123c !important;
-}
-
-/* Studio Spotlight Cards */
-.ew-spotlight-card {
-    border-radius: 20px !important;
-    border: 1px solid rgba(251, 191, 36, 0.35) !important;
-    box-shadow: 0 18px 36px -16px rgba(15, 16, 20, 0.35) !important;
-    transition: transform 0.25s ease, box-shadow 0.25s ease !important;
-}
-
-.ew-spotlight-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 24px 44px -16px rgba(190, 18, 60, 0.35) !important;
-}
-
-.ew-spotlight-card:hover .ew-spotlight-img {
-    transform: scale(1.06);
-    transition: transform 0.4s ease;
-}
-
-/* Editorial Panels, Casting Call Cards, Studio Cards & Plan Cards */
-.ew-panel,
-.ew-grid-2 > *,
-.ew-grid-3 > *,
-.ew-card-stack > *,
-.ew-plans-grid > * {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(180, 120, 90, 0.22) !important;
-    border-top: 3px solid #be123c !important;
-    border-radius: 18px !important;
-    box-shadow: 0 12px 28px -14px rgba(23, 10, 16, 0.12) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
-}
-
-.ew-grid-2 > *:hover,
-.ew-grid-3 > *:hover,
-.ew-plans-grid > *:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 38px -14px rgba(190, 18, 60, 0.18) !important;
-}
-
-/* Segmented Billing Tabs & Interactive Button Effects */
-.ew-segmented-tabs {
-    background: rgba(255, 255, 255, 0.85) !important;
-    padding: 5px !important;
-    border-radius: 999px !important;
-    border: 1px solid rgba(217, 119, 6, 0.25) !important;
-}
-
-.ew-seg-tab {
-    position: relative;
-    overflow: hidden;
-    border-radius: 999px !important;
-    transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease !important;
-}
-
-.ew-seg-tab.active {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 6px 16px -4px rgba(225, 29, 72, 0.4) !important;
-}
-
-.ew-btn,
-.ew-btn-primary,
-.ew-btn-gold,
-.ew-btn-outline {
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease, border-color 0.22s ease !important;
-}
-
-.ew-btn-primary {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    border: none !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 20px -6px rgba(225, 29, 72, 0.45) !important;
-}
-
-/* Shimmer Light Sweep on Primary & Gold Buttons */
-.ew-btn-primary::before,
-.ew-btn-gold::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -120%;
-    width: 75%;
-    height: 100%;
-    background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
-    transform: skewX(-18deg);
-    transition: left 0.55s ease;
-    pointer-events: none;
-}
-
-.ew-btn-primary:hover::before,
-.ew-btn-gold:hover::before {
-    left: 140%;
-}
-
-.ew-btn-primary:hover,
-.ew-btn-gold:hover {
-    filter: brightness(1.06);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px -6px rgba(225, 29, 72, 0.52) !important;
-}
-
-.ew-btn-outline:hover {
-    transform: translateY(-2px);
-    border-color: rgba(225, 29, 72, 0.48) !important;
-    background: rgba(255, 241, 242, 0.85) !important;
-    color: #9f1239 !important;
-    box-shadow: 0 8px 18px -8px rgba(190, 18, 60, 0.25) !important;
-}
-
-.ew-btn:active,
-.ew-action-tile:active,
-.ew-nav-item:active,
-.ew-seg-tab:active {
-    transform: scale(0.96) !important;
-}
-
-/* Click Ripple Circle Animation */
-.ew-btn-ripple {
-    position: absolute;
-    border-radius: 50%;
-    transform: scale(0);
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(253, 230, 138, 0.72) 0%, rgba(225, 29, 72, 0.28) 65%, transparent 100%);
-    animation: ewBtnRipple 580ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-    z-index: 2;
-}
-
-@keyframes ewBtnRipple {
-    to {
-        transform: scale(3.2);
-        opacity: 0;
-    }
-}
-
-/* Admin Verification Portal (.ew-navbar, .kpi-card, .admin-table-card) */
-.ew-navbar {
-    background: linear-gradient(90deg, #11090e 0%, #240c17 52%, #11090e 100%) !important;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.28) !important;
-    box-shadow: 0 10px 28px rgba(17, 9, 14, 0.24) !important;
-}
-
-.kpi-card,
-.admin-table-card,
-.admin-wrap .card {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(2, 132, 199, 0.18) !important;
-    border-top: 3px solid #be123c !important;
-    border-radius: 18px !important;
-    box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.12) !important;
-}
-
-.btn-primary {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 20px -6px rgba(225, 29, 72, 0.45) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
 .ew-nav-group-label {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.69rem;
+    font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #fbbf24 !important;
-    background: rgba(251, 191, 36, 0.1) !important;
-    border: 1px solid rgba(251, 191, 36, 0.22) !important;
+    color: #fde68a !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 214, 170, 0.16) !important;
     border-radius: 8px;
     padding: 6px 10px;
     margin: 12px 0 4px;
 }
 
-.ew-nav-group-label:first-child {
-    margin-top: 2px;
+.ew-nav-group-label:first-child { margin-top: 2px; }
+
+.ew-nav { gap: 4px !important; }
+
+.ew-nav-item {
+    position: relative;
+    overflow: hidden;
+    color: #ead6d0 !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    padding: 10px 12px !important;
+    border: 1px solid transparent !important;
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease !important;
+}
+
+.ew-nav-item svg {
+    flex-shrink: 0;
+    opacity: 1 !important;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4));
+}
+
+.ew-nav-item:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+.ew-nav-item.active {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(220, 38, 38, 0.35) !important;
+}
+
+.ew-nav-item.active svg {
+    opacity: 1 !important;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.ew-nav-badge {
+    background: #fde2e4 !important;
+    color: #991b1b !important;
+    border: none !important;
+    font-weight: 700 !important;
+}
+
+.ew-nav-item.active .ew-nav-badge {
+    background: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.ew-nav-badge.free {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+.ew-sidebar-footer {
+    margin-top: auto !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
+    background: rgba(24, 9, 12, 0.72) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3dcd4 !important;
+}
+
+.ew-sidebar-footer #acting-start-age {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+    margin-top: 4px;
+}
+
+.ew-sidebar-footer .ew-category-pill,
+#professional-category.ew-category-pill {
+    display: inline-block !important;
+    background: rgba(220, 38, 38, 0.90) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.42) !important;
+    border-radius: 999px !important;
+    padding: 4px 12px !important;
+    font-weight: 700 !important;
+}
+
+/* ==================== STAGE-LEVEL HEADINGS (OUTSIDE CARDS = CRISP WHITE) ==================== */
+.ew-view > h1,
+.ew-view > h2,
+.ew-view > h3,
+.ew-view > .ew-section-head h1,
+.ew-view > .ew-section-head h2,
+.ew-view > .ew-section-head h3,
+.ew-view > .ew-view-head h1,
+.ew-view > .ew-view-head h2,
+.ew-view > .ew-view-header h1,
+.ew-view > .ew-view-header h2,
+.ew-view > .ew-page-header h1,
+.ew-view > .ew-page-header h2,
+.ew-main > h1,
+.ew-main > h2,
+.ew-section-head h2,
+.ew-section-head h3,
+.ew-view-head h1,
+.ew-view-header h1,
+.ew-page-title {
+    color: #ffffff !important;
+    text-shadow: 0 2px 20px rgba(220, 38, 38, 0.55) !important;
+}
+
+.ew-view > p,
+.ew-view > .ew-section-head p,
+.ew-view > .ew-section-head span,
+.ew-view > .ew-view-head p,
+.ew-view > .ew-view-header p,
+.ew-section-head p,
+.ew-section-sub,
+.ew-view-head p,
+.ew-view-header p,
+.ew-page-sub {
+    color: #f3dcd4 !important;
+}
+
+/* ==================== TRANSLUCENT STAGE GLASS CONTAINERS ==================== */
+.ew-plan-banner,
+.ew-pass-banner,
+.ew-hero-card,
+.ew-usage-item,
+.ew-action-tile,
+.ew-panel,
+.ew-card,
+.ew-opp-card,
+.ew-app-card,
+.ew-studio-card,
+.ew-inv-card,
+.ew-grid-2 > *,
+.ew-grid-3 > *,
+.ew-card-stack > *,
+.ew-plans-grid > *,
+.ew-main .card,
+.ew-main [style*="background:#fff"],
+.ew-main [style*="background: #fff"],
+.ew-main [style*="background:#ffffff"],
+.ew-main [style*="background: #ffffff"],
+.ew-main [style*="background:#f8fafc"],
+.ew-main [style*="background: #f8fafc"],
+.ew-main [style*="background:#f1f5f9"],
+.ew-main [style*="background: #f1f5f9"],
+.ew-main [style*="background:#faf8f5"],
+.ew-main [style*="background: #faf8f5"],
+.ew-main [style*="background:#eef2ff"],
+.ew-main [style*="background: #eef2ff"],
+.ew-main [style*="background:#eff6ff"],
+.ew-main [style*="background: #eff6ff"],
+.ew-main [style*="background:#fef3c7"],
+.ew-main [style*="background: #fef3c7"],
+.ew-main [style*="background:#fffbeb"],
+.ew-main [style*="background: #fffbeb"],
+.ew-main [style*="background:#ecfdf5"],
+.ew-main [style*="background: #ecfdf5"],
+.ew-main [style*="background:#dcfce7"],
+.ew-main [style*="background: #dcfce7"],
+.ew-main [style*="background:#fee2e2"],
+.ew-main [style*="background: #fee2e2"],
+.ew-main [style*="background:#e0f2fe"],
+.ew-main [style*="background: #e0f2fe"],
+.kpi-card,
+.admin-table-card,
+.admin-wrap .card {
+    background: rgba(24, 9, 12, 0.54) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42) !important;
+    color: #ead6d0 !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.ew-hero-card,
+.ew-usage-item,
+.ew-panel {
+    border-top: 3px solid #dc2626 !important;
+}
+
+.ew-action-tile {
+    position: relative;
+    overflow: hidden;
+    border-left: 4px solid #dc2626 !important;
+}
+
+.ew-usage-item:hover,
+.ew-action-tile:hover,
+.ew-grid-2 > *:hover,
+.ew-grid-3 > *:hover,
+.ew-plans-grid > *:hover {
+    border-color: rgba(255, 214, 170, 0.36) !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.52) !important;
+}
+
+/* Inside ALL dark translucent containers = High-Contrast Light Opposite Text */
+.ew-main h1, .ew-main h2, .ew-main h3, .ew-main h4, .ew-main strong, .ew-main b,
+.ew-panel .ew-section-head h2, .ew-panel .ew-section-head h3,
+.ew-usage-value, .ew-action-title, .ew-plan-title, .ew-plan-price, .ew-stat-value,
+.ew-modal-card h1, .ew-modal-card h2, .ew-modal-card h3, .ew-modal-card strong,
+.ew-modal-box h1, .ew-modal-box h2, .ew-modal-box h3, .ew-modal-box strong,
+#ew-modal > div h1, #ew-modal > div h2, #ew-modal > div h3, #ew-modal > div strong {
+    color: #ffffff !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+.ew-main :is(p, li, label, td, th, dt, dd, small, .ew-meta-note, .ew-muted, .ew-usage-label, .ew-action-sub, .ew-hero-sub, .ew-plan-meta, .ew-card-sub, .ew-card-meta, .ew-stat-label, .ew-empty-state),
+.ew-main :is(.ew-panel, .ew-card, .card, .ew-hero-card, .ew-plan-banner, .ew-pass-banner, .ew-usage-item, .ew-action-tile, .ew-grid-2 > *, .ew-grid-3 > *, .ew-card-stack > *, .ew-plans-grid > *) :is(span, div):not(button):not(.ew-btn):not(.ew-badge):not(.ew-pill):not(.pill):not(.badge):not(.ew-nav-badge):not(.ew-spotlight-tag) {
+    color: #f3e6e0 !important;
+    text-shadow: none !important;
+}
+
+.ew-main a:not(.ew-btn):not(.btn-primary):not(.ew-btn-primary) {
+    color: #fde68a !important;
+}
+
+.ew-main a:not(.ew-btn):not(.btn-primary):not(.ew-btn-primary):hover {
+    color: #ffffff !important;
+}
+
+.ew-main :is(.pill, .badge, .ew-pill, .ew-badge, .ew-date-pill, .ew-status-pill, .ew-plan-badge, .ew-verified-badge, .ew-tag, .tag, .module-tag, [class*="badge"]:not(.ew-nav-badge)) {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-modal-card,
+.ew-modal-box,
+#ew-modal > div {
+    background: rgba(24, 9, 12, 0.92) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.26) !important;
+    color: #f3e6e0 !important;
+}
+
+/* ==================== HARMONIZED IMAGES & AVATARS ==================== */
+.ew-hero-avatar-box {
+    border: 4px solid #ffffff !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    box-shadow: 0 10px 26px rgba(153, 27, 27, 0.28) !important;
+    transform: none !important;
+    animation: none !important;
+}
+
+.ew-hero-avatar,
+.ew-avatar-img,
+.ew-profile-large-avatar {
+    object-fit: cover !important;
+    object-position: center top !important;
+}
+
+/* Studio Spotlight Cards — Unified Warm Cinematic Grade + Crisp White Text */
+.ew-spotlight-card {
+    position: relative;
+    overflow: hidden !important;
+    border-radius: 18px !important;
+    border: 1px solid rgba(255, 214, 170, 0.32) !important;
+    background: #1a0709 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5) !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.ew-spotlight-card:hover {
+    box-shadow: 0 24px 48px rgba(220, 38, 38, 0.35) !important;
+}
+
+.ew-spotlight-card .ew-spotlight-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover !important;
+    filter: sepia(0.18) saturate(0.88) contrast(1.08) brightness(0.76) !important;
+    transition: transform 0.45s ease, filter 0.35s ease !important;
+}
+
+.ew-spotlight-card:hover .ew-spotlight-img {
+    transform: scale(1.06) !important;
+    filter: sepia(0.08) saturate(1.02) contrast(1.1) brightness(0.84) !important;
+}
+
+.ew-spotlight-card .ew-spotlight-overlay {
+    background: linear-gradient(180deg, rgba(18, 7, 9, 0.14) 0%, rgba(18, 7, 9, 0.88) 100%) !important;
+}
+
+.ew-spotlight-card .ew-spotlight-overlay *,
+.ew-spotlight-card h3,
+.ew-spotlight-card p {
+    color: #ffffff !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65) !important;
+}
+
+.ew-spotlight-tag {
+    background: rgba(220, 38, 38, 0.9) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+
+/* ==================== BUTTONS, TABS, INPUTS & MODALS ==================== */
+.ew-segmented-tabs {
+    background: rgba(18, 7, 9, 0.62) !important;
+    backdrop-filter: blur(10px) !important;
+    padding: 5px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-seg-tab {
+    position: relative;
+    overflow: hidden;
+    color: #ead6d0 !important;
+    border-radius: 999px !important;
+}
+
+.ew-seg-tab.active {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35) !important;
+}
+
+.ew-btn,
+.ew-btn-primary,
+.ew-btn-gold,
+.ew-btn-outline,
+.btn-primary {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+
+.ew-btn-primary,
+.btn-primary {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 18px rgba(220, 38, 38, 0.3) !important;
+}
+
+.ew-btn-primary:hover,
+.btn-primary:hover {
+    background: #b91c1c !important;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(220, 38, 38, 0.42) !important;
+}
+
+.ew-btn-outline {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    border-radius: 10px !important;
+}
+
+.ew-btn-outline:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+    transform: translateY(-1px);
+}
+
+.ew-panel input:not([type="checkbox"]):not([type="radio"]),
+.ew-panel select,
+.ew-panel textarea,
+.ew-main input:not([type="checkbox"]):not([type="radio"]),
+.ew-main select,
+.ew-main textarea {
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    border-radius: 10px !important;
+    background: rgba(12, 4, 6, 0.72) !important;
+    color: #fff7ed !important;
+}
+
+.ew-main select option {
+    background: #1a0709 !important;
+    color: #fff7ed !important;
+}
+
+.ew-panel input::placeholder,
+.ew-panel textarea::placeholder {
+    color: #cbb0a8 !important;
+}
+
+.ew-panel input:focus,
+.ew-panel select:focus,
+.ew-panel textarea:focus {
+    outline: none !important;
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.24) !important;
+}
+
+/* Event Promotional Posts Strip on Dark Stage */
+#ew-global-event-posts-strip {
+    background: rgba(24, 9, 12, 0.56) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    color: #fff7ed !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42) !important;
+}
+
+#ew-global-event-posts-strip #ew-gep-toggle {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 214, 170, 0.28) !important;
+    color: #fff7ed !important;
+}
+
+#ew-global-event-posts-strip > div:first-child strong {
+    color: #ffffff !important;
+}
+
+#ew-global-event-posts-strip > div:first-child span {
+    color: #f3e6e0 !important;
+}
+
+.ew-topbar .ew-icon-btn,
+.ew-topbar .ew-user-btn {
+    color: #fff7ed !important;
+}
+
+/* ==================== MY PROFILE & AVAILABILITY CALENDAR CONTRAST ==================== */
+.ew-page-header h1 {
+    color: #ffffff !important;
+    text-shadow: 0 2px 20px rgba(220, 38, 38, 0.55) !important;
+}
+
+.ew-page-subtitle,
+.ew-app-meta,
+.ew-app-note,
+#profile-availability-hint {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-opp-card .ew-app-meta,
+.ew-main .ew-app-card .ew-app-meta,
+.ew-main .ew-card .ew-app-meta,
+.ew-main .ew-panel .ew-app-meta,
+.ew-main .ew-studio-card .ew-app-meta {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-meta-note,
+#profile-name-lock-note,
+#profile-cat-lock-note,
+#profile-dob-lock-note,
+#profile-gender-lock-note,
+#profile-resume-name,
+#video-quota-pill,
+#availability-summary-pill {
+    display: inline-block !important;
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    vertical-align: middle !important;
+}
+
+.ew-main .ew-aud-stat-pill,
+.ew-main .ew-badge,
+.ew-main .ew-badge.pending,
+.ew-main .ew-badge.accepted,
+.ew-main .ew-badge.shortlisted,
+.ew-main .ew-badge.review,
+.ew-main .ew-badge.declined,
+.ew-main .ew-badge.rejected,
+.ew-main .ew-badge.neutral,
+.ew-main .ew-badge.audition,
+.ew-main .ew-badge.closed,
+.ew-main .ew-badge.negotiating {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-aud-stat-pill strong {
+    color: #fde68a !important;
+}
+
+#profile-name-lock-note,
+#profile-cat-lock-note,
+#profile-dob-lock-note,
+#profile-gender-lock-note {
+    font-size: 0.70rem !important;
+    padding: 2px 8px !important;
+    margin-left: 6px !important;
+}
+
+.ew-plan-badge-inline,
+#profile-plan-badge {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+}
+
+.ew-file-upload-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 10px !important;
+    padding: 8px 14px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28) !important;
+}
+
+.ew-file-upload-label:hover {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+}
+
+.ew-main input:disabled,
+.ew-main input[readonly],
+.ew-main select:disabled,
+.ew-main textarea:disabled {
+    background: rgba(12, 4, 6, 0.45) !important;
+    color: #e6cdc3 !important;
+    border-color: rgba(255, 214, 170, 0.16) !important;
+    opacity: 0.9 !important;
+}
+
+.ew-profile-avatar-placeholder {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #fde68a !important;
+    border: 2px solid rgba(255, 214, 170, 0.3) !important;
+}
+
+/* Availability Calendar inside Profile */
+.ew-cal-wrap,
+#profile-availability-calendar-wrap,
+#ew-availability-calendar,
+.ew-avail-calendar {
+    background: rgba(18, 7, 9, 0.66) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    border-radius: 14px !important;
+    color: #fff7ed !important;
+}
+
+.ew-cal-header strong,
+#avail-cal-month-label,
+.ew-cal-weekdays span,
+.ew-cal-legend span {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-cal-day {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+}
+
+.ew-main .ew-cal-day:hover:not(.empty) {
+    background: rgba(220, 38, 38, 0.45) !important;
+    border-color: #fde68a !important;
+}
+
+.ew-main .ew-cal-day.empty {
+    background: transparent !important;
+    border-color: transparent !important;
+    pointer-events: none !important;
+}
+
+.ew-main .ew-cal-day.available {
+    background: rgba(22, 163, 74, 0.42) !important;
+    border-color: #4ade80 !important;
+    color: #ffffff !important;
+}
+
+.ew-main .ew-cal-day.blocked {
+    background: rgba(220, 38, 38, 0.72) !important;
+    border-color: #fca5a5 !important;
+    color: #ffffff !important;
+}
+
+/* ==================== UNIFIED BUTTONS & ACTION LABELS ACROSS ALL MODULES ==================== */
+.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ew-pass-pill):not(.ew-cs-btn-pri),
+.ew-main .ew-btn-secondary,
+.ew-main .btn-secondary,
+.ew-main .ew-btn-sm:not(.ew-btn-primary):not(.ew-btn-danger):not(.ew-cs-btn-pri),
+.ew-main .btn-sm:not(.btn-primary):not(.btn-danger),
+.ew-main .ew-icon-btn,
+.ew-main .ew-link-btn,
+.ew-main label.ew-btn {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.30) !important;
+    border-radius: 10px !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease !important;
+}
+
+.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ew-pass-pill):not(.ew-cs-btn-pri):hover,
+.ew-main .ew-btn-secondary:hover,
+.ew-main .btn-secondary:hover,
+.ew-main .ew-btn-sm:not(.ew-btn-primary):not(.ew-btn-danger):not(.ew-cs-btn-pri):hover,
+.ew-main .btn-sm:not(.btn-primary):not(.btn-danger):hover,
+.ew-main .ew-icon-btn:hover,
+.ew-main .ew-link-btn:hover,
+.ew-main label.ew-btn:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+    transform: translateY(-1px);
+}
+
+.ew-main .ew-btn-danger,
+.ew-main .btn-danger {
+    background: rgba(185, 28, 28, 0.85) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(254, 202, 202, 0.35) !important;
+    border-radius: 10px !important;
+}
+
+.ew-main .ew-btn-danger:hover,
+.ew-main .btn-danger:hover {
+    background: #dc2626 !important;
+}
+
+/* Click Ripple */
+.ew-btn-ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 226, 190, 0.7) 0%, rgba(220, 38, 38, 0.25) 65%, transparent 100%);
+    animation: ewBtnRipple 560ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    z-index: 2;
+}
+
+@keyframes ewBtnRipple {
+    to { transform: scale(3.2); opacity: 0; }
+}
+
+/* ==================== DASHBOARD HOME MODULE (HERO, USAGE, QUICK ACTIONS, OVERVIEW) ==================== */
+.ew-main .ew-pass-banner {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-radius: 14px !important;
+}
+
+.ew-main .ew-pass-pill {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-pass-pill .ew-plan-dot {
+    background: #fde68a !important;
+    box-shadow: 0 0 8px rgba(253, 230, 138, 0.8) !important;
+}
+
+.ew-main .ew-pass-pill:hover {
+    background: #dc2626 !important;
+    border-color: rgba(255, 226, 190, 0.6) !important;
+}
+
+.ew-main .ew-pass-meta {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-hero-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.48) !important;
+}
+
+.ew-main .ew-hero-avatar-box {
+    background: radial-gradient(circle at 30% 25%, #dc2626 0%, #3b0a11 100%) !important;
+    border: 3px solid rgba(255, 214, 170, 0.55) !important;
+    box-shadow: 0 10px 26px rgba(220, 38, 38, 0.32) !important;
+}
+
+.ew-main .ew-hero-avatar-fallback {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-hero-sub {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-verified-tick,
+.ew-main .ew-verified-pill {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-hero-stats span {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-hero-stats span strong {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+.ew-main .ew-usage-strip {
+    background: rgba(24, 9, 12, 0.56) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+}
+
+.ew-main .ew-usage-strip .ew-usage-item {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.16) !important;
+    border-top: 1px solid rgba(255, 214, 170, 0.16) !important;
+    border-radius: 12px !important;
+    padding: 12px 14px !important;
+    box-shadow: none !important;
+}
+
+.ew-main .ew-usage-item .ew-usage-label {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.03em;
+}
+
+.ew-main .ew-usage-item .ew-usage-value {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+.ew-main .ew-action-tile {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-action-tile span {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-action-tile svg {
+    color: #fde68a !important;
+    stroke: #fde68a !important;
+}
+
+.ew-main .ew-action-tile .ew-action-arrow {
+    color: #fde68a !important;
+    font-weight: 800 !important;
+}
+
+.ew-main .ew-action-tile:hover {
+    background: rgba(220, 38, 38, 0.22) !important;
+    border-color: rgba(255, 214, 170, 0.42) !important;
+}
+
+.ew-main .ew-section-head .ew-section-title {
+    color: #ffffff !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4) !important;
+}
+
+.ew-main #overview-opportunities-list .ew-opp-card,
+.ew-main #overview-casting-studios > *,
+.ew-main #overview-casting-studios .ew-studio-card,
+.ew-main #recent-applications-list > *,
+.ew-main #dashboard-plans-preview > * {
+    background: rgba(24, 9, 12, 0.56) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main #overview-opportunities-list .ew-app-meta,
+.ew-main #overview-casting-studios .ew-app-meta,
+.ew-main #recent-applications-list .ew-app-meta,
+.ew-main #dashboard-plans-preview .ew-plan-meta {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main #overview-opportunities-list .ew-app-note,
+.ew-main #overview-casting-studios .ew-app-note,
+.ew-main #recent-applications-list .ew-app-note {
+    color: #f3dcd4 !important;
+}
+
+.ew-main #dashboard-plans-preview .ew-plan-price,
+.ew-main #dashboard-plans-preview .ew-plan-title {
+    color: #ffffff !important;
+}
+
+/* ==================== EXPLORE STUDIOS CARDS & STUDIO MODAL ==================== */
+.ew-main .ew-cs-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+.ew-main .ew-cs-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 214, 170, 0.38) !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.54) !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-logo {
+    border: 2px solid rgba(255, 214, 170, 0.35) !important;
+    background: #1a0709 !important;
+}
+
+.ew-main .ew-cs-card strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-head > div > div[style*="color:#666"] {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-cs-card p[style] {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-tick,
+.ew-cs-modal .ew-cs-tick {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.4) !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-pill,
+.ew-cs-modal .ew-cs-pill {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-reel,
+.ew-cs-modal .ew-cs-reel {
+    background: rgba(18, 7, 9, 0.72) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-reel > div:last-child,
+.ew-cs-modal .ew-cs-reel > div:last-child {
+    color: #fff7ed !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-play,
+.ew-cs-modal .ew-cs-play {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.55) !important;
+}
+
+.ew-main .ew-cs-card > div[style*="background:#faf7f2"] {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-cs-card > div[style*="background:#faf7f2"] strong {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-btn-pri,
+.ew-cs-modal .ew-cs-btn-pri {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-cs-card .ew-cs-btn-pri:hover,
+.ew-cs-modal .ew-cs-btn-pri:hover {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+    border-color: rgba(255, 226, 190, 0.6) !important;
+}
+
+/* Studio Profile Modal (Cinematic Stage Glass) */
+#ew-studio-profile-modal .ew-cs-modal {
+    background: rgba(24, 9, 12, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-studio-profile-modal .ew-cs-modal h1,
+#ew-studio-profile-modal .ew-cs-modal h2,
+#ew-studio-profile-modal .ew-cs-modal h3,
+#ew-studio-profile-modal .ew-cs-modal strong {
+    color: #ffffff !important;
+}
+
+#ew-studio-profile-modal .ew-cs-modal p,
+#ew-studio-profile-modal .ew-cs-modal div[style*="color:#666"],
+#ew-studio-profile-modal .ew-cs-modal span[style*="color:#666"] {
+    color: #f3dcd4 !important;
+}
+
+#ew-studio-profile-modal .ew-cs-close {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.32) !important;
+}
+
+#ew-studio-profile-modal .ew-cs-req {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-studio-profile-modal .ew-cs-btn-sec {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.30) !important;
+}
+
+/* ==================== AUDITION INVITATIONS MODULE ==================== */
+.ew-main [data-view-panel="audition-invitations"] .ew-page-header {
+    border-bottom: 1px solid rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-main [data-view-panel="audition-invitations"] .ew-inv-summary-strip,
+.ew-main .ew-inv-summary-strip {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
+}
+
+.ew-main [data-view-panel="audition-invitations"] #pro-live-casting-panel .ew-bridge-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main [data-view-panel="audition-invitations"] #pro-live-casting-panel .ew-bridge-row {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main [data-view-panel="audition-invitations"] #pro-live-casting-panel .ew-bridge-row:hover {
+    background: rgba(220, 38, 38, 0.18) !important;
+    border-color: rgba(255, 214, 170, 0.42) !important;
+}
+
+.ew-main .ew-aud-card,
+.ew-main .ew-aud-card.is-selected {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44) !important;
+}
+
+.ew-main .ew-aud-card.is-confirmed,
+.ew-main .ew-aud-card.is-selected {
+    border-top-color: #10b981 !important;
+}
+
+.ew-main .ew-aud-card.is-rescheduled {
+    border-top-color: #f59e0b !important;
+}
+
+.ew-main .ew-aud-card.is-cancelled {
+    border-top-color: #94a3b8 !important;
+}
+
+.ew-main .ew-aud-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 214, 170, 0.38) !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.54) !important;
+}
+
+.ew-main .ew-aud-type-pill {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-aud-title-block h3 {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-aud-role {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-aud-meta-grid {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.16) !important;
+    border-radius: 12px !important;
+}
+
+.ew-main .ew-aud-meta-item span {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-aud-meta-item strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-aud-link {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-aud-note,
+.ew-main .ew-aud-eval {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    border-left: 3px solid #dc2626 !important;
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-aud-feedback {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-aud-stars {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-aud-decision-banner--selected,
+.ew-main .ew-aud-banner--tape {
+    background: rgba(16, 185, 129, 0.22) !important;
+    color: #ecfdf5 !important;
+    border: 1px solid rgba(110, 231, 183, 0.42) !important;
+}
+
+.ew-main .ew-aud-banner--tape a {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-aud-decision-banner--shortlisted,
+.ew-main .ew-aud-banner--resched {
+    background: rgba(245, 158, 11, 0.22) !important;
+    color: #fef3c7 !important;
+    border: 1px solid rgba(253, 230, 138, 0.42) !important;
+}
+
+.ew-main .ew-aud-decision-banner--rejected {
+    background: rgba(220, 38, 38, 0.28) !important;
+    color: #fee2e2 !important;
+    border: 1px solid rgba(252, 165, 165, 0.45) !important;
+}
+
+.ew-main .ew-aud-actions {
+    border-top: 1px dashed rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-main .ew-aud-empty {
+    background: rgba(24, 9, 12, 0.56) !important;
+    border: 1px dashed rgba(255, 214, 170, 0.26) !important;
+    color: #f3dcd4 !important;
+    border-radius: 16px !important;
+    padding: 22px !important;
+}
+
+/* ==================== FILTER CHIPS & BRIDGE CARDS ACROSS ALL MODULES ==================== */
+.ew-main .ew-chip-row,
+.ew-view .ew-chip-row,
+.ew-main .ew-subtabs,
+.ew-view .ew-subtabs {
+    background: rgba(24, 9, 12, 0.52) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-radius: 999px !important;
+    padding: 5px !important;
+    gap: 6px !important;
+}
+
+.ew-main .ew-chip,
+.ew-view .ew-chip,
+.ew-main .ew-subtab,
+.ew-view .ew-subtab {
+    background: transparent !important;
+    color: #f3dcd4 !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+    padding: 7px 15px !important;
+    font-weight: 700 !important;
+    font-size: 0.82rem !important;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease !important;
+}
+
+.ew-main .ew-chip:hover,
+.ew-view .ew-chip:hover,
+.ew-main .ew-subtab:hover,
+.ew-view .ew-subtab:hover {
+    background: rgba(220, 38, 38, 0.45) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 214, 170, 0.48) !important;
+    transform: translateY(-1px);
+}
+
+.ew-main .ew-chip.active,
+.ew-view .ew-chip.active,
+.ew-main .ew-subtab.active,
+.ew-view .ew-subtab.active {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 214, 170, 0.58) !important;
+    box-shadow: 0 8px 22px rgba(220, 38, 38, 0.42) !important;
+}
+
+.ew-main .ew-bridge-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44) !important;
+}
+
+.ew-main .ew-bridge-head {
+    border-bottom: 1px solid rgba(255, 214, 170, 0.18) !important;
+}
+
+.ew-main .ew-bridge-head h2,
+.ew-main .ew-bridge-head h3 {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-bridge-sub {
+    color: #fde68a !important;
+    font-weight: 500 !important;
+}
+
+.ew-main .ew-bridge-count {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main .ew-bridge-row {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    border-radius: 12px !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-bridge-row[style*="background:#fffbeb"] {
+    background: rgba(245, 158, 11, 0.14) !important;
+    border: 1px solid rgba(251, 191, 36, 0.65) !important;
+}
+
+.ew-main .ew-bridge-row:hover {
+    background: rgba(220, 38, 38, 0.16) !important;
+    border-color: rgba(255, 214, 170, 0.40) !important;
+}
+
+.ew-main .ew-bridge-row strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-bridge-row .ew-app-meta {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-bridge-row .ew-app-meta[style*="color:#be123c"],
+.ew-main .ew-bridge-row .ew-app-meta[style*="color:#b91c1c"] {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-bridge-row .ew-app-meta[style*="color:#059669"] {
+    color: #6ee7b7 !important;
+}
+
+.ew-main .ew-bridge-notif-item {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    border-left: 3px solid #dc2626 !important;
+    border-radius: 10px !important;
+}
+
+.ew-main .ew-bridge-notif-item strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-bridge-notif-item p {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-bridge-empty {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px dashed rgba(255, 214, 170, 0.24) !important;
+    color: #f3dcd4 !important;
+    border-radius: 12px !important;
+}
+
+/* ==================== BRAND CAMPAIGNS: SHIPMENTS (4b) & CHAT SECTIONS ==================== */
+.ew-main #pro-br-shipments-list > div {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38) !important;
+}
+
+.ew-main #pro-br-shipments-list > div strong {
+    color: #ffffff !important;
+}
+
+.ew-main #pro-br-shipments-list > div span[style*="border-radius:999px"] {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+    padding: 3px 10px !important;
+    font-weight: 700 !important;
+}
+
+.ew-main #pro-br-shipments-list > div div[style*="color:#334155"] {
+    color: #f3dcd4 !important;
+}
+
+.ew-main #pro-br-shipments-list > div div[style*="color:#334155"] b {
+    color: #fde68a !important;
+}
+
+.ew-main #pro-br-shipments-list > div div[style*="color:#15803d"] {
+    color: #6ee7b7 !important;
+}
+
+.ew-main #pro-br-shipments-list > div span[style*="color:#92400e"] {
+    color: #fde68a !important;
+}
+
+.ew-main #pro-br-shipments-list > div div[style*="color:#1e40af"] {
+    color: #93c5fd !important;
+}
+
+.ew-main #pro-br-chat-section,
+.ew-main #pro-br-squad-chat-section {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main #pro-br-chat-messages,
+.ew-main #pro-br-squad-messages {
+    background: rgba(14, 5, 7, 0.68) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    color: #f3e6e0 !important;
+}
+
+/* ==================== BRAND CONTRACTS CARDS & REGISTER/SIGN MODAL ==================== */
+.ew-main .ew-bc-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44) !important;
+}
+
+.ew-main .ew-bc-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 214, 170, 0.42) !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.56) !important;
+}
+
+.ew-main .ew-bc-card.is-selected {
+    background: rgba(36, 11, 16, 0.78) !important;
+    border: 2px solid #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25), 0 22px 46px rgba(0, 0, 0, 0.56) !important;
+}
+
+.ew-main .ew-bc-card-code {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+}
+
+.ew-main .ew-bc-card-title {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-bc-card-brand {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-bc-pill,
+.ew-main .ew-bc-badges > span,
+#ew-bc-detail-modal .ew-bc-pill,
+#ew-bc-detail-modal .ew-bc-badges > span {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+}
+
+.ew-main .ew-bc-card-footer {
+    border-top: 1px dashed rgba(255, 214, 170, 0.22) !important;
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-bc-card-amount {
+    color: #ffffff !important;
+}
+
+/* Brand Contract Detail / Register / E-Sign Popout Modal */
+#ew-bc-detail-modal .ew-bc-modal-dialog {
+    background: rgba(24, 9, 12, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65) !important;
+}
+
+#ew-bc-detail-modal .ew-bc-modal-close {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.42) !important;
+}
+
+#ew-bc-detail-modal .ew-bc-modal-close:hover {
+    background: #dc2626 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-main-card,
+#ew-bc-detail-modal .ew-bc-side-card {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-hero {
+    background: linear-gradient(135deg, rgba(153, 27, 27, 0.46) 0%, rgba(24, 9, 12, 0.92) 100%) !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.20) !important;
+}
+
+#ew-bc-detail-modal .ew-bc-hero-eyebrow {
+    color: #fde68a !important;
+}
+
+#ew-bc-detail-modal .ew-bc-hero-title,
+#ew-bc-detail-modal h2,
+#ew-bc-detail-modal h3,
+#ew-bc-detail-modal h4,
+#ew-bc-detail-modal strong {
+    color: #ffffff !important;
+}
+
+#ew-bc-detail-modal .ew-bc-hero-sub {
+    color: #f3dcd4 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-kpi {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+}
+
+#ew-bc-detail-modal .ew-bc-kpi-label,
+#ew-bc-detail-modal .ew-bc-section-title {
+    color: #fde68a !important;
+}
+
+#ew-bc-detail-modal .ew-bc-kpi-val {
+    color: #ffffff !important;
+}
+
+#ew-bc-detail-modal .ew-bc-section-text,
+#ew-bc-detail-modal p,
+#ew-bc-detail-modal label,
+#ew-bc-detail-modal .ew-bc-timeline-item {
+    color: #f3dcd4 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-legal-box,
+#ew-bc-detail-modal .ew-bc-term-box,
+#ew-bc-detail-modal .ew-bc-sig-grid,
+#ew-bc-detail-modal .ew-bc-deliv-card {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-left: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-dispute-banner {
+    background: rgba(220, 38, 38, 0.24) !important;
+    border: 1px solid rgba(252, 165, 165, 0.42) !important;
+    color: #fee2e2 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-seg-toggle {
+    background: rgba(14, 5, 7, 0.72) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-radius: 999px !important;
+}
+
+#ew-bc-detail-modal .ew-bc-seg-toggle .ew-chip {
+    color: #f3dcd4 !important;
+    border-radius: 999px !important;
+}
+
+#ew-bc-detail-modal .ew-bc-seg-toggle .ew-chip.active {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+}
+
+#ew-bc-detail-modal .ew-bc-timeline {
+    border-left: 2px solid rgba(255, 214, 170, 0.25) !important;
+}
+
+#ew-bc-detail-modal .ew-bc-timeline-item::before {
+    background: #dc2626 !important;
+    border-color: #fde68a !important;
+}
+
+#ew-bc-detail-modal .ew-bc-timeline-item strong {
+    color: #ffffff !important;
+}
+
+#ew-bc-detail-modal .ew-bc-timeline-item span[style*="color:#57534e"] {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-timeline-item div[style*="color:#334155"] {
+    color: #f3dcd4 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-side-card .ew-meta-note,
+#ew-bc-detail-modal .ew-bc-timeline-item .ew-meta-note {
+    display: inline-block !important;
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    margin: 4px 0 !important;
+}
+
+#ew-bc-detail-modal .ew-bc-side-card div[style*="background:#fef2f2"] {
+    background: rgba(220, 38, 38, 0.16) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-bc-detail-modal input,
+#ew-bc-detail-modal textarea,
+#ew-bc-detail-modal select {
+    background: rgba(14, 5, 7, 0.68) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+}
+
+#ew-bc-detail-modal .ew-btn-primary {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+}
+
+#ew-bc-detail-modal .ew-btn-outline {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.30) !important;
+}
+
+/* ==================== MY PAYMENTS MODULE & PAYMENT DETAILS MODAL ==================== */
+.ew-main .ew-pay-eyebrow {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.38) !important;
+}
+
+.ew-main .ew-pay-kpi-card {
+    background: rgba(24, 9, 12, 0.72) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    color: #f3e6e0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    isolation: isolate;
+    transform: none !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.ew-main .ew-pay-kpi-card:hover {
+    background: rgba(24, 9, 12, 0.72) !important;
+    border-color: rgba(255, 214, 170, 0.45) !important;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.52) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+}
+
+.ew-main .ew-pay-kpi-card .ew-kpi-label {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-pay-kpi-card .ew-kpi-sub {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-pay-kpi-card.is-paid .ew-pay-kpi-dot,
+.ew-main .ew-pay-kpi-card.is-paid .ew-pay-kpi-val,
+.ew-main .ew-pay-kpi-card.is-full .ew-pay-kpi-dot,
+.ew-main .ew-pay-kpi-card.is-full .ew-pay-kpi-val {
+    color: #6ee7b7 !important;
+}
+
+.ew-main .ew-pay-kpi-card.is-advance .ew-pay-kpi-dot,
+.ew-main .ew-pay-kpi-card.is-advance .ew-pay-kpi-val {
+    color: #93c5fd !important;
+}
+
+.ew-main .ew-pay-kpi-card.is-pending .ew-pay-kpi-dot,
+.ew-main .ew-pay-kpi-card.is-pending .ew-pay-kpi-val {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-pay-source-card {
+    background: rgba(24, 9, 12, 0.72) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top-width: 3px !important;
+    color: #f3e6e0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    isolation: isolate;
+    transform: none !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.ew-main .ew-pay-source-card:hover {
+    background: rgba(24, 9, 12, 0.72) !important;
+    border-color: rgba(255, 214, 170, 0.45) !important;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.52) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+}
+
+.ew-main .ew-pay-source-title {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-pay-source-stat {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.16) !important;
+}
+
+.ew-main .ew-pay-source-stat span {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-pay-source-stat strong.is-paid {
+    color: #6ee7b7 !important;
+}
+
+.ew-main .ew-pay-source-stat strong.is-advance {
+    color: #93c5fd !important;
+}
+
+.ew-main .ew-pay-source-stat strong.is-pending {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-pay-source-progress {
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.ew-main .ew-pay-source-bar {
+    background: linear-gradient(90deg, #dc2626 0%, #fde68a 100%) !important;
+}
+
+.ew-main .ew-pay-toolbar {
+    border-bottom: 1px solid rgba(255, 214, 170, 0.18) !important;
+}
+
+.ew-main .ew-pay-table-wrap {
+    background: rgba(16, 6, 8, 0.64) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-main .ew-pay-table th {
+    background: rgba(220, 38, 38, 0.22) !important;
+    color: #fde68a !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-main .ew-pay-table td {
+    border-bottom: 1px solid rgba(255, 214, 170, 0.10) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-table tbody tr:hover,
+.ew-main .ew-pay-table tbody tr:hover {
+    background: rgba(220, 38, 38, 0.14) !important;
+}
+
+.ew-main .ew-table tbody tr:hover td,
+.ew-main .ew-pay-table tbody tr:hover td {
+    background: transparent !important;
+}
+
+.ew-main .ew-pay-project-title,
+.ew-main .ew-pay-amt-total,
+.ew-main .ew-pay-date-cell strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-pay-project-meta,
+.ew-main .ew-pay-project-notes,
+.ew-main .ew-pay-type-cell,
+.ew-main .ew-pay-method-cell,
+.ew-main .ew-pay-date-cell div {
+    color: #f3dcd4 !important;
+}
+
+.ew-main .ew-pay-amt-advance {
+    color: #93c5fd !important;
+}
+
+.ew-main .ew-pay-amt-paid {
+    color: #6ee7b7 !important;
+}
+
+.ew-main .ew-pay-amt-pending {
+    color: #fde68a !important;
+}
+
+.ew-main .ew-pay-source-pill,
+.ew-main .ew-pay-source-pill.is-events,
+.ew-main .ew-pay-source-pill.is-brands,
+.ew-main .ew-pay-source-pill.is-movies {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+}
+
+.ew-main .ew-pay-empty {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px dashed rgba(255, 214, 170, 0.24) !important;
+}
+
+.ew-main .ew-pay-empty-icon {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+}
+
+.ew-main .ew-pay-empty strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-pay-empty p {
+    color: #f3dcd4 !important;
+}
+
+/* Payment Details Modal */
+#ew-payment-detail-modal .ew-pay-modal-card {
+    background: rgba(24, 9, 12, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-title {
+    color: #ffffff !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-subtitle {
+    color: #fde68a !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi,
+#ew-payment-detail-modal .ew-pay-modal-details {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    color: #f3e6e0 !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi-label {
+    color: #fde68a !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi-val {
+    color: #ffffff !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi.is-advance .ew-pay-modal-kpi-val {
+    color: #93c5fd !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi.is-paid .ew-pay-modal-kpi-val {
+    color: #6ee7b7 !important;
+}
+
+#ew-payment-detail-modal .ew-pay-modal-kpi.is-pending .ew-pay-modal-kpi-val {
+    color: #fde68a !important;
+}
+
+/* ==================== ALL POPOUTS & MODALS (CINEMATIC STAGE GLASS) ==================== */
+.ew-photo-modal,
+.ew-modal-backdrop {
+    background: rgba(10, 3, 5, 0.76) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.ew-photo-modal-card,
+.ew-person-modal-card,
+.ew-chat-modal-card,
+.ew-modal {
+    background: rgba(24, 9, 12, 0.94) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65) !important;
+}
+
+.ew-person-modal-head,
+.ew-modal-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.20) !important;
+}
+
+.ew-person-modal-card h1,
+.ew-person-modal-card h2,
+.ew-person-modal-card h3,
+.ew-person-modal-card h4,
+.ew-person-modal-card strong,
+.ew-modal h1,
+.ew-modal h2,
+.ew-modal h3,
+.ew-modal h4,
+.ew-modal strong {
+    color: #ffffff !important;
+}
+
+.ew-person-modal-card .ew-app-meta,
+.ew-modal .ew-app-meta,
+.ew-person-modal-card label,
+.ew-modal label {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-person-modal-body,
+.ew-modal-body,
+.ew-person-modal-card p,
+.ew-modal p,
+.ew-photo-modal-caption {
+    color: #f3dcd4 !important;
+}
+
+.ew-person-modal-close,
+.ew-photo-modal-close,
+.ew-modal-header .ew-icon-btn {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.42) !important;
+}
+
+.ew-person-modal-close:hover,
+.ew-photo-modal-close:hover,
+.ew-modal-header .ew-icon-btn:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.ew-person-modal-card .ew-badge,
+.ew-person-modal-card .module-tag,
+.ew-person-modal-card .ew-meta-note,
+.ew-modal .ew-badge,
+.ew-modal .module-tag,
+.ew-modal .ew-meta-note {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.ew-person-modal-card input,
+.ew-person-modal-card textarea,
+.ew-person-modal-card select,
+.ew-modal input,
+.ew-modal textarea,
+.ew-modal select {
+    background: rgba(14, 5, 7, 0.70) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+}
+
+.ew-person-modal-card .ew-btn-primary,
+.ew-modal .ew-btn-primary {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+}
+
+.ew-person-modal-card .ew-btn-outline,
+.ew-modal .ew-btn-outline {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff7ed !important;
+    border: 1px solid rgba(255, 214, 170, 0.30) !important;
+}
+
+.ew-person-modal-card .ew-btn-outline:hover,
+.ew-modal .ew-btn-outline:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+}
+
+.ew-chat-messages {
+    background: rgba(14, 5, 7, 0.68) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+}
+
+.ew-chat-bubble {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-chat-bubble.mine,
+.ew-chat-bubble.sent {
+    background: rgba(220, 38, 38, 0.34) !important;
+    border-color: rgba(255, 214, 170, 0.32) !important;
+    color: #ffffff !important;
+}
+
+/* ==================== RESPONSIVE & REDUCED MOTION ==================== */
+@media (max-width: 960px) {
+    .ew-shell { grid-template-columns: 1fr !important; }
+    .ew-sidebar {
+        position: fixed !important;
+        left: 0;
+        right: auto !important;
+        width: 260px !important;
+    }
+}
+
+@media (max-width: 800px) {
+    .ew-cinematic-bg .beam.b3,
+    .ew-cinematic-bg .float { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ew-cinematic-bg .beam,
+    .ew-cinematic-bg .orb,
+    .ew-cinematic-bg .float,
+    .ew-cinematic-bg .mote,
+    .ew-cinematic-bg::after,
+    body::after { animation: none !important; }
+    .ew-cinematic-bg .mote { display: none; }
+    .ew-cinematic-bg::after { opacity: 0.5; }
 }

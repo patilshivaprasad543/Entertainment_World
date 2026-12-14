@@ -67,6 +67,9 @@ public class EventManagementService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private UserAudienceBookingRepository audienceBookingRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformContractService platformContractService;
+
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -290,7 +293,7 @@ public class EventManagementService {
             matched.forEach(p -> p.setViewsCount(p.getViewsCount() + 1));
             postRepository.saveAll(matched);
         }
-        return matched.stream().map(this::toPostMap).toList();
+        return matched.stream().map(p -> toPostMap(p, viewer)).toList();
     }
 
     @Transactional
@@ -439,20 +442,50 @@ public class EventManagementService {
         }
     }
 
+    private static boolean hasActorId(String csv, Long userId) {
+        if (userId == null || !isNotBlank(csv)) return false;
+        String target = String.valueOf(userId);
+        return Arrays.stream(csv.split(",")).map(String::trim).anyMatch(target::equals);
+    }
+
+    private static String appendActorId(String csv, Long userId) {
+        if (userId == null) return csv;
+        if (hasActorId(csv, userId)) return csv;
+        String idStr = String.valueOf(userId);
+        return isNotBlank(csv) ? csv + "," + idStr : idStr;
+    }
+
     @Transactional
     public Map<String, Object> likePost(Long id) {
+        return likePost(null, id);
+    }
+
+    @Transactional
+    public Map<String, Object> likePost(UserAccount actor, Long id) {
         EventPost p = postRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (actor != null && hasActorId(p.getLikedUserIds(), actor.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already liked this post.");
+        }
         p.setLikesCount(p.getLikesCount() + 1);
-        return toPostMap(postRepository.save(p));
+        if (actor != null) {
+            p.setLikedUserIds(appendActorId(p.getLikedUserIds(), actor.getId()));
+        }
+        return toPostMap(postRepository.save(p), actor);
     }
 
     @Transactional
     public Map<String, Object> commentPost(UserAccount org, Long id, String comment) {
         if (!isNotBlank(comment)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment cannot be empty.");
         EventPost p = postRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
-        String entry = org.getFullName() + ": " + comment.trim();
+        if (org != null && hasActorId(p.getCommentedUserIds(), org.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already commented on this post.");
+        }
+        String entry = (org != null ? org.getFullName() : "Member") + ": " + comment.trim();
         p.setCommentsLog(p.getCommentsLog() == null ? entry : p.getCommentsLog() + "\n" + entry);
-        return toPostMap(postRepository.save(p));
+        if (org != null) {
+            p.setCommentedUserIds(appendActorId(p.getCommentedUserIds(), org.getId()));
+        }
+        return toPostMap(postRepository.save(p), org);
     }
 
     @Transactional
@@ -465,16 +498,22 @@ public class EventManagementService {
         }
         EventPost p = postRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found."));
+        if (actor != null && hasActorId(p.getRatedUserIds(), actor.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You have already rated this post.");
+        }
         if (rating != null) {
             p.setRatingSum(p.getRatingSum() + rating);
             p.setRatingCount(p.getRatingCount() + 1);
         }
+        if (actor != null) {
+            p.setRatedUserIds(appendActorId(p.getRatedUserIds(), actor.getId()));
+        }
         String stars = rating != null ? ("★" + rating + "/5 ") : "";
         String body = isNotBlank(comment) ? comment.trim() : "Rated this promotional post";
-        String entry = actor.getFullName() + ": " + stars + body;
+        String entry = (actor != null ? actor.getFullName() : "Member") + ": " + stars + body;
         p.setCommentsLog(p.getCommentsLog() == null ? entry : p.getCommentsLog() + "\n" + entry);
         p.setUpdatedAt(LocalDateTime.now());
-        return toPostMap(postRepository.save(p));
+        return toPostMap(postRepository.save(p), actor);
     }
 
     @Transactional
@@ -1987,13 +2026,43 @@ public class EventManagementService {
         m.put("photos", toPhotoUrls(e));
         m.put("videos", toVideoUrls(e));
         m.put("customerUpdateInfo", extractCustomerUpdateInfo(e));
+        int totalPassQty = e.getPassTotalQuantity() != null ? e.getPassTotalQuantity() : 100;
+        int passesSold = 0;
+        BigDecimal passRevenue = BigDecimal.ZERO;
+        if (audienceBookingRepository != null && e.getId() != null) {
+            java.util.regex.Pattern guestPat = java.util.regex.Pattern.compile("Guests:\\s*(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+            for (UserAudienceBooking ab : audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", e.getId())) {
+                String st = ab.getStatus() == null ? "" : ab.getStatus().toUpperCase(Locale.ROOT);
+                if (st.contains("CANCEL")) continue;
+                int qty = 1;
+                if (ab.getNotes() != null) {
+                    java.util.regex.Matcher gm = guestPat.matcher(ab.getNotes());
+                    if (gm.find()) {
+                        try { qty = Math.max(1, Integer.parseInt(gm.group(1))); } catch (NumberFormatException ignored) {}
+                    }
+                }
+                passesSold += qty;
+                if (ab.getAmount() != null) {
+                    passRevenue = passRevenue.add(ab.getAmount());
+                }
+            }
+        }
+        int passesRemaining = Math.max(0, totalPassQty - passesSold);
         m.put("passesPublished", e.isPassesPublished());
         m.put("passPrice", e.getPassPrice() != null ? e.getPassPrice() : BigDecimal.ZERO);
-        m.put("passTotalQuantity", e.getPassTotalQuantity() != null ? e.getPassTotalQuantity() : 100);
+        m.put("passTotalQuantity", totalPassQty);
+        m.put("passesSold", passesSold);
+        m.put("passesRemaining", passesRemaining);
+        m.put("passesSoldOut", totalPassQty > 0 && passesRemaining == 0);
+        m.put("passRevenue", passRevenue);
         return m;
     }
 
     private Map<String, Object> toPostMap(EventPost p) {
+        return toPostMap(p, null);
+    }
+
+    private Map<String, Object> toPostMap(EventPost p, UserAccount viewer) {
         String rawMedia = p.getMediaFileName();
         String mediaUrl = isNotBlank(rawMedia)
                 ? (rawMedia.startsWith("/") || rawMedia.startsWith("http") ? rawMedia : "/api/organizer/media/" + rawMedia)
@@ -2032,6 +2101,9 @@ public class EventManagementService {
         m.put("ratingCount", p.getRatingCount());
         m.put("avgRating", avgRating);
         m.put("viewsCount", p.getViewsCount());
+        m.put("likedByMe", viewer != null && hasActorId(p.getLikedUserIds(), viewer.getId()));
+        m.put("commentedByMe", viewer != null && hasActorId(p.getCommentedUserIds(), viewer.getId()));
+        m.put("ratedByMe", viewer != null && hasActorId(p.getRatedUserIds(), viewer.getId()));
         m.put("isVideo", isVid);
         m.put("likesCount", p.getLikesCount());
         m.put("commentsLog", p.getCommentsLog());
@@ -2272,6 +2344,252 @@ public class EventManagementService {
         String safeName = UUID.randomUUID() + "_" + original.replaceAll("[^a-zA-Z0-9._-]", "_");
         Files.copy(file.getInputStream(), targetDir.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
         return safeName;
+    }
+
+    // ==================== CLIENT ENQUIRIES (EVENT <-> USERS CONTRACT & PAYMENT) ====================
+
+    public List<Map<String, Object>> listClientEnquiries(UserAccount org) {
+        if (audienceBookingRepository == null) return List.of();
+        return audienceBookingRepository.findAll().stream()
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && org.getId().equals(b.getTargetId()))
+                .sorted(Comparator.comparing(UserAudienceBooking::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(b -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    UserAccount client = b.getUserAccount();
+                    m.put("id", b.getId());
+                    m.put("bookingCode", b.getBookingCode());
+                    m.put("title", b.getTitle());
+                    m.put("venueOrHost", b.getVenueOrHost());
+                    m.put("scheduledSlot", b.getScheduledSlot());
+                    m.put("amount", b.getAmount());
+                    m.put("notes", b.getNotes() == null ? "" : b.getNotes());
+                    m.put("status", b.getStatus());
+                    m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
+                    m.put("clientUserId", client != null ? client.getId() : null);
+                    m.put("clientName", client != null ? client.getFullName() : "Guest User");
+                    m.put("clientEmail", client != null ? client.getEmail() : "");
+                    m.put("clientPhone", client != null && client.getPhone() != null ? client.getPhone() : "");
+                    enrichClientEnquiryContractAndPayment(m, b);
+                    return m;
+                })
+                .toList();
+    }
+
+    public void enrichClientEnquiryContractAndPayment(Map<String, Object> m, UserAudienceBooking b) {
+        if (b == null || b.getId() == null) return;
+        PlatformContract ct = findActiveClientEnquiryContract(b.getId());
+        if (ct != null) {
+            String cStatus = ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "SENT";
+            boolean signed = Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus);
+            m.put("contractId", ct.getId());
+            m.put("contractNumber", ct.getContractNumber());
+            m.put("contractStatus", cStatus);
+            m.put("contractSigned", signed);
+            m.put("contractAmount", ct.getAgreedAmount());
+            m.put("contractTerms", ct.getTermsAndConditions() != null ? ct.getTermsAndConditions() : "");
+            m.put("acceptedByFirstParty", ct.isAcceptedByFirstParty());
+            m.put("acceptedBySecondParty", ct.isAcceptedBySecondParty());
+        } else {
+            m.put("contractId", null);
+            m.put("contractNumber", "");
+            m.put("contractStatus", "NONE");
+            m.put("contractSigned", false);
+            m.put("contractAmount", b.getAmount() != null ? b.getAmount() : BigDecimal.ZERO);
+            m.put("contractTerms", "");
+            m.put("acceptedByFirstParty", false);
+            m.put("acceptedBySecondParty", false);
+        }
+
+        BigDecimal total = ct != null && ct.getAgreedAmount() != null && ct.getAgreedAmount().compareTo(BigDecimal.ZERO) > 0
+                ? ct.getAgreedAmount()
+                : (b.getAmount() != null ? b.getAmount() : BigDecimal.ZERO);
+        EventPaymentRecord pay = isNotBlank(b.getBookingCode())
+                ? paymentRepository.findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(b.getBookingCode()).orElse(null)
+                : null;
+        BigDecimal paid = pay != null && pay.getPaidAmount() != null ? pay.getPaidAmount() : BigDecimal.ZERO;
+        BigDecimal rem = pay != null && pay.getRemainingBalance() != null
+                ? pay.getRemainingBalance()
+                : total.subtract(paid).max(BigDecimal.ZERO);
+        String payStatus = pay != null && isNotBlank(pay.getPaymentStatus())
+                ? pay.getPaymentStatus()
+                : (paid.compareTo(BigDecimal.ZERO) > 0 && rem.compareTo(BigDecimal.ZERO) <= 0 ? "PAID" : "PENDING");
+        m.put("totalAmount", total);
+        m.put("paidAmount", paid);
+        m.put("remainingBalance", rem);
+        m.put("paymentStatus", payStatus);
+    }
+
+    private PlatformContract findActiveClientEnquiryContract(Long bookingId) {
+        if (platformContractRepository == null || bookingId == null) return null;
+        return platformContractRepository.findByRelatedModuleAndRelatedRecordIdOrderByIdDesc("CLIENT_ENQUIRY", bookingId)
+                .stream()
+                .filter(c -> !"CANCELLED".equalsIgnoreCase(c.getContractStatus()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    @Transactional
+    public Map<String, Object> createClientEnquiryContract(UserAccount org, Long bookingId, Map<String, Object> body) {
+        if (audienceBookingRepository == null || platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Client enquiry contract service unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findById(bookingId)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && org.getId().equals(b.getTargetId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        if (booking.getUserAccount() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Client account not found for this enquiry.");
+        }
+        PlatformContract existing = findActiveClientEnquiryContract(bookingId);
+        if (existing != null) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            enrichClientEnquiryContractAndPayment(out, booking);
+            return out;
+        }
+        BigDecimal agreed = toDecimal(body != null ? body.get("agreedAmount") : null,
+                booking.getAmount() != null ? booking.getAmount() : BigDecimal.ZERO);
+        if (agreed.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a valid agreed contract amount (> 0).");
+        }
+        booking.setAmount(agreed);
+        if ("ENQUIRY_SENT".equalsIgnoreCase(booking.getStatus()) || "REVIEWED".equalsIgnoreCase(booking.getStatus())) {
+            booking.setStatus("CONFIRMED");
+        }
+        audienceBookingRepository.save(booking);
+
+        String terms = body != null && isNotBlank(str(body.get("termsAndConditions")))
+                ? str(body.get("termsAndConditions")).trim()
+                : "Standard Event Management & Client Contract (" + booking.getBookingCode()
+                        + "). Agreed Amount: ₹" + agreed.toPlainString()
+                        + ". Payment unlocks only after both parties sign/accept this contract.";
+        Map<String, Object> cBody = new LinkedHashMap<>();
+        cBody.put("secondPartyId", booking.getUserAccount().getId());
+        cBody.put("contractType", "EVENT_CLIENT_ENQUIRY");
+        cBody.put("relatedModule", "CLIENT_ENQUIRY");
+        cBody.put("relatedRecordId", booking.getId());
+        cBody.put("serviceDetails", booking.getTitle() + " (" + booking.getBookingCode() + ")");
+        cBody.put("agreedAmount", agreed);
+        cBody.put("termsAndConditions", terms);
+        cBody.put("contractStatus", "SENT");
+        platformContractService.createContract(org, cBody);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> signClientEnquiryContract(UserAccount actor, Long bookingId) {
+        if (audienceBookingRepository == null || platformContractService == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Client enquiry contract service unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findById(bookingId)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        boolean isClient = booking.getUserAccount() != null && Objects.equals(booking.getUserAccount().getId(), actor.getId());
+        boolean isOrg = Objects.equals(booking.getTargetId(), actor.getId());
+        if (!isClient && !isOrg) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a party to this client enquiry.");
+        }
+        PlatformContract ct = findActiveClientEnquiryContract(bookingId);
+        if (ct == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No contract found for this enquiry yet. Event Manager must create the contract first.");
+        }
+        String cStatus = ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "SENT";
+        if (!Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus)) {
+            platformContractService.updateStatus(actor, ct.getId(), "ACCEPTED");
+        }
+        if ("ENQUIRY_SENT".equalsIgnoreCase(booking.getStatus()) || "REVIEWED".equalsIgnoreCase(booking.getStatus())) {
+            booking.setStatus("CONFIRMED");
+            audienceBookingRepository.save(booking);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> payClientEnquiry(UserAccount client, Long bookingId, Map<String, Object> body) {
+        if (audienceBookingRepository == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Enquiry repository unavailable.");
+        }
+        UserAudienceBooking booking = audienceBookingRepository.findByIdAndUserAccount(bookingId, client)
+                .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client enquiry not found."));
+        PlatformContract ct = findActiveClientEnquiryContract(bookingId);
+        String cStatus = ct != null && ct.getContractStatus() != null ? ct.getContractStatus().trim().toUpperCase(Locale.ROOT) : "NONE";
+        if (ct == null || !Set.of("ACCEPTED", "SIGNED", "ACTIVE", "COMPLETED").contains(cStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Contract must be created and signed before making payment.");
+        }
+        BigDecimal total = ct.getAgreedAmount() != null && ct.getAgreedAmount().compareTo(BigDecimal.ZERO) > 0
+                ? ct.getAgreedAmount()
+                : (booking.getAmount() != null ? booking.getAmount() : BigDecimal.ZERO);
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Contract amount must be greater than zero.");
+        }
+        UserAccount organizer = booking.getTargetId() != null
+                ? userAccountRepository.findById(booking.getTargetId()).orElse(null)
+                : null;
+        if (organizer == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event organizer not found.");
+        }
+        EventPaymentRecord rec = paymentRepository.findFirstByBookingReferenceIgnoreCaseOrderByIdDesc(booking.getBookingCode())
+                .orElseGet(() -> {
+                    EventPaymentRecord np = new EventPaymentRecord();
+                    np.setOrganizer(organizer);
+                    np.setBookingReference(booking.getBookingCode());
+                    np.setPayeeType("CLIENT_ENQUIRY");
+                    np.setPayeeName(client.getFullName());
+                    np.setBookingAmount(total);
+                    np.setPaidAmount(BigDecimal.ZERO);
+                    np.setRemainingBalance(total);
+                    np.setContractStatus("SIGNED");
+                    np.setCreatedAt(LocalDateTime.now());
+                    return np;
+                });
+
+        BigDecimal alreadyPaid = rec.getPaidAmount() != null ? rec.getPaidAmount() : BigDecimal.ZERO;
+        BigDecimal remAllowed = total.subtract(alreadyPaid).max(BigDecimal.ZERO);
+        BigDecimal payNow = toDecimal(body != null ? body.get("paidAmount") : null,
+                toDecimal(body != null ? body.get("amount") : null, remAllowed));
+        if (payNow.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero.");
+        }
+        if (payNow.compareTo(remAllowed) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Payment amount (₹" + payNow + ") exceeds remaining balance (₹" + remAllowed + ").");
+        }
+
+        BigDecimal newPaid = alreadyPaid.add(payNow);
+        BigDecimal newRem = total.subtract(newPaid).max(BigDecimal.ZERO);
+        String payStatus = newRem.compareTo(BigDecimal.ZERO) <= 0 ? "PAID" : "PARTIALLY_PAID";
+        rec.setBookingAmount(total);
+        rec.setPaidAmount(newPaid);
+        rec.setRemainingBalance(newRem);
+        rec.setPaymentStatus(payStatus);
+        rec.setContractStatus("SIGNED");
+        rec.setPaymentMode(strOrDefault(body != null ? body.get("paymentMode") : null, "RAZORPAY"));
+        rec.setUpdatedAt(LocalDateTime.now());
+        paymentRepository.save(rec);
+
+        booking.setStatus(payStatus);
+        audienceBookingRepository.save(booking);
+
+        notificationRepository.save(new VendorNotification(
+                organizer,
+                "Client Enquiry Payment: " + booking.getBookingCode(),
+                client.getFullName() + " paid ₹" + payNow.toPlainString() + " (" + payStatus + ") for " + booking.getTitle() + ".",
+                "CLIENT_ENQUIRY_PAYMENT",
+                booking.getId()
+        ));
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", booking.getId());
+        out.put("status", booking.getStatus());
+        enrichClientEnquiryContractAndPayment(out, booking);
+        return out;
     }
 
     private static String str(Object o) { return o == null ? null : String.valueOf(o); }
