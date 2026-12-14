@@ -1212,7 +1212,21 @@ public class RecruiterDashboardController {
         Set<Long> unlockedIds = getUnlockedContactIds(company.getId());
         Set<Long> savedIds = getSavedArtistIds(company.getId());
 
-        List<ProjectApplication> rawApps = appRepo.findByProjectIdOrderByAppliedAtDesc(activeProject.getId());
+        List<ProjectApplication> allProjectApps = appRepo.findByProjectIdOrderByAppliedAtDesc(activeProject.getId());
+        Set<String> lockedAppStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+        Set<Long> lockedArtistsInProject = allProjectApps.stream()
+                .filter(pa -> pa.getStatus() != null && lockedAppStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT)))
+                .map(ProjectApplication::getArtistId)
+                .collect(Collectors.toSet());
+        List<ProjectApplication> rawApps = allProjectApps.stream()
+                .filter(pa -> {
+                    String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+                    return !(pa.getActingRequirementId() == null
+                            && lockedArtistsInProject.contains(pa.getArtistId())
+                            && !lockedAppStatuses.contains(st)
+                            && !"REJECTED".equals(st));
+                })
+                .toList();
         List<String> roles = rawApps.stream().map(ProjectApplication::getRoleName).filter(Objects::nonNull).distinct().toList();
         String query = q.trim().toLowerCase(Locale.ROOT);
         String langF = language.trim().toLowerCase(Locale.ROOT);
@@ -1311,7 +1325,17 @@ public class RecruiterDashboardController {
                 .orElseThrow(() -> new IllegalArgumentException("Unauthorized project access"));
         authHelper.requireProjectAccess(session, project.getId());
         authHelper.requireTeamPermission(session, "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
+        String prevStatus = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
         String status = body.getOrDefault("status", "SHORTLISTED").toUpperCase(Locale.ROOT);
+        boolean allowUnlock = "true".equalsIgnoreCase(body.getOrDefault("allowUnlock", "false"));
+        Set<String> lockedStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+        Set<String> preLockStatuses = Set.of("APPLIED", "SUBMITTED", "UNDER_REVIEW", "SHORTLISTED",
+                "INVITED", "AUDITION_INVITED", "AUDITION_COMPLETED", "SUGGESTED", "RESCHEDULED");
+        if (lockedStatuses.contains(prevStatus) && preLockStatuses.contains(status) && !allowUnlock) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Candidate is already Cast / Locked (" + prevStatus + "). Unlock explicitly before moving back to Shortlisted."
+            ));
+        }
         pa.setStatus(status);
         pa.setUpdatedAt(LocalDateTime.now());
         ProjectApplication saved = appRepo.save(pa);
@@ -1338,6 +1362,11 @@ public class RecruiterDashboardController {
         authHelper.requireTeamPermission(session, "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
 
         String prevStatus = pa.getStatus();
+        String prevStatusUpper = prevStatus == null ? "" : prevStatus.trim().toUpperCase(Locale.ROOT);
+        boolean allowUnlock = Boolean.parseBoolean(String.valueOf(body.getOrDefault("allowUnlock", false)));
+        Set<String> lockedStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+        Set<String> preLockStatuses = Set.of("APPLIED", "SUBMITTED", "UNDER_REVIEW", "SHORTLISTED",
+                "INVITED", "AUDITION_INVITED", "AUDITION_COMPLETED", "SUGGESTED", "RESCHEDULED");
         if (body.containsKey("status") && body.get("status") != null && !String.valueOf(body.get("status")).isBlank()) {
             String st = String.valueOf(body.get("status")).trim().toUpperCase(Locale.ROOT);
             if (!Set.of("APPLIED", "SUBMITTED", "UNDER_REVIEW", "SHORTLISTED", "INVITED", "AUDITION_INVITED",
@@ -1345,6 +1374,11 @@ public class RecruiterDashboardController {
                     "OFFER_SENT", "OFFER_ACCEPTED", "OFFER_DECLINED", "CONTRACT_SIGNED",
                     "CONFIRMED", "WITHDRAWN", "CANCELLED", "RESCHEDULED").contains(st)) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Unsupported application status: " + st));
+            }
+            if (lockedStatuses.contains(prevStatusUpper) && preLockStatuses.contains(st) && !allowUnlock) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "error", "Candidate is already Cast / Locked (" + prevStatusUpper + "). Unlock explicitly before moving back to Shortlisted."
+                ));
             }
             pa.setStatus(st);
         }
@@ -1674,12 +1708,28 @@ public class RecruiterDashboardController {
             Map<Long, ArtistProfile> artistsById = artistRepo.findAllById(artistIds).stream()
                     .collect(Collectors.toMap(ArtistProfile::getId, a -> a));
             int invitedCount = 0;
+            int skippedLocked = 0;
+            Set<String> lockedStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+            Set<Long> lockedArtistIdsInProj = appRepo.findByProjectIdOrderByAppliedAtDesc(resolvedProjectId).stream()
+                    .filter(existingApp -> existingApp.getStatus() != null
+                            && lockedStatuses.contains(existingApp.getStatus().trim().toUpperCase(Locale.ROOT)))
+                    .map(ProjectApplication::getArtistId)
+                    .collect(Collectors.toSet());
             for (Long aid : artistIds) {
                 ArtistProfile artist = artistsById.get(aid);
                 if (artist == null) continue;
+                if (lockedArtistIdsInProj.contains(aid)) {
+                    skippedLocked++;
+                    continue;
+                }
 
                 ProjectApplication pa = appRepo.findFirstByProjectIdAndArtistIdOrderByIdDesc(resolvedProjectId, aid)
                         .orElseGet(ProjectApplication::new);
+                if (pa.getId() != null && pa.getStatus() != null
+                        && lockedStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT))) {
+                    skippedLocked++;
+                    continue;
+                }
                 pa.setProjectId(resolvedProjectId);
                 pa.setArtistId(aid);
                 if (pa.getRoleName() == null || pa.getRoleName().isBlank()) {
@@ -1732,6 +1782,10 @@ public class RecruiterDashboardController {
                 );
                 invitedCount++;
             }
+            if (invitedCount == 0 && skippedLocked > 0) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "error", "Selected artist(s) are already Cast / Locked in this project and were kept Locked."));
+            }
             if (invitedCount == 0) {
                 return ResponseEntity.badRequest().body(Map.of("error", "No valid artist profiles found for selected IDs."));
             }
@@ -1740,7 +1794,9 @@ public class RecruiterDashboardController {
             notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
                     "Audition Invites Dispatched",
                     invitedCount + " artist(s) were invited to audition for '" + targetProject.getProjectTitle() + "'.");
-            return ResponseEntity.ok(Map.of("message", "Invited " + invitedCount + " artist(s) to audition."));
+            String msg = "Invited " + invitedCount + " artist(s) to audition."
+                    + (skippedLocked > 0 ? " (" + skippedLocked + " already-locked artist(s) kept Cast / Locked.)" : "");
+            return ResponseEntity.ok(Map.of("message", msg, "invitedCount", invitedCount, "skippedLocked", skippedLocked));
         }
 
         if ("TAG_FOLDER".equalsIgnoreCase(action)) {

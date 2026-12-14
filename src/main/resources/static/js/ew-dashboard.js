@@ -32,7 +32,9 @@
     txProfType: 'ALL',
     txPayStatus: 'ALL',
     cachedSearchArtists: [],
-    cachedApplications: []
+    cachedApplications: [],
+    knownArtistCities: [],
+    searchFiltersOpen: false
   };
 
   const MOVIE_GENRES = [
@@ -2194,6 +2196,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       });
+      state.selectedArtistIds.clear();
       EW.toast(`Application updated to ${status}!`);
       await refreshOverview();
       renderApplications();
@@ -2220,8 +2223,13 @@
         <div>
           <label class="form-label">Decision Status</label>
           <select name="status" class="form-select">
-            ${['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INVITED', 'AUDITION_INVITED', 'AUDITION_COMPLETED', 'SUGGESTED', 'SELECTED', 'OFFER_SENT', 'REJECTED'].map(s =>
-              `<option value="${s}" ${item.applicationStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+            ${['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INVITED', 'AUDITION_INVITED', 'AUDITION_COMPLETED', 'SUGGESTED', 'SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED', 'REJECTED'].map(s => {
+              const curUp = String(item.applicationStatus || '').toUpperCase();
+              const lockedSet = new Set(['SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED']);
+              const preSet = new Set(['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INVITED', 'AUDITION_INVITED', 'AUDITION_COMPLETED', 'SUGGESTED']);
+              const disabledAttr = (lockedSet.has(curUp) && preSet.has(s)) ? 'disabled' : '';
+              return `<option value="${s}" ${curUp === s ? 'selected' : ''} ${disabledAttr}>${s}</option>`;
+            }).join('')}
           </select>
         </div>
         <div>
@@ -2279,6 +2287,43 @@
   };
 
   // ================= 5. SEARCH ARTISTS + ACTOR MANAGEMENT =================
+  function collectSearchFormFilters(formEl, overrides = {}) {
+    const fd = new FormData(formEl);
+    return {
+      sortBy: fd.get('sortBy') || 'Relevant',
+      professionalType: fd.get('professionalType') || 'ALL',
+      category: fd.get('category') || 'All',
+      gender: fd.get('gender') || 'All',
+      agency: fd.get('agency') || 'All',
+      ageMin: Number(fd.get('ageMin') || 0),
+      ageMax: Number(fd.get('ageMax') || 75),
+      city: String((overrides.city !== undefined ? overrides.city : fd.get('city')) || '').trim(),
+      expertise: fd.get('expertise') || 'All',
+      language: String(fd.get('language') || '').trim(),
+      skills: String(fd.get('skills') || '').trim(),
+      keyword: String((overrides.keyword !== undefined ? overrides.keyword : fd.get('keyword')) || '').trim(),
+      videoOnly: fd.has('videoOnly'),
+      verifiedOnly: fd.has('verifiedOnly'),
+      recordHistory: overrides.recordHistory !== false
+    };
+  }
+
+  function countActiveAdvancedFilters(f) {
+    let n = 0;
+    if (f.sortBy && f.sortBy !== 'Relevant') n++;
+    if (f.professionalType && f.professionalType !== 'ALL') n++;
+    if (f.category && f.category !== 'All') n++;
+    if (f.gender && f.gender !== 'All') n++;
+    if (f.agency && f.agency !== 'All') n++;
+    if (Number(f.ageMin || 0) > 0 || Number(f.ageMax ?? 75) < 75) n++;
+    if (f.expertise && f.expertise !== 'All') n++;
+    if (String(f.language || '').trim()) n++;
+    if (String(f.skills || '').trim()) n++;
+    if (f.videoOnly) n++;
+    if (f.verifiedOnly) n++;
+    return n;
+  }
+
   async function renderSearchArtists(customFilters = null) {
     const filters = customFilters || {
       sortBy: 'Relevant', professionalType: 'ALL', category: 'All', gender: 'All', agency: 'All',
@@ -2291,11 +2336,65 @@
     });
     state.cachedSearchArtists = res.artists || [];
 
+    const discoveredCities = state.cachedSearchArtists
+      .map(a => String(a.city || '').trim())
+      .filter(Boolean);
+    const mergedCityMap = new Map();
+    [...(state.knownArtistCities || []), ...discoveredCities].forEach(c => {
+      const k = c.toLowerCase();
+      if (!mergedCityMap.has(k)) mergedCityMap.set(k, c);
+    });
+    state.knownArtistCities = Array.from(mergedCityMap.values()).sort((a, b) => a.localeCompare(b));
+
+    const advCount = countActiveAdvancedFilters(filters);
+    const hasAnyFilter = advCount > 0 || Boolean(String(filters.keyword || '').trim()) || Boolean(String(filters.city || '').trim());
+    const currentCityLc = String(filters.city || '').trim().toLowerCase();
+
     document.getElementById('dash-view').innerHTML = `
-      <div class="split-2">
-        <form id="artist-search-form" class="filter-panel">
-          <h3 style="margin-bottom:14px;">ACTOR DIRECTORY &amp; SEARCH</h3>
-          <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="ew-directory-wrap">
+        <div id="artist-search-topbar" class="card ew-search-topbar">
+          <div class="ew-search-field">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="top-artist-keyword" type="search" class="form-control ew-top-input" value="${EW.esc(filters.keyword || '')}" placeholder="Search actors by name, role, skills, keyword...">
+          </div>
+
+          <div class="ew-loc-combo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <select id="top-artist-city-pick" class="form-select ew-loc-select" title="Filter by location">
+              <option value="">All Locations</option>
+              ${state.knownArtistCities.map(c =>
+                `<option value="${EW.esc(c)}" ${currentCityLc && c.toLowerCase() === currentCityLc ? 'selected' : ''}>${EW.esc(c)}</option>`
+              ).join('')}
+            </select>
+            <input id="top-artist-city" type="text" class="form-control ew-loc-input" value="${EW.esc(filters.city || '')}" placeholder="Or type city...">
+          </div>
+
+          <div class="ew-search-top-actions">
+            <button id="top-artist-search-btn" type="button" class="btn btn-primary btn-sm">Search</button>
+            <button id="toggle-artist-filters-btn" type="button" class="btn btn-outline-dark btn-sm ew-filter-toggle ${state.searchFiltersOpen || advCount > 0 ? 'is-active' : ''}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:5px;"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+              Filters${advCount > 0 ? ` (${advCount})` : ''}
+            </button>
+            ${hasAnyFilter ? `<button type="button" onclick="renderSearchReset()" class="btn btn-outline-dark btn-sm">Reset</button>` : ''}
+          </div>
+        </div>
+
+        <form id="artist-search-form" class="card ew-filter-drawer" style="${state.searchFiltersOpen ? '' : 'display:none;'}">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h3 style="margin:0; font-size:0.98rem;">All Actor Filter Options</h3>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Refine talent directory by role type, category, age range, location, language, skills &amp; verification.</span>
+            </div>
+            <button id="close-artist-filters-btn" type="button" class="btn btn-outline-dark btn-sm">Hide Filters</button>
+          </div>
+
+          <div class="ew-filter-grid">
             <div>
               <label class="form-label">Sort By</label>
               <select name="sortBy" class="form-select">
@@ -2335,15 +2434,15 @@
               </select>
             </div>
             <div>
+              <label class="form-label">Location</label>
+              <input name="city" class="form-control" value="${EW.esc(filters.city || '')}" placeholder="Any (e.g. Mumbai, Bengaluru)">
+            </div>
+            <div>
               <label class="form-label">Age Range (${filters.ageMin} - ${filters.ageMax})</label>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <input type="number" name="ageMin" class="form-control" min="0" max="75" value="${filters.ageMin}">
                 <input type="number" name="ageMax" class="form-control" min="0" max="75" value="${filters.ageMax}">
               </div>
-            </div>
-            <div>
-              <label class="form-label">Location</label>
-              <input name="city" class="form-control" value="${EW.esc(filters.city)}" placeholder="Any (e.g. Mumbai, Delhi)">
             </div>
             <div>
               <label class="form-label">Experience / Expertise</label>
@@ -2356,60 +2455,127 @@
             </div>
             <div>
               <label class="form-label">Language</label>
-              <input name="language" class="form-control" value="${EW.esc(filters.language)}" placeholder="e.g. Hindi, English">
+              <input name="language" class="form-control" value="${EW.esc(filters.language || '')}" placeholder="e.g. Hindi, English">
             </div>
             <div>
               <label class="form-label">Skills</label>
               <input name="skills" class="form-control" value="${EW.esc(filters.skills || '')}" placeholder="e.g. Method Acting, Vocal, Stunts">
             </div>
-            <div>
+            <div style="grid-column:span 2;">
               <label class="form-label">Name / Keyword</label>
-              <input name="keyword" class="form-control" value="${EW.esc(filters.keyword)}" placeholder="e.g. drama, dubbing, lead">
+              <input name="keyword" class="form-control" value="${EW.esc(filters.keyword || '')}" placeholder="e.g. drama, dubbing, lead">
             </div>
-            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600;">
-              <input type="checkbox" name="videoOnly" ${filters.videoOnly ? 'checked' : ''}> Only with showreel video
-            </label>
-            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600;">
-              <input type="checkbox" name="verifiedOnly" ${filters.verifiedOnly ? 'checked' : ''}> Only verified actor profiles
-            </label>
-            <div style="display:flex; gap:8px; margin-top:6px;">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">SEARCH</button>
-              <button type="button" onclick="renderSearchReset()" class="btn btn-outline-dark btn-sm">RESET</button>
+          </div>
+
+          <div class="ew-filter-footer">
+            <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                <input type="checkbox" name="videoOnly" ${filters.videoOnly ? 'checked' : ''} style="accent-color:var(--lime);"> Only with showreel video
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                <input type="checkbox" name="verifiedOnly" ${filters.verifiedOnly ? 'checked' : ''} style="accent-color:var(--lime);"> Only verified actor profiles
+              </label>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" onclick="renderSearchReset()" class="btn btn-outline-dark btn-sm">Reset All</button>
+              <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
             </div>
           </div>
         </form>
 
-        <div>
-          ${renderBulkActionBar(res.total)}
-          <div class="artists-grid">
-            ${state.cachedSearchArtists.map(a => renderArtistCard(a)).join('') || '<div class="card" style="grid-column:1 / -1; padding:28px; text-align:center;">No artists matched your filters.</div>'}
-          </div>
+        ${renderBulkActionBar(res.total)}
+
+        <div class="artists-grid">
+          ${state.cachedSearchArtists.map(a => renderArtistCard(a)).join('') || '<div class="card" style="grid-column:1 / -1; padding:32px; text-align:center;">No artists matched your search or filters.</div>'}
         </div>
       </div>`;
 
-    document.getElementById('artist-search-form').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      renderSearchArtists({
-        sortBy: fd.get('sortBy'),
-        professionalType: fd.get('professionalType') || 'ALL',
-        category: fd.get('category'),
-        gender: fd.get('gender'),
-        agency: fd.get('agency'),
-        ageMin: Number(fd.get('ageMin') || 0),
-        ageMax: Number(fd.get('ageMax') || 75),
-        city: fd.get('city'),
-        expertise: fd.get('expertise'),
-        language: fd.get('language'),
-        skills: fd.get('skills'),
-        keyword: fd.get('keyword'),
-        videoOnly: fd.has('videoOnly'),
-        verifiedOnly: fd.has('verifiedOnly'),
+    const formEl = document.getElementById('artist-search-form');
+    const drawerEl = document.getElementById('artist-search-form');
+    const toggleBtn = document.getElementById('toggle-artist-filters-btn');
+    const closeDrawerBtn = document.getElementById('close-artist-filters-btn');
+    const topKwInput = document.getElementById('top-artist-keyword');
+    const topCityInput = document.getElementById('top-artist-city');
+    const topCitySelect = document.getElementById('top-artist-city-pick');
+    const topSearchBtn = document.getElementById('top-artist-search-btn');
+
+    const syncTopIntoForm = () => {
+      if (formEl && topKwInput && formEl.elements.keyword) formEl.elements.keyword.value = topKwInput.value;
+      if (formEl && topCityInput && formEl.elements.city) formEl.elements.city.value = topCityInput.value;
+    };
+
+    const runTopSearch = () => {
+      syncTopIntoForm();
+      renderSearchArtists(collectSearchFormFilters(formEl, {
+        keyword: topKwInput ? topKwInput.value : '',
+        city: topCityInput ? topCityInput.value : '',
         recordHistory: true
+      }));
+    };
+
+    if (toggleBtn && drawerEl) {
+      toggleBtn.addEventListener('click', () => {
+        state.searchFiltersOpen = !state.searchFiltersOpen;
+        drawerEl.style.display = state.searchFiltersOpen ? '' : 'none';
+        toggleBtn.classList.toggle('is-active', state.searchFiltersOpen || advCount > 0);
       });
+    }
+    if (closeDrawerBtn && drawerEl) {
+      closeDrawerBtn.addEventListener('click', () => {
+        state.searchFiltersOpen = false;
+        drawerEl.style.display = 'none';
+        if (toggleBtn) toggleBtn.classList.toggle('is-active', advCount > 0);
+      });
+    }
+    if (topSearchBtn) topSearchBtn.addEventListener('click', runTopSearch);
+    if (topKwInput) {
+      topKwInput.addEventListener('input', () => {
+        if (formEl?.elements?.keyword) formEl.elements.keyword.value = topKwInput.value;
+      });
+      topKwInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); runTopSearch(); }
+      });
+      topKwInput.addEventListener('search', () => {
+        if (formEl?.elements?.keyword) formEl.elements.keyword.value = topKwInput.value;
+        if (!topKwInput.value) runTopSearch();
+      });
+    }
+    if (topCityInput) {
+      topCityInput.addEventListener('input', () => {
+        if (formEl?.elements?.city) formEl.elements.city.value = topCityInput.value;
+      });
+      topCityInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); runTopSearch(); }
+      });
+    }
+    if (formEl?.elements?.keyword) {
+      formEl.elements.keyword.addEventListener('input', () => {
+        if (topKwInput) topKwInput.value = formEl.elements.keyword.value;
+      });
+    }
+    if (formEl?.elements?.city) {
+      formEl.elements.city.addEventListener('input', () => {
+        if (topCityInput) topCityInput.value = formEl.elements.city.value;
+      });
+    }
+    if (topCitySelect) {
+      topCitySelect.addEventListener('change', () => {
+        if (topCityInput) topCityInput.value = topCitySelect.value;
+        runTopSearch();
+      });
+    }
+
+    formEl.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (topKwInput && formEl.elements.keyword) topKwInput.value = formEl.elements.keyword.value;
+      if (topCityInput && formEl.elements.city) topCityInput.value = formEl.elements.city.value;
+      renderSearchArtists(collectSearchFormFilters(ev.target, { recordHistory: true }));
     });
   }
-  window.renderSearchReset = () => renderSearchArtists();
+  window.renderSearchReset = () => {
+    state.searchFiltersOpen = false;
+    return renderSearchArtists();
+  };
 
   function renderBulkActionBar(count) {
     return `
@@ -2483,6 +2649,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'INVITE_AUDITION', artistIds: ids, projectId })
       });
+      state.selectedArtistIds.clear();
+      document.querySelectorAll('.artist-select-cb').forEach(cb => { cb.checked = false; });
       EW.toast(res.message);
       await refreshOverview();
     } catch (err) { EW.toast(err.message, 'error'); }
@@ -2509,6 +2677,8 @@
         body: JSON.stringify({ action: 'TAG_FOLDER', artistIds: ids, folderId })
       });
       closeModal('tag-folder-modal');
+      state.selectedArtistIds.clear();
+      document.querySelectorAll('.artist-select-cb').forEach(cb => { cb.checked = false; });
       EW.toast(res.message);
     } catch (err) { EW.toast(err.message, 'error'); }
   };
@@ -3011,8 +3181,10 @@
             </div>
             <div class="artist-app-actions">
               <button type="button" class="icon-btn" onclick="openAppReviewModal(${appMeta.applicationId})">Review / Rate</button>
-              <button type="button" class="icon-btn" onclick="quickAppStatus(${appMeta.applicationId}, 'SHORTLISTED')">Shortlist</button>
-              <button type="button" class="icon-btn" style="color:#0D7F44;" onclick="quickAppStatus(${appMeta.applicationId}, 'SELECTED')">Select</button>
+              ${['SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED'].includes(String(appMeta.applicationStatus || '').toUpperCase())
+                ? `<span class="badge badge-approved" style="font-size:0.7rem;">🔒 Locked</span>`
+                : `<button type="button" class="icon-btn" onclick="quickAppStatus(${appMeta.applicationId}, 'SHORTLISTED')">Shortlist</button>
+                   <button type="button" class="icon-btn" style="color:#0D7F44;" onclick="quickAppStatus(${appMeta.applicationId}, 'SELECTED')">Select</button>`}
               <button type="button" class="icon-btn" onclick="EW_OPS.openSendOfferModal({applicationId:${appMeta.applicationId}, artistName:'${EW.esc(a.fullName)}', assignedRole:'${EW.esc(appMeta.assignedRole || appMeta.roleName || '')}'})">Offer</button>
               <button type="button" class="icon-btn" style="color:#9B1C1C;" onclick="quickAppStatus(${appMeta.applicationId}, 'REJECTED')">Reject</button>
             </div>` : ''}
