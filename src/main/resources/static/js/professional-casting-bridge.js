@@ -351,7 +351,7 @@
                 </div>
                 ${c.offerMessage ? `<p class="ew-app-note ew-aud-note">${esc(c.offerMessage)}</p>` : ''}
                 ${c.signedBy ? `<div class="ew-aud-banner ew-aud-banner--tape">✍ Digitally signed by <strong>${esc(c.signedBy)}</strong>${signedDateStr ? ` on ${esc(signedDateStr)}` : ''}</div>` : ''}
-                ${c.signedData ? `<div><img src="${esc(c.signedData)}" alt="Digital signature" style="max-height:54px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:4px;"></div>` : ''}
+                ${c.signedData ? `<div style="margin-top:8px;"><div style="display:inline-block;background:#ffffff !important;border:1px solid #cbd5e1;border-radius:10px;padding:8px 14px;box-shadow:0 2px 8px rgba(15,23,42,0.12);"><img src="${esc(c.signedData)}" alt="Digital signature" style="display:block;max-height:68px;min-height:44px;width:auto;background:#ffffff !important;"></div></div>` : ''}
                 <div class="ew-aud-actions">
                     ${c.documentPath ? `<a href="${esc(c.documentPath)}" target="_blank" class="ew-btn ew-btn-outline ew-btn-sm">View Agreement ↗</a>` : ''}
                     ${c.isSigned ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-pdf-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⬇ Download Signed PDF</button>` : ''}
@@ -607,8 +607,13 @@
 
         const canvas = document.getElementById('ew-sig-canvas');
         const ctx = canvas.getContext('2d');
+        const fillWhiteCanvas = () => {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        };
+        fillWhiteCanvas();
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.8;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -654,6 +659,7 @@
         document.getElementById('ew-sig-cancel').onclick = closeSigModal;
         document.getElementById('ew-sig-clear').onclick = () => {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            fillWhiteCanvas();
             hasDrawn = false;
         };
 

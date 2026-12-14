@@ -164,10 +164,10 @@
         const formatSignatureDisplay = (sigType, sigData, fallbackText, altLabel) => {
             const data = String(sigData || '').trim();
             if ((sigType === 'DRAWN' || data.startsWith('data:image/')) && data) {
-                return `<img src="${esc(data)}" alt="${esc(altLabel)}" style="max-height:38px;border:1px solid #e2e8f0;border-radius:4px;background:#fff;vertical-align:middle">`;
+                return `<span style="display:inline-block;background:#ffffff !important;border:1px solid #cbd5e1;border-radius:8px;padding:6px 12px;vertical-align:middle;"><img src="${esc(data)}" alt="${esc(altLabel)}" style="display:block;max-height:54px;min-height:36px;width:auto;background:#ffffff !important;"></span>`;
             }
             if (data) {
-                return `<span style="font-family:Georgia,serif;font-style:italic;font-size:15px;font-weight:600;color:#0f172a;">${esc(data)}</span>`;
+                return `<span style="display:inline-block;background:#ffffff !important;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-family:Georgia,serif;font-style:italic;font-size:15px;font-weight:600;color:#0f172a;vertical-align:middle;">${esc(data)}</span>`;
             }
             return esc(fallbackText);
         };
@@ -366,7 +366,12 @@
         const canvas = document.getElementById('bcSigCanvas');
         if (canvas) {
             const ctx = canvas.getContext('2d');
-            ctx.lineWidth = 2;
+            const fillWhiteCanvas = () => {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            };
+            fillWhiteCanvas();
+            ctx.lineWidth = 2.5;
             ctx.lineCap = 'round';
             ctx.strokeStyle = '#0f172a';
             let drawing = false;
@@ -379,6 +384,7 @@
             window.addEventListener('pointerup', () => { drawing = false; });
             document.getElementById('bcSigClearBtn')?.addEventListener('click', () => {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                fillWhiteCanvas();
                 hasDrawn = false;
             });
         }
