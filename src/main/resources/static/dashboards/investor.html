@@ -4,59 +4,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Investor Dashboard — Entertainment World</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
     <style>
-        /* StreamNest Investors · dashboard theme
-           Deep navy, emerald accent, Fraunces headings, Inter body, frosted-glass cards. */
+        /* Entertainment World Investors · Cyber-Emerald (#10b981 / #34d399) & Dark Carbon Brushed Chrome Glass */
         :root {
-            --bg: #07111f;
+            --bg: #050a0d;
             --ink: #f8fafc;
-            --head: #e2e8f0;
+            --head: #f8fafc;
             --text: #cbd5e1;
-            --muted: #94a3b8;
-            --line: rgb(255 255 255 / .12);
-            --line-soft: rgb(255 255 255 / .07);
+            --muted: #8b9bb0;
+            --line: rgba(148, 163, 184, 0.16);
+            --line-soft: rgba(255, 255, 255, 0.06);
             --accent: #34d399;
             --accent2: #6ee7b7;
             --accent-d: #059669;
-            --focus: #6ee7b7;
-            --danger: #fb7185;
+            --focus: #34d399;
+            --danger: #f87171;
             --ok: #34d399;
             --blue: #60a5fa;
             --gold: #fcd34d;
             --violet: #a78bfa;
-            --hair: rgb(52 211 153 / .4);
+            --hair: rgba(52, 211, 153, 0.36);
             --ease: cubic-bezier(.2, .7, .2, 1);
-            --card: linear-gradient(180deg, rgb(16 29 48 / .78), rgb(9 18 32 / .82));
-            --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-            --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+            --card: linear-gradient(180deg, rgba(15, 25, 32, 0.94) 0%, rgba(8, 13, 18, 0.97) 100%);
+            --chrome-sheen: linear-gradient(180deg, rgba(148, 163, 184, 0.18) 0%, rgba(18, 29, 36, 0.94) 46px, rgba(8, 13, 18, 0.98) 100%);
+            --font: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+            --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-            --ew-topbar-bg: rgb(7 17 31 / .82);
-            --ew-sidebar-bg: linear-gradient(180deg, rgb(16 29 48 / .78), rgb(9 18 32 / .82));
-            --ew-sidebar-hover: rgb(255 255 255 / .07);
-            --ew-sidebar-active: rgb(52 211 153 / .16);
+            --ew-topbar-bg: linear-gradient(180deg, rgba(16, 25, 33, 0.96) 0%, rgba(8, 13, 18, 0.98) 100%);
+            --ew-sidebar-bg: linear-gradient(180deg, rgba(13, 22, 28, 0.94) 0%, rgba(7, 12, 16, 0.97) 100%);
+            --ew-sidebar-hover: rgba(16, 185, 129, 0.10);
+            --ew-sidebar-active: rgba(16, 185, 129, 0.24);
             --ew-crimson: #34d399;
             --ew-crimson-hover: #059669;
-            --ew-gold: #fcd34d;
-            --ew-gold-light: #fde68a;
+            --ew-gold: #6ee7b7;
+            --ew-gold-light: #a7f3d0;
             --ew-main-bg: transparent;
-            --ew-card-bg: rgb(16 29 48 / .78);
-            --ew-border: rgb(255 255 255 / .12);
+            --ew-card-bg: rgba(12, 21, 27, 0.94);
+            --ew-border: rgba(52, 211, 153, 0.26);
             --ew-text: #f8fafc;
             --ew-text-secondary: #cbd5e1;
-            --ew-shadow-sm: inset 0 1px 0 rgb(255 255 255 / .08), 0 0 0 1px rgb(0 0 0 / .3), 0 18px 40px -24px rgb(0 0 0 / .85);
-            --ew-shadow-md: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 1px rgb(0 0 0 / .35), 0 30px 70px -40px rgb(0 0 0 / .9);
+            --ew-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 20px rgba(16, 185, 129, 0.08), 0 14px 32px rgba(0, 0, 0, 0.56);
+            --ew-shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 28px rgba(16, 185, 129, 0.14), 0 18px 42px rgba(0, 0, 0, 0.64);
             color-scheme: dark;
         }
 
         html {
             text-rendering: optimizeLegibility;
             scroll-padding-top: 84px;
+            scrollbar-color: rgba(52, 211, 153, 0.32) transparent;
             background:
-                radial-gradient(55% 40% at 85% -5%, rgb(52 211 153 / .16), transparent 70%),
-                radial-gradient(50% 50% at 0% 100%, rgb(59 130 246 / .18), transparent 70%),
-                linear-gradient(180deg, #0a1626 0%, #07111f 60%, #050c17 100%) fixed, var(--bg);
+                radial-gradient(60% 42% at 74% 18%, rgba(16, 185, 129, 0.13), transparent 68%),
+                radial-gradient(45% 40% at 15% 88%, rgba(52, 211, 153, 0.08), transparent 70%),
+                radial-gradient(42% 35% at 50% -4%, rgba(148, 163, 184, 0.07), transparent 65%),
+                linear-gradient(180deg, #070d12 0%, #04080b 100%) fixed, var(--bg);
             color: var(--text);
             font-family: var(--font);
         }
@@ -64,7 +67,7 @@
             background: transparent;
             color: var(--text);
             font-family: var(--font);
-            font-size: 15px;
+            font-size: 14.5px;
             line-height: 1.55;
         }
         body::before {
@@ -74,99 +77,204 @@
             z-index: -1;
             pointer-events: none;
             background-image:
-                linear-gradient(rgb(255 255 255 / .04) 1px, transparent 1px),
-                linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px);
-            background-size: 56px 56px;
-            -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
-            mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
+                linear-gradient(rgba(52, 211, 153, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(52, 211, 153, 0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            -webkit-mask-image: radial-gradient(85% 75% at 50% 45%, #000 35%, transparent 100%);
+            mask-image: radial-gradient(85% 75% at 50% 45%, #000 35%, transparent 100%);
         }
-        ::selection { background: rgb(52 211 153 / .35); color: #fff; }
+        ::selection { background: rgba(16, 185, 129, 0.34); color: #fff; }
         :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
 
-        .coins { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .coins { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.14; }
 
         h1, h2, h3, .ew-brand {
-            font-family: var(--serif);
-            letter-spacing: -.015em;
+            font-family: var(--font);
+            letter-spacing: -.02em;
             color: var(--ink);
+            font-weight: 800;
         }
         .ew-page-subtitle, .ew-hero-meta { color: var(--muted); }
         .ew-main, .ew-sidebar {
-            text-shadow: 0 1px 3px rgb(2 6 14 / .85);
+            text-shadow: 0 1px 2px rgba(2, 6, 12, 0.72);
         }
         .ew-btn-primary, .ew-btn-gold, .ew-nav-item.active, .ew-stage-step.active {
             text-shadow: none;
         }
-        .ew-stat-label { color: var(--muted) !important; }
-        .ew-stat-value, .ew-stat-card strong, .ew-stat-card b { color: var(--ink) !important; }
+        .ew-stat-label {
+            color: var(--muted) !important;
+            font-size: 0.72rem !important;
+            font-weight: 700 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .ew-stat-value, .ew-stat-card strong, .ew-stat-card b {
+            color: #ffffff !important;
+            font-family: var(--mono);
+            font-weight: 800;
+        }
         .ew-meta-note {
             background: transparent !important;
             border-color: transparent !important;
             color: var(--text) !important;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             padding: 0;
         }
         .ew-panel p, .ew-card p { color: var(--text); }
         .ew-panel strong, .ew-card strong { color: var(--ink); }
 
-        /* Topbar & Navigation */
+        /* Brushed Dark Chrome Topbar & Navigation */
         .ew-topbar {
-            background: rgb(7 17 31 / .75);
-            border-bottom: 1px solid var(--line);
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            background: linear-gradient(180deg, rgba(16, 25, 33, 0.96) 0%, rgba(8, 13, 18, 0.98) 100%);
+            border-bottom: 1px solid rgba(52, 211, 153, 0.24);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.58), 0 2px 16px rgba(16, 185, 129, 0.09);
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
         }
         .ew-brand-logo {
-            background: linear-gradient(145deg, #6ee7b7, #10b981);
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 8px 20px -8px rgb(16 185 129 / .7);
+            background: linear-gradient(145deg, #1b2832 0%, #091116 100%);
+            border: 1px solid rgba(52, 211, 153, 0.42);
+            border-radius: 11px;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
         }
-        .ew-brand-logo svg { fill: #04201a; }
-        .ew-brand-sub { color: var(--accent2); }
-        .ew-topbar-link { color: var(--muted); border-radius: 10px; transition: color .2s, background .2s; display: inline-flex; align-items: center; gap: 6px; }
+        .ew-brand-logo svg { fill: none; }
+        .ew-brand-sub { color: var(--accent2); letter-spacing: 0.14em; font-size: 0.65rem; font-weight: 700; }
+        .ew-topbar-link {
+            color: #94a3b8;
+            border-radius: 9px;
+            font-size: 0.77rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            transition: color .18s, background .18s, box-shadow .18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
         .ew-topbar-link svg { flex-shrink: 0; }
-        .ew-topbar-link:hover { color: var(--ink); background: rgb(255 255 255 / .05); }
+        .ew-topbar-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
         .ew-topbar-link.active {
-            color: var(--ink);
-            background: rgb(52 211 153 / .12);
-            box-shadow: inset 0 0 0 1px rgb(52 211 153 / .25);
+            color: #ffffff;
+            background: rgba(16, 185, 129, 0.14);
+            box-shadow: inset 0 -2px 0 #34d399, inset 0 0 0 1px rgba(52, 211, 153, 0.28), 0 0 14px rgba(16, 185, 129, 0.18);
         }
-        .ew-topbar-signout { color: var(--accent2); border-color: rgb(52 211 153 / .28); background: rgb(52 211 153 / .08); }
-        .ew-topbar-signout:hover { color: #fff; background: rgb(52 211 153 / .18); }
-        .ew-avatar-btn { background: rgb(255 255 255 / .05); border: 1px solid var(--line); color: var(--ink); }
+        .ew-topbar-signout {
+            background: linear-gradient(180deg, rgba(168, 32, 32, 0.65) 0%, rgba(72, 12, 16, 0.94) 100%) !important;
+            border: 1px solid rgba(248, 113, 113, 0.62) !important;
+            color: #ffffff !important;
+            border-radius: 10px !important;
+            font-size: 0.77rem !important;
+            font-weight: 800 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 18px rgba(239, 68, 68, 0.28) !important;
+        }
+        .ew-topbar-signout:hover {
+            background: linear-gradient(180deg, rgba(200, 38, 38, 0.78) 0%, rgba(92, 16, 20, 0.96) 100%) !important;
+            border-color: #fca5a5 !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 24px rgba(239, 68, 68, 0.42) !important;
+        }
+        .ew-avatar-btn {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            color: var(--ink);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        }
         .ew-avatar-fallback, .ew-hero-avatar-fallback {
-            background: linear-gradient(145deg, rgb(96 165 250 / .35), rgb(52 211 153 / .3));
-            border: 1px solid rgb(255 255 255 / .18);
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.30), rgba(8, 22, 24, 0.92));
+            border: 1.5px solid rgba(52, 211, 153, 0.50);
             color: var(--ink);
         }
-        .ew-icon-btn { color: var(--head); background: rgb(255 255 255 / .05); border: 1px solid var(--line); }
-        .ew-icon-btn:hover { color: var(--ink); background: rgb(255 255 255 / .1); }
+        .ew-hero-avatar-box {
+            border-radius: 16px;
+            border: 1.5px solid rgba(52, 211, 153, 0.55);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.30), inset 0 0 14px rgba(52, 211, 153, 0.16);
+            overflow: hidden;
+        }
+        .ew-icon-btn {
+            color: #e2e8f0;
+            background: linear-gradient(180deg, rgba(30, 44, 54, 0.88), rgba(11, 18, 24, 0.95));
+            border: 1px solid rgba(52, 211, 153, 0.34);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 14px rgba(16, 185, 129, 0.12);
+        }
+        .ew-icon-btn:hover { color: #ffffff; border-color: rgba(52, 211, 153, 0.60); }
 
-        /* Frosted-Glass Cards & Sidebar (preserving promotional post card background) */
+        /* Cyber-Emerald & Brushed Chrome Cards & Floating Sidebar */
         .ew-sidebar,
-        .ew-hero-card,
         .ew-panel:not(.ew-hub-promo-card),
         .ew-card:not(.ew-hub-promo-card),
-        .ew-stat-card,
-        .ew-plan-quota-card,
         .ew-plan-card,
         .ew-compact-strip,
-        .ew-featured-banner,
         .ew-soft-lock-panel {
             background: var(--card);
-            border: 1px solid rgb(255 255 255 / .16);
+            border: 1px solid rgba(52, 211, 153, 0.24);
+            border-radius: 16px;
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            box-shadow: var(--ew-shadow-sm);
+            color: var(--text);
+        }
+        .ew-hero-card,
+        .ew-plan-quota-card,
+        .ew-featured-banner {
+            background:
+                radial-gradient(60% 90% at 92% 10%, rgba(52, 211, 153, 0.14), transparent 60%),
+                radial-gradient(50% 80% at 8% 95%, rgba(16, 185, 129, 0.10), transparent 60%),
+                var(--chrome-sheen);
+            border: 1px solid rgba(52, 211, 153, 0.36);
+            border-radius: 16px;
             backdrop-filter: blur(18px) saturate(140%);
             -webkit-backdrop-filter: blur(18px) saturate(140%);
             box-shadow: var(--ew-shadow-md);
             color: var(--text);
         }
+        .ew-stat-card {
+            background: linear-gradient(180deg, #0d161d 0%, #070d11 100%);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            border-radius: 13px;
+            padding: 13px 15px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 8px 18px rgba(0, 0, 0, 0.45);
+            position: relative;
+        }
+        .ew-stat-card::after {
+            content: "";
+            display: block;
+            height: 5px;
+            margin-top: 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #059669 0%, #34d399 72%, rgba(255, 255, 255, 0.18) 100%);
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+        }
+        .ew-stat-card:hover {
+            border-color: rgba(52, 211, 153, 0.48);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 20px rgba(16, 185, 129, 0.16);
+        }
+        .ew-kyc-alert-banner {
+            background:
+                radial-gradient(60% 100% at 95% 50%, rgba(239, 68, 68, 0.14), transparent 65%),
+                linear-gradient(135deg, rgba(102, 24, 26, 0.62) 0%, rgba(26, 9, 12, 0.94) 100%) !important;
+            border: 1px solid rgba(248, 113, 113, 0.48) !important;
+            color: #f8fafc !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 24px rgba(220, 38, 38, 0.18) !important;
+        }
+        .ew-kyc-alert-banner strong { color: #fde68a !important; }
+        .ew-plan-quota-card [style*="color:#065f46" i] { color: #6ee7b7 !important; }
+        .ew-plan-quota-card [style*="color:#334155" i] { color: #cbd5e1 !important; }
+        .ew-plan-quota-card [style*="color:#b91c1c" i] { color: #fda4af !important; }
+        .ew-notif-item {
+            background: rgba(12, 21, 27, 0.90) !important;
+            border-bottom: 1px solid var(--line) !important;
+            color: var(--text) !important;
+        }
+        .ew-notif-item:hover { background: rgba(16, 185, 129, 0.10) !important; }
         #ew-global-event-posts-strip,
         #ew-global-casting-posts-strip {
             background: var(--card) !important;
-            border: 1px solid rgb(255 255 255 / .16) !important;
+            border: 1px solid rgba(52, 211, 153, 0.24) !important;
             color: var(--ink) !important;
             backdrop-filter: blur(18px) saturate(140%);
             -webkit-backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: var(--ew-shadow-md);
+            box-shadow: var(--ew-shadow-sm);
         }
         #ew-global-event-posts-strip span,
         #ew-global-casting-posts-strip span {
@@ -174,9 +282,9 @@
         }
         #ew-gep-toggle,
         #ew-gcp-toggle {
-            background: rgb(255 255 255 / .08) !important;
-            color: var(--ink) !important;
-            border: 1px solid rgb(255 255 255 / .18) !important;
+            background: rgba(16, 185, 129, 0.14) !important;
+            color: var(--accent2) !important;
+            border: 1px solid var(--hair) !important;
         }
         /* Profile Referral Card (#ew-profile-referral-card) */
         #ew-profile-referral-card h3,
@@ -188,78 +296,132 @@
             color: var(--muted) !important;
         }
         #ew-profile-referral-card span[style*="border-radius:999px"] {
-            background: rgb(16 185 129 / .14) !important;
-            color: var(--accent) !important;
-            border: 1px solid rgb(16 185 129 / .3);
+            background: rgba(16, 185, 129, 0.16) !important;
+            color: var(--accent2) !important;
+            border: 1px solid rgba(52, 211, 153, 0.34);
         }
         #ew-profile-referral-card div[style*="background:#f8fafc"] {
             background: transparent !important;
             border-color: var(--line) !important;
         }
         #ew-profile-referral-card .ew-ref-code-val {
-            color: var(--accent) !important;
+            color: var(--accent2) !important;
         }
         #ew-profile-referral-card .ew-copy-ref-btn {
-            background: rgb(255 255 255 / .06) !important;
-            border-color: rgb(255 255 255 / .18) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-color: rgba(148, 163, 184, 0.22) !important;
             color: var(--ink) !important;
         }
         #ew-profile-referral-card .ew-copy-ref-btn:hover {
-            background: rgb(16 185 129 / .14) !important;
+            background: rgba(16, 185, 129, 0.16) !important;
             border-color: var(--hair) !important;
             color: #fff !important;
         }
         #ew-profile-referral-card div[style*="background:#fff"] {
-            background: rgb(255 255 255 / .04) !important;
+            background: rgba(255, 255, 255, 0.04) !important;
             border-color: var(--line) !important;
             color: var(--ink) !important;
         }
         .ew-popover,
         .ew-modal {
-            background: linear-gradient(180deg, rgb(16 29 48 / .92), rgb(9 18 32 / .94));
-            border: 1px solid rgb(255 255 255 / .12);
+            background: linear-gradient(180deg, rgba(16, 26, 34, 0.98) 0%, rgba(8, 13, 18, 0.99) 100%);
+            border: 1px solid rgba(52, 211, 153, 0.32);
             backdrop-filter: blur(20px) saturate(140%);
             -webkit-backdrop-filter: blur(20px) saturate(140%);
-            box-shadow: var(--ew-shadow-md);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 64px rgba(0, 0, 0, 0.78);
             color: var(--text);
         }
-        .ew-sidebar { border-radius: 20px; }
-        .ew-sidebar-title { color: var(--accent2); letter-spacing: .1em; }
-        .ew-nav-item { color: var(--muted); border-radius: 10px; transition: color .2s, background .2s; display: flex; align-items: center; gap: 10px; }
+        .ew-sidebar {
+            border-radius: 18px;
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 26px rgba(16, 185, 129, 0.08), 0 16px 38px rgba(0, 0, 0, 0.58);
+        }
+        .ew-sidebar-title { color: #7c8ea3; letter-spacing: .12em; font-size: 0.67rem; font-weight: 800; }
+        .ew-nav-item {
+            color: #cbd5e1;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-left: 3px solid rgba(255, 255, 255, 0.09);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            margin-bottom: 6px;
+            padding: 10px 12px;
+            transition: color .16s, background .16s, border-color .16s, box-shadow .16s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
         .ew-nav-item svg { flex-shrink: 0; }
         .ew-nav-item .ew-nav-badge, .ew-nav-item .ew-lock-pill { margin-left: auto; }
-        .ew-nav-item:hover { color: var(--ink); background: rgb(255 255 255 / .05); }
+        .ew-nav-item:hover {
+            color: #ffffff;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+            border-color: rgba(52, 211, 153, 0.34);
+        }
         .ew-nav-item.active {
-            color: #03201a;
-            background: linear-gradient(180deg, #6ee7b7, #34d399);
+            color: #ffffff;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0.09) 100%);
+            border: 1px solid rgba(52, 211, 153, 0.48);
+            border-left: 3px solid #34d399;
             font-weight: 700;
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 18px -8px rgb(16 185 129 / .75);
+            box-shadow: -3px 0 16px rgba(52, 211, 153, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.36);
         }
         .ew-nav-badge {
-            background: rgb(52 211 153 / .16);
+            background: rgba(16, 185, 129, 0.18);
             color: var(--accent2);
-            border: 1px solid rgb(52 211 153 / .28);
+            border: 1px solid rgba(52, 211, 153, 0.36);
         }
         .ew-nav-item.active .ew-nav-badge {
-            background: rgb(3 32 26 / .18);
-            color: #03201a;
-            border-color: rgb(3 32 26 / .25);
+            background: rgba(52, 211, 153, 0.24);
+            color: #ffffff;
+            border-color: rgba(110, 231, 183, 0.50);
         }
         .ew-menu-toggle {
-            background: rgb(255 255 255 / .06);
+            background: linear-gradient(180deg, rgba(30, 44, 54, 0.88), rgba(11, 18, 24, 0.95));
             color: var(--ink);
-            border: 1px solid var(--line);
+            border: 1px solid rgba(52, 211, 153, 0.30);
             border-radius: 10px;
         }
         .ew-link-btn { color: var(--accent2); }
         .ew-link-btn:hover { color: #fff; }
 
-        /* Buttons matching deep navy & emerald theme */
-        .ew-btn {
-            border-radius: 12px;
+        /* Floating Cyber-Emerald AI FAB */
+        body[data-role="INVESTOR"] #ew-ai-fab {
+            width: auto !important;
+            min-width: 132px;
+            height: 44px !important;
+            padding: 0 18px !important;
+            border-radius: 999px !important;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.34) 0%, rgba(5, 58, 44, 0.96) 100%) !important;
+            border: 1.5px solid rgba(52, 211, 153, 0.68) !important;
+            color: #ffffff !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 26px rgba(16, 185, 129, 0.42), 0 10px 24px rgba(0, 0, 0, 0.55) !important;
+            gap: 8px;
+        }
+        body[data-role="INVESTOR"] #ew-ai-fab::after {
+            content: "Investor AI";
             font-family: var(--font);
-            font-weight: 600;
-            transition: filter .2s, background .2s, border-color .2s, box-shadow .2s;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+        body[data-role="INVESTOR"] #ew-ai-panel {
+            background: #0c151b !important;
+            border: 1px solid rgba(52, 211, 153, 0.34) !important;
+            color: #f1f5f9 !important;
+        }
+        body[data-role="INVESTOR"] #ew-ai-panel .ew-ai-header {
+            background: #080e13 !important;
+            border-bottom: 1px solid rgba(52, 211, 153, 0.16);
+        }
+
+        /* Buttons matching Cyber-Emerald & Brushed Chrome theme */
+        .ew-btn {
+            border-radius: 10px;
+            font-family: var(--font);
+            font-weight: 700;
+            transition: filter .18s, background .18s, border-color .18s, box-shadow .18s;
         }
         .ew-btn:disabled {
             opacity: .55;
@@ -267,90 +429,92 @@
             filter: saturate(.7);
         }
         .ew-btn-primary {
-            border: 1px solid rgb(110 231 183 / .5);
-            background: linear-gradient(180deg, #34d399, #059669);
-            color: #03201a;
-            font-weight: 700;
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 12px 26px -12px rgb(16 185 129 / .8);
+            border: 1px solid rgba(110, 231, 183, 0.65);
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            color: #021a13;
+            font-weight: 800;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px -6px rgba(16, 185, 129, 0.55);
         }
         .ew-btn-primary:hover:not(:disabled) {
-            filter: brightness(1.07);
-            background: linear-gradient(180deg, #34d399, #059669);
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 14px 30px -12px rgb(16 185 129 / .95);
+            filter: brightness(1.08);
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 26px -4px rgba(52, 211, 153, 0.65);
         }
         .ew-btn-outline {
-            background: rgb(255 255 255 / .05);
-            color: var(--head);
-            border: 1px solid rgb(255 255 255 / .16);
-            box-shadow: none;
+            background: linear-gradient(180deg, rgba(30, 41, 52, 0.72), rgba(11, 18, 24, 0.92));
+            color: #f1f5f9;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .ew-btn-outline:hover:not(:disabled) {
-            background: rgb(52 211 153 / .1);
-            color: #fff;
-            border-color: var(--hair);
-            box-shadow: 0 6px 18px -10px rgb(52 211 153 / .45);
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.20), rgba(10, 20, 22, 0.94));
+            color: #ffffff;
+            border-color: rgba(52, 211, 153, 0.48);
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.18);
         }
         .ew-btn-gold {
-            border: 1px solid rgb(253 230 138 / .5);
+            border: 1px solid rgba(253, 230, 138, 0.5);
             background: linear-gradient(180deg, #fde68a, #f59e0b);
             color: #1c1000;
-            font-weight: 700;
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 24px -12px rgb(245 158 11 / .7);
+            font-weight: 800;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -12px rgba(245, 158, 11, 0.7);
         }
         .ew-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
 
-        /* Badges & Pills matching deep navy & emerald theme */
+        /* Badges & Pills matching Cyber-Emerald glass theme */
         .ew-verified-pill,
         .ew-category-pill {
-            background: rgb(52 211 153 / .12);
+            background: rgba(16, 185, 129, 0.16);
             color: var(--accent2);
-            border: 1px solid rgb(52 211 153 / .28);
+            border: 1px solid rgba(52, 211, 153, 0.42);
+            border-radius: 8px;
         }
         .ew-badge {
-            background: rgb(255 255 255 / .08);
+            background: rgba(255, 255, 255, 0.06);
             color: var(--head);
-            border: 1px solid var(--line);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 8px;
         }
         .ew-badge.accepted,
         .ew-badge.shortlisted {
-            background: rgb(52 211 153 / .14);
-            color: var(--ok);
-            border-color: rgb(52 211 153 / .3);
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border-color: rgba(52, 211, 153, 0.44);
         }
         .ew-badge.pending,
         .ew-badge.review {
-            background: rgb(252 211 77 / .12);
+            background: rgba(251, 191, 36, 0.14);
             color: var(--gold);
-            border-color: rgb(252 211 77 / .3);
+            border-color: rgba(251, 191, 36, 0.34);
         }
         .ew-badge.negotiating,
         .ew-badge.audition {
-            background: rgb(96 165 250 / .14);
+            background: rgba(96, 165, 250, 0.16);
             color: var(--blue);
-            border-color: rgb(96 165 250 / .32);
+            border-color: rgba(96, 165, 250, 0.34);
         }
         .ew-badge.declined,
         .ew-badge.rejected,
         .ew-badge.closed {
-            background: rgb(251 113 133 / .14);
-            color: var(--danger);
-            border-color: rgb(251 113 133 / .32);
+            background: rgba(225, 29, 72, 0.18);
+            color: #fda4af;
+            border-color: rgba(248, 113, 113, 0.42);
         }
 
         /* Inputs, Selects, Textareas */
         .ew-input, .ew-select, .ew-textarea {
-            background: rgb(255 255 255 / .045);
-            border: 1px solid rgb(255 255 255 / .12);
+            background: #080e13;
+            border: 1px solid rgba(148, 163, 184, 0.22);
             color: var(--ink);
-            border-radius: 12px;
-            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3);
+            border-radius: 10px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
         }
-        .ew-select option { background: #0a1626; color: var(--ink); }
-        .ew-input::placeholder, .ew-textarea::placeholder { color: rgb(127 147 170 / .7); }
+        .ew-select option { background: #080e13; color: var(--ink); }
+        .ew-input::placeholder, .ew-textarea::placeholder { color: #64748b; }
         .ew-input:focus, .ew-select:focus, .ew-textarea:focus {
-            background: rgb(255 255 255 / .07);
-            border-color: var(--hair);
-            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3), 0 0 0 3px rgb(16 185 129 / .16);
+            background: #0a1217;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20);
             outline: none;
         }
         .ew-input:disabled,
@@ -380,33 +544,33 @@
         .ew-stage-step.active { background: linear-gradient(180deg, #34d399, #059669); border-color: rgb(110 231 183 / .5); color: #03201a; }
         .ew-genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
         .ew-genre-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .05); color: var(--head); font-size: 13px; cursor: pointer; }
-        .ew-deal-thread { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgb(7 17 31 / .65); margin: 10px 0; }
-        .ew-thread-msg { padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / .05); border: 1px solid var(--line-soft); color: var(--ink); margin-bottom: 8px; font-size: 13px; }
-        .ew-badge-verified { display: inline-flex; align-items: center; gap: 4px; background: rgb(52 211 153 / .14); color: var(--accent2); border: 1px solid rgb(52 211 153 / .3); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
-        .ew-badge-unverified { display: inline-flex; align-items: center; gap: 4px; background: rgb(252 211 77 / .12); color: var(--gold); border: 1px solid rgb(252 211 77 / .3); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
-        .ew-tier-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 999px; letter-spacing: 0.03em; }
-        .ew-tier-FREE { background: rgb(255 255 255 / .07); color: var(--head); border: 1px solid rgb(255 255 255 / .16); }
-        .ew-tier-PRO { background: rgb(52 211 153 / .14); color: var(--accent2); border: 1px solid rgb(52 211 153 / .35); }
-        .ew-tier-ENTERPRISE { background: linear-gradient(135deg, rgb(52 211 153 / .28), rgb(59 130 246 / .28)); color: var(--ink); border: 1px solid rgb(110 231 183 / .4); }
-        .ew-badge-promoted { display: inline-flex; align-items: center; gap: 4px; background: rgb(252 211 77 / .16); color: var(--gold); border: 1px solid rgb(252 211 77 / .38); font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
-        .ew-lock-pill { display: inline-flex; align-items: center; gap: 4px; background: rgb(251 113 133 / .14); color: var(--danger); border: 1px solid rgb(251 113 133 / .32); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: auto; }
+        .ew-deal-thread { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(7, 13, 18, 0.78); margin: 10px 0; }
+        .ew-thread-msg { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-soft); color: var(--ink); margin-bottom: 8px; font-size: 13px; }
+        .ew-badge-verified { display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.16); color: var(--accent2); border: 1px solid rgba(52, 211, 153, 0.42); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 8px; }
+        .ew-badge-unverified { display: inline-flex; align-items: center; gap: 4px; background: rgba(251, 191, 36, 0.14); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.34); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 8px; }
+        .ew-tier-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 8px; letter-spacing: 0.03em; }
+        .ew-tier-FREE { background: rgba(255, 255, 255, 0.06); color: var(--head); border: 1px solid rgba(148, 163, 184, 0.24); }
+        .ew-tier-PRO { background: rgba(16, 185, 129, 0.18); color: var(--accent2); border: 1px solid rgba(52, 211, 153, 0.44); }
+        .ew-tier-ENTERPRISE { background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(148, 163, 184, 0.20)); color: var(--ink); border: 1px solid rgba(110, 231, 183, 0.48); }
+        .ew-badge-promoted { display: inline-flex; align-items: center; gap: 4px; background: rgba(251, 191, 36, 0.16); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.38); font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 8px; }
+        .ew-lock-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(225, 29, 72, 0.16); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.36); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; margin-left: auto; }
         .ew-plan-quota-card { border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .ew-featured-banner { border-color: rgb(52 211 153 / .3); color: var(--ink); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
+        .ew-featured-banner { border-color: rgba(52, 211, 153, 0.36); color: var(--ink); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
         .ew-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
         .ew-plan-card { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
         .ew-plan-card.recommended { border: 2px solid var(--accent); background: transparent; }
-        .ew-soft-lock-panel { text-align: center; padding: 36px 22px; border: 2px dashed rgb(52 211 153 / .35); border-radius: 16px; background: transparent; color: var(--text); }
+        .ew-soft-lock-panel { text-align: center; padding: 36px 22px; border: 2px dashed rgba(52, 211, 153, 0.35); border-radius: 16px; background: transparent; color: var(--text); }
         .ew-chart-bar-row { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
-        .ew-chart-bar-track { height: 10px; background: rgb(255 255 255 / .08); border-radius: 999px; overflow: hidden; }
-        .ew-chart-bar-fill { height: 100%; background: linear-gradient(90deg, #34d399, #60a5fa); border-radius: 999px; }
+        .ew-chart-bar-track { height: 10px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
+        .ew-chart-bar-fill { height: 100%; background: linear-gradient(90deg, #059669, #34d399); border-radius: 999px; }
         [id^="deal-card-"] { scroll-margin-top: 84px; }
         .ew-compact-strip { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-radius: 14px; margin-bottom: 16px; }
-        .ew-modal-backdrop { background: rgb(4 9 18 / .76); backdrop-filter: blur(8px); }
+        .ew-modal-backdrop { background: rgba(3, 7, 10, 0.78); backdrop-filter: blur(8px); }
         .ew-modal-header { border-bottom: 1px solid var(--line); }
         .ew-popover-header, .ew-user-menu-head { border-bottom: 1px solid var(--line); }
         .ew-menu-action { color: var(--head); }
-        .ew-menu-action:hover { background: rgb(255 255 255 / .06); color: #fff; }
-        .ew-toast { background: #0f1d31; color: var(--ink); border: 1px solid var(--hair); }
+        .ew-menu-action:hover { background: rgba(16, 185, 129, 0.10); color: #fff; }
+        .ew-toast { background: #0c151b; color: var(--ink); border: 1px solid rgba(52, 211, 153, 0.34); border-left: 4px solid var(--accent); }
 
         @media (min-width: 901px) {
             body[data-role="INVESTOR"] .ew-shell { grid-template-columns: 268px minmax(0, 1fr); }
@@ -424,7 +588,7 @@
         <div class="ew-topbar-left">
             <button type="button" id="ew-menu-toggle" class="ew-menu-toggle" aria-label="Toggle navigation">&#9776;</button>
             <div class="ew-brand-lockup">
-                <span class="ew-brand-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
+                <span class="ew-brand-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5.5 15.5 12.5a3.5 3.5 0 0 1-5 5L5.5 12.5a3.5 3.5 0 0 1 5-5l1.5 1.5" stroke="#e2e8f0"></path><path d="M15.5 18.5 8.5 11.5a3.5 3.5 0 0 1 5-5l5 5a3.5 3.5 0 0 1-5 5L12 15" stroke="#34d399"></path></svg></span>
                 <div class="ew-brand-stack">
                     <span class="ew-brand">Entertainment World</span>
                     <span class="ew-brand-sub">INVESTOR &amp; DEAL ROOM</span>
