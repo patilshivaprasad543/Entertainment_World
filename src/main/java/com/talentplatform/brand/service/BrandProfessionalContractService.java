@@ -170,7 +170,7 @@ public class BrandProfessionalContractService {
         c.setBrandName(brand.getBrandName() != null && !brand.getBrandName().isBlank() ? brand.getBrandName() : "Brand Partner");
         c.setPartyType(partyType);
 
-        if ("PROFESSIONAL".equals(partyType)) {
+        if ("PROFESSIONAL".equalsIgnoreCase(partyType) || "CREATOR".equalsIgnoreCase(partyType)) {
             Long talentId = parseLong(body.get("talentId"));
             if (talentId == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a Professional.");

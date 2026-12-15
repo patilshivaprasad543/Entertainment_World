@@ -321,6 +321,9 @@ public class ProductSeedingShipmentService {
         String nextStatus = body.containsKey("status") && !str(body.get("status")).isBlank()
                 ? str(body.get("status")).trim().toUpperCase(Locale.ROOT)
                 : s.getStatus();
+        if ("DISPATCHED".equals(nextStatus)) {
+            nextStatus = STATUS_SHIPPED;
+        }
         if (!VALID_STATUSES.contains(nextStatus)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid shipment status: " + nextStatus);
         }

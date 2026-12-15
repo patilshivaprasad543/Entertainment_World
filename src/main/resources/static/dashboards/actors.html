@@ -658,13 +658,22 @@
                     <button type="button" class="ew-chip" data-inv-scope="brand">Brand Invitations</button>
                 </div>
 
-                <div class="ew-chip-row">
+                <div class="ew-chip-row" style="align-items:center;">
                     <button type="button" class="ew-chip active" data-merged-inv-filter="All">All Statuses</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Pending">Pending</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Negotiating">Negotiating</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Accepted">Accepted</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Completed">Completed</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Declined">Declined</button>
+                    <select id="merged-inv-category-filter" class="ew-select" aria-label="Filter by collaboration category" style="margin-left:auto;min-width:210px;">
+                        <option value="ALL">All Categories</option>
+                        <option value="PRODUCT_LAUNCH">Product Launch</option>
+                        <option value="PRODUCT_REVIEW">Product Review / Unboxing</option>
+                        <option value="EVENT_APPEARANCE">Event Appearance</option>
+                        <option value="BRAND_COMMERCIAL">Brand Commercial / Ad Shoot</option>
+                        <option value="GIVEAWAY_FESTIVE">Giveaway / Festive Campaign</option>
+                        <option value="BRAND_AMBASSADORSHIP">Brand Ambassadorship</option>
+                    </select>
                 </div>
 
                 <div id="merged-invitations-list" class="ew-grid-2"></div>
@@ -1672,6 +1681,69 @@
         </div>
     </div>
 
+    <!-- Deliverables & Execution Modal (Accepted Brand Collaborations) -->
+    <div id="ew-deliverables-modal" class="ew-photo-modal" role="dialog" aria-modal="true" aria-label="Deliverables and Execution" hidden>
+        <div class="ew-person-modal-card" style="max-width:740px;width:95%;max-height:90vh;overflow-y:auto;background:#120d0f;color:#f5f5f5;border:1px solid rgba(255,255,255,0.14);">
+            <div id="ew-deliv-modal-header" style="margin-bottom:14px;"></div>
+            <div id="ew-deliv-modal-body" style="display:grid;gap:12px;"></div>
+        </div>
+    </div>
+
+    <!-- Confirm Offer, GST Status & Delivery Address Modal (On Accept Offer) -->
+    <div id="ew-accept-address-modal" class="ew-photo-modal" role="dialog" aria-modal="true" aria-label="Confirm Offer and GST Status" hidden>
+        <div class="ew-person-modal-card" style="max-width:560px;width:95%;max-height:90vh;overflow-y:auto;background:#120d0f;color:#f5f5f5;border:1px solid rgba(255,255,255,0.14);">
+            <button type="button" id="ew-accept-addr-close" class="ew-person-modal-close" aria-label="Close accept modal">&times;</button>
+            <h3 style="margin:0 0 4px;color:#ffffff;">Confirm Offer &amp; GST Status</h3>
+            <p id="ew-accept-addr-sub" class="ew-app-meta" style="color:#cbd5e1;margin-bottom:12px;">Review your tax status and collaboration details before accepting.</p>
+            <form id="ew-accept-addr-form" class="ew-form-grid">
+                <div id="ew-accept-gst-section" class="ew-field full" style="display:grid;gap:10px;padding:12px;border-radius:10px;background:#1c1417;border:1px solid rgba(255,255,255,0.12);">
+                    <strong style="color:#ffffff;font-size:0.9rem;">Are you GST Registered for this collaboration? *</strong>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#f5f5f5;font-size:0.86rem;">
+                        <input type="radio" name="ew_accept_gst_reg" id="ew-accept-gst-yes" value="true" style="width:auto;">
+                        <span><strong>Yes, Add 18% GST</strong></span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#f5f5f5;font-size:0.86rem;">
+                        <input type="radio" name="ew_accept_gst_reg" id="ew-accept-gst-no" value="false" style="width:auto;">
+                        <span><strong>No GST Applicable</strong> (Flat Base Fee)</span>
+                    </label>
+                    <div id="ew-accept-gstin-wrap" style="display:grid;gap:4px;">
+                        <label for="ew-accept-gstin" style="color:#cbd5e1;font-size:0.82rem;">GSTIN Number (15-character, optional)</label>
+                        <input id="ew-accept-gstin" class="ew-input" type="text" maxlength="15" placeholder="29ABCDE1234F1Z5" style="text-transform:uppercase;background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                    </div>
+                    <div id="ew-accept-gst-breakdown" style="padding:10px;border-radius:8px;background:#120d0f;border:1px solid rgba(255,255,255,0.1);display:grid;gap:4px;font-size:0.84rem;color:#cbd5e1;"></div>
+                </div>
+                <div id="ew-accept-address-section" class="ew-field full" style="display:grid;gap:10px;">
+                    <div class="ew-field full">
+                        <label for="ew-accept-addr-line" style="color:#e2e8f0;">Full Delivery Address *</label>
+                        <textarea id="ew-accept-addr-line" class="ew-textarea" rows="2" placeholder="Flat/House No, Building, Street, Landmark" style="background:#1c1417;color:#f5f5f5;border-color:rgba(255,255,255,0.16);"></textarea>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div class="ew-field">
+                            <label for="ew-accept-addr-city" style="color:#e2e8f0;">City *</label>
+                            <input id="ew-accept-addr-city" class="ew-input" type="text" placeholder="e.g. Bengaluru" style="background:#1c1417;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        </div>
+                        <div class="ew-field">
+                            <label for="ew-accept-addr-state" style="color:#e2e8f0;">State *</label>
+                            <input id="ew-accept-addr-state" class="ew-input" type="text" placeholder="e.g. Karnataka" style="background:#1c1417;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        </div>
+                        <div class="ew-field">
+                            <label for="ew-accept-addr-pin" style="color:#e2e8f0;">Pincode *</label>
+                            <input id="ew-accept-addr-pin" class="ew-input" type="text" placeholder="e.g. 560001" style="background:#1c1417;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        </div>
+                        <div class="ew-field">
+                            <label for="ew-accept-addr-phone" style="color:#e2e8f0;">Phone Number *</label>
+                            <input id="ew-accept-addr-phone" class="ew-input" type="tel" placeholder="10-digit mobile number" style="background:#1c1417;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-field full" style="flex-direction:row;justify-content:flex-end;gap:8px;margin-top:4px;">
+                    <button type="button" id="ew-accept-addr-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
+                    <button type="submit" id="ew-accept-addr-submit" class="ew-btn ew-btn-primary ew-btn-sm">Confirm &amp; Accept Offer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Payment Details Modal -->
     <div id="ew-payment-detail-modal" class="ew-photo-modal ew-pay-modal" role="dialog" aria-modal="true" aria-label="Payment details" hidden>
         <div class="ew-person-modal-card ew-pay-modal-card">
@@ -1695,10 +1767,10 @@
     <script src="/js/ew-invoice-pdf.js?v=7"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script src="/js/casting-showcase-widget.js?v=2"></script>
-    <script src="/js/professional-dashboard.js?v=57"></script>
+    <script src="/js/professional-dashboard.js?v=60"></script>
     <script src="/js/professional-casting-bridge.js?v=15"></script>
     <script src="/js/professional-events-bridge.js?v=5"></script>
-    <script src="/js/professional-brands-bridge.js?v=10"></script>
+    <script src="/js/professional-brands-bridge.js?v=12"></script>
     <script src="/js/professional-brand-promotions.js?v=4"></script>
     <script src="/js/professional-brand-contracts.js?v=11"></script>
     <script src="/js/professional-modules.js?v=3"></script>

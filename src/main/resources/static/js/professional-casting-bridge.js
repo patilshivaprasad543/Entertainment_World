@@ -55,15 +55,15 @@
         }
 
         listEl.innerHTML = filtered.map((m) => {
-            const paySt = String(m.paymentStatus || 'UNPAID').toUpperCase();
+            const paySt = String(m.paymentStatus || 'PENDING_MILESTONE').toUpperCase();
             const isEscrow = paySt === 'ESCROW_FUNDED';
-            const isReleased = paySt === 'RELEASED';
+            const isReleased = paySt === 'RELEASED' || paySt === 'PAID';
             const payBadgeStyle = isReleased
-                ? 'background:rgba(16,185,129,0.22) !important;color:#6ee7b7 !important;border:1px solid rgba(110,231,183,0.42) !important;font-weight:700;'
-                : (isEscrow ? 'background:rgba(59,130,246,0.24) !important;color:#bfdbfe !important;border:1px solid rgba(147,197,253,0.42) !important;font-weight:700;' : '');
+                ? 'background:#16a34a;color:#ffffff;font-weight:700;'
+                : (isEscrow ? 'background:#2563eb;color:#ffffff;font-weight:700;' : 'background:#fef3c7;color:#92400e;font-weight:700;');
             const payLabel = isReleased
-                ? '✓ Payment Released'
-                : (isEscrow ? '💳 Escrow Funded (Payment Secured)' : paySt.replaceAll('_', ' '));
+                ? 'PAID / RELEASED'
+                : (isEscrow ? 'ESCROW_FUNDED' : (paySt === 'UNPAID' ? 'PENDING_MILESTONE' : paySt));
             return `
             <article class="ew-panel ew-bridge-row${m.isBoosted ? ' is-boosted' : ''}" style="${m.isBoosted ? 'border:1.5px solid rgba(251,191,36,0.68);background:rgba(44,18,10,0.72);' : ''}">
                 <div class="ew-bridge-row-info">

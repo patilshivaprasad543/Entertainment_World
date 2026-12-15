@@ -346,16 +346,16 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .dh-progress-track { height:7px; background:#f3f4f6; border-radius:999px; overflow:hidden; margin:8px 0; }
 .dh-progress-fill { height:100%; background:linear-gradient(90deg,#e11d48,#be123c); border-radius:999px; transition:width .3s ease; }
 
-.dh-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(3px); display:grid; place-items:center; z-index:100; padding:20px; }
+.dh-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(3px); display:grid; place-items:center; z-index:9999; padding:20px; }
 .dh-modal-overlay[hidden] { display:none !important; }
 .dh-modal-box { background:#ffffff; border-radius:18px; width:min(100%,680px); max-height:90vh; overflow-y:auto; padding:28px; box-shadow:0 20px 40px rgba(0,0,0,0.18); }
-.modal { position:fixed; inset:0; background:rgba(15,23,42,0.58); backdrop-filter:blur(4px); display:grid; place-items:center; z-index:9990; padding:20px; }
+.modal { position:fixed; inset:0; background:rgba(15,23,42,0.58); backdrop-filter:blur(4px); display:grid; place-items:center; z-index:9999; padding:20px; }
 .modal[hidden] { display:none !important; }
-.modal-card { background:#ffffff; border-radius:18px; width:min(100%,560px); max-height:90vh; overflow-y:auto; padding:26px; box-shadow:0 24px 50px rgba(15,23,42,0.28); border:1px solid #e8e2d9; }
+.modal-card { background:#ffffff; border-radius:18px; width:min(100%,560px); max-height:88vh; overflow-y:auto; padding:26px; box-shadow:0 24px 50px rgba(15,23,42,0.28); border:1px solid #e8e2d9; }
 .dh-slot-item-row { background:#faf7f2; border:1px solid #e5ddd3; border-radius:10px; padding:12px; margin-top:10px; position:relative; }
 .nav.locked { opacity:.62; color:rgba(255,255,255,0.55); }
 .lock-badge { float:right; font-size:12px; }
-.upgrade-overlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(20,18,25,.55); backdrop-filter:blur(4px); }
+.upgrade-overlay { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; padding:20px; background:rgba(20,18,25,.55); backdrop-filter:blur(4px); }
 .upgrade-overlay[hidden] { display:none; }
 .upgrade-card { position:relative; width:min(100%,460px); padding:30px; border-radius:18px; background:#fff; box-shadow:0 24px 70px rgba(0,0,0,.24); }
 .upgrade-card h2 { margin:8px 0; font-size:26px; }
@@ -1123,17 +1123,132 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
       </div>
     </form>
     <form id="ewRehireInviteForm" hidden style="display:grid;gap:11px">
-      <label class="field">Select Active Campaign
+      <label class="field">Active Campaign (Optional)
         <select name="campaignId" id="ewRehireCampaignSelect"><option value="">Direct Brand Collaboration</option></select>
       </label>
-      <label class="field">Offered Budget (₹)<input name="budget" type="number" min="0" step="1" value="15000"></label>
-      <label class="field">Message<textarea name="message" rows="3" placeholder="Write a personal invitation message..."></textarea></label>
+      <label class="field">Campaign / Project Name
+        <input name="campaignTitle" id="ewRehireCampaignTitle" type="text" placeholder="Brand Collaboration">
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Offer Budget (₹) *
+          <input name="budget" id="ewRehireBudget" type="number" min="1" step="1" required value="15000" placeholder="15000">
+        </label>
+        <label class="field">Work Mode / Location *
+          <select name="workMode" id="ewRehireWorkMode" required>
+            <option value="Remote">Remote</option>
+            <option value="On-Site / Studio">On-Site / Studio</option>
+            <option value="Hybrid">Hybrid</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">Deliverables / Scope
+        <input name="deliverables" id="ewRehireDeliverables" type="text" placeholder="e.g., 1 Instagram Reel + 2 Stories">
+      </label>
+      <label class="field">Invitation Message
+        <textarea name="message" rows="3" placeholder="Opening note — e.g., asking for final rate or GST status..."></textarea>
+      </label>
       <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
         <span id="ewRehireInviteMsg" class="status" style="margin-right:auto"></span>
         <button type="button" class="button secondary" onclick="$('#ewRehireModal').hidden=true">Cancel</button>
         <button type="submit" id="ewRehireInviteBtn" class="button">Send Campaign Invitation</button>
       </div>
     </form>
+  </div>
+</div>
+<div id="ewSendInviteModal" class="dh-modal-overlay" hidden>
+  <div class="dh-modal-box" style="width:min(100%,660px);max-height:92vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px">CATEGORY-DRIVEN INVITE ASK</div>
+        <h2 id="ewSendInviteTitle" style="margin:0;font-size:19px">Send Invitation</h2>
+        <div id="ewSendInviteSub" class="muted" style="font-size:12.5px;margin-top:4px"></div>
+      </div>
+      <button type="button" class="button secondary" onclick="$('#ewSendInviteModal').hidden=true" style="padding:5px 10px">✕</button>
+    </div>
+    <form id="ewSendInviteForm" style="display:grid;gap:12px">
+      <div class="field">
+        <span style="font-weight:700">Collaboration Purpose / Category *</span>
+        <input type="hidden" name="collaborationCategory" id="ewSendInviteCategory" value="PRODUCT_LAUNCH" required>
+        <div id="ewSendInviteCategoryPills" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:4px">
+          <button type="button" class="button" data-inv-cat="PRODUCT_LAUNCH" style="padding:6px 11px;font-size:12px;border-radius:999px">🚀 Product Launch</button>
+          <button type="button" class="button secondary" data-inv-cat="PRODUCT_REVIEW" style="padding:6px 11px;font-size:12px;border-radius:999px">📦 Product Review / Unboxing</button>
+          <button type="button" class="button secondary" data-inv-cat="EVENT_APPEARANCE" style="padding:6px 11px;font-size:12px;border-radius:999px">🎤 Event Appearance / Coverage</button>
+          <button type="button" class="button secondary" data-inv-cat="BRAND_COMMERCIAL" style="padding:6px 11px;font-size:12px;border-radius:999px">🎬 Brand Commercial / Ad Shoot</button>
+          <button type="button" class="button secondary" data-inv-cat="GIVEAWAY_FESTIVE" style="padding:6px 11px;font-size:12px;border-radius:999px">🎁 Giveaway / Festive</button>
+          <button type="button" class="button secondary" data-inv-cat="BRAND_AMBASSADORSHIP" style="padding:6px 11px;font-size:12px;border-radius:999px">👑 Brand Ambassadorship</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Active Campaign (Optional)
+          <select name="campaignId" id="ewSendInviteCampaignSelect"><option value="">Direct Brand Collaboration</option></select>
+        </label>
+        <label class="field">Campaign / Project Name
+          <input name="campaignTitle" id="ewSendInviteCampaignTitle" type="text" placeholder="Brand Collaboration">
+        </label>
+      </div>
+      <div id="ewSendInviteDynamicFields" style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;display:grid;gap:10px"></div>
+      <div class="field">
+        <span>Deliverables / Scope</span>
+        <input name="deliverables" id="ewSendInviteDeliverables" type="text" placeholder="e.g., 1 Instagram Reel + 2 Stories">
+        <div id="ewSendInviteDeliverableTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+      </div>
+      <div style="padding:12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;display:grid;gap:10px">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#92400e">DEAL &amp; AGREEMENT CONTROLS</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+          <label class="field">Payment Structure *
+            <select name="paymentStructure" id="ewSendInvitePaymentStructure" required>
+              <option value="HYBRID_CASH_PRODUCT">Hybrid (Cash + Free Product)</option>
+              <option value="ESCROW_MILESTONE">Escrow Milestone</option>
+              <option value="DIRECT_PAYMENT">Direct Payment (UPI/Bank)</option>
+              <option value="PRODUCT_BARTER">Product Barter / Seeding</option>
+              <option value="MONTHLY_ESCROW_RETAINER">Monthly Escrow Retainer</option>
+            </select>
+          </label>
+          <label class="field">Offer Budget (₹) *
+            <input name="budget" id="ewSendInviteBudget" type="number" min="0" step="1" required placeholder="e.g. 15000">
+          </label>
+          <label class="field">Work Mode *
+            <select name="workMode" id="ewSendInviteWorkMode" required>
+              <option value="Remote">Remote</option>
+              <option value="On-Site / Studio">On-Site / Studio</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+          </label>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+          <input type="checkbox" name="contractRequired" id="ewSendInviteContractRequired" style="width:auto;margin-top:2px">
+          <span>Require E-Sign Digital Contract <span id="ewSendInviteContractHint" class="muted" style="font-weight:400">(auto-generates a structured scope/IP/exclusivity contract upon sending)</span></span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+          <input type="checkbox" name="gstApplicable" id="ewSendInviteGst" checked style="width:auto">
+          <span>Include 18% GST on Payout <span class="muted" style="font-weight:400">(uncheck for 0% GST / unregistered)</span></span>
+        </label>
+      </div>
+      <label class="field">Invitation Message
+        <textarea name="message" id="ewSendInviteMessage" rows="2" placeholder="Opening note — e.g., asking for final rate, availability, or GST status..."></textarea>
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+        <input type="checkbox" name="requiresPhysicalShipment" id="ewSendInviteShipping" style="width:auto"> 📦 Requires Physical Product Shipment
+      </label>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <span id="ewSendInviteMsg" class="status" style="margin-right:auto"></span>
+        <button type="button" class="button secondary" onclick="$('#ewSendInviteModal').hidden=true">Cancel</button>
+        <button type="submit" id="ewSendInviteSubmitBtn" class="button">Send Invitation</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="ewInvWorkspaceModal" class="dh-modal-overlay" hidden style="position:fixed;inset:0;z-index:9999;">
+  <div class="dh-modal-box" style="width:min(100%,720px);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;padding:0;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:20px 24px 14px;border-bottom:1px solid #e2e8f0;background:#ffffff;flex-shrink:0;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px">POST-ACCEPTANCE COLLABORATION WORKSPACE</div>
+        <h2 id="ewInvWsTitle" style="margin:0;font-size:19px">Collaboration Workspace</h2>
+        <div id="ewInvWsSub" class="muted" style="font-size:12.5px;margin-top:4px"></div>
+      </div>
+      <button type="button" class="button secondary" onclick="$('#ewInvWorkspaceModal').hidden=true" style="padding:5px 10px">✕</button>
+    </div>
+    <div id="ewInvWsBody" style="overflow-y:auto;flex:1;padding:16px 24px 24px;display:grid;gap:14px;align-content:start;"></div>
   </div>
 </div>
 <section id="page-requests" hidden>
@@ -2786,7 +2901,7 @@ function renderTalentAvailabilitySummary(t){
   return '';
 }
 function renderTalent(t){return '<article class="card"><div class="card-top"><div><h3>'+esc(t.fullName)+'</h3><div class="muted">'+esc(t.category)+' · '+esc(t.city||'Location not listed')+'</div></div><div class="rate">★ '+Number(t.averageRating||0).toFixed(1)+'</div></div><div style="margin-top:12px"><span class="tag">'+esc(t.specialty||'General creator')+'</span><span class="tag">'+esc(t.gender||'Talent')+'</span><span class="tag">'+(t.verified?'Verified':'Community profile')+'</span><span class="tag">'+esc(t.languages||'Languages not listed')+'</span></div><p class="sub" style="margin:13px 0 0">Base rate: <b>'+money(t.baseRate)+'</b> · Engagement '+Number(t.engagementRate||0).toFixed(1)+'% · Followers '+Number(t.followerCount||0).toLocaleString('en-IN')+'</p>'+renderTalentAvailabilitySummary(t)+'<div class="card-actions"><button class="button light" data-avail-check="'+t.id+'">📅 Availability</button><button class="button light" data-wishlist="'+t.id+'">♡ Save to Wishlist</button><button class="button light" data-invite="'+t.id+'">Invite to Project</button><button class="button" data-message="'+t.id+'" data-ew-connect-talent="'+t.id+'">🤝 Mutual Connect</button></div></article>'}
-function bindTalentActions(root){root.querySelectorAll('[data-avail-check]').forEach(b=>b.onclick=()=>{const t=allTalents.find(x=>String(x.id)===String(b.dataset.availCheck));openCreatorProfileModal(t||{id:Number(b.dataset.availCheck)},null);});root.querySelectorAll('[data-wishlist]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.wishlist),folderName:'My shortlist'})});b.textContent='♥ Added to wishlist';b.disabled=true}catch(e){b.textContent=e.message.includes('already')?'♥ Already saved':'Could not save'}});root.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.message)},b));root.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(featureFlags.TEAMS===false){openUpgrade('Teams');return}setPage('team-builder');setTimeout(()=>{const input=$('#teamCreatorList input[value="'+b.dataset.team+'"]');if(input){input.checked=true;renderTeamBudget()}},400)});root.querySelectorAll('[data-invite]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const reqShip=Boolean($('#inviteRequiresShippingToggle')?.checked);await api('/requests',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.invite),requiresPhysicalShipment:reqShip})});b.textContent=reqShip?'✓ Invited (📦)':'✓ Invited';}catch(e){b.disabled=false;b.textContent='Invite failed'}})}
+function bindTalentActions(root){root.querySelectorAll('[data-avail-check]').forEach(b=>b.onclick=()=>{const t=allTalents.find(x=>String(x.id)===String(b.dataset.availCheck));openCreatorProfileModal(t||{id:Number(b.dataset.availCheck)},null);});root.querySelectorAll('[data-wishlist]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.wishlist),folderName:'My shortlist'})});b.textContent='♥ Added to wishlist';b.disabled=true}catch(e){b.textContent=e.message.includes('already')?'♥ Already saved':'Could not save'}});root.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.message)},b));root.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(featureFlags.TEAMS===false){openUpgrade('Teams');return}setPage('team-builder');setTimeout(()=>{const input=$('#teamCreatorList input[value="'+b.dataset.team+'"]');if(input){input.checked=true;renderTeamBudget()}},400)});root.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>openSendInviteModal(Number(b.dataset.invite),b));}
 async function searchTalents(e){if(e)e.preventDefault();const f=new FormData($('#searchForm')),params=new URLSearchParams();for(const key of ['q','category','specialty','city'])if(f.get(key))params.set(key,f.get(key));const box=$('#talentResults');box.innerHTML='<div class="empty">Searching creators…</div>';try{const fetchPromises=[api('/talents?'+params.toString())];const onlyWishlisted=f.get('wishlistFilter')==='wishlisted';if(onlyWishlisted){fetchPromises.push(api('/wishlist'))}const results=await Promise.all(fetchPromises);allTalents=results[0].map(t=>Object.assign({},t,{specialty:t.specialty||specialtiesByName[t.fullName]||'General creator'}));if(onlyWishlisted){const wishlistItems=results[1]||[];const wishTalentIds=new Set(wishlistItems.map(w=>Number(w.talentId)));allTalents=allTalents.filter(t=>wishTalentIds.has(Number(t.id)))}if(f.get('specialty'))allTalents=allTalents.filter(t=>t.specialty.toLowerCase()===f.get('specialty').toLowerCase());const ratingInput=String(f.get('ratingRange')||'').trim();if(ratingInput){const nums=(ratingInput.match(/\d+(?:\.\d+)?/g)||[]).map(Number).filter(n=>!Number.isNaN(n));if(nums.length>=2){const low=Math.min(nums[0],nums[1]),high=Math.max(nums[0],nums[1]);allTalents=allTalents.filter(t=>{const r=Number(t.averageRating||0);return r>=low&&r<=high})}else if(nums.length===1){allTalents=allTalents.filter(t=>Number(t.averageRating||0)>=nums[0])}}const workAge=String(f.get('workAge')||'').trim();if(workAge){allTalents=allTalents.filter(t=>{const rawAge=t.workAge??t.age;if(rawAge==null||rawAge==='')return false;const numAge=Number(rawAge);if(!Number.isNaN(numAge)){if(workAge==='18-24')return numAge>=18&&numAge<=24;if(workAge==='25-34')return numAge>=25&&numAge<=34;if(workAge==='35-44')return numAge>=35&&numAge<=44;if(workAge==='45+')return numAge>=45}return String(rawAge).toLowerCase()===workAge.toLowerCase()})}box.innerHTML=allTalents.length?allTalents.map(renderTalent).join(''):'<div class="empty">'+(onlyWishlisted?'No wishlisted creators matched your filters.':'No talent matched these filters. Try another talent type or creator niche.')+'</div>';bindTalentActions(box)}catch(err){box.innerHTML='<div class="empty">'+esc(err.message)+'</div>'}}
 $('#searchForm').addEventListener('submit',searchTalents);
 let blockedTalentsMap={};
@@ -2929,8 +3044,615 @@ function matchesInvitationFilter(statusRaw,filter){
     if(filter==='PENDING')return st==='PENDING'||st==='PENDING_RESPONSE';
     if(filter==='ACCEPTED')return st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED';
     if(filter==='NEGOTIATING')return st==='NEGOTIATING';
-    if(filter==='DECLINED')return st==='DECLINED'||st==='REJECTED'||st==='CANCELLED';
+    if(filter==='DECLINED')return st==='DECLINED'||st==='REJECTED'||st==='CANCELLED'||st==='AUTO_WITHDRAWN';
     return true;
+}
+function invStatusBadgeStyle(statusRaw,isBlocked){
+    if(isBlocked)return 'background:#ffe4e6;color:#be123c;';
+    const st=String(statusRaw||'').toUpperCase();
+    if(st==='PENDING_RESPONSE'||st==='PENDING')return 'background:#fef3c7;color:#92400e;';
+    if(st==='NEGOTIATING')return 'background:#e0e7ff;color:#3730a3;';
+    if(st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED')return 'background:#dcfce7;color:#166534;';
+    if(st==='DECLINED'||st==='REJECTED'||st==='CANCELLED'||st==='AUTO_WITHDRAWN')return 'background:#ffe4e6;color:#be123c;';
+    return '';
+}
+function invWorkModeBadgeHtml(workMode){
+    const wm=String(workMode||'Remote').trim()||'Remote';
+    const low=wm.toLowerCase();
+    const icon=low.includes('on-site')||low.includes('studio')?'📍':(low.includes('hybrid')?'🔀':'🌐');
+    const bg=low.includes('on-site')||low.includes('studio')?'#fef2f2;color:#991b1b;border:1px solid #fecaca':(low.includes('hybrid')?'#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe':'#ecfeff;color:#155e75;border:1px solid #a5f3fc');
+    return '<span class="tag" style="background:'+bg+';font-weight:700">'+icon+' '+esc(wm)+'</span>';
+}
+function openCounterOfferModal(req,t,c){
+    const modal=$('#brandActionModal');
+    if(!modal||!req)return;
+    const name=t?invTitleCase(t.fullName):('Creator #'+req.talentId);
+    const campTitle=req.campaignTitle||(c?c.title:'Brand Collaboration');
+    const workMode=req.workMode||(c&&c.shootCity?c.shootCity:'Remote');
+    const deliverables=req.deliverables||(c?c.deliverables:'');
+    const offeredBudget=Number(req.budget||0)>0?Number(req.budget):Number(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0));
+    const counterAmt=Number(req.negotiatedPrice||0);
+    $('#baModalTitle').textContent='Review Counter-Offer — '+name;
+    $('#baModalSub').textContent=campTitle+' · '+workMode;
+    $('#baModalBody').innerHTML=
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'
+        +'<div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0"><div class="muted" style="font-size:11.5px;font-weight:700">YOUR OFFERED BUDGET</div><div style="font-size:17px;font-weight:800;margin-top:2px">'+(offeredBudget>0?money(offeredBudget):'Negotiable')+'</div></div>'
+        +'<div style="padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #fde68a"><div style="font-size:11.5px;font-weight:700;color:#92400e">CREATOR COUNTER-OFFER</div><div style="font-size:17px;font-weight:800;color:#b45309;margin-top:2px">'+(counterAmt>0?money(counterAmt):'—')+'</div></div>'
+        +'</div>'
+        +(deliverables?'<p style="margin:6px 0;font-size:13px"><strong>Deliverables:</strong> '+esc(deliverables)+'</p>':'')
+        +(req.negotiationNote?'<div style="padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;margin:8px 0"><strong>Creator Note:</strong> '+esc(req.negotiationNote)+'</div>':'')
+        +(req.message?'<p class="muted" style="font-size:12.5px;margin:8px 0"><strong>Initial Message:</strong> '+esc(req.message)+'</p>':'')
+        +'<div class="card-actions" style="margin-top:14px">'
+        +'<button type="button" class="button" id="baAcceptCounterBtn">Accept Counter-Offer'+(counterAmt>0?' ('+money(counterAmt)+')':'')+'</button>'
+        +'<button type="button" class="button secondary" id="baDeclineCounterBtn">Decline</button>'
+        +'<button type="button" class="button secondary" id="baMsgCounterBtn">💬 Message</button>'
+        +'</div>';
+    $('#baAcceptCounterBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        try{await api('/requests/'+req.id+'/accept',{method:'PATCH'});modal.hidden=true;await loadMyInvitations();refreshWorkspaceSummary();}
+        catch(err){e.currentTarget.disabled=false;alert(err.message||'Error');}
+    });
+    $('#baDeclineCounterBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        try{await api('/requests/'+req.id+'/decline',{method:'PATCH'});modal.hidden=true;await loadMyInvitations();refreshWorkspaceSummary();}
+        catch(err){e.currentTarget.disabled=false;alert(err.message||'Error');}
+    });
+    $('#baMsgCounterBtn')?.addEventListener('click',()=>{modal.hidden=true;openChat(req.talentId);});
+    modal.hidden=false;
+}
+function parseJsonSafe(raw){
+    if(!raw)return {};
+    if(typeof raw==='object')return raw;
+    try{return JSON.parse(String(raw))||{};}catch{return {};}
+}
+function invCategoryBadgeHtml(cat){
+    const key=String(cat||'').toUpperCase();
+    const cfg=typeof INVITE_CATEGORY_CONFIG!=='undefined'?INVITE_CATEGORY_CONFIG[key]:null;
+    if(!cfg)return '';
+    return '<span class="tag" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700">'+esc(cfg.badge)+'</span>';
+}
+function invPaymentLabel(pay){
+    const map={
+        ESCROW_MILESTONE:'Escrow Milestone',
+        DIRECT_PAYMENT:'Direct Payment (UPI/Bank)',
+        PRODUCT_BARTER:'Product Barter / Seeding',
+        HYBRID_CASH_PRODUCT:'Hybrid (Cash + Free Product)',
+        MONTHLY_ESCROW_RETAINER:'Monthly Escrow Retainer'
+    };
+    return map[String(pay||'').toUpperCase()]||(pay?String(pay).replaceAll('_',' '):'');
+}
+function invCategorySummaryHtml(cat,details){
+    if(!details||!Object.keys(details).length)return '';
+    const parts=[];
+    if(details.productName)parts.push('Product: '+details.productName);
+    if(details.goLiveDateTime)parts.push('Go-Live: '+String(details.goLiveDateTime).replace('T',' '));
+    if(details.productNameVariant)parts.push('Product: '+details.productNameVariant);
+    if(details.talkingPoints)parts.push('Talking Points: '+details.talkingPoints);
+    if(details.eventDate)parts.push('Event Date: '+details.eventDate);
+    if(details.venueAddress)parts.push('Venue: '+details.venueAddress);
+    if(details.callTimeDressCode)parts.push('Call Time & Dress: '+details.callTimeDressCode);
+    if(details.shootDates)parts.push('Shoot Date(s): '+details.shootDates);
+    if(details.studioLocation)parts.push('Studio: '+details.studioLocation);
+    if(details.usageRights)parts.push('Usage Rights: '+details.usageRights);
+    if(details.promoCode)parts.push('Promo Code: '+details.promoCode);
+    if(details.campaignEndDate)parts.push('Ends: '+details.campaignEndDate);
+    if(details.tenureMonths)parts.push('Tenure: '+details.tenureMonths+' Months');
+    if(details.monthlyRetainer)parts.push('Retainer: '+money(details.monthlyRetainer)+'/mo');
+    if(details.exclusivityMode)parts.push(details.exclusivityMode);
+    if(!parts.length)return '';
+    return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+parts.map(p=>'<span class="tag" style="background:#f8fafc;border:1px solid #e2e8f0;color:#334155">'+esc(p)+'</span>').join('')+'</div>';
+}
+async function openInvitationWorkspaceModal(req,t,c){
+    const modal=$('#ewInvWorkspaceModal');
+    const body=$('#ewInvWsBody');
+    if(!modal||!body||!req)return;
+    if(modal.parentElement!==document.body)document.body.appendChild(modal);
+    const name=t?invTitleCase(t.fullName):('Creator #'+req.talentId);
+    const campTitle=req.campaignTitle||(c?c.title:'Brand Collaboration');
+    const cat=String(req.collaborationCategory||'').toUpperCase();
+    const pay=String(req.paymentStructure||'ESCROW_MILESTONE').toUpperCase();
+    const details=parseJsonSafe(req.categoryDetailsJson);
+    const wf=parseJsonSafe(req.workflowStateJson);
+    const statusCode=String(req.status||'ACCEPTED').toUpperCase();
+    const baseBudget=Number(req.negotiatedPrice||0)>0?Number(req.negotiatedPrice):(Number(req.budget||0)>0?Number(req.budget):Number(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0)));
+
+    $('#ewInvWsTitle').textContent=campTitle+' — '+name;
+    $('#ewInvWsSub').textContent=[cat?cat.replaceAll('_',' '):'Collaboration',invPaymentLabel(pay),baseBudget>0?money(baseBudget):'Barter / ₹0',statusCode].filter(Boolean).join(' · ');
+    body.innerHTML='<div class="empty">Loading collaboration workspace…</div>';
+    modal.hidden=false;
+
+    const [contractsList,shipmentsList]=await Promise.all([
+        (req.contractRequired||req.contractId)?api('/contracts').catch(()=>[]):Promise.resolve([]),
+        (req.requiresPhysicalShipment||cat==='PRODUCT_LAUNCH'||cat==='PRODUCT_REVIEW'||pay==='PRODUCT_BARTER'||pay==='HYBRID_CASH_PRODUCT')?api('/shipments').catch(()=>[]):Promise.resolve([])
+    ]);
+
+    const contractsArr=Array.isArray(contractsList)?contractsList:(Array.isArray(contractsList?.contracts)?contractsList.contracts:[]);
+    const contractObj=contractsArr.find(ct=>req.contractId?String(ct.id)===String(req.contractId):(String(ct.talentId)===String(req.talentId)&&String(ct.title||'').includes(campTitle)));
+    const shipmentObj=(Array.isArray(shipmentsList)?shipmentsList:[]).find(sh=>String(sh.invitationId)===String(req.id)||String(sh.hireRequestId)===String(req.id))||(Array.isArray(shipmentsList)?shipmentsList:[]).find(sh=>String(sh.talentId)===String(req.talentId));
+
+    const sections=[];
+    const greenBadgeCss='background:#16a34a;color:#ffffff;';
+    const blueBadgeCss='background:#2563eb;color:#ffffff;';
+    const amberBadgeCss='background:#fef3c7;color:#92400e;';
+    const isBarterDeal=pay==='PRODUCT_BARTER'||baseBudget<=0;
+    const hideSeeding=cat==='EVENT_APPEARANCE'||cat==='BRAND_COMMERCIAL';
+    const gstApplicableTop=wf.creatorGstApplicable!==undefined?Boolean(wf.creatorGstApplicable):(wf.creatorGstRegistered!==undefined?Boolean(wf.creatorGstRegistered):(details.gstApplicable!==false));
+    const gstTaxTop=(isBarterDeal||!gstApplicableTop)?0:Number((baseBudget*0.18).toFixed(2));
+    const totalPayTop=Number((baseBudget+gstTaxTop).toFixed(2));
+    const wfMonthsTop=Array.isArray(wf.months)?wf.months:[];
+    const paidMonthsTop=wfMonthsTop.filter(m=>m&&m.payoutReleased).length;
+    const allMonthsPaidTop=wfMonthsTop.length>0&&paidMonthsTop===wfMonthsTop.length;
+    const payStatusTop=isBarterDeal?'BARTER_DEAL':((statusCode==='COMPLETED'||wf.payoutReleased||allMonthsPaidTop)?'RELEASED':(paidMonthsTop>0?'PARTIALLY_PAID':((statusCode==='HIRED_IN_ESCROW'||wf.paymentStatus==='ESCROW_FUNDED')?'ESCROW_FUNDED':'PENDING_RELEASE')));
+    const payLabelTop=payStatusTop==='BARTER_DEAL'?'Payment: BARTER_DEAL':(payStatusTop==='RELEASED'?'Payment: PAID / RELEASED':(payStatusTop==='PARTIALLY_PAID'?`Payment: ${paidMonthsTop}/${wfMonthsTop.length} PAID`:(payStatusTop==='ESCROW_FUNDED'?'Payment: ESCROW_FUNDED':'Payment: PENDING_RELEASE')));
+    const payCssTop=payStatusTop==='BARTER_DEAL'?'background:#e0e7ff;color:#3730a3;':((payStatusTop==='RELEASED'||payStatusTop==='PARTIALLY_PAID')?greenBadgeCss:(payStatusTop==='ESCROW_FUNDED'?blueBadgeCss:amberBadgeCss));
+
+    sections.push(
+        '<div class="card" style="padding:14px;border:1px solid #cbd5e1;background:#f8fafc">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<strong>✅ Step 1 — Brand Deal Confirmation &amp; Creator Tax Summary</strong>'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+        +(!isBarterDeal?'<span class="badge" style="'+(gstApplicableTop?greenBadgeCss:'background:#475569;color:#ffffff;')+'">'+(gstApplicableTop?('GST Registered (18%)'+(wf.creatorGstin?' · GSTIN: '+esc(wf.creatorGstin):'')):'No GST (0%)')+'</span>':'<span class="badge" style="background:#e0e7ff;color:#3730a3">Barter (₹0)</span>')
+        +'<span class="badge" style="'+payCssTop+'">'+esc(payLabelTop)+'</span>'
+        +'</div></div>'
+        +(!isBarterDeal?'<p class="sub" style="margin:8px 0 4px;font-size:13px">Final Payable Breakdown: <strong>'+money(baseBudget)+'</strong> + <strong>'+money(gstTaxTop)+'</strong> ('+(gstApplicableTop?'18% GST':'0% GST')+') = <strong style="color:#16a34a">'+money(totalPayTop)+'</strong></p>':'')
+        +(statusCode==='ACCEPTED'&&!isBarterDeal?'<div class="card-actions" style="margin-top:8px"><button type="button" class="button" id="wsConfirmBudgetBtn">🔒 Fund Escrow &amp; Confirm Order</button></div>':'<p class="muted" style="font-size:12px;margin:4px 0">Deal Stage: '+esc(payLabelTop)+'</p>')
+        +'</div>'
+    );
+
+    if(req.contractRequired||req.contractId||contractObj){
+        const ctrSignedFlag=wf.contractStatus==='SIGNED'||Boolean(wf.contractSigned)||Boolean(contractObj&&(contractObj.professionalSignedAt||['SIGNED','PROFESSIONAL_SIGNED','COUNTERSIGNED','ACTIVE','COMPLETED'].includes(String(contractObj.status||'').toUpperCase())));
+        const hasRealContract=Boolean(req.contractId||contractObj);
+        const cStatus=ctrSignedFlag?'SIGNED':((hasRealContract&&(wf.contractStatus==='PENDING_SIGNATURE'||contractObj))?'PENDING_SIGNATURE':'AWAITING_BRAND_CONTRACT');
+        const cPositive=cStatus==='SIGNED';
+        const cId=contractObj?contractObj.id:req.contractId;
+        const pdfUrl=cId?(API_ROOT+'/'+brandId+'/contracts/'+cId+'/pdf'):'';
+        const contractTitle=cat==='BRAND_COMMERCIAL'?'📜 IP &amp; Usage Rights Contract':(cat==='BRAND_AMBASSADORSHIP'?'📜 Long-Term Exclusivity Contract':'📜 Digital Contract');
+        const defaultTerms=[
+            'Creator: '+name,
+            'Campaign: '+campTitle,
+            'Deliverables: '+(req.deliverables||c?.deliverables||'As per brief'),
+            details.usageRights?('Usage Rights: '+details.usageRights):'',
+            details.tenureMonths?('Tenure: '+details.tenureMonths+' Months ('+(details.exclusivityMode||'Standard')+')'):'',
+            !isBarterDeal?('Agreed Total: '+money(totalPayTop)+(gstApplicableTop?' (incl. 18% GST)':' (0% GST)')):'Product Barter / Seeding'
+        ].filter(Boolean).join('\n');
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #e2e8f0;background:#f8fafc">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>'+contractTitle+'</strong>'
+            +'<span class="badge" style="'+(cPositive?greenBadgeCss:amberBadgeCss)+'">'+esc(cStatus)+'</span>'
+            +'</div>'
+            +(details.usageRights?'<p class="muted" style="font-size:12.5px;margin:6px 0"><strong>Usage Rights / IP:</strong> '+esc(details.usageRights)+'</p>':'')
+            +(details.exclusivityMode?'<p class="muted" style="font-size:12.5px;margin:6px 0"><strong>Exclusivity:</strong> '+esc(details.exclusivityMode)+(details.tenureMonths?' ('+esc(details.tenureMonths)+' Months)':'')+'</p>':'')
+            +(cStatus==='AWAITING_BRAND_CONTRACT'
+                ?('<div style="margin-top:8px;display:grid;gap:8px;padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:10px">'
+                    +'<div style="font-size:12.5px;font-weight:700;color:#0f172a">Create &amp; Share Contract with '+esc(name)+'</div>'
+                    +'<label class="field">Contract Terms &amp; Scope<textarea id="wsCreateContractTerms" rows="4">'+esc(wf.contractTerms||defaultTerms)+'</textarea></label>'
+                    +'<div class="card-actions"><button type="button" class="button" id="wsShareContractBtn">📜 Create &amp; Share Contract</button></div>'
+                    +'</div>')
+                :(cStatus==='PENDING_SIGNATURE'
+                    ?'<p class="muted" style="font-size:12.5px;margin:6px 0">Contract shared with creator. Awaiting creator e-signature.</p>'
+                    :'<p class="muted" style="font-size:12.5px;margin:6px 0;color:#16a34a;font-weight:700">✓ Signed by Creator'+(wf.contractSignedAt?' on '+esc(String(wf.contractSignedAt).slice(0,10)):'')+'</p>'))
+            +'<div class="card-actions" style="margin-top:8px">'
+            +(pdfUrl?'<a class="button secondary" href="'+esc(pdfUrl)+'" target="_blank" rel="noopener noreferrer">⬇ Download Signed PDF / Summary</a>':'')
+            +'<button type="button" class="button secondary" id="wsOpenContractsBtn">Open Contracts Tab</button>'
+            +'</div></div>'
+        );
+    }
+
+    if(!hideSeeding&&(req.requiresPhysicalShipment||cat==='PRODUCT_LAUNCH'||cat==='PRODUCT_REVIEW'||pay==='PRODUCT_BARTER'||pay==='HYBRID_CASH_PRODUCT')){
+        const rawSh=String(wf.seedingStatus||shipmentObj?.status||'PENDING_DISPATCH').toUpperCase();
+        const shStatus=rawSh==='SHIPPED'?'DISPATCHED':rawSh;
+        const shDelivered=shStatus==='DELIVERED'||shStatus==='RECEIVED';
+        const shDispatched=shStatus==='DISPATCHED'||shStatus==='OUT_FOR_DELIVERY';
+        const shipAddr=shipmentObj?.shippingAddress||wf.shippingAddress||'';
+        const shipPin=shipmentObj?.pinCode||wf.pinCode||'';
+        const shipPhone=shipmentObj?.contactNumber||wf.contactNumber||'';
+        const fullCopyAddr=[shipAddr,shipPin?('PIN: '+shipPin):'',shipPhone?('Phone: '+shipPhone):''].filter(Boolean).join(' · ');
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #bfdbfe;background:#eff6ff">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>📦 Step 2 — Product Seeding Dispatch &amp; Delivery</strong>'
+            +'<span class="badge" style="'+(shDelivered?greenBadgeCss:(shDispatched?blueBadgeCss:'background:#dbeafe;color:#1e40af;'))+'">'+esc(shStatus)+'</span>'
+            +'</div>'
+            +(details.productName||details.productNameVariant?'<p class="muted" style="font-size:12.5px;margin:6px 0">Product: <strong>'+esc(details.productName||details.productNameVariant)+'</strong></p>':'')
+            +(shipAddr?'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;padding:8px 10px;background:#fff;border:1px solid #bfdbfe;border-radius:8px"><span style="font-size:12.5px">📍 <strong>Shipping Address:</strong> '+esc(fullCopyAddr)+'</span><button type="button" class="button secondary" id="wsCopyShipAddrBtn" data-copy-addr="'+esc(fullCopyAddr)+'" style="padding:4px 10px;font-size:11.5px">📋 Copy Address</button></div>':'<p class="muted" style="font-size:12.5px;margin:6px 0">📍 Awaiting creator delivery address.</p>')
+            +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'
+            +'<label class="field">Courier Name<input id="wsShipCourier" value="'+esc(shipmentObj?.courierPartner||shipmentObj?.courierName||'')+'" placeholder="e.g. BlueDart / Delhivery"></label>'
+            +'<label class="field">Tracking Number<input id="wsShipTracking" value="'+esc(shipmentObj?.trackingId||shipmentObj?.trackingNumber||'')+'" placeholder="e.g. BD123456789"></label>'
+            +'</div>'
+            +'<div class="card-actions" style="margin-top:8px">'
+            +'<button type="button" class="button" id="wsSaveShipmentBtn">🚚 Mark Dispatched</button>'
+            +(shDispatched?'<button type="button" class="button" id="wsConfirmDeliveredBtn" style="background:#16a34a;border-color:#16a34a">✓ Confirm Delivered</button>':'')
+            +(shDelivered?'<span class="tag" style="'+greenBadgeCss+'">✓ Delivered &amp; Confirmed</span>':'')
+            +'</div></div>'
+        );
+    }
+
+    if(cat==='PRODUCT_LAUNCH'&&details.goLiveDateTime){
+        const targetMs=new Date(details.goLiveDateTime).getTime();
+        const diffHrs=Number.isFinite(targetMs)?Math.round((targetMs-Date.now())/3600000):null;
+        const countdownTxt=diffHrs==null?'Scheduled':(diffHrs>24?(Math.floor(diffHrs/24)+'d '+(diffHrs%24)+'h remaining'):(diffHrs>0?(diffHrs+'h remaining'):'Live Window Reached'));
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #fed7aa;background:#fff7ed">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>🚀 Embargo / Go-Live Countdown</strong>'
+            +'<span class="badge" style="'+(diffHrs!==null&&diffHrs<=0?greenBadgeCss:amberBadgeCss)+'">'+esc(countdownTxt)+'</span>'
+            +'</div>'
+            +'<p class="muted" style="font-size:12.5px;margin:6px 0">Product: <strong>'+esc(details.productName||campTitle)+'</strong> · Go-Live: <strong>'+esc(String(details.goLiveDateTime).replace('T',' '))+'</strong></p>'
+            +'</div>'
+        );
+    }
+
+    if(cat==='BRAND_COMMERCIAL'){
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #cbd5e1;background:#f8fafc">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>🎬 Commercial Shoot Schedule &amp; Usage Rights</strong>'
+            +'<span class="badge" style="background:#e0e7ff;color:#3730a3">'+(esc(details.usageRights||'Standard Commercial'))+'</span>'
+            +'</div>'
+            +'<p class="muted" style="font-size:12.5px;margin:6px 0">'
+            +[details.shootDates?'Shoot Date(s): '+details.shootDates:'',details.studioLocation?'Studio / Location: '+details.studioLocation:''].filter(Boolean).map(esc).join(' · ')
+            +'</p></div>'
+        );
+    }
+
+    if(cat==='GIVEAWAY_FESTIVE'){
+        const promo=details.promoCode||'PROMO';
+        const utmLink=window.location.origin+'/campaigns?utm_source=creator&utm_medium=social&utm_campaign='+encodeURIComponent(promo);
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #f5d0fe;background:#fdf4ff">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>🎁 Assigned Coupon Code &amp; UTM Link</strong>'
+            +(details.campaignEndDate?'<span class="badge" style="'+amberBadgeCss+'">Ends '+esc(details.campaignEndDate)+'</span>':'')
+            +'</div>'
+            +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">'
+            +'<code>'+esc(promo)+'</code>'
+            +'<button type="button" class="button secondary" id="wsCopyPromoBtn" style="padding:5px 10px;font-size:12px">Copy Code</button>'
+            +'<button type="button" class="button secondary" id="wsCopyUtmBtn" data-utm="'+esc(utmLink)+'" style="padding:5px 10px;font-size:12px">Copy UTM Link</button>'
+            +'</div></div>'
+        );
+    }
+
+    if(cat==='EVENT_APPEARANCE'){
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #fecaca;background:#fef2f2">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>🎤 Event Call-Sheet &amp; Attendance Panel</strong>'
+            +'<span class="badge" style="'+(wf.attendanceCheckedIn||wf.creatorCheckedIn?greenBadgeCss:'background:#fee2e2;color:#991b1b;')+'">'+(wf.attendanceCheckedIn||wf.creatorCheckedIn?'CHECKED IN ✓':'AWAITING CHECK-IN')+'</span>'
+            +'</div>'
+            +'<p class="muted" style="font-size:12.5px;margin:6px 0">'
+            +[details.eventDate?'Date: '+details.eventDate:'',details.venueAddress?'Venue: '+details.venueAddress:'',details.callTimeDressCode?'Call Time & Dress: '+details.callTimeDressCode:''].filter(Boolean).map(esc).join(' · ')
+            +'</p>'
+            +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'
+            +'<label class="field">Venue Pass / Entry Code<input id="wsVenuePass" value="'+esc(wf.venuePassUrl||'')+'" placeholder="e.g. VIP-PASS-402 or link"></label>'
+            +'<label class="field">Maps Location Pin URL<input id="wsEventPin" value="'+esc(wf.locationPinUrl||'')+'" placeholder="https://maps.google.com/?q=..."></label>'
+            +'</div>'
+            +'<div class="card-actions" style="margin-top:8px">'
+            +'<button type="button" class="button secondary" id="wsSaveCallSheetBtn">Share Venue Pass &amp; Pin</button>'
+            +'<button type="button" class="button" id="wsCheckInBtn">'+(wf.attendanceCheckedIn?'✓ Attendance Checked In':'Mark Attendance Check-In')+'</button>'
+            +'</div></div>'
+        );
+    }
+
+    const draftStatus=String(wf.draftStatus||(req.draftUrl?'SUBMITTED':'NONE')).toUpperCase();
+    const rawDraftUrl=String(req.draftUrl||'').trim();
+    const isVideoFileUrl=/^\/api\/professional\/videos\/file\/|\.(mp4|mov|webm)(\?|$)/i.test(String(wf.draftVideoUrl||rawDraftUrl));
+    const draftVideoUrl=wf.draftVideoUrl||(isVideoFileUrl?rawDraftUrl:'');
+    const draftExtLink=wf.draftLink||(!isVideoFileUrl?rawDraftUrl:'');
+    const revFeedback=wf.brandRevisionNote||wf.draftFeedback||'';
+    const paymentStatus=isBarterDeal?'BARTER_DEAL':((statusCode==='COMPLETED'||wf.payoutReleased)?'RELEASED':((statusCode==='HIRED_IN_ESCROW'||wf.paymentStatus==='ESCROW_FUNDED')?'ESCROW_FUNDED':'PENDING_RELEASE'));
+    const paymentPillLabel=paymentStatus==='BARTER_DEAL'?'Payment: BARTER_DEAL':(paymentStatus==='RELEASED'?'Payment: PAID / RELEASED':(paymentStatus==='ESCROW_FUNDED'?'Payment: ESCROW_FUNDED':'Payment: PENDING_RELEASE'));
+    const paymentPillCss=paymentStatus==='BARTER_DEAL'?'background:#e0e7ff;color:#3730a3;':(paymentStatus==='RELEASED'?greenBadgeCss:(paymentStatus==='ESCROW_FUNDED'?blueBadgeCss:amberBadgeCss));
+    const hasLivePost=Boolean(wf.livePostUrl&&String(wf.livePostUrl).trim());
+    const gstApplicable=wf.creatorGstRegistered!==undefined?Boolean(wf.creatorGstRegistered):(details.gstApplicable!==false);
+    const gstTax=(isBarterDeal||!gstApplicable)?0:Number((baseBudget*0.18).toFixed(2));
+    const totalPayable=Number((baseBudget+gstTax).toFixed(2));
+    const creatorGstBadgeHtml=!isBarterDeal
+        ?('<span class="badge" style="'+(gstApplicable?greenBadgeCss:'background:#475569;color:#ffffff;')+'">'+(gstApplicable?('Creator GST: Verified (18%)'+(wf.creatorGstin?' · '+esc(wf.creatorGstin):'')):'Creator GST: Unregistered (0%)')+'</span>')
+        :'';
+    const draftReviewCardHtml=
+        '<div class="card" style="padding:14px;border:1px solid #a7f3d0;background:#ecfdf5">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<strong>🎬 Review Submitted Video / Draft &amp; Payout Release</strong>'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+        +creatorGstBadgeHtml
+        +'<span class="badge" style="'+(draftStatus==='APPROVED'?greenBadgeCss:amberBadgeCss)+'">Draft: '+esc(draftStatus)+'</span>'
+        +'<span class="badge" style="'+paymentPillCss+'">'+esc(paymentPillLabel)+'</span>'
+        +'</div></div>'
+        +'<div style="display:grid;gap:10px;margin-top:10px">'
+        +(draftVideoUrl?'<div style="background:#0f172a;padding:8px;border-radius:10px"><div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;font-weight:700">Creator Uploaded Draft Video</div><video controls src="'+esc(draftVideoUrl)+'" style="width:100%;max-height:280px;border-radius:8px;background:#000"></video></div>':'')
+        +(draftExtLink?'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><a class="button secondary" href="'+esc(draftExtLink)+'" target="_blank" rel="noopener noreferrer">🔗 Open Draft Link</a><span class="muted" style="font-size:12px">'+esc(draftExtLink)+'</span></div>':'')
+        +((!draftVideoUrl&&!draftExtLink)?'<div class="muted" style="font-size:12.5px">No draft video or link submitted by the creator yet.</div>':'')
+        +'<input id="wsDraftUrl" type="hidden" value="'+esc(rawDraftUrl||draftVideoUrl||draftExtLink)+'">'
+        +'<label class="field">Revision Feedback / Notes (sent to creator on Request Changes)<input id="wsDraftFeedback" value="'+esc(revFeedback)+'" placeholder="Optional feedback when requesting changes..."></label>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +'<button type="button" class="button" id="wsApproveDraftBtn">✓ Approve Draft</button>'
+        +'<button type="button" class="button secondary" id="wsRequestChangesBtn">Request Changes</button>'
+        +'</div>'
+        +'<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:4px">'
+        +'<label class="field">Final Live Post URL'+(wf.livePostUrl?' (<a href="'+esc(wf.livePostUrl)+'" target="_blank" rel="noopener noreferrer">Open Live Post</a>)':'')+'<input id="wsLivePostUrl" value="'+esc(wf.livePostUrl||'')+'" placeholder="https://instagram.com/reel/..."></label>'
+        +'<button type="button" class="button secondary" id="wsVerifyLiveBtn">'+(wf.livePostVerified?'✓ Live Post Verified':'Verify Live Post')+'</button>'
+        +'</div>'
+        +'<div id="wsRzpBreakdownBox" style="padding:12px;border-radius:10px;background:#ffffff;border:1px solid #cbd5e1;display:none;gap:6px">'
+        +'<div style="font-weight:800;font-size:13px">Razorpay Payout &amp; GST Breakdown</div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>Base Creator Fee</span><strong>'+money(baseBudget)+'</strong></div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:13px"><span>GST ('+(gstApplicable?'18%':'0%')+')'+(wf.creatorGstin?' · '+esc(wf.creatorGstin):'')+'</span><strong>'+money(gstTax)+'</strong></div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:14px;border-top:1px solid #e2e8f0;padding-top:6px"><strong>Total Payable</strong><strong style="color:#16a34a">'+money(totalPayable)+'</strong></div>'
+        +'<div class="card-actions" style="margin-top:6px"><button type="button" class="button" id="wsProceedRzpBtn">Proceed to Razorpay Checkout ('+money(totalPayable)+')</button><button type="button" class="button secondary" onclick="$(\'#wsRzpBreakdownBox\').style.display=\'none\'">Cancel</button></div>'
+        +'</div>'
+        +'<div class="card-actions" style="margin-top:6px">'
+        +(statusCode==='ACCEPTED'&&!isBarterDeal?'<button type="button" class="button secondary" id="wsLockEscrowBtn">🔒 Lock Deal in Escrow</button>':'')
+        +(statusCode!=='COMPLETED'?(isBarterDeal?'<button type="button" class="button" id="wsCompleteBarterBtn">✓ Complete Barter Collaboration</button>':'<button type="button" class="button" id="wsOpenRzpBtn" '+(hasLivePost?'':'disabled title="Awaiting creator Final Live Post URL"')+' >💸 Release Payment via Razorpay ('+money(totalPayable)+')</button>'):'<span class="tag" style="'+greenBadgeCss+'font-weight:700">✓ RELEASED &amp; COMPLETED'+(wf.invoiceNumber?' · '+esc(wf.invoiceNumber):'')+'</span>')
+        +(!isBarterDeal&&!hasLivePost&&statusCode!=='COMPLETED'?'<span class="muted" style="font-size:12px">Unlocks once creator submits Final Live Post URL</span>':'')
+        +(statusCode==='COMPLETED'?'<button type="button" class="button secondary" onclick="$(\'#ewInvWorkspaceModal\').hidden=true;setPage(\'reviews\')">★ Rate Creator</button><button type="button" class="button secondary" onclick="$(\'#ewInvWorkspaceModal\').hidden=true;setPage(\'past-collaborators\')">Past Collaborators</button>':'')
+        +'</div></div></div>';
+
+    if(cat==='BRAND_AMBASSADORSHIP'){
+        sections.push(draftReviewCardHtml);
+        const tenure=Math.max(1,Number(details.tenureMonths||3));
+        const monthlyAmt=Math.max(0,Number(details.monthlyRetainer||Math.round(baseBudget/tenure)));
+        const months=Array.isArray(wf.months)&&wf.months.length?wf.months:Array.from({length:tenure},(_,i)=>({month:i+1,label:'Month '+(i+1),deliverables:req.deliverables||'2 Reels + 4 Stories',amount:monthlyAmt,escrowFunded:false,payoutReleased:false,invoiceNumber:''}));
+        wf.months=months;
+        sections.push(
+            '<div class="card" style="padding:14px;border:1px solid #ddd6fe;background:#f5f3ff">'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+            +'<strong>👑 Monthly Retainer Milestone Tracker ('+tenure+' Months)</strong>'
+            +'<span class="tag" style="background:#ede9fe;color:#5b21b6;font-weight:700">'+money(monthlyAmt)+'/month</span>'
+            +'</div>'
+            +'<div style="display:grid;gap:8px;margin-top:10px">'+months.map((m,idx)=>{
+                const mStatus=m.payoutReleased?'PAID / RELEASED':(m.escrowFunded?'ESCROW_FUNDED':'PENDING_RELEASE');
+                const mBadgeCss=m.payoutReleased?greenBadgeCss:(m.escrowFunded?blueBadgeCss:amberBadgeCss);
+                const mDraft=String(m.draftUrl||'').trim();
+                const mLive=String(m.livePostUrl||'').trim();
+                return '<div style="display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0">'
+                +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+                +'<div><strong>'+esc(m.label||('Month '+(idx+1)))+'</strong> · <span class="muted" style="font-size:12px">'+esc(m.deliverables||'')+' · '+money(m.amount||monthlyAmt)+'</span>'
+                +(m.invoiceNumber?' <span class="tag" style="'+greenBadgeCss+'">🧾 '+esc(m.invoiceNumber)+'</span>':'')
+                +(m.draftApproved?' <span class="tag" style="'+greenBadgeCss+'">✓ Draft Approved</span>':'')+'</div>'
+                +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+                +'<span class="tag" style="'+mBadgeCss+'">'+mStatus+'</span>'
+                +(!m.escrowFunded?'<button type="button" class="button secondary" data-ws-fund-month="'+idx+'" style="padding:5px 10px;font-size:12px">Fund Escrow</button>':'')
+                +(!m.payoutReleased?'<button type="button" class="button" data-ws-release-month="'+idx+'" style="padding:5px 10px;font-size:12px">💸 Razorpay ('+money(m.amount||monthlyAmt)+')</button>':'')
+                +'</div></div>'
+                +((mDraft||mLive)?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;padding-top:4px;border-top:1px dashed #e2e8f0">'
+                    +(mDraft?'<a class="button secondary" href="'+esc(mDraft)+'" target="_blank" rel="noopener noreferrer" style="padding:4px 8px;font-size:11.5px">🔗 Open Month Draft</a>':'')
+                    +(mLive?'<a class="button secondary" href="'+esc(mLive)+'" target="_blank" rel="noopener noreferrer" style="padding:4px 8px;font-size:11.5px">📺 Live Post</a>':'')
+                    +(mDraft&&!m.draftApproved?'<button type="button" class="button" data-ws-approve-month-draft="'+idx+'" style="padding:4px 8px;font-size:11.5px">✓ Approve Month Draft</button>':'')
+                +'</div>':'')
+                +'</div>';
+            }).join('')+'</div></div>'
+        );
+    } else {
+        sections.push(draftReviewCardHtml);
+    }
+
+    body.innerHTML=sections.join('');
+
+    $('#wsOpenContractsBtn')?.addEventListener('click',()=>{modal.hidden=true;setPage('contracts');});
+    $('#wsShareContractBtn')?.addEventListener('click',async(e)=>{
+        const btn=e.currentTarget;btn.disabled=true;
+        const terms=$('#wsCreateContractTerms')?.value.trim()||'';
+        let createdCid=req.contractId||null;
+        try{
+            const ctr=await api('/contracts',{method:'POST',body:JSON.stringify({
+                partyType:'PROFESSIONAL',talentId:req.talentId,recipientName:name,recipientEmail:t?.accountEmail||'',
+                title:campTitle+(cat?' ('+cat.replaceAll('_',' ')+')':''),
+                templateType:'BRAND_CREATOR_'+(cat||'STANDARD'),
+                deliverables:req.deliverables||c?.deliverables||'As agreed',
+                scopeOfWork:terms,legalTerms:terms,
+                paymentAmount:totalPayTop,requiresPhysicalShipment:Boolean(req.requiresPhysicalShipment),
+                sendImmediately:true,sendNow:true
+            })});
+            if(ctr&&ctr.id)createdCid=ctr.id;
+        }catch(err){
+            alert(err.message||'Could not send contract to creator');
+            btn.disabled=false;
+            return;
+        }
+        wf.contractStatus='PENDING_SIGNATURE';
+        wf.contractTerms=terms;
+        wf.contractSharedAt=new Date().toISOString();
+        await saveWorkflowPatch({contractId:createdCid,workflowStateJson:JSON.stringify(wf)});
+        if(typeof loadContracts==='function')loadContracts().catch(()=>{});
+    });
+    $('#wsConfirmBudgetBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.paymentStatus='ESCROW_FUNDED';
+        await saveWorkflowPatch({status:'HIRED_IN_ESCROW',workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsCopyShipAddrBtn')?.addEventListener('click',async(e)=>{
+        const txt=e.currentTarget.dataset.copyAddr||'';
+        try{await navigator.clipboard.writeText(txt);}catch{}
+        e.currentTarget.textContent='✓ Copied';
+        setTimeout(()=>{e.currentTarget.textContent='📋 Copy Address';},1500);
+    });
+    $('#wsSaveShipmentBtn')?.addEventListener('click',async(e)=>{
+        const btn=e.currentTarget;btn.disabled=true;
+        const courierPartner=$('#wsShipCourier')?.value.trim()||'';
+        const trackingId=$('#wsShipTracking')?.value.trim()||'';
+        try{
+            if(shipmentObj&&shipmentObj.id){
+                await api('/shipments/'+shipmentObj.id,{method:'PUT',body:JSON.stringify({courierPartner,trackingId,status:'SHIPPED'})});
+            }else{
+                await api('/shipments',{method:'POST',body:JSON.stringify({invitationId:req.id,talentId:req.talentId,productNameSku:details.productName||details.productNameVariant||campTitle,courierPartner,trackingId,status:'SHIPPED'})});
+            }
+            wf.seedingStatus='DISPATCHED';
+            await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+        }catch(err){alert(err.message||'Could not update shipment');btn.disabled=false;}
+    });
+    $('#wsConfirmDeliveredBtn')?.addEventListener('click',async(e)=>{
+        const btn=e.currentTarget;btn.disabled=true;
+        try{
+            if(shipmentObj&&shipmentObj.id){
+                await api('/shipments/'+shipmentObj.id,{method:'PUT',body:JSON.stringify({status:'DELIVERED'})});
+            }
+            wf.seedingStatus='DELIVERED';
+            await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+        }catch(err){alert(err.message||'Could not confirm delivery');btn.disabled=false;}
+    });
+    async function saveWorkflowPatch(payload){
+        const res=await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify(payload)});
+        if(res&&res.request)Object.assign(req,res.request);
+        await loadMyInvitations({silent:true});
+        await openInvitationWorkspaceModal(req,t,c);
+        return res;
+    }
+    $('#wsSaveCallSheetBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.venuePassUrl=$('#wsVenuePass')?.value.trim()||'';
+        wf.locationPinUrl=$('#wsEventPin')?.value.trim()||'';
+        await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsCheckInBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.attendanceCheckedIn=true;
+        wf.attendanceCheckedInAt=new Date().toISOString();
+        await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+    });
+    body.querySelectorAll('[data-ws-fund-month]').forEach(b=>b.addEventListener('click',async()=>{
+        b.disabled=true;
+        const idx=Number(b.dataset.wsFundMonth);
+        if(wf.months&&wf.months[idx])wf.months[idx].escrowFunded=true;
+        await saveWorkflowPatch({status:statusCode==='ACCEPTED'?'HIRED_IN_ESCROW':undefined,workflowStateJson:JSON.stringify(wf)});
+    }));
+    body.querySelectorAll('[data-ws-approve-month-draft]').forEach(b=>b.addEventListener('click',async()=>{
+        b.disabled=true;
+        const idx=Number(b.dataset.wsApproveMonthDraft);
+        if(wf.months&&wf.months[idx])wf.months[idx].draftApproved=true;
+        wf.draftStatus='APPROVED';
+        await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+    }));
+    body.querySelectorAll('[data-ws-release-month]').forEach(b=>b.addEventListener('click',async()=>{
+        b.disabled=true;
+        const idx=Number(b.dataset.wsReleaseMonth);
+        const m=wf.months&&wf.months[idx];
+        const amt=m?Number(m.amount||0):0;
+        const gst=Number((amt*0.18).toFixed(2));
+        const total=Number((amt+gst).toFixed(2));
+        let rzpId='';
+        try{
+            if(amt>0&&window.EWRazorpay){
+                const verifyRes=await window.EWRazorpay.checkout({
+                    amount:total,currency:'INR',receipt:'brand_inv_m_'+(idx+1)+'_'+req.id,
+                    description:`Monthly Retainer (${m?.label||('Month '+(idx+1))}) incl. 18% GST: ${campTitle}`,
+                    buttonEl:b,
+                    metadata:{moduleType:'BRAND_INVITATION_MONTHLY',hireRequestId:req.id,month:idx+1,baseAmount:amt,gstAmount:gst}
+                });
+                rzpId=verifyRes?.paymentId||'';
+            }
+        }catch(err){b.disabled=false;if(err&&!err.cancelled&&err.message&&!String(err.message).toLowerCase().includes('dismiss'))alert(err.message);return;}
+        try{
+            const latestReqs=await api('/requests');
+            const freshReq=(Array.isArray(latestReqs)?latestReqs:[]).find(x=>String(x.id)===String(req.id));
+            if(freshReq){
+                const freshWf=parseJsonSafe(freshReq.workflowStateJson);
+                if(Array.isArray(freshWf.months)&&freshWf.months.length)wf.months=freshWf.months;
+                Object.keys(freshWf).forEach(k=>{if(k!=='months')wf[k]=freshWf[k];});
+            }
+        }catch{}
+        const targetM=wf.months&&wf.months[idx]?wf.months[idx]:m;
+        if(targetM){targetM.escrowFunded=true;targetM.payoutReleased=true;targetM.razorpayPaymentId=rzpId;}
+        const allPaidNow=Array.isArray(wf.months)&&wf.months.length>0&&wf.months.every(x=>x&&x.payoutReleased);
+        if(allPaidNow)wf.payoutReleased=true;
+        req.workflowStateJson=JSON.stringify(wf);
+        try{
+            const saveRes=await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({status:allPaidNow?'COMPLETED':undefined,workflowStateJson:JSON.stringify(wf)})});
+            if(saveRes&&saveRes.request)Object.assign(req,saveRes.request);
+            try{
+                const invRes=await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({createGstInvoice:amt>0,payoutAmount:amt,razorpayPaymentId:rzpId})});
+                if(invRes&&invRes.invoice&&targetM){
+                    targetM.invoiceNumber=invRes.invoice.invoiceNumber;
+                    req.workflowStateJson=JSON.stringify(wf);
+                    await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({workflowStateJson:JSON.stringify(wf)})});
+                }
+            }catch(_){}
+            if(typeof loadBillingData==='function')loadBillingData().catch(()=>{});
+            await loadMyInvitations({silent:true});
+            await openInvitationWorkspaceModal(req,t,c);
+        }catch(err){
+            b.disabled=false;
+            alert(err?.message||'Payment succeeded, but could not update milestone status.');
+        }
+    }));
+    $('#wsCopyPromoBtn')?.addEventListener('click',async()=>{
+        try{await navigator.clipboard.writeText(details.promoCode||'PROMO');}catch{}
+        alert('Copied coupon code: '+(details.promoCode||'PROMO'));
+    });
+    $('#wsCopyUtmBtn')?.addEventListener('click',async(e)=>{
+        const u=e.currentTarget.dataset.utm||'';
+        try{await navigator.clipboard.writeText(u);}catch{}
+        alert('Copied UTM link!');
+    });
+    $('#wsApproveDraftBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.draftStatus='APPROVED';
+        const note=$('#wsDraftFeedback')?.value.trim()||'';
+        wf.draftFeedback=note;
+        wf.brandRevisionNote=note;
+        await saveWorkflowPatch({draftUrl:$('#wsDraftUrl')?.value.trim()||'',workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsRequestChangesBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.draftStatus='CHANGES_REQUESTED';
+        const note=$('#wsDraftFeedback')?.value.trim()||'Please revise per brief.';
+        wf.draftFeedback=note;
+        wf.brandRevisionNote=note;
+        await saveWorkflowPatch({draftUrl:$('#wsDraftUrl')?.value.trim()||'',workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsVerifyLiveBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        wf.livePostUrl=$('#wsLivePostUrl')?.value.trim()||'';
+        wf.livePostVerified=Boolean(wf.livePostUrl);
+        await saveWorkflowPatch({workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsLockEscrowBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        await saveWorkflowPatch({status:'HIRED_IN_ESCROW',workflowStateJson:JSON.stringify(wf)});
+    });
+    $('#wsOpenRzpBtn')?.addEventListener('click',()=>{
+        const box=$('#wsRzpBreakdownBox');
+        if(box)box.style.display='grid';
+    });
+    async function finalizePayoutCompletion(rzpId){
+        const liveUrl=$('#wsLivePostUrl')?.value.trim()||wf.livePostUrl||'';
+        if(liveUrl){wf.livePostUrl=liveUrl;wf.livePostVerified=true;}
+        wf.payoutReleased=true;
+        if(rzpId)wf.razorpayPaymentId=rzpId;
+        const res=await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({status:'COMPLETED',workflowStateJson:JSON.stringify(wf),createGstInvoice:baseBudget>0,payoutAmount:baseBudget,gstApplicable,razorpayPaymentId:rzpId||''})});
+        if(res&&res.invoice){
+            wf.invoiceNumber=res.invoice.invoiceNumber;
+            await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({workflowStateJson:JSON.stringify(wf)})});
+        }
+        if(res&&res.request)Object.assign(req,res.request);
+        refreshWorkspaceSummary();
+        if(typeof loadBillingData==='function')loadBillingData().catch(()=>{});
+        if(typeof loadPastCollaborators==='function')loadPastCollaborators().catch(()=>{});
+        await loadMyInvitations({silent:true});
+        await openInvitationWorkspaceModal(req,t,c);
+    }
+    $('#wsCompleteBarterBtn')?.addEventListener('click',async(e)=>{
+        e.currentTarget.disabled=true;
+        await finalizePayoutCompletion('');
+    });
+    $('#wsProceedRzpBtn')?.addEventListener('click',async(e)=>{
+        const btn=e.currentTarget;btn.disabled=true;
+        try{
+            let rzpId='';
+            if(window.EWRazorpay){
+                const verifyRes=await window.EWRazorpay.checkout({
+                    amount:totalPayable,currency:'INR',receipt:'brand_inv_'+req.id,
+                    description:`Creator Payout (incl. 18% GST): ${campTitle}`,
+                    buttonEl:btn,
+                    metadata:{moduleType:'BRAND_INVITATION_PAYOUT',hireRequestId:req.id,baseAmount:baseBudget,gstAmount:gstTax}
+                });
+                rzpId=verifyRes?.paymentId||'';
+            }
+            await finalizePayoutCompletion(rzpId);
+        }catch(err){
+            btn.disabled=false;
+            if(err&&err.message&&!String(err.message).toLowerCase().includes('dismiss'))alert(err.message);
+        }
+    });
 }
 function updateInvitationFilterPills(){
     document.querySelectorAll('#invitationFilterPills [data-inv-filter]').forEach(btn=>{
@@ -2950,15 +3672,40 @@ document.addEventListener('click',(e)=>{
         document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
     }
 });
-async function loadMyInvitations(){
+let invSyncTimer=null;
+function ensureInvitationRealtimeSync(){
+    if(invSyncTimer)return;
+    invSyncTimer=setInterval(()=>{
+        const page=$('#page-invitations');
+        if(page&&!page.hidden&&!document.hidden&&brandId){
+            loadMyInvitations({silent:true}).catch(()=>{});
+        }
+    },8000);
+    window.addEventListener('focus',()=>{
+        const page=$('#page-invitations');
+        if(page&&!page.hidden&&brandId){
+            loadMyInvitations({silent:true}).catch(()=>{});
+        }
+    });
+}
+async function loadMyInvitations(opts){
     const box=$('#invitationResults');
     if(!box)return;
+    ensureInvitationRealtimeSync();
+    const silent=Boolean(opts&&opts.silent);
     updateInvitationFilterPills();
-    box.innerHTML='<div class="empty">Loading invited creators…</div>';
+    if(!silent){
+        box.innerHTML='<div class="empty">Loading invited creators…</div>';
+    }
     try{
-        const [reqs,talents,campaigns,blockedMap]=await Promise.all([api('/requests'),api('/talents'),api('/campaigns').catch(()=>[]),refreshBlockedTalents()]);
+        const [reqs,talents,campaigns,blockedMap,contractsList,shipmentsList]=await Promise.all([
+            api('/requests'),api('/talents'),api('/campaigns').catch(()=>[]),refreshBlockedTalents(),
+            api('/contracts').catch(()=>[]),api('/shipments').catch(()=>[])
+        ]);
         const talentMap=new Map(talents.map(t=>[String(t.id),t]));
         const campMap=new Map(campaigns.map(c=>[String(c.id),c]));
+        const allContracts=Array.isArray(contractsList)?contractsList:(Array.isArray(contractsList?.contracts)?contractsList.contracts:[]);
+        const allShipments=Array.isArray(shipmentsList)?shipmentsList:[];
         if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(reqs.length);
         if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(reqs.length);$('#sidebarInvitationCount').hidden=false}
         if(!reqs.length){
@@ -2970,48 +3717,113 @@ async function loadMyInvitations(){
             box.innerHTML='<div class="empty">No invitations match the selected status filter.</div>';
             return;
         }
-        box.innerHTML=filtered.slice().sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))).map(r=>{
+        const nextHtml=filtered.slice().sort((a,b)=>String(b.sentAt).localeCompare(String(a.sentAt))).map(r=>{
             const t=talentMap.get(String(r.talentId));
             const c=r.campaignId!=null?campMap.get(String(r.campaignId)):null;
             const rawName=t?t.fullName:('Creator #'+r.talentId);
             const name=invTitleCase(rawName);
             const city=t&&t.city?invTitleCase(t.city):'';
-            const subLine=(t?[t.category,city].filter(Boolean).join(' · '):'Invited Creator')+' · Campaign: '+(r.campaignTitle||(c?c.title:'Direct Brand Collaboration'));
+            const campTitle=r.campaignTitle||(c?c.title:'Brand Collaboration');
+            const workMode=r.workMode||(c&&c.shootCity?c.shootCity:'Remote');
+            const deliverables=r.deliverables||(c?c.deliverables:'');
+            const catDetails=parseJsonSafe(r.categoryDetailsJson);
+            const subLine=(t?[t.category,city].filter(Boolean).join(' · '):'Invited Creator');
             const rawAvatarUrl=t?(t.photoUrl||t.avatarUrl||t.profilePhotoUrl||''):'';
             const avatarUrl=/^(https?:\/\/|\/|data:image\/)/i.test(String(rawAvatarUrl).trim())?String(rawAvatarUrl).trim():'';
             const initials=invInitials(name);
             const avatarHtml=avatarUrl
                 ?'<div style="width:44px;height:44px;border-radius:999px;overflow:hidden;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:14px"><img src="'+esc(avatarUrl)+'" alt="'+esc(name)+'" style="width:100%;height:100%;object-fit:cover" onerror="var p=this.parentNode;this.remove();if(p)p.textContent=\''+esc(initials)+'\'"></div>'
                 :'<div style="width:44px;height:44px;border-radius:999px;flex-shrink:0;background:#ffe4e6;color:#be123c;display:grid;place-items:center;font-weight:800;font-size:14px">'+esc(initials)+'</div>';
-            const baseBudget=Number(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0));
-            const budgetHtml=baseBudget>0?('Initial Budget: <strong>'+money(baseBudget)+'</strong>'):'<strong>Budget: Negotiable</strong>';
+            const payLabel=invPaymentLabel(r.paymentStructure);
+            const isBarter=String(r.paymentStructure||'').toUpperCase()==='PRODUCT_BARTER';
+            const baseBudget=isBarter?0:(Number(r.budget||0)>0?Number(r.budget):Number(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0)));
+            const budgetHtml=isBarter?'Offer: <strong>₹0 (Product Barter)</strong>':(baseBudget>0?('Offered Budget: <strong>'+money(baseBudget)+'</strong>'):'<strong>Offered Budget: Negotiable</strong>');
             const hasNeg=Number(r.negotiatedPrice||0)>0;
             const blk=blockedMap[String(r.talentId)]||{};
             const isBlocked=Boolean(blk.blocked);
-            const canAct=!isBlocked&&(r.status==='PENDING_RESPONSE'||r.status==='NEGOTIATING');
+            const statusCode=String(r.status||'PENDING_RESPONSE').toUpperCase();
+            const canAct=!isBlocked&&(statusCode==='PENDING_RESPONSE'||statusCode==='NEGOTIATING');
+            const isNegotiating=statusCode==='NEGOTIATING'||(hasNeg&&canAct);
+            const isPostAccepted=!isBlocked&&(statusCode==='ACCEPTED'||statusCode==='HIRED_IN_ESCROW'||statusCode==='COMPLETED');
+            const wfState=parseJsonSafe(r.workflowStateJson);
+            const matchedCtr=allContracts.find(ct=>r.contractId?String(ct.id)===String(r.contractId):(String(ct.talentId)===String(r.talentId)&&String(ct.title||'').includes(campTitle)));
+            const matchedShip=allShipments.find(sh=>String(sh.invitationId)===String(r.id)||String(sh.hireRequestId)===String(r.id))||allShipments.find(sh=>String(sh.talentId)===String(r.talentId));
+            const isCtrSigned=wfState.contractStatus==='SIGNED'||Boolean(wfState.contractSigned)||Boolean(matchedCtr&&(matchedCtr.professionalSignedAt||['SIGNED','PROFESSIONAL_SIGNED','COUNTERSIGNED','ACTIVE','COMPLETED'].includes(String(matchedCtr.status||'').toUpperCase())));
+            const hasRealCtr=Boolean(r.contractId||matchedCtr);
+            const ctrStage=isCtrSigned?'SIGNED':((hasRealCtr&&(wfState.contractStatus==='PENDING_SIGNATURE'||matchedCtr))?'PENDING_SIGNATURE':'AWAITING_BRAND_CONTRACT');
+            const seedingStat=matchedShip?String(matchedShip.status||'PENDING').toUpperCase():'PENDING';
+            const draftStat=String(wfState.draftStatus||(r.draftUrl?'SUBMITTED':'NONE')).toUpperCase();
+            const isBarterCard=isBarter||baseBudget<=0;
+            const wfMonthsCard=Array.isArray(wfState.months)?wfState.months:[];
+            const paidMonthsCard=wfMonthsCard.filter(m=>m&&m.payoutReleased).length;
+            const allMonthsPaidCard=wfMonthsCard.length>0&&paidMonthsCard===wfMonthsCard.length;
+            const payStat=isBarterCard?'BARTER_DEAL':((statusCode==='COMPLETED'||wfState.payoutReleased||allMonthsPaidCard)?'RELEASED':(paidMonthsCard>0?'PARTIALLY_PAID':((statusCode==='HIRED_IN_ESCROW'||wfState.paymentStatus==='ESCROW_FUNDED')?'ESCROW_FUNDED':'PENDING_RELEASE')));
+            const payCardLabel=payStat==='BARTER_DEAL'?'Payment: BARTER_DEAL':(payStat==='RELEASED'?'Payment: PAID / RELEASED':(payStat==='PARTIALLY_PAID'?`Payment: ${paidMonthsCard}/${wfMonthsCard.length} PAID`:(payStat==='ESCROW_FUNDED'?'Payment: ESCROW_FUNDED':'Payment: PENDING_RELEASE')));
+            const payCardCss=payStat==='BARTER_DEAL'?'background:#e0e7ff;color:#3730a3':((payStat==='RELEASED'||payStat==='PARTIALLY_PAID')?'background:#16a34a;color:#ffffff':(payStat==='ESCROW_FUNDED'?'background:#2563eb;color:#ffffff':'background:#fef3c7;color:#92400e'));
+            const canQuickFundEscrow=isPostAccepted&&!isBarterCard&&payStat==='PENDING_RELEASE';
+            const creatorGstPill=(!isBarter&&wfState.creatorGstRegistered!==undefined)
+                ?('<span class="tag" style="'+(wfState.creatorGstRegistered?'background:#16a34a;color:#ffffff':'background:#475569;color:#ffffff')+'">'+(wfState.creatorGstRegistered?'Creator GST: Verified (18%)':'Creator GST: Unregistered (0%)')+'</span>')
+                :'';
+            const liveStatusPillsHtml=isPostAccepted?(
+                '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'
+                +((r.contractRequired||r.contractId||matchedCtr)?'<span class="tag" style="'+(ctrStage==='SIGNED'?'background:#16a34a;color:#ffffff':'background:#fef3c7;color:#92400e')+'">Contract: '+esc(ctrStage)+'</span>':'')
+                +(r.requiresPhysicalShipment&&r.collaborationCategory!=='EVENT_APPEARANCE'&&r.collaborationCategory!=='BRAND_COMMERCIAL'?'<span class="tag" style="'+(seedingStat==='DELIVERED'||seedingStat==='RECEIVED'?'background:#16a34a;color:#ffffff':'background:#dbeafe;color:#1e40af')+'">Seeding: '+esc(seedingStat)+'</span>':'')
+                +'<span class="tag" style="'+(draftStat==='APPROVED'?'background:#16a34a;color:#ffffff':(draftStat==='SUBMITTED'?'background:#e0e7ff;color:#3730a3':(draftStat==='CHANGES_REQUESTED'?'background:#fee2e2;color:#991b1b':'background:#f1f5f9;color:#475569')))+'">Draft: '+esc(draftStat)+'</span>'
+                +creatorGstPill
+                +'<span class="tag" style="'+payCardCss+'">'+esc(payCardLabel)+'</span>'
+                +'</div>'
+            ):'';
             const sentDateStr=fmtInvitationDate(r.sentAt);
+            const msgPreview=r.message?(String(r.message).length>140?String(r.message).slice(0,140)+'…':String(r.message)):'';
+            const contractBadge=r.contractRequired||r.contractId?'<span class="tag" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0">'+(r.contractId?'📜 Contract #'+r.contractId:'📜 Contract Required')+'</span>':'';
             const menuItemsHtml=(!isBlocked?'<button type="button" data-inv-block="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#be123c;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Block</button>':'')
                 +(blk.blockedByMe?'<button type="button" data-inv-unblock="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Unblock</button>':'');
             return '<article class="card">'
                 +'<div class="card-top"><div style="display:flex;align-items:center;gap:12px;min-width:0">'+avatarHtml+'<div style="min-width:0"><h3 style="margin:0">'+esc(name)+'</h3><div class="muted">'+esc(subLine)+'</div></div></div>'
-                +'<span class="badge">'+(isBlocked?'🚫 BLOCKED':esc(String(r.status||'').replaceAll('_',' ')))+'</span></div>'
+                +'<span class="badge" style="'+invStatusBadgeStyle(statusCode,isBlocked)+'">'+(isBlocked?'🚫 BLOCKED':esc(statusCode))+'</span></div>'
+                +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 4px">'
+                +'<strong style="font-size:14px">📁 '+esc(campTitle)+'</strong>'
+                +invCategoryBadgeHtml(r.collaborationCategory)
+                +(payLabel?'<span class="tag" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700">💳 '+esc(payLabel)+'</span>':'')
+                +invWorkModeBadgeHtml(workMode)
+                +contractBadge
+                +(r.requiresPhysicalShipment?'<span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Shipment</span>':'')
+                +'</div>'
+                +liveStatusPillsHtml
+                +invCategorySummaryHtml(r.collaborationCategory,catDetails)
                 +(isBlocked?'<p class="muted" style="color:#b91c1c;font-weight:700;font-size:13px">'+(blk.blockedByMe?'Blocked by you':'Blocked by creator')+'</p>':'')
-                +'<p class="sub">'+budgetHtml
-                +(hasNeg?' · <span style="color:#b45309;font-weight:800">Negotiating Price: '+money(r.negotiatedPrice)+'</span>':'')
+                +'<p class="sub" style="margin:6px 0">'+budgetHtml
+                +(hasNeg?' · <span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:999px;font-weight:800;font-size:12.5px">Counter-Offer: '+money(r.negotiatedPrice)+'</span>':'')
                 +(sentDateStr?' · Sent '+esc(sentDateStr):'')+'</p>'
-                +(r.negotiationNote?'<p class="muted" style="font-size:13px">Creator Note: '+esc(r.negotiationNote)+'</p>':'')
-                +(r.message?'<p class="muted" style="font-size:13px">Invitation Note: '+esc(r.message)+'</p>':'')
-                +(r.requiresPhysicalShipment?'<div style="margin:6px 0"><span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Product Shipment Required</span></div>':'')
+                +(deliverables?'<p class="muted" style="font-size:13px;margin:4px 0"><strong>Deliverables:</strong> '+esc(deliverables)+'</p>':'')
+                +(r.negotiationNote?'<p class="muted" style="font-size:13px;margin:4px 0;color:#92400e"><strong>Creator Counter-Offer Note:</strong> '+esc(r.negotiationNote)+'</p>':'')
+                +(msgPreview?'<p class="muted" style="font-size:13px;margin:4px 0"><strong>Initial Message:</strong> '+esc(msgPreview)+'</p>':'')
                 +'<div class="card-actions" style="align-items:center">'
-                +(!isBlocked && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button" data-inv-contract="'+r.id+'">📜 Make Contract</button>':'')
-                +(canAct?'<button class="button" data-inv-accept="'+r.id+'">'+(hasNeg?'Accept ('+money(r.negotiatedPrice)+')':'Accept')+'</button>':'')
-                +(canAct?'<button class="button secondary" data-inv-decline="'+r.id+'">Decline</button>':'')
+                +(isPostAccepted?'<button class="button" data-inv-workspace="'+r.id+'">🎬 Review Deliverables</button>':'')
+                +(isPostAccepted&&(r.contractRequired||r.contractId||matchedCtr)&&ctrStage==='AWAITING_BRAND_CONTRACT'?'<button class="button" data-inv-workspace="'+r.id+'">📜 Create &amp; Share Contract</button>':'')
+                +(canQuickFundEscrow?'<button class="button secondary" data-inv-fund-escrow="'+r.id+'" style="border-color:#bfdbfe;color:#1d4ed8;background:#eff6ff">🔒 Fund Escrow</button>':'')
+                +(!isBlocked && (statusCode==='ACCEPTED'||statusCode==='HIRED_IN_ESCROW') && !r.contractRequired && !r.contractId?'<button class="button secondary" data-inv-contract="'+r.id+'">📜 Make Contract</button>':'')
+                +(isNegotiating?'<button class="button" data-inv-review-counter="'+r.id+'">Review Counter-Offer</button>':'')
+                +(canAct&&!isNegotiating?'<button class="button" data-inv-accept="'+r.id+'">Accept</button>':'')
+                +(canAct?'<button class="button secondary" data-inv-withdraw="'+r.id+'">Withdraw Invite</button>':'')
                 +'<button class="button secondary" data-inv-profile="'+r.id+'">View Profile</button>'
                 +(!isBlocked?'<button class="button secondary" data-inv-message="'+r.talentId+'">💬 Message</button>':'')
-                +(r.requiresPhysicalShipment && (r.status==='ACCEPTED'||r.status==='HIRED_IN_ESCROW')?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
+                +(r.requiresPhysicalShipment && isPostAccepted?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
                 +(menuItemsHtml?'<div class="inv-more-wrap" style="position:relative;margin-left:auto"><button type="button" class="button secondary inv-more-btn" aria-label="More actions" style="padding:8px 11px;min-width:auto">⋮</button><div class="inv-more-menu" hidden style="position:absolute;right:0;top:calc(100% + 4px);min-width:130px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:4px;z-index:30">'+menuItemsHtml+'</div></div>':'')
                 +'</div></article>';
         }).join('');
+        if(silent&&box.dataset.lastInvHtml===nextHtml){
+            return;
+        }
+        const prevWinY=window.scrollY;
+        const wsMain=$('#workspaceMain');
+        const prevWsScroll=wsMain?wsMain.scrollTop:0;
+        box.dataset.lastInvHtml=nextHtml;
+        box.innerHTML=nextHtml;
+        if(silent){
+            window.scrollTo(window.scrollX,prevWinY);
+            if(wsMain)wsMain.scrollTop=prevWsScroll;
+        }
         box.querySelectorAll('.inv-more-btn').forEach(b=>b.onclick=(e)=>{
             e.stopPropagation();
             const menu=b.nextElementSibling;
@@ -3019,14 +3831,42 @@ async function loadMyInvitations(){
             document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
             menu.hidden=!wasHidden;
         });
+        box.querySelectorAll('[data-inv-workspace]').forEach(b=>b.onclick=()=>{
+            const req=reqs.find(x=>String(x.id)===String(b.dataset.invWorkspace));
+            if(!req)return;
+            const t=talentMap.get(String(req.talentId));
+            const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
+            openInvitationWorkspaceModal(req,t,c);
+        });
+        box.querySelectorAll('[data-inv-fund-escrow]').forEach(b=>b.onclick=async()=>{
+            const req=reqs.find(x=>String(x.id)===String(b.dataset.invFundEscrow));
+            if(!req)return;
+            b.disabled=true;
+            b.textContent='Funding…';
+            try{
+                const wf=parseJsonSafe(req.workflowStateJson);
+                wf.paymentStatus='ESCROW_FUNDED';
+                await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({status:'HIRED_IN_ESCROW',workflowStateJson:JSON.stringify(wf)})});
+                await loadMyInvitations();
+                refreshWorkspaceSummary();
+            }catch(err){b.disabled=false;b.textContent='🔒 Fund Escrow';alert(err.message||'Could not fund escrow');}
+        });
+        box.querySelectorAll('[data-inv-review-counter]').forEach(b=>b.onclick=()=>{
+            const req=reqs.find(x=>String(x.id)===String(b.dataset.invReviewCounter));
+            if(!req)return;
+            const t=talentMap.get(String(req.talentId));
+            const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
+            openCounterOfferModal(req,t,c);
+        });
         box.querySelectorAll('[data-inv-accept]').forEach(b=>b.onclick=async()=>{
             b.disabled=true;
             try{await api('/requests/'+b.dataset.invAccept+'/accept',{method:'PATCH'});await loadMyInvitations();refreshWorkspaceSummary();}
             catch(e){b.disabled=false;b.textContent=e.message||'Error';}
         });
-        box.querySelectorAll('[data-inv-decline]').forEach(b=>b.onclick=async()=>{
+        box.querySelectorAll('[data-inv-withdraw]').forEach(b=>b.onclick=async()=>{
+            if(!confirm('Withdraw this invitation? The creator will no longer be able to accept it.'))return;
             b.disabled=true;
-            try{await api('/requests/'+b.dataset.invDecline+'/decline',{method:'PATCH'});await loadMyInvitations();refreshWorkspaceSummary();}
+            try{await api('/requests/'+b.dataset.invWithdraw+'/withdraw',{method:'PATCH'});await loadMyInvitations();refreshWorkspaceSummary();}
             catch(e){b.disabled=false;b.textContent=e.message||'Error';}
         });
         box.querySelectorAll('[data-inv-block]').forEach(b=>b.onclick=async()=>{
@@ -3052,7 +3892,7 @@ async function loadMyInvitations(){
             const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
             const name=t?t.fullName:('Creator #'+req.talentId);
             const campTitle=req.campaignTitle||(c?c.title:'Direct Brand Collaboration');
-            const baseBudget=c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0);
+            const baseBudget=Number(req.budget||0)>0?Number(req.budget):(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0));
             const agreedAmt=Number(req.negotiatedPrice||0)>0?Number(req.negotiatedPrice):Number(baseBudget||0);
             setPage('contracts');
             await openContractModal(null,{
@@ -3706,7 +4546,529 @@ function setRehireMode(mode) {
   $('#ewRehireInviteForm').hidden = isPromo;
 }
 $('#ewRehireTabPromo')?.addEventListener('click', () => setRehireMode('promo'));
-$('#ewRehireTabInvite')?.addEventListener('click', () => setRehireMode('invite'));
+$('#ewRehireTabInvite')?.addEventListener('click', () => {
+  if (activeRehireCollab && activeRehireCollab.talentId) {
+    const tid = Number(activeRehireCollab.talentId);
+    $('#ewRehireModal').hidden = true;
+    openSendInviteModal(tid, null);
+    return;
+  }
+  setRehireMode('invite');
+});
+
+let activeInviteTalentId = null;
+let activeInviteTriggerBtn = null;
+let cachedInviteCampaigns = [];
+
+const INVITE_CATEGORY_CONFIG = {
+  PRODUCT_LAUNCH: {
+    label: 'Product Launch',
+    badge: '🚀 Product Launch',
+    defaultPayment: 'HYBRID_CASH_PRODUCT',
+    lockPayment: false,
+    defaultContract: true,
+    lockContract: false,
+    contractHint: '(Required for launch embargo & product terms)',
+    defaultWorkMode: 'Remote',
+    defaultShipping: true,
+    deliverables: ['1 Instagram Reel + 2 Stories', 'Launch Day Countdown Story'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">PRODUCT LAUNCH DETAILS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Product Name *<input name="cat_productName" id="catProductName" required placeholder="e.g. HydraGlow Vitamin C Serum"></label>
+        <label class="field">Go-Live / Embargo Date &amp; Time *
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center">
+            <input id="catGoLiveDate" type="date" required>
+            <div style="position:relative" id="catGoLiveTimeWrap">
+              <button type="button" id="catGoLiveTimeBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;background:#fff;color:#111827;font-family:inherit;font-size:14px;cursor:pointer;text-align:left">
+                <span id="catGoLiveTimeLabel">06:00 PM</span>
+                <span style="font-size:12px;color:#64748b">🕒 ▾</span>
+              </button>
+              <div id="catGoLiveTimeMenu" hidden style="position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:220px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);padding:4px;z-index:80"></div>
+              <input id="catGoLiveTimeCustom" type="time" hidden style="margin-top:6px;width:100%">
+            </div>
+          </div>
+          <input type="hidden" name="cat_goLiveDateTime" id="catGoLiveDateTime">
+        </label>
+      </div>`
+  },
+  PRODUCT_REVIEW: {
+    label: 'Product Review / Unboxing',
+    badge: '📦 Product Review',
+    defaultPayment: 'PRODUCT_BARTER',
+    lockPayment: false,
+    defaultContract: false,
+    lockContract: false,
+    contractHint: '(Optional — recommended if paying hybrid cash)',
+    defaultWorkMode: 'Remote',
+    defaultShipping: true,
+    deliverables: ['Product Unboxing + Review', 'Honest 60s Demo Video'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">PRODUCT REVIEW / UNBOXING DETAILS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Product Name &amp; Variant *<input name="cat_productNameVariant" id="catProductVariant" required placeholder="e.g. Matte Lip Kit — Rose Berry"></label>
+        <label class="field">Key Talking Points<input name="cat_talkingPoints" id="catTalkingPoints" placeholder="e.g. 12hr wear, smudge-proof, vegan"></label>
+      </div>`
+  },
+  EVENT_APPEARANCE: {
+    label: 'Event Appearance / Coverage',
+    badge: '🎤 Event Appearance',
+    defaultPayment: 'ESCROW_MILESTONE',
+    lockPayment: false,
+    defaultContract: true,
+    lockContract: false,
+    contractHint: '(Required — includes attendance & call-sheet terms)',
+    defaultWorkMode: 'On-Site / Studio',
+    defaultShipping: false,
+    deliverables: ['Full Day On-Site Shoot', 'Live Event Stories + Recap Reel'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">EVENT APPEARANCE / COVERAGE DETAILS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Event Date *<input name="cat_eventDate" id="catEventDate" type="date" required></label>
+        <label class="field">Venue City / Address *<input name="cat_venueAddress" id="catVenueAddress" required placeholder="e.g. Jio World Convention Centre, Mumbai"></label>
+      </div>
+      <label class="field">Call Time &amp; Dress Code<input name="cat_callTimeDressCode" id="catCallTimeDressCode" placeholder="e.g. 4:00 PM IST · Smart Cocktail / Brand Colors"></label>`
+  },
+  BRAND_COMMERCIAL: {
+    label: 'Brand Commercial / Ad Shoot',
+    badge: '🎬 Brand Commercial',
+    defaultPayment: 'ESCROW_MILESTONE',
+    lockPayment: false,
+    defaultContract: true,
+    lockContract: false,
+    contractHint: '(Required with IP & Commercial Usage Rights Clause)',
+    defaultWorkMode: 'On-Site / Studio',
+    defaultShipping: false,
+    deliverables: ['30s Commercial Video', 'Raw UGC Ad Footage'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">BRAND COMMERCIAL / AD SHOOT DETAILS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Shoot Date(s) *<input name="cat_shootDates" id="catShootDates" required placeholder="e.g. 22–23 Dec 2026"></label>
+        <label class="field">Studio / Shoot Location *<input name="cat_studioLocation" id="catStudioLocation" required placeholder="e.g. Film City Studio 4, Mumbai"></label>
+      </div>
+      <label class="field">Usage Rights *
+        <select name="cat_usageRights" id="catUsageRights" required>
+          <option value="Organic Post Only">Organic Post Only</option>
+          <option value="30-Day Paid Ads">30-Day Paid Ads</option>
+          <option value="90-Day Paid Ads">90-Day Paid Ads</option>
+          <option value="Full Buyout">Full Buyout</option>
+        </select>
+      </label>`
+  },
+  GIVEAWAY_FESTIVE: {
+    label: 'Giveaway / Festive Campaign',
+    badge: '🎁 Giveaway / Festive',
+    defaultPayment: 'ESCROW_MILESTONE',
+    lockPayment: false,
+    defaultContract: false,
+    lockContract: false,
+    contractHint: '(Optional — toggle on to require e-sign)',
+    defaultWorkMode: 'Remote',
+    defaultShipping: false,
+    deliverables: ['Giveaway Announcement Reel', 'Discount Code Story Series'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">GIVEAWAY / FESTIVE CAMPAIGN DETAILS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field">Promo / Coupon Code *<input name="cat_promoCode" id="catPromoCode" required placeholder="e.g. FESTIVE20"></label>
+        <label class="field">Campaign End Date *<input name="cat_campaignEndDate" id="catCampaignEndDate" type="date" required></label>
+      </div>`
+  },
+  BRAND_AMBASSADORSHIP: {
+    label: 'Brand Ambassadorship',
+    badge: '👑 Brand Ambassadorship',
+    defaultPayment: 'MONTHLY_ESCROW_RETAINER',
+    lockPayment: true,
+    defaultContract: true,
+    lockContract: true,
+    contractHint: '(Mandatory Long-Term Agreement — auto-generated)',
+    defaultWorkMode: 'Hybrid',
+    defaultShipping: false,
+    deliverables: ['2 Reels + 4 Stories / month', 'Quarterly Event Appearance'],
+    renderFields: () => `
+      <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#475569">BRAND AMBASSADORSHIP RETAINER</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <label class="field">Contract Tenure (Months) *
+          <input name="cat_tenureMonths" id="catTenureMonths" type="number" min="1" max="60" step="1" required value="3" placeholder="Enter months (e.g. 1, 3, 6, 12)">
+        </label>
+        <label class="field">Monthly Retainer (₹/mo) *
+          <input name="cat_monthlyRetainer" id="catMonthlyRetainer" type="number" min="1" step="1" required value="25000">
+        </label>
+        <div class="field">
+          <span>Total Contract Value</span>
+          <div id="catTotalContractVal" style="padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:800;font-size:14px">₹75,000</div>
+        </div>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+        <input type="checkbox" name="cat_exclusivity" id="catExclusivity" checked style="width:auto">
+        <span>Competitor Exclusivity (Exclusive to our brand category during tenure)</span>
+      </label>`
+  }
+};
+
+function initGoLiveScrollablePicker() {
+  const dateEl = $('#catGoLiveDate');
+  const btnEl = $('#catGoLiveTimeBtn');
+  const labelEl = $('#catGoLiveTimeLabel');
+  const menuEl = $('#catGoLiveTimeMenu');
+  const customEl = $('#catGoLiveTimeCustom');
+  const hiddenEl = $('#catGoLiveDateTime');
+  const wrapEl = $('#catGoLiveTimeWrap');
+  if (!dateEl || !btnEl || !menuEl || !hiddenEl || !wrapEl) return;
+
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  dateEl.min = todayIso;
+  if (!dateEl.value) dateEl.value = todayIso;
+
+  const slots = [];
+  for (let h = 0; h < 24; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      const val = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const hr12 = h % 12 === 0 ? 12 : h % 12;
+      const ampm = h < 12 ? 'AM' : 'PM';
+      const text = `${String(hr12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+      slots.push({ val, text });
+    }
+  }
+
+  let selectedTime = '18:00';
+  let isCustomMode = false;
+  const format12 = (hhmm) => {
+    const [hh, mm] = String(hhmm || '18:00').split(':').map(Number);
+    if (!Number.isFinite(hh) || !Number.isFinite(mm)) return 'Custom';
+    const hr12 = hh % 12 === 0 ? 12 : hh % 12;
+    const ampm = hh < 12 ? 'AM' : 'PM';
+    return `${String(hr12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ampm}`;
+  };
+  const syncHidden = () => {
+    if (isCustomMode) {
+      const val = customEl?.value || selectedTime;
+      if (labelEl) labelEl.textContent = `Custom (${format12(val)})`;
+      hiddenEl.value = dateEl.value && val ? `${dateEl.value}T${val}` : '';
+    } else {
+      const slot = slots.find(s => s.val === selectedTime) || slots[0];
+      if (labelEl) labelEl.textContent = slot.text;
+      hiddenEl.value = dateEl.value ? `${dateEl.value}T${selectedTime}` : '';
+    }
+  };
+
+  const renderMenu = () => {
+    menuEl.innerHTML = '';
+    const customBtn = document.createElement('button');
+    customBtn.type = 'button';
+    customBtn.textContent = '✎ Custom (Enter manually)...';
+    customBtn.style.cssText = `display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid #e2e8f0;margin-bottom:4px;border-radius:7px 7px 0 0;font-family:inherit;font-size:13.5px;cursor:pointer;background:${isCustomMode ? '#be123c' : '#f8fafc'};color:${isCustomMode ? '#ffffff' : '#0f172a'};font-weight:700;`;
+    customBtn.addEventListener('click', () => {
+      isCustomMode = true;
+      if (customEl) {
+        customEl.hidden = false;
+        if (!customEl.value) customEl.value = selectedTime;
+        customEl.focus();
+      }
+      syncHidden();
+      menuEl.hidden = true;
+    });
+    menuEl.appendChild(customBtn);
+
+    slots.forEach(s => {
+      const optBtn = document.createElement('button');
+      optBtn.type = 'button';
+      optBtn.textContent = s.text;
+      const isSel = !isCustomMode && s.val === selectedTime;
+      optBtn.style.cssText = `display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:7px;font-family:inherit;font-size:13.5px;cursor:pointer;background:${isSel ? '#be123c' : 'transparent'};color:${isSel ? '#ffffff' : '#0f172a'};font-weight:${isSel ? '700' : '500'};`;
+      optBtn.addEventListener('click', () => {
+        isCustomMode = false;
+        selectedTime = s.val;
+        if (customEl) customEl.hidden = true;
+        syncHidden();
+        menuEl.hidden = true;
+      });
+      menuEl.appendChild(optBtn);
+    });
+    const activeBtn = menuEl.querySelector('button[style*="background:#be123c"]');
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+  };
+
+  if (customEl) {
+    customEl.addEventListener('input', () => {
+      isCustomMode = true;
+      syncHidden();
+    });
+    customEl.addEventListener('change', () => {
+      isCustomMode = true;
+      syncHidden();
+    });
+  }
+
+  btnEl.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const open = menuEl.hidden;
+    if (open) {
+      renderMenu();
+      menuEl.hidden = false;
+    } else {
+      menuEl.hidden = true;
+    }
+  });
+
+  btnEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    isCustomMode = false;
+    if (customEl) customEl.hidden = true;
+    const curIdx = Math.max(0, slots.findIndex(s => s.val === selectedTime));
+    const nextIdx = Math.min(slots.length - 1, Math.max(0, curIdx + (e.deltaY > 0 ? 1 : -1)));
+    selectedTime = slots[nextIdx].val;
+    syncHidden();
+    if (!menuEl.hidden) renderMenu();
+  }, { passive: false });
+
+  dateEl.addEventListener('change', syncHidden);
+  document.addEventListener('click', (e) => {
+    if (!wrapEl.contains(e.target)) menuEl.hidden = true;
+  });
+
+  syncHidden();
+}
+
+function syncAmbassadorshipTotals() {
+  const cat = $('#ewSendInviteCategory')?.value;
+  if (cat !== 'BRAND_AMBASSADORSHIP') return;
+  const tenure = Math.max(1, Number($('#catTenureMonths')?.value || 3));
+  const monthly = Math.max(0, Number($('#catMonthlyRetainer')?.value || 0));
+  const total = tenure * monthly;
+  if ($('#catTotalContractVal')) $('#catTotalContractVal').textContent = money(total);
+  if ($('#ewSendInviteBudget')) $('#ewSendInviteBudget').value = String(total);
+}
+
+function syncPaymentBudgetState() {
+  const payEl = $('#ewSendInvitePaymentStructure');
+  const budgetEl = $('#ewSendInviteBudget');
+  if (!payEl || !budgetEl) return;
+  const pay = payEl.value;
+  const cat = $('#ewSendInviteCategory')?.value;
+  if (pay === 'PRODUCT_BARTER') {
+    budgetEl.value = '0';
+    budgetEl.disabled = true;
+    budgetEl.required = false;
+  } else if (cat === 'BRAND_AMBASSADORSHIP') {
+    budgetEl.disabled = false;
+    budgetEl.required = true;
+    syncAmbassadorshipTotals();
+  } else {
+    budgetEl.disabled = false;
+    budgetEl.required = true;
+    if (Number(budgetEl.value || 0) <= 0) budgetEl.value = '15000';
+  }
+  if (pay === 'PRODUCT_BARTER' || pay === 'HYBRID_CASH_PRODUCT') {
+    if ($('#ewSendInviteShipping')) $('#ewSendInviteShipping').checked = true;
+  }
+}
+
+function selectInviteCategory(catKey, opts) {
+  const cfg = INVITE_CATEGORY_CONFIG[catKey] || INVITE_CATEGORY_CONFIG.PRODUCT_LAUNCH;
+  const key = INVITE_CATEGORY_CONFIG[catKey] ? catKey : 'PRODUCT_LAUNCH';
+  if ($('#ewSendInviteCategory')) $('#ewSendInviteCategory').value = key;
+  document.querySelectorAll('#ewSendInviteCategoryPills [data-inv-cat]').forEach(btn => {
+    btn.className = btn.dataset.invCat === key ? 'button' : 'button secondary';
+  });
+  const dynBox = $('#ewSendInviteDynamicFields');
+  if (dynBox) {
+    dynBox.innerHTML = cfg.renderFields();
+    if (key === 'PRODUCT_LAUNCH') {
+      initGoLiveScrollablePicker();
+    }
+    if (key === 'BRAND_AMBASSADORSHIP') {
+      $('#catTenureMonths')?.addEventListener('input', syncAmbassadorshipTotals);
+      $('#catTenureMonths')?.addEventListener('change', syncAmbassadorshipTotals);
+      $('#catMonthlyRetainer')?.addEventListener('input', syncAmbassadorshipTotals);
+    }
+  }
+  const tagsBox = $('#ewSendInviteDeliverableTags');
+  if (tagsBox) {
+    tagsBox.innerHTML = cfg.deliverables.map(d =>
+      `<button type="button" class="tag" data-deliv-tag="${esc(d)}" style="cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc">+ ${esc(d)}</button>`
+    ).join('');
+    tagsBox.querySelectorAll('[data-deliv-tag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = $('#ewSendInviteDeliverables');
+        if (!input) return;
+        const tag = btn.dataset.delivTag || '';
+        const cur = input.value.trim();
+        if (!cur) input.value = tag;
+        else if (!cur.toLowerCase().includes(tag.toLowerCase())) input.value = cur + ', ' + tag;
+        input.focus();
+      });
+    });
+  }
+  const payEl = $('#ewSendInvitePaymentStructure');
+  if (payEl) {
+    payEl.value = cfg.defaultPayment;
+    payEl.disabled = Boolean(cfg.lockPayment);
+  }
+  const contractEl = $('#ewSendInviteContractRequired');
+  if (contractEl) {
+    contractEl.checked = Boolean(cfg.defaultContract);
+    contractEl.disabled = Boolean(cfg.lockContract);
+  }
+  if ($('#ewSendInviteContractHint')) $('#ewSendInviteContractHint').textContent = cfg.contractHint || '';
+  if (!opts?.preserveWorkMode && $('#ewSendInviteWorkMode')) {
+    $('#ewSendInviteWorkMode').value = cfg.defaultWorkMode || 'Remote';
+  }
+  if ($('#ewSendInviteShipping')) {
+    $('#ewSendInviteShipping').checked = Boolean(cfg.defaultShipping || $('#inviteRequiresShippingToggle')?.checked);
+  }
+  syncPaymentBudgetState();
+}
+
+document.querySelectorAll('#ewSendInviteCategoryPills [data-inv-cat]').forEach(btn => {
+  btn.addEventListener('click', () => selectInviteCategory(btn.dataset.invCat));
+});
+$('#ewSendInvitePaymentStructure')?.addEventListener('change', syncPaymentBudgetState);
+
+function mapCampaignWorkMode(c) {
+  if (!c) return 'Remote';
+  const exec = String(c.executionMode || '').toLowerCase();
+  const city = String(c.shootCity || c.location || '').toLowerCase();
+  if (exec.includes('hybrid') || city.includes('hybrid')) return 'Hybrid';
+  if (exec.includes('on-site') || exec.includes('location') || exec.includes('live event') || (city && city !== 'remote')) return 'On-Site / Studio';
+  return 'Remote';
+}
+
+function populateInviteCampaignSelect(sel, camps) {
+  if (!sel) return;
+  const activeCamps = (Array.isArray(camps) ? camps : []).filter(cp => String(cp.status || 'ACTIVE').toUpperCase() !== 'CANCELLED');
+  sel.innerHTML = '<option value="">Direct Brand Collaboration</option>'
+    + activeCamps.map(cp => `<option value="${cp.id}">${esc(cp.title)}</option>`).join('');
+}
+
+async function openSendInviteModal(talentId, triggerBtn) {
+  activeInviteTalentId = Number(talentId);
+  activeInviteTriggerBtn = triggerBtn || null;
+  if (!allTalents.length) {
+    try { allTalents = await api('/talents'); } catch { allTalents = []; }
+  }
+  const t = allTalents.find(x => Number(x.id) === activeInviteTalentId);
+  const name = t ? invTitleCase(t.fullName) : ('Creator #' + activeInviteTalentId);
+  $('#ewSendInviteTitle').textContent = 'Invite ' + name;
+  $('#ewSendInviteSub').textContent = t
+    ? [t.category, t.specialty, t.city, t.baseRate ? ('Base rate: ' + money(t.baseRate)) : ''].filter(Boolean).join(' · ')
+    : 'Send a category-driven collaboration invitation';
+  const form = $('#ewSendInviteForm');
+  form?.reset();
+  $('#ewSendInviteMsg').textContent = '';
+  $('#ewSendInviteCampaignTitle').value = '';
+  const defaultBudget = t && Number(t.baseRate || 0) > 0 ? Math.round(Number(t.baseRate)) : 15000;
+  $('#ewSendInviteBudget').value = String(defaultBudget);
+  $('#ewSendInviteDeliverables').value = '';
+  selectInviteCategory('PRODUCT_LAUNCH');
+  $('#ewSendInviteBudget').value = String(defaultBudget);
+
+  try {
+    cachedInviteCampaigns = await api('/campaigns');
+  } catch {
+    cachedInviteCampaigns = [];
+  }
+  populateInviteCampaignSelect($('#ewSendInviteCampaignSelect'), cachedInviteCampaigns);
+  $('#ewSendInviteModal').hidden = false;
+  $('#ewSendInviteCampaignTitle').focus();
+}
+
+$('#ewSendInviteCampaignSelect')?.addEventListener('change', (e) => {
+  const cid = e.target.value;
+  if (!cid) return;
+  const cp = cachedInviteCampaigns.find(x => String(x.id) === String(cid));
+  if (!cp) return;
+  if (cp.title) $('#ewSendInviteCampaignTitle').value = cp.title;
+  if (Number(cp.budgetPerTalent || 0) > 0 && $('#ewSendInvitePaymentStructure')?.value !== 'PRODUCT_BARTER') {
+    $('#ewSendInviteBudget').value = String(Math.round(Number(cp.budgetPerTalent)));
+  }
+  $('#ewSendInviteWorkMode').value = mapCampaignWorkMode(cp);
+  if (cp.deliverables) $('#ewSendInviteDeliverables').value = cp.deliverables;
+  if (cp.productShippingRequired) $('#ewSendInviteShipping').checked = true;
+});
+
+$('#ewSendInviteForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeInviteTalentId) return;
+  const f = e.currentTarget;
+  const btn = $('#ewSendInviteSubmitBtn');
+  const msg = $('#ewSendInviteMsg');
+  const collaborationCategory = $('#ewSendInviteCategory')?.value || 'PRODUCT_LAUNCH';
+  const paymentStructure = $('#ewSendInvitePaymentStructure')?.value || 'ESCROW_MILESTONE';
+  const contractRequired = Boolean($('#ewSendInviteContractRequired')?.checked);
+  const budget = paymentStructure === 'PRODUCT_BARTER' ? 0 : Number($('#ewSendInviteBudget')?.value || 0);
+  if (paymentStructure !== 'PRODUCT_BARTER' && (!Number.isFinite(budget) || budget <= 0)) {
+    msg.textContent = 'Please enter an offer budget greater than ₹0.';
+    $('#ewSendInviteBudget')?.focus();
+    return;
+  }
+  const campIdVal = f.elements.campaignId.value;
+  const campaignTitle = (f.elements.campaignTitle.value || '').trim() || 'Brand Collaboration';
+  const workMode = f.elements.workMode.value || 'Remote';
+  const deliverables = (f.elements.deliverables.value || '').trim();
+  const message = (f.elements.message.value || '').trim();
+  const requiresPhysicalShipment = Boolean(f.elements.requiresPhysicalShipment?.checked);
+
+  const catDetails = {};
+  $('#ewSendInviteDynamicFields')?.querySelectorAll('input,select,textarea').forEach(el => {
+    const key = String(el.name || '').replace(/^cat_/, '');
+    if (!key) return;
+    catDetails[key] = el.type === 'checkbox' ? Boolean(el.checked) : String(el.value || '').trim();
+  });
+  catDetails.gstApplicable = Boolean($('#ewSendInviteGst')?.checked);
+  let workflowState = {};
+  if (collaborationCategory === 'BRAND_AMBASSADORSHIP') {
+    const tenure = Math.max(1, Number(catDetails.tenureMonths || 3));
+    const monthly = Math.max(0, Number(catDetails.monthlyRetainer || Math.round(budget / tenure)));
+    catDetails.totalContractValue = tenure * monthly;
+    catDetails.exclusivityMode = catDetails.exclusivity ? 'Exclusive' : 'Non-Exclusive';
+    workflowState.months = Array.from({ length: tenure }, (_, idx) => ({
+      month: idx + 1,
+      label: `Month ${idx + 1}`,
+      deliverables: deliverables || '2 Reels + 4 Stories',
+      amount: monthly,
+      escrowFunded: false,
+      payoutReleased: false,
+      invoiceNumber: ''
+    }));
+  }
+
+  btn.disabled = true;
+  msg.textContent = 'Sending invitation...';
+  try {
+    await api('/requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        talentId: activeInviteTalentId,
+        campaignId: campIdVal ? Number(campIdVal) : null,
+        campaignTitle,
+        budget,
+        workMode,
+        deliverables,
+        message,
+        requiresPhysicalShipment,
+        collaborationCategory,
+        paymentStructure,
+        contractRequired,
+        categoryDetailsJson: JSON.stringify(catDetails),
+        workflowStateJson: Object.keys(workflowState).length ? JSON.stringify(workflowState) : null
+      })
+    });
+    if (activeInviteTriggerBtn) {
+      activeInviteTriggerBtn.disabled = true;
+      activeInviteTriggerBtn.textContent = requiresPhysicalShipment ? '✓ Invited (📦)' : '✓ Invited';
+    }
+    msg.textContent = 'Invitation sent!';
+    refreshWorkspaceSummary();
+    loadMyInvitations({ silent: true }).catch(() => {});
+    setTimeout(() => { $('#ewSendInviteModal').hidden = true; }, 600);
+  } catch (err) {
+    msg.textContent = err.message || 'Could not send invitation';
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 async function openRehireModal(c) {
   activeRehireCollab = c;
@@ -3724,15 +5086,25 @@ async function openRehireModal(c) {
   const sel = $('#ewRehireCampaignSelect');
   if (sel) {
     try {
-      const camps = await api('/campaigns');
-      sel.innerHTML = '<option value="">Direct Brand Collaboration</option>'
-        + (Array.isArray(camps) ? camps : []).map(cp => `<option value="${cp.id}">${esc(cp.title)}</option>`).join('');
+      cachedInviteCampaigns = await api('/campaigns');
     } catch {
-      sel.innerHTML = '<option value="">Direct Brand Collaboration</option>';
+      cachedInviteCampaigns = [];
     }
+    populateInviteCampaignSelect(sel, cachedInviteCampaigns);
   }
   $('#ewRehireModal').hidden = false;
 }
+
+$('#ewRehireCampaignSelect')?.addEventListener('change', (e) => {
+  const cid = e.target.value;
+  if (!cid) return;
+  const cp = cachedInviteCampaigns.find(x => String(x.id) === String(cid));
+  if (!cp) return;
+  if (cp.title && $('#ewRehireCampaignTitle')) $('#ewRehireCampaignTitle').value = cp.title;
+  if (Number(cp.budgetPerTalent || 0) > 0 && $('#ewRehireBudget')) $('#ewRehireBudget').value = String(Math.round(Number(cp.budgetPerTalent)));
+  if ($('#ewRehireWorkMode')) $('#ewRehireWorkMode').value = mapCampaignWorkMode(cp);
+  if (cp.deliverables && $('#ewRehireDeliverables')) $('#ewRehireDeliverables').value = cp.deliverables;
+});
 
 $('#ewRehirePromoForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -3776,21 +5148,34 @@ $('#ewRehireInviteForm')?.addEventListener('submit', async (e) => {
     msg.textContent = 'This creator does not have a Talent Directory profile ID for direct invitations. Use Brand Promotion Request instead.';
     return;
   }
+  const budget = Number(f.elements.budget.value || 0);
+  if (!Number.isFinite(budget) || budget <= 0) {
+    msg.textContent = 'Please enter an offer budget greater than ₹0.';
+    f.elements.budget.focus();
+    return;
+  }
   btn.disabled = true;
   msg.textContent = 'Sending invitation...';
   const campVal = f.elements.campaignId.value;
-  const budget = Number(f.elements.budget.value || 0);
-  const message = f.elements.message.value.trim() + (budget > 0 ? ` (Offered Budget: ₹${budget.toLocaleString('en-IN')})` : '');
+  const campaignTitle = (f.elements.campaignTitle?.value || '').trim() || 'Brand Collaboration';
+  const workMode = f.elements.workMode?.value || 'Remote';
+  const deliverables = (f.elements.deliverables?.value || '').trim();
+  const message = (f.elements.message.value || '').trim();
   try {
     await api('/requests', {
       method: 'POST',
       body: JSON.stringify({
         talentId: Number(activeRehireCollab.talentId),
         campaignId: campVal ? Number(campVal) : null,
-        message: message.trim()
+        campaignTitle,
+        budget,
+        workMode,
+        deliverables,
+        message
       })
     });
     msg.textContent = 'Campaign invitation sent!';
+    refreshWorkspaceSummary();
     setTimeout(() => { $('#ewRehireModal').hidden = true; loadMyInvitations().catch(() => {}); }, 700);
   } catch (err) {
     msg.textContent = err.message || 'Could not send invitation';
@@ -6200,16 +7585,16 @@ $('#newShipmentForm')?.addEventListener('submit', async e => {
 });
 
 (async()=>{try{const jwt=sessionStorage.getItem('ew_brand_jwt');const res=await fetch(API_ROOT+'/me',{credentials:'same-origin',headers:jwt?{Authorization:'Bearer '+jwt}:{}});if(res.ok){await initPortal(await res.json());return}window.location.href='/brands-login.html'}catch{window.location.href='/brands-login.html'}})();
-if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{if(document.hidden||!brandId)return;if(currentPage==='invitations'){loadMyInvitations().catch(()=>{})}refreshWorkspaceSummary().catch(()=>{})},4000)}
+if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{if(document.hidden||!brandId)return;if(currentPage==='invitations'){loadMyInvitations({silent:true}).catch(()=>{})}refreshWorkspaceSummary().catch(()=>{})},4000)}
 window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==='contracts')loadContracts();if(currentPage==='direct-hire')loadDirectHire();if(currentPage==='campaigns')loadCampaigns();refreshWorkspaceSummary()})};
 </script>
 <script src="/js/ew-availability-calendar.js?v=3"></script>
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
 <script src="/js/razorpay-checkout.js?v=3"></script>
 <script src="/js/shared-platform-hub.js?v=38"></script>
-<script src="/js/ew-brand-promotions.js?v=2"></script>
+<script src="/js/ew-brand-promotions.js?v=3"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
-  <script src="/js/brand-events-venues.js?v=6"></script>
+  <script src="/js/brand-events-venues.js?v=7"></script>
   <script src="/js/brand-sponsorships.js?v=5"></script>
   <script src="/js/brand-campaign-studio.js?v=2"></script>
   <script src="/js/brand-unified-contracts.js?v=2"></script>
@@ -6252,6 +7637,9 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
   <script src="/js/ai-chatbot.js"></script>
 <script id="ew-brands-btn-ripple-js">
 (() => {
+  document.querySelectorAll('#workspaceMain .modal, #workspaceMain .dh-modal-overlay, #workspaceMain .bf-modal-overlay, #workspaceMain .an-modal-overlay, #workspaceMain .upgrade-overlay').forEach((el) => {
+    if (el.parentElement !== document.body) document.body.appendChild(el);
+  });
   document.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('button, .button, .module-card, .side .nav');
     if (!btn || btn.disabled) return;

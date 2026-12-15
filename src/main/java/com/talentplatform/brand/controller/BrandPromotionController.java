@@ -20,6 +20,15 @@ public class BrandPromotionController {
     private final BrandPromotionService brandPromotionService;
     private final InfluencerBrandPromotionService influencerPromotionService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.HireRequestRepository hireRequestRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.TalentProfileRepository talentProfileRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.TalentReviewRepository talentReviewRepo;
+
     public BrandPromotionController(
             WorkspaceAccessService accessService,
             BrandPromotionService brandPromotionService,
@@ -116,7 +125,45 @@ public class BrandPromotionController {
             HttpServletRequest httpRequest
     ) {
         accessService.requireAccess(httpRequest, brandId);
-        return influencerPromotionService.getPastCollaboratorsForBrand(brandId);
+        List<Map<String, Object>> baseList = new java.util.ArrayList<>(influencerPromotionService.getPastCollaboratorsForBrand(brandId));
+        if (hireRequestRepo != null && talentProfileRepo != null) {
+            java.util.Set<Long> existingTalentIds = new java.util.HashSet<>();
+            for (Map<String, Object> row : baseList) {
+                Object tid = row.get("talentId");
+                if (tid instanceof Number n) existingTalentIds.add(n.longValue());
+            }
+            List<com.talentplatform.brand.model.HireRequest> completed = hireRequestRepo.findByBrandId(brandId).stream()
+                    .filter(r -> r.getStatus() == com.talentplatform.brand.enums.HireRequestStatus.COMPLETED)
+                    .toList();
+            for (com.talentplatform.brand.model.HireRequest hr : completed) {
+                if (hr.getTalentId() == null) continue;
+                var talent = talentProfileRepo.findById(hr.getTalentId()).orElse(null);
+                if (talent == null) continue;
+                if (existingTalentIds.contains(talent.getId())) continue;
+                existingTalentIds.add(talent.getId());
+                Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("key", "hire_" + hr.getId());
+                m.put("talentId", talent.getId());
+                m.put("hireRequestId", hr.getId());
+                m.put("name", talent.getFullName());
+                m.put("category", talent.getCategory());
+                m.put("city", talent.getCity());
+                m.put("campaignTitle", hr.getCampaignTitle());
+                m.put("collaborationCategory", hr.getCollaborationCategory());
+                m.put("deliverables", hr.getDeliverables());
+                m.put("totalCollaborations", 1);
+                java.math.BigDecimal paid = hr.getNegotiatedPrice() != null && hr.getNegotiatedPrice().compareTo(java.math.BigDecimal.ZERO) > 0
+                        ? hr.getNegotiatedPrice()
+                        : (hr.getBudget() != null ? hr.getBudget() : java.math.BigDecimal.ZERO);
+                m.put("totalPaidAmount", paid);
+                m.put("lastCollaboratedAt", hr.getSentAt());
+                boolean rev = talentReviewRepo != null && talentReviewRepo.existsByHireRequestId(hr.getId());
+                m.put("reviewed", rev);
+                m.put("averageRating", talent.getAverageRating());
+                baseList.add(m);
+            }
+        }
+        return baseList;
     }
 
     @GetMapping("/reviews/eligible")

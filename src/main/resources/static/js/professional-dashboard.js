@@ -235,6 +235,9 @@
                 window.__ewReloadEventContracts?.();
                 window.ewProBrandContracts?.load?.();
             }
+            if (viewName === 'brand-campaigns') {
+                window.__ewReloadProBrandsBridge?.();
+            }
         }
         if (viewName === 'network' || viewName === 'categories') {
             reloadNetworkAndDirectory().catch(() => {});
@@ -243,7 +246,11 @@
             loadAllMyPayments().catch(() => {});
         }
         window.EW_PRO_MODULES?.onViewChange?.(viewName);
+        if (viewName === 'brand-contracts') {
+            window.ewProBrandContracts?.load?.();
+        }
     }
+    window.__ewSwitchProView = switchView;
 
     menuToggle?.addEventListener('click', () => {
         sidebar?.classList.toggle('open');
@@ -2993,6 +3000,7 @@
     });
     $('#merged-inv-scope-select')?.addEventListener('change', (e) => setInvScope(e.target.value));
     $('#merged-inv-search')?.addEventListener('input', () => renderMergedInvitations());
+    $('#merged-inv-category-filter')?.addEventListener('change', () => renderMergedInvitations());
     document.querySelectorAll('[data-merged-inv-filter]').forEach((chip) => {
         chip.addEventListener('click', () => {
             state.filters.mergedInvStatus = chip.dataset.mergedInvFilter;
@@ -3378,26 +3386,595 @@
         return card;
     }
 
+    async function openDeliverablesModal(inviteId, uiOpts) {
+        const modal = document.getElementById('ew-deliverables-modal');
+        const header = document.getElementById('ew-deliv-modal-header');
+        const body = document.getElementById('ew-deliv-modal-body');
+        if (!modal || !header || !body) return;
+
+        const closeModal = () => { modal.hidden = true; };
+        modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+
+        try {
+            state.brandInvitations = await api('/api/professional/brand-invitations');
+        } catch (_) {
+            if (!Array.isArray(state.brandInvitations)) state.brandInvitations = [];
+        }
+        const item = (state.brandInvitations || []).find((x) => String(x.id) === String(inviteId));
+        if (!item) {
+            showToast('Collaboration details not found', true);
+            return;
+        }
+
+        const cat = String(item.collaborationCategory || '').toUpperCase();
+        const catLabel = formatBrandCategoryLabel(cat) || item.shootType || 'Brand Collaboration';
+        const pay = String(item.paymentStructure || 'ESCROW_MILESTONE').toUpperCase();
+        const isBarter = pay === 'PRODUCT_BARTER';
+        const budget = isBarter ? 0 : Number(item.negotiatedPrice || item.budgetPerTalent || 0);
+        const details = parseBrandJsonSafe(item.categoryDetailsJson);
+        const wf = parseBrandJsonSafe(item.workflowStateJson);
+        const status = String(item.status || 'ACCEPTED').toUpperCase();
+        const wfMonths = Array.isArray(wf.months) ? wf.months : [];
+        const paidMonthsCount = wfMonths.filter((m) => m && m.payoutReleased).length;
+        const allMonthsPaid = wfMonths.length > 0 && paidMonthsCount === wfMonths.length;
+        const escrowStatus = (isBarter || budget <= 0) ? 'BARTER_DEAL' : ((status === 'COMPLETED' || wf.payoutReleased || allMonthsPaid) ? 'RELEASED' : (paidMonthsCount > 0 ? 'PARTIALLY_PAID' : ((status === 'HIRED_IN_ESCROW' || wf.paymentStatus === 'ESCROW_FUNDED') ? 'ESCROW_FUNDED' : 'PENDING_MILESTONE')));
+
+        const greenBadgeCss = 'background:#16a34a;color:#ffffff;border:1px solid #16a34a;';
+        const blueBadgeCss = 'background:#2563eb;color:#ffffff;border:1px solid #2563eb;';
+        const barterBadgeCss = 'background:rgba(99,102,241,0.22);color:#c7d2fe;border:1px solid rgba(129,140,248,0.4);';
+        const amberBadgeCss = 'background:rgba(245,158,11,0.18);color:#fcd34d;border:1px solid rgba(245,158,11,0.35);';
+        const redBadgeCss = 'background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);';
+        const hideSeeding = cat === 'EVENT_APPEARANCE' || cat === 'BRAND_COMMERCIAL';
+
+        const escrowBadgeCss = escrowStatus === 'BARTER_DEAL' ? barterBadgeCss : ((escrowStatus === 'RELEASED' || escrowStatus === 'PARTIALLY_PAID') ? greenBadgeCss : (escrowStatus === 'ESCROW_FUNDED' ? blueBadgeCss : amberBadgeCss));
+        const escrowBadgeLabel = escrowStatus === 'BARTER_DEAL' ? 'Payment: BARTER_DEAL' : (escrowStatus === 'RELEASED' ? 'Payment: PAID / RELEASED &#10003;' : (escrowStatus === 'PARTIALLY_PAID' ? `Payment: ${paidMonthsCount}/${wfMonths.length} MONTHS PAID &#10003;` : (escrowStatus === 'ESCROW_FUNDED' ? 'Payment: ESCROW_FUNDED' : 'Payment: PENDING_MILESTONE')));
+        const gstConfirmed = wf.creatorGstApplicable !== undefined ? Boolean(wf.creatorGstApplicable) : (wf.creatorGstRegistered !== undefined ? Boolean(wf.creatorGstRegistered) : (details.gstApplicable !== false));
+        const gstLine = isBarter ? '&#8377;0 (Product Barter)' : (gstConfirmed ? `&#8377;${budget.toLocaleString('en-IN')} + 18% GST = &#8377;${Number((budget * 1.18).toFixed(2)).toLocaleString('en-IN')}` : `&#8377;${budget.toLocaleString('en-IN')} (No GST)`);
+
+        header.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <span class="module-tag">${escapeHtml(catLabel)}</span>
+                    <span class="module-tag" style="background:rgba(254,243,199,0.16);color:#fde68a;border:1px solid rgba(253,230,138,0.28);">${isBarter ? 'Barter (&#8377;0)' : '&#8377;' + budget.toLocaleString('en-IN')}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
+                    <span class="ew-badge" style="${escrowBadgeCss}">${escrowBadgeLabel}</span>
+                    <button type="button" id="ew-deliv-modal-close" aria-label="Close deliverables modal" style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:#1c1417;color:#f5f5f5;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">&times;</button>
+                </div>
+            </div>
+            <div style="font-size:0.82rem;color:#fde68a;margin-top:6px;font-weight:600;">Invoice Breakdown: ${gstLine}${wf.creatorGstin ? ' &bull; GSTIN: ' + escapeHtml(wf.creatorGstin) : ''}</div>
+            <h3 style="margin:8px 0 4px;color:#ffffff;">${escapeHtml(item.campaignTitle)}</h3>
+            <div class="ew-app-meta" style="color:#cbd5e1;">${escapeHtml(item.brandName)} &bull; ${escapeHtml(item.city || 'Remote')}${item.deliverables ? ' &bull; Deliverables: ' + escapeHtml(item.deliverables) : ''}</div>
+        `;
+        document.getElementById('ew-deliv-modal-close')?.addEventListener('click', closeModal);
+        body.innerHTML = '<div style="padding:14px;border-radius:12px;background:#1c1417;border:1px solid rgba(255,255,255,0.12);color:#f5f5f5;">Loading collaboration checklist...</div>';
+        modal.hidden = false;
+
+        const [ctrRes, shipRes] = await Promise.all([
+            api('/api/professional/brand-contracts').catch(() => []),
+            api('/api/professional/shipments').catch(() => [])
+        ]);
+        const contracts = Array.isArray(ctrRes) ? ctrRes : [];
+        const shipments = Array.isArray(shipRes) ? shipRes : [];
+        const matchedContract = contracts.find((c) => item.contractId ? String(c.id) === String(item.contractId) : String(c.title || '').includes(item.campaignTitle || ''));
+        const matchedShipment = shipments.find((s) => String(s.invitationId) === String(item.id) || String(s.hireRequestId) === String(item.id)) || shipments.find((s) => String(s.brandId) === String(item.brandId));
+
+        const cardStyle = 'padding:14px;border-radius:12px;background:#1c1417;border:1px solid rgba(255,255,255,0.12);color:#f5f5f5;';
+        const sections = [];
+
+        if (item.contractRequired || item.requireContract || item.contractId || matchedContract) {
+            const cId = matchedContract ? matchedContract.id : item.contractId;
+            const cSigned = wf.contractStatus === 'SIGNED' || Boolean(wf.contractSigned) || Boolean(matchedContract && (matchedContract.professionalSignedAt || ['SIGNED', 'PROFESSIONAL_SIGNED', 'COUNTERSIGNED', 'ACTIVE', 'COMPLETED'].includes(String(matchedContract.status || '').toUpperCase())));
+            const cStatus = cSigned ? 'SIGNED' : ((wf.contractStatus === 'PENDING_SIGNATURE' || matchedContract) ? 'PENDING_SIGNATURE' : 'AWAITING_BRAND_CONTRACT');
+            const cTitle = cat === 'BRAND_COMMERCIAL' ? 'IP &amp; Usage Rights Contract' : (cat === 'BRAND_AMBASSADORSHIP' ? 'Long-Term Exclusivity Contract' : 'Digital Contract');
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="color:#ffffff;">${cTitle}</strong>
+                        <span class="ew-badge" style="${cStatus === 'SIGNED' ? greenBadgeCss : amberBadgeCss}">${escapeHtml(cStatus)}</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:8px;display:grid;gap:4px;">
+                        ${item.deliverables ? `<div><strong style="color:#f5f5f5;">Scope:</strong> ${escapeHtml(item.deliverables)}</div>` : ''}
+                        ${details.usageRights ? `<div><strong style="color:#f5f5f5;">Usage Rights:</strong> ${escapeHtml(details.usageRights)}</div>` : ''}
+                        ${details.tenureMonths ? `<div><strong style="color:#f5f5f5;">Tenure:</strong> ${escapeHtml(details.tenureMonths)} Months &bull; <strong style="color:#f5f5f5;">Exclusivity:</strong> ${escapeHtml(details.exclusivityMode || 'Standard')}</div>` : ''}
+                    </div>
+                    ${cStatus === 'AWAITING_BRAND_CONTRACT'
+                        ? `<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fde68a;font-size:0.84rem;">The brand is preparing your formal contract. You will be able to review and e-sign it once shared.</div>`
+                        : (cStatus === 'PENDING_SIGNATURE'
+                            ? `<div style="margin-top:10px;">
+                                <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" id="deliv-modal-review-sign-btn" data-goto-view="brand-contracts" data-contract-id="${escapeHtml(cId || '')}">Review &amp; Sign Contract</button>
+                            </div>`
+                            : `<div style="margin-top:10px;color:#4ade80;font-size:0.84rem;font-weight:700;">&#10003; Signed${wf.contractSignedAt ? ' on ' + escapeHtml(String(wf.contractSignedAt).slice(0, 10)) : ''}</div>`)}
+                </div>
+            `);
+        }
+
+        if (!hideSeeding && (cat === 'PRODUCT_LAUNCH' || cat === 'PRODUCT_REVIEW' || pay === 'PRODUCT_BARTER' || pay === 'HYBRID_CASH_PRODUCT' || item.requiresPhysicalShipment)) {
+            const rawSh = String(wf.seedingStatus || matchedShipment?.status || 'PENDING_DISPATCH').toUpperCase();
+            const shStatus = rawSh === 'SHIPPED' ? 'DISPATCHED' : rawSh;
+            const isDelivered = shStatus === 'DELIVERED' || shStatus === 'RECEIVED';
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="color:#ffffff;">Product Seeding Tracker</strong>
+                        <span class="ew-badge" style="${isDelivered ? greenBadgeCss : amberBadgeCss}">${escapeHtml(shStatus)}</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:8px;display:grid;gap:4px;">
+                        ${details.productName || details.productNameVariant ? `<div><strong style="color:#f5f5f5;">Product:</strong> ${escapeHtml(details.productName || details.productNameVariant)}</div>` : ''}
+                        <div><strong style="color:#f5f5f5;">Courier:</strong> ${escapeHtml(matchedShipment?.courierPartner || matchedShipment?.courierName || 'Awaiting Brand Dispatch')} &bull; <strong style="color:#f5f5f5;">Tracking #:</strong> ${escapeHtml(matchedShipment?.trackingId || matchedShipment?.trackingNumber || 'Pending')}</div>
+                        ${isDelivered ? `<div style="color:#4ade80;font-weight:700;">&#10003; Delivered &amp; Confirmed by Brand</div>` : ''}
+                    </div>
+                    ${(matchedShipment && !isDelivered) ? `<div style="margin-top:10px;"><button type="button" class="ew-btn ew-btn-primary ew-btn-sm" id="deliv-modal-confirm-ship-btn">&#10003; Confirm Product Received</button></div>` : ''}
+                </div>
+            `);
+        }
+
+        if (cat === 'PRODUCT_LAUNCH' && details.goLiveDateTime) {
+            const targetMs = new Date(details.goLiveDateTime).getTime();
+            const diffHrs = Number.isFinite(targetMs) ? Math.round((targetMs - Date.now()) / 3600000) : null;
+            const cdTxt = diffHrs == null ? 'Scheduled' : (diffHrs > 24 ? `${Math.floor(diffHrs / 24)}d ${diffHrs % 24}h left` : (diffHrs > 0 ? `${diffHrs}h left` : 'Live Window Reached'));
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="color:#ffffff;">Embargo / Go-Live Countdown</strong>
+                        <span class="ew-badge" style="${diffHrs !== null && diffHrs <= 0 ? greenBadgeCss : amberBadgeCss}">${escapeHtml(cdTxt)}</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:6px;">Target Go-Live: <strong style="color:#f5f5f5;">${escapeHtml(String(details.goLiveDateTime).replace('T', ' '))}</strong></div>
+                </div>
+            `);
+        }
+
+        if (cat === 'BRAND_COMMERCIAL') {
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="color:#ffffff;">Shoot Schedule &amp; Usage Rights</strong>
+                        <span class="ew-badge" style="${amberBadgeCss}">${escapeHtml(details.usageRights || 'Commercial')}</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:6px;">
+                        ${details.shootDates ? `<div><strong style="color:#f5f5f5;">Shoot Date(s):</strong> ${escapeHtml(details.shootDates)}</div>` : ''}
+                        ${details.studioLocation ? `<div><strong style="color:#f5f5f5;">Studio / Location:</strong> ${escapeHtml(details.studioLocation)}</div>` : ''}
+                    </div>
+                </div>
+            `);
+        }
+
+        if (cat === 'EVENT_APPEARANCE') {
+            const checkedIn = Boolean(wf.creatorCheckedIn || wf.attendanceCheckedIn);
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="color:#ffffff;">Event Call-Sheet</strong>
+                        <span class="ew-badge ${checkedIn ? 'accepted' : 'pending'}">${checkedIn ? 'CHECKED IN &#10003;' : 'UPCOMING'}</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:8px;display:grid;gap:4px;">
+                        ${details.eventDate ? `<div><strong style="color:#f5f5f5;">Event Date:</strong> ${escapeHtml(details.eventDate)}</div>` : ''}
+                        ${details.venueAddress ? `<div><strong style="color:#f5f5f5;">Venue:</strong> ${escapeHtml(details.venueAddress)}</div>` : ''}
+                        ${details.callTimeDressCode ? `<div><strong style="color:#f5f5f5;">Call Time &amp; Dress:</strong> ${escapeHtml(details.callTimeDressCode)}</div>` : ''}
+                        ${wf.venuePassUrl ? `<div><strong style="color:#f5f5f5;">Venue Pass:</strong> ${escapeHtml(wf.venuePassUrl)}</div>` : ''}
+                    </div>
+                    ${!checkedIn ? `<div style="margin-top:10px;"><button type="button" class="ew-btn ew-btn-primary ew-btn-sm" id="deliv-modal-checkin-btn">&#10003; Event Check-In</button></div>` : ''}
+                </div>
+            `);
+        }
+
+        if (cat === 'GIVEAWAY_FESTIVE') {
+            const code = details.promoCode || 'PROMO';
+            const utmLink = window.location.origin + '/campaigns?utm_source=creator&utm_medium=social&utm_campaign=' + encodeURIComponent(code);
+            sections.push(`
+                <div style="${cardStyle}display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div>
+                        <strong style="color:#ffffff;">Coupon Code &amp; UTM Link:</strong>
+                        <code style="margin-left:6px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fde68a;font-weight:800;">${escapeHtml(code)}</code>
+                        ${details.campaignEndDate ? `<span style="margin-left:8px;font-size:0.82rem;color:#cbd5e1;">Ends ${escapeHtml(details.campaignEndDate)}</span>` : ''}
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" id="deliv-modal-copy-code-btn">Copy Code</button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" id="deliv-modal-copy-utm-btn" data-utm="${escapeHtml(utmLink)}">Copy UTM Link</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        if (cat === 'BRAND_AMBASSADORSHIP') {
+            const tenure = Math.max(1, Number(details.tenureMonths || 3));
+            const monthlyAmt = Math.max(0, Number(details.monthlyRetainer || Math.round(budget / tenure)));
+            const months = Array.isArray(wf.months) && wf.months.length ? wf.months : Array.from({ length: tenure }, (_, idx) => ({
+                month: idx + 1, label: 'Month ' + (idx + 1), deliverables: item.deliverables || '2 Reels + 4 Stories', amount: monthlyAmt, escrowFunded: false, payoutReleased: false, draftUrl: '', livePostUrl: ''
+            }));
+            wf.months = months;
+            sections.push(`
+                <div style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                        <strong style="color:#ffffff;">Monthly Milestones (${tenure} Months)</strong>
+                        <span class="module-tag">&#8377;${monthlyAmt.toLocaleString('en-IN')}/mo</span>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                        ${months.map((m, idx) => `<button type="button" class="ew-chip ${idx === 0 ? 'active' : ''}" data-dm-amb-tab="${idx}">${escapeHtml(m.label || ('Month ' + (idx + 1)))}</button>`).join('')}
+                    </div>
+                    ${months.map((m, idx) => {
+                        const mEsc = m.payoutReleased ? 'PAID / RELEASED' : (m.escrowFunded ? 'ESCROW_FUNDED' : 'PENDING_MILESTONE');
+                        const mBadgeCss = m.payoutReleased ? greenBadgeCss : (m.escrowFunded ? blueBadgeCss : amberBadgeCss);
+                        const mSaved = Boolean(m.saved || m.draftUrl || m.livePostUrl);
+                        const mApproved = Boolean(m.draftApproved || (idx === 0 && String(wf.draftStatus || '').toUpperCase() === 'APPROVED'));
+                        const mPosted = Boolean(m.livePostUrl && String(m.livePostUrl).trim());
+                        return `<div data-dm-amb-pane="${idx}" style="display:${idx === 0 ? 'grid' : 'none'};gap:8px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.84rem;color:#cbd5e1;">
+                                <span><strong style="color:#ffffff;">${escapeHtml(m.label || ('Month ' + (idx + 1)))}:</strong> ${escapeHtml(m.deliverables || '')}</span>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                    ${mSaved ? `<span class="ew-badge" style="${blueBadgeCss}">SAVED</span>` : ''}
+                                    ${mApproved ? `<span class="ew-badge" style="${greenBadgeCss}">APPROVED</span>` : ''}
+                                    ${mPosted ? `<span class="ew-badge" style="${greenBadgeCss}">POSTED</span>` : ''}
+                                    <span class="ew-badge" style="${mBadgeCss}">${mEsc}</span>
+                                </div>
+                            </div>
+                            <div data-dm-amb-readonly="${idx}" style="display:${mSaved ? 'flex' : 'none'};justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.82rem;color:#e2e8f0;">
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                                    ${m.draftUrl ? `<span>Draft: <a href="${escapeHtml(m.draftUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${escapeHtml(m.draftUrl)}</a></span>` : '<span style="color:#94a3b8;">No draft link</span>'}
+                                    ${m.livePostUrl ? `<span>Live: <a href="${escapeHtml(m.livePostUrl)}" target="_blank" rel="noopener noreferrer" style="color:#86efac;text-decoration:underline;">${escapeHtml(m.livePostUrl)}</a></span>` : ''}
+                                </div>
+                                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-dm-amb-edit="${idx}">Edit</button>
+                            </div>
+                            <div data-dm-amb-inputs="${idx}" style="display:${mSaved ? 'none' : 'grid'};grid-template-columns:1fr 1fr auto;gap:6px;">
+                                <input class="ew-input" data-dm-amb-draft="${idx}" value="${escapeHtml(m.draftUrl || '')}" placeholder="Month ${idx + 1} Draft Link" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                                <input class="ew-input" data-dm-amb-live="${idx}" value="${escapeHtml(m.livePostUrl || '')}" placeholder="Month ${idx + 1} Live Post URL" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                                <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-dm-amb-save="${idx}">Save</button>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `);
+        }
+
+        const draftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+        const revNote = wf.brandRevisionNote || wf.draftFeedback || '';
+        const existingVideoUrl = wf.draftVideoUrl || (/^\/api\/professional\/videos\/file\//i.test(String(item.draftUrl || '')) ? item.draftUrl : '');
+        const existingExtLink = wf.draftLink || (!existingVideoUrl && item.draftUrl ? item.draftUrl : '');
+        const isLiveEnabled = draftStatus === 'APPROVED';
+        const initialMode = (existingVideoUrl || !existingExtLink) ? 'upload' : 'link';
+        const activeTabCss = 'padding:7px 14px;border-radius:999px;font-size:0.84rem;font-weight:700;cursor:pointer;background:#d9383a;color:#ffffff;border:1px solid #d9383a;';
+        const inactiveTabCss = 'padding:7px 14px;border-radius:999px;font-size:0.84rem;font-weight:600;cursor:pointer;background:rgba(255,255,255,0.08);color:#cccccc;border:1px solid rgba(255,255,255,0.16);';
+
+        sections.push(`
+            <div style="${cardStyle}display:grid;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="color:#ffffff;">Work Submission Form</strong>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <span class="ew-badge" style="${draftStatus === 'APPROVED' ? greenBadgeCss : (draftStatus === 'CHANGES_REQUESTED' ? redBadgeCss : amberBadgeCss)}">${draftStatus === 'APPROVED' ? 'APPROVED' : 'Draft Status: ' + escapeHtml(draftStatus)}</span>
+                        ${wf.livePostUrl ? `<span class="ew-badge" style="${greenBadgeCss}">POSTED</span>` : ''}
+                    </div>
+                </div>
+                ${(uiOpts && uiOpts.justSubmittedDraft) ? `<div id="dm-submit-confirm-banner" style="padding:10px 12px;border-radius:8px;background:rgba(34,197,94,0.16);border:1px solid rgba(34,197,94,0.45);color:#bbf7d0;font-size:0.85rem;font-weight:600;">&#10003; Draft submitted! Waiting for brand approval before submitting your live post URL.</div>` : ''}
+                ${(draftStatus === 'CHANGES_REQUESTED' && revNote) ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:0.86rem;font-weight:600;">Brand Revision Notes: ${escapeHtml(revNote)}</div>` : ''}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="dm-mode-upload-btn" style="${initialMode === 'upload' ? activeTabCss : inactiveTabCss}">Upload Video File</button>
+                    <button type="button" id="dm-mode-link-btn" style="${initialMode === 'link' ? activeTabCss : inactiveTabCss}">Paste External Link</button>
+                </div>
+                <div id="dm-upload-pane" style="display:${initialMode === 'upload' ? 'grid' : 'none'};gap:8px;">
+                    <label for="deliv-modal-video-file" style="display:grid;gap:6px;padding:14px;border-radius:10px;border:1.5px dashed rgba(255,255,255,0.28);background:#120d0f;color:#e2e8f0;cursor:pointer;text-align:center;font-size:0.85rem;">
+                        <span><strong>Select Draft Video</strong> (MP4, MOV, WebM)</span>
+                        <input id="deliv-modal-video-file" type="file" accept="video/*" style="margin:0 auto;color:#cbd5e1;font-size:0.82rem;">
+                    </label>
+                    <div id="dm-upload-progress-wrap" style="display:none;gap:4px;">
+                        <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                            <div id="dm-upload-progress-bar" style="height:100%;width:0%;background:#d9383a;transition:width 0.15s;"></div>
+                        </div>
+                        <span id="dm-upload-progress-text" style="font-size:0.78rem;color:#cbd5e1;">Uploading... 0%</span>
+                    </div>
+                    <div id="dm-video-preview-wrap" style="display:${existingVideoUrl ? 'block' : 'none'};">
+                        <video id="dm-video-preview" controls src="${escapeHtml(existingVideoUrl)}" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>
+                    </div>
+                </div>
+                <div id="dm-link-pane" style="display:${initialMode === 'link' ? 'grid' : 'none'};gap:6px;">
+                    <input id="deliv-modal-draft-input" class="ew-input" type="url" value="${escapeHtml(existingExtLink)}" placeholder="Draft Link (Google Drive / Dropbox URL)" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                </div>
+                <div style="display:flex;justify-content:flex-end;">
+                    <button type="button" id="deliv-modal-submit-draft-btn" class="ew-btn ew-btn-primary ew-btn-sm">${draftStatus === 'SUBMITTED' ? 'Update Draft' : 'Submit Draft'}</button>
+                </div>
+                <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:grid;gap:6px;">
+                    <div style="font-size:0.82rem;color:#cbd5e1;">Final Live Post URL ${isLiveEnabled ? '' : '(enabled once draft is APPROVED)'}</div>
+                    <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                        <input id="deliv-modal-live-input" class="ew-input" type="url" value="${escapeHtml(wf.livePostUrl || '')}" placeholder="Final Live Post URL (https://...)" ${isLiveEnabled ? '' : 'disabled'} style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        <button type="button" id="deliv-modal-submit-live-btn" class="ew-btn ew-btn-outline ew-btn-sm" ${isLiveEnabled ? '' : 'disabled'}>Submit Live Link</button>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        body.innerHTML = sections.join('');
+
+        let activeDraftMode = initialMode;
+        let uploadedVideoUrl = existingVideoUrl;
+
+        const modeUploadBtn = document.getElementById('dm-mode-upload-btn');
+        const modeLinkBtn = document.getElementById('dm-mode-link-btn');
+        const uploadPane = document.getElementById('dm-upload-pane');
+        const linkPane = document.getElementById('dm-link-pane');
+
+        const setDraftMode = (mode) => {
+            activeDraftMode = mode;
+            if (modeUploadBtn) modeUploadBtn.style.cssText = mode === 'upload' ? activeTabCss : inactiveTabCss;
+            if (modeLinkBtn) modeLinkBtn.style.cssText = mode === 'link' ? activeTabCss : inactiveTabCss;
+            if (uploadPane) uploadPane.style.display = mode === 'upload' ? 'grid' : 'none';
+            if (linkPane) linkPane.style.display = mode === 'link' ? 'grid' : 'none';
+        };
+        modeUploadBtn?.addEventListener('click', () => setDraftMode('upload'));
+        modeLinkBtn?.addEventListener('click', () => setDraftMode('link'));
+
+        document.getElementById('deliv-modal-video-file')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const progWrap = document.getElementById('dm-upload-progress-wrap');
+            const progBar = document.getElementById('dm-upload-progress-bar');
+            const progText = document.getElementById('dm-upload-progress-text');
+            if (progWrap) progWrap.style.display = 'grid';
+            const fd = new FormData();
+            fd.append('file', file);
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `/api/professional/brand-invitations/${item.id}/upload-draft`);
+            xhr.withCredentials = true;
+            xhr.upload.onprogress = (ev) => {
+                if (ev.lengthComputable) {
+                    const pct = Math.round((ev.loaded / ev.total) * 100);
+                    if (progBar) progBar.style.width = pct + '%';
+                    if (progText) progText.textContent = `Uploading... ${pct}%`;
+                }
+            };
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    const res = JSON.parse(xhr.responseText || '{}');
+                    uploadedVideoUrl = res.draftVideoUrl || res.draftUrl || '';
+                    item.draftUrl = uploadedVideoUrl;
+                    wf.draftVideoUrl = uploadedVideoUrl;
+                    if (progText) progText.textContent = 'Upload complete (100%)';
+                    const prevWrap = document.getElementById('dm-video-preview-wrap');
+                    const prevVid = document.getElementById('dm-video-preview');
+                    if (prevVid && uploadedVideoUrl) prevVid.src = uploadedVideoUrl;
+                    if (prevWrap && uploadedVideoUrl) prevWrap.style.display = 'block';
+                    showToast('Draft video uploaded! Click Submit Draft to send for review.');
+                } else {
+                    if (progText) progText.textContent = 'Upload failed';
+                    showToast('Could not upload draft video', true);
+                }
+            };
+            xhr.onerror = () => {
+                if (progText) progText.textContent = 'Upload failed';
+                showToast('Network error during video upload', true);
+            };
+            xhr.send(fd);
+        });
+
+        document.getElementById('deliv-modal-review-sign-btn')?.addEventListener('click', async (e) => {
+            const cId = e.currentTarget.dataset.contractId || (matchedContract ? matchedContract.id : item.contractId) || '';
+            modal.hidden = true;
+            switchView('brand-contracts');
+            if (window.ewProBrandContracts?.open) {
+                await window.ewProBrandContracts.open(cId, item.campaignTitle);
+            } else {
+                await window.ewProBrandContracts?.load?.();
+            }
+        });
+
+        document.getElementById('deliv-modal-confirm-ship-btn')?.addEventListener('click', async (e) => {
+            if (!matchedShipment) return;
+            e.currentTarget.disabled = true;
+            await api(`/api/professional/shipments/${matchedShipment.id}/confirm-received`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+            });
+            showToast('Product delivery confirmed!');
+            window.__ewReloadProBrandsBridge?.();
+            await openDeliverablesModal(item.id);
+        });
+
+        document.getElementById('deliv-modal-checkin-btn')?.addEventListener('click', async (e) => {
+            e.currentTarget.disabled = true;
+            wf.creatorCheckedIn = true;
+            wf.creatorCheckedInAt = new Date().toISOString();
+            const res = await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+            });
+            Object.assign(item, res);
+            showToast('Event Check-In confirmed!');
+            window.__ewReloadProBrandsBridge?.();
+            await openDeliverablesModal(item.id);
+        });
+
+        document.getElementById('deliv-modal-copy-code-btn')?.addEventListener('click', async () => {
+            const code = details.promoCode || 'PROMO';
+            try { await navigator.clipboard.writeText(code); } catch (_) {}
+            showToast('Copied coupon code: ' + code);
+        });
+        document.getElementById('deliv-modal-copy-utm-btn')?.addEventListener('click', async (e) => {
+            const u = e.currentTarget.dataset.utm || '';
+            try { await navigator.clipboard.writeText(u); } catch (_) {}
+            showToast('Copied UTM tracking link!');
+        });
+
+        body.querySelectorAll('[data-dm-amb-tab]').forEach((btn) => btn.addEventListener('click', () => {
+            const idx = btn.dataset.dmAmbTab;
+            body.querySelectorAll('[data-dm-amb-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+            body.querySelectorAll('[data-dm-amb-pane]').forEach((p) => { p.style.display = p.dataset.dmAmbPane === idx ? 'grid' : 'none'; });
+        }));
+
+        body.querySelectorAll('[data-dm-amb-edit]').forEach((btn) => btn.addEventListener('click', () => {
+            const idx = btn.dataset.dmAmbEdit;
+            const ro = body.querySelector(`[data-dm-amb-readonly="${idx}"]`);
+            const inp = body.querySelector(`[data-dm-amb-inputs="${idx}"]`);
+            if (ro) ro.style.display = 'none';
+            if (inp) inp.style.display = 'grid';
+        }));
+
+        body.querySelectorAll('[data-dm-amb-save]').forEach((btn) => btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.dmAmbSave);
+            btn.disabled = true;
+            const dVal = body.querySelector(`[data-dm-amb-draft="${idx}"]`)?.value?.trim() || '';
+            const lVal = body.querySelector(`[data-dm-amb-live="${idx}"]`)?.value?.trim() || '';
+            // Fetch latest workflowStateJson from server before patching so brand payments/approvals are never overwritten
+            try {
+                const freshList = await api('/api/professional/brand-invitations');
+                const freshItem = (Array.isArray(freshList) ? freshList : []).find((x) => String(x.id) === String(item.id));
+                if (freshItem) {
+                    const freshWf = parseBrandJsonSafe(freshItem.workflowStateJson);
+                    if (Array.isArray(freshWf.months) && freshWf.months.length) {
+                        wf.months = freshWf.months;
+                    }
+                    Object.keys(freshWf).forEach((k) => {
+                        if (k !== 'months') wf[k] = freshWf[k];
+                    });
+                }
+            } catch (_) {}
+            if (!Array.isArray(wf.months) || !wf.months[idx]) {
+                wf.months = Array.isArray(wf.months) ? wf.months : [];
+                while (wf.months.length <= idx) {
+                    wf.months.push({ month: wf.months.length + 1, label: 'Month ' + (wf.months.length + 1), deliverables: item.deliverables || '', amount: 0, escrowFunded: false, payoutReleased: false, draftUrl: '', livePostUrl: '' });
+                }
+            }
+            wf.months[idx].draftUrl = dVal;
+            wf.months[idx].livePostUrl = lVal;
+            wf.months[idx].saved = true;
+            wf.months[idx].savedAt = new Date().toISOString();
+            if (dVal && wf.draftStatus !== 'APPROVED') wf.draftStatus = 'SUBMITTED';
+            if (lVal && !wf.livePostUrl) wf.livePostUrl = lVal;
+            const res = await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftUrl: dVal || item.draftUrl || '', workflowStateJson: JSON.stringify(wf) })
+            });
+            Object.assign(item, res);
+            showToast(`Month ${idx + 1} saved!`);
+            window.__ewReloadProBrandsBridge?.();
+            await openDeliverablesModal(item.id);
+        }));
+
+        document.getElementById('deliv-modal-submit-draft-btn')?.addEventListener('click', async (e) => {
+            const extLink = document.getElementById('deliv-modal-draft-input')?.value?.trim() || '';
+            const finalDraftUrl = activeDraftMode === 'upload' ? (uploadedVideoUrl || extLink) : (extLink || uploadedVideoUrl);
+            if (!finalDraftUrl) {
+                showToast('Please upload a draft video or paste a draft link first.', true);
+                return;
+            }
+            e.currentTarget.disabled = true;
+            wf.draftStatus = 'SUBMITTED';
+            if (activeDraftMode === 'upload' && uploadedVideoUrl) wf.draftVideoUrl = uploadedVideoUrl;
+            if (activeDraftMode === 'link' && extLink) wf.draftLink = extLink;
+            const res = await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftUrl: finalDraftUrl, workflowStateJson: JSON.stringify(wf) })
+            });
+            Object.assign(item, res);
+            showToast('Draft submitted! Waiting for brand approval before submitting your live post URL.');
+            window.__ewReloadProBrandsBridge?.();
+            await openDeliverablesModal(item.id, { justSubmittedDraft: true });
+        });
+
+        document.getElementById('deliv-modal-submit-live-btn')?.addEventListener('click', async (e) => {
+            const liveUrl = document.getElementById('deliv-modal-live-input')?.value?.trim() || '';
+            if (!liveUrl) {
+                showToast('Please enter your final live post URL.', true);
+                return;
+            }
+            e.currentTarget.disabled = true;
+            wf.livePostUrl = liveUrl;
+            const res = await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+            });
+            Object.assign(item, res);
+            showToast('Final live link submitted!');
+            window.__ewReloadProBrandsBridge?.();
+            await openDeliverablesModal(item.id);
+        });
+    }
+    window.openDeliverablesModal = openDeliverablesModal;
+
+    function parseBrandJsonSafe(raw) {
+        if (!raw) return {};
+        if (typeof raw === 'object') return raw;
+        try { return JSON.parse(String(raw)) || {}; } catch (_) { return {}; }
+    }
+
+    function formatBrandCategoryLabel(cat) {
+        const map = {
+            PRODUCT_LAUNCH: 'Product Launch',
+            PRODUCT_REVIEW: 'Product Review / Unboxing',
+            EVENT_APPEARANCE: 'Event Appearance',
+            BRAND_COMMERCIAL: 'Brand Commercial / Ad Shoot',
+            GIVEAWAY_FESTIVE: 'Giveaway / Festive Campaign',
+            BRAND_AMBASSADORSHIP: 'Brand Ambassadorship'
+        };
+        return map[String(cat || '').toUpperCase()] || '';
+    }
+
+    function formatBrandPaymentLabel(pay) {
+        const map = {
+            ESCROW_MILESTONE: 'Escrow Protected',
+            PRODUCT_BARTER: 'Barter Only',
+            HYBRID_CASH_PRODUCT: 'Hybrid: Cash + Product',
+            DIRECT_PAYMENT: 'Direct Payment',
+            MONTHLY_ESCROW_RETAINER: 'Monthly Retainer'
+        };
+        return map[String(pay || '').toUpperCase()] || '';
+    }
+
+    function buildBrandMetadataPreview(cat, details) {
+        if (!details || !Object.keys(details).length) return '';
+        const rows = [];
+        const c = String(cat || '').toUpperCase();
+        if (c === 'PRODUCT_LAUNCH' || c === 'PRODUCT_REVIEW') {
+            if (details.productName || details.productNameVariant) rows.push(`<strong>Product:</strong> ${escapeHtml(details.productName || details.productNameVariant)}`);
+            if (details.goLiveDateTime) rows.push(`<strong>Go-Live:</strong> ${escapeHtml(String(details.goLiveDateTime).replace('T', ' '))}`);
+            if (details.talkingPoints) rows.push(`<strong>Talking Points:</strong> ${escapeHtml(details.talkingPoints)}`);
+        } else if (c === 'EVENT_APPEARANCE') {
+            if (details.eventDate) rows.push(`<strong>Event Date:</strong> ${escapeHtml(details.eventDate)}`);
+            if (details.venueAddress) rows.push(`<strong>Venue:</strong> ${escapeHtml(details.venueAddress)}`);
+            if (details.callTimeDressCode) rows.push(`<strong>Call Time &amp; Dress:</strong> ${escapeHtml(details.callTimeDressCode)}`);
+        } else if (c === 'BRAND_COMMERCIAL') {
+            if (details.shootDates) rows.push(`<strong>Shoot Date(s):</strong> ${escapeHtml(details.shootDates)}`);
+            if (details.studioLocation) rows.push(`<strong>Studio:</strong> ${escapeHtml(details.studioLocation)}`);
+            if (details.usageRights) rows.push(`<strong>Usage Rights:</strong> ${escapeHtml(details.usageRights)}`);
+        } else if (c === 'GIVEAWAY_FESTIVE') {
+            if (details.promoCode) rows.push(`<strong>Coupon Code:</strong> <code>${escapeHtml(details.promoCode)}</code>`);
+            if (details.campaignEndDate) rows.push(`<strong>Campaign End:</strong> ${escapeHtml(details.campaignEndDate)}`);
+        } else if (c === 'BRAND_AMBASSADORSHIP') {
+            if (details.tenureMonths) rows.push(`<strong>Tenure:</strong> ${escapeHtml(details.tenureMonths)} Months`);
+            if (details.monthlyRetainer) rows.push(`<strong>Monthly Retainer:</strong> ₹${Number(details.monthlyRetainer).toLocaleString('en-IN')}/mo`);
+            if (details.totalContractValue) rows.push(`<strong>Total Value:</strong> ₹${Number(details.totalContractValue).toLocaleString('en-IN')}`);
+            if (details.exclusivityMode) rows.push(`<strong>Exclusivity:</strong> ${escapeHtml(details.exclusivityMode)}`);
+        }
+        if (!rows.length) return '';
+        return `<div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">${rows.map((r) => `<div>${r}</div>`).join('')}</div>`;
+    }
+
     function buildBrandInvitationCard(item) {
         const card = document.createElement('article');
         card.className = 'ew-opp-card';
         const company = item.company || {};
         const verifiedMark = company.verified ? ' <span class="ew-badge accepted" style="font-size:0.68rem;padding:2px 6px;">Verified</span>' : '';
+        const catLabel = formatBrandCategoryLabel(item.collaborationCategory) || item.shootType || 'Brand Collab';
+        const payLabel = formatBrandPaymentLabel(item.paymentStructure);
+        const catDetails = parseBrandJsonSafe(item.categoryDetailsJson);
+        const metaPreviewHtml = buildBrandMetadataPreview(item.collaborationCategory, catDetails);
+        const isBarter = String(item.paymentStructure || '').toUpperCase() === 'PRODUCT_BARTER';
+        const budgetNum = isBarter ? 0 : Number(item.negotiatedPrice || item.budgetPerTalent || 0);
+        const includeGst = item.includeGst !== undefined ? Boolean(item.includeGst) : (catDetails.gstApplicable !== false);
+        const gstTag = (!isBarter && budgetNum > 0) ? (includeGst ? ' (+ 18% GST)' : ' (0% GST)') : '';
+        const budgetText = isBarter ? '&#8377;0 (Barter Only)' : ('&#8377;' + budgetNum.toLocaleString('en-IN') + gstTag);
         card.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="module-tag">🏷 Brand • ${escapeHtml(item.shootType || 'Brand Collab')}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="module-tag">🏷 Brand • ${escapeHtml(catLabel)}</span>
+                    ${payLabel ? `<span class="module-tag" style="background:#fef3c7;color:#92400e;">💳 ${escapeHtml(payLabel)}</span>` : ''}
+                    ${item.contractRequired ? `<span class="module-tag" style="background:#dcfce7;color:#166534;">📜 Contract Required</span>` : ''}
+                </div>
                 <span class="ew-badge ${item.blocked ? 'rejected' : invBadgeClass(item.status)}">${item.blocked ? 'BLOCKED' : escapeHtml(item.status)}</span>
             </div>
             <h3>${escapeHtml(item.campaignTitle)}</h3>
             <div class="ew-app-meta">
                 <button type="button" class="ew-link-btn view-brand-btn" style="font-weight:700;padding:0;text-decoration:underline;cursor:pointer;" title="Click to view company details">${escapeHtml(item.brandName)}${verifiedMark}</button>
-                • ${escapeHtml(item.city || 'Remote')} • Budget: <strong>₹${Number(item.budgetPerTalent || 0).toLocaleString('en-IN')}</strong>
+                &bull; ${escapeHtml(item.city || 'Remote')} &bull; Budget: <strong>${budgetText}</strong>
             </div>
-            ${item.deliverables ? `<div class="ew-app-meta">Deliverables: ${escapeHtml(item.deliverables)}</div>` : ''}
+            ${metaPreviewHtml}
             ${Number(item.negotiatedPrice || 0) > 0 ? `<div class="ew-app-meta" style="color:#b45309;font-weight:700;">Negotiating Revised Price: ₹${Number(item.negotiatedPrice).toLocaleString('en-IN')}${item.negotiationNote ? ' — ' + escapeHtml(item.negotiationNote) : ''}</div>` : ''}
             ${item.latestChatMessage ? `<div class="ew-app-meta" style="color:#0f766e;font-weight:600;">💬 ${escapeHtml(item.latestChatMessage)}</div>` : ''}
             ${item.blocked ? `<div class="ew-app-meta" style="color:#b91c1c;font-weight:700;">🚫 ${item.blockedByMe ? 'Blocked by you' : 'Blocked by brand company'}</div>` : ''}
             ${item.message ? `<p class="ew-app-note">${escapeHtml(item.message)}</p>` : ''}
+            ${item.deliverables ? `<div class="ew-app-meta" style="padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px;"><strong>Deliverables:</strong> ${escapeHtml(item.deliverables)}</div>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm view-brand-details-btn">Company Details</button>
                 ${(!item.blocked && company.brandUserId) ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-br-msg="${item.id}" data-ew-connect-user="${company.brandUserId}">🤝 Mutual Connect</button>` : ''}
@@ -3406,12 +3983,16 @@
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-br-negotiate="${item.id}">Negotiate Price</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-br-act="DECLINED">Decline</button>
                 ` : ''}
+                ${(item.status === 'ACCEPTED' || item.status === 'HIRED_IN_ESCROW' || item.status === 'COMPLETED') ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-br-open-deliverables="${item.id}">🚀 Open Deliverables</button>` : ''}
                 ${(company.brandUserId && !item.blocked) ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-br-block="${company.brandUserId}">Block</button>` : ''}
                 ${(company.brandUserId && item.blockedByMe) ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-br-unblock="${company.brandUserId}">Unblock</button>` : ''}
             </div>
         `;
         card.querySelectorAll('.view-brand-btn, .view-brand-details-btn').forEach((btn) => {
             btn.addEventListener('click', () => openBrandCompanyModal(item));
+        });
+        card.querySelector('[data-br-open-deliverables]')?.addEventListener('click', () => {
+            openDeliverablesModal(item.id);
         });
         card.querySelector('[data-br-msg]')?.addEventListener('click', (e) => {
             const brandUserId = company.brandUserId;
@@ -3435,18 +4016,144 @@
         card.querySelector('[data-br-negotiate]')?.addEventListener('click', () => openBrandNegotiateModal(item));
         card.querySelectorAll('[data-br-act]').forEach((btn) => {
             btn.addEventListener('click', async () => {
+                const act = btn.dataset.brAct;
+                const cat = String(item.collaborationCategory || '').toUpperCase();
+                const pay = String(item.paymentStructure || '').toUpperCase();
+                const needsAddress = act === 'ACCEPTED' && (item.requiresPhysicalShipment || cat === 'PRODUCT_LAUNCH' || cat === 'PRODUCT_REVIEW' || pay === 'PRODUCT_BARTER' || pay === 'HYBRID_CASH_PRODUCT');
+                if (act === 'ACCEPTED' && (budgetNum > 0 || needsAddress)) {
+                    openAcceptOfferModal(item, { needsAddress, budgetNum, includeGst });
+                    return;
+                }
                 await api(`/api/professional/brand-invitations/${item.id}/respond`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: btn.dataset.brAct })
+                    body: JSON.stringify({ status: act })
                 });
                 state.brandInvitations = await api('/api/professional/brand-invitations');
                 updateInvitationBadges();
                 renderMergedInvitations();
-                showToast('Brand collaboration response sent');
+                if (act === 'ACCEPTED') {
+                    showToast('Offer accepted! Click "Open Deliverables" on the card when ready.');
+                    window.__ewReloadProBrandsBridge?.();
+                } else {
+                    showToast('Brand collaboration response sent');
+                }
             });
         });
         return card;
+    }
+
+    function openAcceptOfferModal(item, opts) {
+        const modal = document.getElementById('ew-accept-address-modal');
+        const form = document.getElementById('ew-accept-addr-form');
+        const gstSec = document.getElementById('ew-accept-gst-section');
+        const addrSec = document.getElementById('ew-accept-address-section');
+        const gstYes = document.getElementById('ew-accept-gst-yes');
+        const gstNo = document.getElementById('ew-accept-gst-no');
+        const gstinWrap = document.getElementById('ew-accept-gstin-wrap');
+        const gstinEl = document.getElementById('ew-accept-gstin');
+        const gstBreak = document.getElementById('ew-accept-gst-breakdown');
+        const lineEl = document.getElementById('ew-accept-addr-line');
+        const cityEl = document.getElementById('ew-accept-addr-city');
+        const stateEl = document.getElementById('ew-accept-addr-state');
+        const pinEl = document.getElementById('ew-accept-addr-pin');
+        const phoneEl = document.getElementById('ew-accept-addr-phone');
+        const subEl = document.getElementById('ew-accept-addr-sub');
+        const submitBtn = document.getElementById('ew-accept-addr-submit');
+        if (!modal || !form) return;
+
+        const budgetNum = Number(opts?.budgetNum || 0);
+        const includeGst = opts?.includeGst !== false;
+        const needsAddress = Boolean(opts?.needsAddress);
+        const showGst = budgetNum > 0;
+
+        if (gstSec) gstSec.style.display = showGst ? 'grid' : 'none';
+        if (addrSec) addrSec.style.display = needsAddress ? 'grid' : 'none';
+        if (lineEl) lineEl.required = needsAddress;
+        if (cityEl) cityEl.required = needsAddress;
+        if (stateEl) stateEl.required = needsAddress;
+        if (pinEl) pinEl.required = needsAddress;
+        if (phoneEl) phoneEl.required = needsAddress;
+
+        if (subEl) {
+            subEl.textContent = `${item.campaignTitle || 'Brand Collaboration'} (${item.brandName || 'Brand'})`
+                + (showGst ? ` — Base Offer: ₹${budgetNum.toLocaleString('en-IN')}` : '')
+                + (needsAddress ? ' · Enter delivery address for product seeding.' : '');
+        }
+        const prof = state.profile || state.overview?.profile || {};
+        if (lineEl) lineEl.value = prof.shippingAddress || prof.address || '';
+        if (cityEl) cityEl.value = prof.city || '';
+        if (stateEl) stateEl.value = prof.state || '';
+        if (pinEl) pinEl.value = prof.pinCode || prof.pincode || '';
+        if (phoneEl) phoneEl.value = prof.phone || '';
+        if (gstinEl) gstinEl.value = prof.gstin || prof.gstNumber || '';
+
+        if (gstYes && gstNo) {
+            gstYes.checked = includeGst;
+            gstNo.checked = !includeGst;
+        }
+
+        const renderBreakdown = () => {
+            const isReg = Boolean(gstYes?.checked);
+            if (gstinWrap) gstinWrap.style.display = isReg ? 'grid' : 'none';
+            const gstAmt = isReg ? Number((budgetNum * 0.18).toFixed(2)) : 0;
+            const totalPay = Number((budgetNum + gstAmt).toFixed(2));
+            if (gstBreak) {
+                gstBreak.innerHTML = isReg
+                    ? `<div style="color:#fde68a;font-weight:700;">&#8377;${budgetNum.toLocaleString('en-IN')} + &#8377;${gstAmt.toLocaleString('en-IN')} (18% GST) = &#8377;${totalPay.toLocaleString('en-IN')} Total</div>`
+                    : `<div style="color:#cbd5e1;font-weight:700;">Flat Payout: &#8377;${budgetNum.toLocaleString('en-IN')} (No GST)</div>`;
+            }
+            return { isReg, gstAmt, totalPay };
+        };
+        if (showGst) renderBreakdown();
+        gstYes?.addEventListener('change', renderBreakdown);
+        gstNo?.addEventListener('change', renderBreakdown);
+
+        const close = () => { modal.hidden = true; };
+        document.getElementById('ew-accept-addr-close')?.addEventListener('click', close, { once: true });
+        document.getElementById('ew-accept-addr-cancel')?.addEventListener('click', close, { once: true });
+        modal.onclick = (e) => { if (e.target === modal) close(); };
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const payload = { status: 'ACCEPTED' };
+                if (showGst) {
+                    const { isReg, gstAmt, totalPay } = renderBreakdown();
+                    payload.creatorGstApplicable = isReg;
+                    payload.creatorGstRegistered = isReg;
+                    payload.creatorGstin = isReg ? (gstinEl?.value?.trim().toUpperCase() || '') : '';
+                    payload.gstAmount = gstAmt;
+                    payload.finalTotalAmount = totalPay;
+                    payload.finalPayableAmount = totalPay;
+                    payload.totalPayable = totalPay;
+                }
+                if (needsAddress) {
+                    payload.shippingAddress = lineEl?.value?.trim() || '';
+                    payload.city = cityEl?.value?.trim() || '';
+                    payload.state = stateEl?.value?.trim() || '';
+                    payload.pinCode = pinEl?.value?.trim() || '';
+                    payload.contactNumber = phoneEl?.value?.trim() || '';
+                }
+                await api(`/api/professional/brand-invitations/${item.id}/respond`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                close();
+                state.brandInvitations = await api('/api/professional/brand-invitations');
+                updateInvitationBadges();
+                renderMergedInvitations();
+                showToast('Offer accepted & synced with brand! Click "Open Deliverables" when ready.');
+                window.__ewReloadProBrandsBridge?.();
+            } catch (err) {
+                showToast(err.message || 'Could not accept invitation', true);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        };
+        modal.hidden = false;
     }
 
     function renderMergedInvitations() {
@@ -3483,15 +4190,17 @@
             return mQ && mS;
         });
 
+        const catFilter = ($('#merged-inv-category-filter')?.value || 'ALL').toUpperCase();
         const matchedBrands = scope === 'event' ? [] : brAll.filter((i) => {
-            const mQ = !q || [i.brandName, i.campaignTitle, i.city, i.deliverables, i.shootType].join(' ').toLowerCase().includes(q);
+            const mQ = !q || [i.brandName, i.campaignTitle, i.city, i.deliverables, i.shootType, i.collaborationCategory].join(' ').toLowerCase().includes(q);
             const mS = statusFilter === 'All'
                 || (statusFilter === 'Pending' && i.status === 'PENDING_RESPONSE')
                 || (statusFilter === 'Accepted' && (i.status === 'ACCEPTED' || i.status === 'HIRED_IN_ESCROW'))
                 || (statusFilter === 'Completed' && i.status === 'COMPLETED')
                 || (statusFilter === 'Negotiating' && i.status === 'NEGOTIATING')
                 || (statusFilter === 'Declined' && i.status === 'DECLINED');
-            return mQ && mS;
+            const mC = catFilter === 'ALL' || String(i.collaborationCategory || '').toUpperCase() === catFilter;
+            return mQ && mS && mC;
         });
 
         box.innerHTML = '';
@@ -6597,11 +7306,87 @@
     }
 
     async function loadAllMyPayments(showFeedback = false) {
-        const data = await api('/api/professional/payments');
-        state.myPayments = {
-            summary: data?.summary || null,
-            payments: Array.isArray(data?.payments) ? data.payments : []
+        const [data, invs] = await Promise.all([
+            api('/api/professional/payments'),
+            api('/api/professional/brand-invitations').catch(() => [])
+        ]);
+        const payments = Array.isArray(data?.payments) ? [...data.payments] : [];
+        const summary = data?.summary ? { ...data.summary, bySource: { ...(data.summary.bySource || {}) } } : {
+            totalRecords: 0, totalContractedInr: 0, advancePaidInr: 0, fullPaidInr: 0, totalPaidInr: 0, pendingInr: 0, bySource: {}
         };
+        const existingIds = new Set(payments.map((p) => String(p.id || '')));
+        const addBrandPayRow = (row) => {
+            if (existingIds.has(String(row.id))) return;
+            existingIds.add(String(row.id));
+            payments.unshift(row);
+            const amt = Number(row.paidAmount || 0);
+            summary.totalRecords = Number(summary.totalRecords || 0) + 1;
+            summary.totalContractedInr = Number(summary.totalContractedInr || 0) + amt;
+            summary.fullPaidInr = Number(summary.fullPaidInr || 0) + amt;
+            summary.totalPaidInr = Number(summary.totalPaidInr || 0) + amt;
+            const bSrc = summary.bySource.BRANDS || { count: 0, totalInr: 0, advancePaidInr: 0, paidInr: 0, pendingInr: 0 };
+            bSrc.count = Number(bSrc.count || 0) + 1;
+            bSrc.totalInr = Number(bSrc.totalInr || 0) + amt;
+            bSrc.paidInr = Number(bSrc.paidInr || 0) + amt;
+            summary.bySource.BRANDS = bSrc;
+        };
+        (Array.isArray(invs) ? invs : []).forEach((inv) => {
+            const wf = parseBrandJsonSafe(inv.workflowStateJson);
+            const details = parseBrandJsonSafe(inv.categoryDetailsJson);
+            const months = Array.isArray(wf.months) ? wf.months : [];
+            const fallbackMonthly = Number(details.monthlyRetainer || (months.length ? Math.round(Number(inv.negotiatedPrice || inv.budgetPerTalent || inv.budget || 0) / months.length) : 0));
+            let addedMonth = false;
+            months.forEach((m, idx) => {
+                if (!m || !m.payoutReleased) return;
+                const amt = Number(m.amount || fallbackMonthly || 0);
+                if (amt <= 0) return;
+                addedMonth = true;
+                addBrandPayRow({
+                    id: `BRAND-INV-${inv.id}-M${idx + 1}`,
+                    source: 'BRANDS',
+                    sourceLabel: 'Brands',
+                    relatedModule: 'BRAND_INVITATION_MONTHLY',
+                    reference: m.invoiceNumber || m.razorpayPaymentId || `INV-${inv.id}-M${idx + 1}`,
+                    payerName: inv.brandName || 'Brand Partner',
+                    title: `${inv.campaignTitle || 'Brand Collaboration'} (${m.label || ('Month ' + (idx + 1))})`,
+                    paymentType: 'Monthly Retainer Paid',
+                    totalAmount: amt,
+                    advanceAmount: 0,
+                    advancePaidAmount: 0,
+                    paidAmount: amt,
+                    pendingAmount: 0,
+                    paymentStatus: 'PAID',
+                    paymentMethod: 'RAZORPAY',
+                    paymentDate: (inv.respondedAt || inv.sentAt || '').slice(0, 10),
+                    notes: m.razorpayPaymentId ? `Razorpay: ${m.razorpayPaymentId}` : 'Razorpay Monthly Milestone Payout'
+                });
+            });
+            if (!addedMonth && (wf.payoutReleased || String(inv.status || '').toUpperCase() === 'COMPLETED')) {
+                const amt = Number(inv.negotiatedPrice || inv.budgetPerTalent || inv.budget || 0);
+                if (amt > 0) {
+                    addBrandPayRow({
+                        id: `BRAND-INV-${inv.id}`,
+                        source: 'BRANDS',
+                        sourceLabel: 'Brands',
+                        relatedModule: 'BRAND_INVITATION_PAYOUT',
+                        reference: wf.invoiceNumber || wf.razorpayPaymentId || `INV-${inv.id}`,
+                        payerName: inv.brandName || 'Brand Partner',
+                        title: inv.campaignTitle || 'Brand Collaboration',
+                        paymentType: 'Full Payment Paid',
+                        totalAmount: amt,
+                        advanceAmount: 0,
+                        advancePaidAmount: 0,
+                        paidAmount: amt,
+                        pendingAmount: 0,
+                        paymentStatus: 'PAID',
+                        paymentMethod: 'RAZORPAY',
+                        paymentDate: (inv.respondedAt || inv.sentAt || '').slice(0, 10),
+                        notes: wf.razorpayPaymentId ? `Razorpay: ${wf.razorpayPaymentId}` : 'Razorpay Brand Payout'
+                    });
+                }
+            }
+        });
+        state.myPayments = { summary, payments };
         const navBadge = $('#my-payments-nav-badge');
         if (navBadge) {
             const count = state.myPayments.payments.length;

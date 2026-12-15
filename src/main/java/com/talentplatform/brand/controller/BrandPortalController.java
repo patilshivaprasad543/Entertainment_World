@@ -84,6 +84,10 @@ public class BrandPortalController {
     private com.talentplatform.brand.service.ProductSeedingShipmentService shipmentService;
 
     @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.talentplatform.brand.service.BrandProfessionalContractService contractService;
+
+    @Autowired(required = false)
     private com.example.demo.repository.InfluencerBrandPromotionRepository influencerBrandPromotionRepo;
 
     @Autowired(required = false)
@@ -643,15 +647,46 @@ public class BrandPortalController {
         }
         request.setBrandId(brandId);
         request.setStatus(HireRequestStatus.PENDING_RESPONSE);
-        if ((request.getCampaignTitle() == null || request.getCampaignTitle().isBlank()) && request.getCampaignId() != null) {
+        if (request.getCampaignId() != null) {
             campaigns.findById(request.getCampaignId()).ifPresent(c -> {
-                request.setCampaignTitle(c.getTitle());
+                if (request.getCampaignTitle() == null || request.getCampaignTitle().isBlank()) {
+                    request.setCampaignTitle(c.getTitle());
+                }
+                if (request.getBudget() == null && c.getBudgetPerTalent() != null) {
+                    request.setBudget(c.getBudgetPerTalent());
+                }
+                if (request.getWorkMode() == null || request.getWorkMode().isBlank()) {
+                    request.setWorkMode(c.getShootCity() != null && !c.getShootCity().isBlank() ? c.getShootCity() : "Remote");
+                }
+                if (request.getDeliverables() == null || request.getDeliverables().isBlank()) {
+                    request.setDeliverables(c.getDeliverables());
+                }
                 if (c.isProductShippingRequired()) request.setRequiresPhysicalShipment(true);
             });
-        } else if (request.getCampaignId() != null) {
-            campaigns.findById(request.getCampaignId()).ifPresent(c -> {
-                if (c.isProductShippingRequired()) request.setRequiresPhysicalShipment(true);
-            });
+        }
+        if (request.getCampaignTitle() == null || request.getCampaignTitle().isBlank()) {
+            request.setCampaignTitle("Brand Collaboration");
+        } else {
+            request.setCampaignTitle(request.getCampaignTitle().trim());
+        }
+        if (request.getWorkMode() == null || request.getWorkMode().isBlank()) {
+            request.setWorkMode("Remote");
+        } else {
+            request.setWorkMode(request.getWorkMode().trim());
+        }
+        if (request.getDeliverables() != null) {
+            request.setDeliverables(request.getDeliverables().trim());
+        }
+        String cat = request.getCollaborationCategory() != null ? request.getCollaborationCategory().trim().toUpperCase(Locale.ROOT) : "";
+        request.setCollaborationCategory(cat.isBlank() ? null : cat);
+        String payStruct = request.getPaymentStructure() != null ? request.getPaymentStructure().trim().toUpperCase(Locale.ROOT) : "";
+        request.setPaymentStructure(payStruct.isBlank() ? null : payStruct);
+        if ("PRODUCT_BARTER".equals(payStruct)) {
+            request.setBudget(BigDecimal.ZERO);
+        }
+        if ("PRODUCT_LAUNCH".equals(cat) || "PRODUCT_REVIEW".equals(cat)
+                || "PRODUCT_BARTER".equals(payStruct) || "HYBRID_CASH_PRODUCT".equals(payStruct)) {
+            request.setRequiresPhysicalShipment(true);
         }
         HireRequest saved = requests.save(request);
         if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
@@ -659,6 +694,7 @@ public class BrandPortalController {
         }
 
         if (talent.getAccountEmail() != null && !talent.getAccountEmail().isBlank()) {
+            final HireRequest finalSaved = saved;
             userAccountRepository.findByEmailAndRole(talent.getAccountEmail().trim().toLowerCase(Locale.ROOT), UserRole.ACTOR)
                     .or(() -> userAccountRepository.findByEmailAndRole(talent.getAccountEmail().trim().toLowerCase(Locale.ROOT), UserRole.INFLUENCER))
                     .ifPresent(profUser -> {
@@ -669,9 +705,9 @@ public class BrandPortalController {
                                 profUser,
                                 "Brand Collaboration Request",
                                 brand.getBrandName() + " invited you to collaborate" +
-                                        (saved.getCampaignTitle() != null ? " on " + saved.getCampaignTitle() : "") + ".",
+                                        (finalSaved.getCampaignTitle() != null ? " on " + finalSaved.getCampaignTitle() : "") + ".",
                                 "BRAND_INVITATION",
-                                saved.getId()
+                                finalSaved.getId()
                         ));
                     });
         }
@@ -694,6 +730,7 @@ public class BrandPortalController {
         HireRequestStatus status = switch (action.toLowerCase(Locale.ROOT)) {
             case "accept" -> HireRequestStatus.ACCEPTED;
             case "decline" -> HireRequestStatus.DECLINED;
+            case "withdraw" -> HireRequestStatus.AUTO_WITHDRAWN;
             case "escrow" -> HireRequestStatus.HIRED_IN_ESCROW;
             case "complete", "approve" -> HireRequestStatus.COMPLETED;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown request action.");
@@ -732,6 +769,118 @@ public class BrandPortalController {
         }
         request.setDraftUrl(body.get("draftUrl"));
         return requests.save(request);
+    }
+
+    @PatchMapping("/{brandId}/requests/{requestId}/workflow")
+    public Map<String, Object> updateRequestWorkflow(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("requestId") Long requestId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest httpRequest
+    ) {
+        accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN, WorkspaceRole.FINANCE_MANAGER);
+        HireRequest request = requests.findById(requestId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!Objects.equals(request.getBrandId(), brandId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+
+        if (body.containsKey("workflowStateJson")) {
+            Object rawWf = body.get("workflowStateJson");
+            request.setWorkflowStateJson(rawWf != null ? String.valueOf(rawWf) : null);
+        }
+        if (body.containsKey("draftUrl")) {
+            Object rawDraft = body.get("draftUrl");
+            request.setDraftUrl(rawDraft != null ? String.valueOf(rawDraft) : null);
+        }
+        if (body.containsKey("contractId") && body.get("contractId") instanceof Number n) {
+            request.setContractId(n.longValue());
+        }
+        String nextStatus = body.get("status") != null ? String.valueOf(body.get("status")).trim().toUpperCase(Locale.ROOT) : "";
+        if (!nextStatus.isBlank()) {
+            try {
+                request.setStatus(HireRequestStatus.valueOf(nextStatus));
+            } catch (IllegalArgumentException ignored) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status: " + nextStatus);
+            }
+        }
+
+        HireRequest saved = requests.save(request);
+
+        PaymentInvoice createdInvoice = null;
+        String razorpayPaymentId = body.get("razorpayPaymentId") != null ? String.valueOf(body.get("razorpayPaymentId")).trim() : "";
+        boolean createInvoice = Boolean.TRUE.equals(body.get("createGstInvoice"))
+                || "true".equalsIgnoreCase(String.valueOf(body.get("createGstInvoice")));
+        if (createInvoice) {
+            BigDecimal subtotal = BigDecimal.ZERO;
+            if (body.get("payoutAmount") != null) {
+                try {
+                    subtotal = new BigDecimal(String.valueOf(body.get("payoutAmount")).trim());
+                } catch (NumberFormatException ignored) {}
+            } else if (saved.getNegotiatedPrice() != null && saved.getNegotiatedPrice().compareTo(BigDecimal.ZERO) > 0) {
+                subtotal = saved.getNegotiatedPrice();
+            } else if (saved.getBudget() != null) {
+                subtotal = saved.getBudget();
+            }
+            if (subtotal.compareTo(BigDecimal.ZERO) > 0) {
+                PaymentInvoice inv = new PaymentInvoice();
+                inv.setBrandId(brandId);
+                inv.setInvoiceNumber("INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
+                inv.setSubtotal(subtotal.setScale(2, RoundingMode.HALF_UP));
+                boolean gstApplicable = !body.containsKey("gstApplicable")
+                        || Boolean.TRUE.equals(body.get("gstApplicable"))
+                        || "true".equalsIgnoreCase(String.valueOf(body.get("gstApplicable")));
+                inv.setGstAmount(gstApplicable
+                        ? subtotal.multiply(new BigDecimal("0.18")).setScale(2, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+                inv.setTdsAmount(subtotal.multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP));
+                inv.setTotalAmount(inv.getSubtotal().add(inv.getGstAmount()).subtract(inv.getTdsAmount()));
+                if (!razorpayPaymentId.isBlank()) {
+                    inv.setStatus("PAID");
+                }
+                createdInvoice = invoices.save(inv);
+
+                if (platformPaymentRecordRepository != null) {
+                    try {
+                        BrandProfile brand = brands.findById(brandId).orElse(null);
+                        UserAccount brandUser = brand != null ? resolveBrandUser(brand) : null;
+                        UserAccount talentUser = resolveTalentUser(saved.getTalentId());
+                        if (brandUser != null && talentUser != null) {
+                            com.example.demo.model.PlatformPaymentRecord rec = new com.example.demo.model.PlatformPaymentRecord();
+                            rec.setPayer(brandUser);
+                            rec.setReceiver(talentUser);
+                            rec.setRelatedModule("BRAND_INVITATION");
+                            rec.setRelatedRecordId(saved.getId());
+                            rec.setTotalAmount(inv.getSubtotal());
+                            rec.setAdvanceAmount(BigDecimal.ZERO);
+                            rec.setPaidAmount(inv.getSubtotal());
+                            rec.setPendingAmount(BigDecimal.ZERO);
+                            rec.setPaymentStatus("PAID");
+                            rec.setPaymentMethod(razorpayPaymentId.isBlank() ? "ESCROW" : "RAZORPAY");
+                            String txRef = razorpayPaymentId.isBlank() ? inv.getInvoiceNumber() : razorpayPaymentId;
+                            if (txRef.length() > 40) txRef = txRef.substring(0, 40);
+                            rec.setTransactionReference(txRef);
+                            rec.setDescription((saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Collaboration")
+                                    + " · Base ₹" + inv.getSubtotal().toPlainString()
+                                    + " + 18% GST ₹" + inv.getGstAmount().toPlainString()
+                                    + (razorpayPaymentId.isBlank() ? "" : " · Razorpay: " + razorpayPaymentId));
+                            rec.setPaymentDate(java.time.LocalDate.now());
+                            java.time.LocalDateTime nowTs = java.time.LocalDateTime.now();
+                            rec.setCreatedAt(nowTs);
+                            rec.setUpdatedAt(nowTs);
+                            platformPaymentRecordRepository.save(rec);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        if (shipmentService != null && (saved.getStatus() == HireRequestStatus.ACCEPTED || saved.getStatus() == HireRequestStatus.HIRED_IN_ESCROW)) {
+            shipmentService.unlockForAcceptedInvitation(saved);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("request", saved);
+        if (createdInvoice != null) {
+            out.put("invoice", createdInvoice);
+        }
+        return out;
     }
 
     @GetMapping("/{brandId}/team-members")

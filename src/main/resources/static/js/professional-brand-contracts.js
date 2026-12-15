@@ -413,7 +413,27 @@
                     method: 'POST',
                     body: JSON.stringify({ signatureType: sigMode, signatureData: sigData })
                 });
+                // Sync signed status back to linked brand invitation workflowStateJson
+                try {
+                    const invs = await api('/api/professional/brand-invitations');
+                    const matched = (Array.isArray(invs) ? invs : []).filter((inv) =>
+                        String(inv.contractId || '') === String(c.id) ||
+                        (inv.contractRequired && String(inv.brandId || '') === String(c.brandId || '') && String(c.title || '').includes(String(inv.campaignTitle || '')))
+                    );
+                    await Promise.all(matched.map((inv) => {
+                        let wf = {};
+                        try { wf = inv.workflowStateJson ? JSON.parse(inv.workflowStateJson) : {}; } catch (_) {}
+                        wf.contractStatus = 'SIGNED';
+                        wf.contractSigned = true;
+                        wf.contractSignedAt = new Date().toISOString();
+                        return api(`/api/professional/brand-invitations/${inv.id}/workflow`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+                        }).catch(() => {});
+                    }));
+                } catch (_) {}
                 await loadContracts();
+                window.__ewReloadProBrandsBridge?.();
             } catch (err) {
                 if (msgEl) msgEl.textContent = err.message;
             }
@@ -523,7 +543,15 @@
     document.querySelector('.ew-nav-item[data-view="contracts"]')?.addEventListener('click', loadContracts);
     document.querySelector('[data-contracts-tab="brand"]')?.addEventListener('click', loadContracts);
 
-    window.ewProBrandContracts = { load: loadContracts };
+    async function openContract(contractId, fallbackTitle) {
+        await loadContracts();
+        const found = (contractId ? contracts.find((c) => String(c.id) === String(contractId)) : null)
+            || (fallbackTitle ? contracts.find((c) => String(c.title || '').toLowerCase().includes(String(fallbackTitle).toLowerCase())) : null)
+            || contracts.find((c) => c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED');
+        if (found) renderDetail(found);
+    }
+
+    window.ewProBrandContracts = { load: loadContracts, open: openContract };
     window.__ewOnDisputeResolved = () => loadContracts();
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', loadContracts);

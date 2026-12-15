@@ -653,7 +653,11 @@
         box.innerHTML = '<div class="empty">Loading sent promotion requests...</div>';
         try {
             cachedRequests = await api(`/api/v1/brand/${currentBrandId}/promotions/requests`);
-            box.innerHTML = cachedRequests.length ? cachedRequests.map((r) => `
+            box.innerHTML = cachedRequests.length ? cachedRequests.map((r) => {
+                const rawPay = String(r.paymentStatus || 'UNPAID').toUpperCase();
+                const payLabel = (rawPay === 'RELEASED' || rawPay === 'PAID') ? 'PAID / RELEASED' : (rawPay === 'ESCROW_FUNDED' ? 'ESCROW_FUNDED' : (rawPay === 'UNPAID' ? 'PENDING_RELEASE' : rawPay));
+                const payCss = (rawPay === 'RELEASED' || rawPay === 'PAID') ? 'background:#16a34a;color:#ffffff;' : (rawPay === 'ESCROW_FUNDED' ? 'background:#2563eb;color:#ffffff;' : 'background:#fef3c7;color:#92400e;');
+                return `
                 <article class="card" style="margin:0;${r.isBoosted ? 'border:2px solid #f59e0b;background:#fffbeb;' : ''}">
                     <div class="card-top">
                         <div>
@@ -663,14 +667,14 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                             ${r.isBoosted ? '<span class="badge" style="background:#f59e0b;color:#fff;">★ BOOSTED</span>' : ''}
                             <span class="badge">${esc(r.status)}</span>
-                            <span class="badge">${esc(r.paymentStatus)}</span>
+                            <span class="badge" style="${payCss}">${esc(payLabel)}</span>
                         </div>
                     </div>
                     ${r.draftUrl ? `<p style="font-size:12.5px;margin:6px 0 0;"><strong>Draft Link:</strong> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></p>` : ''}
                     ${r.livePostUrl ? `<p style="font-size:12.5px;margin:4px 0 0;"><strong>Live Post:</strong> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a> (Reach: ${Number(r.postReachViews || 0).toLocaleString('en-IN')})</p>` : ''}
                     ${r.razorpayPaymentId ? `<p class="muted" style="font-size:12px;margin:4px 0 0;">Razorpay Payment ID: ${esc(r.razorpayPaymentId)}</p>` : ''}
                     <div class="card-actions" style="margin-top:10px;">
-                        ${r.paymentStatus === 'UNPAID' && Number(r.offerAmount || 0) > 0 && r.offerType !== 'BARTER_PREMIERE'
+                        ${(rawPay === 'UNPAID' || rawPay === 'PENDING_RELEASE') && Number(r.offerAmount || 0) > 0 && r.offerType !== 'BARTER_PREMIERE'
                             ? `<button type="button" class="button bp-escrow-btn" data-id="${r.id}" data-amt="${r.offerAmount}" data-title="${esc(r.campaignTitle)}">Fund Escrow (₹${Number(r.offerAmount).toLocaleString('en-IN')})</button>` : ''}
                         ${!r.isBoosted ? `<button type="button" class="button secondary bp-boost-btn" data-id="${r.id}" data-title="${esc(r.campaignTitle)}">★ Boost Urgent (₹999)</button>` : ''}
                         ${['DRAFT_SUBMITTED', 'ACCEPTED'].includes(r.status) ? `<button type="button" class="button secondary bp-rev-btn" data-id="${r.id}">Request Revision</button>` : ''}
@@ -678,7 +682,8 @@
                         ${r.status === 'APPROVED_LIVE' ? `<button type="button" class="button secondary bp-comp-btn" data-id="${r.id}">Log Reach &amp; Complete</button>` : ''}
                     </div>
                 </article>
-            `).join('') : '<div class="empty">No brand promotion requests sent yet.</div>';
+            `;
+            }).join('') : '<div class="empty">No brand promotion requests sent yet.</div>';
 
             box.querySelectorAll('.bp-escrow-btn').forEach((b) => b.addEventListener('click', async () => {
                 if (!window.EWRazorpay) { alert('Razorpay Checkout is not loaded.'); return; }
