@@ -209,24 +209,36 @@
                 }
             }
 
-            document.getElementById('ov-recent-enquiries').innerHTML = (d.recentEnquiries || []).length
-                ? d.recentEnquiries.map((e) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(e.customerName)}</strong> — ${esc(e.venueName)} (${esc(e.eventDate)}) <span class="pill">${esc(e.status)}</span></p>`).join('')
-                : '<p class="brand-subtitle">No enquiries yet.</p>';
+            const ovEnq = document.getElementById('ov-recent-enquiries');
+            if (ovEnq) {
+                ovEnq.innerHTML = (d.recentEnquiries || []).length
+                    ? d.recentEnquiries.map((e) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(e.customerName)}</strong> — ${esc(e.venueName)} (${esc(e.eventDate)}) <span class="pill">${esc(e.status)}</span></p>`).join('')
+                    : '<p class="brand-subtitle">No enquiries yet.</p>';
+            }
 
-            document.getElementById('ov-upcoming-bookings').innerHTML = (d.upcomingBookings || []).length
-                ? d.upcomingBookings.map((b) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(b.bookingCode)}</strong> — ${esc(b.venueName)} (${esc(b.eventDate)}) <span class="pill">${esc(b.status)}</span></p>`).join('')
-                : '<p class="brand-subtitle">No upcoming bookings.</p>';
+            const ovBk = document.getElementById('ov-upcoming-bookings');
+            if (ovBk) {
+                ovBk.innerHTML = (d.upcomingBookings || []).length
+                    ? d.upcomingBookings.map((b) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(b.bookingCode)}</strong> — ${esc(b.venueName)} (${esc(b.eventDate)}) <span class="pill">${esc(b.status)}</span></p>`).join('')
+                    : '<p class="brand-subtitle">No upcoming bookings.</p>';
+            }
 
-            document.getElementById('ov-recent-activities').innerHTML = (d.recentActivities || []).length
-                ? d.recentActivities.map((a) => `<p style="margin:0.4rem 0;font-size:0.84rem;"><strong>${esc(a.title)}</strong>: ${esc(a.message)}</p>`).join('')
-                : '<p class="brand-subtitle">No recent activities.</p>';
+            const ovAct = document.getElementById('ov-recent-activities');
+            if (ovAct) {
+                ovAct.innerHTML = (d.recentActivities || []).length
+                    ? d.recentActivities.map((a) => `<p style="margin:0.4rem 0;font-size:0.84rem;"><strong>${esc(a.title)}</strong>: ${esc(a.message)}</p>`).join('')
+                    : '<p class="brand-subtitle">No recent activities.</p>';
+            }
 
             const st = d.bookingStatusOverview || {};
-            document.getElementById('ov-status-overview').innerHTML = Object.entries(st)
-                .map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 20)}%"></div></div><strong>${v}</strong></div>`).join('');
+            const ovSt = document.getElementById('ov-status-overview');
+            if (ovSt) {
+                ovSt.innerHTML = Object.entries(st)
+                    .map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 20)}%"></div></div><strong>${v}</strong></div>`).join('');
+            }
 
-            renderBarChart('ov-revenue-chart', d.monthlyRevenueChart, 'month', 'revenue', '₹');
-            renderBarChart('ov-performance-chart', d.venuePerformanceChart, 'venueName', 'bookings');
+            if (document.getElementById('ov-revenue-chart')) renderBarChart('ov-revenue-chart', d.monthlyRevenueChart, 'month', 'revenue', '₹');
+            if (document.getElementById('ov-performance-chart')) renderBarChart('ov-performance-chart', d.venuePerformanceChart, 'venueName', 'bookings');
             loadVendorCastingStudiosOverview();
         } catch (err) {
             notify(err.message, 'error');

@@ -458,9 +458,30 @@ public class EventOrganizerController {
     }
 
     @PostMapping("/organizer/venues/bookings/{id}/confirm")
-    public Map<String, Object> confirmVenueBooking(@PathVariable("id") Long id, HttpServletRequest request) {
+    public Map<String, Object> confirmVenueBooking(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return venueService.confirmVenueBookingByOrganizer(org, id);
+        return venueService.confirmVenueBookingByOrganizer(org, id, body);
+    }
+
+    @PostMapping("/organizer/venues/bookings/{id}/pay-balance")
+    public Map<String, Object> payVenueBookingBalance(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return venueService.payVenueBookingBalance(org, id, body);
+    }
+
+    @PostMapping("/organizer/venues/bookings/{id}/review")
+    public ResponseEntity<Map<String, Object>> reviewVenueBooking(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return ResponseEntity.status(HttpStatus.CREATED).body(venueService.submitVenueBookingReview(org, id, body));
     }
 
     // ==================== SERVICE VENDORS DISCOVERY, ENQUIRIES, QUOTATIONS, BOOKINGS ====================
@@ -540,6 +561,26 @@ public class EventOrganizerController {
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.sendBookingMessage(org, bookingId, body.get("message")));
+    }
+
+    @PostMapping("/organizer/service-vendors/bookings/{bookingId}/pay-advance")
+    public Map<String, Object> payServiceBookingAdvance(
+            @PathVariable("bookingId") Long bookingId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return categoryVendorService.payServiceBookingAdvance(org, bookingId, body);
+    }
+
+    @PostMapping("/organizer/service-vendors/bookings/{bookingId}/pay-balance")
+    public Map<String, Object> payServiceBookingBalance(
+            @PathVariable("bookingId") Long bookingId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return categoryVendorService.payServiceBookingBalance(org, bookingId, body);
     }
 
     @PostMapping("/organizer/service-vendors/bookings/{bookingId}/review")

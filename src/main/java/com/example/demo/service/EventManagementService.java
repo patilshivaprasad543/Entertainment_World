@@ -558,6 +558,13 @@ public class EventManagementService {
             targetStatus = "DRAFT";
         }
 
+        if (id != null) {
+            Event existingEv = eventRepository.findByIdAndOrganizer(id, org)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
+            if ("COMPLETED".equalsIgnoreCase(existingEv.getStatus()) || "CANCELLED".equalsIgnoreCase(existingEv.getStatus())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Completed or cancelled events are locked and cannot be edited.");
+            }
+        }
         if ("PUBLISHED".equals(targetStatus)) {
             long activeCount = eventRepository.countByOrganizerAndStatusIn(org, List.of("PUBLISHED", "ONGOING"));
             boolean alreadyActive = id != null && eventRepository.findByIdAndOrganizer(id, org)
@@ -1171,6 +1178,9 @@ public class EventManagementService {
         if (body.get("totalQuantity") != null && !String.valueOf(body.get("totalQuantity")).isBlank()) {
             int qty = Integer.parseInt(String.valueOf(body.get("totalQuantity")));
             ev.setPassTotalQuantity(Math.max(1, qty));
+        }
+        if (publish && ("COMPLETED".equalsIgnoreCase(ev.getStatus()) || "CANCELLED".equalsIgnoreCase(ev.getStatus()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot publish passes for a completed or cancelled event.");
         }
         ev.setPassesPublished(publish);
         if (publish && "DRAFT".equalsIgnoreCase(ev.getStatus())) {
@@ -1900,7 +1910,17 @@ public class EventManagementService {
         List<EventProfessionalBooking> profBookings = profBookingRepository.findByOrganizerOrderByIdDesc(org);
 
         BigDecimal totalBudget = events.stream().map(Event::getBudget).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalActual = expenses.stream().map(EventExpense::getActualAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal expensesActual = expenses.stream().map(EventExpense::getActualAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal paidFromRecords = payments.stream()
+                .filter(p -> p.getPaidAmount() != null && p.getPaidAmount().compareTo(BigDecimal.ZERO) > 0)
+                .filter(p -> {
+                    String ref = p.getBookingReference();
+                    if (ref == null || ref.isBlank()) return true;
+                    return expenses.stream().noneMatch(ex -> ex.getTitle() != null && ex.getTitle().contains(ref));
+                })
+                .map(EventPaymentRecord::getPaidAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalActual = expensesActual.add(paidFromRecords);
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("totalEvents", events.size());

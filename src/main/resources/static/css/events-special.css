@@ -1,217 +1,344 @@
 /* ==========================================================================
-   Entertainment World — Event Management Portal (events.html) Special Theme
-   Matches Professionals Portal:
-   1. Sky-Sapphire & Teal Blue Background + Subtle Sparkle/Diamond/Arc Motifs
-   2. Dark Obsidian-Burgundy VIP Right-Side Sidebar & Sleek Topbar
-   3. Stylish Crimson-Top Cards + Button Hover Shimmer & Click Ripple
+   EVENT MANAGEMENT DASHBOARD — FULL-WIDTH GITHUB / GMAIL MINIMAL LIGHT UI
+   Full-bleed Left Sidebar, Full-width Main Workspace, Crisp 1px Borders
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-html,
-body,
-body.vendor-shell {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
-    background-color: #e8f3ff !important;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M24 18 L26 24 L32 26 L26 28 L24 34 L22 28 L16 26 L22 24 Z' fill='%230284c7' fill-opacity='0.11'/%3E%3Ccircle cx='88' cy='28' r='2.2' fill='%2310b981' fill-opacity='0.14'/%3E%3Cpath d='M86 82 L88 87 L93 89 L88 91 L86 96 L84 91 L79 89 L84 87 Z' fill='%230284c7' fill-opacity='0.10'/%3E%3Crect x='20' y='84' width='7' height='7' rx='1.5' transform='rotate(45 23.5 87.5)' stroke='%230369a1' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M54 52 Q62 44 70 52' stroke='%2310b981' stroke-opacity='0.10' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"),
-        radial-gradient(circle at 10% 12%, rgba(2, 132, 199, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 88% 16%, rgba(16, 185, 129, 0.14) 0%, transparent 44%),
-        radial-gradient(circle at 48% 92%, rgba(56, 189, 248, 0.12) 0%, transparent 46%),
-        linear-gradient(165deg, #eff6ff 0%, #e0f2fe 54%, #ecfdf5 100%) !important;
-    background-size: 120px 120px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
-    background-attachment: fixed !important;
+:root {
+    --gh-bg: #f6f8fa;
+    --gh-surface: #ffffff;
+    --gh-border: #d0d7de;
+    --gh-border-muted: #e5e7eb;
+    --gh-text: #1f2328;
+    --gh-muted: #656d76;
+    --gh-accent: #0969da;
+    --gh-accent-hover: #0550ae;
+    --gh-accent-soft: #ddf4ff;
+    --gh-danger: #cf222e;
 }
 
-/* Sleek Obsidian-Crimson Topbar */
-.ew-navbar {
-    background: linear-gradient(90deg, #11090e 0%, #240c17 52%, #11090e 100%) !important;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.28) !important;
-    box-shadow: 0 10px 28px rgba(17, 9, 14, 0.24) !important;
+html, body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
 }
 
-.ew-nav-links a,
-.ew-nav-links button {
-    position: relative;
-    overflow: hidden;
-    border-radius: 999px !important;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
+/* Full-width Sticky Navbar */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-navbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 50 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 58px !important;
+    margin: 0 !important;
+    background: var(--gh-surface) !important;
+    color: var(--gh-text) !important;
+    border-bottom: 1px solid var(--gh-border) !important;
+    box-shadow: none !important;
+    padding: 0 24px !important;
 }
 
-.ew-nav-links a:hover,
-.ew-nav-links button:hover {
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.24), rgba(217, 119, 6, 0.24)) !important;
-    color: #fde68a !important;
-    transform: translateY(-1px);
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand strong {
+    color: var(--gh-text) !important;
 }
 
-/* VIP Dark Obsidian-Burgundy Right Sidebar */
-aside.sidebar,
-.sidebar {
-    background: linear-gradient(172deg, #160910 0%, #260d19 56%, #180c21 100%) !important;
-    color: #f5ebf0 !important;
-    border: 1px solid rgba(251, 191, 36, 0.28) !important;
-    border-radius: 22px !important;
-    box-shadow:
-        0 24px 54px -14px rgba(22, 9, 16, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand span {
+    color: var(--gh-muted) !important;
 }
 
-.sidebar .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    position: relative;
-    overflow: hidden;
-    color: #e9d8e0 !important;
-    border-radius: 12px !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a {
+    color: var(--gh-muted) !important;
     font-weight: 600 !important;
-    border: 1px solid transparent !important;
-    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+    font-size: 13.5px !important;
+    border-radius: 6px !important;
+    padding: 6px 10px !important;
 }
 
-.sidebar .nav-item svg {
-    color: #fbbf24 !important;
-    opacity: 0.85;
-    flex-shrink: 0;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a:hover {
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
 }
 
-.sidebar .nav-item.active svg {
-    color: #ffffff !important;
-    opacity: 1;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-btn-signout {
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
+    border: 1px solid var(--gh-border) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    padding: 6px 12px !important;
 }
 
-.sidebar .ew-nav-group-label {
-    margin: 14px 0 6px;
-    padding: 7px 12px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #fbbf24;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px solid rgba(251, 191, 36, 0.28);
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-btn-signout:hover {
+    background: #ffebe9 !important;
+    color: var(--gh-danger) !important;
+    border-color: rgba(207, 34, 46, 0.35) !important;
 }
 
-.sidebar .ew-nav-group-label:first-child {
-    margin-top: 4px;
+/* Full-Page Flush Left Sidebar Layout */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .app-layout {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    align-items: stretch !important;
 }
 
-.sidebar .nav-item:hover {
-    transform: translateX(4px);
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(251, 191, 36, 0.18) !important;
-    color: #ffffff !important;
-}
-
-.sidebar .nav-item.active {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border-color: rgba(253, 230, 138, 0.32) !important;
-    box-shadow: 0 10px 22px -6px rgba(225, 29, 72, 0.55) !important;
-}
-
-.sidebar-footer {
-    border-top: 1px solid rgba(251, 191, 36, 0.2) !important;
-}
-
-.sidebar-status-chip {
-    background: rgba(16, 185, 129, 0.18) !important;
-    color: #6ee7b7 !important;
-    border: 1px solid rgba(52, 211, 153, 0.32) !important;
-}
-
-/* Main Content & Stylish Crimson-Top Cards */
-.dash-main,
-main {
-    background: transparent !important;
-}
-
-.panel-card,
-.kpi-card,
-.card-grid > * {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(2, 132, 199, 0.18) !important;
-    border-top: 3px solid #be123c !important;
-    border-radius: 18px !important;
-    box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.12) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
-}
-
-.kpi-card:hover,
-.card-grid > *:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 36px -14px rgba(190, 18, 60, 0.18) !important;
-}
-
-/* Interactive Button Effects (Hover Shimmer + Lift + Click Ripple) */
-button,
-.btn-primary,
-.btn-secondary,
-.ew-btn-signout {
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease, border-color 0.22s ease !important;
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 20px -6px rgba(225, 29, 72, 0.45) !important;
-}
-
-.btn-primary::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -120%;
-    width: 75%;
-    height: 100%;
-    background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
-    transform: skewX(-18deg);
-    transition: left 0.55s ease;
-    pointer-events: none;
-}
-
-.btn-primary:hover::before {
-    left: 140%;
-}
-
-.btn-primary:hover {
-    filter: brightness(1.06);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px -6px rgba(225, 29, 72, 0.52) !important;
-}
-
-.btn-secondary:hover {
-    transform: translateY(-2px);
-    border-color: rgba(225, 29, 72, 0.48) !important;
-    background: rgba(255, 241, 242, 0.85) !important;
-    color: #9f1239 !important;
-}
-
-button:active,
-.sidebar .nav-item:active {
-    transform: scale(0.96) !important;
-}
-
-/* Click Ripple Circle Animation */
-.ew-btn-ripple {
-    position: absolute;
-    border-radius: 50%;
-    transform: scale(0);
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(253, 230, 138, 0.72) 0%, rgba(225, 29, 72, 0.28) 65%, transparent 100%);
-    animation: ewBtnRipple 580ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-    z-index: 2;
-}
-
-@keyframes ewBtnRipple {
-    to {
-        transform: scale(3.2);
-        opacity: 0;
+@media (min-width: 961px) {
+    body.vendor-shell[data-role="EVENT_MANAGEMENT"] .app-layout {
+        display: grid !important;
+        grid-template-columns: 260px minmax(0, 1fr) !important;
     }
+    body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar.sidebar {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        position: sticky !important;
+        top: 58px !important;
+        height: calc(100vh - 58px) !important;
+        max-height: calc(100vh - 58px) !important;
+        overflow-y: auto !important;
+    }
+    body.vendor-shell[data-role="EVENT_MANAGEMENT"] main.main-area {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 24px 32px 64px !important;
+        margin: 0 !important;
+    }
+}
+
+/* Flush Left Sidebar (GitHub / Gmail Style — No Floating Box) */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] aside.sidebar,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar {
+    background: var(--gh-surface) !important;
+    color: var(--gh-text) !important;
+    border: none !important;
+    border-right: 1px solid var(--gh-border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 16px 12px 24px !important;
+    margin: 0 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand {
+    border-bottom: 1px solid var(--gh-border-muted) !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 6px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand h2 {
+    color: var(--gh-text) !important;
+    font-size: 1rem !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand span {
+    color: var(--gh-muted) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .brand-badge {
+    background: var(--gh-accent-soft) !important;
+    color: var(--gh-accent) !important;
+    border: 1px solid rgba(9, 105, 218, 0.2) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .ew-nav-group-label {
+    margin: 14px 4px 4px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    color: var(--gh-muted) !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .ew-nav-group-label:first-child {
+    margin-top: 2px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    color: var(--gh-text) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    padding: 8px 10px !important;
+    margin-bottom: 2px !important;
+    text-align: left !important;
+    transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item svg {
+    color: var(--gh-muted) !important;
+    opacity: 1 !important;
+    flex-shrink: 0 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item:hover {
+    transform: none !important;
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active {
+    background: var(--gh-accent-soft) !important;
+    color: var(--gh-accent) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active svg {
+    color: var(--gh-accent) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count {
+    margin-left: auto !important;
+    background: var(--gh-accent) !important;
+    color: #ffffff !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 1px 7px !important;
+    border-radius: 999px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-footer {
+    border-top: 1px solid var(--gh-border-muted) !important;
+    padding-top: 10px !important;
+    margin-top: 10px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-status-chip {
+    background: var(--gh-bg) !important;
+    color: var(--gh-muted) !important;
+    border: 1px solid var(--gh-border) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .signout-btn {
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
+    border: 1px solid var(--gh-border) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+}
+
+/* Clean Top Header, Cards & Panels */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .kpi-card,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-work-card,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-card {
+    background: var(--gh-surface) !important;
+    border: 1px solid var(--gh-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 2px rgba(31, 35, 40, 0.04) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar {
+    margin-bottom: 18px !important;
+    padding: 14px 18px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1 {
+    color: var(--gh-text) !important;
+    font-size: 1.35rem !important;
+    margin: 4px 0 0 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .module-tag {
+    background: var(--gh-accent-soft) !important;
+    color: var(--gh-accent) !important;
+    border: 1px solid rgba(9, 105, 218, 0.2) !important;
+    font-weight: 600 !important;
+}
+
+/* Clean GitHub-style Buttons (No giant circular red button) */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar button {
+    background: var(--gh-accent) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(31, 35, 40, 0.15) !important;
+    border-radius: 6px !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 7px 14px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    box-shadow: 0 1px 0 rgba(31, 35, 40, 0.08) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar button:hover {
+    background: var(--gh-accent-hover) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary {
+    background: var(--gh-bg) !important;
+    color: var(--gh-text) !important;
+    border: 1px solid var(--gh-border) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    padding: 7px 14px !important;
+    box-shadow: none !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary:hover {
+    background: #eaeef2 !important;
+    border-color: #8c959f !important;
+}
+
+/* Clean Inputs & Tables */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] input,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] select,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea {
+    background: var(--gh-surface) !important;
+    color: var(--gh-text) !important;
+    border: 1px solid var(--gh-border) !important;
+    border-radius: 6px !important;
+    font-size: 13.5px !important;
+    padding: 7px 10px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] input:focus,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] select:focus,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea:focus {
+    outline: none !important;
+    border-color: var(--gh-accent) !important;
+    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table thead th {
+    background: var(--gh-bg) !important;
+    color: var(--gh-muted) !important;
+    border-bottom: 1px solid var(--gh-border) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 9px 10px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody td {
+    border-bottom: 1px solid var(--gh-border-muted) !important;
+    color: var(--gh-text) !important;
+    padding: 10px !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody tr:hover {
+    background: var(--gh-bg) !important;
 }

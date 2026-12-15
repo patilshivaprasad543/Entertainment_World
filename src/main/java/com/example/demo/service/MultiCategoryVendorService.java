@@ -707,8 +707,11 @@ public class MultiCategoryVendorService {
             row.put("customerEmail", vb.getCustomerEmail());
             row.put("eventDate", vb.getEventDate() != null ? vb.getEventDate().toString() : null);
             row.put("eventId", vb.getEventId());
-            row.put("amount", vb.getTotalAmount() == null ? BigDecimal.ZERO : vb.getTotalAmount());
-            row.put("advancePaid", vb.getAdvancePaid() == null ? BigDecimal.ZERO : vb.getAdvancePaid());
+            BigDecimal vbAmt = vb.getTotalAmount() == null ? BigDecimal.ZERO : vb.getTotalAmount();
+            BigDecimal vbPaid = vb.getAdvancePaid() == null || "PENDING".equalsIgnoreCase(vb.getPaymentStatus()) ? BigDecimal.ZERO : vb.getAdvancePaid();
+            row.put("amount", vbAmt);
+            row.put("advancePaid", vbPaid);
+            row.put("remainingBalance", vbAmt.subtract(vbPaid).max(BigDecimal.ZERO));
             row.put("status", normalizeStatus(vb.getStatus()));
             row.put("paymentStatus", nonBlankOr(vb.getPaymentStatus(), "PENDING"));
             row.put("createdAt", vb.getCreatedAt() != null ? vb.getCreatedAt().toString() : null);
@@ -753,8 +756,10 @@ public class MultiCategoryVendorService {
                     cbPayStatus = nonBlankOr(pr.getPaymentStatus(), cbPayStatus);
                 }
             }
-            row.put("amount", cb.getQuotedAmount() == null ? BigDecimal.ZERO : cb.getQuotedAmount());
+            BigDecimal cbAmt = cb.getQuotedAmount() == null ? BigDecimal.ZERO : cb.getQuotedAmount();
+            row.put("amount", cbAmt);
             row.put("advancePaid", cbPaid);
+            row.put("remainingBalance", cbAmt.subtract(cbPaid).max(BigDecimal.ZERO));
             row.put("status", normalizeStatus(cb.getStatus()));
             row.put("paymentStatus", cbPayStatus);
             if (txnRef != null) row.put("transactionReference", txnRef);
@@ -902,12 +907,38 @@ public class MultiCategoryVendorService {
         return getProfile(vendor);
     }
 
+    @Transactional
+    public Map<String, Object> raiseUnifiedBookingBalance(UserAccount vendor, String source, Long id, Map<String, Object> body) {
+        String src = source == null ? "" : source.trim().toUpperCase();
+        if ("VENUE_BOOKING".equals(src)) {
+            return venueManagementService.raiseVenueBookingBalance(vendor, id, body);
+        }
+        if ("CATEGORY_BOOKING".equals(src)) {
+            return categoryVendorService.raiseServiceBookingBalance(vendor, id, body);
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance raise is supported only for VENUE_BOOKING or CATEGORY_BOOKING.");
+    }
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listReviews(UserAccount vendor) {
-        return reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("VENDOR", vendor.getId()).stream()
+        List<BookingReview> combined = new ArrayList<>();
+        combined.addAll(reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("VENDOR", vendor.getId()));
+        combined.addAll(reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("SERVICE_VENDOR", vendor.getId()));
+        List<Long> venueIds = venueRepository.findByVendorOrderByIdDesc(vendor).stream().map(Venue::getId).toList();
+        if (!venueIds.isEmpty()) {
+            combined.addAll(reviewRepository.findByTargetTypeAndTargetIdInOrderByIdDesc("VENUE", venueIds));
+        }
+        Map<Long, BookingReview> dedup = new LinkedHashMap<>();
+        combined.stream()
+                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                .forEach(r -> {
+                    if (r.getId() != null) dedup.putIfAbsent(r.getId(), r);
+                });
+        return dedup.values().stream()
                 .map(r -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", r.getId());
+                    m.put("targetType", r.getTargetType());
                     m.put("rating", r.getRating());
                     m.put("title", r.getTitle());
                     m.put("comment", nonBlankOr(r.getDescription(), r.getTitle()));

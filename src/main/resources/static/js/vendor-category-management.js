@@ -61,12 +61,30 @@
             { key: 'commsGear', label: 'Walkie-Talkies / CCTV / Barricades', placeholder: 'e.g. 20 UHF Walkies + 30 Crowd Barricades' },
             { key: 'shiftDuration', label: 'Shift Duration (Hours)', type: 'number', placeholder: 'e.g. 12' },
             { key: 'coverageScope', label: 'Gate & Vanity Security Scope', placeholder: 'e.g. Celebrity Escort, Perimeter & Basecamp Watch' }
+        ],
+        STUDIO_SPACE: [
+            { key: 'floorAreaSqft', label: 'Shooting Floor Area (sq. ft.)', type: 'number', placeholder: 'e.g. 3200' },
+            { key: 'cycWall', label: 'Cyclorama / Chroma Wall', placeholder: 'e.g. 24ft White Cyc + Green Screen' },
+            { key: 'acAndPower', label: 'AC Tonnage & Power Supply', placeholder: 'e.g. 15 Ton Silent AC + 63A 3-Phase' },
+            { key: 'greenRooms', label: 'Makeup & Dressing Rooms', type: 'number', placeholder: 'e.g. 3' }
+        ],
+        FURNITURE_ITEMS: [
+            { key: 'itemType', label: 'Furniture / Tent Type', placeholder: 'e.g. Maharaja Chairs, Banquet Tables, German Hanger' },
+            { key: 'availableQty', label: 'Available Stock Quantity', type: 'number', placeholder: 'e.g. 500' },
+            { key: 'materialFinish', label: 'Material & Finish', placeholder: 'e.g. Gold Chiavari / Velvet Sofa / Waterproof' },
+            { key: 'transportIncluded', label: 'Delivery & Pickup Included', placeholder: 'e.g. Yes within city limits' }
+        ],
+        PRINTING_DESIGN: [
+            { key: 'printType', label: 'Print / Invitation Type', placeholder: 'e.g. Laser-cut Cards, Flex Banners, VIP Badges' },
+            { key: 'minOrderQty', label: 'Minimum Order Quantity', type: 'number', placeholder: 'e.g. 100' },
+            { key: 'paperGsm', label: 'Paper GSM / Finish', placeholder: 'e.g. 350 GSM Matte Gold Foil' },
+            { key: 'turnaroundDays', label: 'Delivery Turnaround (Days)', type: 'number', placeholder: 'e.g. 4' }
         ]
     };
 
     const MASTER_TO_LISTING_CAT = {
         VENUE: 'VENUE_HALL',
-        STUDIO: 'VENUE_HALL',
+        STUDIO: 'STUDIO_SPACE',
         PHOTOGRAPHY: 'CAMERA_GEAR',
         SOUND_LIGHTING: 'SOUND_LIGHTING_AV',
         CATERING: 'CATERING_CRAFT',
@@ -74,8 +92,8 @@
         MAKEUP: 'MAKEUP_STYLING',
         DECORATION: 'STAGE_DECOR',
         EVENT_PRODUCTION: 'SECURITY_LOGISTICS',
-        FURNITURE_RENTAL: 'STAGE_DECOR',
-        PRINTING_INVITATIONS: 'STAGE_DECOR'
+        FURNITURE_RENTAL: 'FURNITURE_ITEMS',
+        PRINTING_INVITATIONS: 'PRINTING_DESIGN'
     };
 
     let pendingListingPhotos = [];
@@ -493,7 +511,13 @@
                                     ).join('')}
                                 </select>` : '<small>Legacy</small>';
                                 const qtnHtml = r.source === 'CATEGORY_BOOKING' ? `<button type="button" class="vp-btn-outline mc-send-cat-quote" data-id="${r.id}" ${quoteSent ? 'disabled' : ''} style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">${quoteSent ? 'Quote Sent' : 'Send Quote'}</button><button type="button" class="vp-btn-outline mc-cat-chat-btn" data-id="${r.id}" data-title="${esc(r.bookingCode || r.serviceTitle || 'Booking')}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Chat</button>` : '';
-                                return selHtml + qtnHtml;
+                                const remBal = Number(r.remainingBalance != null ? r.remainingBalance : Math.max(0, Number(r.amount || 0) - Number(r.advancePaid || 0)));
+                                const paySt = String(r.paymentStatus || '').toUpperCase();
+                                const canRaiseBal = r.source !== 'LEGACY_BOOKING' && ['CONFIRMED', 'IN_PROGRESS'].includes(st) && remBal > 0 && paySt !== 'BALANCE_REQUESTED';
+                                const balHtml = canRaiseBal
+                                    ? `<button type="button" class="vp-btn-primary mc-raise-bal-btn" data-src="${esc(r.source)}" data-id="${r.id}" data-rem="${remBal}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Raise Balance (₹${remBal})</button>`
+                                    : (paySt === 'BALANCE_REQUESTED' ? '<span style="display:inline-block;margin-left:4px;font-size:0.72rem;color:#D97706;font-weight:700;">Balance Requested</span>' : '');
+                                return selHtml + qtnHtml + balHtml;
                             })()}
                         </td>
                     </tr>`; }).join('')}
@@ -532,6 +556,27 @@
 
             host.querySelectorAll('.mc-cat-chat-btn').forEach((btn) => {
                 btn.addEventListener('click', () => openBookingChatModal(Number(btn.dataset.id), btn.dataset.title));
+            });
+
+            host.querySelectorAll('.mc-raise-bal-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const rem = Number(btn.dataset.rem || 0);
+                    if (!confirm(`Raise balance payment request of ₹${rem.toLocaleString('en-IN')} to the client?`)) return;
+                    btn.disabled = true;
+                    btn.textContent = 'Sending...';
+                    try {
+                        await api(`/api/vendor/multi/bookings/${btn.dataset.src}/${btn.dataset.id}/raise-balance`, {
+                            method: 'POST',
+                            body: JSON.stringify({})
+                        });
+                        await loadUnifiedBookings();
+                        await loadOverview();
+                    } catch (err) {
+                        btn.disabled = false;
+                        btn.textContent = `Raise Balance (₹${rem})`;
+                        alert(err.message);
+                    }
+                });
             });
         } catch (err) {
             host.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
@@ -799,7 +844,27 @@
             }
         });
 
-        const triggerCsv = () => { window.location.href = '/api/vendor/multi/analytics/export'; };
+        const triggerCsv = async () => {
+            try {
+                const res = await fetch('/api/vendor/multi/analytics/export', { credentials: 'same-origin' });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.message || 'Report Export requires the Vendors Pro (₹2,499) subscription plan.');
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'vendor-analytics.csv';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showBanner('CSV report downloaded.', 'success');
+            } catch (err) {
+                showBanner(err.message || 'Unable to download CSV report.', 'error');
+            }
+        };
         $('mc-qa-download-csv')?.addEventListener('click', triggerCsv);
         $('mc-pay-export-btn')?.addEventListener('click', triggerCsv);
 

@@ -127,49 +127,18 @@
                     </div>
                 </div>
 
-                <div class="hero-slideshow" id="hero-video-box" style="height: 320px;" aria-label="Vendor Studio Showcase">
-                    <div class="slide-item active">
-                        <img src="/images/vendor-slide-1.jpg" alt="Studio and Venue Showcase">
-                        <div class="slide-overlay">
-                            <span class="module-tag">Venues &amp; Studios</span>
-                            <h2>Manage Venues, Pricing, Enquiries &amp; Confirmed Bookings</h2>
-                            <p>List banquet halls, resorts, auditoriums, shooting locations, and recording studios in one workspace.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="venues">Manage Venues</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="enquiries">View Enquiries</button>
-                            </div>
+                <div class="vp-panel-card" style="margin-bottom:16px;padding:14px 18px;background:linear-gradient(135deg,#fffaf5 0%,#fff 100%);border:1px solid rgba(225,29,72,0.18);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <strong style="font-size:0.92rem;color:#141418;">Simple 3-Step Vendor Workflow</strong>
+                            <div style="font-size:0.82rem;color:#64748b;margin-top:2px;">1. Add Categories &amp; Listings &rarr; 2. Quote Single or Package Requests &rarr; 3. Deliver Bookings &amp; Download Invoices</div>
                         </div>
-                    </div>
-                    <div class="slide-item">
-                        <img src="/images/vendor-slide-2.jpg" alt="Grand Stage and Auditorium">
-                        <div class="slide-overlay">
-                            <span class="module-tag">Live Availability</span>
-                            <h2>Interactive Calendar &amp; Instant Quotations</h2>
-                            <p>Prevent overlapping bookings, send itemized PDF quotations, and track revenue in real time.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="availability">Open Calendar</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="quotations">Create Quotation</button>
-                            </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;all-listings&quot;]')?.click()">1. My Listings</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;booking-requests&quot;]')?.click()">2. Booking Requests</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;unified-quotations&quot;]')?.click()">3. Quotations</button>
+                            <button type="button" class="vp-btn-primary" onclick="document.querySelector('[data-view=&quot;unified-bookings&quot;]')?.click()">All Bookings</button>
                         </div>
-                    </div>
-                    <div class="slide-item">
-                        <img src="/images/vendor-slide-3.jpg" alt="Production Set">
-                        <div class="slide-overlay">
-                            <span class="module-tag">360&deg; &amp; Multi-Location</span>
-                            <h2>360&deg; Venue Tours &amp; Multi-Branch Control</h2>
-                            <p>Showcase panoramic tours and manage multiple city properties under one verified vendor account.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="tour360">360&deg; Venue Tour</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="subscription">Upgrade Plan</button>
-                            </div>
-                        </div>
-                    </div>
-                    <button type="button" id="slide-prev-btn" class="slide-nav-btn slide-prev" aria-label="Previous slide">&lsaquo;</button>
-                    <button type="button" id="slide-next-btn" class="slide-nav-btn slide-next" aria-label="Next slide">&rsaquo;</button>
-                    <div class="slide-dots" id="slide-dots">
-                        <button type="button" class="slide-dot active" data-slide="0" aria-label="Slide 1"></button>
-                        <button type="button" class="slide-dot" data-slide="1" aria-label="Slide 2"></button>
-                        <button type="button" class="slide-dot" data-slide="2" aria-label="Slide 3"></button>
                     </div>
                 </div>
 
@@ -264,44 +233,6 @@
                 </div>
 
                 </div><!-- /#mc-dashboard-content -->
-
-                <div class="dashboard-grid" style="margin-bottom:1.25rem;">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>A. Recent Booking Enquiries</h3><button type="button" class="btn-sm btn-secondary" data-jump="enquiries">View All</button></div>
-                        <div id="ov-recent-enquiries"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>B. Upcoming Bookings</h3><button type="button" class="btn-sm btn-secondary" data-jump="bookings">View All</button></div>
-                        <div id="ov-upcoming-bookings"></div>
-                    </article>
-                </div>
-
-                <div class="dashboard-grid" style="margin-bottom:1.25rem;">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>C. Recent Activities</h3></div>
-                        <div id="ov-recent-activities"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>D. Booking Status Overview</h3></div>
-                        <div id="ov-status-overview"></div>
-                    </article>
-                </div>
-
-                <div class="dashboard-grid">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>E. Monthly Revenue Chart</h3></div>
-                        <div id="ov-revenue-chart" class="bar-chart"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>F. Venue Performance Chart</h3></div>
-                        <div id="ov-performance-chart" class="bar-chart"></div>
-                    </article>
-                </div>
-
-                <article class="panel-card" style="margin-top:1.25rem;">
-                    <div class="panel-header"><h3>Casting Studios, Movies &amp; Open Requirements</h3><button type="button" class="btn-sm btn-secondary" data-jump="casting-studios">View All Studios</button></div>
-                    <div id="ov-ven-casting-studios"></div>
-                </article>
             </section>
 
             <!-- 2. MY PROFILE -->
@@ -559,20 +490,6 @@
             <!-- 8. BOOKING MANAGEMENT -->
             <section id="view-bookings" class="view-section" hidden>
                 <div class="panel-card">
-                    <div class="panel-header"><h2>Add Direct / Walk-In Booking</h2></div>
-                    <form id="booking-create-form" class="form-grid">
-                        <div class="field-group"><label for="bk-venue">Venue *</label><select id="bk-venue" required></select></div>
-                        <div class="field-group"><label for="bk-name">Customer Name *</label><input type="text" id="bk-name" required></div>
-                        <div class="field-group"><label for="bk-email">Customer Email *</label><input type="email" id="bk-email" required></div>
-                        <div class="field-group"><label for="bk-mobile">Mobile</label><input type="text" id="bk-mobile"></div>
-                        <div class="field-group"><label for="bk-type">Event Type</label><input type="text" id="bk-type" value="Wedding"></div>
-                        <div class="field-group"><label for="bk-date">Event Date *</label><input type="date" id="bk-date" required></div>
-                        <div class="field-group"><label for="bk-guests">Guests</label><input type="number" id="bk-guests" value="250"></div>
-                        <div class="field-group"><label for="bk-total">Total Amount (₹)</label><input type="number" id="bk-total" value="50000"></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Create Booking</button></div>
-                    </form>
-                </div>
-                <div class="panel-card">
                     <div class="panel-header"><h2>All Venue Bookings</h2></div>
                     <div class="table-wrap">
                         <table class="data-table">
@@ -696,7 +613,22 @@
                         <input type="date" id="an-from"><input type="date" id="an-to">
                         <button type="button" id="an-custom-btn" class="btn-sm btn-secondary">Apply Custom Range</button>
                     </div>
-                    <div class="kpi-grid">
+                    <div class="vp-panel-card" style="margin-bottom:16px;padding:14px 18px;background:linear-gradient(135deg,#fffaf5 0%,#fff 100%);border:1px solid rgba(225,29,72,0.18);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <strong style="font-size:0.92rem;color:#141418;">Simple 3-Step Vendor Workflow</strong>
+                            <div style="font-size:0.82rem;color:#64748b;margin-top:2px;">1. Add Categories &amp; Listings &rarr; 2. Quote Single or Package Requests &rarr; 3. Deliver Bookings &amp; Download Invoices</div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;all-listings&quot;]')?.click()">1. My Listings</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;booking-requests&quot;]')?.click()">2. Booking Requests</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;unified-quotations&quot;]')?.click()">3. Quotations</button>
+                            <button type="button" class="vp-btn-primary" onclick="document.querySelector('[data-view=&quot;unified-bookings&quot;]')?.click()">All Bookings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
                         <div class="kpi-card"><span>Total Enquiries</span><strong id="an-enq">0</strong></div>
                         <div class="kpi-card"><span>Confirmed</span><strong id="an-conf">0</strong></div>
                         <div class="kpi-card"><span>Rejected</span><strong id="an-rej">0</strong></div>
@@ -818,6 +750,9 @@
                                 <option value="MAKEUP_STYLING">Makeup &amp; Styling Team (MAKEUP_STYLING)</option>
                                 <option value="STAGE_DECOR">Stage &amp; Set Decor (STAGE_DECOR)</option>
                                 <option value="SECURITY_LOGISTICS">Security &amp; Production Logistics (SECURITY_LOGISTICS)</option>
+                                <option value="STUDIO_SPACE">Studio &amp; Shooting Floor (STUDIO_SPACE)</option>
+                                <option value="FURNITURE_ITEMS">Furniture &amp; Tent Rental (FURNITURE_ITEMS)</option>
+                                <option value="PRINTING_DESIGN">Printing &amp; Invitations (PRINTING_DESIGN)</option>
                             </select>
                         </div>
                         <div id="category-fields-container" class="full form-grid" style="background:#faf8f5;border:1px solid #e7e2d9;border-radius:10px;padding:12px;"></div>
@@ -1078,7 +1013,7 @@
     <script src="/js/subscription-widget.js?v=5"></script>
     <script src="/js/casting-showcase-widget.js?v=3"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/vendor-dashboard.js?v=21"></script>
+    <script src="/js/vendor-dashboard.js?v=22"></script>
     <script src="/js/vendor-category-management.js?v=10"></script>
     <script src="/js/brand-pitch-bridge.js?v=2"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>
