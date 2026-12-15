@@ -26,6 +26,12 @@ public class TalentProfile {
     private String bio;
     private String photoUrl;
 
+    @Transient
+    private String availabilityLabel;
+
+    @Transient
+    private java.util.List<java.util.Map<String, Object>> availabilityDates;
+
     public Long getId() { return id; }
     public String getAccountEmail() { return accountEmail; }
     public void setAccountEmail(String accountEmail) { this.accountEmail = accountEmail; }
@@ -59,4 +65,8 @@ public class TalentProfile {
     public void setVerified(boolean verified) { this.verified = verified; }
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    public String getAvailabilityLabel() { return availabilityLabel; }
+    public void setAvailabilityLabel(String availabilityLabel) { this.availabilityLabel = availabilityLabel; }
+    public java.util.List<java.util.Map<String, Object>> getAvailabilityDates() { return availabilityDates; }
+    public void setAvailabilityDates(java.util.List<java.util.Map<String, Object>> availabilityDates) { this.availabilityDates = availabilityDates; }
 }

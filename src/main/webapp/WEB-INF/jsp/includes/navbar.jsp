@@ -19,8 +19,8 @@
     <nav class="border-b border-slate-200 bg-white/95 backdrop-blur-md" aria-label="Primary Navigation">
         <div class="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-4 px-4">
             <a href="#top" class="flex shrink-0 items-center gap-2.5">
-                <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#0B132B] to-[#5B21B6] shadow-md shadow-purple-900/20">
-                    <svg class="h-4 w-4 fill-[#F5B841] text-[#F5B841]" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span style="width:42px;height:42px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(15,23,42,0.18);">
+                    <img src="${pageContext.request.contextPath}/images/ew-logo.png" alt="Entertainment World Logo" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:50%;" />
                 </span>
                 <span class="text-base font-extrabold tracking-tight text-[#0B132B]">
                     Entertainment World™

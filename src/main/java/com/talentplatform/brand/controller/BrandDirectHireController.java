@@ -48,6 +48,9 @@ public class BrandDirectHireController {
     @Autowired(required = false)
     private DirectContractRepository directContractRepository;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
     public BrandDirectHireController(BrandDirectHireService directHireService,
                                      CampaignRepository campaignRepository,
                                      DeliverableRepository deliverableRepository,
@@ -133,6 +136,9 @@ public class BrandDirectHireController {
                         && existing.get().getStatus() != SlotApplicationStatus.REJECTED) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this role slot.");
                 }
+            }
+            if (planGuardService != null) {
+                planGuardService.requireProjectApplicationSlot(pro);
             }
         }
         return ResponseEntity.ok(directHireService.applyToRoleSlot(slotId, appDto));

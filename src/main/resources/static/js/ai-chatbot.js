@@ -510,15 +510,14 @@
             ]
         },
         {
-            label: '📄 Movie Contracts',
-            prompt: 'Give me a brief on Movie Contracts and where to find them.',
-            reply: '**Movie Contracts Brief:**\n'
-                + '1. Open **Movie Contracts** from the left sidebar.\n'
-                + '2. All contracts and agreements sent by movie & casting studios appear here.\n'
-                + '3. Use the filters (`All Contracts`, `Pending Signature`, `Signed / Accepted`) or search by movie, studio, or contract title.\n'
-                + '4. Open a contract to review the role, deliverables, compensation, and terms, download the agreement, and sign/accept pending contracts.',
-            view: 'movie-contracts',
-            pageLabel: 'Open Movie Contracts →'
+            label: '📄 Contracts & Agreements',
+            prompt: 'Give me a brief on Contracts & Agreements and where to find them.',
+            reply: '**Contracts & Agreements Brief:**\n'
+                + '1. Open **Contracts & Agreements** from the left sidebar to switch between **Movie & Studio**, **Event Organizers**, and **Brand Partnerships**.\n'
+                + '2. Filter by status (`All Contracts`, `Pending Signature`, `Signed / Accepted`) or search by project, studio, organizer, or brand.\n'
+                + '3. Review deliverables, compensation, and terms, download signed PDFs, or digitally sign pending contracts.',
+            view: 'contracts',
+            pageLabel: 'Open Contracts & Agreements →'
         },
         {
             label: '⭐ Subscription',
@@ -1499,9 +1498,17 @@
         }
 
         function navigateProfessionalView(viewName, scrollTarget) {
-            const navBtn = document.querySelector(`.ew-nav-item[data-view="${viewName}"]`);
+            const subTabMap = { 'movie-contracts': 'movie', 'event-contracts': 'event', 'brand-contracts': 'brand' };
+            const resolvedView = subTabMap[viewName] ? 'contracts' : viewName;
+            const navBtn = document.querySelector(`.ew-nav-item[data-view="${resolvedView}"]`)
+                || document.querySelector(`.ew-nav-item[data-view="${viewName}"]`);
             if (navBtn) {
                 navBtn.click();
+            }
+            if (subTabMap[viewName]) {
+                setTimeout(() => {
+                    document.querySelector(`[data-contracts-tab="${subTabMap[viewName]}"]`)?.click();
+                }, 40);
             }
             if (scrollTarget) {
                 setTimeout(() => {

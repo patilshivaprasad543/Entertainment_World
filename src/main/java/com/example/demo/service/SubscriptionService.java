@@ -255,6 +255,10 @@ public class SubscriptionService {
         if (body.get("durationDays") != null) plan.setDurationDays(Integer.parseInt(String.valueOf(body.get("durationDays"))));
         if (body.get("usageLimit") != null) plan.setUsageLimit(Integer.parseInt(String.valueOf(body.get("usageLimit"))));
         if (body.get("teamAccountsLimit") != null) plan.setTeamAccountsLimit(Integer.parseInt(String.valueOf(body.get("teamAccountsLimit"))));
+        if (body.get("projectApplicationsLimit") != null) plan.setProjectApplicationsLimit(Integer.parseInt(String.valueOf(body.get("projectApplicationsLimit"))));
+        if (body.get("promotionsLimit") != null) plan.setPromotionsLimit(Integer.parseInt(String.valueOf(body.get("promotionsLimit"))));
+        if (body.get("wishlistLimit") != null) plan.setWishlistLimit(Integer.parseInt(String.valueOf(body.get("wishlistLimit"))));
+        if (body.get("aiPracticeLimit") != null) plan.setAiPracticeLimit(Integer.parseInt(String.valueOf(body.get("aiPracticeLimit"))));
         if (body.get("featuresSummary") != null) plan.setFeaturesSummary(String.valueOf(body.get("featuresSummary")));
         if (body.get("renewalRule") != null) plan.setRenewalRule(String.valueOf(body.get("renewalRule")));
         if (body.get("visible") != null) plan.setVisible(Boolean.parseBoolean(String.valueOf(body.get("visible"))));
@@ -320,21 +324,126 @@ public class SubscriptionService {
 
     // ==================== HELPERS ====================
 
-    public int maxEventPassesForUser(UserAccount user) {
-        if (user == null) return 5;
+    /**
+     * Normalized Audience subscription tier: VIP, PREMIUM, STANDARD, or FREE.
+     */
+    public String resolveAudienceSubscriptionTier(UserAccount user) {
+        if (user == null) return "FREE";
         UserSubscription active = subscriptionRepository.findFirstByUserAndStatusOrderByIdDesc(user, "ACTIVE")
                 .orElse(null);
         if (active == null || (active.getEndDate() != null && active.getEndDate().isBefore(LocalDate.now()))) {
-            return 5;
+            return "FREE";
         }
         String tier = active.getPlan() != null && active.getPlan().getTier() != null
                 ? active.getPlan().getTier().trim().toUpperCase(Locale.ROOT)
-                : "STANDARD";
+                : "FREE";
         return switch (tier) {
-            case "PRO", "VIP_PRO" -> 15;
-            case "PREMIUM" -> 10;
-            default -> 5;
+            case "VIP", "VIP_PRO", "PRO" -> "VIP";
+            case "PREMIUM" -> "PREMIUM";
+            case "STANDARD" -> "STANDARD";
+            default -> "FREE";
         };
+    }
+
+    /**
+     * Event booking priority level granted by the user's Audience subscription tier.
+     */
+    public String resolveEventBookingPriority(UserAccount user) {
+        return switch (resolveAudienceSubscriptionTier(user)) {
+            case "VIP" -> "VIP_PRIORITY";
+            case "PREMIUM" -> "EARLY_ACCESS";
+            case "STANDARD" -> "STANDARD";
+            default -> "LOCKED";
+        };
+    }
+
+    public String resolveEventBookingPriorityLabel(String priorityLevel) {
+        if (priorityLevel == null) return "Standard Access";
+        return switch (priorityLevel.trim().toUpperCase(Locale.ROOT)) {
+            case "VIP_PRIORITY" -> "VIP Event Pass Priority";
+            case "EARLY_ACCESS" -> "Premium Early Access Priority";
+            case "STANDARD" -> "Standard Access";
+            default -> "Upgrade Required";
+        };
+    }
+
+    public int maxEventPassesForUser(UserAccount user) {
+        if (user == null) return 0;
+        return switch (resolveAudienceSubscriptionTier(user)) {
+            case "VIP" -> 15;
+            case "PREMIUM" -> 10;
+            case "STANDARD" -> 5;
+            default -> 0;
+        };
+    }
+
+    public static int computeVipReservedQuota(Integer totalQuantity) {
+        int cap = totalQuantity != null ? Math.max(0, totalQuantity) : 100;
+        return cap >= 5 ? Math.max(1, (int) Math.floor(cap * 0.20)) : 0;
+    }
+
+    public static long extractEventPassGuestCount(UserAudienceBooking booking) {
+        if (booking == null || booking.getNotes() == null) return 1L;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Guests:\\s*(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(booking.getNotes());
+        if (m.find()) {
+            try { return Math.max(1L, Long.parseLong(m.group(1))); } catch (NumberFormatException ignored) {}
+        }
+        return 1L;
+    }
+
+    /**
+     * Enforces subscription pass limits, total event pass capacity, and the 20% reserved priority window
+     * for Audience VIP Pro / Premium subscribers, returning the resolved priority level.
+     */
+    public String validateEventPassQuotaAndPriority(
+            UserAccount user,
+            Event event,
+            int guestCount,
+            long userActivePasses,
+            long eventSoldPasses
+    ) {
+        int reqGuests = Math.max(1, guestCount);
+        int maxPasses = maxEventPassesForUser(user);
+        if (maxPasses <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Event pass booking requires Audience Standard, Premium, or VIP Pro plan. Upgrade your plan to unlock passes."
+            );
+        }
+        if (userActivePasses + reqGuests > maxPasses) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Event pass limit exceeded (" + userActivePasses + " used + " + reqGuests + " requested > " + maxPasses + " allowed for your plan). Upgrade your plan to book more passes."
+            );
+        }
+        String priority = resolveEventBookingPriority(user);
+        if (event != null) {
+            if (!event.isPassesPublished() || "CANCELLED".equalsIgnoreCase(event.getStatus()) || "DRAFT".equalsIgnoreCase(event.getStatus())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Passes for this event have not been published by the organizer yet."
+                );
+            }
+            int totalCap = event.getPassTotalQuantity() != null ? Math.max(0, event.getPassTotalQuantity()) : 100;
+            long remaining = Math.max(0L, totalCap - eventSoldPasses);
+            if (remaining < reqGuests) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        remaining == 0 ? "All passes for this event are sold out." : "Only " + remaining + " event pass(es) remaining."
+                );
+            }
+            int vipReserved = computeVipReservedQuota(totalCap);
+            long remainingAfter = remaining - reqGuests;
+            boolean hasPriorityAccess = "VIP_PRIORITY".equals(priority) || "EARLY_ACCESS".equals(priority);
+            if (vipReserved > 0 && remainingAfter < vipReserved && !hasPriorityAccess) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Only the final " + vipReserved + " VIP / Premium Priority passes remain for this event. Upgrade to Audience Premium or VIP Pro for priority booking."
+                );
+            }
+        }
+        return priority;
     }
 
     @Transactional
@@ -399,6 +508,25 @@ public class SubscriptionService {
         return role == UserRole.INFLUENCER ? UserRole.ACTOR : role;
     }
 
+    private static int resolveActorLimit(SubscriptionPlan p, String kind) {
+        String tier = p != null && p.getTier() != null ? p.getTier().trim().toUpperCase(Locale.ROOT) : "FREE";
+        return switch (kind) {
+            case "project" -> p != null && p.getProjectApplicationsLimit() != null
+                    ? p.getProjectApplicationsLimit()
+                    : ("PRO".equals(tier) ? -1 : ("PREMIUM".equals(tier) ? 25 : 5));
+            case "promo" -> p != null && p.getPromotionsLimit() != null
+                    ? p.getPromotionsLimit()
+                    : ("PRO".equals(tier) ? -1 : ("PREMIUM".equals(tier) ? 10 : 2));
+            case "wishlist" -> p != null && p.getWishlistLimit() != null
+                    ? p.getWishlistLimit()
+                    : ("PRO".equals(tier) ? 500 : ("PREMIUM".equals(tier) ? 100 : 10));
+            case "practice" -> p != null && p.getAiPracticeLimit() != null
+                    ? p.getAiPracticeLimit()
+                    : ("PRO".equals(tier) ? 20 : ("PREMIUM".equals(tier) ? 5 : 0));
+            default -> p != null && p.getUsageLimit() != null ? p.getUsageLimit() : 5;
+        };
+    }
+
     private Map<String, Object> toPlanMap(SubscriptionPlan p) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", p.getId());
@@ -413,6 +541,17 @@ public class SubscriptionService {
         m.put("durationDays", p.getDurationDays());
         m.put("usageLimit", p.getUsageLimit());
         m.put("teamAccountsLimit", p.getTeamAccountsLimit());
+        if (p.getDashboardRole() == UserRole.ACTOR || p.getDashboardRole() == UserRole.INFLUENCER) {
+            m.put("projectApplicationsLimit", resolveActorLimit(p, "project"));
+            m.put("promotionsLimit", resolveActorLimit(p, "promo"));
+            m.put("wishlistLimit", resolveActorLimit(p, "wishlist"));
+            m.put("aiPracticeLimit", resolveActorLimit(p, "practice"));
+        } else {
+            m.put("projectApplicationsLimit", p.getProjectApplicationsLimit());
+            m.put("promotionsLimit", p.getPromotionsLimit());
+            m.put("wishlistLimit", p.getWishlistLimit());
+            m.put("aiPracticeLimit", p.getAiPracticeLimit());
+        }
         m.put("features", p.getFeaturesSummary() == null ? List.of() : Arrays.asList(p.getFeaturesSummary().split("\\|")));
         m.put("featuresSummary", p.getFeaturesSummary());
         m.put("active", p.isActive());
@@ -424,10 +563,11 @@ public class SubscriptionService {
 
     private Map<String, Object> toSubscriptionMap(UserSubscription s) {
         Map<String, Object> m = new LinkedHashMap<>();
+        SubscriptionPlan p = s.getPlan();
         m.put("id", s.getId());
-        m.put("planId", s.getPlan().getId());
-        m.put("planName", s.getPlan().getPlanName());
-        m.put("tier", s.getPlan().getTier());
+        m.put("planId", p.getId());
+        m.put("planName", p.getPlanName());
+        m.put("tier", p.getTier());
         m.put("billingCycle", s.getBillingCycle());
         m.put("status", s.getStatus());
         m.put("startDate", s.getStartDate());
@@ -437,9 +577,20 @@ public class SubscriptionService {
         m.put("totalPaid", s.getTotalPaid());
         m.put("paymentReference", s.getPaymentReference());
         m.put("invoiceNumber", s.getInvoiceNumber());
-        m.put("usageLimit", s.getPlan().getUsageLimit());
-        m.put("teamAccountsLimit", s.getPlan().getTeamAccountsLimit());
-        m.put("features", s.getPlan().getFeaturesSummary() == null ? List.of() : Arrays.asList(s.getPlan().getFeaturesSummary().split("\\|")));
+        m.put("usageLimit", p.getUsageLimit());
+        m.put("teamAccountsLimit", p.getTeamAccountsLimit());
+        if (p.getDashboardRole() == UserRole.ACTOR || p.getDashboardRole() == UserRole.INFLUENCER) {
+            m.put("projectApplicationsLimit", resolveActorLimit(p, "project"));
+            m.put("promotionsLimit", resolveActorLimit(p, "promo"));
+            m.put("wishlistLimit", resolveActorLimit(p, "wishlist"));
+            m.put("aiPracticeLimit", resolveActorLimit(p, "practice"));
+        } else {
+            m.put("projectApplicationsLimit", p.getProjectApplicationsLimit());
+            m.put("promotionsLimit", p.getPromotionsLimit());
+            m.put("wishlistLimit", p.getWishlistLimit());
+            m.put("aiPracticeLimit", p.getAiPracticeLimit());
+        }
+        m.put("features", p.getFeaturesSummary() == null ? List.of() : Arrays.asList(p.getFeaturesSummary().split("\\|")));
         return m;
     }
 }

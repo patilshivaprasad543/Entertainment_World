@@ -103,14 +103,24 @@ img {
 }
 
 .ew-brand-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--crimson), #F1546F);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: transparent;
+  overflow: hidden;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgba(217, 43, 75, 0.35);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
   flex-shrink: 0;
+}
+
+.ew-brand-icon img,
+.ew-site-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 50%;
 }
 
 .ew-brand-title {

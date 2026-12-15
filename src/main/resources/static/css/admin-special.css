@@ -300,11 +300,24 @@ body::after {
 }
 
 .ew-brand-logo {
-    background: linear-gradient(110deg, #6de012, #5cc40d) !important;
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    background: transparent !important;
     color: #061101 !important;
     border: none !important;
-    border-radius: 11px !important;
-    animation: gp 3s ease-in-out infinite alternate !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    box-shadow: 0 0 18px var(--glow) !important;
+}
+
+.ew-brand-logo img,
+.ew-site-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-brand-logo svg {

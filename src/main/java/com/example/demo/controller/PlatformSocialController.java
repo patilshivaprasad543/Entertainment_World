@@ -52,6 +52,9 @@ public class PlatformSocialController {
     @Autowired(required = false)
     private InfluencerPromotionRequestRepository promoRequestRepository;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
     public PlatformSocialController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -93,6 +96,9 @@ public class PlatformSocialController {
         Long targetId = Long.valueOf(String.valueOf(body.get("targetId")));
         if (wishlistRepository.existsByUserAndItemTypeAndTargetId(user, itemType, targetId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Already saved in your wishlist.");
+        }
+        if (planGuardService != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER)) {
+            planGuardService.requireWishlistSlot(user);
         }
         SavedWishlistItem item = new SavedWishlistItem();
         item.setUser(user);

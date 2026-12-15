@@ -96,15 +96,25 @@ body {
 }
 
 .ew-brand-logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #f43f5e, #e11d48);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: transparent;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
     flex-shrink: 0;
+}
+
+.ew-brand-logo img,
+.ew-site-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-brand-stack {
@@ -1992,6 +2002,12 @@ body {
     color: #991b1b;
 }
 
+.ew-cal-day.booked {
+    background: linear-gradient(135deg, #fee2e2, #ffedd5);
+    border-color: #f59e0b;
+    color: #9a3412;
+}
+
 .ew-cal-legend {
     display: flex;
     flex-wrap: wrap;
@@ -2015,6 +2031,7 @@ body {
 }
 
 .ew-cal-dot.available { background: #22c55e; }
+.ew-cal-dot.booked { background: #f59e0b; }
 .ew-cal-dot.blocked { background: #ef4444; }
 .ew-cal-dot.unmarked { background: #d1d5db; }
 

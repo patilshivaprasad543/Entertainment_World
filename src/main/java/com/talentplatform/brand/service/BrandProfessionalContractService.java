@@ -65,6 +65,9 @@ public class BrandProfessionalContractService {
     @Lazy
     private ProductSeedingShipmentService shipmentService;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
 
@@ -220,6 +223,7 @@ public class BrandProfessionalContractService {
         if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
             shipmentService.ensureForContract(saved);
         }
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -263,6 +267,7 @@ public class BrandProfessionalContractService {
         if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
             shipmentService.ensureForContract(saved);
         }
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -278,6 +283,7 @@ public class BrandProfessionalContractService {
         if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
             shipmentService.ensureForContract(saved);
         }
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -313,6 +319,7 @@ public class BrandProfessionalContractService {
         notifyProfessional(saved, "Contract Active & Countersigned",
                 saved.getBrandName() + " countersigned \"" + saved.getTitle() + "\". Status is now Active.",
                 "CONTRACT_ACTIVE");
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -340,6 +347,7 @@ public class BrandProfessionalContractService {
         notifyProfessional(saved, "Contract Renewed",
                 saved.getBrandName() + " renewed \"" + saved.getTitle() + "\" until " + newEndDate + ".",
                 "CONTRACT_RENEWED");
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -360,6 +368,7 @@ public class BrandProfessionalContractService {
         notifyProfessional(saved, "Contract Cancelled",
                 saved.getBrandName() + " cancelled contract \"" + saved.getTitle() + "\".",
                 "CONTRACT_CANCELLED");
+        syncContractAvailability(saved);
         return toDto(saved);
     }
 
@@ -388,7 +397,19 @@ public class BrandProfessionalContractService {
         if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
             shipmentService.unlockForSignedContract(saved);
         }
+        syncContractAvailability(saved);
         return toDto(saved);
+    }
+
+    private void syncContractAvailability(BrandProfessionalContract c) {
+        if (availabilitySyncService == null || c == null) return;
+        if (c.getProfessionalUserId() != null) {
+            availabilitySyncService.syncForUserId(c.getProfessionalUserId());
+        } else if (c.getProfessionalEmail() != null && !c.getProfessionalEmail().isBlank()) {
+            availabilitySyncService.syncForEmail(c.getProfessionalEmail());
+        } else if (c.getTalentId() != null) {
+            availabilitySyncService.syncForTalentId(c.getTalentId());
+        }
     }
 
     @Transactional

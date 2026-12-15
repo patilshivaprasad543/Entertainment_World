@@ -30,6 +30,9 @@ public class BrandPromotionService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PaymentInvoiceRepository paymentInvoiceRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
+
     private final BrandPromotionRequestRepository promoRequestRepo;
     private final BrandProfileRepository brandProfileRepo;
     private final TalentProfileRepository talentRepo;
@@ -380,6 +383,9 @@ public class BrandPromotionService {
         BrandPromotionRequest req = findOwnedCreatorRequest(creatorUser, requestId);
         String action = str(actionRaw).toUpperCase(Locale.ROOT);
         if ("ACCEPT".equals(action) || "ACCEPTED".equals(action)) {
+            if (!"ACCEPTED".equalsIgnoreCase(req.getStatus()) && planGuardService != null) {
+                planGuardService.requirePromotionSlot(creatorUser);
+            }
             req.setStatus("ACCEPTED");
         } else if ("DECLINE".equals(action) || "DECLINED".equals(action)) {
             req.setStatus("DECLINED");

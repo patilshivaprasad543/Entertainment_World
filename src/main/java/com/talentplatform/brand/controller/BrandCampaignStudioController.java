@@ -38,6 +38,9 @@ public class BrandCampaignStudioController {
     private final BrandCampaignPitchRepository pitchRepository;
     private final SessionAuthService sessionAuthService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -225,6 +228,9 @@ public class BrandCampaignStudioController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
         pitch.setStatus("HIRED");
         BrandCampaignPitch saved = pitchRepository.save(pitch);
+        if (availabilitySyncService != null && saved.getApplicantUserId() != null) {
+            availabilitySyncService.syncForUserId(saved.getApplicantUserId());
+        }
 
         Campaign c = campaignRepository.findById(saved.getCampaignId()).orElse(null);
         Map<String, Object> out = toPitchMap(saved);

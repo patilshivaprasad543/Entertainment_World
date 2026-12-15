@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Subscription Pricing — Entertainment World</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -136,9 +137,16 @@
             color: var(--ink) !important;
         }
         .ew-logo-box {
-            background: var(--grad) !important;
-            box-shadow: 0 8px 20px -4px rgb(185 28 28 / .45) !important;
+            width: 42px !important;
+            height: 42px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 50% !important;
+            overflow: hidden !important;
+            box-shadow: 0 8px 20px -4px rgb(15 23 42 / .35) !important;
         }
+        .ew-logo-box img, .ew-site-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
         .ew-brand-text strong {
             color: var(--head) !important;
         }
@@ -425,7 +433,7 @@
     </div>
     <nav class="ew-navbar">
         <a href="/index.html" class="ew-brand">
-            <div class="ew-logo-box" aria-hidden="true">&#9733;</div>
+            <div class="ew-logo-box" aria-hidden="true"><img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img"></div>
             <div class="ew-brand-text">
                 <strong>Entertainment World</strong>
                 <span>Subscription Passes</span>
@@ -516,11 +524,16 @@
                     const actionHtml = signedInSameRole
                         ? `<button type="button" class="btn-sm btn-primary pricing-cta pricing-pay-btn">${totalInclGst > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : `Activate ${p.tier}`}</button>`
                         : `<a class="btn-sm btn-primary pricing-cta" href="${loginLinks[role] || '/index.html'}">Sign In to Subscribe</a>`;
+                    const pLimitTxt = Number(p.projectApplicationsLimit) < 0 ? 'Unlimited' : `${p.projectApplicationsLimit}/mo`;
+                    const promoLimitTxt = Number(p.promotionsLimit) < 0 ? 'Unlimited' : `${p.promotionsLimit}/mo`;
+                    const actorQuotaTxt = (p.dashboardRole === 'ACTOR' || p.dashboardRole === 'INFLUENCER') && p.projectApplicationsLimit !== undefined
+                        ? ` &bull; Projects: ${pLimitTxt} &bull; Promotions: ${promoLimitTxt}`
+                        : '';
                     card.innerHTML = `
                         <span class="module-tag">${p.tier}${p.tier === 'PREMIUM' ? ' &bull; Suggested' : ''}</span>
                         <h3>${p.planName}</h3>
                         <p class="pricing-amount">₹${displayPrice.toLocaleString('en-IN', { minimumFractionDigits: displayPrice % 1 ? 2 : 0, maximumFractionDigits: 2 })} <small>${suffix}${displayPrice > 0 ? (showInclGst ? ' (incl. 18% GST)' : (taxPct > 0 ? ' + GST' : '')) : ''}</small></p>
-                        <p class="pricing-meta">Limit: ${p.usageLimit} &bull; Team Accounts: ${p.teamAccountsLimit}</p>
+                        <p class="pricing-meta">Limit: ${p.usageLimit} &bull; Team Accounts: ${p.teamAccountsLimit}${actorQuotaTxt}</p>
                         <ul class="pricing-features">${feats}</ul>
                         ${actionHtml}
                     `;
@@ -579,5 +592,6 @@
             detectSession().then(loadPlans);
         })();
     </script>
+<script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

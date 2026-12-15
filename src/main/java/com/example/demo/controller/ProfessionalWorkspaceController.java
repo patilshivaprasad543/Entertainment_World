@@ -97,6 +97,12 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.service.SubscriptionService subscriptionService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -196,7 +202,19 @@ public class ProfessionalWorkspaceController {
         res.put("castingPaidInr", castingPaidInr);
         res.put("castingPendingInr", castingPendingInr);
         res.put("videosCount", videoRepository.countByUser(me));
+        if (planGuardService != null) {
+            res.put("planUsage", planGuardService.getPlanStatus(me));
+        }
         return res;
+    }
+
+    @GetMapping("/plan-status")
+    public Map<String, Object> planStatus(HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        if (planGuardService == null) {
+            return Map.of("tier", "FREE", "planName", "Professional Free");
+        }
+        return planGuardService.getPlanStatus(me);
     }
 
     @GetMapping("/profile")
@@ -288,6 +306,9 @@ public class ProfessionalWorkspaceController {
         if (title == null || title.isBlank() || file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video title and file are required.");
         }
+        if (planGuardService != null) {
+            planGuardService.requireVideoUploadSlot(me);
+        }
         Files.createDirectories(VIDEO_DIR);
         String safeName = UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "reel.mp4");
         Files.copy(file.getInputStream(), VIDEO_DIR.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
@@ -337,6 +358,9 @@ public class ProfessionalWorkspaceController {
     }
 
     private int resolveCompanyPromoLimit(UserAccount me) {
+        if (planGuardService != null) {
+            return planGuardService.resolveLimits(me).promotionsLimit();
+        }
         String tier = "FREE";
         if (subscriptionService != null) {
             UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(me);
@@ -345,7 +369,7 @@ public class ProfessionalWorkspaceController {
             }
         }
         return switch (tier) {
-            case "PRO" -> 25;
+            case "PRO" -> -1;
             case "PREMIUM" -> 10;
             default -> 2;
         };
@@ -369,10 +393,11 @@ public class ProfessionalWorkspaceController {
                 .map(this::toVideoMap)
                 .toList();
         int limit = resolveCompanyPromoLimit(me);
+        long used = planGuardService != null ? planGuardService.countMonthlyPromotions(me) : items.size();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("planName", resolvePlanLabel(me));
         out.put("limit", limit);
-        out.put("used", items.size());
+        out.put("used", used);
         out.put("items", items);
         return out;
     }
@@ -391,14 +416,18 @@ public class ProfessionalWorkspaceController {
         if (title == null || title.isBlank() || companyName == null || companyName.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promo title and company name are required.");
         }
-        int limit = resolveCompanyPromoLimit(me);
-        long used = videoRepository.countByUserAndVideoType(me, "COMPANY_PROMO");
-        if (used >= limit) {
-            throw new ResponseStatusException(
-                    HttpStatus.PAYMENT_REQUIRED,
-                    "Plan limit reached: Your " + resolvePlanLabel(me) + " plan allows up to " + limit
-                            + " company promotional videos. Upgrade your plan in Plans & Billing to upload more."
-            );
+        if (planGuardService != null) {
+            planGuardService.requirePromotionSlot(me);
+        } else {
+            int limit = resolveCompanyPromoLimit(me);
+            long used = videoRepository.countByUserAndVideoType(me, "COMPANY_PROMO");
+            if (limit >= 0 && used >= limit) {
+                throw new ResponseStatusException(
+                        HttpStatus.PAYMENT_REQUIRED,
+                        "Plan limit reached: Your " + resolvePlanLabel(me) + " plan allows up to " + limit
+                                + " promotions. Upgrade your plan in Plans & Billing to upload more."
+                );
+            }
         }
 
         boolean hasFile = file != null && !file.isEmpty();
@@ -451,6 +480,9 @@ public class ProfessionalWorkspaceController {
     @GetMapping("/availability")
     public List<Map<String, Object>> listAvailability(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.syncAndListForUser(me);
+        }
         return availabilityRepository.findByUserOrderByAvailableDateAsc(me).stream()
                 .map(a -> Map.<String, Object>of(
                         "id", a.getId(),
@@ -468,12 +500,16 @@ public class ProfessionalWorkspaceController {
         if (dateStr.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Date is required.");
         LocalDate date = LocalDate.parse(dateStr);
         String status = body.getOrDefault("status", "AVAILABLE").toUpperCase(Locale.ROOT);
+        String note = body.getOrDefault("note", "").trim();
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.markManualAvailability(me, date, status, note);
+        }
         ProfessionalAvailability item = availabilityRepository.findByUserAndAvailableDate(me, date)
                 .orElseGet(ProfessionalAvailability::new);
         item.setUser(me);
         item.setAvailableDate(date);
         item.setStatus(status);
-        item.setNote(body.getOrDefault("note", "").trim());
+        item.setNote(note);
         ProfessionalAvailability saved = availabilityRepository.save(item);
         syncAvailabilityLabelFromCalendar(me);
         return Map.of("id", saved.getId(), "date", saved.getAvailableDate().toString(), "status", saved.getStatus(), "note", saved.getNote());
@@ -482,6 +518,10 @@ public class ProfessionalWorkspaceController {
     @DeleteMapping("/availability/{date}")
     public Map<String, Boolean> deleteAvailability(@PathVariable("date") String date, HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.deleteOrClearAvailability(me, LocalDate.parse(date));
+            return Map.of("deleted", true);
+        }
         availabilityRepository.findByUserAndAvailableDate(me, LocalDate.parse(date))
                 .ifPresent(availabilityRepository::delete);
         syncAvailabilityLabelFromCalendar(me);
@@ -907,6 +947,9 @@ public class ProfessionalWorkspaceController {
             }
             blockedDates = blockShootingDatesForProfessional(me, saved, linkedContract, proj);
         }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
 
         castingCompanyRepo.findById(saved.getCompanyId()).ifPresent(company ->
                 notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
@@ -1025,6 +1068,9 @@ public class ProfessionalWorkspaceController {
         }
         CastingProject proj = castingProjectRepo.findById(saved.getProjectId()).orElse(null);
         List<String> blockedDates = blockShootingDatesForProfessional(me, linkedOffer, saved, proj);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
         final String appNextStatus = confirmed ? "CONFIRMED" : "CONTRACT_SIGNED";
         Long appId = saved.getApplicationId();
         if (appId != null) {
@@ -1122,6 +1168,9 @@ public class ProfessionalWorkspaceController {
         }
         if (!blocked.isEmpty()) {
             syncAvailabilityLabelFromCalendar(me);
+        }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
         }
         return blocked;
     }
@@ -1688,6 +1737,7 @@ public class ProfessionalWorkspaceController {
         for (String src : List.of("EVENTS", "BRANDS", "MOVIES")) {
             Map<String, Object> sMap = new LinkedHashMap<>();
             sMap.put("count", 0);
+            sMap.put("invoicesCount", 0);
             sMap.put("totalInr", BigDecimal.ZERO);
             sMap.put("advancePaidInr", BigDecimal.ZERO);
             sMap.put("paidInr", BigDecimal.ZERO);
@@ -1695,6 +1745,7 @@ public class ProfessionalWorkspaceController {
             bySource.put(src, sMap);
         }
 
+        int invoicesReadyCount = 0;
         for (Map<String, Object> row : items) {
             String src = String.valueOf(row.get("source"));
             BigDecimal t = (BigDecimal) row.get("totalAmount");
@@ -1702,6 +1753,16 @@ public class ProfessionalWorkspaceController {
             BigDecimal pd = (BigDecimal) row.get("paidAmount");
             BigDecimal pn = (BigDecimal) row.get("pendingAmount");
             String st = String.valueOf(row.get("paymentStatus"));
+            boolean invoiceAvailable = pd != null && pd.compareTo(BigDecimal.ZERO) > 0;
+            String rawRef = row.get("reference") == null ? "" : String.valueOf(row.get("reference")).trim();
+            String invNo = !rawRef.isEmpty()
+                    ? (rawRef.toUpperCase(Locale.ROOT).startsWith("INV-") ? rawRef : "INV-" + rawRef)
+                    : "INV-PRO-" + String.valueOf(row.get("id"));
+            row.put("invoiceNumber", invNo);
+            row.put("invoiceAvailable", invoiceAvailable);
+            row.put("invoiceType", invoiceAvailable ? "TAX_INVOICE" : "PROFORMA");
+            row.put("invoiceLabel", invoiceAvailable ? "Tax Invoice Ready" : "Proforma / Pending");
+            if (invoiceAvailable) invoicesReadyCount++;
 
             totalContracted = totalContracted.add(t);
             advancePaidTotal = advancePaidTotal.add(ap);
@@ -1714,6 +1775,9 @@ public class ProfessionalWorkspaceController {
             Map<String, Object> sMap = bySource.get(src);
             if (sMap != null) {
                 sMap.put("count", ((Integer) sMap.get("count")) + 1);
+                if (invoiceAvailable) {
+                    sMap.put("invoicesCount", ((Integer) sMap.get("invoicesCount")) + 1);
+                }
                 sMap.put("totalInr", ((BigDecimal) sMap.get("totalInr")).add(t));
                 sMap.put("advancePaidInr", ((BigDecimal) sMap.get("advancePaidInr")).add(ap));
                 sMap.put("paidInr", ((BigDecimal) sMap.get("paidInr")).add(pd));
@@ -1723,6 +1787,7 @@ public class ProfessionalWorkspaceController {
 
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("totalRecords", items.size());
+        summary.put("invoicesReadyCount", invoicesReadyCount);
         summary.put("totalContractedInr", totalContracted);
         summary.put("advancePaidInr", advancePaidTotal);
         summary.put("fullPaidInr", fullPaidTotal);
@@ -1797,6 +1862,9 @@ public class ProfessionalWorkspaceController {
         b.setStatus(status);
         b.setUpdatedAt(LocalDateTime.now());
         EventProfessionalBooking saved = eventBookingRepository.save(b);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
 
         vendorNotificationRepository.save(new VendorNotification(
                 saved.getOrganizer(),
@@ -1979,6 +2047,9 @@ public class ProfessionalWorkspaceController {
         HireRequest saved = hireRequestRepo.save(hire);
         if (saved.getStatus() == HireRequestStatus.ACCEPTED && shipmentService != null) {
             shipmentService.unlockForAcceptedInvitation(saved);
+        }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", saved.getId());

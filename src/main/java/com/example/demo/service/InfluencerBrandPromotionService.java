@@ -73,6 +73,9 @@ public class InfluencerBrandPromotionService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PaymentInvoiceRepository invoiceRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
+
     private final BrandProfileRepository brandRepo;
     private final TalentProfileRepository talentRepo;
     private final TalentReviewRepository talentReviewRepo;
@@ -127,6 +130,9 @@ public class InfluencerBrandPromotionService {
         out.put("publishedPromotions", published);
         out.put("pendingApprovals", pending);
         out.put("completedCampaigns", completed);
+        if (planGuardService != null) {
+            out.put("planUsage", planGuardService.getPlanStatus(user));
+        }
         return out;
     }
 
@@ -257,6 +263,9 @@ public class InfluencerBrandPromotionService {
         String title = str(body.get("title")).trim();
         if (title.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promotion title is required.");
+        }
+        if (planGuardService != null) {
+            planGuardService.requirePromotionSlot(user);
         }
         InfluencerBrandPromotion p = new InfluencerBrandPromotion();
         p.setInfluencerId(user.getId());

@@ -69,6 +69,9 @@ public class CastingOperationsController {
     @Autowired(required = false)
     private UserAccountRepository userAccountRepo;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     public CastingOperationsController(CastingProjectRepository projectRepo,
                                        ProjectApplicationRepository appRepo,
                                        ArtistProfileRepository artistRepo,
@@ -168,7 +171,7 @@ public class CastingOperationsController {
     }
 
     @GetMapping("/artists/{artistId}/availability")
-    @Transactional(readOnly = true)
+    @Transactional
     public ResponseEntity<?> getArtistAvailability(
             @PathVariable("artistId") Long artistId,
             @RequestParam(value = "start", required = false) LocalDate start,
@@ -179,6 +182,9 @@ public class CastingOperationsController {
         authHelper.requireTeamPermission(session, "SCHEDULE_AUDITIONS", "VIEW_APPLICATIONS", "SHORTLIST_ARTISTS", "MANAGE_CONTRACTS");
         ArtistProfile artist = artistRepo.findById(artistId)
                 .orElseThrow(() -> new IllegalArgumentException("Artist not found"));
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForArtist(artist);
+        }
 
         if (start == null && end == null) {
             Map<String, Object> out = new LinkedHashMap<>();
@@ -1650,6 +1656,9 @@ public class CastingOperationsController {
 
         CastingProject p = projectRepo.findById(saved.getProjectId()).orElse(null);
         ArtistProfile a = artistRepo.findById(saved.getArtistId()).orElse(null);
+        if (availabilitySyncService != null && a != null) {
+            availabilitySyncService.syncForArtist(a);
+        }
         if ("SENT".equalsIgnoreCase(saved.getContractStatus()) && !"SENT".equalsIgnoreCase(previousStatus)) {
             notificationService.notifyActor(a,
                     "Contract Available: " + (p != null ? p.getProjectTitle() : "Movie Project"),
@@ -1667,7 +1676,11 @@ public class CastingOperationsController {
         ArtistContract c = contractRepo.findByIdAndCompanyId(id, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Contract not found"));
         authHelper.requireProjectAccess(session, c.getProjectId());
+        Long artistId = c.getArtistId();
         contractRepo.delete(c);
+        if (availabilitySyncService != null && artistId != null) {
+            artistRepo.findById(artistId).ifPresent(availabilitySyncService::syncForArtist);
+        }
         return ResponseEntity.ok(Map.of("message", "Contract deleted"));
     }
 

@@ -28,7 +28,7 @@
             title: 'Brand Promotions, Influencers & Creative Professionals',
             desc: 'Launch sponsored campaigns, discover creators, manage deliverables, and scale brand collaborations across cinema and digital media.',
             primaryHref: '/brands-login.html',
-            secondaryHref: '/influencer-login.html'
+            secondaryHref: '/actors-login.html'
         }
     ];
 

@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/images/ew-logo.png">
     <title>Brand Promotions Login — Entertainment World</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/auth.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/brand-megaphone-jsp.css?v=4">
@@ -15,6 +16,7 @@
             <!-- LEFT SIDE: Handheld Loudspeaker -->
             <div class="ew-mega-unit">
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                    <img src="${pageContext.request.contextPath}/images/ew-logo.png" alt="Entertainment World Logo" style="width:38px;height:38px;border-radius:50%;object-fit:contain;display:block;flex-shrink:0;box-shadow:0 4px 12px rgba(15,23,42,0.22);">
                     <a href="${pageContext.request.contextPath}/" style="padding:6px 14px;border-radius:999px;background:transparent;backdrop-filter:blur(4px);border:1px solid rgba(15,23,42,0.24);color:#081542;font-size:12px;font-weight:700;text-decoration:none;">&larr; All Modules</a>
                     <span style="padding:5px 12px;border-radius:999px;background:rgba(14,165,233,0.16);border:1px solid rgba(14,165,233,0.36);color:#062f4f;font-size:11px;font-weight:800;letter-spacing:0.08em;">BRAND PROMOTIONS PORTAL</span>
                 </div>
@@ -219,5 +221,6 @@
             }, { passive: true });
         })();
     </script>
+<script src="${pageContext.request.contextPath}/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

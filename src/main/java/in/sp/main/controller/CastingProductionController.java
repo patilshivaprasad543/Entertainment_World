@@ -37,6 +37,9 @@ public class CastingProductionController {
     private final SessionAuthHelper authHelper;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     public CastingProductionController(
             ProductionScheduleItemRepository scheduleRepo,
             ProductionDailyUpdateRepository dailyUpdateRepo,
@@ -137,6 +140,9 @@ public class CastingProductionController {
                             + saved.getScheduleDate() + " (" + saved.getCallTime() + ") at " + saved.getLocationName() + ".",
                     "SHOOT_SCHEDULE_ASSIGNED",
                     saved.getId());
+            if (availabilitySyncService != null) {
+                availabilitySyncService.syncForArtist(ap);
+            }
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(toScheduleMap(saved));
     }
@@ -165,6 +171,9 @@ public class CastingProductionController {
                             + ") — Status: " + saved.getStatus() + " at " + saved.getLocationName() + ".",
                     "SHOOT_SCHEDULE_UPDATED",
                     saved.getId());
+            if (availabilitySyncService != null) {
+                availabilitySyncService.syncForArtist(ap);
+            }
         }
         return ResponseEntity.ok(toScheduleMap(saved));
     }
@@ -176,7 +185,13 @@ public class CastingProductionController {
         authHelper.requireCompanyOwner(session);
         ProductionScheduleItem item = scheduleRepo.findByIdAndCompanyId(id, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Schedule item not found"));
+        List<Long> affectedArtistIds = item.getAssignedArtists() == null ? List.of()
+                : item.getAssignedArtists().stream().map(ArtistProfile::getId).filter(Objects::nonNull).toList();
         scheduleRepo.delete(item);
+        scheduleRepo.flush();
+        if (availabilitySyncService != null && !affectedArtistIds.isEmpty()) {
+            availabilitySyncService.syncForArtistIds(affectedArtistIds);
+        }
         return ResponseEntity.ok(Map.of("deleted", true));
     }
 

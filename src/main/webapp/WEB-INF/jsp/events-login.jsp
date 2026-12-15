@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="${pageContext.request.contextPath}/images/ew-logo.png" />
     <title>Event Management Portal — Entertainment World™</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/tailwind-bundle.css" />
@@ -328,20 +329,19 @@
             animation: ewEvSpinRing3D 9s linear infinite;
         }
         .ew-ev-brand-badge {
-            width: 92px;
-            height: 92px;
-            border-radius: 26px;
-            background: linear-gradient(110deg, #1d4ed8 0%, #1e3a8a 100%);
-            border: 3px solid #ffffff;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            overflow: hidden;
+            padding: 0;
+            background: transparent;
+            border: none;
             box-shadow: 0 0 28px var(--glow), 0 18px 34px rgba(23, 37, 84, 0.28);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            color: #ffffff;
+            display: grid;
+            place-items: center;
             animation: ewEvFloat3D 3.8s ease-in-out infinite;
         }
+        .ew-ev-brand-badge img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
         .ew-ev-overlay-pill {
             display: inline-block;
             margin-bottom: 10px;
@@ -598,10 +598,7 @@
                     <div class="ew-ev-logo-stage">
                         <div class="ew-ev-logo-ring" aria-hidden="true"></div>
                         <div class="ew-ev-brand-badge" aria-label="Entertainment World Brand Logo">
-                            <svg width="34" height="34" viewBox="0 0 24 24" fill="#FDE047" stroke="#FFFFFF" stroke-width="1.2">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                            </svg>
-                            <span style="font-size:10px;font-weight:900;letter-spacing:0.14em;">EW EVENTS</span>
+                            <img src="${pageContext.request.contextPath}/images/ew-logo.png" alt="Entertainment World Logo" />
                         </div>
                     </div>
                     <span class="ew-ev-overlay-pill">
@@ -669,5 +666,6 @@
 
     <script src="${pageContext.request.contextPath}/js/ew-unified-rope-bg.js"></script>
     <script src="${pageContext.request.contextPath}/js/events-login-jsp.js"></script>
+<script src="${pageContext.request.contextPath}/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

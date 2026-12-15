@@ -216,10 +216,23 @@ body::after {
 }
 
 .ew-brand-logo {
-    background: #dc2626 !important;
-    border: 2px solid #ffffff !important;
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
     border-radius: 50% !important;
-    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35) !important;
+    overflow: hidden !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42) !important;
+}
+
+.ew-brand-logo img,
+.ew-site-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-topbar-link {
@@ -530,7 +543,7 @@ body::after {
 }
 
 .ew-main :is(p, li, label, td, th, dt, dd, small, .ew-meta-note, .ew-muted, .ew-usage-label, .ew-action-sub, .ew-hero-sub, .ew-plan-meta, .ew-card-sub, .ew-card-meta, .ew-stat-label, .ew-empty-state),
-.ew-main :is(.ew-panel, .ew-card, .card, .ew-hero-card, .ew-plan-banner, .ew-pass-banner, .ew-usage-item, .ew-action-tile, .ew-grid-2 > *, .ew-grid-3 > *, .ew-card-stack > *, .ew-plans-grid > *) :is(span, div):not(button):not(.ew-btn):not(.ew-badge):not(.ew-pill):not(.pill):not(.badge):not(.ew-nav-badge):not(.ew-spotlight-tag) {
+.ew-main :is(.ew-panel, .ew-card, .card, .ew-hero-card, .ew-plan-banner, .ew-pass-banner, .ew-usage-item, .ew-action-tile, .ew-grid-2 > *, .ew-grid-3 > *, .ew-card-stack > *, .ew-plans-grid > *) :is(span, div):not(button):not(.ew-btn):not(.ew-badge):not(.ew-pill):not(.pill):not(.badge):not(.ew-nav-badge):not(.ew-spotlight-tag):not(#pro-events-status):not(#pro-brands-status):not(#ibp-toast):not(.ibp-kpi-val):not(.ibp-pill):not(.ibp-status-badge):not(.ibp-cal-ev):not(.ibp-warn-banner) {
     color: #f3e6e0 !important;
     text-shadow: none !important;
 }
@@ -876,43 +889,116 @@ body::after {
 
 .ew-cal-header strong,
 #avail-cal-month-label,
-.ew-cal-weekdays span,
-.ew-cal-legend span {
+.ew-cal-weekdays span {
     color: #fde68a !important;
 }
 
-.ew-main .ew-cal-day {
-    background: rgba(255, 255, 255, 0.09) !important;
-    border: 1px solid rgba(255, 214, 170, 0.22) !important;
-    color: #ffffff !important;
-    border-radius: 10px !important;
+#avail-calendar-grid button.ew-cal-day {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 214, 170, 0.16) !important;
+    color: #fff7ed !important;
+    border-radius: 12px !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
 }
 
-.ew-main .ew-cal-day:hover:not(.empty) {
-    background: rgba(220, 38, 38, 0.45) !important;
-    border-color: #fde68a !important;
+#avail-calendar-grid button.ew-cal-day:hover:not(.empty) {
+    background: rgba(255, 214, 170, 0.09) !important;
+    border-color: rgba(253, 230, 138, 0.44) !important;
+    transform: translateY(-2px);
 }
 
-.ew-main .ew-cal-day.empty {
+#avail-calendar-grid .ew-cal-day.empty {
     background: transparent !important;
     border-color: transparent !important;
+    box-shadow: none !important;
     pointer-events: none !important;
 }
 
-.ew-main .ew-cal-day.available {
-    background: rgba(22, 163, 74, 0.42) !important;
-    border-color: #4ade80 !important;
+#avail-calendar-grid button.ew-cal-day.available {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 46, 36, 0.34) 48%, rgba(24, 9, 12, 0.74) 100%) !important;
+    border: 1px solid rgba(110, 231, 183, 0.40) !important;
     color: #ffffff !important;
+    box-shadow: inset 0 2.5px 0 0 #10b981, 0 8px 18px rgba(0, 0, 0, 0.24);
 }
 
-.ew-main .ew-cal-day.blocked {
-    background: rgba(220, 38, 38, 0.72) !important;
-    border-color: #fca5a5 !important;
-    color: #ffffff !important;
+#avail-calendar-grid button.ew-cal-day.available:hover {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.30) 0%, rgba(16, 46, 36, 0.44) 52%, rgba(24, 9, 12, 0.78) 100%) !important;
+    border-color: rgba(167, 243, 208, 0.65) !important;
 }
+
+#avail-calendar-grid button.ew-cal-day.blocked {
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.24) 0%, rgba(69, 10, 10, 0.34) 48%, rgba(24, 9, 12, 0.76) 100%) !important;
+    border: 1px solid rgba(252, 165, 165, 0.40) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 2.5px 0 0 #dc2626, 0 8px 18px rgba(0, 0, 0, 0.24);
+}
+
+#avail-calendar-grid button.ew-cal-day.blocked:hover {
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.34) 0%, rgba(69, 10, 10, 0.44) 52%, rgba(24, 9, 12, 0.80) 100%) !important;
+    border-color: rgba(254, 202, 202, 0.65) !important;
+}
+
+#avail-calendar-grid button.ew-cal-day.booked {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, rgba(69, 26, 3, 0.34) 48%, rgba(24, 9, 12, 0.76) 100%) !important;
+    border: 1px solid rgba(253, 230, 138, 0.42) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 2.5px 0 0 #f59e0b, 0 8px 18px rgba(0, 0, 0, 0.24);
+}
+
+#avail-calendar-grid button.ew-cal-day.booked:hover {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.30) 0%, rgba(69, 26, 3, 0.44) 52%, rgba(24, 9, 12, 0.80) 100%) !important;
+    border-color: rgba(254, 240, 138, 0.72) !important;
+}
+
+.ew-main .ew-cal-legend {
+    gap: 10px !important;
+    margin-top: 14px !important;
+}
+
+.ew-main .ew-cal-legend .ew-cal-legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    background: rgba(24, 9, 12, 0.65);
+    color: #e6cdc3 !important;
+}
+
+.ew-main .ew-cal-legend .ew-cal-legend-pill.is-available {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(110, 231, 183, 0.38);
+    color: #a7f3d0 !important;
+}
+
+.ew-main .ew-cal-legend .ew-cal-legend-pill.is-booked {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(253, 230, 138, 0.42);
+    color: #fde68a !important;
+}
+
+.ew-main .ew-cal-legend .ew-cal-legend-pill.is-blocked {
+    background: rgba(220, 38, 38, 0.20);
+    border-color: rgba(252, 165, 165, 0.40);
+    color: #fecaca !important;
+}
+
+.ew-main .ew-cal-legend .ew-cal-legend-pill.is-unmarked {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 214, 170, 0.20);
+    color: #e6cdc3 !important;
+}
+
+.ew-main .ew-cal-dot.available { background: #10b981 !important; box-shadow: none; }
+.ew-main .ew-cal-dot.booked { background: #fbbf24 !important; box-shadow: none; }
+.ew-main .ew-cal-dot.blocked { background: #ef4444 !important; box-shadow: none; }
+.ew-main .ew-cal-dot.unmarked { background: rgba(255, 214, 170, 0.38) !important; box-shadow: none; }
 
 /* ==================== UNIFIED BUTTONS & ACTION LABELS ACROSS ALL MODULES ==================== */
-.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ew-pass-pill):not(.ew-cs-btn-pri),
+.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ibp-tab):not(.ew-follow-brand-btn):not(.ew-pass-pill):not(.ew-cs-btn-pri):not(.ew-cal-day):not(.ew-apps-exec-kpi):not(.ew-funnel-pill),
 .ew-main .ew-btn-secondary,
 .ew-main .btn-secondary,
 .ew-main .ew-btn-sm:not(.ew-btn-primary):not(.ew-btn-danger):not(.ew-cs-btn-pri),
@@ -927,7 +1013,7 @@ body::after {
     transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease !important;
 }
 
-.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ew-pass-pill):not(.ew-cs-btn-pri):hover,
+.ew-main button:not(.ew-btn-primary):not(.btn-primary):not(.ew-seg-tab):not(.ew-spotlight-card):not(.ew-action-tile):not(.ew-btn-danger):not(.btn-danger):not(.ew-chip):not(.ew-subtab):not(.ibp-tab):not(.ew-follow-brand-btn):not(.ew-pass-pill):not(.ew-cs-btn-pri):not(.ew-cal-day):not(.ew-apps-exec-kpi):not(.ew-funnel-pill):hover,
 .ew-main .ew-btn-secondary:hover,
 .ew-main .btn-secondary:hover,
 .ew-main .ew-btn-sm:not(.ew-btn-primary):not(.ew-btn-danger):not(.ew-cs-btn-pri):hover,
@@ -1514,9 +1600,12 @@ body::after {
     color: #f3e6e0 !important;
 }
 
-.ew-main .ew-bridge-row[style*="background:#fffbeb"] {
-    background: rgba(245, 158, 11, 0.14) !important;
-    border: 1px solid rgba(251, 191, 36, 0.65) !important;
+.ew-main .ew-bridge-row.is-boosted,
+.ew-main .ew-bridge-row[style*="background:#fffbeb"],
+.ew-main [data-view-panel="audition-invitations"] #pro-live-casting-panel .ew-bridge-row.is-boosted,
+.ew-main [data-view-panel="audition-invitations"] #pro-live-casting-panel .ew-bridge-row[style*="background:#fffbeb"] {
+    background: rgba(44, 18, 10, 0.72) !important;
+    border: 1.5px solid rgba(251, 191, 36, 0.68) !important;
 }
 
 .ew-main .ew-bridge-row:hover {
@@ -2287,6 +2376,345 @@ body::after {
     margin-top: 14px !important;
 }
 
+/* ==================== UNIFIED STAGE POLISH FOR ALL MODULES & PLUGINS ==================== */
+/* Panel Cards (Brand Campaigns, Events Bridge) & Subcards */
+.ew-main .panel-card,
+.ew-main #pro-live-brands-panel.panel-card,
+.ew-main #pro-live-events-panel.panel-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.44) !important;
+}
+
+.ew-main .panel-card .panel-header {
+    border-bottom: 1px solid rgba(255, 214, 170, 0.18) !important;
+    padding-bottom: 12px !important;
+}
+
+.ew-main .panel-card h2,
+.ew-main .panel-card h3,
+.ew-main .panel-card h4,
+.ew-main .panel-card strong,
+.ew-main .ew-stage-subcard strong {
+    color: #ffffff !important;
+}
+
+.ew-main .ew-stage-subcard {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    color: #f3e6e0 !important;
+    transition: border-color 0.18s ease, background-color 0.18s ease !important;
+}
+
+.ew-main .ew-stage-subcard:hover {
+    border-color: rgba(255, 214, 170, 0.40) !important;
+    background: rgba(220, 38, 38, 0.14) !important;
+}
+
+/* Brand Promotional Videos Showcase (shared EWBrandFollow component inside actors stage) */
+.ew-main #pro-br-videos-list h3 {
+    color: #fde68a !important;
+}
+
+.ew-main #pro-br-videos-list article {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    border-radius: 14px !important;
+    color: #f3e6e0 !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38) !important;
+}
+
+.ew-main #pro-br-videos-list article strong,
+.ew-main #pro-br-videos-list article div[style*="color:#1e293b"] {
+    color: #ffffff !important;
+}
+
+.ew-main #pro-br-videos-list article div[style*="color:#be123c"] {
+    color: #fde68a !important;
+}
+
+.ew-main #pro-br-videos-list article div[style*="color:#64748b"],
+.ew-main #pro-br-videos-list article p {
+    color: #f3dcd4 !important;
+}
+
+.ew-main #pro-br-videos-list .ew-follow-brand-btn {
+    background: rgba(220, 38, 38, 0.22) !important;
+    border-color: rgba(252, 165, 165, 0.45) !important;
+    color: #fda4af !important;
+}
+
+.ew-main #pro-br-videos-list .ew-follow-brand-btn.is-following {
+    background: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(110, 231, 183, 0.45) !important;
+    color: #6ee7b7 !important;
+}
+
+/* Brand Promotions Module & Modals (#influencer-brand-promotions-root) */
+.ew-main #influencer-brand-promotions-root .ibp-tabs {
+    background: rgba(24, 9, 12, 0.52) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-radius: 999px !important;
+    padding: 5px !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tab {
+    background: transparent !important;
+    color: #f3dcd4 !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tab:hover {
+    background: rgba(220, 38, 38, 0.42) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 214, 170, 0.44) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tab.active {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 214, 170, 0.54) !important;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.38) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-kpi-card,
+.ew-main #influencer-brand-promotions-root .ibp-card,
+.ew-main #influencer-brand-promotions-root .ibp-surface-box,
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell:not(.is-empty) {
+    background: rgba(24, 9, 12, 0.60) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-color: rgba(255, 214, 170, 0.22) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-card.is-boosted {
+    background: rgba(44, 18, 10, 0.72) !important;
+    border-color: rgba(251, 191, 36, 0.68) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell.is-empty {
+    background: rgba(14, 5, 7, 0.34) !important;
+    border-color: rgba(255, 214, 170, 0.10) !important;
+}
+
+.ew-main #influencer-brand-promotions-root h1,
+.ew-main #influencer-brand-promotions-root h2,
+.ew-main #influencer-brand-promotions-root h3,
+.ew-main #influencer-brand-promotions-root strong {
+    color: #ffffff !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-kpi-label {
+    color: #fde68a !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tx-table th {
+    color: #fde68a !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.22) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tx-table td {
+    color: #f3e6e0 !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.12) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-tx-table tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-modal {
+    background: rgba(24, 9, 12, 0.96) !important;
+    border: 1px solid rgba(255, 214, 170, 0.28) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-modal label,
+.ew-main #influencer-brand-promotions-root .ibp-modal .ibp-field > span {
+    color: #fde68a !important;
+}
+
+/* Summary KPI Tiles (.ew-inv-stat) & Audition Stat Pills */
+.ew-main .ew-inv-stat {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    border-radius: 12px !important;
+    padding: 10px 14px !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-inv-stat-val {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+.ew-main .ew-inv-stat-lbl {
+    color: #fde68a !important;
+    font-weight: 600 !important;
+}
+
+.ew-main .ew-aud-stat-pill.ew-aud-stat-pill--pending {
+    background: rgba(245, 158, 11, 0.24) !important;
+    border-color: rgba(253, 230, 138, 0.45) !important;
+    color: #fef3c7 !important;
+}
+
+.ew-main .ew-aud-stat-pill.ew-aud-stat-pill--resched {
+    background: rgba(251, 191, 36, 0.22) !important;
+    border-color: rgba(253, 230, 138, 0.45) !important;
+    color: #fef3c7 !important;
+}
+
+.ew-main .ew-aud-stat-pill.ew-aud-stat-pill--declined {
+    background: rgba(220, 38, 38, 0.28) !important;
+    border-color: rgba(252, 165, 165, 0.45) !important;
+    color: #fecaca !important;
+}
+
+.ew-main [data-view-panel="audition-invitations"] #audition-casting-calls-count {
+    background: rgba(220, 38, 38, 0.28) !important;
+    border: 1px solid rgba(255, 214, 170, 0.35) !important;
+    color: #ffffff !important;
+}
+
+.ew-main #pro-live-events-panel .ew-panel .ew-panel,
+.ew-main #pro-live-brands-panel .ew-panel .ew-panel,
+.ew-main #pro-live-casting-panel .ew-panel .ew-panel {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main #pro-live-events-panel .ew-panel .ew-panel:hover,
+.ew-main #pro-live-brands-panel .ew-panel .ew-panel:hover,
+.ew-main #pro-live-casting-panel .ew-panel .ew-panel:hover {
+    background: rgba(220, 38, 38, 0.16) !important;
+    border-color: rgba(255, 214, 170, 0.40) !important;
+}
+
+/* My Applications Cards & Selection States */
+.ew-main .ew-my-app-card {
+    background: rgba(24, 9, 12, 0.58) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
+    border-top: 3px solid #dc2626 !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-my-app-card.is-selected {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.18) 0%, rgba(24, 9, 12, 0.72) 44%) !important;
+    border-top-color: #10b981 !important;
+}
+
+.ew-main .ew-my-app-card.is-rescheduled {
+    border-top-color: #f59e0b !important;
+}
+
+.ew-main .ew-my-app-card.is-cancelled {
+    border-top-color: #94a3b8 !important;
+}
+
+/* Small Action Buttons across views */
+.ew-main .ew-view .btn-sm.btn-primary,
+.ew-main .btn-sm.btn-primary {
+    background: #dc2626 !important;
+    border: 1px solid rgba(255, 214, 170, 0.32) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.30) !important;
+}
+
+.ew-main .ew-view .btn-sm.btn-primary:hover,
+.ew-main .btn-sm.btn-primary:hover {
+    background: #b91c1c !important;
+}
+
+.ew-main .ew-view .btn-sm.btn-danger,
+.ew-main .btn-sm.btn-danger {
+    background: rgba(220, 38, 38, 0.22) !important;
+    border: 1px solid rgba(252, 165, 165, 0.45) !important;
+    color: #fecaca !important;
+}
+
+.ew-main .ew-view .btn-sm.btn-danger:hover,
+.ew-main .btn-sm.btn-danger:hover {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+/* Generic Data Tables, Opportunity Specs, Chat, Video Analysis & Verification */
+.ew-main .ew-table th {
+    background: rgba(220, 38, 38, 0.22) !important;
+    color: #fde68a !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.24) !important;
+}
+
+.ew-main .ew-table td {
+    background: transparent !important;
+    color: #f3e6e0 !important;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.12) !important;
+}
+
+.ew-main .ew-opp-specs,
+.ew-main .ew-video-analysis-box,
+.ew-main .ew-verif-detail-item,
+.ew-main .ew-verif-preview-box,
+.ew-main .ew-pay-empty {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-pay-source-pill {
+    background: rgba(255, 255, 255, 0.10) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    color: #fde68a !important;
+}
+
+.ew-main #ew-chat-messages,
+.ew-main .ew-chat-messages {
+    background: rgba(12, 4, 6, 0.72) !important;
+    border: 1px solid rgba(255, 214, 170, 0.20) !important;
+}
+
+.ew-main .ew-chat-msg,
+.ew-main .ew-chat-bubble.peer {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
+    color: #f3e6e0 !important;
+}
+
+.ew-main .ew-chat-msg.mine {
+    background: rgba(220, 38, 38, 0.26) !important;
+    border: 1px solid rgba(252, 165, 165, 0.35) !important;
+    color: #ffffff !important;
+}
+
+.ew-main .ew-net-avatar-fallback {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.38), rgba(245, 158, 11, 0.28)) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(255, 214, 170, 0.34) !important;
+}
+
+/* Preserve white ink backing strictly on handwritten/typed digital signature canvases & renders */
+#ew-sig-canvas,
+#bcSigCanvas,
+#ew-bc-detail-modal img[alt*="Signature"],
+.ew-aud-card img[alt*="signature"] {
+    background: #ffffff !important;
+}
+
 /* ==================== RESPONSIVE & REDUCED MOTION ==================== */
 @media (max-width: 960px) {
     .ew-shell { grid-template-columns: 1fr !important; }
@@ -2312,4 +2740,1352 @@ body::after {
     body::after { animation: none !important; }
     .ew-cinematic-bg .mote { display: none; }
     .ew-cinematic-bg::after { opacity: 0.5; }
+}
+
+
+/* ==================== SMART APPLICATIONS, PLAN QUOTAS & PAYMENT INVOICE INDICATORS ==================== */
+.ew-main .ew-usage-strip-5 {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+    gap: 12px !important;
+}
+.ew-main .ew-usage-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin-top: 6px;
+}
+.ew-main .ew-usage-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #fbbf24);
+    transition: width 0.35s ease;
+}
+.ew-main .ew-usage-fill.is-warn {
+    background: linear-gradient(90deg, #f59e0b, #fb923c);
+}
+.ew-main .ew-usage-fill.is-full {
+    background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+.ew-main .ew-usage-fill.is-unlimited {
+    background: linear-gradient(90deg, #10b981, #fbbf24);
+}
+.ew-main .ew-btn-xs {
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 8px !important;
+}
+.ew-main .ew-pulse-attn {
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.72) !important;
+}
+
+.ew-main .ew-plan-quota-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: rgba(24, 9, 12, 0.78);
+    border: 1px solid rgba(255, 214, 170, 0.28);
+    border-left: 4px solid #f59e0b;
+    color: #fff7ed;
+    font-size: 0.85rem;
+}
+.ew-main .ew-plan-quota-banner.is-limit-hit {
+    background: rgba(127, 29, 29, 0.36);
+    border-color: rgba(252, 165, 165, 0.45);
+    border-left-color: #ef4444;
+}
+.ew-main .ew-plan-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-plan-lock-note {
+    color: #fde68a;
+    font-weight: 700;
+}
+.ew-main .ew-select.is-plan-locked {
+    opacity: 0.78;
+    border-style: dashed !important;
+    border-color: rgba(253, 230, 138, 0.45) !important;
+}
+.ew-main .ew-plan-quota-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+}
+.ew-main .ew-plan-qpill {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    color: #fde68a;
+}
+.ew-main .ew-tool-locked {
+    border-style: dashed !important;
+    border-color: rgba(253, 230, 138, 0.32) !important;
+    opacity: 0.92;
+}
+
+/* Smart My Applications Workspace */
+.ew-main .ew-apps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-apps-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-apps-quota-pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 214, 170, 0.26);
+    color: #fde68a;
+}
+.ew-main .ew-apps-quota-pill.is-limit-hit {
+    background: rgba(220, 38, 38, 0.26);
+    border-color: rgba(252, 165, 165, 0.55);
+    color: #fecaca;
+}
+.ew-main .ew-apps-nudge {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.24), rgba(245, 158, 11, 0.16));
+    border: 1px solid rgba(253, 230, 138, 0.34);
+    color: #fff7ed;
+    font-size: 0.84rem;
+}
+.ew-main .ew-apps-nudge-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-apps-kpi-btn {
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+}
+.ew-main .ew-apps-kpi-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(253, 230, 138, 0.6) !important;
+}
+.ew-main .ew-apps-control-shell {
+    background: rgba(24, 9, 12, 0.68);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+}
+.ew-main .ew-apps-scope-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.ew-main .ew-apps-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 214, 170, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f3dcd4;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ew-main .ew-apps-tab.active {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    color: #ffffff;
+    border-color: rgba(253, 230, 138, 0.55);
+}
+.ew-main .ew-apps-tab-count {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    background: rgba(0, 0, 0, 0.30);
+    color: #fde68a;
+}
+.ew-main .ew-apps-unified-toolbar {
+    margin-bottom: 0 !important;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-apps-view-toggle {
+    display: inline-flex;
+    gap: 4px;
+}
+.ew-main .ew-apps-view-toggle .ew-btn.active {
+    background: rgba(220, 38, 38, 0.34) !important;
+    border-color: rgba(253, 230, 138, 0.55) !important;
+    color: #ffffff !important;
+}
+.ew-main .ew-apps-section-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    color: #fde68a;
+}
+.ew-main .ew-apps-subchips {
+    margin-bottom: 12px;
+}
+
+/* 4-Stage Pipeline Tracker */
+.ew-main .ew-pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 10px 0 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(12, 4, 6, 0.55);
+    border: 1px solid rgba(255, 214, 170, 0.14);
+}
+.ew-main .ew-pipeline.is-cancelled {
+    grid-template-columns: 1fr;
+    background: rgba(127, 29, 29, 0.24);
+    border-color: rgba(252, 165, 165, 0.30);
+}
+.ew-main .ew-pipe-cancelled-bar {
+    color: #fecaca;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+.ew-main .ew-pipe-step {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: #9ca3af;
+    font-size: 0.72rem;
+}
+.ew-main .ew-pipe-dot {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    color: #d6c3bb;
+}
+.ew-main .ew-pipe-step.is-done {
+    color: #6ee7b7;
+}
+.ew-main .ew-pipe-step.is-done .ew-pipe-dot {
+    background: rgba(16, 185, 129, 0.28);
+    border-color: rgba(110, 231, 183, 0.55);
+    color: #a7f3d0;
+}
+.ew-main .ew-pipe-step.is-active {
+    color: #fde68a;
+    font-weight: 700;
+}
+.ew-main .ew-pipe-step.is-active .ew-pipe-dot {
+    background: rgba(245, 158, 11, 0.34);
+    border-color: #fbbf24;
+    color: #ffffff;
+}
+.ew-main .ew-pipe-lbl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ew-main .ew-apps-compact {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+}
+.ew-main .ew-apps-compact .ew-app-note,
+.ew-main .ew-apps-compact .ew-my-app-poster {
+    display: none;
+}
+
+/* My Payments Invoice Indicators & Row Controls */
+.ew-main .ew-pay-source-card.is-src-selected {
+    border-color: #fbbf24 !important;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45), 0 12px 26px rgba(0, 0, 0, 0.35) !important;
+}
+.ew-main .ew-pay-source-inv-row {
+    margin: 6px 0 8px;
+}
+.ew-main .ew-pay-inv-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(110, 231, 183, 0.38);
+    color: #a7f3d0;
+}
+.ew-main .ew-pay-invoice-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin: 10px 0 14px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.10);
+    border: 1px solid rgba(110, 231, 183, 0.30);
+    color: #f3e6e0;
+}
+.ew-main .ew-pay-inv-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ew-main .ew-pay-inv-icon {
+    font-size: 1.35rem;
+}
+.ew-main .ew-pay-inv-sub {
+    font-size: 0.79rem;
+    color: #d6c3bb;
+    margin-top: 2px;
+}
+.ew-main .ew-pay-inv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+.ew-main .ew-pay-inv-pill.is-tax {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(110, 231, 183, 0.45);
+    color: #6ee7b7;
+}
+.ew-main .ew-pay-inv-pill.is-proforma {
+    background: rgba(59, 130, 246, 0.22);
+    border: 1px solid rgba(147, 197, 253, 0.42);
+    color: #bfdbfe;
+}
+.ew-main .ew-pay-inv-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    background: transparent;
+    border: 0;
+    padding: 2px 0;
+    cursor: pointer;
+    text-align: left;
+}
+.ew-main .ew-pay-inv-num {
+    font-size: 0.74rem;
+    color: #fde68a;
+    text-decoration: underline dotted rgba(253, 230, 138, 0.45);
+}
+.ew-main .ew-pay-row-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+    .ew-main .ew-pipeline {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Rich Monthly Availability Calendar Tiles (no flat list below) */
+.ew-main .ew-cal-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.ew-main .ew-cal-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+.ew-main .ew-cal-month-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #f3dcd4;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+}
+.ew-main .ew-cal-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.ew-main .ew-cal-count-pill i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.ew-main .ew-cal-count-pill.is-available { background: rgba(16, 185, 129, 0.18); color: #a7f3d0; }
+.ew-main .ew-cal-count-pill.is-available i { background: #10b981; }
+.ew-main .ew-cal-count-pill.is-booked { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+.ew-main .ew-cal-count-pill.is-booked i { background: #fbbf24; }
+.ew-main .ew-cal-count-pill.is-blocked { background: rgba(220, 38, 38, 0.20); color: #fecaca; }
+.ew-main .ew-cal-count-pill.is-blocked i { background: #ef4444; }
+.ew-main .ew-cal-day {
+    min-height: 76px !important;
+    padding: 7px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    text-align: left !important;
+    gap: 6px;
+    overflow: hidden;
+}
+.ew-main .ew-cal-day.is-past:not(.available):not(.blocked):not(.booked) {
+    opacity: 0.48;
+}
+.ew-main .ew-cal-day.is-today {
+    outline: 1.5px solid rgba(253, 230, 138, 0.85);
+    outline-offset: -2px;
+}
+.ew-main .ew-cal-day.is-selected {
+    box-shadow: 0 0 0 1.5px rgba(255, 247, 237, 0.92), 0 0 0 3.5px rgba(251, 191, 36, 0.55) !important;
+}
+.ew-main .ew-cal-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+.ew-main .ew-cal-day-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.ew-main .ew-cal-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.ew-main .ew-cal-status-dot.is-available { background: #10b981; }
+.ew-main .ew-cal-status-dot.is-booked { background: #fbbf24; }
+.ew-main .ew-cal-status-dot.is-blocked { background: #ef4444; }
+.ew-main .ew-cal-status-dot.is-unmarked { background: rgba(255, 214, 170, 0.30); }
+.ew-main .ew-cal-day-num {
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+}
+.ew-main .ew-cal-today-badge {
+    font-size: 0.62rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.22);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.42);
+}
+.ew-main .ew-cal-day-tag {
+    display: block;
+    width: 100%;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ew-main .ew-cal-day-tag.is-booked {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.35);
+}
+.ew-main .ew-cal-day-tag.is-available {
+    background: rgba(16, 185, 129, 0.18);
+    color: #a7f3d0;
+    border: 1px solid rgba(110, 231, 183, 0.36);
+}
+.ew-main .ew-cal-day-tag.is-blocked {
+    background: rgba(220, 38, 38, 0.20);
+    color: #fecaca;
+    border: 1px solid rgba(252, 165, 165, 0.36);
+}
+.ew-main .ew-cal-day-tag.is-open {
+    min-height: 14px;
+}
+.ew-main .ew-cal-day-inspector {
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(24, 9, 12, 0.72);
+    border: 1px solid rgba(255, 214, 170, 0.20);
+    border-left: 3px solid rgba(255, 214, 170, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.ew-main .ew-cal-day-inspector[data-cal-state="available"] {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(24, 9, 12, 0.76) 45%);
+    border-color: rgba(110, 231, 183, 0.32);
+    border-left-color: #10b981;
+}
+.ew-main .ew-cal-day-inspector[data-cal-state="booked"] {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14) 0%, rgba(24, 9, 12, 0.76) 45%);
+    border-color: rgba(253, 230, 138, 0.34);
+    border-left-color: #f59e0b;
+}
+.ew-main .ew-cal-day-inspector[data-cal-state="blocked"] {
+    background: linear-gradient(90deg, rgba(220, 38, 38, 0.16) 0%, rgba(24, 9, 12, 0.76) 45%);
+    border-color: rgba(252, 165, 165, 0.34);
+    border-left-color: #dc2626;
+}
+.ew-main .ew-cal-insp-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.ew-main .ew-cal-insp-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: #ffffff;
+}
+.ew-main .ew-cal-insp-note {
+    font-size: 0.83rem;
+    color: #f3dcd4;
+}
+.ew-main .ew-cal-insp-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+    .ew-main .ew-cal-day {
+        min-height: 54px !important;
+        padding: 4px !important;
+    }
+    .ew-main .ew-cal-day-tag {
+        font-size: 0.60rem;
+        padding: 1px 3px;
+    }
+}
+
+/* ==================== ADVANCED MY APPLICATIONS COMMAND CENTER (DECK, KANBAN, TABLE, SLIDE-OVER DRAWER) ==================== */
+.ew-main .ew-apps-command-deck {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.ew-main .ew-apps-exec-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+.ew-main .ew-apps-exec-kpi {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(30, 11, 14, 0.86), rgba(16, 6, 8, 0.78));
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    color: #fff7ed;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    overflow: hidden;
+}
+.ew-main .ew-apps-exec-kpi::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(220, 38, 38, 0.85), rgba(251, 191, 36, 0.85));
+    opacity: 0.75;
+}
+.ew-main .ew-apps-exec-kpi:hover {
+    transform: translateY(-2px);
+    border-color: rgba(253, 230, 138, 0.58);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+.ew-main .ew-apps-exec-lbl {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #e6cdc3;
+}
+.ew-main .ew-apps-exec-val {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.15;
+}
+.ew-main .ew-apps-exec-sub {
+    font-size: 0.78rem;
+    color: #fde68a;
+}
+
+.ew-main .ew-apps-funnel-card {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(22, 8, 11, 0.76);
+    border: 1px solid rgba(255, 214, 170, 0.20);
+}
+.ew-main .ew-apps-funnel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    color: #f3dcd4;
+}
+.ew-main .ew-apps-funnel-track {
+    display: flex;
+    height: 10px;
+    width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    gap: 2px;
+}
+.ew-main .ew-funnel-seg {
+    height: 100%;
+    transition: width 0.35s ease;
+    cursor: pointer;
+}
+.ew-main .ew-funnel-seg.s-applied { background: #64748b; }
+.ew-main .ew-funnel-seg.s-review { background: #f59e0b; }
+.ew-main .ew-funnel-seg.s-selected { background: #10b981; }
+.ew-main .ew-funnel-seg.s-completed { background: #38bdf8; }
+.ew-main .ew-apps-funnel-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 9px;
+}
+.ew-main .ew-funnel-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 214, 170, 0.20);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff7ed;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ew-main .ew-funnel-pill i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.ew-main .ew-funnel-pill.s-applied i { background: #94a3b8; }
+.ew-main .ew-funnel-pill.s-review i { background: #f59e0b; }
+.ew-main .ew-funnel-pill.s-selected i { background: #10b981; }
+.ew-main .ew-funnel-pill.s-completed i { background: #38bdf8; }
+
+.ew-main .ew-apps-shell-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.ew-main .ew-apps-shell-top .ew-apps-scope-tabs {
+    margin-bottom: 0;
+}
+.ew-main .ew-apps-preset-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 214, 170, 0.16);
+}
+.ew-main .ew-apps-preset-lbl {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #fde68a;
+    margin-right: 2px;
+}
+
+/* Monogram Avatar & Schedule Countdown on Cards */
+.ew-main .ew-app-monogram {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.36), rgba(245, 158, 11, 0.28));
+    border: 1px solid rgba(253, 230, 138, 0.34);
+    color: #fde68a;
+}
+.ew-main .ew-app-countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(59, 130, 246, 0.18);
+    border: 1px solid rgba(147, 197, 253, 0.38);
+    color: #bfdbfe;
+}
+.ew-main .ew-app-countdown.is-urgent {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: rgba(253, 230, 138, 0.55);
+    color: #fde68a;
+}
+.ew-main .ew-app-note-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(110, 231, 183, 0.36);
+    color: #6ee7b7;
+}
+
+/* 4-Column Kanban Board View */
+.ew-main .ew-kanban-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(220px, 1fr));
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+.ew-main .ew-kanban-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 260px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(18, 7, 9, 0.74);
+    border: 1px solid rgba(255, 214, 170, 0.20);
+}
+.ew-main .ew-kanban-col-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.16);
+}
+.ew-main .ew-kanban-col-title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #fff7ed;
+}
+.ew-main .ew-kanban-col-sub {
+    font-size: 0.72rem;
+    color: #fde68a;
+    font-weight: 700;
+}
+.ew-main .ew-kanban-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: rgba(34, 13, 17, 0.84);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+    border-left: 3px solid #f59e0b;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.ew-main .ew-kanban-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(253, 230, 138, 0.65);
+}
+.ew-main .ew-kanban-card.scope-casting { border-left-color: #ef4444; }
+.ew-main .ew-kanban-card.scope-brands { border-left-color: #f59e0b; }
+.ew-main .ew-kanban-card.scope-auditions { border-left-color: #60a5fa; }
+.ew-main .ew-kanban-card.scope-events { border-left-color: #10b981; }
+.ew-main .ew-kanban-card-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+}
+.ew-main .ew-kanban-card-meta {
+    font-size: 0.76rem;
+    color: #e6cdc3;
+}
+.ew-main .ew-kanban-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+.ew-main .ew-kanban-empty {
+    text-align: center;
+    padding: 22px 10px;
+    font-size: 0.78rem;
+    color: #b8a795;
+    border: 1px dashed rgba(255, 214, 170, 0.16);
+    border-radius: 10px;
+}
+.ew-main .ew-kanban-closed-drawer {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(18, 7, 9, 0.62);
+    border: 1px solid rgba(255, 214, 170, 0.18);
+    color: #f3dcd4;
+}
+.ew-main .ew-kanban-closed-drawer summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.84rem;
+    color: #fecaca;
+}
+
+/* Data Table Stage Indicator Dots */
+.ew-main .ew-pipe-dots-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+}
+.ew-main .ew-pipe-dots-mini i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    display: inline-block;
+}
+.ew-main .ew-pipe-dots-mini i.on {
+    background: #10b981;
+}
+.ew-main .ew-pipe-dots-mini i.curr {
+    background: #fbbf24;
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
+}
+
+/* Right Slide-Over Inspector Drawer */
+.ew-app-drawer-backdrop {
+    justify-content: flex-end !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+}
+.ew-app-drawer-panel {
+    width: min(540px, 100vw) !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    border-radius: 18px 0 0 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    padding: 22px !important;
+    border-left: 2px solid rgba(253, 230, 138, 0.32) !important;
+}
+.ew-app-drawer-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin: 8px 0;
+}
+.ew-app-prep-box {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(12, 4, 6, 0.65);
+    border: 1px solid rgba(255, 214, 170, 0.22);
+}
+.ew-app-prep-box textarea {
+    width: 100%;
+    margin-top: 6px;
+    min-height: 78px;
+}
+@media (max-width: 1120px) {
+    .ew-main .ew-kanban-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .ew-main .ew-kanban-grid {
+        grid-template-columns: 1fr;
+    }
+    .ew-app-drawer-panel {
+        border-radius: 16px 16px 0 0 !important;
+        height: 90vh !important;
+        align-self: flex-end;
+    }
+}
+
+/* ==================== MY CAREER — EXECUTIVE RESUME & COMP CARD STUDIO ==================== */
+.ew-main [data-ct-card].is-active-tool {
+    border-color: rgba(251, 191, 36, 0.72) !important;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.42), 0 18px 36px rgba(0, 0, 0, 0.45) !important;
+}
+
+.ew-resume-studio-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 214, 170, 0.18);
+}
+
+.ew-resume-tpl-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(15, 6, 8, 0.72);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 214, 170, 0.22);
+}
+
+.ew-main .ew-resume-tpl-btn {
+    border: 0 !important;
+    background: transparent !important;
+    color: #e6cdc3 !important;
+    padding: 5px 11px !important;
+    border-radius: 7px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+}
+
+.ew-main .ew-resume-tpl-btn.active {
+    background: rgba(220, 38, 38, 0.88) !important;
+    color: #ffffff !important;
+}
+
+.ew-resume-editor-panel {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(15, 6, 8, 0.78);
+    border: 1px solid rgba(253, 230, 138, 0.26);
+}
+
+.ew-resume-paper-frame {
+    margin-top: 18px;
+    padding: 20px;
+    border-radius: 14px;
+    background: radial-gradient(circle at top, rgba(255, 255, 255, 0.06), rgba(8, 3, 4, 0.72));
+    border: 1px solid rgba(255, 214, 170, 0.18);
+    overflow-x: auto;
+}
+
+/* Isolate printed A4 resume typography & surfaces from dark .ew-main !important overrides */
+#career-pro-workspace .ew-resume-paper {
+    --res-accent: #991b1b;
+    --res-accent-soft: #fef2f2;
+    --res-accent-border: #fecaca;
+    --res-head-bg: linear-gradient(135deg, #fffaf9 0%, #fff 100%);
+    --res-head-border: #991b1b;
+    --res-head-ink: #0f172a;
+    --res-head-sub: #991b1b;
+    --res-head-meta: #334155;
+    --res-side-bg: #f8fafc;
+    --res-ink: #0f172a;
+    --res-body: #334155;
+    --res-muted: #64748b;
+    --res-rule: #e2e8f0;
+    --res-badge-bg: #fef3c7;
+    --res-badge-ink: #92400e;
+    --res-badge-border: #fcd34d;
+
+    max-width: 860px;
+    margin: 0 auto;
+    background: #ffffff !important;
+    color: var(--res-ink) !important;
+    border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56);
+    overflow: hidden;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+#career-pro-workspace .ew-resume-paper.theme-noir {
+    --res-accent: #b45309;
+    --res-accent-soft: #fffbeb;
+    --res-accent-border: #fde68a;
+    --res-head-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --res-head-border: #d97706;
+    --res-head-ink: #ffffff;
+    --res-head-sub: #fbbf24;
+    --res-head-meta: #e2e8f0;
+    --res-side-bg: #f8fafc;
+    --res-badge-bg: rgba(251, 191, 36, 0.18);
+    --res-badge-ink: #fde68a;
+    --res-badge-border: rgba(251, 191, 36, 0.52);
+}
+
+#career-pro-workspace .ew-resume-paper.theme-minimal {
+    --res-accent: #0f172a;
+    --res-accent-soft: #f1f5f9;
+    --res-accent-border: #cbd5e1;
+    --res-head-bg: #ffffff;
+    --res-head-border: #0f172a;
+    --res-head-ink: #0f172a;
+    --res-head-sub: #475569;
+    --res-head-meta: #475569;
+    --res-side-bg: #f1f5f9;
+    --res-badge-bg: #e2e8f0;
+    --res-badge-ink: #0f172a;
+    --res-badge-border: #94a3b8;
+}
+
+#career-pro-workspace .ew-resume-paper * {
+    text-shadow: none !important;
+}
+
+#career-pro-workspace .ew-resume-paper h1,
+#career-pro-workspace .ew-resume-paper h2,
+#career-pro-workspace .ew-resume-paper h3,
+#career-pro-workspace .ew-resume-paper h4,
+#career-pro-workspace .ew-resume-paper strong {
+    color: var(--res-ink) !important;
+}
+
+#career-pro-workspace .ew-resume-paper p,
+#career-pro-workspace .ew-resume-paper li,
+#career-pro-workspace .ew-resume-paper td,
+#career-pro-workspace .ew-resume-paper th,
+#career-pro-workspace .ew-resume-paper span,
+#career-pro-workspace .ew-resume-paper div {
+    color: var(--res-body) !important;
+}
+
+#career-pro-workspace .ew-resume-masthead {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    padding: 26px 30px;
+    background: var(--res-head-bg) !important;
+    border-bottom: 3px solid var(--res-head-border);
+}
+
+#career-pro-workspace .ew-resume-masthead h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--res-head-ink) !important;
+    line-height: 1.15;
+}
+
+#career-pro-workspace .ew-resume-headline {
+    margin-top: 4px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--res-head-sub) !important;
+}
+
+#career-pro-workspace .ew-resume-subline {
+    margin-top: 3px;
+    font-size: 0.82rem;
+    color: var(--res-head-meta) !important;
+}
+
+#career-pro-workspace .ew-resume-photo {
+    width: 108px;
+    height: 132px;
+    border-radius: 8px;
+    object-fit: cover;
+    object-position: center top;
+    border: 2.5px solid var(--res-head-border);
+    flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+}
+
+#career-pro-workspace .ew-resume-monogram {
+    width: 108px;
+    height: 132px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #991b1b, #7f1d1d) !important;
+    color: #ffffff !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    border: 2.5px solid var(--res-head-border);
+    flex-shrink: 0;
+}
+
+#career-pro-workspace .ew-resume-badges-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+#career-pro-workspace .ew-resume-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px !important;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    background: var(--res-badge-bg) !important;
+    color: var(--res-badge-ink) !important;
+    border: 1px solid var(--res-badge-border) !important;
+}
+
+#career-pro-workspace .ew-resume-contact-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+    font-size: 0.80rem;
+}
+
+#career-pro-workspace .ew-resume-contact-bar span,
+#career-pro-workspace .ew-resume-contact-bar strong {
+    color: var(--res-head-meta) !important;
+}
+
+#career-pro-workspace .ew-resume-contact-bar a {
+    color: var(--res-head-sub) !important;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+#career-pro-workspace .ew-resume-body-grid {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+}
+
+#career-pro-workspace .ew-resume-sidebar {
+    background: var(--res-side-bg) !important;
+    padding: 22px 20px;
+    border-right: 1px solid var(--res-rule);
+}
+
+#career-pro-workspace .ew-resume-main {
+    padding: 22px 26px;
+    background: #ffffff !important;
+}
+
+#career-pro-workspace .ew-resume-sec {
+    margin-bottom: 18px;
+}
+
+#career-pro-workspace .ew-resume-sec:last-child {
+    margin-bottom: 0;
+}
+
+#career-pro-workspace .ew-resume-sec-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--res-accent) !important;
+    border-bottom: 1.5px solid var(--res-rule);
+    padding-bottom: 4px;
+    margin: 0 0 10px;
+}
+
+#career-pro-workspace .ew-resume-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--res-rule);
+    font-size: 0.79rem;
+}
+
+#career-pro-workspace .ew-resume-kv:last-child {
+    border-bottom: 0;
+}
+
+#career-pro-workspace .ew-resume-kv span {
+    color: var(--res-muted) !important;
+}
+
+#career-pro-workspace .ew-resume-kv strong {
+    text-align: right;
+    color: var(--res-ink) !important;
+}
+
+#career-pro-workspace .ew-resume-chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+#career-pro-workspace .ew-resume-chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--res-accent-soft) !important;
+    border: 1px solid var(--res-accent-border);
+    color: var(--res-accent) !important;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+#career-pro-workspace .ew-resume-statement {
+    margin: 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--res-accent);
+    background: var(--res-side-bg) !important;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.58;
+    color: var(--res-body) !important;
+}
+
+#career-pro-workspace .ew-resume-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.80rem;
+}
+
+#career-pro-workspace .ew-resume-table th {
+    text-align: left;
+    font-size: 0.70rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--res-muted) !important;
+    border-bottom: 1.5px solid var(--res-rule);
+    padding: 5px 6px 6px 0;
+}
+
+#career-pro-workspace .ew-resume-table td {
+    padding: 7px 6px 7px 0;
+    border-bottom: 1px solid var(--res-rule);
+    vertical-align: top;
+}
+
+#career-pro-workspace .ew-resume-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#career-pro-workspace .ew-resume-status-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    background: var(--res-accent-soft) !important;
+    color: var(--res-accent) !important;
+    border: 1px solid var(--res-accent-border);
+    white-space: nowrap;
+}
+
+#career-pro-workspace .ew-resume-quote {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #fffbeb !important;
+    border: 1px solid #fde68a;
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+#career-pro-workspace .ew-resume-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 26px;
+    background: var(--res-side-bg) !important;
+    border-top: 1px solid var(--res-rule);
+    font-size: 0.73rem;
+    color: var(--res-muted) !important;
+}
+
+@media (max-width: 780px) {
+    #career-pro-workspace .ew-resume-masthead {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+    }
+    #career-pro-workspace .ew-resume-body-grid {
+        grid-template-columns: 1fr;
+    }
+    #career-pro-workspace .ew-resume-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--res-rule);
+    }
+    .ew-resume-paper-frame {
+        padding: 10px;
+    }
 }

@@ -174,14 +174,23 @@ body.ew-pro-laptop-page {
 }
 
 .ew-closed-apple-star {
-    width: 68px;
-    height: 68px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(220, 38, 38, 0.34) 0%, rgba(24, 9, 12, 0.94) 100%);
-    border: 1px solid rgba(251, 191, 36, 0.55);
+    overflow: hidden;
+    background: transparent;
+    border: none;
     display: grid;
     place-items: center;
     box-shadow: 0 0 28px rgba(220, 38, 38, 0.45), 0 0 14px rgba(251, 191, 36, 0.24);
+}
+
+.ew-closed-apple-star img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-closed-front-edge {

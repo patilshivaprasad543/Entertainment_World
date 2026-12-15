@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Investor Dashboard — Entertainment World</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
@@ -132,12 +133,16 @@
             -webkit-backdrop-filter: blur(20px) saturate(140%);
         }
         .ew-brand-logo {
-            background: linear-gradient(145deg, #1b2832 0%, #091116 100%);
-            border: 1px solid rgba(52, 211, 153, 0.42);
-            border-radius: 11px;
-            box-shadow: 0 0 18px rgba(16, 185, 129, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 8px 20px -8px rgb(0 0 0 / .6);
         }
-        .ew-brand-logo svg { fill: none; }
+        .ew-brand-logo img, .ew-site-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
         .ew-brand-sub { color: var(--accent2); letter-spacing: 0.14em; font-size: 0.65rem; font-weight: 700; }
         .ew-topbar-link {
             color: #94a3b8;
@@ -588,7 +593,7 @@
         <div class="ew-topbar-left">
             <button type="button" id="ew-menu-toggle" class="ew-menu-toggle" aria-label="Toggle navigation">&#9776;</button>
             <div class="ew-brand-lockup">
-                <span class="ew-brand-logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5.5 15.5 12.5a3.5 3.5 0 0 1-5 5L5.5 12.5a3.5 3.5 0 0 1 5-5l1.5 1.5" stroke="#e2e8f0"></path><path d="M15.5 18.5 8.5 11.5a3.5 3.5 0 0 1 5-5l5 5a3.5 3.5 0 0 1-5 5L12 15" stroke="#34d399"></path></svg></span>
+                <span class="ew-brand-logo" aria-hidden="true"><img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img"></span>
                 <div class="ew-brand-stack">
                     <span class="ew-brand">Entertainment World</span>
                     <span class="ew-brand-sub">INVESTOR &amp; DEAL ROOM</span>
@@ -1009,8 +1014,9 @@
     <script src="/js/ew-invoice-pdf.js?v=5"></script>
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/investor-dashboard.js?v=13"></script>
-    <script src="/js/shared-platform-hub.js?v=36"></script>
+    <script src="/js/shared-platform-hub.js?v=38"></script>
     <script src="/js/ai-chatbot.js"></script>
+    <script src="/js/ew-logo-lightbox.js?v=3"></script>
     <script>
         /* Falling money background: gold coins ($ € ₹ £ ¥) and green banknotes */
         (function () {

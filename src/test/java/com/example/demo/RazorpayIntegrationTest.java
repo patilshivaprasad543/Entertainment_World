@@ -347,6 +347,8 @@ class RazorpayIntegrationTest {
         paidEvent.setCity("Mumbai");
         paidEvent.setEventDate(LocalDate.now().plusDays(10));
         paidEvent.setStatus("PUBLISHED");
+        paidEvent.setPassesPublished(true);
+        paidEvent.setPassPrice(new BigDecimal("499.00"));
         paidEvent.setBudget(new BigDecimal("499.00"));
         paidEvent.setCreatedAt(LocalDateTime.now());
         paidEvent = eventRepository.save(paidEvent);
@@ -354,6 +356,23 @@ class RazorpayIntegrationTest {
         UserAccount audience = new UserAccount("Audience Fan " + suffix, "aud-rzp-" + suffix + "@example.org", "Secret123!", UserRole.USER);
         audience.setVerificationStatus(VerificationStatus.APPROVED);
         audience = userAccountRepository.save(audience);
+
+        SubscriptionPlan stdUserPlan = subscriptionPlanRepository.findByDashboardRoleAndTier(UserRole.USER, "STANDARD")
+                .orElseThrow();
+        UserSubscription stdSub = new UserSubscription();
+        stdSub.setUser(audience);
+        stdSub.setPlan(stdUserPlan);
+        stdSub.setBillingCycle("MONTHLY");
+        stdSub.setStatus("ACTIVE");
+        stdSub.setStartDate(LocalDate.now());
+        stdSub.setEndDate(LocalDate.now().plusDays(30));
+        stdSub.setAmountPaid(new BigDecimal("99.00"));
+        stdSub.setTaxAmount(BigDecimal.ZERO);
+        stdSub.setTotalPaid(new BigDecimal("99.00"));
+        stdSub.setPaymentReference("TEST_STD_" + suffix);
+        stdSub.setInvoiceNumber("SUB-TEST-" + suffix);
+        stdSub.setCreatedAt(LocalDateTime.now());
+        userSubscriptionRepository.save(stdSub);
 
         MvcResult audLogin = mockMvc.perform(post("/api/auth/users/login")
                         .contentType(MediaType.APPLICATION_JSON)

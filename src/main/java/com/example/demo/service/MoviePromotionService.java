@@ -38,7 +38,11 @@ public class MoviePromotionService {
     private final CastingProjectRepository projectRepo;
     private final VendorNotificationRepository vendorNotificationRepo;
     private final NotificationService companyNotificationService;
-    private final PlatformPaymentRecordRepository platformPaymentRepo;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformPaymentRecordRepository platformPaymentRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
 
     public MoviePromotionService(
             PromotionCampaignRepository campaignRepo,
@@ -556,6 +560,9 @@ public class MoviePromotionService {
         InfluencerPromotionRequest req = findOwnedInfluencerRequest(influencerUser, requestId);
         String action = str(actionRaw).toUpperCase(Locale.ROOT);
         if ("ACCEPT".equals(action) || "ACCEPTED".equals(action)) {
+            if (!"ACCEPTED".equalsIgnoreCase(req.getStatus()) && planGuardService != null) {
+                planGuardService.requirePromotionSlot(influencerUser);
+            }
             req.setStatus("ACCEPTED");
         } else if ("DECLINE".equals(action) || "DECLINED".equals(action)) {
             req.setStatus("DECLINED");

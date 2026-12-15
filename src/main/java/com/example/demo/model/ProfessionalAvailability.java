@@ -27,6 +27,15 @@ public class ProfessionalAvailability {
     @Column(length = 250)
     private String note;
 
+    @Column(name = "booking_source", length = 120)
+    private String bookingSource;
+
+    @Column(name = "source_key", length = 200)
+    private String sourceKey;
+
+    @Column(name = "manual_override", nullable = false)
+    private boolean manualOverride = false;
+
     public ProfessionalAvailability() {
     }
 
@@ -39,4 +48,10 @@ public class ProfessionalAvailability {
     public void setStatus(String status) { this.status = status; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+    public String getBookingSource() { return bookingSource; }
+    public void setBookingSource(String bookingSource) { this.bookingSource = bookingSource; }
+    public String getSourceKey() { return sourceKey; }
+    public void setSourceKey(String sourceKey) { this.sourceKey = sourceKey; }
+    public boolean isManualOverride() { return manualOverride; }
+    public void setManualOverride(boolean manualOverride) { this.manualOverride = manualOverride; }
 }

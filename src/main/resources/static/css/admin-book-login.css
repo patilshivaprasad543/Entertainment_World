@@ -790,15 +790,24 @@ body.ew-admin-book-page::before {
 }
 
 .ew-book-crest {
-    width: 72px;
-    height: 72px;
+    width: 82px;
+    height: 82px;
     border-radius: 50%;
-    border: 2px solid rgba(109, 224, 18, 0.72);
-    background: radial-gradient(circle, rgba(109, 224, 18, 0.24), rgba(16, 38, 3, 0.88));
+    overflow: hidden;
+    border: none;
+    background: transparent;
     display: grid;
     place-items: center;
     box-shadow: 0 0 28px rgba(109, 224, 18, 0.36);
     animation: ewCrestFloat 3.6s ease-in-out infinite;
+}
+
+.ew-book-crest img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 @keyframes ewCrestFloat {

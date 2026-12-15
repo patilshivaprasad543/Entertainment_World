@@ -4,8 +4,10 @@
     <div class="mx-auto grid max-w-7xl items-center gap-6 px-4 lg:grid-cols-12">
         <div id="jsp-how-guitar-wrap" style="transform: translate3d(-460px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;"
              class="flex items-end justify-center lg:col-span-5">
-            <img src="${pageContext.request.contextPath}/images/home/musician-guitar-cutout.png" alt="Musician with guitar" loading="lazy"
-                 class="h-[520px] w-auto max-w-none object-contain drop-shadow-[0_26px_38px_rgba(15,23,42,0.20)] sm:h-[580px] lg:h-[620px]" />
+            <figure class="ew-pop-figure is-role-2" style="width:min(380px,100%);">
+                <img src="${pageContext.request.contextPath}/images/home/musician-guitar-cutout.png" alt="Musician with guitar" loading="lazy" />
+                <figcaption>SIMPLE WORKFLOW</figcaption>
+            </figure>
         </div>
 
         <div class="flex flex-col justify-center lg:col-span-7">
@@ -77,9 +79,12 @@
 
         <div class="space-y-12">
             <!-- Role 1 -->
-            <article class="jsp-role-row grid items-center gap-8 overflow-hidden md:grid-cols-2" data-dir="-1">
+            <article class="jsp-role-row grid items-center gap-8 md:grid-cols-2" data-dir="-1">
                 <div class="jsp-role-media flex items-end justify-center" style="transform: translate3d(-380px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;">
-                    <img src="${pageContext.request.contextPath}/images/home/professionals-cutout.png" alt="ENTERTAINMENT PROFESSIONALS" loading="lazy" class="h-[360px] w-auto max-w-full object-contain drop-shadow-[0_24px_34px_rgba(15,23,42,0.18)] sm:h-[400px]" />
+                    <figure class="ew-pop-figure is-role-1">
+                        <img src="${pageContext.request.contextPath}/images/home/professionals-cutout.png" alt="ENTERTAINMENT PROFESSIONALS" loading="lazy" />
+                        <figcaption>PROFESSIONALS</figcaption>
+                    </figure>
                 </div>
                 <div>
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">ENTERTAINMENT PROFESSIONALS</span>
@@ -90,9 +95,12 @@
             </article>
 
             <!-- Role 2 -->
-            <article class="jsp-role-row grid items-center gap-8 overflow-hidden md:grid-cols-2" data-dir="1">
+            <article class="jsp-role-row grid items-center gap-8 md:grid-cols-2" data-dir="1">
                 <div class="jsp-role-media flex items-end justify-center md:order-2" style="transform: translate3d(380px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;">
-                    <img src="${pageContext.request.contextPath}/images/home/casting-cutout.png" alt="CASTING & PRODUCTION COMPANIES" loading="lazy" class="h-[360px] w-auto max-w-full object-contain drop-shadow-[0_24px_34px_rgba(15,23,42,0.18)] sm:h-[400px]" />
+                    <figure class="ew-pop-figure is-role-2">
+                        <img src="${pageContext.request.contextPath}/images/home/casting-cutout.png" alt="CASTING & PRODUCTION COMPANIES" loading="lazy" />
+                        <figcaption>CASTING &amp; PRODUCTION</figcaption>
+                    </figure>
                 </div>
                 <div>
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">CASTING &amp; PRODUCTION COMPANIES</span>
@@ -103,9 +111,12 @@
             </article>
 
             <!-- Role 3 -->
-            <article class="jsp-role-row grid items-center gap-8 overflow-hidden md:grid-cols-2" data-dir="-1">
+            <article class="jsp-role-row grid items-center gap-8 md:grid-cols-2" data-dir="-1">
                 <div class="jsp-role-media flex items-end justify-center" style="transform: translate3d(-380px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;">
-                    <img src="${pageContext.request.contextPath}/images/home/events-cutout.png" alt="EVENT ORGANIZERS" loading="lazy" class="h-[360px] w-auto max-w-full object-contain drop-shadow-[0_24px_34px_rgba(15,23,42,0.18)] sm:h-[400px]" />
+                    <figure class="ew-pop-figure is-role-3">
+                        <img src="${pageContext.request.contextPath}/images/home/events-cutout.png" alt="EVENT ORGANIZERS" loading="lazy" />
+                        <figcaption>EVENT ORGANIZERS</figcaption>
+                    </figure>
                 </div>
                 <div>
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">EVENT ORGANIZERS</span>
@@ -116,9 +127,12 @@
             </article>
 
             <!-- Role 4 -->
-            <article class="jsp-role-row grid items-center gap-8 overflow-hidden md:grid-cols-2" data-dir="1">
+            <article class="jsp-role-row grid items-center gap-8 md:grid-cols-2" data-dir="1">
                 <div class="jsp-role-media flex items-end justify-center md:order-2" style="transform: translate3d(380px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;">
-                    <img src="${pageContext.request.contextPath}/images/home/vendors-cutout.png" alt="VENDORS & VENUE PARTNERS" loading="lazy" class="h-[360px] w-auto max-w-full object-contain drop-shadow-[0_24px_34px_rgba(15,23,42,0.18)] sm:h-[400px]" />
+                    <figure class="ew-pop-figure is-role-4">
+                        <img src="${pageContext.request.contextPath}/images/home/vendors-cutout.png" alt="VENDORS & VENUE PARTNERS" loading="lazy" />
+                        <figcaption>VENDORS &amp; VENUES</figcaption>
+                    </figure>
                 </div>
                 <div>
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">VENDORS &amp; VENUE PARTNERS</span>
@@ -129,9 +143,12 @@
             </article>
 
             <!-- Role 5 -->
-            <article class="jsp-role-row grid items-center gap-8 overflow-hidden md:grid-cols-2" data-dir="-1">
+            <article class="jsp-role-row grid items-center gap-8 md:grid-cols-2" data-dir="-1">
                 <div class="jsp-role-media flex items-end justify-center" style="transform: translate3d(-380px, 0, 0); opacity: 0.15; transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease-out;">
-                    <img src="${pageContext.request.contextPath}/images/home/brands-cutout.png" alt="BRAND PROMOTIONS" loading="lazy" class="h-[360px] w-auto max-w-full object-contain drop-shadow-[0_24px_34px_rgba(15,23,42,0.18)] sm:h-[400px]" />
+                    <figure class="ew-pop-figure is-role-5">
+                        <img src="${pageContext.request.contextPath}/images/home/brands-cutout.png" alt="BRAND PROMOTIONS" loading="lazy" />
+                        <figcaption>BRAND PROMOTIONS</figcaption>
+                    </figure>
                 </div>
                 <div>
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">BRAND PROMOTIONS</span>

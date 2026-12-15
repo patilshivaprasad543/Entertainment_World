@@ -541,25 +541,25 @@ public class RazorpayPaymentService {
             }
             case "EVENT_PASS" -> {
                 int guestCount = Math.max(1, parseInt(metadata.get("guestCount"), 1));
+                Long eventId = parseLong(metadata.get("targetId"));
+                Event ev = eventId != null ? eventRepository.findById(eventId).orElse(null) : null;
                 if (payer.user() != null) {
-                    int maxPasses = subscriptionService.maxEventPassesForUser(payer.user());
                     long activePasses = audienceBookingRepository.findByUserAccountOrderByIdDesc(payer.user()).stream()
                             .filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                            .mapToLong(this::extractGuestCount)
+                            .mapToLong(SubscriptionService::extractEventPassGuestCount)
                             .sum();
-                    if (activePasses + guestCount > maxPasses) {
-                        throw new ResponseStatusException(
-                                HttpStatus.FORBIDDEN,
-                                "Event pass limit exceeded (" + activePasses + " used + " + guestCount + " requested > " + maxPasses + " allowed for your plan). Upgrade your plan to book more passes."
-                        );
-                    }
+                    long eventSoldPasses = ev != null
+                            ? audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", ev.getId()).stream()
+                                    .filter(b -> !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
+                                    .mapToLong(SubscriptionService::extractEventPassGuestCount)
+                                    .sum()
+                            : 0L;
+                    subscriptionService.validateEventPassQuotaAndPriority(
+                            payer.user(), ev, guestCount, activePasses, eventSoldPasses
+                    );
                 }
-                Long eventId = parseLong(metadata.get("targetId"));
-                if (eventId != null) {
-                    Event ev = eventRepository.findById(eventId).orElse(null);
-                    if (ev != null && ev.getPassPrice() != null && ev.getPassPrice().compareTo(BigDecimal.ZERO) > 0) {
-                        yield ev.getPassPrice().multiply(BigDecimal.valueOf(guestCount)).setScale(2, RoundingMode.HALF_UP);
-                    }
+                if (ev != null && ev.getPassPrice() != null && ev.getPassPrice().compareTo(BigDecimal.ZERO) > 0) {
+                    yield ev.getPassPrice().multiply(BigDecimal.valueOf(guestCount)).setScale(2, RoundingMode.HALF_UP);
                 }
                 yield requestedAmount;
             }
@@ -823,8 +823,11 @@ public class RazorpayPaymentService {
                 booking.setVenueOrHost(truncate(str(metadata.get("venueOrHost")), 180));
                 booking.setScheduledSlot(truncate(str(metadata.get("scheduledSlot")), 120));
                 booking.setAmount(tx.getAmountInr());
+                String priorityLevel = subscriptionService.resolveEventBookingPriority(payer.user());
+                if ("LOCKED".equals(priorityLevel)) priorityLevel = "STANDARD";
                 booking.setStatus("CONFIRMED");
                 booking.setTicketCode("EW-PASS-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
+                booking.setPriorityLevel(priorityLevel);
                 String metaNotes = str(metadata.get("notes"));
                 booking.setNotes(truncate((metaNotes.isBlank() ? "" : metaNotes + " | ") + "Razorpay Payment ID: " + tx.getRazorpayPaymentId(), 4000));
                 booking.setCreatedAt(LocalDateTime.now());
@@ -853,7 +856,9 @@ public class RazorpayPaymentService {
                 yield Map.of(
                         "bookingId", savedBooking.getId(),
                         "bookingCode", savedBooking.getBookingCode(),
-                        "ticketCode", savedBooking.getTicketCode()
+                        "ticketCode", savedBooking.getTicketCode(),
+                        "priorityLevel", priorityLevel,
+                        "priorityLabel", subscriptionService.resolveEventBookingPriorityLabel(priorityLevel)
                 );
             }
             case "INVESTOR_COMMITMENT" -> {

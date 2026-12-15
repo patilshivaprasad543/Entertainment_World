@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Event Management Login — Entertainment World</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/auth.css?v=5">
@@ -28,9 +29,16 @@
                 url('/images/tour/tour-step1.jpg') center/cover no-repeat !important;
         }
         body[data-role="EVENT_MANAGEMENT"] .pro-brand-logo {
-            background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
-            box-shadow: 0 0 18px rgb(37 99 235 / .45) !important;
+            width: 42px !important;
+            height: 42px !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 50% !important;
+            overflow: hidden !important;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35) !important;
         }
+        body[data-role="EVENT_MANAGEMENT"] .pro-brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
         body[data-role="EVENT_MANAGEMENT"] .pro-brand-sub,
         body[data-role="EVENT_MANAGEMENT"] .pro-eyebrow,
         body[data-role="EVENT_MANAGEMENT"] .pro-showcase-copy h1 em {
@@ -124,9 +132,7 @@
                     <a href="/index.html" class="pro-back-pill">&larr; All Modules</a>
                     <div class="pro-brand-lockup">
                         <span class="pro-brand-logo" aria-hidden="true">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                            </svg>
+                            <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
                         </span>
                         <div>
                             <span class="pro-brand-name">Entertainment World</span>
@@ -334,5 +340,6 @@
     <script src="/js/forgot-password.js?v=1"></script>
     <script src="/js/ew-terms.js?v=1"></script>
     <script src="/js/ew-unified-rope-bg.js?v=2"></script>
+<script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

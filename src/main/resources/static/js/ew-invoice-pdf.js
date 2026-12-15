@@ -23,6 +23,11 @@
         const cycle = inv.billingCycle || inv.paymentMethod || inv.moduleType || 'ONE_TIME';
         const status = String(inv.status || inv.paymentStatus || 'PAID').toUpperCase();
         const isPaid = ['PAID', 'ACTIVE', 'COMPLETED', 'CONFIRMED', 'SETTLED', 'RELEASED', 'VERIFIED'].includes(status);
+        const docTypeLabel = inv.docTypeLabel || (isPaid ? 'Tax Invoice' : 'Proforma Statement');
+        const sourceLabel = inv.sourceLabel || '';
+        const payerName = inv.payerName || '';
+        const advancePaidAmt = Number(inv.advancePaidAmount ?? 0);
+        const pendingAmt = Number(inv.pendingAmount ?? 0);
 
         const subtotal = Number(inv.subtotal ?? inv.amountPaid ?? inv.paidAmount ?? inv.totalPaid ?? inv.totalAmount ?? inv.amount ?? 0);
         const tax = Number(inv.taxAmount ?? inv.gstAmount ?? 0);
@@ -33,12 +38,14 @@
         const period = (inv.startDate || inv.endDate)
             ? `${inv.startDate || '—'} to ${inv.endDate || '—'}`
             : (inv.scheduledSlot || inv.paymentType || 'Standard Payment');
+        const itemSubtitle = inv.itemSubtitle || `Subscription & Platform Access • Validity: ${period}`;
         const payRef = inv.paymentReference || inv.razorpayPaymentId || inv.transactionReference || inv.transactionReferenceUtr || '';
 
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    ${window.location?.origin ? `<base href="${esc(window.location.origin)}/">` : ''}
     <title>Invoice ${esc(invoiceNo)} — Entertainment World</title>
     <style>
         @page { size: A4; margin: 14mm; }
@@ -73,18 +80,17 @@
             gap: 12px;
         }
         .inv-logo {
-            width: 42px;
-            height: 42px;
-            border-radius: 10px;
-            background: rgba(251, 191, 36, 0.16);
-            border: 1px solid rgba(251, 191, 36, 0.45);
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: transparent;
+            border: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #fbbf24;
-            font-size: 20px;
-            font-weight: 800;
         }
+        .inv-logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
         .inv-brand-name { font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
         .inv-brand-sub { font-size: 11px; color: #cbd5e1; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
         .inv-badge-wrap { text-align: right; }
@@ -207,28 +213,30 @@
     <div class="inv-sheet">
         <div class="inv-header">
             <div class="inv-brand">
-                <div class="inv-logo">★</div>
+                <div class="inv-logo"><img src="/images/ew-logo.png" alt="Entertainment World"></div>
                 <div>
                     <div class="inv-brand-name">Entertainment World</div>
                     <div class="inv-brand-sub">Official Platform Billing</div>
                 </div>
             </div>
             <div class="inv-badge-wrap">
-                <span class="inv-doc-type">Tax Invoice</span>
+                <span class="inv-doc-type">${esc(docTypeLabel)}</span>
                 <div class="inv-number">${esc(invoiceNo)}</div>
             </div>
         </div>
         <div class="inv-body">
             <div class="inv-meta-grid">
                 <div class="inv-meta-box">
-                    <div class="inv-meta-label">Billed To</div>
+                    <div class="inv-meta-label">Billed To / Recipient</div>
                     <div class="inv-meta-row"><strong>${esc(inv.customerName || 'Entertainment World Member')}</strong></div>
                     ${inv.customerEmail ? `<div class="inv-meta-row">${esc(inv.customerEmail)}</div>` : ''}
                     ${inv.customerRole ? `<div class="inv-meta-row">Account Role: ${esc(inv.customerRole)}</div>` : ''}
+                    ${payerName ? `<div class="inv-meta-row">Payer / Client: <strong>${esc(payerName)}</strong></div>` : ''}
                 </div>
                 <div class="inv-meta-box">
                     <div class="inv-meta-label">Invoice Details</div>
                     <div class="inv-meta-row">Issued: <strong>${esc(issued)}</strong></div>
+                    ${sourceLabel ? `<div class="inv-meta-row">Source: <strong>${esc(sourceLabel)}</strong></div>` : ''}
                     <div class="inv-meta-row">Validity / Ref: <strong>${esc(period)}</strong></div>
                     ${payRef ? `<div class="inv-meta-row">Payment Ref: <strong>${esc(payRef)}</strong></div>` : ''}
                     <div class="inv-meta-row">Status: <span class="inv-status">${esc(status)}</span></div>
@@ -239,8 +247,8 @@
                 <thead>
                     <tr>
                         <th>Description</th>
-                        <th>Cycle</th>
-                        <th class="num">Base Amount</th>
+                        <th>Cycle / Method</th>
+                        <th class="num">Base / Paid</th>
                         <th class="num">GST / Tax</th>
                         <th class="num">Total</th>
                     </tr>
@@ -249,7 +257,7 @@
                     <tr>
                         <td>
                             <strong>${esc(title)}${esc(tier)}</strong>
-                            <div class="inv-item-sub">Subscription &amp; Platform Access • Validity: ${esc(period)}</div>
+                            <div class="inv-item-sub">${esc(itemSubtitle)}</div>
                         </td>
                         <td>${esc(cycle)}</td>
                         <td class="num">${esc(fmtInr(subtotal))}</td>
@@ -261,7 +269,9 @@
 
             <div class="inv-summary-wrap">
                 <div class="inv-summary">
-                    <div class="inv-sum-row"><span>Subtotal (after discount)</span><strong>${esc(fmtInr(subtotal))}</strong></div>
+                    <div class="inv-sum-row"><span>Subtotal / Credited</span><strong>${esc(fmtInr(subtotal))}</strong></div>
+                    ${advancePaidAmt > 0 ? `<div class="inv-sum-row"><span>Advance Paid</span><strong>${esc(fmtInr(advancePaidAmt))}</strong></div>` : ''}
+                    ${pendingAmt > 0 ? `<div class="inv-sum-row"><span>Balance Pending</span><strong>${esc(fmtInr(pendingAmt))}</strong></div>` : ''}
                     <div class="inv-sum-row"><span>GST / Tax</span><strong>${esc(fmtInr(tax))}</strong></div>
                     ${tds > 0 ? `<div class="inv-sum-row"><span>TDS</span><strong>${esc(fmtInr(tds))}</strong></div>` : ''}
                     <div class="inv-sum-total">
@@ -346,6 +356,8 @@
             members.push({ name: `Guest ${members.length + 1} (${attendee})`, phone: attendeePhone, email: '', note: '' });
         }
         const status = String(pass.status || 'CONFIRMED').toUpperCase();
+        const priorityLevel = String(pass.priorityLevel || 'STANDARD').toUpperCase();
+        const priorityLabel = pass.priorityLabel || (priorityLevel === 'VIP_PRIORITY' ? 'VIP Event Pass Priority' : (priorityLevel === 'EARLY_ACCESS' ? 'Premium Early Access Priority' : 'Standard Access'));
         const amount = Number(pass.amount || 0);
         const perPassAmount = amount > 0 ? amount / members.length : 0;
 
@@ -454,7 +466,9 @@
     ${members.map((mem, idx) => {
         const memCode = members.length > 1 ? `${ticketCode}-${idx + 1}` : ticketCode;
         const pageBreakCls = idx < members.length - 1 ? ' page-break' : '';
-        const passLabel = members.length > 1 ? `Official Event Pass • Pass ${idx + 1} of ${members.length}` : 'Official Event Pass • Admit One';
+        const passLabel = members.length > 1
+            ? `${priorityLabel} • Pass ${idx + 1} of ${members.length}`
+            : `${priorityLabel} • Admit One`;
         return `
     <div class="pass-card${pageBreakCls}">
         <div class="pass-head">
@@ -484,6 +498,10 @@
             <div class="pass-field">
                 <div class="pass-field-label">Pass Amount</div>
                 <div class="pass-field-val">${perPassAmount > 0 ? esc(fmtInr(perPassAmount)) : 'Complimentary / Free'}</div>
+            </div>
+            <div class="pass-field">
+                <div class="pass-field-label">Priority Access Tier</div>
+                <div class="pass-field-val">${esc(priorityLabel)}</div>
             </div>
             ${mem.email ? `
             <div class="pass-field">
@@ -581,49 +599,148 @@
 </html>`;
     }
 
-    function printHtmlAsPdf(html) {
-        const frame = document.createElement('iframe');
-        frame.style.position = 'fixed';
-        frame.style.right = '0';
-        frame.style.bottom = '0';
-        frame.style.width = '0';
-        frame.style.height = '0';
-        frame.style.border = '0';
-        document.body.appendChild(frame);
+    let lastPreviewHtml = '';
+    let lastPreviewFile = 'EntertainmentWorld-Invoice.html';
 
-        const doc = frame.contentWindow?.document;
-        if (!doc) {
-            frame.remove();
-            return;
+    function triggerHtmlFileDownload(html, filename) {
+        try {
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                a.remove();
+                URL.revokeObjectURL(url);
+            }, 1500);
+            return true;
+        } catch (_) {
+            return false;
         }
-        doc.open();
-        doc.write(html);
-        doc.close();
+    }
 
-        setTimeout(() => {
+    function sanitizeFilename(name) {
+        return String(name || 'EntertainmentWorld-Invoice')
+            .replace(/[^a-zA-Z0-9._-]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'EntertainmentWorld-Invoice';
+    }
+
+    function ensurePreviewModal() {
+        let wrap = document.getElementById('ew-invoice-preview-modal');
+        if (wrap) return wrap;
+
+        wrap = document.createElement('div');
+        wrap.id = 'ew-invoice-preview-modal';
+        wrap.hidden = true;
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.setAttribute('aria-label', 'Invoice Preview');
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:10120;background:rgba(10,3,5,0.80);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px;';
+        wrap.innerHTML = `
+            <div style="width:min(900px,100%);height:min(90vh,860px);display:flex;flex-direction:column;background:rgba(24,9,12,0.96);border:1px solid rgba(255,214,170,0.30);border-top:3px solid #dc2626;border-radius:16px;overflow:hidden;box-shadow:0 28px 72px rgba(0,0,0,0.68);">
+                <div style="flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(255,214,170,0.20);color:#ffffff;">
+                    <div style="min-width:0;">
+                        <strong id="ew-inv-prev-title" style="font-size:15px;color:#ffffff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Invoice Preview</strong>
+                        <span style="font-size:11.5px;color:#fde68a;">Review invoice details below, download a copy, or click Print / Save as PDF</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;">
+                        <button type="button" id="ew-inv-prev-download" style="padding:7px 14px;border-radius:9px;border:1px solid rgba(110,231,183,0.45);background:rgba(16,185,129,0.20);color:#d1fae5;font-size:12.5px;font-weight:700;cursor:pointer;">⬇ Download Invoice</button>
+                        <button type="button" id="ew-inv-prev-print" style="padding:7px 14px;border-radius:9px;border:none;background:#dc2626;color:#ffffff;font-size:12.5px;font-weight:700;cursor:pointer;">🖨️ Print / Save PDF</button>
+                        <button type="button" id="ew-inv-prev-close" style="padding:7px 13px;border-radius:9px;border:1px solid rgba(255,214,170,0.32);background:rgba(255,255,255,0.10);color:#fff7ed;font-size:12.5px;font-weight:700;cursor:pointer;">✕ Close</button>
+                    </div>
+                </div>
+                <iframe id="ew-inv-prev-frame" title="Invoice Document" style="flex:1 1 auto;width:100%;height:100%;border:0;background:#ffffff;"></iframe>
+            </div>
+        `;
+        document.body.appendChild(wrap);
+
+        const closeModal = () => {
+            wrap.hidden = true;
+            wrap.style.display = 'none';
+            const frame = document.getElementById('ew-inv-prev-frame');
+            if (frame) frame.removeAttribute('srcdoc');
+        };
+
+        wrap.querySelector('#ew-inv-prev-close')?.addEventListener('click', closeModal);
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !wrap.hidden) closeModal();
+        });
+        wrap.querySelector('#ew-inv-prev-download')?.addEventListener('click', () => {
+            if (lastPreviewHtml) triggerHtmlFileDownload(lastPreviewHtml, lastPreviewFile);
+        });
+        wrap.querySelector('#ew-inv-prev-print')?.addEventListener('click', () => {
+            const frame = document.getElementById('ew-inv-prev-frame');
+            if (!frame || !frame.contentWindow) return;
             try {
                 frame.contentWindow.focus();
                 frame.contentWindow.print();
-            } finally {
-                setTimeout(() => frame.remove(), 1500);
+            } catch (_) {}
+        });
+
+        return wrap;
+    }
+
+    function printHtmlAsPdf(html, titleLabel = 'Document Preview', filenameHint = 'EntertainmentWorld-Document.html') {
+        lastPreviewHtml = html;
+        lastPreviewFile = sanitizeFilename(filenameHint) + (String(filenameHint).endsWith('.html') ? '' : '.html');
+        const wrap = ensurePreviewModal();
+        const titleEl = wrap.querySelector('#ew-inv-prev-title');
+        const frame = wrap.querySelector('#ew-inv-prev-frame');
+        if (titleEl) titleEl.textContent = titleLabel;
+        wrap.hidden = false;
+        wrap.style.display = 'flex';
+        if (frame) {
+            if ('srcdoc' in frame) {
+                frame.srcdoc = html;
+            } else {
+                const doc = frame.contentWindow?.document;
+                if (doc) {
+                    doc.open();
+                    doc.write(html);
+                    doc.close();
+                }
             }
-        }, 250);
+        }
+    }
+
+    function previewInvoicePdf(inv) {
+        const no = inv?.invoiceNumber || inv?.reference || inv?.bookingCode || 'Invoice';
+        const label = inv?.docTypeLabel || 'Tax Invoice';
+        printHtmlAsPdf(buildInvoiceHtml(inv || {}), `${label} — ${no}`, `EW-Invoice-${no}.html`);
+    }
+
+    function downloadInvoiceDirect(inv) {
+        const no = inv?.invoiceNumber || inv?.reference || inv?.bookingCode || 'Invoice';
+        const html = buildInvoiceHtml(inv || {});
+        const ok = triggerHtmlFileDownload(html, `${sanitizeFilename(`EW-Invoice-${no}`)}.html`);
+        if (!ok) previewInvoicePdf(inv);
+        return ok;
     }
 
     function downloadInvoicePdf(inv) {
-        printHtmlAsPdf(buildInvoiceHtml(inv || {}));
+        previewInvoicePdf(inv);
     }
 
     function downloadEventPassPdf(pass) {
-        printHtmlAsPdf(buildEventPassHtml(pass || {}));
+        const code = pass?.ticketCode || pass?.bookingCode || 'Event Pass';
+        printHtmlAsPdf(buildEventPassHtml(pass || {}), `Event Pass — ${code}`, `EW-EventPass-${code}.html`);
     }
 
     function downloadSignedContractPdf(contract) {
-        printHtmlAsPdf(buildSignedContractHtml(contract || {}));
+        const title = contract?.title || contract?.contractTitle || 'Signed Agreement';
+        printHtmlAsPdf(buildSignedContractHtml(contract || {}), `Signed Agreement — ${title}`, `EW-Agreement-${title}.html`);
     }
 
     window.EWInvoicePdf = {
         download: downloadInvoicePdf,
+        preview: previewInvoicePdf,
+        downloadDirect: downloadInvoiceDirect,
         downloadEventPass: downloadEventPassPdf,
         downloadSignedContract: downloadSignedContractPdf
     };

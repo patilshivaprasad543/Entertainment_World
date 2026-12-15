@@ -58,12 +58,12 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
 
         List<PlanSeed> seeds = List.of(
                 // 2. Professional (ACTOR)
-                new PlanSeed(UserRole.ACTOR, "FREE", "Professional Free", 0, 5, 1,
-                        "Create Profile|5 Portfolio Uploads|Audition Applications|Availability Calendar"),
-                new PlanSeed(UserRole.ACTOR, "PREMIUM", "Professional Premium", 199, 20, 1,
-                        "20 Portfolio Uploads|Advanced Job & Event Filters|AI Portfolio Builder|Portfolio Analytics|AI Audition Practice (5/mo)|Enhanced Digital Passport"),
-                new PlanSeed(UserRole.ACTOR, "PRO", "Professional Pro", 399, 50, 1,
-                        "50 Portfolio Uploads|All Premium Features|AI Audition Practice (20/mo)|Priority Support|500 Wishlist Items"),
+                new PlanSeed(UserRole.ACTOR, "FREE", "Professional Free", 0, 5, 1, 5, 2, 10, 0,
+                        "Create Profile|5 Portfolio Video Uploads|5 Project Applications / mo|2 Promotions / mo|10 Wishlist Items|Availability Calendar|Basic Opportunity Search|Standard Support (24h SLA)"),
+                new PlanSeed(UserRole.ACTOR, "PREMIUM", "Professional Premium", 199, 20, 1, 25, 10, 100, 5,
+                        "20 Portfolio Video Uploads|25 Project Applications / mo|10 Promotions / mo|100 Wishlist Items|Advanced Job & Event Filters|AI Portfolio Builder|Career & Portfolio Analytics|AI Audition Practice (5/mo)|Enhanced Digital Passport & Resume|Priority Casting Boost"),
+                new PlanSeed(UserRole.ACTOR, "PRO", "Professional Pro", 399, 50, 1, -1, -1, 500, 20,
+                        "50 Portfolio Video Uploads|Unlimited Project Applications|Unlimited Promotions|500 Wishlist Items|All Premium Features|AI Audition Practice (20/mo)|Priority Support (2h VIP SLA)|Top Priority Placement"),
 
                 // 3. Vendors
                 new PlanSeed(UserRole.VENDOR, "FREE", "Vendors Free", 0, 1, 1,
@@ -118,7 +118,10 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
 
         for (PlanSeed seed : seeds) {
             var existingOpt = planRepository.findByDashboardRoleAndTier(seed.role, seed.tier);
-            if (existingOpt.isEmpty() || seed.role == UserRole.INVESTOR || (seed.role == UserRole.USER && "FREE".equalsIgnoreCase(seed.tier))) {
+            boolean actorUpgradeNeeded = seed.role == UserRole.ACTOR
+                    && existingOpt.isPresent()
+                    && (existingOpt.get().getProjectApplicationsLimit() == null || existingOpt.get().getPromotionsLimit() == null);
+            if (existingOpt.isEmpty() || actorUpgradeNeeded || seed.role == UserRole.INVESTOR || (seed.role == UserRole.USER && "FREE".equalsIgnoreCase(seed.tier))) {
                 SubscriptionPlan p = existingOpt.orElseGet(SubscriptionPlan::new);
                 p.setDashboardRole(seed.role);
                 p.setTier(seed.tier);
@@ -132,6 +135,10 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
                 p.setDurationDays(30);
                 p.setUsageLimit(seed.usageLimit);
                 p.setTeamAccountsLimit(seed.teamLimit);
+                p.setProjectApplicationsLimit(seed.projectLimit);
+                p.setPromotionsLimit(seed.promoLimit);
+                p.setWishlistLimit(seed.wishlistLimit);
+                p.setAiPracticeLimit(seed.aiPracticeLimit);
                 p.setFeaturesSummary(seed.features);
                 p.setActive(true);
                 p.setVisible(true);
@@ -191,7 +198,22 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
         }
     }
 
-    private record PlanSeed(UserRole role, String tier, String name, int monthlyPrice, int usageLimit, int teamLimit, String features) {
+    private record PlanSeed(
+            UserRole role,
+            String tier,
+            String name,
+            int monthlyPrice,
+            int usageLimit,
+            int teamLimit,
+            Integer projectLimit,
+            Integer promoLimit,
+            Integer wishlistLimit,
+            Integer aiPracticeLimit,
+            String features
+    ) {
+        PlanSeed(UserRole role, String tier, String name, int monthlyPrice, int usageLimit, int teamLimit, String features) {
+            this(role, tier, name, monthlyPrice, usageLimit, teamLimit, null, null, null, null, features);
+        }
     }
 
     private record BrandAdsSeed(String tier, String name, int monthlyPrice, int annualPrice, int usageLimit, int teamLimit, String features) {

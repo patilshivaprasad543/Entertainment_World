@@ -45,6 +45,12 @@ public class BrandCampaignService {
     private final CategoryVendorBookingRepository vendorBookingRepository;
     private final AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalAvailabilitySyncService availabilitySyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
+
     public BrandCampaignService(
             BrandCompanyProfileRepository profileRepository,
             BrandCampaignRepository campaignRepository,
@@ -247,15 +253,19 @@ public class BrandCampaignService {
 
         if ("PUBLISHED".equals(next) && "DRAFT".equals(prev)) {
             notifyMatchingProfessionals(saved);
-        } else if (Set.of("PAUSED", "PUBLISHED", "CANCELLED").contains(next)) {
-            participantRepository.findByCampaignOrderByIdDesc(saved).forEach(part ->
-                    notificationRepository.save(new VendorNotification(
-                            part.getProfessional(),
-                            "Campaign Status: " + next + " (" + saved.getCampaignCode() + ")",
-                            "Campaign \"" + saved.getTitle() + "\" is now " + next + ".",
-                            "BRAND_CAMPAIGN_" + next,
-                            saved.getId()
-                    )));
+        } else if (Set.of("PAUSED", "PUBLISHED", "CANCELLED", "COMPLETED").contains(next)) {
+            participantRepository.findByCampaignOrderByIdDesc(saved).forEach(part -> {
+                if (availabilitySyncService != null && part.getProfessional() != null) {
+                    availabilitySyncService.syncForUser(part.getProfessional());
+                }
+                notificationRepository.save(new VendorNotification(
+                        part.getProfessional(),
+                        "Campaign Status: " + next + " (" + saved.getCampaignCode() + ")",
+                        "Campaign \"" + saved.getTitle() + "\" is now " + next + ".",
+                        "BRAND_CAMPAIGN_" + next,
+                        saved.getId()
+                ));
+            });
         }
         return toCampaignMap(saved, null);
     }
@@ -367,6 +377,9 @@ public class BrandCampaignService {
         inv.setStatus("CANCELLED");
         inv.setUpdatedAt(LocalDateTime.now());
         CampaignInvitation saved = invitationRepository.save(inv);
+        if (availabilitySyncService != null && saved.getProfessional() != null) {
+            availabilitySyncService.syncForUser(saved.getProfessional());
+        }
         auditLogService.record(brand, "BRAND_INVITATION_CANCEL", MODULE, saved.getId(), "PENDING", "CANCELLED",
                 "Cancelled invitation " + saved.getInvitationCode());
         return toInvitationMap(saved);
@@ -401,6 +414,9 @@ public class BrandCampaignService {
             BigDecimal agreed = nonNegative(
                     toDecimal(body.get("agreedCompensation"), app.getExpectedCompensation()), "agreedCompensation");
             ensureParticipant(app.getCampaign(), brand, app.getProfessional(), "APPLICATION", app.getId(), agreed);
+            if (availabilitySyncService != null && app.getProfessional() != null) {
+                availabilitySyncService.syncForUser(app.getProfessional());
+            }
         }
 
         CampaignApplication saved = applicationRepository.save(app);
@@ -1226,6 +1242,9 @@ public class BrandCampaignService {
         if (applicationRepository.existsByCampaignAndProfessionalAndStatusNot(camp, prof, "WITHDRAWN")) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this campaign.");
         }
+        if (planGuardService != null) {
+            planGuardService.requireProjectApplicationSlot(prof);
+        }
 
         BigDecimal expected = nonNegative(toDecimal(body.get("expectedCompensation"), camp.getBudgetMin()), "expectedCompensation");
         CampaignApplication app = new CampaignApplication();
@@ -1300,6 +1319,9 @@ public class BrandCampaignService {
         }
         inv.setUpdatedAt(LocalDateTime.now());
         CampaignInvitation saved = invitationRepository.save(inv);
+        if (availabilitySyncService != null && saved.getProfessional() != null) {
+            availabilitySyncService.syncForUser(saved.getProfessional());
+        }
         auditLogService.record(prof, "PROF_CAMPAIGN_INVITE_" + action, MODULE, saved.getId(), "PENDING", saved.getStatus(),
                 prof.getFullName() + " responded " + action + " to invitation " + saved.getInvitationCode());
 

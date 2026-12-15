@@ -28,22 +28,24 @@
     function statusBadge(c) {
         const s = String(c.status || 'PENDING_SIGNATURE');
         const colors = {
-            PENDING_SIGNATURE: ['#fef3c7', '#b45309'],
-            CHANGES_REQUESTED: ['#fee2e2', '#b91c1c'],
-            PROFESSIONAL_SIGNED: ['#dbeafe', '#1d4ed8'],
-            ACTIVE: c.expiringSoon ? ['#fef3c7', '#b45309'] : ['#dcfce7', '#15803d'],
-            EXPIRED: ['#ffe4e6', '#be123c'],
-            CANCELLED: ['#f1f5f9', '#475569']
+            PENDING_SIGNATURE: ['rgba(245, 158, 11, 0.22)', '#fde68a', 'rgba(253, 230, 138, 0.42)'],
+            CHANGES_REQUESTED: ['rgba(220, 38, 38, 0.26)', '#fecaca', 'rgba(252, 165, 165, 0.45)'],
+            PROFESSIONAL_SIGNED: ['rgba(59, 130, 246, 0.24)', '#bfdbfe', 'rgba(147, 197, 253, 0.42)'],
+            ACTIVE: c.expiringSoon
+                ? ['rgba(245, 158, 11, 0.22)', '#fde68a', 'rgba(253, 230, 138, 0.42)']
+                : ['rgba(16, 185, 129, 0.22)', '#6ee7b7', 'rgba(110, 231, 183, 0.42)'],
+            EXPIRED: ['rgba(244, 63, 94, 0.24)', '#fda4af', 'rgba(253, 164, 175, 0.42)'],
+            CANCELLED: ['rgba(148, 163, 184, 0.18)', '#e2e8f0', 'rgba(203, 213, 225, 0.30)']
         };
-        const [bg, fg] = colors[s] || ['#f1f5f9', '#334155'];
+        const [bg, fg, bd] = colors[s] || ['rgba(148, 163, 184, 0.18)', '#e2e8f0', 'rgba(203, 213, 225, 0.30)'];
         const label = s === 'ACTIVE' && c.expiringSoon ? 'ACTIVE · EXPIRING SOON' : s.replace(/_/g, ' ');
         const freezeTag = c.disputeFrozen
-            ? ' <span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#ffe4e6;color:#be123c;">🔒 DISPUTE FROZEN</span>'
+            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(220,38,38,0.28);color:#fecaca;border:1px solid rgba(252,165,165,0.45);">🔒 DISPUTE FROZEN</span>'
             : '';
         const shipTag = c.requiresPhysicalShipment
-            ? ' <span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8;">📦 Physical Shipment</span>'
+            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#bfdbfe;border:1px solid rgba(147,197,253,0.42);">📦 Physical Shipment</span>'
             : '';
-        return `<span class="ew-bc-pill" style="background:${bg};color:${fg}">${esc(label)}</span>${freezeTag}${shipTag}`;
+        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>${freezeTag}${shipTag}`;
     }
 
     function activeDisputeForContract(contractId) {
@@ -64,6 +66,7 @@
             const badge = document.getElementById('brand-contracts-nav-badge');
             const pendingCount = contracts.filter((c) => c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED').length;
             if (badge) badge.textContent = String(pendingCount);
+            window.__ewUpdateTotalContractsBadge?.();
             renderList();
             const openModal = document.getElementById('ew-bc-detail-modal');
             if (selectedId && openModal && !openModal.hidden) {
@@ -151,7 +154,7 @@
 
         const canSign = c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED';
         const commentsHtml = (c.revisionComments || []).map((cm) => `
-            <div style="padding:8px;border-radius:8px;background:#fef2f2;margin-top:6px;font-size:12.5px">
+            <div style="padding:8px;border-radius:8px;background:rgba(220,38,38,0.16);border:1px solid rgba(255,214,170,0.22);margin-top:6px;font-size:12.5px;color:#f3e6e0">
                 <strong>${esc(cm.authorName)}</strong> <span class="ew-meta-note">${esc(String(cm.createdAt || '').replace('T', ' ').slice(0, 16))}</span>
                 <div>${esc(cm.comment)}</div>
             </div>
@@ -159,9 +162,9 @@
 
         const historyHtml = (c.activityHistory || []).slice().reverse().map((h) => `
             <div class="ew-bc-timeline-item">
-                <strong>${esc(h.action)}</strong> · <span style="color:#57534e">${esc(h.actor)}</span>
+                <strong>${esc(h.action)}</strong> · <span style="color:#fde68a">${esc(h.actor)}</span>
                 <div class="ew-meta-note">${esc(String(h.timestamp || '').replace('T', ' ').slice(0, 16))}</div>
-                ${h.note ? `<div style="margin-top:2px;color:#334155;">${esc(h.note)}</div>` : ''}
+                ${h.note ? `<div style="margin-top:2px;color:#f3dcd4;">${esc(h.note)}</div>` : ''}
             </div>
         `).join('') || '<div class="ew-meta-note">No activity recorded.</div>';
 
@@ -217,7 +220,7 @@
                         <div class="ew-bc-kpi-strip">
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Start Date</div><div class="ew-bc-kpi-val">${esc(c.startDate || 'TBD')}</div></div>
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">End Date</div><div class="ew-bc-kpi-val">${esc(c.endDate || 'TBD')}</div></div>
-                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Compensation</div><div class="ew-bc-kpi-val" style="color:#be123c;">${money(c.paymentAmount)}</div></div>
+                            <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Compensation</div><div class="ew-bc-kpi-val" style="color:#fde68a;">${money(c.paymentAmount)}</div></div>
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Renewal</div><div class="ew-bc-kpi-val">${esc((c.renewalOption || 'OPTIONAL').replace(/_/g, ' '))}${c.renewalUpToDate ? ' (Upto ' + esc(c.renewalUpToDate) + ')' : ''}</div></div>
                         </div>
                         <div class="ew-bc-section">
@@ -250,7 +253,7 @@
                                 <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${brandSigDisplay}${c.brandCountersignedAt ? ` <span class="ew-meta-note">(Countersigned ${esc(String(c.brandCountersignedAt).replace('T', ' ').slice(0, 16))})</span>` : ''}</div>
                             </div>
                         </div>
-                        <hr style="margin:18px 0;border:0;border-top:1px solid #ece6de">
+                        <hr style="margin:18px 0;border:0;border-top:1px solid rgba(255,214,170,0.20)">
                         ${renderContractShipmentBox(c)}
                         <h3 style="margin:0 0 10px;font-size:16px;font-weight:800;">Content Approval &amp; Deliverable Tracker</h3>
                         <div id="pro-deliverables-box"><div class="ew-meta-note">Loading deliverables...</div></div>
@@ -274,7 +277,7 @@
                         </div>
                         <button type="button" id="bcAcceptSignBtn" class="ew-btn ew-btn-primary" style="width:100%;margin-top:12px">Accept &amp; Sign Contract</button>
 
-                        <hr style="margin:16px 0;border:0;border-top:1px solid #ece6de">
+                        <hr style="margin:16px 0;border:0;border-top:1px solid rgba(255,214,170,0.20)">
                         <h4 style="margin:0 0 6px;font-size:13.5px;font-weight:750;">Request Changes</h4>
                         <textarea id="bcRevisionInput" class="ew-input" rows="2" placeholder="Describe requested edits to scope, dates, or payment..." style="width:100%"></textarea>
                         <button type="button" id="bcRequestChangesBtn" class="ew-btn ew-btn-outline" style="width:100%;margin-top:8px">Request Changes</button>
@@ -302,11 +305,11 @@
             const res = await api(`/api/professional/brand-contracts/${contractId}/deliverables`);
             const items = res.deliverables || [];
             const banner = res.allApproved
-                ? `<div style="padding:10px 12px;border-radius:10px;background:#dcfce7;color:#166534;font-size:13px;margin-bottom:10px"><strong>✓ All Deliverables Approved!</strong> Contract deliverables are complete.</div>`
+                ? `<div style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.20);border:1px solid rgba(110,231,183,0.42);color:#a7f3d0;font-size:13px;margin-bottom:10px"><strong>✓ All Deliverables Approved!</strong> Contract deliverables are complete.</div>`
                 : '';
             box.innerHTML = banner + items.map((d) => {
                 const fb = (d.feedbackComments || []).map((f) =>
-                    `<div style="padding:5px 8px;border-radius:6px;background:#fef2f2;margin-top:4px;font-size:12px">${f.timestampMarker ? `<strong style="color:#be123c">[${esc(f.timestampMarker)}]</strong> ` : ''}<strong>${esc(f.authorName)}:</strong> ${esc(f.comment)}</div>`
+                    `<div style="padding:5px 8px;border-radius:6px;background:rgba(220,38,38,0.18);border:1px solid rgba(252,165,165,0.30);color:#fecaca;margin-top:4px;font-size:12px">${f.timestampMarker ? `<strong style="color:#fde68a">[${esc(f.timestampMarker)}]</strong> ` : ''}<strong>${esc(f.authorName)}:</strong> ${esc(f.comment)}</div>`
                 ).join('');
                 const canSubmit = d.status !== 'APPROVED';
                 return `<div class="ew-bc-deliv-card">
@@ -454,6 +457,7 @@
             try {
                 await api(`/api/professional/shipments/${btn.dataset.shipId}/confirm-received`, { method: 'POST' });
                 await loadContracts();
+                window.__ewReloadBrandBridgeShipments?.();
                 window.EWPlatformHub?.refreshBadge?.();
             } catch (err) {
                 alert(err.message);
@@ -477,7 +481,7 @@
         const s = c.shipment;
         if (!c.requiresPhysicalShipment && !s) return '';
         if (!s) {
-            return `<div style="padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:14px;font-size:13px">
+            return `<div style="padding:12px;border-radius:12px;background:rgba(59,130,246,0.14);border:1px solid rgba(147,197,253,0.35);color:#f3e6e0;margin-bottom:14px;font-size:13px">
                 <strong>📦 Physical Product Seeding Required</strong>
                 <div class="ew-meta-note" style="margin-top:4px">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
             </div>`;
@@ -485,25 +489,25 @@
         const stLabel = String(s.status || 'PENDING_DISPATCH').replace(/_/g, ' ');
         const isDelivered = s.status === 'DELIVERED';
         const confirmed = Boolean(s.confirmedReceivedAt);
-        return `<div style="padding:13px;border-radius:12px;background:${confirmed ? '#f0fdf4' : (isDelivered ? '#fef3c7' : '#eff6ff')};border:1px solid ${confirmed ? '#bbf7d0' : (isDelivered ? '#fde68a' : '#bfdbfe')};margin-bottom:16px">
+        return `<div style="padding:13px;border-radius:12px;background:${confirmed ? 'rgba(16,185,129,0.14)' : (isDelivered ? 'rgba(245,158,11,0.16)' : 'rgba(59,130,246,0.14)')};border:1px solid ${confirmed ? 'rgba(110,231,183,0.38)' : (isDelivered ? 'rgba(253,230,138,0.40)' : 'rgba(147,197,253,0.38)')};color:#f3e6e0;margin-bottom:16px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <strong>📦 Product Seeding &amp; Delivery Tracker</strong>
                 <span class="ew-badge">${esc(stLabel)}</span>
             </div>
-            <div style="font-size:12.5px;margin-top:6px;line-height:1.5">
+            <div style="font-size:12.5px;margin-top:6px;line-height:1.5;color:#f3dcd4">
                 <b>Product / SKU:</b> ${esc(s.productNameSku || 'Pending Brand entry')} &bull;
                 <b>Courier:</b> ${esc(s.courierPartner || 'TBD')} &bull;
                 <b>Tracking ID:</b> ${esc(s.trackingId || 'TBD')}
-                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#be123c;font-weight:700">Track Package ↗</a>` : ''}
+                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700">Track Package ↗</a>` : ''}
             </div>
             ${confirmed
-                ? `<div style="margin-top:8px;font-size:12.5px;color:#15803d;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
+                ? `<div style="margin-top:8px;font-size:12.5px;color:#6ee7b7;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
                 : (isDelivered
                     ? `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                        <span style="font-size:12.5px;color:#92400e;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
+                        <span style="font-size:12.5px;color:#fde68a;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
                         <button type="button" id="bcConfirmProductBtn" data-ship-id="${s.id}" class="ew-btn ew-btn-primary ew-btn-sm">✓ Confirm Product Received</button>
                        </div>`
-                    : `<div style="margin-top:8px;font-size:12.5px;color:#1e40af;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
+                    : `<div style="margin-top:8px;font-size:12.5px;color:#93c5fd;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
         </div>`;
     }
 
@@ -516,7 +520,8 @@
             renderList();
         });
     });
-    document.querySelector('.ew-nav-item[data-view="brand-contracts"]')?.addEventListener('click', loadContracts);
+    document.querySelector('.ew-nav-item[data-view="contracts"]')?.addEventListener('click', loadContracts);
+    document.querySelector('[data-contracts-tab="brand"]')?.addEventListener('click', loadContracts);
 
     window.ewProBrandContracts = { load: loadContracts };
     window.__ewOnDisputeResolved = () => loadContracts();

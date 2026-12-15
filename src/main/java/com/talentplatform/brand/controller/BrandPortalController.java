@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -87,6 +88,9 @@ public class BrandPortalController {
 
     @Autowired(required = false)
     private com.example.demo.repository.BrandPromotionRequestRepository brandPromoRequestRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
 
     public BrandPortalController(BrandProfileRepository brands, TalentProfileRepository talents,
             CampaignRepository campaigns, WishlistItemRepository wishlists, HireRequestRepository requests,
@@ -414,7 +418,9 @@ public class BrandPortalController {
         if (minBudget != null) spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("baseRate"), minBudget));
         if (maxBudget != null) spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("baseRate"), maxBudget));
         if (verified != null) spec = spec.and((root, query, cb) -> cb.equal(root.get("verified"), verified));
-        return talents.findAll(spec);
+        List<TalentProfile> result = talents.findAll(spec);
+        enrichTalentsAvailability(result);
+        return result;
     }
 
     @GetMapping("/{brandId}/ai-matches")
@@ -424,7 +430,89 @@ public class BrandPortalController {
         if (limit == 0) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "AI matching is available on Premium and Pro.");
         List<TalentProfile> ranked = talents.findAll(org.springframework.data.domain.Sort.by(
                 org.springframework.data.domain.Sort.Direction.DESC, "averageRating"));
-        return limit == Integer.MAX_VALUE ? ranked : ranked.stream().limit(limit).toList();
+        List<TalentProfile> sliced = limit == Integer.MAX_VALUE ? ranked : ranked.stream().limit(limit).toList();
+        enrichTalentsAvailability(sliced);
+        return sliced;
+    }
+
+    @GetMapping("/{brandId}/talents/{talentId}/availability")
+    @Transactional
+    public Map<String, Object> checkTalentAvailability(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("talentId") Long talentId,
+            @RequestParam(value = "date", required = false) String dateStr,
+            @RequestParam(value = "start", required = false) String startStr,
+            @RequestParam(value = "end", required = false) String endStr,
+            HttpServletRequest httpRequest
+    ) {
+        requireOwnedBrand(brandId, httpRequest);
+        TalentProfile talent = talents.findById(talentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Talent not found."));
+        UserAccount prof = resolveTalentUser(talentId);
+        if (prof == null) {
+            return Map.of(
+                    "talentId", talentId,
+                    "professionalName", talent.getFullName() == null ? "Creator" : talent.getFullName(),
+                    "available", true,
+                    "status", "AVAILABLE",
+                    "reason", "Creator calendar has no conflicts.",
+                    "availabilityDates", List.of()
+            );
+        }
+        if (dateStr != null && !dateStr.isBlank()) {
+            java.time.LocalDate targetDate = java.time.LocalDate.parse(dateStr.trim());
+            Map<String, Object> res = new LinkedHashMap<>(availabilitySyncService != null
+                    ? availabilitySyncService.checkAvailabilityOnDate(prof, targetDate)
+                    : Map.of("available", true, "status", "AVAILABLE"));
+            res.put("talentId", talentId);
+            return res;
+        }
+        java.time.LocalDate from = (startStr != null && !startStr.isBlank())
+                ? java.time.LocalDate.parse(startStr.trim()) : java.time.LocalDate.now().withDayOfMonth(1);
+        java.time.LocalDate to = (endStr != null && !endStr.isBlank())
+                ? java.time.LocalDate.parse(endStr.trim()) : from.plusMonths(3);
+        List<Map<String, Object>> dates = availabilitySyncService != null
+                ? availabilitySyncService.syncAndListForRange(prof, from, to)
+                : List.of();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("talentId", talentId);
+        out.put("professionalId", prof.getId());
+        out.put("professionalName", prof.getFullName());
+        out.put("availabilityLabel", prof.getAvailabilityLabel() == null ? "" : prof.getAvailabilityLabel());
+        out.put("availabilityDates", dates);
+        return out;
+    }
+
+    @GetMapping("/{brandId}/talents/{talentId}/availability/range")
+    @Transactional
+    public List<Map<String, Object>> listTalentAvailabilityRange(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("talentId") Long talentId,
+            @RequestParam(value = "start", required = false) String startStr,
+            @RequestParam(value = "end", required = false) String endStr,
+            HttpServletRequest httpRequest
+    ) {
+        requireOwnedBrand(brandId, httpRequest);
+        UserAccount prof = resolveTalentUser(talentId);
+        if (prof == null || availabilitySyncService == null) return List.of();
+        java.time.LocalDate from = (startStr != null && !startStr.isBlank())
+                ? java.time.LocalDate.parse(startStr.trim()) : java.time.LocalDate.now().withDayOfMonth(1);
+        java.time.LocalDate to = (endStr != null && !endStr.isBlank())
+                ? java.time.LocalDate.parse(endStr.trim()) : from.plusMonths(2);
+        return availabilitySyncService.syncAndListForRange(prof, from, to);
+    }
+
+    private void enrichTalentsAvailability(List<TalentProfile> list) {
+        if (list == null || list.isEmpty() || availabilitySyncService == null) return;
+        java.time.LocalDate from = java.time.LocalDate.now();
+        java.time.LocalDate to = from.plusMonths(3);
+        for (TalentProfile tp : list) {
+            UserAccount prof = resolveTalentUser(tp.getId());
+            if (prof == null) continue;
+            List<Map<String, Object>> entries = availabilitySyncService.syncAndListForRange(prof, from, to);
+            tp.setAvailabilityLabel(prof.getAvailabilityLabel());
+            tp.setAvailabilityDates(entries);
+        }
     }
 
     private Specification<TalentProfile> contains(String field, String value) {
@@ -474,7 +562,9 @@ public class BrandPortalController {
         campaign.setUsageRightsDuration(incoming.getUsageRightsDuration());
         campaign.setProductShippingRequired(incoming.isProductShippingRequired());
         campaign.setBrief(incoming.getBrief());
-        return campaigns.save(campaign);
+        Campaign saved = campaigns.save(campaign);
+        syncProfessionalsForCampaign(brandId, saved.getId());
+        return saved;
     }
 
     @PostMapping("/{brandId}/campaigns/{campaignId}/cancel")
@@ -489,9 +579,24 @@ public class BrandPortalController {
         }
         campaign.setStatus("CANCELLED");
         Campaign saved = campaigns.save(campaign);
+        syncProfessionalsForCampaign(brandId, saved.getId());
         auditService.record(brandId, membership.user(), membership.role(), "CAMPAIGN_CANCELLED", "CAMPAIGN", saved.getId(),
                 "Cancelled campaign '" + saved.getTitle() + "'.");
         return saved;
+    }
+
+    private void syncProfessionalsForCampaign(Long brandId, Long campaignId) {
+        if (availabilitySyncService == null || campaignId == null) return;
+        for (HireRequest hr : requests.findByBrandId(brandId)) {
+            if (Objects.equals(hr.getCampaignId(), campaignId) && hr.getTalentId() != null) {
+                availabilitySyncService.syncForTalentId(hr.getTalentId());
+            }
+        }
+        for (BrandCampaignPitch p : pitches.findByBrandIdOrderByCreatedAtDesc(brandId)) {
+            if (Objects.equals(p.getCampaignId(), campaignId) && p.getApplicantUserId() != null) {
+                availabilitySyncService.syncForUserId(p.getApplicantUserId());
+            }
+        }
     }
 
     @GetMapping("/{brandId}/wishlist")
@@ -610,6 +715,9 @@ public class BrandPortalController {
         }
         if (shipmentService != null && (status == HireRequestStatus.ACCEPTED || status == HireRequestStatus.HIRED_IN_ESCROW)) {
             shipmentService.unlockForAcceptedInvitation(saved);
+        }
+        if (availabilitySyncService != null && talentUser != null) {
+            availabilitySyncService.syncForUser(talentUser);
         }
         return saved;
     }
@@ -1130,16 +1238,19 @@ public class BrandPortalController {
             }
         }
         if (saved.getApplicantUserId() != null) {
-            userAccountRepository.findById(saved.getApplicantUserId()).ifPresent(applicant ->
-                    vendorNotificationRepository.save(new VendorNotification(
-                            applicant,
-                            "Brand Pitch " + status,
-                            "Your pitch for \"" + (saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Campaign")
-                                    + "\" was marked " + status + ".",
-                            "BRAND_PITCH_" + status,
-                            saved.getId()
-                    ))
-            );
+            userAccountRepository.findById(saved.getApplicantUserId()).ifPresent(applicant -> {
+                if (availabilitySyncService != null) {
+                    availabilitySyncService.syncForUser(applicant);
+                }
+                vendorNotificationRepository.save(new VendorNotification(
+                        applicant,
+                        "Brand Pitch " + status,
+                        "Your pitch for \"" + (saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Campaign")
+                                + "\" was marked " + status + ".",
+                        "BRAND_PITCH_" + status,
+                        saved.getId()
+                ));
+            });
         }
         return saved;
     }

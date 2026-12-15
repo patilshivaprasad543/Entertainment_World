@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#dbeafe"><title>Brand &amp; Co. — Creator Marketplace</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#dbeafe"><link rel="icon" type="image/png" href="/images/ew-logo.png"><title>Brand &amp; Co. — Creator Marketplace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -1602,6 +1602,8 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
       <label class="field">End Date
         <input name="endDate" type="date">
       </label>
+      <div id="ctTalentAvailBanner" class="field full" hidden style="padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:600"></div>
+      <div id="ctTalentAvailCalendar" class="field full" hidden></div>
       <label class="field">Renewal Option
         <select name="renewalOption">
           <option value="OPTIONAL">Optional Renewal (Mutual Agreement)</option>
@@ -2770,8 +2772,21 @@ $('#brandOfferDealForm')?.addEventListener('submit',async e=>{
 async function loadBrandVideos(){loadBrandOffersDeals();const box=$('#brandVideosList');if(!box)return;try{const items=await api('/videos');if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(items.length);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(items.length);box.innerHTML=items.length?items.map(v=>{const avg=Number(v.avgRating||0).toFixed(1);const rCnt=Number(v.ratingCount||0);const cCnt=Number(v.commentCount||0);const dlCnt=Number(v.downloadCount||0);const revs=Array.isArray(v.reviews)?v.reviews:[];const revHtml='<div style="margin-top:12px;padding:10px 12px;background:#faf7f2;border:1px solid #e8e2d9;border-radius:10px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;"><strong>Audience Engagement: ★ '+avg+' / 5 ('+rCnt+' '+(rCnt===1?'rating':'ratings')+')</strong><span class="muted">💬 '+cCnt+' '+(cCnt===1?'comment':'comments')+' · ⬇ '+dlCnt+' '+(dlCnt===1?'download':'downloads')+'</span></div>'+(revs.length?'<div style="margin-top:8px;display:grid;gap:6px;max-height:180px;overflow-y:auto;">'+revs.map(r=>'<div style="padding:8px 10px;background:#fff;border:1px solid #ece6de;border-radius:8px;font-size:12.5px;"><div style="display:flex;justify-content:space-between;"><strong>'+esc(r.author||'Audience Member')+'</strong><span style="color:#b45309;font-weight:700;">★ '+Number(r.rating||5)+'/5</span></div>'+(r.comment?'<p style="margin:4px 0 0;">'+esc(r.comment)+'</p>':'')+'<div class="muted" style="font-size:11px;margin-top:3px;">'+esc(String(r.createdAt||'').replace('T',' ').slice(0,16))+'</div></div>').join('')+'</div>':'<div class="muted" style="font-size:12px;margin-top:6px;">No audience ratings or comments yet.</div>')+'</div>';return '<article class="card"><div class="card-top"><div><h3>'+esc(v.title)+'</h3><div class="muted">'+esc(v.category||'Brand Promo')+' · '+esc((v.createdAt||'').replace('T',' ').slice(0,16))+'</div></div><button class="button secondary" type="button" data-del-video="'+v.id+'" style="padding:6px 10px;font-size:12px">Delete</button></div>'+(v.description?'<p class="sub" style="margin:6px 0">'+esc(v.description)+'</p>':'')+renderPromoAvailabilityHtml(v)+renderBrandVideoPlayer(v.videoUrl)+revHtml+'</article>'}).join(''):'<div class="empty">No promotional videos published yet. Add a video URL or upload a file above.</div>';box.querySelectorAll('[data-del-video]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/videos/'+b.dataset.delVideo,{method:'DELETE'});await loadBrandVideos()}catch(e){alert(e.message);b.disabled=false}})}catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#brandVideoForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,btn=$('#saveBrandVideoBtn'),msg=$('#brandVideoMsg');const title=f.elements.title.value.trim(),category=f.elements.category.value,videoUrl=f.elements.videoUrl.value.trim(),description=f.elements.description.value.trim(),file=f.elements.videoFile?.files?.[0];const availabilityType=f.elements.availabilityType?.value||'NONE',onlineProductUrl=(f.elements.onlineProductUrl?.value||'').trim(),offlineLocationUrl=(f.elements.offlineLocationUrl?.value||'').trim(),offlineStoreAddress=(f.elements.offlineStoreAddress?.value||'').trim();if(!title){msg.textContent='Please enter a video title.';return}if(!file&&!videoUrl){msg.textContent='Please provide a video URL or select a video file.';return}if((availabilityType==='ONLINE'||availabilityType==='BOTH')&&!onlineProductUrl){msg.textContent='Please paste the Online Product Website Link.';return}if((availabilityType==='OFFLINE'||availabilityType==='BOTH')&&!offlineLocationUrl){msg.textContent='Please paste the Offline Store Location URL.';return}btn.disabled=true;btn.textContent='Publishing…';msg.textContent='';try{if(file){const fd=new FormData();fd.append('file',file);fd.append('title',title);fd.append('category',category);fd.append('description',description);fd.append('availabilityType',availabilityType);if(onlineProductUrl)fd.append('onlineProductUrl',onlineProductUrl);if(offlineLocationUrl)fd.append('offlineLocationUrl',offlineLocationUrl);if(offlineStoreAddress)fd.append('offlineStoreAddress',offlineStoreAddress);const r=await fetch(API_ROOT+'/'+brandId+'/videos/upload',{method:'POST',credentials:'same-origin',body:fd});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Upload failed')}}else{await api('/videos',{method:'POST',body:JSON.stringify({title,category,videoUrl,description,availabilityType,onlineProductUrl,offlineLocationUrl,offlineStoreAddress})})}f.reset();syncPromoAvailabilityFields('video');msg.textContent='Promotional video published! Visible to Users & Professionals.';await loadBrandVideos()}catch(err){msg.textContent='Could not publish video: '+err.message}finally{btn.disabled=false;btn.textContent='Add Promotional Video'}});
 $('#goDiscover').onclick=()=>{setPage('talents');$('#searchForm [name=q]').focus()};
-function renderTalent(t){return '<article class="card"><div class="card-top"><div><h3>'+esc(t.fullName)+'</h3><div class="muted">'+esc(t.category)+' · '+esc(t.city||'Location not listed')+'</div></div><div class="rate">★ '+Number(t.averageRating||0).toFixed(1)+'</div></div><div style="margin-top:12px"><span class="tag">'+esc(t.specialty||'General creator')+'</span><span class="tag">'+esc(t.gender||'Talent')+'</span><span class="tag">'+(t.verified?'Verified':'Community profile')+'</span><span class="tag">'+esc(t.languages||'Languages not listed')+'</span></div><p class="sub" style="margin:13px 0 0">Base rate: <b>'+money(t.baseRate)+'</b> · Engagement '+Number(t.engagementRate||0).toFixed(1)+'% · Followers '+Number(t.followerCount||0).toLocaleString('en-IN')+'</p><div class="card-actions"><button class="button light" data-wishlist="'+t.id+'">♡ Save to Wishlist</button><button class="button light" data-invite="'+t.id+'">Invite to Project</button><button class="button" data-message="'+t.id+'" data-ew-connect-talent="'+t.id+'">🤝 Mutual Connect</button></div></article>'}
-function bindTalentActions(root){root.querySelectorAll('[data-wishlist]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.wishlist),folderName:'My shortlist'})});b.textContent='♥ Added to wishlist';b.disabled=true}catch(e){b.textContent=e.message.includes('already')?'♥ Already saved':'Could not save'}});root.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.message)},b));root.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(featureFlags.TEAMS===false){openUpgrade('Teams');return}setPage('team-builder');setTimeout(()=>{const input=$('#teamCreatorList input[value="'+b.dataset.team+'"]');if(input){input.checked=true;renderTeamBudget()}},400)});root.querySelectorAll('[data-invite]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const reqShip=Boolean($('#inviteRequiresShippingToggle')?.checked);await api('/requests',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.invite),requiresPhysicalShipment:reqShip})});b.textContent=reqShip?'✓ Invited (📦)':'✓ Invited';}catch(e){b.disabled=false;b.textContent='Invite failed'}})}
+function renderTalentAvailabilitySummary(t){
+  const dates=Array.isArray(t?.availabilityDates)?t.availabilityDates:[];
+  const booked=dates.filter(d=>String(d.status||'').toUpperCase()!=='AVAILABLE');
+  const open=dates.filter(d=>String(d.status||'').toUpperCase()==='AVAILABLE');
+  if(booked.length){
+    const first=booked[0];
+    return `<div style="margin-top:9px;padding:7px 10px;border-radius:9px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12px;font-weight:600">⚠ Unavailable on ${booked.length} date(s) (Next booked: ${esc(first.date)}${first.note?' — '+esc(first.note):''})</div>`;
+  }
+  if(open.length){
+    return `<div style="margin-top:9px;padding:7px 10px;border-radius:9px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px;font-weight:600">✓ ${esc(t.availabilityLabel||('Available ('+open.length+' open dates)'))}</div>`;
+  }
+  return '';
+}
+function renderTalent(t){return '<article class="card"><div class="card-top"><div><h3>'+esc(t.fullName)+'</h3><div class="muted">'+esc(t.category)+' · '+esc(t.city||'Location not listed')+'</div></div><div class="rate">★ '+Number(t.averageRating||0).toFixed(1)+'</div></div><div style="margin-top:12px"><span class="tag">'+esc(t.specialty||'General creator')+'</span><span class="tag">'+esc(t.gender||'Talent')+'</span><span class="tag">'+(t.verified?'Verified':'Community profile')+'</span><span class="tag">'+esc(t.languages||'Languages not listed')+'</span></div><p class="sub" style="margin:13px 0 0">Base rate: <b>'+money(t.baseRate)+'</b> · Engagement '+Number(t.engagementRate||0).toFixed(1)+'% · Followers '+Number(t.followerCount||0).toLocaleString('en-IN')+'</p>'+renderTalentAvailabilitySummary(t)+'<div class="card-actions"><button class="button light" data-avail-check="'+t.id+'">📅 Availability</button><button class="button light" data-wishlist="'+t.id+'">♡ Save to Wishlist</button><button class="button light" data-invite="'+t.id+'">Invite to Project</button><button class="button" data-message="'+t.id+'" data-ew-connect-talent="'+t.id+'">🤝 Mutual Connect</button></div></article>'}
+function bindTalentActions(root){root.querySelectorAll('[data-avail-check]').forEach(b=>b.onclick=()=>{const t=allTalents.find(x=>String(x.id)===String(b.dataset.availCheck));openCreatorProfileModal(t||{id:Number(b.dataset.availCheck)},null);});root.querySelectorAll('[data-wishlist]').forEach(b=>b.onclick=async()=>{try{await api('/wishlist',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.wishlist),folderName:'My shortlist'})});b.textContent='♥ Added to wishlist';b.disabled=true}catch(e){b.textContent=e.message.includes('already')?'♥ Already saved':'Could not save'}});root.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>window.EWWorkflowChat?.mutualConnect({talentId:Number(b.dataset.message)},b));root.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{if(featureFlags.TEAMS===false){openUpgrade('Teams');return}setPage('team-builder');setTimeout(()=>{const input=$('#teamCreatorList input[value="'+b.dataset.team+'"]');if(input){input.checked=true;renderTeamBudget()}},400)});root.querySelectorAll('[data-invite]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const reqShip=Boolean($('#inviteRequiresShippingToggle')?.checked);await api('/requests',{method:'POST',body:JSON.stringify({talentId:Number(b.dataset.invite),requiresPhysicalShipment:reqShip})});b.textContent=reqShip?'✓ Invited (📦)':'✓ Invited';}catch(e){b.disabled=false;b.textContent='Invite failed'}})}
 async function searchTalents(e){if(e)e.preventDefault();const f=new FormData($('#searchForm')),params=new URLSearchParams();for(const key of ['q','category','specialty','city'])if(f.get(key))params.set(key,f.get(key));const box=$('#talentResults');box.innerHTML='<div class="empty">Searching creators…</div>';try{const fetchPromises=[api('/talents?'+params.toString())];const onlyWishlisted=f.get('wishlistFilter')==='wishlisted';if(onlyWishlisted){fetchPromises.push(api('/wishlist'))}const results=await Promise.all(fetchPromises);allTalents=results[0].map(t=>Object.assign({},t,{specialty:t.specialty||specialtiesByName[t.fullName]||'General creator'}));if(onlyWishlisted){const wishlistItems=results[1]||[];const wishTalentIds=new Set(wishlistItems.map(w=>Number(w.talentId)));allTalents=allTalents.filter(t=>wishTalentIds.has(Number(t.id)))}if(f.get('specialty'))allTalents=allTalents.filter(t=>t.specialty.toLowerCase()===f.get('specialty').toLowerCase());const ratingInput=String(f.get('ratingRange')||'').trim();if(ratingInput){const nums=(ratingInput.match(/\d+(?:\.\d+)?/g)||[]).map(Number).filter(n=>!Number.isNaN(n));if(nums.length>=2){const low=Math.min(nums[0],nums[1]),high=Math.max(nums[0],nums[1]);allTalents=allTalents.filter(t=>{const r=Number(t.averageRating||0);return r>=low&&r<=high})}else if(nums.length===1){allTalents=allTalents.filter(t=>Number(t.averageRating||0)>=nums[0])}}const workAge=String(f.get('workAge')||'').trim();if(workAge){allTalents=allTalents.filter(t=>{const rawAge=t.workAge??t.age;if(rawAge==null||rawAge==='')return false;const numAge=Number(rawAge);if(!Number.isNaN(numAge)){if(workAge==='18-24')return numAge>=18&&numAge<=24;if(workAge==='25-34')return numAge>=25&&numAge<=34;if(workAge==='35-44')return numAge>=35&&numAge<=44;if(workAge==='45+')return numAge>=45}return String(rawAge).toLowerCase()===workAge.toLowerCase()})}box.innerHTML=allTalents.length?allTalents.map(renderTalent).join(''):'<div class="empty">'+(onlyWishlisted?'No wishlisted creators matched your filters.':'No talent matched these filters. Try another talent type or creator niche.')+'</div>';bindTalentActions(box)}catch(err){box.innerHTML='<div class="empty">'+esc(err.message)+'</div>'}}
 $('#searchForm').addEventListener('submit',searchTalents);
 let blockedTalentsMap={};
@@ -2805,17 +2820,28 @@ $('#creatorProfileModal')?.addEventListener('click',e=>{if(e.target===$('#creato
 function openCreatorProfileModal(t,req){
     const modal=$('#creatorProfileModal');
     if(!modal)return;
+    const talentId=t?.id||req?.talentId;
     const name=t?t.fullName:('Creator #'+(req?req.talentId:''));
     $('#cpModalName').textContent=name;
     $('#cpModalSub').textContent=t?[t.category,t.specialty,t.city].filter(Boolean).join(' · '):'Creator Profile';
-    $('#cpModalBody').innerHTML=t?(
+    $('#cpModalBody').innerHTML=(t?(
         '<p><strong>Base Rate:</strong> '+money(t.baseRate)+' &nbsp;·&nbsp; <strong>Rating:</strong> ★ '+Number(t.averageRating||0).toFixed(1)+' ('+(t.totalReviews||0)+' reviews)</p>'
         +'<p><strong>Followers:</strong> '+Number(t.followerCount||0).toLocaleString('en-IN')+' &nbsp;·&nbsp; <strong>Engagement:</strong> '+Number(t.engagementRate||0)+'%</p>'
         +(t.languages?'<p><strong>Languages:</strong> '+esc(t.languages)+'</p>':'')
         +(t.bio?'<p><strong>Bio:</strong> '+esc(t.bio)+'</p>':'')
         +(t.portfolioUrl?'<p><strong>Portfolio:</strong> <a href="'+esc(t.portfolioUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(t.portfolioUrl)+'</a></p>':'')
         +(req&&Number(req.negotiatedPrice||0)>0?'<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fef3c7;color:#92400e"><strong>Creator Negotiating Price:</strong> '+money(req.negotiatedPrice)+(req.negotiationNote?'<br><small>Note: '+esc(req.negotiationNote)+'</small>':'')+'</div>':'')
-    ):'<p class="muted">Detailed creator profile is unavailable.</p>';
+    ):'<p class="muted">Detailed creator profile is unavailable.</p>')
+    +(talentId?(
+        '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+        +'<strong style="font-size:13.5px">Live Booking &amp; Shoot Availability</strong>'
+        +'<input type="date" id="cpAvailDateInput" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px">'
+        +'</div>'
+        +'<div id="cpAvailStatusBanner" style="display:none;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:600;margin-bottom:8px"></div>'
+        +'<div id="cpAvailCalendarHost"></div>'
+        +'</div>'
+    ):'');
     const actions=$('#cpModalActions');
     actions.innerHTML='';
     if(req&&(req.status==='PENDING_RESPONSE'||req.status==='NEGOTIATING')){
@@ -2832,7 +2858,7 @@ function openCreatorProfileModal(t,req){
         };
         actions.appendChild(accBtn);
     }
-    if(t){
+    if(t&&t.id){
         const msgBtn=document.createElement('button');
         msgBtn.type='button';
         msgBtn.className='button secondary';
@@ -2842,6 +2868,44 @@ function openCreatorProfileModal(t,req){
         actions.appendChild(msgBtn);
     }
     modal.hidden=false;
+    if(talentId){
+        const dateInp=$('#cpAvailDateInput');
+        const banner=$('#cpAvailStatusBanner');
+        const checkSingle=async(iso)=>{
+            if(!iso||!banner)return;
+            banner.style.display='block';
+            banner.style.background='#f8fafc';
+            banner.style.color='#475569';
+            banner.style.border='1px solid #cbd5e1';
+            banner.textContent=`Checking availability for ${iso}...`;
+            try{
+                const res=await api(`/talents/${talentId}/availability?date=${encodeURIComponent(iso)}`);
+                if(res&&res.available===false){
+                    banner.style.background='#fef2f2';
+                    banner.style.color='#991b1b';
+                    banner.style.border='1px solid #fecaca';
+                    banner.textContent=`⚠ Not Available on ${iso}: ${res.reason||'Booked on this date.'}`;
+                }else{
+                    banner.style.background='#f0fdf4';
+                    banner.style.color='#166534';
+                    banner.style.border='1px solid #86efac';
+                    banner.textContent=`✓ ${res?.reason||`Available on ${iso}`}`;
+                }
+            }catch(e){banner.style.display='none';}
+        };
+        dateInp?.addEventListener('change',()=>checkSingle(dateInp.value));
+        const calHost=$('#cpAvailCalendarHost');
+        if(calHost&&window.EWAvailabilityCalendar){
+            window.EWAvailabilityCalendar.mount(calHost,{
+                title:`Availability Calendar — ${name}`,
+                singleDate:true,
+                startInput:dateInp,
+                fetchMonthAvailability:(s,e)=>api(`/talents/${talentId}/availability/range?start=${s}&end=${e}`),
+                onDateSelect:(iso)=>checkSingle(iso),
+                onBlockedClick:(iso)=>checkSingle(iso)
+            });
+        }
+    }
 }
 let activeInvitationFilter='ALL';
 function invTitleCase(str){
@@ -5609,8 +5673,58 @@ async function openContractModal(existing, prefill) {
     if ($('#brandSigTypedInput')) $('#brandSigTypedInput').value = $('#brandLabel')?.textContent || '';
   }
   updateContractEditorGstPreview();
+  refreshContractTalentAvailability();
   $('#contractEditorModal').hidden = false;
 }
+
+let ctAvailCalInst = null;
+async function refreshContractTalentAvailability() {
+  const form = $('#contractEditorForm');
+  const banner = $('#ctTalentAvailBanner');
+  const calBox = $('#ctTalentAvailCalendar');
+  if (!form || !banner || !calBox) return;
+  const party = $('#ctPartyTypeInput')?.value || 'PROFESSIONAL';
+  const tid = form.elements.talentId?.value;
+  if (party !== 'PROFESSIONAL' || !tid) {
+    banner.hidden = true;
+    calBox.hidden = true;
+    return;
+  }
+  const start = form.elements.startDate?.value || '';
+  const end = form.elements.endDate?.value || start;
+  try {
+    const res = await api(`/talents/${tid}/availability${start ? `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end || start)}` : ''}`);
+    const list = Array.isArray(res?.availabilityDates) ? res.availabilityDates : [];
+    const conflicts = list.filter(d => String(d.status || '').toUpperCase() !== 'AVAILABLE' && (!start || d.date >= start) && (!end || d.date <= end));
+    banner.hidden = false;
+    if (conflicts.length) {
+      banner.style.background = '#fef2f2';
+      banner.style.color = '#991b1b';
+      banner.style.border = '1px solid #fecaca';
+      banner.innerHTML = `⚠ Creator unavailable on ${conflicts.length} date(s): ${conflicts.slice(0, 4).map(c => `<strong>${esc(c.date)}</strong> (${esc(c.note || 'Booked')})`).join(', ')}`;
+    } else {
+      banner.style.background = '#f0fdf4';
+      banner.style.color = '#166534';
+      banner.style.border = '1px solid #86efac';
+      banner.textContent = start ? `✓ Creator has no booked conflicts between ${start} and ${end || start}.` : '✓ Creator availability synced (red = booked dates).';
+    }
+    calBox.hidden = false;
+    if (window.EWAvailabilityCalendar) {
+      ctAvailCalInst = window.EWAvailabilityCalendar.mount(calBox, {
+        title: 'Creator Shoot Availability Calendar',
+        startInput: form.elements.startDate,
+        endInput: form.elements.endDate,
+        fetchMonthAvailability: (s, e) => api(`/talents/${tid}/availability/range?start=${s}&end=${e}`)
+      });
+    }
+  } catch {
+    banner.hidden = true;
+    calBox.hidden = true;
+  }
+}
+$('#contractTalentSelect')?.addEventListener('change', refreshContractTalentAvailability);
+$('#contractEditorForm')?.elements?.startDate?.addEventListener('change', refreshContractTalentAvailability);
+$('#contractEditorForm')?.elements?.endDate?.addEventListener('change', refreshContractTalentAvailability);
 
 function updateContractEditorGstPreview() {
   const form = $('#contractEditorForm');
@@ -6089,9 +6203,10 @@ $('#newShipmentForm')?.addEventListener('submit', async e => {
 if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{if(document.hidden||!brandId)return;if(currentPage==='invitations'){loadMyInvitations().catch(()=>{})}refreshWorkspaceSummary().catch(()=>{})},4000)}
 window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==='contracts')loadContracts();if(currentPage==='direct-hire')loadDirectHire();if(currentPage==='campaigns')loadCampaigns();refreshWorkspaceSummary()})};
 </script>
+<script src="/js/ew-availability-calendar.js?v=3"></script>
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
 <script src="/js/razorpay-checkout.js?v=3"></script>
-<script src="/js/shared-platform-hub.js?v=36"></script>
+<script src="/js/shared-platform-hub.js?v=38"></script>
 <script src="/js/ew-brand-promotions.js?v=2"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
   <script src="/js/brand-events-venues.js?v=6"></script>
@@ -6160,4 +6275,5 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
     }
   }, { passive: true });
 })();
-</script></body></html>
+</script><script src="/js/ew-logo-lightbox.js?v=3"></script>
+</body></html>

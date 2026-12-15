@@ -45,6 +45,9 @@ public class UserAudienceBooking {
     @Column(length = 60)
     private String ticketCode;
 
+    @Column(length = 30)
+    private String priorityLevel = "STANDARD"; // VIP_PRIORITY, EARLY_ACCESS, STANDARD
+
     @Column(columnDefinition = "TEXT")
     private String notes;
 
@@ -76,6 +79,8 @@ public class UserAudienceBooking {
     public void setStatus(String status) { this.status = status; }
     public String getTicketCode() { return ticketCode; }
     public void setTicketCode(String ticketCode) { this.ticketCode = ticketCode; }
+    public String getPriorityLevel() { return priorityLevel; }
+    public void setPriorityLevel(String priorityLevel) { this.priorityLevel = priorityLevel; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
     public String getRefundNote() { return refundNote; }
