@@ -209,7 +209,8 @@
     }
 
     function switchView(viewName) {
-        if (viewName === 'brand-invitations') viewName = 'event-invitations';
+        const openBrandInvTab = viewName === 'brand-invitations';
+        if (openBrandInvTab) viewName = 'brand-promotions';
         if (viewName === 'movie-contracts' || viewName === 'event-contracts' || viewName === 'brand-contracts') {
             const subTab = viewName.replace('-contracts', '');
             if (document.querySelector('.ew-view[data-view-panel="contracts"]')) {
@@ -246,6 +247,10 @@
             loadAllMyPayments().catch(() => {});
         }
         window.EW_PRO_MODULES?.onViewChange?.(viewName);
+        if (viewName === 'brand-promotions') {
+            if (openBrandInvTab) window.EWInfluencerPromotions?.openInvitationsTab?.();
+            else window.EWInfluencerPromotions?.load?.();
+        }
         if (viewName === 'brand-contracts') {
             window.ewProBrandContracts?.load?.();
         }
@@ -2977,8 +2982,8 @@
 
         $('#audition-inv-nav-badge') && ($('#audition-inv-nav-badge').textContent = String(pendingAud));
         $('#audition-inv-header-meta') && ($('#audition-inv-header-meta').textContent = `${pendingAud} Actionable Audition${pendingAud === 1 ? '' : 's'}`);
-        $('#event-inv-nav-badge') && ($('#event-inv-nav-badge').textContent = String(pendingEv + pendingBr));
-        $('#event-inv-header-meta') && ($('#event-inv-header-meta').textContent = `${pendingEv + pendingBr} Pending (${pendingEv} Event • ${pendingBr} Brand)`);
+        $('#event-inv-nav-badge') && ($('#event-inv-nav-badge').textContent = String(pendingEv));
+        $('#event-inv-header-meta') && ($('#event-inv-header-meta').textContent = `${pendingEv} Pending Event${pendingEv === 1 ? '' : 's'}`);
         $('#brand-inv-nav-badge') && ($('#brand-inv-nav-badge').textContent = String(pendingBr));
         $('#brand-inv-header-meta') && ($('#brand-inv-header-meta').textContent = `${pendingBr} Pending Offers`);
     }
@@ -3626,58 +3631,133 @@
             `);
         }
 
-        const draftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+        const rawDraftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+        const draftStatus = rawDraftStatus === 'DRAFT_SUBMITTED' ? 'SUBMITTED' : rawDraftStatus;
+        const isDraftSubmitted = draftStatus === 'SUBMITTED';
+        const isChangesRequested = draftStatus === 'CHANGES_REQUESTED';
+        const isApproved = draftStatus === 'APPROVED';
         const revNote = wf.brandRevisionNote || wf.draftFeedback || '';
         const existingVideoUrl = wf.draftVideoUrl || (/^\/api\/professional\/videos\/file\//i.test(String(item.draftUrl || '')) ? item.draftUrl : '');
         const existingExtLink = wf.draftLink || (!existingVideoUrl && item.draftUrl ? item.draftUrl : '');
-        const isLiveEnabled = draftStatus === 'APPROVED';
+        const existingFinalUrl = wf.finalVideoUrl || '';
         const initialMode = (existingVideoUrl || !existingExtLink) ? 'upload' : 'link';
         const activeTabCss = 'padding:7px 14px;border-radius:999px;font-size:0.84rem;font-weight:700;cursor:pointer;background:#d9383a;color:#ffffff;border:1px solid #d9383a;';
         const inactiveTabCss = 'padding:7px 14px;border-radius:999px;font-size:0.84rem;font-weight:600;cursor:pointer;background:rgba(255,255,255,0.08);color:#cccccc;border:1px solid rgba(255,255,255,0.16);';
+        const draftStatusLabel = isApproved
+            ? 'APPROVED'
+            : (isChangesRequested
+                ? 'CHANGES REQUESTED'
+                : (isDraftSubmitted ? 'DRAFT SUBMITTED' : 'Draft Status: NOT SUBMITTED'));
+        const draftStatusCss = isApproved ? greenBadgeCss : (isChangesRequested ? redBadgeCss : amberBadgeCss);
+        const draftBtnLabel = isChangesRequested ? 'Update Draft' : 'Submit Draft';
+        const showDraftReadonly = isDraftSubmitted && !(uiOpts && uiOpts.editingDraft);
+
+        const submittedDraftReadonlyHtml = isDraftSubmitted
+            ? `<div id="dm-submitted-readonly" style="display:${showDraftReadonly ? 'grid' : 'none'};gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.14);">
+                ${existingExtLink ? `<div style="font-size:0.86rem;word-break:break-all;"><span style="color:#94a3b8;">Submitted Link:</span> <a href="${escapeHtml(existingExtLink)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">${escapeHtml(existingExtLink)} &#8599;</a></div>` : ''}
+                ${existingVideoUrl ? `<video controls src="${escapeHtml(existingVideoUrl)}" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>` : ''}
+                <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                    <span class="ew-badge" style="${greenBadgeCss}">&#10003; Submitted</span>
+                    <button type="button" id="dm-edit-draft-btn" class="ew-btn ew-btn-outline ew-btn-sm">Edit Draft</button>
+                </div>
+            </div>`
+            : '';
+
+        const approvedDraftSummary = isApproved && (existingVideoUrl || existingExtLink)
+            ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);display:grid;gap:6px;">
+                <div style="font-size:0.8rem;font-weight:700;color:#cbd5e1;">Approved Draft</div>
+                ${existingExtLink ? `<div style="font-size:0.84rem;word-break:break-all;"><a href="${escapeHtml(existingExtLink)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">${escapeHtml(existingExtLink)} &#8599;</a></div>` : ''}
+                ${existingVideoUrl ? `<video controls src="${escapeHtml(existingVideoUrl)}" style="width:100%;max-height:200px;border-radius:8px;background:#000;"></video>` : ''}
+            </div>`
+            : '';
+
+        const finalIsImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(String(existingFinalUrl || ''));
+        const finalPreviewHtml = existingFinalUrl
+            ? (finalIsImage
+                ? `<img id="dm-final-image-preview" src="${escapeHtml(existingFinalUrl)}" alt="Final deliverable" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#000;">`
+                : `<video id="dm-final-video-preview" controls src="${escapeHtml(existingFinalUrl)}" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>`)
+            : `<video id="dm-final-video-preview" controls src="" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>`;
 
         sections.push(`
             <div style="${cardStyle}display:grid;gap:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                     <strong style="color:#ffffff;">Work Submission Form</strong>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <span class="ew-badge" style="${draftStatus === 'APPROVED' ? greenBadgeCss : (draftStatus === 'CHANGES_REQUESTED' ? redBadgeCss : amberBadgeCss)}">${draftStatus === 'APPROVED' ? 'APPROVED' : 'Draft Status: ' + escapeHtml(draftStatus)}</span>
-                        ${wf.livePostUrl ? `<span class="ew-badge" style="${greenBadgeCss}">POSTED</span>` : ''}
+                        <span class="ew-badge" style="${draftStatusCss}">${escapeHtml(draftStatusLabel)}</span>
                     </div>
                 </div>
-                ${(uiOpts && uiOpts.justSubmittedDraft) ? `<div id="dm-submit-confirm-banner" style="padding:10px 12px;border-radius:8px;background:rgba(34,197,94,0.16);border:1px solid rgba(34,197,94,0.45);color:#bbf7d0;font-size:0.85rem;font-weight:600;">&#10003; Draft submitted! Waiting for brand approval before submitting your live post URL.</div>` : ''}
-                ${(draftStatus === 'CHANGES_REQUESTED' && revNote) ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:0.86rem;font-weight:600;">Brand Revision Notes: ${escapeHtml(revNote)}</div>` : ''}
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="dm-mode-upload-btn" style="${initialMode === 'upload' ? activeTabCss : inactiveTabCss}">Upload Video File</button>
-                    <button type="button" id="dm-mode-link-btn" style="${initialMode === 'link' ? activeTabCss : inactiveTabCss}">Paste External Link</button>
-                </div>
-                <div id="dm-upload-pane" style="display:${initialMode === 'upload' ? 'grid' : 'none'};gap:8px;">
-                    <label for="deliv-modal-video-file" style="display:grid;gap:6px;padding:14px;border-radius:10px;border:1.5px dashed rgba(255,255,255,0.28);background:#120d0f;color:#e2e8f0;cursor:pointer;text-align:center;font-size:0.85rem;">
-                        <span><strong>Select Draft Video</strong> (MP4, MOV, WebM)</span>
-                        <input id="deliv-modal-video-file" type="file" accept="video/*" style="margin:0 auto;color:#cbd5e1;font-size:0.82rem;">
-                    </label>
-                    <div id="dm-upload-progress-wrap" style="display:none;gap:4px;">
-                        <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
-                            <div id="dm-upload-progress-bar" style="height:100%;width:0%;background:#d9383a;transition:width 0.15s;"></div>
+                ${(isDraftSubmitted || (uiOpts && uiOpts.justSubmittedDraft && !isApproved)) ? `<div id="dm-submit-confirm-banner" style="padding:10px 12px;border-radius:8px;background:rgba(34,197,94,0.16);border:1px solid rgba(34,197,94,0.45);color:#bbf7d0;font-size:0.85rem;font-weight:600;">&#10003; Draft submitted! Waiting for brand approval before submitting your external link and upload.</div>` : ''}
+                ${isChangesRequested ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:0.86rem;font-weight:600;">${revNote ? `Brand Revision Notes: ${escapeHtml(revNote)}` : 'Brand requested changes on your draft. Please update and resubmit your draft below.'}</div>` : ''}
+                ${isApproved ? `
+                    <div style="padding:10px 12px;border-radius:8px;background:rgba(16,185,129,0.18);border:1px solid rgba(110,231,183,0.45);color:#a7f3d0;font-size:0.86rem;font-weight:600;">&#10003; Approved! Now add your external link and upload your final deliverable below.</div>
+                    ${approvedDraftSummary}
+                    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:grid;gap:6px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <div style="font-size:0.84rem;font-weight:700;color:#ffffff;">1. External Link</div>
+                            ${wf.livePostUrl ? `<span class="ew-badge" style="${greenBadgeCss}">&#10003; External Link Submitted</span>` : ''}
                         </div>
-                        <span id="dm-upload-progress-text" style="font-size:0.78rem;color:#cbd5e1;">Uploading... 0%</span>
+                        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                            <input id="deliv-modal-live-input" class="ew-input" type="url" value="${escapeHtml(wf.livePostUrl || '')}" placeholder="Paste External Link (https://...)" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                            <button type="button" id="deliv-modal-submit-live-btn" class="ew-btn ew-btn-primary ew-btn-sm">${wf.livePostUrl ? 'Update External Link' : 'Submit External Link'}</button>
+                        </div>
                     </div>
-                    <div id="dm-video-preview-wrap" style="display:${existingVideoUrl ? 'block' : 'none'};">
-                        <video id="dm-video-preview" controls src="${escapeHtml(existingVideoUrl)}" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>
+                    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:grid;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <div style="font-size:0.84rem;font-weight:700;color:#ffffff;">2. Upload</div>
+                            ${existingFinalUrl ? `<span class="ew-badge" style="${greenBadgeCss}">&#10003; Final Uploaded</span>` : ''}
+                        </div>
+                        <label for="deliv-modal-final-file" style="display:grid;gap:6px;padding:14px;border-radius:10px;border:1.5px dashed rgba(255,255,255,0.28);background:#120d0f;color:#e2e8f0;cursor:pointer;text-align:center;font-size:0.85rem;">
+                            <span><strong>Upload Final Video / File</strong> (MP4, MOV, WebM, JPG, PNG)</span>
+                            <input id="deliv-modal-final-file" type="file" accept="video/*,image/*" style="margin:0 auto;color:#cbd5e1;font-size:0.82rem;">
+                        </label>
+                        <div id="dm-final-upload-progress-wrap" style="display:none;gap:4px;">
+                            <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                                <div id="dm-final-upload-progress-bar" style="height:100%;width:0%;background:#10b981;transition:width 0.15s;"></div>
+                            </div>
+                            <span id="dm-final-upload-progress-text" style="font-size:0.78rem;color:#cbd5e1;">Uploading... 0%</span>
+                        </div>
+                        <div id="dm-final-preview-wrap" style="display:${existingFinalUrl ? 'block' : 'none'};">
+                            ${finalPreviewHtml}
+                        </div>
                     </div>
-                </div>
-                <div id="dm-link-pane" style="display:${initialMode === 'link' ? 'grid' : 'none'};gap:6px;">
-                    <input id="deliv-modal-draft-input" class="ew-input" type="url" value="${escapeHtml(existingExtLink)}" placeholder="Draft Link (Google Drive / Dropbox URL)" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
-                </div>
-                <div style="display:flex;justify-content:flex-end;">
-                    <button type="button" id="deliv-modal-submit-draft-btn" class="ew-btn ew-btn-primary ew-btn-sm">${draftStatus === 'SUBMITTED' ? 'Update Draft' : 'Submit Draft'}</button>
-                </div>
-                <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:grid;gap:6px;">
-                    <div style="font-size:0.82rem;color:#cbd5e1;">Final Live Post URL ${isLiveEnabled ? '' : '(enabled once draft is APPROVED)'}</div>
-                    <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
-                        <input id="deliv-modal-live-input" class="ew-input" type="url" value="${escapeHtml(wf.livePostUrl || '')}" placeholder="Final Live Post URL (https://...)" ${isLiveEnabled ? '' : 'disabled'} style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
-                        <button type="button" id="deliv-modal-submit-live-btn" class="ew-btn ew-btn-outline ew-btn-sm" ${isLiveEnabled ? '' : 'disabled'}>Submit Live Link</button>
+                ` : `
+                    ${submittedDraftReadonlyHtml}
+                    <div id="dm-draft-form-wrap" style="display:${showDraftReadonly ? 'none' : 'grid'};gap:12px;">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="dm-mode-upload-btn" style="${initialMode === 'upload' ? activeTabCss : inactiveTabCss}">Upload Video File</button>
+                            <button type="button" id="dm-mode-link-btn" style="${initialMode === 'link' ? activeTabCss : inactiveTabCss}">Paste External Link</button>
+                        </div>
+                        <div id="dm-upload-pane" style="display:${initialMode === 'upload' ? 'grid' : 'none'};gap:8px;">
+                            <label for="deliv-modal-video-file" style="display:grid;gap:6px;padding:14px;border-radius:10px;border:1.5px dashed rgba(255,255,255,0.28);background:#120d0f;color:#e2e8f0;cursor:pointer;text-align:center;font-size:0.85rem;">
+                                <span><strong>Select Draft Video</strong> (MP4, MOV, WebM)</span>
+                                <input id="deliv-modal-video-file" type="file" accept="video/*" style="margin:0 auto;color:#cbd5e1;font-size:0.82rem;">
+                            </label>
+                            <div id="dm-upload-progress-wrap" style="display:none;gap:4px;">
+                                <div style="height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                                    <div id="dm-upload-progress-bar" style="height:100%;width:0%;background:#d9383a;transition:width 0.15s;"></div>
+                                </div>
+                                <span id="dm-upload-progress-text" style="font-size:0.78rem;color:#cbd5e1;">Uploading... 0%</span>
+                            </div>
+                            <div id="dm-video-preview-wrap" style="display:${existingVideoUrl ? 'block' : 'none'};">
+                                <video id="dm-video-preview" controls src="${escapeHtml(existingVideoUrl)}" style="width:100%;max-height:240px;border-radius:10px;background:#000;"></video>
+                            </div>
+                        </div>
+                        <div id="dm-link-pane" style="display:${initialMode === 'link' ? 'grid' : 'none'};gap:6px;">
+                            <input id="deliv-modal-draft-input" class="ew-input" type="url" value="${escapeHtml(existingExtLink)}" placeholder="Draft Link (Google Drive / Dropbox URL)" style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;">
+                            ${isDraftSubmitted ? `<button type="button" id="dm-cancel-edit-draft-btn" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>` : ''}
+                            <button type="button" id="deliv-modal-submit-draft-btn" class="ew-btn ew-btn-primary ew-btn-sm">${draftBtnLabel}</button>
+                        </div>
                     </div>
-                </div>
+                    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:grid;gap:6px;opacity:0.6;">
+                        <div style="font-size:0.82rem;color:#cbd5e1;">External Link &amp; Final Upload (enabled once draft is APPROVED)</div>
+                        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                            <input id="deliv-modal-live-input" class="ew-input" type="url" value="${escapeHtml(wf.livePostUrl || '')}" placeholder="External Link (enabled once APPROVED)" disabled style="background:#120d0f;color:#f5f5f5;border-color:rgba(255,255,255,0.16);">
+                            <button type="button" id="deliv-modal-submit-live-btn" class="ew-btn ew-btn-outline ew-btn-sm" disabled>Submit External Link</button>
+                        </div>
+                    </div>
+                `}
             </div>
         `);
 
@@ -3700,6 +3780,19 @@
         };
         modeUploadBtn?.addEventListener('click', () => setDraftMode('upload'));
         modeLinkBtn?.addEventListener('click', () => setDraftMode('link'));
+
+        document.getElementById('dm-edit-draft-btn')?.addEventListener('click', () => {
+            const ro = document.getElementById('dm-submitted-readonly');
+            const fw = document.getElementById('dm-draft-form-wrap');
+            if (ro) ro.style.display = 'none';
+            if (fw) fw.style.display = 'grid';
+        });
+        document.getElementById('dm-cancel-edit-draft-btn')?.addEventListener('click', () => {
+            const ro = document.getElementById('dm-submitted-readonly');
+            const fw = document.getElementById('dm-draft-form-wrap');
+            if (ro) ro.style.display = 'grid';
+            if (fw) fw.style.display = 'none';
+        });
 
         document.getElementById('deliv-modal-video-file')?.addEventListener('change', (e) => {
             const file = e.target.files?.[0];
@@ -3867,7 +3960,7 @@
         document.getElementById('deliv-modal-submit-live-btn')?.addEventListener('click', async (e) => {
             const liveUrl = document.getElementById('deliv-modal-live-input')?.value?.trim() || '';
             if (!liveUrl) {
-                showToast('Please enter your final live post URL.', true);
+                showToast('Please enter your external link.', true);
                 return;
             }
             e.currentTarget.disabled = true;
@@ -3876,9 +3969,50 @@
                 method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
             });
             Object.assign(item, res);
-            showToast('Final live link submitted!');
+            showToast('External link submitted!');
             window.__ewReloadProBrandsBridge?.();
             await openDeliverablesModal(item.id);
+        });
+
+        document.getElementById('deliv-modal-final-file')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const progWrap = document.getElementById('dm-final-upload-progress-wrap');
+            const progBar = document.getElementById('dm-final-upload-progress-bar');
+            const progText = document.getElementById('dm-final-upload-progress-text');
+            if (progWrap) progWrap.style.display = 'grid';
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('kind', 'final');
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `/api/professional/brand-invitations/${item.id}/upload-draft`);
+            xhr.withCredentials = true;
+            xhr.upload.onprogress = (ev) => {
+                if (ev.lengthComputable) {
+                    const pct = Math.round((ev.loaded / ev.total) * 100);
+                    if (progBar) progBar.style.width = pct + '%';
+                    if (progText) progText.textContent = `Uploading... ${pct}%`;
+                }
+            };
+            xhr.onload = async () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    const res = JSON.parse(xhr.responseText || '{}');
+                    Object.assign(item, res);
+                    if (res.finalVideoUrl) wf.finalVideoUrl = res.finalVideoUrl;
+                    if (progText) progText.textContent = 'Upload complete (100%)';
+                    showToast('Final deliverable uploaded!');
+                    window.__ewReloadProBrandsBridge?.();
+                    await openDeliverablesModal(item.id);
+                } else {
+                    if (progText) progText.textContent = 'Upload failed';
+                    showToast('Could not upload final deliverable', true);
+                }
+            };
+            xhr.onerror = () => {
+                if (progText) progText.textContent = 'Upload failed';
+                showToast('Network error during file upload', true);
+            };
+            xhr.send(fd);
         });
     }
     window.openDeliverablesModal = openDeliverablesModal;
@@ -4159,27 +4293,25 @@
     function renderMergedInvitations() {
         const box = $('#merged-invitations-list');
         if (!box) return;
-        const scope = state.invScope || 'all';
         const q = ($('#merged-inv-search')?.value || '').trim().toLowerCase();
         const statusFilter = state.filters.mergedInvStatus || 'All';
 
         const evAll = state.eventInvitations || [];
-        const brAll = state.brandInvitations || [];
 
         const summaryEl = $('#merged-inv-summary');
         if (summaryEl) {
-            const totalPending = evAll.filter((i) => i.status === 'PENDING').length + brAll.filter((i) => i.status === 'PENDING_RESPONSE').length;
-            const totalNeg = evAll.filter((i) => i.status === 'COUNTEROFFER').length + brAll.filter((i) => i.status === 'NEGOTIATING').length;
-            const totalAcc = evAll.filter((i) => ['ACCEPTED', 'CONFIRMED'].includes(i.status)).length + brAll.filter((i) => ['ACCEPTED', 'HIRED_IN_ESCROW'].includes(i.status)).length;
+            const totalPending = evAll.filter((i) => i.status === 'PENDING').length;
+            const totalNeg = evAll.filter((i) => i.status === 'COUNTEROFFER').length;
+            const totalAcc = evAll.filter((i) => ['ACCEPTED', 'CONFIRMED'].includes(i.status)).length;
             summaryEl.innerHTML = `
-                <span class="module-tag">${evAll.length + brAll.length} Total (${evAll.length} Event • ${brAll.length} Brand)</span>
+                <span class="module-tag">${evAll.length} Total Events</span>
                 <span class="module-tag">${totalPending} Pending</span>
                 <span class="module-tag">${totalNeg} Negotiating</span>
                 <span class="module-tag">${totalAcc} Accepted</span>
             `;
         }
 
-        const matchedEvents = scope === 'brand' ? [] : evAll.filter((i) => {
+        const matchedEvents = evAll.filter((i) => {
             const mQ = !q || [i.eventName, i.organizerName, i.location, i.eventType, i.requirements].join(' ').toLowerCase().includes(q);
             const mS = statusFilter === 'All'
                 || (statusFilter === 'Pending' && i.status === 'PENDING')
@@ -4190,29 +4322,15 @@
             return mQ && mS;
         });
 
-        const catFilter = ($('#merged-inv-category-filter')?.value || 'ALL').toUpperCase();
-        const matchedBrands = scope === 'event' ? [] : brAll.filter((i) => {
-            const mQ = !q || [i.brandName, i.campaignTitle, i.city, i.deliverables, i.shootType, i.collaborationCategory].join(' ').toLowerCase().includes(q);
-            const mS = statusFilter === 'All'
-                || (statusFilter === 'Pending' && i.status === 'PENDING_RESPONSE')
-                || (statusFilter === 'Accepted' && (i.status === 'ACCEPTED' || i.status === 'HIRED_IN_ESCROW'))
-                || (statusFilter === 'Completed' && i.status === 'COMPLETED')
-                || (statusFilter === 'Negotiating' && i.status === 'NEGOTIATING')
-                || (statusFilter === 'Declined' && i.status === 'DECLINED');
-            const mC = catFilter === 'ALL' || String(i.collaborationCategory || '').toUpperCase() === catFilter;
-            return mQ && mS && mC;
-        });
-
         box.innerHTML = '';
-        if (!matchedEvents.length && !matchedBrands.length) {
-            box.innerHTML = '<div class="ew-panel"><p>No event or brand invitations match your current filters.</p></div>';
+        if (!matchedEvents.length) {
+            box.innerHTML = '<div class="ew-panel"><p>No event invitations match your current filters.</p></div>';
         } else {
-            matchedBrands.forEach((item) => box.appendChild(buildBrandInvitationCard(item)));
             matchedEvents.forEach((item) => box.appendChild(buildEventInvitationCard(item)));
         }
 
         const compBlock = $('#merged-completed-events-block');
-        if (compBlock) compBlock.hidden = scope === 'brand';
+        if (compBlock) compBlock.hidden = false;
         const compEvBox = $('#completed-events-review-list');
         const compEvCount = $('#completed-events-count');
         const completedEvents = evAll.filter((e) => e.reviewEligible || findMyReview('EVENT', e.id));
@@ -4231,7 +4349,45 @@
             `).join('') : '<div class="ew-panel"><p>Once an event you were booked for is marked Completed, you can rate and submit feedback here.</p></div>';
             bindReviewButtons(compEvBox);
         }
+        window.EWInfluencerPromotions?.onBrandInvitationsUpdated?.();
     }
+
+    window.EWBrandInvitationsUI = {
+        getItems: () => Array.isArray(state.brandInvitations) ? state.brandInvitations : [],
+        refresh: async () => {
+            try {
+                state.brandInvitations = await api('/api/professional/brand-invitations');
+            } catch (_) {
+                if (!Array.isArray(state.brandInvitations)) state.brandInvitations = [];
+            }
+            updateInvitationBadges();
+            return state.brandInvitations;
+        },
+        renderInto: (container, opts = {}) => {
+            if (!container) return;
+            const brAll = Array.isArray(state.brandInvitations) ? state.brandInvitations : [];
+            const statusFilter = opts.status || 'All';
+            const catFilter = String(opts.category || 'ALL').toUpperCase();
+            const q = String(opts.search || '').trim().toLowerCase();
+            const matched = brAll.filter((i) => {
+                const mQ = !q || [i.brandName, i.campaignTitle, i.city, i.deliverables, i.shootType, i.collaborationCategory].join(' ').toLowerCase().includes(q);
+                const mS = statusFilter === 'All'
+                    || (statusFilter === 'Pending' && i.status === 'PENDING_RESPONSE')
+                    || (statusFilter === 'Accepted' && (i.status === 'ACCEPTED' || i.status === 'HIRED_IN_ESCROW'))
+                    || (statusFilter === 'Completed' && i.status === 'COMPLETED')
+                    || (statusFilter === 'Negotiating' && i.status === 'NEGOTIATING')
+                    || (statusFilter === 'Declined' && i.status === 'DECLINED');
+                const mC = catFilter === 'ALL' || String(i.collaborationCategory || '').toUpperCase() === catFilter;
+                return mQ && mS && mC;
+            });
+            container.innerHTML = '';
+            if (!matched.length) {
+                container.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">No brand invitations match your current filters.</div>';
+                return;
+            }
+            matched.forEach((item) => container.appendChild(buildBrandInvitationCard(item)));
+        }
+    };
 
     function safeExternalUrl(raw) {
         const val = String(raw || '').trim();

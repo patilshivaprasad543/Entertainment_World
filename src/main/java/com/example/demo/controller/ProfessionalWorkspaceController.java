@@ -106,6 +106,9 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.RazorpayPaymentTransactionRepository razorpayTxRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.BrandProfessionalContractService brandContractService;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -1767,7 +1770,7 @@ public class ProfessionalWorkspaceController {
                         row.put("pendingAmount", BigDecimal.ZERO);
                         row.put("paymentStatus", "PAID");
                         row.put("paymentMethod", "RAZORPAY");
-                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        java.time.LocalDateTime dt = hr.getSentAt();
                         row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
                         row.put("paymentDateTime", dt != null ? dt.toString() : "");
                         row.put("notes", !mRzp.isBlank() ? ("Razorpay: " + mRzp) : "Razorpay Monthly Milestone Payout");
@@ -1796,7 +1799,7 @@ public class ProfessionalWorkspaceController {
                         row.put("pendingAmount", BigDecimal.ZERO);
                         row.put("paymentStatus", "PAID");
                         row.put("paymentMethod", "RAZORPAY");
-                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        java.time.LocalDateTime dt = hr.getSentAt();
                         row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
                         row.put("paymentDateTime", dt != null ? dt.toString() : "");
                         row.put("notes", !rzpId.isBlank() ? ("Razorpay: " + rzpId) : "Razorpay Brand Payout");
@@ -2249,6 +2252,17 @@ public class ProfessionalWorkspaceController {
                             ? jm.readValue(saved.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
                             : new LinkedHashMap<>();
                     if (saved.isContractRequired()) {
+                        if (saved.getContractId() == null && brandContractService != null) {
+                            try {
+                                Long autoCtrId = brandContractService.ensureContractForAcceptedInvitation(saved);
+                                if (autoCtrId != null) {
+                                    saved.setContractId(autoCtrId);
+                                    wfMap.put("contractId", autoCtrId);
+                                    wfMap.put("contractStatus", "PENDING_SIGNATURE");
+                                    wfMap.put("contractSigned", false);
+                                }
+                            } catch (Exception ignored) {}
+                        }
                         String existingCtrSt = wfMap.get("contractStatus") != null ? String.valueOf(wfMap.get("contractStatus")).trim().toUpperCase(Locale.ROOT) : "";
                         if (existingCtrSt.isEmpty() && !Boolean.TRUE.equals(wfMap.get("contractSigned"))) {
                             wfMap.put("contractStatus", "AWAITING_BRAND_CONTRACT");
@@ -2354,6 +2368,7 @@ public class ProfessionalWorkspaceController {
     public Map<String, Object> uploadCreatorDraftVideo(
             @PathVariable("id") Long id,
             @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "kind", defaultValue = "draft") String kind,
             HttpServletRequest request
     ) throws IOException {
         UserAccount me = requireProfessional(request);
@@ -2363,21 +2378,30 @@ public class ProfessionalWorkspaceController {
                 .filter(r -> Objects.equals(r.getTalentId(), talent.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand invitation not found."));
         if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a video file to upload.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a file to upload.");
         }
+        boolean isFinalUpload = "final".equalsIgnoreCase(kind) || "live".equalsIgnoreCase(kind);
         Files.createDirectories(VIDEO_DIR);
-        String safeName = "draft_" + id + "_" + UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "draft.mp4");
+        String prefix = isFinalUpload ? "final_" : "draft_";
+        String safeName = prefix + id + "_" + UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), isFinalUpload ? "final.mp4" : "draft.mp4");
         Files.copy(file.getInputStream(), VIDEO_DIR.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
-        String draftVideoUrl = "/api/professional/videos/file/" + safeName;
-        hire.setDraftUrl(draftVideoUrl);
+        String uploadedUrl = "/api/professional/videos/file/" + safeName;
+        if (!isFinalUpload) {
+            hire.setDraftUrl(uploadedUrl);
+        }
         try {
             tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
             Map<String, Object> wfMap = (hire.getWorkflowStateJson() != null && !hire.getWorkflowStateJson().isBlank())
                     ? mapper.readValue(hire.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
                     : new LinkedHashMap<>();
-            wfMap.put("draftVideoUrl", draftVideoUrl);
-            if (!"APPROVED".equalsIgnoreCase(String.valueOf(wfMap.getOrDefault("draftStatus", "")))) {
-                wfMap.put("draftStatus", "SUBMITTED");
+            if (isFinalUpload) {
+                wfMap.put("finalVideoUrl", uploadedUrl);
+                wfMap.put("finalUploadedAt", java.time.Instant.now().toString());
+            } else {
+                wfMap.put("draftVideoUrl", uploadedUrl);
+                if (!"APPROVED".equalsIgnoreCase(String.valueOf(wfMap.getOrDefault("draftStatus", "")))) {
+                    wfMap.put("draftStatus", "SUBMITTED");
+                }
             }
             hire.setWorkflowStateJson(mapper.writeValueAsString(wfMap));
         } catch (Exception ignored) {}
@@ -2386,8 +2410,12 @@ public class ProfessionalWorkspaceController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", saved.getId());
         out.put("status", saved.getStatus().name());
-        out.put("draftUrl", draftVideoUrl);
-        out.put("draftVideoUrl", draftVideoUrl);
+        out.put("draftUrl", saved.getDraftUrl() == null ? "" : saved.getDraftUrl());
+        if (isFinalUpload) {
+            out.put("finalVideoUrl", uploadedUrl);
+        } else {
+            out.put("draftVideoUrl", uploadedUrl);
+        }
         out.put("workflowStateJson", saved.getWorkflowStateJson());
         return out;
     }
