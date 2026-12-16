@@ -49,13 +49,17 @@ public class CastingMoviePromotionController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompany(request, session);
-        return moviePromotionService.listInfluencers(q, niche, followerTier, minEngagement, language, professionalType);
+        CastingCompany company = requireCastingCompany(request, session, false);
+        List<Map<String, Object>> list = moviePromotionService.listInfluencers(q, niche, followerTier, minEngagement, language, professionalType);
+        if (!authHelper.hasActivePass(company)) {
+            return list.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
+        return list;
     }
 
     @GetMapping("/campaigns")
     public List<Map<String, Object>> campaigns(HttpServletRequest request, HttpSession session) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return moviePromotionService.listCompanyCampaigns(company);
     }
 
@@ -82,8 +86,12 @@ public class CastingMoviePromotionController {
 
     @GetMapping("/requests")
     public List<Map<String, Object>> requests(HttpServletRequest request, HttpSession session) {
-        CastingCompany company = requireCastingCompany(request, session);
-        return moviePromotionService.listCompanyRequests(company);
+        CastingCompany company = requireCastingCompany(request, session, false);
+        List<Map<String, Object>> list = moviePromotionService.listCompanyRequests(company);
+        if (!authHelper.hasActivePass(company)) {
+            return list.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
+        return list;
     }
 
     @PostMapping("/requests")
@@ -131,12 +139,21 @@ public class CastingMoviePromotionController {
     }
 
     private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session) {
+        return requireCastingCompany(request, session, true);
+    }
+
+    private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session, boolean requirePaidPass) {
+        CastingCompany c;
         if (session != null && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
-            CastingCompany c = authHelper.requirePaidDashboardCompany(session);
+            c = requirePaidPass ? authHelper.requirePaidDashboardCompany(session) : authHelper.requireDashboardCompany(session);
             authHelper.requireCompanyOwner(session);
             return c;
         }
         UserAccount castingUser = sessionAuthService.requireUser(request, UserRole.CASTING);
-        return castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser);
+        c = castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser);
+        if (requirePaidPass) {
+            authHelper.assertActivePass(c);
+        }
+        return c;
     }
 }

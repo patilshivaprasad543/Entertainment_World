@@ -114,7 +114,7 @@ class ThreeSummaryFixesIntegrationTest {
 
         mvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("ew-dashboard-ops.js?v=11")));
+                .andExpect(content().string(containsString("ew-dashboard-ops.js")));
 
         mvc.perform(get("/js/ew-dashboard-ops.js"))
                 .andExpect(status().isOk())

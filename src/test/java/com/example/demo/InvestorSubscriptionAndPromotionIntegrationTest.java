@@ -177,20 +177,17 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + p1.getId() + ")].pitchDeckUrl").value(""))
-                .andExpect(jsonPath("$[?(@.projectId==" + p1.getId() + ")].financialsUnlocked").value(false));
+                .andExpect(jsonPath("$[?(@.projectId==" + p1.getId() + ")].financialsUnlocked").value(false))
+                .andExpect(jsonPath("$[?(@.projectId==" + p1.getId() + ")].requiresPass").value(true));
 
-        // 3. FREE quota allows 3 outgoing funding requests, blocks the 4th with 402
+        // 3. Before taking a pass (FREE tier), investor cannot send requests or sign NDA / view pitch deck -> 402
         mockMvc.perform(post("/api/investor/marketplace/" + p1.getId() + "/express-interest").session(invSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Req 1\"}")).andExpect(status().isOk());
-        mockMvc.perform(post("/api/investor/marketplace/" + p2.getId() + "/express-interest").session(invSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Req 2\"}")).andExpect(status().isOk());
-        mockMvc.perform(post("/api/investor/marketplace/" + p3.getId() + "/express-interest").session(invSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Req 3\"}")).andExpect(status().isOk());
-        mockMvc.perform(post("/api/investor/marketplace/" + p4.getId() + "/express-interest").session(invSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Req 4 blocked\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"Blocked before pass\"}"))
                 .andExpect(status().isPaymentRequired());
 
-        // Direct messaging & NDA signing also blocked for FREE user
+        mockMvc.perform(get("/api/investor/projects/" + p1.getId() + "/pitch-deck").session(invSession))
+                .andExpect(status().isPaymentRequired());
+
         mockMvc.perform(post("/api/investor/projects/" + p1.getId() + "/sign-nda").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accepted\":true}"))
                 .andExpect(status().isPaymentRequired());

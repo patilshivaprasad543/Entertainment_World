@@ -36,7 +36,7 @@ public class CastingPostController {
 
     @GetMapping("/dashboard/casting-posts")
     public List<Map<String, Object>> listPosts(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         return castingPostService.listPostsForCompany(company);
     }
 

@@ -1,10 +1,12 @@
 package com.example.demo;
 
+import com.example.demo.model.InvestorProfile;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
 import com.example.demo.model.UserSubscription;
 import com.example.demo.model.VerificationStatus;
+import com.example.demo.repository.InvestorProfileRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -64,6 +66,9 @@ class InvestorModuleIntegrationTest {
 
     @Autowired
     private SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired
+    private InvestorProfileRepository investorProfileRepository;
 
     @Autowired
     private UserSubscriptionRepository userSubscriptionRepository;
@@ -271,12 +276,13 @@ class InvestorModuleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.adminApprovalStatus").value("APPROVED"));
 
-        // Approved project now reflects in Investor Marketplace
+        // Before taking a pass (FREE tier), Marketplace redacts project titles & blocks request responses (402)
         mockMvc.perform(get("/api/investor/marketplace").session(invSession).param("genre", "Thriller"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].projectTitle").value("Bengaluru Nocturne " + suffix));
+                .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].requiresPass").value(true))
+                .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].projectTitle").value("Locked Project #" + projectId));
 
-        // 4. Casting Company browses registered Investors & sends direct InvestmentRequest
+        // Casting Company browses registered Investors & sends direct InvestmentRequest
         mockMvc.perform(get("/api/dashboard/investments/investors").session(castSession).param("genre", "Thriller"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.investorUserId==" + investorAccount.getId() + ")].firmName")
@@ -291,6 +297,23 @@ class InvestorModuleIntegrationTest {
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andReturn();
         Long requestId = objectMapper.readTree(pitchRes.getResponse().getContentAsString()).get("requestId").asLong();
+
+        // FREE Investor cannot respond to request until taking a subscription pass -> 402
+        mockMvc.perform(post("/api/investor/requests/" + requestId + "/respond")
+                        .session(invSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"ACCEPT\",\"note\":\"Blocked before pass\"}"))
+                .andExpect(status().isPaymentRequired());
+
+        // Investor takes PRO pass inside dashboard -> projects unredact & request actions succeed
+        InvestorProfile invProfile = investorProfileRepository.findByUserAccountId(investorAccount.getId()).orElseThrow();
+        invProfile.setSubscriptionTier("PRO");
+        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
+        investorProfileRepository.save(invProfile);
+
+        mockMvc.perform(get("/api/investor/marketplace").session(invSession).param("genre", "Thriller"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].projectTitle").value("Bengaluru Nocturne " + suffix));
 
         // 5. Investor accepts request -> Deal Room opened & outgoing status synced
         MvcResult accRes = mockMvc.perform(post("/api/investor/requests/" + requestId + "/respond")

@@ -55,6 +55,12 @@ public class PlatformSocialController {
     @Autowired(required = false)
     private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
 
+    @Autowired(required = false)
+    private InvestorProfileRepository investorProfileRepository;
+
+    @Autowired(required = false)
+    private in.sp.main.service.SessionAuthHelper sessionAuthHelper;
+
     public PlatformSocialController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -127,13 +133,17 @@ public class PlatformSocialController {
     @GetMapping("/directory")
     public List<Map<String, Object>> directory(HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        boolean activePass = hasPassForPlatformUser(me);
         DirectoryLookupContext ctx = buildLookupContext(me);
         return userAccountRepository.findAll().stream()
                 .filter(u -> !u.getId().equals(me.getId()))
                 .filter(u -> u.getRole() != UserRole.ADMIN && !u.isSuspended())
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED)
                 .filter(UserAccount::isPublicProfile)
-                .map(u -> toMemberSummary(me, u, ctx))
+                .map(u -> {
+                    Map<String, Object> m = toMemberSummary(me, u, ctx);
+                    return activePass ? m : redactSocialMemberMap(m);
+                })
                 .toList();
     }
 
@@ -316,6 +326,7 @@ public class PlatformSocialController {
     @PostMapping("/follow/{targetId}")
     public Map<String, Object> follow(@PathVariable("targetId") Long targetId, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        requirePassForSocialRequest(me);
         UserAccount target = userAccountRepository.findById(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
         if (me.getId().equals(target.getId())) {
@@ -359,6 +370,7 @@ public class PlatformSocialController {
     @PostMapping("/like/{targetId}")
     public Map<String, Object> like(@PathVariable("targetId") Long targetId, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        requirePassForSocialRequest(me);
         UserAccount target = userAccountRepository.findById(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
         if (me.getId().equals(target.getId())) {
@@ -391,6 +403,7 @@ public class PlatformSocialController {
     @GetMapping("/network")
     public Map<String, Object> networkOverview(HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        boolean activePass = hasPassForPlatformUser(me);
 
         DirectoryLookupContext ctx = buildLookupContext(me);
         List<NetworkConnection> accepted = networkConnectionRepository.findAcceptedForUser(me);
@@ -447,7 +460,14 @@ public class PlatformSocialController {
                 .map(u -> toMemberSummary(me, u, ctx))
                 .toList();
 
+        if (!activePass) {
+            connections = connections.stream().map(this::redactSocialMemberMap).toList();
+            incomingRequests = incomingRequests.stream().map(this::redactSocialMemberMap).toList();
+            outgoingRequests = outgoingRequests.stream().map(this::redactSocialMemberMap).toList();
+            discover = discover.stream().map(this::redactSocialMemberMap).toList();
+        }
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("hasActivePass", activePass);
         out.put("connections", connections);
         out.put("incomingRequests", incomingRequests);
         out.put("outgoingRequests", outgoingRequests);
@@ -656,6 +676,7 @@ public class PlatformSocialController {
                     "Casting Company workspace does not support connections with Brand or User accounts."
             );
         }
+        requirePassForSocialRequest(me);
 
         List<NetworkConnection> existing = networkConnectionRepository.findBetweenUsers(me, target);
         Optional<NetworkConnection> acceptedOpt = existing.stream()
@@ -707,6 +728,7 @@ public class PlatformSocialController {
     @PostMapping("/network/requests/{requestId}/accept")
     public Map<String, Object> acceptConnection(@PathVariable("requestId") Long requestId, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        requirePassForSocialRequest(me);
         NetworkConnection nc = networkConnectionRepository.findById(requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Connection request not found."));
         if (!nc.getRecipient().getId().equals(me.getId())) {
@@ -879,6 +901,7 @@ public class PlatformSocialController {
     @PostMapping("/chat")
     public Map<String, Object> sendMessage(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        requirePassForSocialRequest(me);
         Long recipientId = Long.valueOf(String.valueOf(body.get("recipientId")));
         String text = String.valueOf(body.getOrDefault("messageText", "")).trim();
         if (text.isEmpty()) {
@@ -990,5 +1013,49 @@ public class PlatformSocialController {
                 "referredByCode", referrer.getReferralCode(),
                 "referrerName", referrer.getFullName()
         );
+    }
+
+    private boolean hasPassForPlatformUser(UserAccount me) {
+        if (me == null) return false;
+        if (me.getRole() == UserRole.CASTING) {
+            if (castingCompanyRepository == null || me.getEmail() == null) return false;
+            return castingCompanyRepository.findByCompanyEmailIgnoreCase(me.getEmail())
+                    .map(c -> sessionAuthHelper != null ? sessionAuthHelper.hasActivePass(c) : c.isSubscriptionActive())
+                    .orElse(false);
+        }
+        if (me.getRole() == UserRole.INVESTOR) {
+            if (investorProfileRepository == null) return false;
+            return investorProfileRepository.findByUserAccountId(me.getId())
+                    .map(p -> {
+                        String t = p.getSubscriptionTier() == null ? "FREE" : p.getSubscriptionTier().trim().toUpperCase(Locale.ROOT);
+                        if ("FREE".equals(t)) return false;
+                        return p.getPlanExpiryDate() == null || !p.getPlanExpiryDate().isBefore(LocalDateTime.now());
+                    }).orElse(false);
+        }
+        return true;
+    }
+
+    private void requirePassForSocialRequest(UserAccount me) {
+        if (!hasPassForPlatformUser(me)) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "Take a subscription pass inside your dashboard to connect, follow, message, or view profiles.");
+        }
+    }
+
+    private Map<String, Object> redactSocialMemberMap(Map<String, Object> orig) {
+        Map<String, Object> m = new LinkedHashMap<>(orig);
+        Object idVal = m.get("id");
+        m.put("fullName", idVal != null ? ("Locked Member #" + idVal) : "Locked Member");
+        m.put("organizationName", "Locked Organization");
+        m.put("bio", "Take a subscription pass inside your dashboard to view member profiles and reels.");
+        m.put("profilePhotoUrl", "");
+        m.put("avatarUrl", "");
+        m.put("email", "****@locked");
+        m.put("phone", "+91 ******");
+        m.put("videos", List.of());
+        m.put("moviePromos", List.of());
+        m.put("availability", List.of());
+        m.put("requiresPass", true);
+        return m;
     }
 }

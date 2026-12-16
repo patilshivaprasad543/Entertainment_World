@@ -205,6 +205,10 @@
   }
 
   function openSendRequestModal(inf) {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass before sending promotion requests to influencers.');
+      return;
+    }
     document.getElementById('am-title').textContent = `Request Promotion — ${inf.fullName}`;
     const camps = mpState.campaigns || [];
     const firstCamp = getActiveCampaign() || camps[0] || null;
@@ -455,6 +459,10 @@
   }
 
   async function sendDirectCampaignInvites(targets, btn) {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass before inviting influencers.');
+      return;
+    }
     const camp = getActiveCampaign();
     if (!camp) {
       EW.toast('Create a Promotion Campaign Brief first.', 'error');

@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import com.example.demo.model.CategoryVendorProfile;
+import com.example.demo.model.InvestorProfile;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
@@ -8,6 +9,7 @@ import com.example.demo.model.UserSubscription;
 import com.example.demo.model.Venue;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.CategoryVendorProfileRepository;
+import com.example.demo.repository.InvestorProfileRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -62,6 +64,8 @@ class CompleteCastingDashboardWorkflowTest {
     private PortalBridgeService portalBridgeService;
     @Autowired
     private SubscriptionService subscriptionService;
+    @Autowired
+    private InvestorProfileRepository investorProfileRepository;
     @Autowired
     private SubscriptionPlanRepository subscriptionPlanRepository;
     @Autowired
@@ -181,6 +185,10 @@ class CompleteCastingDashboardWorkflowTest {
         invUser.setVerificationStatus(VerificationStatus.APPROVED);
         invUser = userAccountRepository.save(invUser);
         MockHttpSession invSession = loginJson(mockMvc, "/api/auth/investors/login", invUser.getEmail());
+        InvestorProfile invProfile = investorProfileRepository.findByUserAccountId(invUser.getId()).orElseThrow();
+        invProfile.setSubscriptionTier("PRO");
+        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
+        investorProfileRepository.save(invProfile);
 
         // 2A. Create Self-Funded Movie Project -> No investor listing & NOT_REQUIRED
         MvcResult selfRes = mockMvc.perform(multipart("/api/dashboard/projects")

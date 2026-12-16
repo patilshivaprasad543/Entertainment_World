@@ -88,6 +88,9 @@ class RazorpayIntegrationTest {
     @Autowired
     private PasswordService passwordService;
 
+    @Autowired
+    private InvestorProfileRepository investorProfileRepository;
+
     @MockitoBean
     private RazorpayGatewayClient razorpayGatewayClient;
 
@@ -252,6 +255,11 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         MockHttpSession invSession = (MockHttpSession) invLogin.getRequest().getSession(false);
+
+        InvestorProfile invProfile = investorProfileRepository.findByUserAccountId(investor.getId()).orElseThrow();
+        invProfile.setSubscriptionTier("PRO");
+        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
+        investorProfileRepository.save(invProfile);
 
         CastingProject proj = new CastingProject();
         proj.setCompanyId(updatedStudio.getId());

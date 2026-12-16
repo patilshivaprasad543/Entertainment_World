@@ -348,7 +348,7 @@
       document.getElementById('vf-account-suspension').value = c.accountSuspension || 'Active';
       document.getElementById('vf-email-ver').value = c.emailVerification || 'Not verified';
       document.getElementById('vf-mobile-ver').value = c.mobileVerification || 'Not verified';
-      document.getElementById('vf-doc-ver').value = (c.documentVerification === 'Verified' || c.documentVerification === 'Rejected') ? c.documentVerification : 'Verified';
+      document.getElementById('vf-doc-ver').value = c.documentVerification || 'Pending';
       document.getElementById('vf-ver-date').value = c.verificationDate || new Date().toISOString().slice(0, 10);
       document.getElementById('vf-verified-by').value = c.verifiedBy || currentAdminIdentity;
       document.getElementById('vf-remarks').value = c.adminRemarks || '';

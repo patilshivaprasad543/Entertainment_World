@@ -86,7 +86,7 @@
           return;
         }
         const c = me.company;
-        if (c.accountStatus === 'Approved' && c.accountSuspension === 'Active' && c.subscriptionActive) {
+        if (c.accountStatus === 'Approved' && c.accountSuspension === 'Active') {
           window.location.href = '/dashboard.html';
           return;
         }
@@ -107,9 +107,9 @@
             <div style="background:var(--emerald-soft); border:1.5px solid var(--emerald); border-radius:16px; padding:24px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
               <div>
                 <h2 style="color:var(--emerald); margin-bottom:6px;">Company Approved! Verified Blue Tick Ready</h2>
-                <p style="margin:0;">Select 1 of our 3 Subscription Passes to activate your Entertainment World Recruiter Dashboard.</p>
+                <p style="margin:0;">Your Entertainment World Recruiter Dashboard is ready. Enter your dashboard now and take a subscription pass anytime.</p>
               </div>
-              <a href="/passes.html" class="btn btn-primary">Choose 1 of 3 Subscription Passes →</a>
+              <a href="/dashboard.html" class="btn btn-primary">Open Recruiter Dashboard →</a>
             </div>`;
         } else if (isRejected) {
           bannerHtml = `
@@ -121,7 +121,7 @@
           bannerHtml = `
             <div style="background:var(--gold-soft); border:1.5px solid var(--gold); border-radius:16px; padding:22px; margin-bottom:24px;">
               <h2 style="color:#8F5E06; margin-bottom:6px;">Pending Verification Confirmation</h2>
-              <p style="margin:0;">Your registration form &amp; business verification documents have been submitted for review. Once confirmed, you can pay for your Subscription Pass and enter the Recruiter Dashboard.</p>
+              <p style="margin:0;">Your registration form &amp; business verification documents have been submitted for review. Once confirmed, you will enter the Recruiter Dashboard directly.</p>
             </div>`;
         }
 
@@ -130,8 +130,8 @@
           <div class="pipeline">
             <div class="pipe-step done"><strong>1. Form Submitted</strong><div style="color:var(--text-muted); margin-top:4px;">Company details &amp; KYC received</div></div>
             <div class="pipe-step ${isApproved ? 'done' : 'current'}"><strong>2. Verification Review</strong><div style="color:var(--text-muted); margin-top:4px;">Status: ${EW.esc(c.accountStatus)}</div></div>
-            <div class="pipe-step ${isApproved ? 'current' : ''}"><strong>3. 3 Subscription Passes</strong><div style="color:var(--text-muted); margin-top:4px;">${isApproved ? 'Ready for Payment' : 'Unlocks after approval'}</div></div>
-            <div class="pipe-step"><strong>4. Recruiter Dashboard</strong><div style="color:var(--text-muted); margin-top:4px;">Post calls &amp; cast talent</div></div>
+            <div class="pipe-step ${isApproved ? 'current' : ''}"><strong>3. Recruiter Dashboard</strong><div style="color:var(--text-muted); margin-top:4px;">${isApproved ? 'Ready to enter' : 'Unlocks after approval'}</div></div>
+            <div class="pipe-step"><strong>4. Take Pass Anytime</strong><div style="color:var(--text-muted); margin-top:4px;">Unlock actors &amp; send requests</div></div>
           </div>
 
           <div class="card" style="padding:30px;">

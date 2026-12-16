@@ -952,6 +952,7 @@
     async function renderMutualConnect(body, notifyFn) {
         const toast = notifyFn || showHubMsg;
         const net = await api('/api/platform/network');
+        const hasActivePass = net?.hasActivePass !== false;
         const isCastingPortal = String(me?.role || '').toUpperCase() === 'CASTING';
         const allowMemberRole = (p) => {
             if (!isCastingPortal) return true;
@@ -975,16 +976,24 @@
             const fOut = outgoing.filter(match);
             const fDisc = discover.filter(match);
 
-            const rowCard = (p, actionHtml) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">
-                    <div style="min-width:0;">
+            const rowCard = (p, actionHtml) => {
+                const locked = !hasActivePass || p.requiresPass;
+                const inner = `
+                    <div style="min-width:0;${locked ? 'filter:blur(6px);user-select:none;pointer-events:none;' : ''}">
                         <div style="font-weight:700;font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.organizationName || p.fullName)}</div>
                         <div style="font-size:11.5px;color:#64748b;">${esc(p.roleDisplayName || p.role)}${p.city ? ' • ' + esc(p.city) : ''}</div>
                     </div>
-                    <div style="display:flex;gap:5px;flex-shrink:0;">${actionHtml}</div>
+                    <div style="display:flex;gap:5px;flex-shrink:0;">${locked ? '<span style="font-size:11px;font-weight:700;color:#b91c1c;background:#fee2e2;padding:4px 8px;border-radius:8px;">🔒 Pass Required</span>' : actionHtml}</div>`;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">${inner}</div>`;
+            };
+
+            const passBannerHtml = hasActivePass ? '' : `
+                <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
+                    <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
                 </div>`;
 
             body.innerHTML = `
+                ${passBannerHtml}
                 <div style="display:flex;gap:6px;margin-bottom:10px;">
                     <input id="ew-mc-search" type="search" value="${esc(qVal)}" placeholder="Search people across all portals..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
                     <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">

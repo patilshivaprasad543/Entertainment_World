@@ -196,6 +196,7 @@ public class EmailOtpService {
         } else {
             try {
                 sendOtpHtmlEmail(email, role, otp);
+                log.info("Signup OTP email accepted by SMTP server for {} (role={}).", email, role.name());
             } catch (Exception ex) {
                 saved.setInvalidated(true);
                 otpRepository.save(saved);
@@ -210,7 +211,7 @@ public class EmailOtpService {
             res.put("devOtp", otp);
             res.put("message", "SMTP mail is not configured locally. Use verification OTP: " + otp);
         } else {
-            res.put("message", "A 6-digit verification OTP has been sent to " + email + ". It expires in 5 minutes.");
+            res.put("message", "A 6-digit verification OTP has been sent to " + email + ". It expires in 5 minutes (check Spam/Junk if not in Inbox).");
         }
         res.put("email", email);
         res.put("role", role.name());
@@ -379,8 +380,10 @@ public class EmailOtpService {
             throw new IllegalStateException("SMTP is not configured.");
         }
         MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
-        helper.setFrom(resolveFromAddress());
+        MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+        String fromAddr = resolveFromAddress();
+        helper.setFrom(fromAddr, "Entertainment World");
+        helper.setReplyTo(fromAddr);
         helper.setTo(toEmail);
         helper.setSubject("Entertainment World — Email Verification OTP");
         String html = "<div style='font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;'>"
@@ -551,8 +554,10 @@ public class EmailOtpService {
         } else {
             try {
                 MimeMessage message = mailSender.createMimeMessage();
-                MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-                helper.setFrom(resolveFromAddress());
+                MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+                String fromAddr = resolveFromAddress();
+                helper.setFrom(fromAddr, "Entertainment World");
+                helper.setReplyTo(fromAddr);
                 helper.setTo(email);
                 helper.setSubject("Entertainment World — Password Reset OTP (" + role.getDisplayName() + ")");
                 helper.setText(
@@ -566,6 +571,7 @@ public class EmailOtpService {
                                 + "</div>",
                         true);
                 mailSender.send(message);
+                log.info("Password reset OTP email accepted by SMTP server for {} (role={}).", email, role.name());
             } catch (Exception ex) {
                 saved.setInvalidated(true);
                 otpRepository.save(saved);
@@ -582,7 +588,7 @@ public class EmailOtpService {
             res.put("devOtp", otp);
             res.put("message", "SMTP mail is not configured locally. Use reset OTP: " + otp);
         } else {
-            res.put("message", "Password reset OTP sent to " + email + ". Please check your inbox.");
+            res.put("message", "Password reset OTP sent to " + email + ". Please check your inbox (or Spam/Junk folder).");
         }
         return res;
     }

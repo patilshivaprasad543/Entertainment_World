@@ -106,7 +106,7 @@ public class MovieReelReviewController {
 
     @GetMapping("/api/dashboard/movies-reels/reviews")
     public Map<String, Object> listCompanyMovieReviews(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         List<MovieReelReview> all = reviewRepo.findByCompanyIdOrderByCreatedAtDescIdDesc(company.getId());
         Map<String, List<MovieReelReview>> grouped = new LinkedHashMap<>();
         for (MovieReelReview r : all) {
@@ -119,7 +119,7 @@ public class MovieReelReviewController {
 
     @GetMapping("/api/dashboard/movies-reels/views")
     public Map<String, Object> listCompanyMovieViews(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         List<MediaPromoView> rows = mediaPromoViewRepo.findByTargetTypeAndOwnerId("CASTING_VIDEO", company.getId());
         Map<String, List<MediaPromoView>> byItem = new LinkedHashMap<>();
         for (MediaPromoView v : rows) {

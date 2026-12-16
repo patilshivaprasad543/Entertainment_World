@@ -1767,7 +1767,7 @@ public class ProfessionalWorkspaceController {
                         row.put("pendingAmount", BigDecimal.ZERO);
                         row.put("paymentStatus", "PAID");
                         row.put("paymentMethod", "RAZORPAY");
-                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        java.time.LocalDateTime dt = hr.getSentAt();
                         row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
                         row.put("paymentDateTime", dt != null ? dt.toString() : "");
                         row.put("notes", !mRzp.isBlank() ? ("Razorpay: " + mRzp) : "Razorpay Monthly Milestone Payout");
@@ -1796,7 +1796,7 @@ public class ProfessionalWorkspaceController {
                         row.put("pendingAmount", BigDecimal.ZERO);
                         row.put("paymentStatus", "PAID");
                         row.put("paymentMethod", "RAZORPAY");
-                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        java.time.LocalDateTime dt = hr.getSentAt();
                         row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
                         row.put("paymentDateTime", dt != null ? dt.toString() : "");
                         row.put("notes", !rzpId.isBlank() ? ("Razorpay: " + rzpId) : "Razorpay Brand Payout");

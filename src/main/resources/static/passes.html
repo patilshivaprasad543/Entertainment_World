@@ -460,6 +460,9 @@
         if (res.company.subscriptionActive) {
           document.getElementById('already-active-btn').innerHTML =
             `<a href="/dashboard.html" class="btn btn-dark btn-sm">Return to Dashboard (${EW.esc(res.company.activePassName)}) →</a>`;
+        } else {
+          document.getElementById('already-active-btn').innerHTML =
+            `<a href="/dashboard.html" class="btn btn-dark btn-sm">← Back to Dashboard</a>`;
         }
         renderPasses();
         setInterval(refreshLiveStats, 10000);
