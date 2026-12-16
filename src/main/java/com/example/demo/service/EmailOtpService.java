@@ -89,6 +89,9 @@ public class EmailOtpService {
     @Value("${app.mail.webhook-secret:}")
     private String mailWebhookSecret;
 
+    @Value("${app.mail.brevo-api-key:}")
+    private String brevoApiKey;
+
     private final HttpClient webhookHttpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -125,6 +128,10 @@ public class EmailOtpService {
     void validateSmtpConfiguration() {
         if (!mailEnabled) {
             log.warn("Email OTP SMTP delivery is disabled (app.mail.enabled=false).");
+            return;
+        }
+        if (isBrevoConfigured()) {
+            log.info("Brevo HTTPS API configured for real-time OTP delivery.");
             return;
         }
         if (isWebhookConfigured()) {
@@ -452,7 +459,7 @@ public class EmailOtpService {
     }
 
     private boolean isMailDeliveryConfigured() {
-        return isWebhookConfigured() || isSmtpConfigured();
+        return isBrevoConfigured() || isWebhookConfigured() || isSmtpConfigured();
     }
 
     private boolean isSmtpConfigured() {
@@ -463,6 +470,10 @@ public class EmailOtpService {
     }
 
     private void deliverEmail(String toEmail, String subject, String htmlBody, String textBody) throws Exception {
+        if (isBrevoConfigured()) {
+            sendViaBrevo(toEmail, subject, htmlBody, textBody);
+            return;
+        }
         if (isWebhookConfigured()) {
             sendViaWebhook(toEmail, subject, htmlBody, textBody);
             return;
@@ -510,6 +521,40 @@ public class EmailOtpService {
         }
         if (body.replaceAll("\\s+", "").contains("\"ok\":false")) {
             throw new IllegalStateException("Mail webhook rejected delivery: " + body);
+        }
+    }
+
+
+    private void sendViaBrevo(String toEmail, String subject, String htmlBody, String textBody) throws Exception {
+        String fromEmail = resolveFromAddress();
+        if (fromEmail == null || fromEmail.isBlank()) {
+            throw new IllegalStateException("Sender email (app.mail.from / MAIL_USERNAME) is not configured for Brevo.");
+        }
+        boolean hasHtml = htmlBody != null && !htmlBody.isBlank();
+        String bodyField = hasHtml
+                ? "\"htmlContent\":" + toJsonString(htmlBody)
+                : "\"textContent\":" + toJsonString(textBody != null ? textBody : "");
+        String payload = "{"
+                + "\"sender\":{\"name\":\"Entertainment World\",\"email\":" + toJsonString(fromEmail) + "},"
+                + "\"to\":[{\"email\":" + toJsonString(toEmail) + "}],"
+                + "\"subject\":" + toJsonString(subject) + ","
+                + bodyField
+                + "}";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                .timeout(Duration.ofSeconds(15))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .header("api-key", brevoApiKey.trim())
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> response = webhookHttpClient.send(
+                request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        int status = response.statusCode();
+        String body = response.body() == null ? "" : response.body();
+        if (status < 200 || status >= 300) {
+            log.error("Brevo API delivery failed with HTTP {}: {}", status, body);
+            throw new IllegalStateException("Brevo API returned HTTP " + status + ": " + body);
         }
     }
 
