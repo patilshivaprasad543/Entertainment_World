@@ -25,7 +25,7 @@ public class HireRequest {
     private String collaborationCategory;
     @Column(length = 60)
     private String paymentStructure;
-    @Column(columnDefinition = "bit(1) default 0")
+    @Column(columnDefinition = "BOOLEAN DEFAULT FALSE")
     private Boolean contractRequired = false;
     private Long contractId;
     @Column(length = 4000)
