@@ -254,6 +254,12 @@
         if (viewName === 'brand-contracts') {
             window.ewProBrandContracts?.load?.();
         }
+        if (viewName === 'support') {
+            api('/api/platform/support').then((tix) => {
+                state.complaints = Array.isArray(tix) ? tix : [];
+                renderComplaints();
+            }).catch(() => {});
+        }
     }
     window.__ewSwitchProView = switchView;
 
@@ -6800,6 +6806,28 @@
         }
     }
 
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
+    async function refreshProTickets() {
+        try {
+            const tix = await api('/api/platform/support');
+            state.complaints = Array.isArray(tix) ? tix : [];
+            renderComplaints();
+            window.EWTicketModal?.refreshIfOpen?.();
+        } catch (_) {}
+    }
+
     function renderComplaints() {
         const list = $('#complaints-list');
         const badge = $('#support-nav-badge');
@@ -6808,17 +6836,40 @@
         if (badge) badge.textContent = String(openCount);
         if (countLabel) countLabel.textContent = `${state.complaints.length} tickets`;
         if (!list) return;
-        list.innerHTML = state.complaints.length ? state.complaints.map((c) => `
-            <article class="ew-app-card">
+        list.innerHTML = state.complaints.length ? state.complaints.map((c) => {
+            const code = escapeHtml(c.ticketCode || ('TKT-' + c.id));
+            const cat = escapeHtml(c.category || 'GENERAL');
+            const pri = escapeHtml(c.priority || 'MEDIUM');
+            const dt = escapeHtml((c.createdAt || '').replace('T', ' ').slice(0, 16));
+            const st = String(c.status || 'OPEN').toUpperCase();
+            return `
+            <article class="ew-app-card" data-ticket-id="${c.id}" role="button" tabindex="0" style="cursor:pointer;">
                 <div class="ew-app-info">
+                    <div class="ew-app-meta">${code} • ${cat} • ${pri}</div>
                     <h3>${escapeHtml(c.subject)}</h3>
-                    <div class="ew-app-meta">Submitted ${escapeHtml((c.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                    <div class="ew-app-meta">Submitted ${dt}</div>
                     <p class="ew-app-note">${escapeHtml(c.description || '')}</p>
-                    ${c.adminResponse ? `<div class="ew-app-meta">Admin Response: ${escapeHtml(c.adminResponse)}</div>` : ''}
+                    ${c.adminResponse ? `<div class="ew-app-meta" style="color:#166534;font-weight:700;">Admin Response: ${escapeHtml(c.adminResponse)}</div>` : ''}
                 </div>
-                <span class="ew-badge ${c.status === 'RESOLVED' ? 'shortlisted' : 'audition'}">${escapeHtml(c.status)}</span>
-            </article>
-        `).join('') : '<div class="ew-panel"><p>No support tickets submitted yet.</p></div>';
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+                    <span class="ew-badge ${st === 'RESOLVED' ? 'shortlisted' : 'audition'}">${escapeHtml(st)}</span>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm">View Details</button>
+                </div>
+            </article>`;
+        }).join('') : '<div class="ew-panel"><p>No support tickets submitted yet.</p></div>';
+        list.querySelectorAll('[data-ticket-id]').forEach((card) => {
+            const openPopout = () => openSupportTicketPopout(card.dataset.ticketId, {
+                isAdmin: false,
+                onUpdated: refreshProTickets
+            }).catch((err) => showToast(err.message || 'Could not load ticket details.'));
+            card.addEventListener('click', openPopout);
+            card.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    openPopout();
+                }
+            });
+        });
     }
 
     $('#complaint-form')?.addEventListener('submit', async (e) => {
@@ -6830,13 +6881,31 @@
         await api('/api/platform/support', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subject: `[${cat} · ${pri}] ${subj}`, description: desc })
+            body: JSON.stringify({ subject: subj, category: cat, priority: pri, description: desc })
         });
         e.target.reset();
-        state.complaints = await api('/api/platform/support');
-        renderComplaints();
+        await refreshProTickets();
         showToast('Support ticket submitted to Super Admin');
     });
+
+    window.addEventListener('ew:ticket-updated', () => {
+        refreshProTickets();
+    });
+    setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        const onSupport = Boolean(document.querySelector('.ew-view[data-view-panel="support"].active'));
+        if (onSupport) {
+            refreshProTickets();
+        } else {
+            api('/api/platform/support').then((tix) => {
+                state.complaints = Array.isArray(tix) ? tix : [];
+                const openCount = state.complaints.filter((c) => String(c.status || '').toUpperCase() !== 'RESOLVED').length;
+                const badge = $('#support-nav-badge');
+                if (badge) badge.textContent = String(openCount);
+                window.EWTicketModal?.refreshIfOpen?.();
+            }).catch(() => {});
+        }
+    }, 12000);
 
     ['setting-email-alerts', 'setting-audition-reminders', 'setting-public-profile'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', async () => {
