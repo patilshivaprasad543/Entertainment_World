@@ -254,6 +254,12 @@
         if (viewName === 'brand-contracts') {
             window.ewProBrandContracts?.load?.();
         }
+        if (viewName === 'dashboard' || viewName === 'notifications') {
+            api('/api/platform/announcements').then((anns) => {
+                state.announcements = Array.isArray(anns) ? anns : [];
+                renderNotifications();
+            }).catch(() => {});
+        }
         if (viewName === 'support') {
             api('/api/platform/support').then((tix) => {
                 state.complaints = Array.isArray(tix) ? tix : [];
@@ -274,6 +280,12 @@
             const next = notifPopover.hidden;
             closePopovers();
             notifPopover.hidden = !next;
+            if (next) {
+                api('/api/platform/announcements').then((anns) => {
+                    state.announcements = Array.isArray(anns) ? anns : [];
+                    renderNotifications();
+                }).catch(() => {});
+            }
         }
     });
     userMenuBtn?.addEventListener('click', (e) => {
