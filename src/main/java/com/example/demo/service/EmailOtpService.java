@@ -29,7 +29,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.net.UnknownHostException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -79,6 +83,17 @@ public class EmailOtpService {
     @Value("${spring.mail.port:587}")
     private int mailPort;
 
+    @Value("${app.mail.webhook-url:}")
+    private String mailWebhookUrl;
+
+    @Value("${app.mail.webhook-secret:}")
+    private String mailWebhookSecret;
+
+    private final HttpClient webhookHttpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+
     public EmailOtpService(
             EmailOtpVerificationRepository otpRepository,
             UserAccountRepository userAccountRepository,
@@ -110,6 +125,10 @@ public class EmailOtpService {
     void validateSmtpConfiguration() {
         if (!mailEnabled) {
             log.warn("Email OTP SMTP delivery is disabled (app.mail.enabled=false).");
+            return;
+        }
+        if (isWebhookConfigured()) {
+            log.info("HTTPS mail webhook configured for real-time OTP delivery.");
             return;
         }
         if (mailSender == null) {
@@ -183,11 +202,11 @@ public class EmailOtpService {
         EmailOtpVerification saved = otpRepository.save(entity);
 
         boolean devFallbackUsed = false;
-        if (!isSmtpConfigured()) {
+        if (!isMailDeliveryConfigured()) {
             if (!mailDevFallback) {
                 saved.setInvalidated(true);
                 otpRepository.save(saved);
-                log.error("OTP email send blocked: SMTP delivery disabled or credentials missing.");
+                log.error("OTP email send blocked: mail delivery disabled or credentials missing.");
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Email verification service is currently unavailable. Please contact support.");
             }
@@ -325,17 +344,13 @@ public class EmailOtpService {
     }
 
     public void sendApprovalDecisionEmail(UserAccount user, boolean approved, String reason) {
-        if (!isSmtpConfigured()) {
+        if (!isMailDeliveryConfigured()) {
             return;
         }
         try {
-            MimeMessage msg = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
-            helper.setFrom(resolveFromAddress());
-            helper.setTo(user.getEmail());
-            helper.setSubject(approved
+            String subject = approved
                     ? "Entertainment World — Account Approved"
-                    : "Entertainment World — Account Verification Update");
+                    : "Entertainment World — Account Verification Update";
             String body = approved
                     ? "<div style='font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>"
                     + "<h2 style='color:#0f172a;margin-top:0;'>Entertainment World</h2>"
@@ -350,39 +365,32 @@ public class EmailOtpService {
                     + (reason != null && !reason.isBlank() ? "<p><strong>Reason:</strong> " + escapeHtml(reason) + "</p>" : "")
                     + "<p>Please contact support if you believe this was in error.</p>"
                     + "</div>";
-            helper.setText(body, true);
-            mailSender.send(msg);
+            String textBody = approved
+                    ? "Hello " + user.getFullName() + ", your " + user.getRole().getDisplayName() + " registration has been APPROVED."
+                    : "Hello " + user.getFullName() + ", your " + user.getRole().getDisplayName() + " registration was REJECTED."
+                            + (reason != null && !reason.isBlank() ? " Reason: " + reason : "");
+            deliverEmail(user.getEmail(), subject, body, textBody);
         } catch (Exception ignored) {
             // Do not fail Admin approval/rejection persistence if outbound notification email fails
         }
     }
 
     public void sendPlainEmail(String toEmail, String subject, String textBody) {
-        if (!mailEnabled || mailSender == null || !isSmtpConfigured()) {
+        if (!isMailDeliveryConfigured()) {
             return;
         }
         try {
-            MimeMessage msg = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(msg, false, StandardCharsets.UTF_8.name());
-            helper.setFrom(resolveFromAddress());
-            helper.setTo(toEmail);
-            helper.setSubject(subject);
-            helper.setText(textBody, false);
-            mailSender.send(msg);
+            deliverEmail(toEmail, subject, null, textBody);
         } catch (Exception ignored) {
             // Non-blocking outbound invite notification
         }
     }
 
     private void sendOtpHtmlEmail(String toEmail, UserRole role, String otp) throws Exception {
-        if (!isSmtpConfigured()) {
-            throw new IllegalStateException("SMTP is not configured.");
+        if (!isMailDeliveryConfigured()) {
+            throw new IllegalStateException("Mail delivery is not configured.");
         }
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
-        helper.setFrom(resolveFromAddress());
-        helper.setTo(toEmail);
-        helper.setSubject("Entertainment World — Email Verification OTP");
+        String subject = "Entertainment World — Email Verification OTP";
         String html = "<div style='font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;'>"
                 + "<div style='background:#0f172a;color:#ffffff;padding:14px 18px;border-radius:8px;margin-bottom:18px;'>"
                 + "<strong style='font-size:16px;'>Entertainment World</strong>"
@@ -397,8 +405,9 @@ public class EmailOtpService {
                 + "<strong>Security Warning:</strong> Never share this OTP with anyone. Entertainment World staff will never ask for your verification code."
                 + "</p>"
                 + "</div>";
-        helper.setText(html, true);
-        mailSender.send(message);
+        String textBody = "Your Entertainment World " + role.getDisplayName()
+                + " verification OTP is: " + otp + ". It expires in " + OTP_EXPIRY_MINUTES + " minutes.";
+        deliverEmail(toEmail, subject, html, textBody);
     }
 
     private ResponseStatusException translateSmtpException(Exception ex) {
@@ -438,11 +447,113 @@ public class EmailOtpService {
         return false;
     }
 
+    private boolean isWebhookConfigured() {
+        return mailEnabled && mailWebhookUrl != null && !mailWebhookUrl.isBlank();
+    }
+
+    private boolean isMailDeliveryConfigured() {
+        return isWebhookConfigured() || isSmtpConfigured();
+    }
+
     private boolean isSmtpConfigured() {
         return mailEnabled
                 && mailSender != null
                 && mailUsername != null && !mailUsername.isBlank()
                 && mailPassword != null && !mailPassword.isBlank();
+    }
+
+    private void deliverEmail(String toEmail, String subject, String htmlBody, String textBody) throws Exception {
+        if (isWebhookConfigured()) {
+            sendViaWebhook(toEmail, subject, htmlBody, textBody);
+            return;
+        }
+        if (!isSmtpConfigured()) {
+            throw new IllegalStateException("SMTP is not configured.");
+        }
+        boolean hasHtml = htmlBody != null && !htmlBody.isBlank();
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, hasHtml, StandardCharsets.UTF_8.name());
+        helper.setFrom(resolveFromAddress());
+        helper.setTo(toEmail);
+        helper.setSubject(subject);
+        if (hasHtml && textBody != null && !textBody.isBlank()) {
+            helper.setText(textBody, htmlBody);
+        } else if (hasHtml) {
+            helper.setText(htmlBody, true);
+        } else {
+            helper.setText(textBody != null ? textBody : "", false);
+        }
+        mailSender.send(message);
+    }
+
+    private void sendViaWebhook(String toEmail, String subject, String htmlBody, String textBody) throws Exception {
+        String secret = mailWebhookSecret == null ? "" : mailWebhookSecret.trim();
+        String payload = "{"
+                + "\"secret\":" + toJsonString(secret) + ","
+                + "\"to\":" + toJsonString(toEmail) + ","
+                + "\"subject\":" + toJsonString(subject) + ","
+                + "\"html\":" + toJsonString(htmlBody) + ","
+                + "\"text\":" + toJsonString(textBody)
+                + "}";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(mailWebhookUrl.trim()))
+                .timeout(Duration.ofSeconds(15))
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> response = webhookHttpClient.send(
+                request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        int status = response.statusCode();
+        String body = response.body() == null ? "" : response.body();
+        if (status < 200 || status >= 300) {
+            throw new IllegalStateException("Mail webhook returned HTTP " + status + ": " + body);
+        }
+        if (body.replaceAll("\\s+", "").contains("\"ok\":false")) {
+            throw new IllegalStateException("Mail webhook rejected delivery: " + body);
+        }
+    }
+
+    private static String toJsonString(String value) {
+        if (value == null) {
+            return "null";
+        }
+        StringBuilder sb = new StringBuilder(value.length() + 16);
+        sb.append('"');
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"':
+                    sb.append("\\\"");
+                    break;
+                case '\\':
+                    sb.append("\\\\");
+                    break;
+                case '\b':
+                    sb.append("\\b");
+                    break;
+                case '\f':
+                    sb.append("\\f");
+                    break;
+                case '\n':
+                    sb.append("\\n");
+                    break;
+                case '\r':
+                    sb.append("\\r");
+                    break;
+                case '\t':
+                    sb.append("\\t");
+                    break;
+                default:
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+                    break;
+            }
+        }
+        sb.append('"');
+        return sb.toString();
     }
 
     private String resolveFromAddress() {
@@ -539,7 +650,7 @@ public class EmailOtpService {
         EmailOtpVerification saved = otpRepository.save(entity);
 
         boolean devFallbackUsed = false;
-        if (!isSmtpConfigured()) {
+        if (!isMailDeliveryConfigured()) {
             if (!mailDevFallback) {
                 saved.setInvalidated(true);
                 otpRepository.save(saved);
@@ -550,22 +661,18 @@ public class EmailOtpService {
             log.info("[DEV OTP FALLBACK] Password reset OTP for {} ({}): {}", email, role.name(), otp);
         } else {
             try {
-                MimeMessage message = mailSender.createMimeMessage();
-                MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-                helper.setFrom(resolveFromAddress());
-                helper.setTo(email);
-                helper.setSubject("Entertainment World — Password Reset OTP (" + role.getDisplayName() + ")");
-                helper.setText(
-                        "<div style='font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #ece6de;border-radius:14px;'>"
-                                + "<h2 style='margin:0 0 8px;color:#141418;'>Password Reset Verification</h2>"
-                                + "<p style='color:#4b5563;font-size:14px;'>Use the OTP below to reset your <strong>"
-                                + escapeHtml(role.getDisplayName()) + "</strong> password:</p>"
-                                + "<div style='margin:18px 0;padding:14px;text-align:center;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;font-size:28px;font-weight:800;letter-spacing:6px;color:#e11d48;'>"
-                                + otp + "</div>"
-                                + "<p style='color:#6b7280;font-size:12px;'>This OTP expires in 5 minutes. If you did not request a password reset, ignore this email.</p>"
-                                + "</div>",
-                        true);
-                mailSender.send(message);
+                String subject = "Entertainment World — Password Reset OTP (" + role.getDisplayName() + ")";
+                String html = "<div style='font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #ece6de;border-radius:14px;'>"
+                        + "<h2 style='margin:0 0 8px;color:#141418;'>Password Reset Verification</h2>"
+                        + "<p style='color:#4b5563;font-size:14px;'>Use the OTP below to reset your <strong>"
+                        + escapeHtml(role.getDisplayName()) + "</strong> password:</p>"
+                        + "<div style='margin:18px 0;padding:14px;text-align:center;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;font-size:28px;font-weight:800;letter-spacing:6px;color:#e11d48;'>"
+                        + otp + "</div>"
+                        + "<p style='color:#6b7280;font-size:12px;'>This OTP expires in 5 minutes. If you did not request a password reset, ignore this email.</p>"
+                        + "</div>";
+                String textBody = "Your Entertainment World password reset OTP (" + role.getDisplayName()
+                        + ") is: " + otp + ". It expires in 5 minutes.";
+                deliverEmail(email, subject, html, textBody);
             } catch (Exception ex) {
                 saved.setInvalidated(true);
                 otpRepository.save(saved);
@@ -704,4 +811,4 @@ public class EmailOtpService {
                 "message", "Password reset successful! You can now sign in with your new password."
         );
     }
-}
+            }
