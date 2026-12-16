@@ -250,15 +250,16 @@ public class RoleAuthService {
         account.setPortfolioOrBio(trimOrNull(bioRaw));
         account.setEmailVerified(true);
         account.setEmailVerifiedAt(java.time.LocalDateTime.now());
-        account.setVerificationStatus(VerificationStatus.APPROVED);
+        account.setVerificationStatus(VerificationStatus.PENDING);
 
         UserAccount saved = userAccountRepository.save(account);
         portalBridgeService.applyValidatedReferral(saved, referrer);
         portalBridgeService.syncProfessionalProfiles(saved);
+        emailOtpService.notifyAdminsOfNewRegistration(saved);
         sendSignupWelcomeAlert(saved, UserRole.INFLUENCER);
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
                 true,
-                "Influencer profile created successfully!",
+                "Influencer registration submitted! Waiting for Admin approval before sign-in.",
                 saved.getFullName(),
                 saved.getEmail(),
                 UserRole.INFLUENCER.name(),
@@ -457,10 +458,12 @@ public class RoleAuthService {
         profile.setVerified(false);
         profile.setUpdatedAt(java.time.LocalDateTime.now());
         investorProfileRepository.save(profile);
+        emailOtpService.notifyAdminsOfNewRegistration(saved);
+        sendSignupWelcomeAlert(saved, UserRole.INVESTOR);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
                 true,
-                "Investor account registered! Sign in to set up deals (Admin verification unlocks your Verified badge).",
+                "Investor account registered! Your account is waiting for Admin approval before sign-in.",
                 saved.getFullName(),
                 saved.getEmail(),
                 UserRole.INVESTOR.name(),

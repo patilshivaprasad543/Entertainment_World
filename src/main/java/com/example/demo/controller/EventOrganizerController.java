@@ -45,6 +45,9 @@ public class EventOrganizerController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.VendorNotificationRepository vendorNotificationRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.VendorEnhancementService vendorEnhancementService;
+
     public EventOrganizerController(
             SessionAuthService sessionAuthService,
             EventManagementService eventService,
@@ -471,9 +474,30 @@ public class EventOrganizerController {
     }
 
     @PostMapping("/organizer/venues/bookings/{id}/confirm")
-    public Map<String, Object> confirmVenueBooking(@PathVariable("id") Long id, HttpServletRequest request) {
+    public Map<String, Object> confirmVenueBooking(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return venueService.confirmVenueBookingByOrganizer(org, id);
+        return venueService.confirmVenueBookingByOrganizer(org, id, body);
+    }
+
+    @PostMapping("/organizer/venues/bookings/{id}/pay-balance")
+    public Map<String, Object> payVenueBookingBalance(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return venueService.payVenueBookingBalance(org, id, body);
+    }
+
+    @PostMapping("/organizer/venues/bookings/{id}/review")
+    public ResponseEntity<Map<String, Object>> reviewVenueBooking(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return ResponseEntity.status(HttpStatus.CREATED).body(venueService.submitVenueBookingReview(org, id, body));
     }
 
     // ==================== SERVICE VENDORS DISCOVERY, ENQUIRIES, QUOTATIONS, BOOKINGS ====================
@@ -555,6 +579,26 @@ public class EventOrganizerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.sendBookingMessage(org, bookingId, body.get("message")));
     }
 
+    @PostMapping("/organizer/service-vendors/bookings/{bookingId}/pay-advance")
+    public Map<String, Object> payServiceBookingAdvance(
+            @PathVariable("bookingId") Long bookingId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return categoryVendorService.payServiceBookingAdvance(org, bookingId, body);
+    }
+
+    @PostMapping("/organizer/service-vendors/bookings/{bookingId}/pay-balance")
+    public Map<String, Object> payServiceBookingBalance(
+            @PathVariable("bookingId") Long bookingId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return categoryVendorService.payServiceBookingBalance(org, bookingId, body);
+    }
+
     @PostMapping("/organizer/service-vendors/bookings/{bookingId}/review")
     public ResponseEntity<Map<String, Object>> reviewServiceBooking(
             @PathVariable("bookingId") Long bookingId,
@@ -563,6 +607,42 @@ public class EventOrganizerController {
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.submitServiceVendorReview(org, bookingId, body));
+    }
+
+    @GetMapping("/organizer/service-vendors/{vendorId}/combos")
+    public List<Map<String, Object>> listVendorCombosForOrganizer(
+            @PathVariable("vendorId") Long vendorId,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.listPublicCombosForVendor(vendorId);
+    }
+
+    @GetMapping("/organizer/service-vendors/{vendorId}/offers")
+    public Map<String, Object> previewVendorOffersForOrganizer(
+            @PathVariable("vendorId") Long vendorId,
+            @RequestParam(name = "couponCode", required = false) String couponCode,
+            @RequestParam(name = "eventDate", required = false) java.time.LocalDate eventDate,
+            @RequestParam(name = "baseAmount", required = false) BigDecimal baseAmount,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.previewOffersAndPrice(vendorId, couponCode, eventDate, baseAmount);
+    }
+
+    @GetMapping("/organizer/vendor-agreements")
+    public List<Map<String, Object>> listOrganizerVendorAgreements(HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.listClientAgreements(org);
+    }
+
+    @PostMapping("/organizer/vendor-agreements/{id}/sign")
+    public Map<String, Object> signOrganizerVendorAgreement(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.signAgreementAsClient(org, id);
     }
 
     // ==================== WISHLIST, TEAM BUILDER, BUDGET, SCHEDULE ====================

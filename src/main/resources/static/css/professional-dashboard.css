@@ -5295,3 +5295,125 @@ button:disabled,
     background: #d6cfc7;
     border-radius: 999px;
 }
+
+.ew-opp-logo-wrap {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 2px;
+    border: 2px solid rgba(225, 29, 72, 0.25);
+    background: #fff1f2;
+    flex-shrink: 0;
+}
+
+.ew-opp-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.ew-opp-logo-img[hidden],
+.ew-opp-logo-fallback[hidden] {
+    display: none !important;
+}
+
+.ew-opp-logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, #e11d48, #be123c);
+}
+
+.ew-contract-head-row,
+.ew-bc-head-left,
+.ew-pay-company-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ew-contract-logo-wrap,
+.ew-pay-logo-wrap {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid rgba(225, 29, 72, 0.28);
+    background: #fff1f2;
+    flex-shrink: 0;
+}
+
+.ew-contract-logo-wrap--lg {
+    width: 56px;
+    height: 56px;
+}
+
+.ew-pay-logo-wrap {
+    width: 38px;
+    height: 38px;
+}
+
+.ew-pay-logo-wrap--sm {
+    width: 28px;
+    height: 28px;
+}
+
+.ew-contract-logo-img,
+.ew-pay-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.ew-contract-logo-img[hidden],
+.ew-contract-logo-fallback[hidden],
+.ew-pay-logo-img[hidden],
+.ew-pay-logo-fallback[hidden] {
+    display: none !important;
+}
+
+.ew-contract-logo-fallback,
+.ew-pay-logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, #e11d48, #be123c);
+}
+
+.ew-contract-logo-fallback {
+    font-size: 0.9rem;
+}
+
+.ew-pay-logo-fallback {
+    font-size: 0.78rem;
+}
+
+.ew-pay-logo-wrap--sm .ew-pay-logo-fallback {
+    font-size: 0.66rem;
+}
+
+.ew-pay-modal-payer-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}

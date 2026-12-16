@@ -43,14 +43,14 @@ public class ActorAuthController {
             @RequestParam("password") String password,
             @RequestParam("professionalCategory") String professionalCategory,
             @RequestParam("actingStartAge") Integer actingStartAge,
-            @RequestParam(required = false, defaultValue = "") String dateOfBirth,
-            @RequestParam(required = false, defaultValue = "") String experienceCategory,
-            @RequestParam(required = false, defaultValue = "") String gender,
+            @RequestParam(name = "dateOfBirth", required = false, defaultValue = "") String dateOfBirth,
+            @RequestParam(name = "experienceCategory", required = false, defaultValue = "") String experienceCategory,
+            @RequestParam(name = "gender", required = false, defaultValue = "") String gender,
             @RequestParam("phone") String phone,
             @RequestParam("city") String city,
-            @RequestParam(required = false, defaultValue = "") String portfolioOrBio,
+            @RequestParam(name = "portfolioOrBio", required = false, defaultValue = "") String portfolioOrBio,
             @RequestParam("photoFile") MultipartFile photoFile,
-            @RequestParam(required = false) String referralCode
+            @RequestParam(name = "referralCode", required = false) String referralCode
     ) {
         return roleAuthService.registerProfessional(
                 fullName, email, password, professionalCategory, actingStartAge,

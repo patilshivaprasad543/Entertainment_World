@@ -25,7 +25,7 @@ public class HireRequest {
     private String collaborationCategory;
     @Column(length = 60)
     private String paymentStructure;
-    @Column(columnDefinition = "bit(1) default 0")
+    @Column(columnDefinition = "BOOLEAN DEFAULT FALSE")
     private Boolean contractRequired = false;
     private Long contractId;
     @Column(length = 4000)
@@ -33,6 +33,7 @@ public class HireRequest {
     @Column(length = 4000)
     private String workflowStateJson;
     private LocalDateTime sentAt = LocalDateTime.now();
+    private LocalDateTime respondedAt;
     private LocalDateTime expiresAt = LocalDateTime.now().plusDays(15);
     private String draftUrl;
     @Column(precision = 14, scale = 2)
@@ -73,6 +74,8 @@ public class HireRequest {
     public String getWorkflowStateJson() { return workflowStateJson; }
     public void setWorkflowStateJson(String workflowStateJson) { this.workflowStateJson = workflowStateJson; }
     public LocalDateTime getSentAt() { return sentAt; }
+    public LocalDateTime getRespondedAt() { return respondedAt; }
+    public void setRespondedAt(LocalDateTime respondedAt) { this.respondedAt = respondedAt; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public String getDraftUrl() { return draftUrl; }
     public void setDraftUrl(String draftUrl) { this.draftUrl = draftUrl; }
@@ -84,4 +87,32 @@ public class HireRequest {
     public void setStatus(HireRequestStatus status) { this.status = status; }
     public boolean isRequiresPhysicalShipment() { return requiresPhysicalShipment; }
     public void setRequiresPhysicalShipment(boolean requiresPhysicalShipment) { this.requiresPhysicalShipment = requiresPhysicalShipment; }
+
+    @Transient
+    public Long getInvitationId() { return id; }
+
+    @Transient
+    public Long getCreatorId() { return talentId; }
+
+    @Transient
+    public String getProjectName() { return campaignTitle != null && !campaignTitle.isBlank() ? campaignTitle : "Brand Collaboration"; }
+
+    @Transient
+    public BigDecimal getAgreedBudget() {
+        if ("PRODUCT_BARTER".equalsIgnoreCase(paymentStructure)) return BigDecimal.ZERO;
+        if (negotiatedPrice != null && negotiatedPrice.compareTo(BigDecimal.ZERO) > 0) return negotiatedPrice;
+        return budget != null ? budget : BigDecimal.ZERO;
+    }
+
+    @Transient
+    public String getPaymentTerms() { return paymentStructure; }
+
+    @Transient
+    public java.util.List<String> getDeliverablesList() {
+        if (deliverables == null || deliverables.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(deliverables.split("[,\\n]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
 }

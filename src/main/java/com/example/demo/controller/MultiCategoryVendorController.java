@@ -160,6 +160,16 @@ public class MultiCategoryVendorController {
         return multiService.updateUnifiedBookingStatus(vendor, source, id, status);
     }
 
+    @PostMapping("/bookings/{source}/{id}/raise-balance")
+    public Map<String, Object> raiseBookingBalance(
+            @PathVariable("source") String source,
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
+        UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
+        return multiService.raiseUnifiedBookingBalance(vendor, source, id, body);
+    }
+
     @GetMapping("/profile")
     public Map<String, Object> getProfile(HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);

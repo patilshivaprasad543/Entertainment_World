@@ -750,6 +750,23 @@ public class BrandPortalController {
                     saved.getId()
             ));
         }
+        if (status == HireRequestStatus.ACCEPTED && Boolean.TRUE.equals(saved.isContractRequired()) && saved.getContractId() == null && contractService != null) {
+            try {
+                Long autoCtrId = contractService.ensureContractForAcceptedInvitation(saved);
+                if (autoCtrId != null) {
+                    saved.setContractId(autoCtrId);
+                    tools.jackson.databind.ObjectMapper jm = new tools.jackson.databind.ObjectMapper();
+                    Map<String, Object> wfMap = (saved.getWorkflowStateJson() != null && !saved.getWorkflowStateJson().isBlank())
+                            ? jm.readValue(saved.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
+                            : new LinkedHashMap<>();
+                    wfMap.put("contractId", autoCtrId);
+                    wfMap.put("contractStatus", "PENDING_SIGNATURE");
+                    wfMap.put("contractSigned", false);
+                    saved.setWorkflowStateJson(jm.writeValueAsString(wfMap));
+                    saved = requests.save(saved);
+                }
+            } catch (Exception ignored) {}
+        }
         if (shipmentService != null && (status == HireRequestStatus.ACCEPTED || status == HireRequestStatus.HIRED_IN_ESCROW)) {
             shipmentService.unlockForAcceptedInvitation(saved);
         }
@@ -808,7 +825,9 @@ public class BrandPortalController {
         String razorpayPaymentId = body.get("razorpayPaymentId") != null ? String.valueOf(body.get("razorpayPaymentId")).trim() : "";
         boolean createInvoice = Boolean.TRUE.equals(body.get("createGstInvoice"))
                 || "true".equalsIgnoreCase(String.valueOf(body.get("createGstInvoice")));
-        if (createInvoice) {
+        boolean queueBilling = Boolean.TRUE.equals(body.get("queueBillingPayout"))
+                || "true".equalsIgnoreCase(String.valueOf(body.get("queueBillingPayout")));
+        if (createInvoice || queueBilling) {
             BigDecimal subtotal = BigDecimal.ZERO;
             if (body.get("payoutAmount") != null) {
                 try {
@@ -834,10 +853,12 @@ public class BrandPortalController {
                 inv.setTotalAmount(inv.getSubtotal().add(inv.getGstAmount()).subtract(inv.getTdsAmount()));
                 if (!razorpayPaymentId.isBlank()) {
                     inv.setStatus("PAID");
+                } else if (queueBilling && !createInvoice) {
+                    inv.setStatus("PENDING");
                 }
                 createdInvoice = invoices.save(inv);
 
-                if (platformPaymentRecordRepository != null) {
+                if (createInvoice && platformPaymentRecordRepository != null) {
                     try {
                         BrandProfile brand = brands.findById(brandId).orElse(null);
                         UserAccount brandUser = brand != null ? resolveBrandUser(brand) : null;
@@ -1339,7 +1360,7 @@ public class BrandPortalController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         String status = body.getOrDefault("status", "SHORTLISTED").trim().toUpperCase(Locale.ROOT);
-        if (!List.of("PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
+        if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
         }
         pitch.setStatus(status);

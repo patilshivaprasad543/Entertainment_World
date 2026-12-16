@@ -39,25 +39,15 @@
             <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
                 <div>
                     <h2 style="margin:0;">Brand Campaigns, Direct Hire &amp; Product Seeding</h2>
-                    <span class="ew-bridge-sub" style="font-size:0.88rem;color:#fde68a;">Apply to Brand Direct Hire slots &amp; posted campaigns, submit deliverables, track physical product seeding shipments, and watch promo videos</span>
+                    <span class="ew-bridge-sub" style="font-size:0.88rem;color:#fde68a;">Apply to Brand Direct Hire slots &amp; posted campaigns, submit campaign deliverables, and track physical product seeding shipments</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="brand-promotions">Open Brand Promotions &rarr;</button>
                     <button type="button" id="pro-br-refresh-btn" class="btn-sm btn-secondary">Refresh Brand Campaigns</button>
                 </div>
             </div>
             <div id="pro-brands-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;margin:0.75rem 0;font-weight:600;"></div>
             <div id="pro-br-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.75rem;margin:0.85rem 0;"></div>
 
-            <div id="pro-br-promos-banner" style="margin-top:0.75rem;"></div>
-            <div style="margin-top:1rem;">
-                <h3 style="margin:0 0 0.5rem;">0. Active Category Collaborations (Accepted Deals)</h3>
-                <div id="pro-br-accepted-deals-list"></div>
-            </div>
-            <div style="margin-top:1rem;">
-                <h3 style="margin:0 0 0.5rem;">0A. Brand Promotion Requests (Direct Brand Invites)</h3>
-                <div id="pro-br-promos-list"></div>
-            </div>
             <div style="margin-top:1.25rem;">
                 <h3 style="margin:0 0 0.5rem;">1. Brand Direct Hire &mdash; Multi-Slot Roles, Offers &amp; Deliverables</h3>
                 <div id="pro-br-dh-opps-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0.75rem;margin-bottom:0.85rem;"></div>
@@ -83,13 +73,9 @@
                 <h3 style="margin:0 0 0.5rem;">4. Physical Product Seeding &amp; Deliveries</h3>
                 <div id="pro-br-shipments-list"></div>
             </div>
-            <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">5. Brand Promotional Videos</h3>
-                <div id="pro-br-videos-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.75rem;"></div>
-            </div>
             <div class="ew-panel" style="margin-top:1.25rem;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
                 <div>
-                    <strong style="display:block;">6. Direct Brand Chats &amp; Connection Threads</strong>
+                    <strong style="display:block;">5. Direct Brand Chats &amp; Connection Threads</strong>
                     <span class="ew-app-meta">Continue Brand DMs, enquiries, and image sharing inside live Chat</span>
                 </div>
                 <button type="button" id="pro-br-open-chat" class="ew-btn ew-btn-primary ew-btn-sm">Open Live Chat &rarr;</button>
@@ -911,19 +897,62 @@
             }
 
             // 6. Universal Submission & Payout Tracker
-            const draftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+            const rawDraftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+            const draftStatus = rawDraftStatus === 'DRAFT_SUBMITTED' ? 'SUBMITTED' : rawDraftStatus;
+            const isDraftSubmitted = draftStatus === 'SUBMITTED';
+            const isChangesRequested = draftStatus === 'CHANGES_REQUESTED';
+            const isDraftApproved = draftStatus === 'APPROVED';
+            const draftBadgeLabel = isDraftApproved
+                ? 'APPROVED'
+                : (isChangesRequested ? 'CHANGES REQUESTED' : (isDraftSubmitted ? 'DRAFT SUBMITTED' : 'NOT SUBMITTED'));
+            const draftBadgeCss = isDraftApproved
+                ? 'background:#16a34a;color:#ffffff;'
+                : (isChangesRequested ? 'background:#dc2626;color:#ffffff;' : (isDraftSubmitted ? 'background:#f59e0b;color:#111827;' : 'background:#e2e8f0;color:#334155;'));
+            const draftBtnText = isChangesRequested ? 'Update Draft' : 'Submit Draft';
             blocks.push(`
                 <div style="padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;display:grid;gap:8px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                         <strong>🎬 Submission &amp; Payout Tracker</strong>
-                        <span class="ew-badge" style="${escrowCss}">${esc(escrowLabel)}</span>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <span class="ew-badge" style="${draftBadgeCss}">${esc(draftBadgeLabel)}</span>
+                            <span class="ew-badge" style="${escrowCss}">${esc(escrowLabel)}</span>
+                        </div>
                     </div>
-                    ${(draftStatus === 'CHANGES_REQUESTED' && wf.draftFeedback) ? `<div style="padding:8px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.84rem;font-weight:600;">⚠ Brand Revision Feedback (${draftStatus}): ${esc(wf.draftFeedback)}</div>` : ''}
-                    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;">
-                        <input type="url" data-cat-draft="${item.id}" value="${esc(item.draftUrl || '')}" placeholder="Draft Link Submission (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
-                        <input type="url" data-cat-live="${item.id}" value="${esc(wf.livePostUrl || '')}" placeholder="Final Live Post URL (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
-                        <button type="button" class="btn-sm btn-primary" data-cat-submit-work="${item.id}">Submit Links</button>
-                    </div>
+                    ${(isChangesRequested && (wf.brandRevisionNote || wf.draftFeedback)) ? `<div style="padding:8px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.84rem;font-weight:600;">⚠ Brand Revision Feedback: ${esc(wf.brandRevisionNote || wf.draftFeedback)}</div>` : ''}
+                    ${isDraftApproved ? `
+                        <div style="padding:7px 10px;border-radius:8px;background:#dcfce7;color:#166534;font-size:0.84rem;font-weight:600;">✓ Approved! Submit your external link and upload your final deliverable below.</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:0.82rem;font-weight:700;color:#065f46;">1. External Link</span>
+                            ${wf.livePostUrl ? `<span class="ew-badge" style="background:#16a34a;color:#ffffff;">✓ External Link Submitted</span>` : ''}
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                            <input type="url" data-cat-live="${item.id}" value="${esc(wf.livePostUrl || '')}" placeholder="External Link (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                            <button type="button" class="btn-sm btn-primary" data-cat-submit-work="${item.id}">${wf.livePostUrl ? 'Update External Link' : 'Submit External Link'}</button>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <label style="font-size:0.82rem;font-weight:700;color:#065f46;">Upload Final File:</label>
+                            <input type="file" accept="video/*,image/*" data-cat-final-upload="${item.id}" style="font-size:0.82rem;">
+                            ${wf.finalVideoUrl ? `<a href="${esc(wf.finalVideoUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem;font-weight:700;color:#047857;">View Uploaded File ↗</a>` : ''}
+                        </div>
+                    ` : (isDraftSubmitted ? `
+                        <div data-cat-ro="${item.id}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;background:#fff;border:1px solid #cbd5e1;">
+                            <span style="font-size:0.84rem;word-break:break-all;"><b>Draft:</b> ${item.draftUrl ? `<a href="${esc(item.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(item.draftUrl)} ↗</a>` : 'Submitted'}</span>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <span class="ew-badge" style="background:#dcfce7;color:#166534;">✓ Submitted</span>
+                                <button type="button" class="btn-sm btn-secondary" data-cat-edit-draft="${item.id}">Edit</button>
+                            </div>
+                        </div>
+                        <div data-cat-edit-wrap="${item.id}" style="display:none;grid-template-columns:1fr auto auto;gap:8px;align-items:center;">
+                            <input type="url" data-cat-draft="${item.id}" value="${esc(item.draftUrl || '')}" placeholder="Draft Link Submission (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                            <button type="button" class="btn-sm btn-primary" data-cat-submit-work="${item.id}">Submit Draft</button>
+                            <button type="button" class="btn-sm btn-secondary" data-cat-cancel-edit="${item.id}">Cancel</button>
+                        </div>
+                    ` : `
+                        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                            <input type="url" data-cat-draft="${item.id}" value="${esc(item.draftUrl || '')}" placeholder="Draft Link Submission (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                            <button type="button" class="btn-sm btn-primary" data-cat-submit-work="${item.id}">${draftBtnText}</button>
+                        </div>
+                    `)}
                 </div>
             `);
 
@@ -1032,22 +1061,67 @@
             } catch (err) { showMsg(err.message, true); btn.disabled = false; }
         }));
 
+        box.querySelectorAll('[data-cat-edit-draft]').forEach((btn) => btn.addEventListener('click', () => {
+            const id = btn.dataset.catEditDraft;
+            const ro = box.querySelector(`[data-cat-ro="${id}"]`);
+            const ew = box.querySelector(`[data-cat-edit-wrap="${id}"]`);
+            if (ro) ro.style.display = 'none';
+            if (ew) ew.style.display = 'grid';
+        }));
+        box.querySelectorAll('[data-cat-cancel-edit]').forEach((btn) => btn.addEventListener('click', () => {
+            const id = btn.dataset.catCancelEdit;
+            const ro = box.querySelector(`[data-cat-ro="${id}"]`);
+            const ew = box.querySelector(`[data-cat-edit-wrap="${id}"]`);
+            if (ro) ro.style.display = 'flex';
+            if (ew) ew.style.display = 'none';
+        }));
+
         box.querySelectorAll('[data-cat-submit-work]').forEach((btn) => btn.addEventListener('click', async () => {
             const item = byId.get(String(btn.dataset.catSubmitWork));
             if (!item) return;
-            btn.disabled = true;
+            const wf = parseJsonSafe(item.workflowStateJson);
+            const curStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+            const isApproved = curStatus === 'APPROVED';
             const draftUrl = box.querySelector(`[data-cat-draft="${item.id}"]`)?.value?.trim() || '';
             const livePostUrl = box.querySelector(`[data-cat-live="${item.id}"]`)?.value?.trim() || '';
-            const wf = parseJsonSafe(item.workflowStateJson);
-            if (draftUrl) wf.draftStatus = 'SUBMITTED';
+            if (!isApproved && !draftUrl) {
+                showMsg('Please paste a draft link first.', true);
+                return;
+            }
+            if (isApproved && !livePostUrl) {
+                showMsg('Please paste your external link first.', true);
+                return;
+            }
+            btn.disabled = true;
+            if (!isApproved && draftUrl) wf.draftStatus = 'SUBMITTED';
             if (livePostUrl) wf.livePostUrl = livePostUrl;
             try {
+                const payload = isApproved
+                    ? { workflowStateJson: JSON.stringify(wf) }
+                    : { draftUrl, workflowStateJson: JSON.stringify(wf) };
                 await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
-                    method: 'PATCH', body: JSON.stringify({ draftUrl, workflowStateJson: JSON.stringify(wf) })
+                    method: 'PATCH', body: JSON.stringify(payload)
                 });
-                showMsg('Submission links updated and synced with Brand Dashboard!');
+                showMsg(isApproved ? 'External link submitted!' : 'Draft submitted for brand review!');
                 await loadAcceptedCategoryDeals();
             } catch (err) { showMsg(err.message, true); btn.disabled = false; }
+        }));
+
+        box.querySelectorAll('[data-cat-final-upload]').forEach((inp) => inp.addEventListener('change', async () => {
+            const item = byId.get(String(inp.dataset.catFinalUpload));
+            const file = inp.files?.[0];
+            if (!item || !file) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('kind', 'final');
+            try {
+                const res = await fetch(`/api/professional/brand-invitations/${item.id}/upload-draft`, {
+                    method: 'POST', credentials: 'same-origin', body: fd
+                });
+                if (!res.ok) throw new Error('Upload failed');
+                showMsg('Final deliverable uploaded!');
+                await loadAcceptedCategoryDeals();
+            } catch (err) { showMsg(err.message || 'Could not upload final deliverable.', true); }
         }));
     }
 
@@ -1056,7 +1130,7 @@
             renderShell();
             bindBrandChatEvents();
             bindSquadGroupEvents();
-            await Promise.all([loadBrandPromotionsBridgeBanner(), loadAcceptedCategoryDeals(), loadBrandPromotionRequests(), loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandVideos(), loadBrandChatThreads(), loadSquadGroups()]);
+            await Promise.all([loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandChatThreads(), loadSquadGroups()]);
         } catch (err) {
             console.warn('Phase 7 pro brands bridge:', err.message);
         }

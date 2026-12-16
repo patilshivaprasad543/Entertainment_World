@@ -61,6 +61,9 @@ public class PlatformSocialController {
     @Autowired(required = false)
     private in.sp.main.service.SessionAuthHelper sessionAuthHelper;
 
+    @Autowired(required = false)
+    private com.example.demo.service.SharedPlatformService sharedPlatformService;
+
     public PlatformSocialController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -939,14 +942,24 @@ public class PlatformSocialController {
     // ==================== SUPPORT TICKETS ====================
 
     @GetMapping("/support")
-    public List<SupportTicket> myTickets(HttpServletRequest request) {
+    public List<?> myTickets(HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        if (sharedPlatformService != null) {
+            return sharedPlatformService.listSupportTickets(me, null, null);
+        }
         return supportTicketRepository.findByUserOrderByCreatedAtDesc(me);
     }
 
     @PostMapping("/support")
-    public SupportTicket createTicket(@RequestBody Map<String, String> body, HttpServletRequest request) {
+    public Object createTicket(@RequestBody Map<String, String> body, HttpServletRequest request) {
         UserAccount me = sessionAuthService.requireUser(request);
+        if (sharedPlatformService != null) {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            if (body != null) {
+                payload.putAll(body);
+            }
+            return sharedPlatformService.createSupportTicket(me, payload);
+        }
         SupportTicket t = new SupportTicket();
         t.setUser(me);
         t.setSubject(body.getOrDefault("subject", "Support Request"));

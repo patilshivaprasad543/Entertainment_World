@@ -2627,6 +2627,22 @@
         }).catch(() => {});
     }
 
+    let supportPollTimer = null;
+    let supportSyncHandler = null;
+
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
     async function renderSupport(body) {
         const tickets = await api('/api/platform/support/tickets');
         const isAdmin = me && me.role === 'ADMIN';
@@ -2641,15 +2657,66 @@
                     <button type="submit" style="padding:7px 12px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Raise Ticket</button>
                 </div>
             </form>` : ''}
-            <div>${tickets.length ? tickets.map(t => `
-                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:6px;">
-                    <strong>${esc(t.ticketCode)}</strong>: ${esc(t.subject)} [<b>${esc(t.status)}</b>]
-                    <div style="font-size:12px;color:#475569;">${esc(t.description)}</div>
-                    ${t.adminResponse ? `<div style="font-size:12px;color:#0369a1;margin-top:3px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
-                    ${isAdmin && t.status !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:5px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
-                </div>
-            `).join('') : '<p style="color:#64748b;">No support tickets yet.</p>'}</div>
+            <div id="ew-tkt-list"></div>
         `;
+        const listEl = body.querySelector('#ew-tkt-list');
+
+        const refreshList = async () => {
+            const latest = await api('/api/platform/support/tickets');
+            renderList(Array.isArray(latest) ? latest : []);
+        };
+
+        function renderList(rows) {
+            if (!listEl) return;
+            listEl.innerHTML = rows.length ? rows.map(t => {
+                const st = String(t.status || 'OPEN').toUpperCase();
+                const badgeBg = st === 'RESOLVED' ? '#dcfce7' : (st === 'IN_PROGRESS' ? '#dbeafe' : '#fef3c7');
+                const badgeFg = st === 'RESOLVED' ? '#166534' : (st === 'IN_PROGRESS' ? '#1d4ed8' : '#92400e');
+                return `
+                <div class="ew-tkt-card" data-id="${t.id}" role="button" tabindex="0" style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;background:#fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div><strong>${esc(t.ticketCode || ('TKT-' + t.id))}</strong>: ${esc(t.subject)}</div>
+                        <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:${badgeBg};color:${badgeFg};">${esc(st)}</span>
+                    </div>
+                    <div style="font-size:12px;color:#475569;margin-top:4px;">${esc(t.description)}</div>
+                    ${t.adminResponse ? `<div style="font-size:12px;color:#166534;font-weight:600;margin-top:4px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
+                    <div style="font-size:11px;color:#64748b;margin-top:4px;">Click ticket to view full details &amp; replies</div>
+                    ${isAdmin && st !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
+                </div>`;
+            }).join('') : '<p style="color:#64748b;">No support tickets yet.</p>';
+
+            listEl.querySelectorAll('.ew-tkt-res').forEach(btn => {
+                btn.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    const id = btn.dataset.id;
+                    await api(`/api/platform/support/tickets/${id}/status`, {
+                        method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
+                    });
+                    showHubMsg('Ticket resolved!');
+                    await refreshList();
+                    window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
+                    window.EWTicketModal?.refreshIfOpen?.(id);
+                });
+            });
+
+            listEl.querySelectorAll('.ew-tkt-card').forEach(card => {
+                const openIt = () => openSupportTicketPopout(card.dataset.id, { isAdmin, onUpdated: refreshList })
+                    .catch(err => showHubMsg(err.message || 'Could not open ticket.', true));
+                card.addEventListener('click', (ev) => {
+                    if (ev.target.closest('.ew-tkt-res')) return;
+                    openIt();
+                });
+                card.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        openIt();
+                    }
+                });
+            });
+        }
+
+        renderList(Array.isArray(tickets) ? tickets : []);
+
         document.getElementById('ew-tkt-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             await api('/api/platform/support/tickets', {
@@ -2661,18 +2728,31 @@
                     priority: document.getElementById('ew-tkt-pri').value
                 })
             });
+            e.target.reset();
             showHubMsg('Support ticket created!');
-            await renderSupport(body);
+            await refreshList();
+            window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
         });
-        body.querySelectorAll('.ew-tkt-res').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                await api(`/api/platform/support/tickets/${btn.dataset.id}/status`, {
-                    method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
-                });
-                showHubMsg('Ticket resolved!');
-                await renderSupport(body);
-            });
-        });
+
+        if (supportPollTimer) clearInterval(supportPollTimer);
+        if (supportSyncHandler) window.removeEventListener('ew:ticket-updated', supportSyncHandler);
+        supportSyncHandler = () => {
+            if (listEl && document.body.contains(listEl)) {
+                refreshList().catch(() => {});
+            }
+        };
+        window.addEventListener('ew:ticket-updated', supportSyncHandler);
+        supportPollTimer = setInterval(() => {
+            if (!listEl || !document.body.contains(listEl)) {
+                clearInterval(supportPollTimer);
+                supportPollTimer = null;
+                return;
+            }
+            if (document.visibilityState === 'visible') {
+                refreshList().catch(() => {});
+                window.EWTicketModal?.refreshIfOpen?.();
+            }
+        }, 12000);
     }
 
     async function renderSubscriptions(body) {

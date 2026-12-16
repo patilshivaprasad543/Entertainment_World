@@ -82,28 +82,38 @@ class EmailOtpAndApprovalIntegrationTest {
     }
 
     private String extractHtml(MimeMessage msg) throws Exception {
-        Object content = msg.getContent();
+        msg.saveChanges();
+        String html = findPartContent(msg.getContent(), true);
+        if (html != null) {
+            return html;
+        }
+        String fallback = findPartContent(msg.getContent(), false);
+        if (fallback != null) {
+            return fallback;
+        }
+        throw new IllegalStateException("Could not extract HTML body from MimeMessage");
+    }
+
+    private String findPartContent(Object content, boolean htmlOnly) throws Exception {
+        if (content instanceof java.io.InputStream is) {
+            content = new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
         if (content instanceof String str) {
-            return str;
+            if (!htmlOnly || str.contains("<")) {
+                return str;
+            }
+            return null;
         }
         if (content instanceof MimeMultipart multipart) {
             for (int i = 0; i < multipart.getCount(); i++) {
                 BodyPart part = multipart.getBodyPart(i);
-                Object partContent = part.getContent();
-                if (partContent instanceof String s) {
-                    return s;
-                }
-                if (partContent instanceof MimeMultipart nested) {
-                    for (int j = 0; j < nested.getCount(); j++) {
-                        Object nestedContent = nested.getBodyPart(j).getContent();
-                        if (nestedContent instanceof String ns) {
-                            return ns;
-                        }
-                    }
+                String found = findPartContent(part.getContent(), htmlOnly);
+                if (found != null) {
+                    return found;
                 }
             }
         }
-        throw new IllegalStateException("Could not extract HTML body from MimeMessage");
+        return null;
     }
 
     private String extractOtpFromHtml(String html) {

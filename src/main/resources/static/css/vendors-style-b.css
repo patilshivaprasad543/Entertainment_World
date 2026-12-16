@@ -1,269 +1,664 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
 /* ==========================================================================
-   Entertainment World — Vendors Portal (vendors.html) Special Luxury Theme
-   Matches Professionals Portal:
-   1. Sky-Sapphire & Teal Blue Background + Subtle Sparkle/Diamond/Arc Motifs
-   2. Dark Obsidian-Burgundy VIP Right-Side Sidebar & Sleek Topbar
-   3. Button Shimmer Hover Effects + Click Ripple Animations
+   Entertainment World — Vendor Dashboard Layout & Index Warm Ivory Theme
+   Scoped exclusively to body[data-role="VENDOR"] (vendors.html only)
+   - Left Sidebar: Fixed flush to the left screen edge (top: 64px; left: 0)
+   - Right Workspace: Fixed flush across the remaining right viewport
+   - Background: Warm Ivory / Peach-Cream gradient matching index.html hero
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-:root {
-    --ew-main-bg: #e8f3ff;
-    --ew-border: rgba(2, 132, 199, 0.22);
+:root,
+body[data-role="VENDOR"] {
+  --ew-topbar-h: 64px;
+  --ew-sidebar-w: 264px;
+  --ew-bg-grad: linear-gradient(135deg, #f6e2cc 0%, #fdf3e7 52%, #eed4b8 100%);
+  --ew-ink: #8b1a1a;
+  --ew-text: #4a2c2a;
+  --ew-muted: #7c584e;
+  --ew-accent: #b91c1c;
+  --ew-accent-hover: #991b1b;
+  --ew-accent-soft: #fee2e2;
+  --ew-card-bg: rgba(255, 255, 255, 0.94);
+  --ew-sidebar-bg: linear-gradient(180deg, #fffdf9 0%, #fbf0e3 100%);
+  --ew-border: rgba(185, 28, 28, 0.15);
+  --ew-border-strong: rgba(139, 26, 26, 0.28);
+  --ew-ok: #047857;
+  --ew-ok-bg: #ecfdf5;
+  --ew-warn: #b45309;
+  --ew-warn-bg: #fefce8;
+  --ew-danger: #b91c1c;
+  --ew-danger-bg: #fef2f2;
+  --ew-shadow-sm: 0 4px 14px rgba(139, 26, 26, 0.06);
+  --ew-shadow-md: 0 12px 28px rgba(139, 26, 26, 0.10);
+  color-scheme: light;
 }
 
 html {
-    height: auto !important;
-    min-height: 100%;
-    overflow-x: clip;
-    scrollbar-gutter: stable;
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  background: var(--ew-bg-grad) fixed !important;
 }
 
-html,
-body,
-body.ew-vendor-dashboard,
-body[data-dashboard="vendors"] {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
-    background-color: #e8f3ff !important;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cpath d='M24 18 L26 24 L32 26 L26 28 L24 34 L22 28 L16 26 L22 24 Z' fill='%230284c7' fill-opacity='0.11'/%3E%3Ccircle cx='88' cy='28' r='2.2' fill='%2310b981' fill-opacity='0.14'/%3E%3Cpath d='M86 82 L88 87 L93 89 L88 91 L86 96 L84 91 L79 89 L84 87 Z' fill='%230284c7' fill-opacity='0.10'/%3E%3Crect x='20' y='84' width='7' height='7' rx='1.5' transform='rotate(45 23.5 87.5)' stroke='%230369a1' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M54 52 Q62 44 70 52' stroke='%2310b981' stroke-opacity='0.10' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"),
-        radial-gradient(circle at 10% 12%, rgba(2, 132, 199, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 88% 16%, rgba(16, 185, 129, 0.14) 0%, transparent 44%),
-        radial-gradient(circle at 48% 92%, rgba(56, 189, 248, 0.12) 0%, transparent 46%),
-        linear-gradient(165deg, #eff6ff 0%, #e0f2fe 54%, #ecfdf5 100%) !important;
-    background-size: 120px 120px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
-    background-attachment: fixed !important;
+body[data-role="VENDOR"] {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ew-text) !important;
+  background-color: #fdf3e7 !important;
+  background-image:
+    radial-gradient(circle at 28% 35%, rgba(255, 255, 255, 0.85) 0%, rgba(251, 191, 36, 0.12) 42%, transparent 72%),
+    var(--ew-bg-grad) !important;
+  background-attachment: fixed !important;
 }
 
-/* Sleek Obsidian-Crimson Topbar */
-.ew-topbar {
-    background: linear-gradient(90deg, #11090e 0%, #240c17 52%, #11090e 100%) !important;
-    border-bottom: 1px solid rgba(251, 191, 36, 0.28) !important;
-    box-shadow: 0 10px 28px rgba(17, 9, 14, 0.24) !important;
+body[data-role="VENDOR"] h1,
+body[data-role="VENDOR"] h2,
+body[data-role="VENDOR"] h3,
+body[data-role="VENDOR"] h4,
+body[data-role="VENDOR"] .ew-brand {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
+  color: var(--ew-ink) !important;
 }
 
-.ew-topbar .ew-brand,
-.ew-topbar .ew-avatar-name {
-    color: #f8fafc !important;
+/* --------------------------------------------------------------------------
+   Top Navigation Bar (Fixed Full-Width Top)
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .ew-topbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: var(--ew-topbar-h) !important;
+  z-index: 120 !important;
+  background: rgba(255, 253, 249, 0.96) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid var(--ew-border) !important;
+  box-shadow: 0 2px 12px rgba(139, 26, 26, 0.06) !important;
+  color: var(--ew-text) !important;
 }
 
-.ew-topbar .ew-brand-sub {
-    color: #fbbf24 !important;
+body[data-role="VENDOR"] .ew-brand-logo {
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid var(--ew-border) !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  box-shadow: var(--ew-shadow-sm) !important;
 }
 
-.ew-topbar-link {
-    position: relative;
-    overflow: hidden;
-    color: #e2e8f0 !important;
-    border-radius: 999px !important;
-    font-weight: 600 !important;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
+body[data-role="VENDOR"] .ew-brand-logo img,
+body[data-role="VENDOR"] .ew-site-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 50%;
 }
 
-.ew-topbar-link:hover,
-.ew-topbar-link.active {
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.24), rgba(217, 119, 6, 0.24)) !important;
-    color: #fde68a !important;
+body[data-role="VENDOR"] .ew-brand-sub {
+  color: var(--ew-accent) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.07em !important;
 }
 
-/* Super Stylish VIP Dark Obsidian-Burgundy Right Sidebar */
-.ew-sidebar {
-    background: linear-gradient(172deg, #160910 0%, #260d19 56%, #180c21 100%) !important;
-    color: #f5ebf0 !important;
-    border: 1px solid rgba(251, 191, 36, 0.28) !important;
-    border-radius: 22px !important;
-    box-shadow:
-        0 24px 54px -14px rgba(22, 9, 16, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-    padding: 14px 12px !important;
+body[data-role="VENDOR"] .ew-topbar-link {
+  color: var(--ew-text) !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  padding: 6px 12px !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
 }
 
-.ew-sidebar .ew-sidebar-section-label,
-.ew-sidebar-title {
-    color: #fbbf24 !important;
-    letter-spacing: 0.14em !important;
-    font-weight: 800 !important;
+body[data-role="VENDOR"] .ew-topbar-link:hover,
+body[data-role="VENDOR"] .ew-topbar-link.active {
+  background: var(--ew-accent-soft) !important;
+  color: var(--ew-accent) !important;
 }
 
-.ew-nav-item {
-    position: relative;
-    overflow: hidden;
-    color: #e9d8e0 !important;
-    border-radius: 12px !important;
-    font-weight: 600 !important;
-    padding: 10px 12px !important;
-    border: 1px solid transparent !important;
-    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+body[data-role="VENDOR"] .ew-avatar-btn,
+body[data-role="VENDOR"] .ew-menu-toggle {
+  background: #ffffff !important;
+  border: 1px solid var(--ew-border) !important;
+  color: var(--ew-ink) !important;
 }
 
-.ew-nav-item svg {
-    color: #fbbf24 !important;
-    opacity: 0.85;
+body[data-role="VENDOR"] .ew-avatar-fallback,
+body[data-role="VENDOR"] .ew-hero-avatar-fallback {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
 }
 
-.ew-nav-item:hover {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(251, 191, 36, 0.18) !important;
-    color: #ffffff !important;
+body[data-role="VENDOR"] .ew-avatar-name {
+  color: var(--ew-ink) !important;
 }
 
-.ew-nav-item.active {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border-color: rgba(253, 230, 138, 0.32) !important;
-    box-shadow: 0 10px 22px -6px rgba(225, 29, 72, 0.55) !important;
+body[data-role="VENDOR"] .ew-topbar-signout {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 7px 16px !important;
+  font-weight: 700 !important;
 }
 
-.ew-nav-item.active svg {
-    color: #ffffff !important;
-    opacity: 1;
+body[data-role="VENDOR"] .ew-topbar-signout:hover {
+  background: var(--ew-accent-hover) !important;
 }
 
-.ew-nav-badge {
-    background: rgba(251, 191, 36, 0.2) !important;
-    color: #fde68a !important;
-    border: 1px solid rgba(251, 191, 36, 0.32) !important;
-    font-weight: 800 !important;
+/* --------------------------------------------------------------------------
+   Edge-to-Edge Shell Layout:
+   Left Sidebar Fixed to Left Screen + Right Workspace Fixed to Right Screen
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .ew-shell {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: var(--ew-topbar-h) 0 0 var(--ew-sidebar-w) !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
 }
 
-.ew-sidebar-footer {
-    margin-top: 12px !important;
-    padding: 12px !important;
-    border-radius: 14px !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(251, 191, 36, 0.2) !important;
-    color: #f5ebf0 !important;
+body[data-role="VENDOR"] #vendor-sidebar.ew-sidebar {
+  position: fixed !important;
+  top: var(--ew-topbar-h) !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  right: auto !important;
+  width: var(--ew-sidebar-w) !important;
+  min-width: var(--ew-sidebar-w) !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  z-index: 105 !important;
+  background: var(--ew-sidebar-bg) !important;
+  color: var(--ew-text) !important;
+  border: none !important;
+  border-right: 1px solid var(--ew-border) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 14px 12px 24px !important;
+  box-shadow: 2px 0 14px rgba(139, 26, 26, 0.05) !important;
+  display: flex;
+  flex-direction: column;
 }
 
-.ew-sidebar-footer * {
-    color: #f5ebf0 !important;
+body[data-role="VENDOR"] .ew-main {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: calc(100vh - var(--ew-topbar-h)) !important;
+  margin: 0 !important;
+  padding: 22px 28px 60px !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
 }
 
-/* Main Content & Cards */
-.ew-main {
-    background: transparent !important;
+body[data-role="VENDOR"] .view-section[hidden] {
+  display: none !important;
 }
 
-.ew-pass-banner {
-    background: linear-gradient(135deg, #fffdf9 0%, #fdefdf 100%) !important;
-    border: 1px solid rgba(217, 119, 6, 0.28) !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 24px -12px rgba(120, 53, 15, 0.16) !important;
+/* --------------------------------------------------------------------------
+   Left Sidebar Elements
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .vp-vendor-badge-card {
+  background: #ffffff !important;
+  border: 1px solid var(--ew-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 10px !important;
+  box-shadow: var(--ew-shadow-sm) !important;
 }
 
-.ew-hero-card {
-    background: linear-gradient(135deg, #fffefb 0%, #fdf2e6 55%, #f9e4ce 100%) !important;
-    border: 1px solid rgba(217, 119, 6, 0.3) !important;
-    border-top: 4px solid #be123c !important;
-    border-radius: 22px !important;
-    box-shadow: 0 20px 44px -18px rgba(120, 20, 42, 0.22) !important;
+body[data-role="VENDOR"] .vp-vendor-avatar {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
 }
 
-.kpi-card,
-.stat-card,
-.ew-kpi-card,
-.panel,
-.card,
-.analytics-card,
-.studio-card {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(2, 132, 199, 0.18) !important;
-    border-top: 3px solid #be123c !important;
-    border-radius: 18px !important;
-    box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.12) !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+body[data-role="VENDOR"] .vp-vendor-meta strong {
+  color: var(--ew-ink) !important;
 }
 
-.kpi-card:hover,
-.stat-card:hover,
-.ew-kpi-card:hover,
-.analytics-card:hover,
-.studio-card:hover {
-    box-shadow: 0 18px 36px -14px rgba(190, 18, 60, 0.18) !important;
+body[data-role="VENDOR"] .vp-vendor-meta span {
+  background: var(--ew-ok-bg) !important;
+  color: var(--ew-ok) !important;
 }
 
-/* Interactive Button Effects (Hover Shimmer + Lift + Click Ripple) */
-button,
-.ew-btn,
-.ew-btn-primary,
-.ew-btn-outline,
-.btn-primary,
-.btn-secondary,
-.cta-glow-btn,
-.qa-btn {
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease, border-color 0.22s ease !important;
+body[data-role="VENDOR"] .ew-nav-group-label,
+body[data-role="VENDOR"] .ew-sidebar-title {
+  color: #9a3412 !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 12px 10px 4px !important;
 }
 
-.ew-btn-primary,
-.btn-primary,
-.cta-glow-btn {
-    background: linear-gradient(135deg, #e11d48 0%, #b45309 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 20px -6px rgba(225, 29, 72, 0.45) !important;
+body[data-role="VENDOR"] .ew-nav-item {
+  color: var(--ew-text) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  padding: 9px 11px !important;
+  font-weight: 600 !important;
+  font-size: 0.89rem !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
 }
 
-.ew-btn-primary::before,
-.btn-primary::before,
-.cta-glow-btn::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -120%;
-    width: 75%;
-    height: 100%;
-    background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
-    transform: skewX(-18deg);
-    transition: left 0.55s ease;
-    pointer-events: none;
+body[data-role="VENDOR"] .ew-nav-item svg {
+  color: var(--ew-ink) !important;
 }
 
-.ew-btn-primary:hover::before,
-.btn-primary:hover::before,
-.cta-glow-btn:hover::before {
-    left: 140%;
+body[data-role="VENDOR"] .ew-nav-item:hover {
+  background: rgba(185, 28, 28, 0.08) !important;
+  color: var(--ew-ink) !important;
 }
 
-.ew-btn-primary:hover,
-.btn-primary:hover,
-.cta-glow-btn:hover {
-    filter: brightness(1.06);
-    box-shadow: 0 14px 28px -6px rgba(225, 29, 72, 0.52) !important;
+body[data-role="VENDOR"] .ew-nav-item.active {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.24) !important;
 }
 
-.ew-btn-outline:hover,
-.btn-secondary:hover,
-.qa-btn:hover {
-    border-color: rgba(225, 29, 72, 0.48) !important;
-    background: rgba(255, 241, 242, 0.85) !important;
-    color: #9f1239 !important;
-    box-shadow: 0 8px 18px -8px rgba(190, 18, 60, 0.22) !important;
+body[data-role="VENDOR"] .ew-nav-item.active svg {
+  color: #ffffff !important;
 }
 
-button:active,
-.ew-btn:active,
-.ew-nav-item:active {
-    transform: scale(0.96) !important;
+body[data-role="VENDOR"] .ew-nav-badge {
+  background: var(--ew-accent-soft) !important;
+  color: var(--ew-accent) !important;
+  border: 1px solid rgba(185, 28, 28, 0.22) !important;
+  font-weight: 800 !important;
 }
 
-/* Click Ripple Circle Animation */
-.ew-btn-ripple {
-    position: absolute;
-    border-radius: 50%;
-    transform: scale(0);
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(253, 230, 138, 0.72) 0%, rgba(225, 29, 72, 0.28) 65%, transparent 100%);
-    animation: ewBtnRipple 580ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-    z-index: 2;
+body[data-role="VENDOR"] .ew-nav-item.active .ew-nav-badge {
+  background: #ffffff !important;
+  color: var(--ew-accent) !important;
 }
 
-@keyframes ewBtnRipple {
-    to {
-        transform: scale(3.2);
-        opacity: 0;
-    }
+body[data-role="VENDOR"] .vp-add-cat-cta {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  margin-top: 10px !important;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.2) !important;
+}
+
+body[data-role="VENDOR"] .vp-add-cat-cta:hover {
+  background: var(--ew-accent-hover) !important;
+}
+
+body[data-role="VENDOR"] .ew-sidebar-footer {
+  margin-top: 14px !important;
+  padding: 12px 0 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid var(--ew-border) !important;
+  color: var(--ew-text) !important;
+}
+
+body[data-role="VENDOR"] .ew-sidebar-footer * {
+  color: inherit !important;
+}
+
+body[data-role="VENDOR"] #vendor-sidebar #signout-btn {
+  background: #ffffff !important;
+  color: var(--ew-ink) !important;
+  border: 1px solid var(--ew-border-strong) !important;
+  border-radius: 8px !important;
+}
+
+body[data-role="VENDOR"] #vendor-sidebar #signout-btn:hover {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--ew-accent) !important;
+}
+
+body[data-role="VENDOR"] .ew-category-pill,
+body[data-role="VENDOR"] .ew-pass-pill,
+body[data-role="VENDOR"] .ew-verified-pill,
+body[data-role="VENDOR"] .ew-verified-tick {
+  background: var(--ew-accent-soft) !important;
+  color: var(--ew-accent) !important;
+  border: 1px solid rgba(185, 28, 28, 0.2) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Panels, Cards, KPIs, Modals (Warm White Surface on Peach/Ivory Canvas)
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .ew-pass-banner,
+body[data-role="VENDOR"] .ew-hero-card,
+body[data-role="VENDOR"] .kpi-card,
+body[data-role="VENDOR"] .stat-card,
+body[data-role="VENDOR"] .ew-kpi-card,
+body[data-role="VENDOR"] .panel-card,
+body[data-role="VENDOR"] .panel,
+body[data-role="VENDOR"] .vp-panel-card,
+body[data-role="VENDOR"] .vp-kpi-chart-card,
+body[data-role="VENDOR"] .vp-cat-card,
+body[data-role="VENDOR"] .studio-work-card,
+body[data-role="VENDOR"] .media-card,
+body[data-role="VENDOR"] .ew-modal-card,
+body[data-role="VENDOR"] .vp-modal-card,
+body[data-role="VENDOR"] .ew-cs-card,
+body[data-role="VENDOR"] .ew-cs-modal,
+body[data-role="VENDOR"] .ew-cs-req,
+body[data-role="VENDOR"] .ew-cs-reel,
+body[data-role="VENDOR"] .bp-brand-card,
+body[data-role="VENDOR"] .mc-onboard-card {
+  background: var(--ew-card-bg) !important;
+  border: 1px solid var(--ew-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--ew-shadow-sm) !important;
+  color: var(--ew-text) !important;
+  backdrop-filter: none !important;
+}
+
+body[data-role="VENDOR"] .kpi-card,
+body[data-role="VENDOR"] .ew-hero-card {
+  border-top: 3px solid var(--ew-accent) !important;
+}
+
+body[data-role="VENDOR"] .kpi-card span,
+body[data-role="VENDOR"] .vp-kpi-label,
+body[data-role="VENDOR"] .vp-header-row p,
+body[data-role="VENDOR"] .vp-cat-count,
+body[data-role="VENDOR"] .brand-subtitle,
+body[data-role="VENDOR"] .ew-pass-meta,
+body[data-role="VENDOR"] .ew-hero-sub {
+  color: var(--ew-muted) !important;
+}
+
+body[data-role="VENDOR"] .kpi-card strong,
+body[data-role="VENDOR"] .vp-kpi-value,
+body[data-role="VENDOR"] .vp-cat-card h4,
+body[data-role="VENDOR"] .vp-panel-head h3,
+body[data-role="VENDOR"] .vp-header-row h2,
+body[data-role="VENDOR"] .panel-header h2,
+body[data-role="VENDOR"] .panel-header h3 {
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .vp-cat-icon,
+body[data-role="VENDOR"] .vp-kpi-icon-pill {
+  background: var(--ew-accent-soft) !important;
+  color: var(--ew-accent) !important;
+  border: 1px solid var(--ew-border) !important;
+}
+
+body[data-role="VENDOR"] .vp-kpi-icon-pill.green,
+body[data-role="VENDOR"] .vp-verified-card {
+  background: var(--ew-ok-bg) !important;
+  color: var(--ew-ok) !important;
+  border: 1px solid rgba(4, 120, 87, 0.25) !important;
+}
+
+body[data-role="VENDOR"] .vp-verified-icon {
+  background: var(--ew-ok) !important;
+  color: #ffffff !important;
+}
+
+body[data-role="VENDOR"] .vp-promo-banner {
+  background: linear-gradient(135deg, #fffdf9 0%, #fde6d2 100%) !important;
+  border: 1px solid rgba(185, 28, 28, 0.22) !important;
+  color: var(--ew-text) !important;
+  box-shadow: var(--ew-shadow-sm) !important;
+}
+
+body[data-role="VENDOR"] .vp-promo-banner h3 {
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .vp-promo-banner p {
+  color: var(--ew-text) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons (Matching Index "Register Now" & "Explore Opportunities")
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .ew-btn-primary,
+body[data-role="VENDOR"] .vp-btn-primary,
+body[data-role="VENDOR"] .btn-primary,
+body[data-role="VENDOR"] .cta-glow-btn,
+body[data-role="VENDOR"] .vp-promo-btn,
+body[data-role="VENDOR"] .ew-cs-btn-pri {
+  background: var(--ew-accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ew-accent) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 18px rgba(185, 28, 28, 0.2) !important;
+}
+
+body[data-role="VENDOR"] .ew-btn-primary:hover:not(:disabled),
+body[data-role="VENDOR"] .vp-btn-primary:hover:not(:disabled),
+body[data-role="VENDOR"] .btn-primary:hover:not(:disabled),
+body[data-role="VENDOR"] .vp-promo-btn:hover:not(:disabled),
+body[data-role="VENDOR"] .ew-cs-btn-pri:hover:not(:disabled) {
+  background: var(--ew-accent-hover) !important;
+  border-color: var(--ew-accent-hover) !important;
+}
+
+body[data-role="VENDOR"] .ew-btn-outline,
+body[data-role="VENDOR"] .vp-btn-outline,
+body[data-role="VENDOR"] .btn-secondary,
+body[data-role="VENDOR"] .vp-quick-btn,
+body[data-role="VENDOR"] .ew-cs-btn-sec,
+body[data-role="VENDOR"] .ew-cs-close {
+  background: #ffffff !important;
+  color: var(--ew-ink) !important;
+  border: 1px solid var(--ew-border-strong) !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+body[data-role="VENDOR"] .ew-btn-outline:hover:not(:disabled),
+body[data-role="VENDOR"] .vp-btn-outline:hover:not(:disabled),
+body[data-role="VENDOR"] .btn-secondary:hover:not(:disabled),
+body[data-role="VENDOR"] .vp-quick-btn:hover:not(:disabled),
+body[data-role="VENDOR"] .ew-cs-btn-sec:hover:not(:disabled) {
+  background: var(--ew-accent-soft) !important;
+  border-color: var(--ew-accent) !important;
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .vp-link-btn {
+  color: var(--ew-accent) !important;
+}
+
+body[data-role="VENDOR"] .btn-success {
+  background: var(--ew-ok) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+}
+
+body[data-role="VENDOR"] .btn-danger {
+  background: var(--ew-danger-bg) !important;
+  color: var(--ew-danger) !important;
+  border: 1px solid rgba(185, 28, 28, 0.3) !important;
+  border-radius: 8px !important;
+}
+
+/* --------------------------------------------------------------------------
+   Forms, Tables, Calendar, Charts, Pills, Modals
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .ew-input,
+body[data-role="VENDOR"] .ew-select,
+body[data-role="VENDOR"] .ew-textarea,
+body[data-role="VENDOR"] .vp-range-select,
+body[data-role="VENDOR"] .ew-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body[data-role="VENDOR"] .ew-main select,
+body[data-role="VENDOR"] .ew-main textarea,
+body[data-role="VENDOR"] .ew-modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body[data-role="VENDOR"] .ew-modal-card select,
+body[data-role="VENDOR"] .ew-modal-card textarea {
+  background: #ffffff !important;
+  border: 1px solid rgba(139, 26, 26, 0.22) !important;
+  color: var(--ew-text) !important;
+  border-radius: 8px !important;
+}
+
+body[data-role="VENDOR"] .ew-main input:focus,
+body[data-role="VENDOR"] .ew-main select:focus,
+body[data-role="VENDOR"] .ew-main textarea:focus,
+body[data-role="VENDOR"] .vp-range-select:focus {
+  border-color: var(--ew-accent) !important;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14) !important;
+  outline: none !important;
+}
+
+body[data-role="VENDOR"] .field-group label {
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .ew-select option,
+body[data-role="VENDOR"] select option {
+  background: #ffffff !important;
+  color: var(--ew-text) !important;
+}
+
+body[data-role="VENDOR"] .data-table th,
+body[data-role="VENDOR"] .vp-table th,
+body[data-role="VENDOR"] .ew-main table th {
+  background: #fdf3e7 !important;
+  color: var(--ew-ink) !important;
+  border-bottom: 1px solid var(--ew-border) !important;
+}
+
+body[data-role="VENDOR"] .data-table td,
+body[data-role="VENDOR"] .vp-table td,
+body[data-role="VENDOR"] .ew-main table td {
+  color: var(--ew-text) !important;
+  border-bottom: 1px solid rgba(185, 28, 28, 0.1) !important;
+}
+
+body[data-role="VENDOR"] .data-table tbody tr:hover,
+body[data-role="VENDOR"] .vp-table tbody tr:hover,
+body[data-role="VENDOR"] .ew-main table tbody tr:hover {
+  background: #fff9f2 !important;
+}
+
+body[data-role="VENDOR"] .bar-track {
+  background: #fdf3e7 !important;
+}
+
+body[data-role="VENDOR"] .bar-fill {
+  background: linear-gradient(90deg, #b91c1c, #f59e0b) !important;
+}
+
+body[data-role="VENDOR"] .cal-head {
+  background: #fdf3e7 !important;
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .cal-cell {
+  background: #ffffff !important;
+  border: 1px solid var(--ew-border) !important;
+  color: var(--ew-text) !important;
+}
+
+body[data-role="VENDOR"] .cal-day-num {
+  color: var(--ew-ink) !important;
+}
+
+body[data-role="VENDOR"] .cal-cell.status-AVAILABLE {
+  background: var(--ew-ok-bg) !important;
+  border-color: rgba(4, 120, 87, 0.3) !important;
+}
+
+body[data-role="VENDOR"] .cal-cell.status-BOOKED {
+  background: var(--ew-danger-bg) !important;
+  border-color: rgba(185, 28, 28, 0.3) !important;
+}
+
+body[data-role="VENDOR"] .cal-cell.status-PENDING {
+  background: var(--ew-warn-bg) !important;
+  border-color: rgba(180, 83, 9, 0.3) !important;
+}
+
+body[data-role="VENDOR"] .ew-modal-backdrop,
+body[data-role="VENDOR"] .vp-modal-backdrop {
+  background: rgba(74, 44, 42, 0.45) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+body[data-role="VENDOR"] .status-banner.success {
+  background: var(--ew-ok-bg) !important;
+  border-color: rgba(4, 120, 87, 0.3) !important;
+  color: var(--ew-ok) !important;
+}
+
+body[data-role="VENDOR"] .status-banner.error {
+  background: var(--ew-danger-bg) !important;
+  border-color: rgba(185, 28, 28, 0.3) !important;
+  color: var(--ew-danger) !important;
+}
+
+body[data-role="VENDOR"] .pill,
+body[data-role="VENDOR"] .vp-status-pill {
+  background: #fdf3e7 !important;
+  color: var(--ew-ink) !important;
+  border: 1px solid var(--ew-border) !important;
+}
+
+body[data-role="VENDOR"] .pill-PENDING,
+body[data-role="VENDOR"] .vp-status-pill.pending {
+  background: var(--ew-warn-bg) !important;
+  color: var(--ew-warn) !important;
+}
+
+body[data-role="VENDOR"] .pill-COMPLETED,
+body[data-role="VENDOR"] .pill-APPROVED,
+body[data-role="VENDOR"] .pill-PAID,
+body[data-role="VENDOR"] .vp-status-pill.confirmed {
+  background: var(--ew-ok-bg) !important;
+  color: var(--ew-ok) !important;
+}
+
+body[data-role="VENDOR"] .pill-REJECTED,
+body[data-role="VENDOR"] .pill-CANCELLED,
+body[data-role="VENDOR"] .vp-status-pill.cancelled {
+  background: var(--ew-danger-bg) !important;
+  color: var(--ew-danger) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Mobile Drawer
+   -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  body[data-role="VENDOR"] .ew-shell {
+    padding-left: 0 !important;
+  }
+
+  body[data-role="VENDOR"] #vendor-sidebar.ew-sidebar {
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 4px 0 24px rgba(139, 26, 26, 0.16) !important;
+  }
+
+  body[data-role="VENDOR"] #vendor-sidebar.ew-sidebar.open {
+    transform: translateX(0);
+  }
+
+  body[data-role="VENDOR"] .ew-main {
+    padding: 16px 14px 56px !important;
+  }
 }
