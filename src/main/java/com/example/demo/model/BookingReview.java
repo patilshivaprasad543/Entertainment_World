@@ -35,6 +35,11 @@ public class BookingReview {
     @Column(length = 1500)
     private String description;
 
+    @Column(length = 1000)
+    private String vendorReply;
+
+    private LocalDateTime vendorRepliedAt;
+
     private LocalDateTime createdAt;
 
     public BookingReview() {}
@@ -56,4 +61,8 @@ public class BookingReview {
     public void setDescription(String description) { this.description = description; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getVendorReply() { return vendorReply; }
+    public void setVendorReply(String vendorReply) { this.vendorReply = vendorReply; }
+    public LocalDateTime getVendorRepliedAt() { return vendorRepliedAt; }
+    public void setVendorRepliedAt(LocalDateTime vendorRepliedAt) { this.vendorRepliedAt = vendorRepliedAt; }
 }

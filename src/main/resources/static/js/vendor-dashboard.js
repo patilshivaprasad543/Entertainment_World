@@ -1286,11 +1286,20 @@
 
     // ==================== 9. QUOTATIONS ====================
     function recalcQuotation() {
-        const n = (id) => Number(document.getElementById(id).value || 0);
-        const total = Math.max(0, n('qt-rental') + n('qt-add') + n('qt-decor') + n('qt-cater') - n('qt-disc') + n('qt-tax'));
+        const n = (id) => Number(document.getElementById(id)?.value || 0);
+        const sub = Math.max(0, n('qt-rental') + n('qt-add') + n('qt-decor') + n('qt-cater') - n('qt-disc'));
+        const taxEl = document.getElementById('qt-tax');
+        if (taxEl && !taxEl.dataset.manual) {
+            taxEl.value = String(Number((sub * 0.03).toFixed(2)));
+        }
+        const total = Math.max(0, sub + n('qt-tax'));
         const rem = Math.max(0, total - n('qt-adv'));
-        document.getElementById('qt-summary').textContent = `Total: ₹${total.toLocaleString('en-IN')} | Rem: ₹${rem.toLocaleString('en-IN')}`;
+        document.getElementById('qt-summary').textContent = `Total (incl. GST): ₹${total.toLocaleString('en-IN')} | Rem: ₹${rem.toLocaleString('en-IN')}`;
     }
+    document.getElementById('qt-tax')?.addEventListener('input', () => {
+        const taxEl = document.getElementById('qt-tax');
+        if (taxEl) taxEl.dataset.manual = '1';
+    });
     document.querySelectorAll('.qt-calc').forEach((el) => el.addEventListener('input', recalcQuotation));
 
     async function saveQuotation(status) {

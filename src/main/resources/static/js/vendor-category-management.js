@@ -517,7 +517,13 @@
                                 const balHtml = canRaiseBal
                                     ? `<button type="button" class="vp-btn-primary mc-raise-bal-btn" data-src="${esc(r.source)}" data-id="${r.id}" data-rem="${remBal}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Raise Balance (₹${remBal})</button>`
                                     : (paySt === 'BALANCE_REQUESTED' ? '<span style="display:inline-block;margin-left:4px;font-size:0.72rem;color:#D97706;font-weight:700;">Balance Requested</span>' : '');
-                                return selHtml + qtnHtml + balHtml;
+                                const exec = r.execution;
+                                const execLabel = exec ? `Staff (${exec.staffCount}) • ${exec.checklistDone}/${exec.checklistTotal}` : 'Staff & Checklist';
+                                const opsHtml = r.source !== 'LEGACY_BOOKING' && !['CANCELLED', 'REJECTED', 'DECLINED'].includes(st)
+                                    ? `<button type="button" class="vp-btn-outline mc-exec-btn" data-src="${esc(r.source)}" data-id="${r.id}" data-title="${esc(r.bookingCode || r.serviceTitle || 'Booking')}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">${esc(execLabel)}</button>`
+                                      + `<button type="button" class="vp-btn-outline mc-agr-btn" data-src="${esc(r.source)}" data-id="${r.id}" data-code="${esc(r.bookingCode || '')}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Agreement</button>`
+                                    : '';
+                                return selHtml + qtnHtml + balHtml + opsHtml;
                             })()}
                         </td>
                     </tr>`; }).join('')}
@@ -576,6 +582,24 @@
                         btn.textContent = `Raise Balance (₹${rem})`;
                         alert(err.message);
                     }
+                });
+            });
+
+            host.querySelectorAll('.mc-exec-btn').forEach((btn) => {
+                btn.addEventListener('click', () => openBookingExecutionModal(btn.dataset.src, Number(btn.dataset.id), btn.dataset.title));
+            });
+
+            host.querySelectorAll('.mc-agr-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        const ag = await api('/api/vendor/multi/agreements/generate', {
+                            method: 'POST',
+                            body: JSON.stringify({ bookingSource: btn.dataset.src, bookingId: Number(btn.dataset.id) })
+                        });
+                        alert(`Agreement ${ag.agreementCode} ready (${ag.status})! Opening Agreements & E-Sign.`);
+                        switchToView('agreements');
+                        await loadAgreements();
+                    } catch (err) { alert(err.message); }
                 });
             });
         } catch (err) {
@@ -687,7 +711,19 @@
         const cat = filterEl?.value || '';
         host.innerHTML = '<p style="color:#6E6A85;">Loading inventory...</p>';
         try {
-            const rows = await api(`/api/vendor/multi/inventory${cat ? '?categoryKey=' + encodeURIComponent(cat) : ''}`);
+            const [rows, alerts] = await Promise.all([
+                api(`/api/vendor/multi/inventory${cat ? '?categoryKey=' + encodeURIComponent(cat) : ''}`),
+                api('/api/vendor/multi/inventory/alerts').catch(() => [])
+            ]);
+            const alertHost = $('mc-inv-alerts');
+            if (alertHost) {
+                alertHost.innerHTML = (alerts || []).length
+                    ? `<div class="vp-panel-card" style="background:${alerts.some((a) => a.severity === 'HIGH') ? '#FEF2F2' : '#FFFBEB'};border:1px solid ${alerts.some((a) => a.severity === 'HIGH') ? '#FECACA' : '#FDE68A'};padding:12px 16px;">
+                        <strong style="color:${alerts.some((a) => a.severity === 'HIGH') ? '#B91C1C' : '#B45309'};">⚠️ Inventory Auto-Reserve &amp; Stock Alerts (${alerts.length})</strong>
+                        <ul style="margin:6px 0 0 18px;font-size:0.84rem;color:#374151;">${alerts.map((a) => `<li>${esc(a.message)}</li>`).join('')}</ul>
+                    </div>`
+                    : '';
+            }
             if (!rows.length) {
                 host.innerHTML = '<p style="color:#6E6A85;">No inventory assets tracked yet. Add equipment, furniture, or fleet assets above.</p>';
                 return;
@@ -780,14 +816,242 @@
                 host.innerHTML = '<p style="color:#6E6A85;">No client reviews yet.</p>';
                 return;
             }
-            host.innerHTML = rows.map((r) => `<div style="padding:12px 0;border-bottom:1px solid #F3F0FF;">
+            host.innerHTML = rows.map((r) => `<div style="padding:14px 0;border-bottom:1px solid #F3F0FF;">
                 <strong>${'⭐'.repeat(Math.max(1, Math.min(5, r.rating || 5)))} ${esc(r.title || 'Client Review')}</strong>
                 <p style="margin:4px 0;color:#4B5563;">${esc(r.comment || '')}</p>
                 <small style="color:#6E6A85;">By ${esc(r.reviewerName)}</small>
+                ${r.vendorReply ? `<div style="margin-top:8px;padding:8px 12px;border-left:3px solid #7C3AED;background:#FAF8FF;border-radius:6px;font-size:0.84rem;"><strong>Your Reply:</strong> ${esc(r.vendorReply)}</div>` : ''}
+                <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <input type="text" class="mc-rev-reply-inp" data-id="${r.id}" value="${esc(r.vendorReply || '')}" placeholder="Write a polite thank-you or response..." style="flex:1;min-width:220px;padding:6px 10px;border:1px solid #D1D5DB;border-radius:6px;font-size:0.84rem;">
+                    <button type="button" class="vp-btn-outline mc-rev-reply-btn" data-id="${r.id}" style="padding:6px 12px;font-size:0.78rem;">${r.vendorReply ? 'Update Reply' : 'Post Reply'}</button>
+                </div>
             </div>`).join('');
+            host.querySelectorAll('.mc-rev-reply-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const inp = host.querySelector(`.mc-rev-reply-inp[data-id="${btn.dataset.id}"]`);
+                    const reply = (inp?.value || '').trim();
+                    if (!reply) { alert('Please enter a reply.'); return; }
+                    btn.disabled = true;
+                    try {
+                        await api(`/api/vendor/multi/reviews/${btn.dataset.id}/reply`, {
+                            method: 'POST',
+                            body: JSON.stringify({ reply })
+                        });
+                        await loadReviews();
+                    } catch (err) {
+                        btn.disabled = false;
+                        alert(err.message);
+                    }
+                });
+            });
         } catch (err) {
             host.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
         }
+    }
+
+    async function openBookingExecutionModal(src, bookingId, title) {
+        const modal = $('ew-modal'), mTitle = $('ew-modal-title'), mBody = $('ew-modal-body');
+        if (!modal || !mTitle || !mBody) return;
+        mTitle.textContent = `Staff Assignment & Checklist • ${title}`;
+        mBody.innerHTML = '<p style="color:#6E6A85;">Loading team &amp; checklist...</p>';
+        modal.hidden = false;
+        try {
+            const ex = await api(`/api/vendor/multi/bookings/${src}/${bookingId}/execution`);
+            const assignedSet = new Set((ex.assignedStaffIds || []).map(Number));
+            const team = ex.availableTeam || [];
+            const checklist = ex.checklist || [];
+            mBody.innerHTML = `
+                <form id="mc-exec-form" style="display:grid;gap:12px;">
+                    <div>
+                        <strong style="display:block;margin-bottom:6px;font-size:0.88rem;">Assign Team Staff</strong>
+                        ${team.length ? team.map((m) => `
+                            <label style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #E5E7EB;border-radius:6px;margin-bottom:4px;cursor:pointer;">
+                                <input type="checkbox" class="mc-ex-staff" value="${m.id}" ${assignedSet.has(Number(m.id)) ? 'checked' : ''}>
+                                <span><strong>${esc(m.fullName)}</strong> (${esc(m.role)})${m.phone ? ' • ' + esc(m.phone) : ''}</span>
+                            </label>`).join('')
+                        : '<p style="font-size:0.82rem;color:#6E6A85;">No team members yet. Add staff under Team Management.</p>'}
+                    </div>
+                    <div>
+                        <strong style="display:block;margin-bottom:6px;font-size:0.88rem;">Event-Day Execution Checklist</strong>
+                        ${checklist.map((c, idx) => `
+                            <label style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:#F9FAFB;border-radius:6px;margin-bottom:4px;cursor:pointer;">
+                                <input type="checkbox" class="mc-ex-chk" data-idx="${idx}" data-step="${esc(c.step)}" ${c.done ? 'checked' : ''}>
+                                <span>${esc(c.step)}</span>
+                            </label>`).join('')}
+                    </div>
+                    <div>
+                        <label style="display:block;margin-bottom:4px;font-size:0.84rem;font-weight:700;">Dispatch / Event Notes</label>
+                        <textarea id="mc-ex-notes" rows="2" style="width:100%;padding:8px;border:1px solid #D1D5DB;border-radius:6px;">${esc(ex.notes || '')}</textarea>
+                    </div>
+                    <button type="submit" class="vp-btn-primary">Save Staff &amp; Checklist</button>
+                </form>`;
+            $('mc-exec-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const assignedStaffIds = Array.from(mBody.querySelectorAll('.mc-ex-staff:checked')).map((el) => Number(el.value));
+                const nextChecklist = Array.from(mBody.querySelectorAll('.mc-ex-chk')).map((el) => ({
+                    step: el.dataset.step,
+                    done: el.checked
+                }));
+                await api(`/api/vendor/multi/bookings/${src}/${bookingId}/execution`, {
+                    method: 'POST',
+                    body: JSON.stringify({ assignedStaffIds, checklist: nextChecklist, notes: $('mc-ex-notes')?.value || '' })
+                });
+                modal.hidden = true;
+                await loadUnifiedBookings();
+            });
+        } catch (err) {
+            mBody.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`;
+        }
+    }
+
+    async function loadCombos() {
+        const picker = $('mc-combo-cats-picker');
+        const listEl = $('mc-combos-list');
+        if (picker) {
+            const cats = state.categories && state.categories.length
+                ? state.categories
+                : Object.entries(ALL_META).map(([k, v]) => ({ categoryKey: k, displayName: v.label }));
+            picker.innerHTML = cats.map((c) => `
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;cursor:pointer;font-size:0.82rem;">
+                    <input type="checkbox" name="mcComboCat" value="${esc(c.displayName || c.categoryKey)}">
+                    <span>${esc(c.displayName || c.categoryKey)}</span>
+                </label>`).join('');
+        }
+        if (!listEl) return;
+        try {
+            const combos = await api('/api/vendor/multi/combos');
+            if (!combos.length) {
+                listEl.innerHTML = '<p style="color:#6E6A85;">No combo packages created yet.</p>';
+                return;
+            }
+            listEl.innerHTML = `<table class="vp-table">
+                <thead><tr><th>Combo Package</th><th>Included Categories</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    ${combos.map((c) => `<tr>
+                        <td><strong>${esc(c.packageName)}</strong><br><small style="color:#6E6A85;">${esc(c.description || '')}</small></td>
+                        <td>${(c.includedCategories || []).map((x) => `<span class="vp-status-pill confirmed" style="margin:2px;">${esc(x)}</span>`).join('') || 'Custom'}</td>
+                        <td><del style="color:#6E6A85;">${money(c.regularTotalPrice)}</del> <strong>${money(c.comboPrice)}</strong>${c.discountPercent > 0 ? `<br><small style="color:#059669;font-weight:700;">Save ${c.discountPercent}%</small>` : ''}</td>
+                        <td><span class="vp-status-pill ${c.active ? 'confirmed' : 'pending'}">${c.active ? 'ACTIVE' : 'PAUSED'}</span></td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="vp-btn-outline mc-combo-tog" data-id="${c.id}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">${c.active ? 'Pause' : 'Activate'}</button>
+                            <button type="button" class="vp-btn-outline mc-combo-del" data-id="${c.id}" style="padding:4px 8px;font-size:0.74rem;color:#EF4444;">Delete</button>
+                        </td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+            listEl.querySelectorAll('.mc-combo-tog').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/vendor/multi/combos/${b.dataset.id}/toggle`, { method: 'PATCH' });
+                await loadCombos();
+            }));
+            listEl.querySelectorAll('.mc-combo-del').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/vendor/multi/combos/${b.dataset.id}`, { method: 'DELETE' });
+                await loadCombos();
+            }));
+        } catch (err) { listEl.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`; }
+    }
+
+    async function loadOffers() {
+        const listEl = $('mc-offers-list');
+        if (!listEl) return;
+        try {
+            const rows = await api('/api/vendor/multi/offers');
+            if (!rows.length) {
+                listEl.innerHTML = '<p style="color:#6E6A85;">No coupons or seasonal pricing rules yet.</p>';
+                return;
+            }
+            listEl.innerHTML = `<table class="vp-table">
+                <thead><tr><th>Type</th><th>Title / Code</th><th>Benefit / Adjustment</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    ${rows.map((r) => `<tr>
+                        <td><span class="vp-status-pill ${r.ruleType === 'COUPON' ? 'confirmed' : 'pending'}">${esc(r.ruleType)}</span></td>
+                        <td><strong>${esc(r.title)}</strong>${r.code ? `<br><code style="background:#F3F4F6;padding:2px 6px;border-radius:4px;">${esc(r.code)}</code>` : ''}</td>
+                        <td>${r.ruleType === 'COUPON'
+                            ? `${r.discountPercent > 0 ? `${r.discountPercent}% OFF` : ''}${Number(r.flatDiscountAmount || 0) > 0 ? ` ₹${r.flatDiscountAmount} OFF` : ''}`
+                            : `${r.priceAdjustmentPercent >= 0 ? '+' : ''}${r.priceAdjustmentPercent}% Seasonal`}</td>
+                        <td>${esc(r.startDate || 'Any')} → ${esc(r.endDate || 'Any')}</td>
+                        <td><span class="vp-status-pill ${r.active ? 'confirmed' : 'pending'}">${r.active ? 'ACTIVE' : 'PAUSED'}</span></td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="vp-btn-outline mc-off-tog" data-id="${r.id}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">${r.active ? 'Pause' : 'Activate'}</button>
+                            <button type="button" class="vp-btn-outline mc-off-del" data-id="${r.id}" style="padding:4px 8px;font-size:0.74rem;color:#EF4444;">Delete</button>
+                        </td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+            listEl.querySelectorAll('.mc-off-tog').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/vendor/multi/offers/${b.dataset.id}/toggle`, { method: 'PATCH' });
+                await loadOffers();
+            }));
+            listEl.querySelectorAll('.mc-off-del').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/vendor/multi/offers/${b.dataset.id}`, { method: 'DELETE' });
+                await loadOffers();
+            }));
+        } catch (err) { listEl.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`; }
+    }
+
+    async function loadAgreements() {
+        const listEl = $('mc-agreements-list');
+        if (!listEl) return;
+        try {
+            const rows = await api('/api/vendor/multi/agreements');
+            if (!rows.length) {
+                listEl.innerHTML = '<p style="color:#6E6A85;">No agreements generated yet. Open <strong>All Bookings</strong> and click <strong>Agreement</strong> on any booking to generate &amp; e-sign a contract.</p>';
+                return;
+            }
+            listEl.innerHTML = `<table class="vp-table">
+                <thead><tr><th>Agreement</th><th>Booking Ref</th><th>Client</th><th>Vendor Sign</th><th>Client Sign</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    ${rows.map((a) => `<tr>
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small style="color:#6E6A85;">${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.clientName || 'Client')}</td>
+                        <td>${a.vendorSigned ? '<span class="vp-status-pill confirmed">Signed ✓</span>' : '<span class="vp-status-pill pending">Pending</span>'}</td>
+                        <td>${a.clientSigned ? '<span class="vp-status-pill confirmed">Signed ✓</span>' : '<span class="vp-status-pill pending">Pending</span>'}</td>
+                        <td><span class="vp-status-pill ${a.status === 'FULLY_EXECUTED' ? 'confirmed' : 'pending'}">${esc(a.status)}</span></td>
+                        <td style="white-space:nowrap;">
+                            ${!a.vendorSigned ? `<button type="button" class="vp-btn-primary mc-agr-sign" data-id="${a.id}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">E-Sign Now</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="vp-btn-outline" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;">PDF</a>
+                        </td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+            listEl.querySelectorAll('.mc-agr-sign').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/vendor/multi/agreements/${b.dataset.id}/sign`, { method: 'POST' });
+                await loadAgreements();
+            }));
+        } catch (err) { listEl.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`; }
+    }
+
+    async function loadEventShowcases() {
+        const grid = $('mc-event-showcases-grid');
+        if (!grid) return;
+        try {
+            const posts = await api('/api/platform/event-posts?role=VENDOR');
+            if (!posts || !posts.length) {
+                grid.innerHTML = '<p style="color:#6E6A85;">No event showcase posts yet.</p>';
+                return;
+            }
+            grid.innerHTML = posts.map((p) => {
+                const mediaSrc = p.mediaUrl || p.videoUrl || '';
+                const isVid = Boolean(p.videoUrl) || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(mediaSrc);
+                const mediaHtml = mediaSrc
+                    ? (isVid
+                        ? `<video controls style="width:100%;max-height:180px;border-radius:8px;background:#000;margin-bottom:8px;" src="${esc(mediaSrc)}"></video>`
+                        : `<img src="${esc(mediaSrc)}" alt="${esc(p.title)}" style="width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:8px;">`)
+                    : '';
+                return `<article class="vp-panel-card">
+                    ${mediaHtml}
+                    <span class="vp-status-pill confirmed">${esc(p.postType || 'SHOWCASE')}</span>
+                    <h3 style="margin:8px 0 4px;">${esc(p.title)}</h3>
+                    <small style="color:#6E6A85;">By ${esc(p.organizerName || 'Event Manager')}${p.city ? ' • ' + esc(p.city) : ''}</small>
+                    <p style="font-size:0.84rem;color:#374151;margin:8px 0;">${esc(p.description || '')}</p>
+                    <button type="button" class="vp-btn-outline mc-ep-like" data-id="${p.id}" style="padding:4px 10px;font-size:0.76rem;">👍 Like (${Number(p.likesCount || 0)})</button>
+                </article>`;
+            }).join('');
+            grid.querySelectorAll('.mc-ep-like').forEach((b) => b.addEventListener('click', async () => {
+                await api(`/api/platform/event-posts/${b.dataset.id}/like`, { method: 'POST' });
+                await loadEventShowcases();
+            }));
+        } catch (err) { grid.innerHTML = `<p style="color:#EF4444;">${esc(err.message)}</p>`; }
     }
 
     function openAddCategoryModal() {
@@ -1015,6 +1279,52 @@
             if (target === 'inventory') loadInventory();
             if (target === 'payments') loadPayments();
             if (target === 'reviews') loadReviews();
+            if (target === 'combos') loadCombos();
+            if (target === 'offers') loadOffers();
+            if (target === 'agreements') loadAgreements();
+            if (target === 'event-showcases') loadEventShowcases();
+        });
+
+        $('mc-combo-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const includedCategories = Array.from(document.querySelectorAll('input[name="mcComboCat"]:checked')).map((c) => c.value);
+            try {
+                await api('/api/vendor/multi/combos', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        packageName: $('mc-combo-name').value.trim(),
+                        regularTotalPrice: Number($('mc-combo-reg').value || 0),
+                        comboPrice: Number($('mc-combo-price').value || 0),
+                        validUntil: $('mc-combo-valid').value || null,
+                        includedCategories,
+                        description: $('mc-combo-desc').value.trim()
+                    })
+                });
+                $('mc-combo-form').reset();
+                await loadCombos();
+            } catch (err) { alert(err.message); }
+        });
+
+        $('mc-offer-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api('/api/vendor/multi/offers', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        ruleType: $('mc-offer-type').value,
+                        title: $('mc-offer-title').value.trim(),
+                        code: $('mc-offer-code').value.trim(),
+                        categoryKey: $('mc-offer-cat').value,
+                        discountPercent: Number($('mc-offer-disc-pct').value || 0),
+                        flatDiscountAmount: Number($('mc-offer-flat').value || 0),
+                        priceAdjustmentPercent: Number($('mc-offer-season-pct').value || 0),
+                        startDate: $('mc-offer-start').value || null,
+                        endDate: $('mc-offer-end').value || null
+                    })
+                });
+                $('mc-offer-form').reset();
+                await loadOffers();
+            } catch (err) { alert(err.message); }
         });
 
         $('mc-all-listings-cat-filter')?.addEventListener('change', loadAllListings);
@@ -1461,21 +1771,46 @@
         if (!modal || !title || !body) return;
         title.textContent = `Send Quotation — ${row.bookingCode}`;
         const defaultDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-        const baseAmt = Number(row.amount || 25000);
-        const defaultAdv = Math.round(baseAmt * 0.25);
+        const rawReqAmt = Number(row.expectedBudget || 0) > 0 ? Number(row.expectedBudget) : Number(row.amount || 0);
+        const baseAmt = rawReqAmt > 0 ? rawReqAmt : 25000;
+        const defaultTax = Number((baseAmt * 0.03).toFixed(2));
+        const defaultGrand = Number((baseAmt + defaultTax).toFixed(2));
+        const defaultAdv = Math.round(defaultGrand * 0.25);
+        const comboMatch = String(row.requirements || '').match(/Combo Selected:\s*([^.\n]+)/i);
+        const defaultSvcName = comboMatch ? comboMatch[1].trim() : (row.serviceTitle || 'Service Package');
         body.innerHTML = `
             <form id="mc-cat-quote-form" class="form-grid">
                 <div class="field-group"><label>Client Name</label><input type="text" id="mcq-client" value="${esc(row.customerName)}" required></div>
-                <div class="field-group"><label>Service Name</label><input type="text" id="mcq-service" value="${esc(row.serviceTitle)}" required></div>
-                <div class="field-group"><label>Quoted Amount (₹) *</label><input type="number" id="mcq-price" min="1" value="${baseAmt}" required></div>
-                <div class="field-group"><label>Tax / GST (₹)</label><input type="number" id="mcq-tax" min="0" value="0"></div>
-                <div class="field-group"><label>Advance Required (₹)</label><input type="number" id="mcq-advance" min="0" value="${defaultAdv}"></div>
+                <div class="field-group"><label>Service / Combo Name</label><input type="text" id="mcq-service" value="${esc(defaultSvcName)}" required></div>
+                <div class="field-group"><label>Quoted Amount (₹) *</label><input type="number" id="mcq-price" min="1" step="0.01" value="${baseAmt}" required></div>
+                <div class="field-group"><label>GST 3% (₹)</label><input type="number" id="mcq-tax" min="0" step="0.01" value="${defaultTax}"></div>
+                <div class="field-group"><label>Advance Required (₹)</label><input type="number" id="mcq-advance" min="0" step="0.01" value="${defaultAdv}"></div>
                 <div class="field-group"><label>Valid Until *</label><input type="date" id="mcq-valid" value="${defaultDate}" required></div>
-                <div class="field-group full"><label>Notes / Terms</label><input type="text" id="mcq-notes" placeholder="Inclusions, schedule, advance terms..."></div>
+                <div class="field-group full" id="mcq-total-preview" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:0.86rem;font-weight:700;color:#0f172a;">Grand Total (incl. 3% GST): ₹${defaultGrand.toLocaleString('en-IN')}</div>
+                <div class="field-group full"><label>Notes / Terms</label><input type="text" id="mcq-notes" value="${comboMatch ? 'Combo offer applied + 3% GST' : ''}" placeholder="Inclusions, schedule, advance terms..."></div>
                 <div class="btn-row full"><button type="submit" class="vp-btn-primary">Send Quotation to Client</button></div>
             </form>
         `;
         modal.hidden = false;
+        const priceEl = $('mcq-price');
+        const taxEl = $('mcq-tax');
+        const advEl = $('mcq-advance');
+        const prevEl = $('mcq-total-preview');
+        const syncCatQuoteTotals = (recalcTax) => {
+            const p = Number(priceEl?.value || 0);
+            if (recalcTax && taxEl && !taxEl.dataset.manual) {
+                taxEl.value = String(Number((p * 0.03).toFixed(2)));
+            }
+            const t = Number(taxEl?.value || 0);
+            const gt = Number((p + t).toFixed(2));
+            if (prevEl) prevEl.textContent = `Grand Total (Base ₹${p.toLocaleString('en-IN')} + 3% GST ₹${t.toLocaleString('en-IN')}): ₹${gt.toLocaleString('en-IN')}`;
+            if (recalcTax && advEl && !advEl.dataset.manual) {
+                advEl.value = String(Math.round(gt * 0.25));
+            }
+        };
+        priceEl?.addEventListener('input', () => syncCatQuoteTotals(true));
+        taxEl?.addEventListener('input', () => { if (taxEl) taxEl.dataset.manual = '1'; syncCatQuoteTotals(false); });
+        advEl?.addEventListener('input', () => { if (advEl) advEl.dataset.manual = '1'; });
         $('mc-cat-quote-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = e.target.querySelector('button[type="submit"]');

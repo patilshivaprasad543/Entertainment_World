@@ -2365,6 +2365,38 @@
             });
             tbody.appendChild(tr);
         });
+
+        const agrBody = document.getElementById('org-agr-tbody');
+        if (agrBody) {
+            try {
+                const agrs = await api('/api/organizer/vendor-agreements');
+                agrBody.innerHTML = agrs.length ? '' : '<tr><td colspan="7">No vendor service agreements generated yet.</td></tr>';
+                agrs.forEach((a) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small>${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.vendorName)}</td>
+                        <td>${a.vendorSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td>${a.clientSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td><span class="pill">${esc(a.status)}</span></td>
+                        <td class="btn-row">
+                            ${!a.clientSigned ? `<button type="button" class="btn-sm btn-primary agr-sign">E-Sign Agreement</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        </td>`;
+                    tr.querySelector('.agr-sign')?.addEventListener('click', async () => {
+                        try {
+                            await api(`/api/organizer/vendor-agreements/${a.id}/sign`, { method: 'POST' });
+                            notify(`Agreement ${a.agreementCode} signed!`);
+                            loadPayments();
+                        } catch (err) { notify(err.message, 'error'); }
+                    });
+                    agrBody.appendChild(tr);
+                });
+            } catch (_) {
+                agrBody.innerHTML = '<tr><td colspan="7">Unable to load agreements right now.</td></tr>';
+            }
+        }
     }
 
     async function loadShortlist() {
@@ -2377,6 +2409,67 @@
             tr.querySelector('.sl-del').addEventListener('click', async () => { await api(`/api/organizer/shortlist/${s.id}`, { method: 'DELETE' }); loadShortlist(); });
             tbody.appendChild(tr);
         });
+
+        const agrBody = document.getElementById('org-agr-tbody');
+        if (agrBody) {
+            try {
+                const agrs = await api('/api/organizer/vendor-agreements');
+                agrBody.innerHTML = agrs.length ? '' : '<tr><td colspan="7">No vendor service agreements generated yet.</td></tr>';
+                agrs.forEach((a) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small>${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.vendorName)}</td>
+                        <td>${a.vendorSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td>${a.clientSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td><span class="pill">${esc(a.status)}</span></td>
+                        <td class="btn-row">
+                            ${!a.clientSigned ? `<button type="button" class="btn-sm btn-primary agr-sign">E-Sign Agreement</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        </td>`;
+                    tr.querySelector('.agr-sign')?.addEventListener('click', async () => {
+                        try {
+                            await api(`/api/organizer/vendor-agreements/${a.id}/sign`, { method: 'POST' });
+                            notify(`Agreement ${a.agreementCode} signed!`);
+                            loadPayments();
+                        } catch (err) { notify(err.message, 'error'); }
+                    });
+                    agrBody.appendChild(tr);
+                });
+            } catch (_) {
+                agrBody.innerHTML = '<tr><td colspan="7">Unable to load agreements right now.</td></tr>';
+            }
+        }
+    }
+
+    async function checkoutViaRazorpay({ amount, paymentMethod, receipt, description, metadata, buttonEl }) {
+        if (!window.EWRazorpay) {
+            throw new Error('Razorpay Checkout utility is not loaded.');
+        }
+        const methodMap = {
+            UPI: 'UPI',
+            CARD: 'Card',
+            NET_BANKING: 'NetBanking',
+            RAZORPAY: 'UPI'
+        };
+        const isGeneric = String(paymentMethod || 'RAZORPAY').toUpperCase() === 'RAZORPAY';
+        const rzpMethod = methodMap[String(paymentMethod || 'UPI').toUpperCase()] || 'UPI';
+        document.getElementById('org-modal').hidden = true;
+        const verifyRes = await window.EWRazorpay.checkout({
+            amount,
+            currency: 'INR',
+            receipt,
+            description,
+            paymentMethod: isGeneric ? '' : rzpMethod,
+            showMethodPicker: isGeneric,
+            buttonEl,
+            metadata: Object.assign({}, metadata || {}, { paymentMethod: rzpMethod })
+        });
+        return {
+            paymentMethod: 'RAZORPAY',
+            razorpayPaymentId: verifyRes?.paymentId || verifyRes?.razorpay_payment_id || ''
+        };
     }
 
     // 9. VENUE SEARCH & BOOKING WORKFLOW
@@ -2561,9 +2654,9 @@
                                 <em>Note: Event date will be marked CONFIRMED & blocked only after advance payment.</em>
                             </p>
                             <div class="field-group"><label for="m-va-amt">Advance Amount (₹) *</label><input type="number" id="m-va-amt" min="1" max="${Number(q.totalAmount || adv)}" value="${adv}" required></div>
-                            <div class="field-group"><label for="m-va-mth">Payment Method</label><select id="m-va-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
+                            <div class="field-group"><label for="m-va-mth">Payment Method (via Razorpay)</label><select id="m-va-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
                             <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">
-                                <button type="submit" class="btn-sm btn-primary">Pay Advance & Confirm Date</button>
+                                <button type="submit" class="btn-sm btn-primary">Pay Advance via Razorpay &amp; Confirm</button>
                                 <button type="button" id="m-va-later" class="btn-sm btn-secondary">Accept Only (Pay Later)</button>
                             </div>
                         </form>
@@ -2571,16 +2664,27 @@
                     document.getElementById('ven-adv-form').addEventListener('submit', async (evSub) => {
                         evSub.preventDefault();
                         const payAmt = Number(document.getElementById('m-va-amt').value || 0);
-                        const payMth = document.getElementById('m-va-mth').value || 'UPI';
+                        const payMth = document.getElementById('m-va-mth').value || 'RAZORPAY';
+                        const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                         try {
+                            const rzp = await checkoutViaRazorpay({
+                                amount: payAmt,
+                                paymentMethod: payMth,
+                                receipt: `ven_qt_${q.id}`,
+                                description: `Venue Advance: ${q.venueName} (${q.quotationCode})`,
+                                metadata: { moduleType: 'VENUE_ADVANCE', quotationId: q.id, bookingCode: q.quotationCode },
+                                buttonEl: subBtn
+                            });
                             await api(`/api/organizer/venues/quotations/${q.id}/respond`, {
                                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ action: 'CONFIRM_AND_PAY', advancePaidAmount: payAmt, paymentMethod: payMth })
+                                body: JSON.stringify({ action: 'CONFIRM_AND_PAY', advancePaidAmount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                             });
                             document.getElementById('org-modal').hidden = true;
-                            notify('Advance paid & Venue Booking CONFIRMED!');
+                            notify('Razorpay advance verified & Venue Booking CONFIRMED!');
                             loadVenuesWorkflow();
-                        } catch (err) { notify(err.message, 'error'); }
+                        } catch (err) {
+                            if (!err?.cancelled) notify(err.message, 'error');
+                        }
                     });
                     document.getElementById('m-va-later').addEventListener('click', async () => {
                         try {
@@ -2642,43 +2746,69 @@
                     <form id="vb-adv-form" class="form-grid">
                         <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Venue: <strong>${esc(b.venueName)}</strong> • Total: <strong>₹${totalAmt}</strong></p>
                         <div class="field-group"><label for="m-vba-amt">Advance Amount (₹) *</label><input type="number" id="m-vba-amt" min="1" max="${totalAmt || defaultAdv}" value="${defaultAdv}" required></div>
-                        <div class="field-group"><label for="m-vba-mth">Payment Method</label><select id="m-vba-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Advance & Confirm Date</button></div>
+                        <div class="field-group"><label for="m-vba-mth">Payment Method (via Razorpay)</label><select id="m-vba-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
+                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Advance via Razorpay &amp; Confirm</button></div>
                     </form>
                 `);
                 document.getElementById('vb-adv-form').addEventListener('submit', async (evSub) => {
                     evSub.preventDefault();
+                    const payAmt = Number(document.getElementById('m-vba-amt').value || 0);
+                    const payMth = document.getElementById('m-vba-mth').value || 'RAZORPAY';
+                    const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                     try {
+                        const rzp = await checkoutViaRazorpay({
+                            amount: payAmt,
+                            paymentMethod: payMth,
+                            receipt: `vb_adv_${b.id}`,
+                            description: `Venue Advance: ${b.venueName} (${b.bookingCode})`,
+                            metadata: { moduleType: 'VENUE_BOOKING_ADVANCE', bookingId: b.id, bookingCode: b.bookingCode },
+                            buttonEl: subBtn
+                        });
                         await api(`/api/organizer/venues/bookings/${b.id}/confirm`, {
                             method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ advancePaidAmount: Number(document.getElementById('m-vba-amt').value || 0), paymentMethod: document.getElementById('m-vba-mth').value || 'UPI' })
+                            body: JSON.stringify({ advancePaidAmount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Booking ${b.bookingCode} CONFIRMED and venue date blocked!`);
+                        notify(`Razorpay advance verified! Booking ${b.bookingCode} CONFIRMED.`);
                         loadVenuesWorkflow();
-                    } catch (err) { notify(err.message, 'error'); }
+                    } catch (err) {
+                        if (!err?.cancelled) notify(err.message, 'error');
+                    }
                 });
             });
             tr.querySelector('.vb-pay-bal')?.addEventListener('click', () => {
                 openModal(`Pay Balance (${esc(b.bookingCode)})`, `
                     <form id="vb-bal-form" class="form-grid">
-                        <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Venue: <strong>${esc(b.venueName)}</strong> • Remaining Balance: <strong>₹${remBal}</strong><br><em>Paying full balance will mark this booking COMPLETED.</em></p>
+                        <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Venue: <strong>${esc(b.venueName)}</strong> • Remaining Balance: <strong>₹${remBal}</strong><br><em>Paying full balance via Razorpay will mark this booking COMPLETED.</em></p>
                         <div class="field-group"><label for="m-vbb-amt">Amount (₹) *</label><input type="number" id="m-vbb-amt" min="1" max="${remBal}" value="${remBal}" required></div>
-                        <div class="field-group"><label for="m-vbb-mth">Payment Method</label><select id="m-vbb-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Balance & Complete</button></div>
+                        <div class="field-group"><label for="m-vbb-mth">Payment Method (via Razorpay)</label><select id="m-vbb-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
+                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Balance via Razorpay &amp; Complete</button></div>
                     </form>
                 `);
                 document.getElementById('vb-bal-form').addEventListener('submit', async (evSub) => {
                     evSub.preventDefault();
+                    const payAmt = Number(document.getElementById('m-vbb-amt').value || remBal);
+                    const payMth = document.getElementById('m-vbb-mth').value || 'RAZORPAY';
+                    const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                     try {
+                        const rzp = await checkoutViaRazorpay({
+                            amount: payAmt,
+                            paymentMethod: payMth,
+                            receipt: `vb_bal_${b.id}`,
+                            description: `Venue Balance: ${b.venueName} (${b.bookingCode})`,
+                            metadata: { moduleType: 'VENUE_BOOKING_BALANCE', bookingId: b.id, bookingCode: b.bookingCode },
+                            buttonEl: subBtn
+                        });
                         await api(`/api/organizer/venues/bookings/${b.id}/pay-balance`, {
                             method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ amount: Number(document.getElementById('m-vbb-amt').value || remBal), paymentMethod: document.getElementById('m-vbb-mth').value || 'UPI' })
+                            body: JSON.stringify({ amount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Balance paid for ${b.bookingCode}!`);
+                        notify(`Razorpay balance verified for ${b.bookingCode}!`);
                         loadVenuesWorkflow();
-                    } catch (err) { notify(err.message, 'error'); }
+                    } catch (err) {
+                        if (!err?.cancelled) notify(err.message, 'error');
+                    }
                 });
             });
             tr.querySelector('.vb-rev')?.addEventListener('click', (revEv) => {
@@ -2750,6 +2880,38 @@
             tr.querySelector('.tb-del').addEventListener('click', async () => { await api(`/api/organizer/team/member/${m.id}`, { method: 'DELETE' }); loadTeamBuilder(); });
             tbody.appendChild(tr);
         });
+
+        const agrBody = document.getElementById('org-agr-tbody');
+        if (agrBody) {
+            try {
+                const agrs = await api('/api/organizer/vendor-agreements');
+                agrBody.innerHTML = agrs.length ? '' : '<tr><td colspan="7">No vendor service agreements generated yet.</td></tr>';
+                agrs.forEach((a) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small>${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.vendorName)}</td>
+                        <td>${a.vendorSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td>${a.clientSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td><span class="pill">${esc(a.status)}</span></td>
+                        <td class="btn-row">
+                            ${!a.clientSigned ? `<button type="button" class="btn-sm btn-primary agr-sign">E-Sign Agreement</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        </td>`;
+                    tr.querySelector('.agr-sign')?.addEventListener('click', async () => {
+                        try {
+                            await api(`/api/organizer/vendor-agreements/${a.id}/sign`, { method: 'POST' });
+                            notify(`Agreement ${a.agreementCode} signed!`);
+                            loadPayments();
+                        } catch (err) { notify(err.message, 'error'); }
+                    });
+                    agrBody.appendChild(tr);
+                });
+            } catch (_) {
+                agrBody.innerHTML = '<tr><td colspan="7">Unable to load agreements right now.</td></tr>';
+            }
+        }
     }
     document.getElementById('tb-event')?.addEventListener('change', loadTeamBuilder);
     document.getElementById('tb-form')?.addEventListener('submit', async (e) => {
@@ -2783,6 +2945,38 @@
             tr.querySelector('.bg-del').addEventListener('click', async () => { await api(`/api/organizer/budget/expense/${x.id}`, { method: 'DELETE' }); loadBudgetView(); });
             tbody.appendChild(tr);
         });
+
+        const agrBody = document.getElementById('org-agr-tbody');
+        if (agrBody) {
+            try {
+                const agrs = await api('/api/organizer/vendor-agreements');
+                agrBody.innerHTML = agrs.length ? '' : '<tr><td colspan="7">No vendor service agreements generated yet.</td></tr>';
+                agrs.forEach((a) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small>${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.vendorName)}</td>
+                        <td>${a.vendorSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td>${a.clientSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td><span class="pill">${esc(a.status)}</span></td>
+                        <td class="btn-row">
+                            ${!a.clientSigned ? `<button type="button" class="btn-sm btn-primary agr-sign">E-Sign Agreement</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        </td>`;
+                    tr.querySelector('.agr-sign')?.addEventListener('click', async () => {
+                        try {
+                            await api(`/api/organizer/vendor-agreements/${a.id}/sign`, { method: 'POST' });
+                            notify(`Agreement ${a.agreementCode} signed!`);
+                            loadPayments();
+                        } catch (err) { notify(err.message, 'error'); }
+                    });
+                    agrBody.appendChild(tr);
+                });
+            } catch (_) {
+                agrBody.innerHTML = '<tr><td colspan="7">Unable to load agreements right now.</td></tr>';
+            }
+        }
     }
     document.getElementById('bg-event')?.addEventListener('change', loadBudgetView);
     document.getElementById('bg-form')?.addEventListener('submit', async (e) => {
@@ -3064,6 +3258,38 @@
             }
             tbody.appendChild(tr);
         });
+
+        const agrBody = document.getElementById('org-agr-tbody');
+        if (agrBody) {
+            try {
+                const agrs = await api('/api/organizer/vendor-agreements');
+                agrBody.innerHTML = agrs.length ? '' : '<tr><td colspan="7">No vendor service agreements generated yet.</td></tr>';
+                agrs.forEach((a) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${esc(a.agreementCode)}</strong><br><small>${esc(a.title)}</small></td>
+                        <td>${esc(a.bookingCode)}</td>
+                        <td>${esc(a.vendorName)}</td>
+                        <td>${a.vendorSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td>${a.clientSigned ? 'Signed ✓' : 'Pending'}</td>
+                        <td><span class="pill">${esc(a.status)}</span></td>
+                        <td class="btn-row">
+                            ${!a.clientSigned ? `<button type="button" class="btn-sm btn-primary agr-sign">E-Sign Agreement</button>` : ''}
+                            <a href="${esc(a.pdfUrl)}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        </td>`;
+                    tr.querySelector('.agr-sign')?.addEventListener('click', async () => {
+                        try {
+                            await api(`/api/organizer/vendor-agreements/${a.id}/sign`, { method: 'POST' });
+                            notify(`Agreement ${a.agreementCode} signed!`);
+                            loadPayments();
+                        } catch (err) { notify(err.message, 'error'); }
+                    });
+                    agrBody.appendChild(tr);
+                });
+            } catch (_) {
+                agrBody.innerHTML = '<tr><td colspan="7">Unable to load agreements right now.</td></tr>';
+            }
+        }
     }
 
     async function loadReports() {
@@ -3184,10 +3410,12 @@
                         <div class="field-group"><label for="m-sv-ev">Select Event</label><select id="m-sv-ev">${evOpts || '<option value="">General Event</option>'}</select></div>
                         <div class="field-group"><label for="m-sv-loc">Event Location</label><input type="text" id="m-sv-loc" value="${esc(defEv?.city || v.city || '')}"></div>
                         <div class="field-group" style="grid-column:1/-1;"><label>Select Services / Package Items</label>${svcChecklistHtml}</div>
+                        <div id="m-sv-combos-box" style="grid-column:1/-1;"></div>
                         <div class="field-group"><label for="m-sv-date">Start Date *</label><input type="date" id="m-sv-date" min="${today}" value="${defEv?.eventDate || today}" required></div>
                         <div class="field-group"><label for="m-sv-end">End Date (Optional)</label><input type="date" id="m-sv-end" min="${today}"></div>
                         <div class="field-group"><label for="m-sv-qty">Quantity</label><input type="number" id="m-sv-qty" min="1" value="1"></div>
                         <div class="field-group"><label for="m-sv-budget">Expected Package Budget (₹)</label><input type="number" id="m-sv-budget" min="0" value="${v.startingPrice || 25000}"></div>
+                        <div class="field-group"><label for="m-sv-coupon">Apply Vendor Coupon Code</label><div style="display:flex;gap:6px;"><input type="text" id="m-sv-coupon" placeholder="e.g. FESTIVAL10"><button type="button" id="m-sv-apply-coupon" class="btn-sm btn-secondary">Apply</button></div><small id="m-sv-coupon-msg" style="color:#059669;"></small></div>
                         <div class="field-group" style="grid-column:1/-1;"><label for="m-sv-req">Requirements / Notes *</label><textarea id="m-sv-req" rows="2" required placeholder="Describe your combined package requirements..."></textarea></div>
                         <div id="org-sv-enq-calendar" style="grid-column:1/-1;"></div>
                         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
@@ -3205,6 +3433,51 @@
                     }
                 };
                 document.querySelectorAll('.m-sv-svc-chk').forEach((chk) => chk.addEventListener('change', syncPkgBudget));
+                Promise.all([
+                    api(`/api/organizer/service-vendors/${v.vendorId}/combos`).catch(() => []),
+                    api(`/api/organizer/service-vendors/${v.vendorId}/offers`).catch(() => ({}))
+                ]).then(([combos, offerPreview]) => {
+                    const box = document.getElementById('m-sv-combos-box');
+                    const cMsg = document.getElementById('m-sv-coupon-msg');
+                    if (box && ((combos || []).length || (offerPreview?.availableCoupons || []).length)) {
+                        const comboHtml = (combos || []).map((c) => `
+                            <button type="button" class="btn-sm btn-secondary m-sv-pick-combo" data-name="${esc(c.packageName)}" data-price="${c.comboPrice}" data-desc="${esc(c.description || '')}" style="margin:2px 4px 2px 0;">
+                                🎁 ${esc(c.packageName)} — ₹${Number(c.comboPrice).toLocaleString('en-IN')}${c.discountPercent > 0 ? ` (${c.discountPercent}% OFF)` : ''}
+                            </button>`).join('');
+                        const coupHtml = (offerPreview?.availableCoupons || []).map((cp) => `<code style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;margin-right:4px;cursor:pointer;" class="m-sv-quick-coup" data-code="${esc(cp.code)}">${esc(cp.code)} (${cp.discountPercent > 0 ? cp.discountPercent + '% OFF' : '₹' + cp.flatDiscountAmount})</code>`).join('');
+                        box.innerHTML = `<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:8px 10px;font-size:0.82rem;">
+                            ${comboHtml ? `<div style="margin-bottom:4px;"><strong>Available Combos (Click to Select):</strong><br>${comboHtml}</div>` : ''}
+                            ${coupHtml ? `<div><strong>Active Coupons:</strong> ${coupHtml}</div>` : ''}
+                        </div>`;
+                        box.querySelectorAll('.m-sv-pick-combo').forEach((btn) => btn.addEventListener('click', () => {
+                            const basePrice = Number(btn.dataset.price || 0);
+                            const gstAmt = Number((basePrice * 0.03).toFixed(2));
+                            const bEl = document.getElementById('m-sv-budget');
+                            const rEl = document.getElementById('m-sv-req');
+                            if (bEl) bEl.value = String(basePrice);
+                            if (rEl) rEl.value = `Combo Selected: ${btn.dataset.name}. Base ₹${basePrice.toLocaleString('en-IN')} + 3% GST (₹${gstAmt.toLocaleString('en-IN')}). ${btn.dataset.desc}`;
+                            notify(`Combo "${btn.dataset.name}" (₹${basePrice.toLocaleString('en-IN')} + 3% GST = ₹${(basePrice + gstAmt).toLocaleString('en-IN')}) applied!`);
+                        }));
+                        box.querySelectorAll('.m-sv-quick-coup').forEach((el) => el.addEventListener('click', () => {
+                            const cInp = document.getElementById('m-sv-coupon');
+                            if (cInp) cInp.value = el.dataset.code;
+                        }));
+                    }
+                    document.getElementById('m-sv-apply-coupon')?.addEventListener('click', async () => {
+                        const code = (document.getElementById('m-sv-coupon')?.value || '').trim();
+                        const base = Number(document.getElementById('m-sv-budget')?.value || 0);
+                        const dt = document.getElementById('m-sv-date')?.value || '';
+                        try {
+                            const res = await api(`/api/organizer/service-vendors/${v.vendorId}/offers?couponCode=${encodeURIComponent(code)}&eventDate=${encodeURIComponent(dt)}&baseAmount=${base}`);
+                            if (res.finalAmount != null && document.getElementById('m-sv-budget')) {
+                                document.getElementById('m-sv-budget').value = String(res.finalAmount);
+                            }
+                            if (cMsg) cMsg.textContent = `Coupon ${res.appliedCoupon} applied! Saved ₹${res.couponDiscount}`;
+                        } catch (err) {
+                            if (cMsg) { cMsg.style.color = '#dc2626'; cMsg.textContent = err.message; }
+                        }
+                    });
+                });
                 document.getElementById('m-sv-select-all')?.addEventListener('click', () => {
                     const all = Array.from(document.querySelectorAll('.m-sv-svc-chk'));
                     const anyUnchecked = all.some((c) => !c.checked);
@@ -3309,9 +3582,9 @@
                                 <em>Note: Vendor date is marked CONFIRMED & blocked only after advance payment.</em>
                             </p>
                             <div class="field-group"><label for="m-sva-amt">Advance Amount (₹) *</label><input type="number" id="m-sva-amt" min="1" max="${Number(q.grandTotal || adv)}" value="${adv}" required></div>
-                            <div class="field-group"><label for="m-sva-mth">Payment Method</label><select id="m-sva-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
+                            <div class="field-group"><label for="m-sva-mth">Payment Method (via Razorpay)</label><select id="m-sva-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
                             <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">
-                                <button type="submit" class="btn-sm btn-primary">Pay Advance & Confirm Date</button>
+                                <button type="submit" class="btn-sm btn-primary">Pay Advance via Razorpay &amp; Confirm</button>
                                 <button type="button" id="m-sva-later" class="btn-sm btn-secondary">Accept Only (Pay Later)</button>
                             </div>
                         </form>
@@ -3319,16 +3592,27 @@
                     document.getElementById('sv-adv-form').addEventListener('submit', async (evSub) => {
                         evSub.preventDefault();
                         const payAmt = Number(document.getElementById('m-sva-amt').value || 0);
-                        const payMth = document.getElementById('m-sva-mth').value || 'UPI';
+                        const payMth = document.getElementById('m-sva-mth').value || 'RAZORPAY';
+                        const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                         try {
+                            const rzp = await checkoutViaRazorpay({
+                                amount: payAmt,
+                                paymentMethod: payMth,
+                                receipt: `sv_qt_${q.id}`,
+                                description: `Service Advance: ${q.serviceName} (${q.quotationCode})`,
+                                metadata: { moduleType: 'CATEGORY_VENDOR_ADVANCE', quotationId: q.id, bookingCode: q.quotationCode },
+                                buttonEl: subBtn
+                            });
                             await api(`/api/organizer/service-vendors/quotations/${q.id}/respond`, {
                                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ action: 'CONFIRM_AND_PAY', advancePaidAmount: payAmt, paymentMethod: payMth })
+                                body: JSON.stringify({ action: 'CONFIRM_AND_PAY', advancePaidAmount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                             });
                             document.getElementById('org-modal').hidden = true;
-                            notify(`Quotation ${q.quotationCode} accepted, advance paid & date CONFIRMED!`);
+                            notify(`Quotation ${q.quotationCode} accepted, Razorpay advance verified & date CONFIRMED!`);
                             loadServiceVendorsWorkflow();
-                        } catch (err) { notify(err.message, 'error'); }
+                        } catch (err) {
+                            if (!err?.cancelled) notify(err.message, 'error');
+                        }
                     });
                     document.getElementById('m-sva-later').addEventListener('click', async () => {
                         try {
@@ -3404,44 +3688,70 @@
                 openModal(`Pay Advance & Confirm (${esc(b.bookingCode)})`, `
                     <form id="svb-adv-form" class="form-grid">
                         <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Vendor: <strong>${esc(b.vendorName)}</strong> • Total: <strong>₹${totalAmt}</strong></p>
-                        <div class="field-group"><label for="m-svba-amt">Advance Amount (₹) *</label><input type="number" id="m-svba-amt" min="1" max="${totalAmt}" value="${Math.round(totalAmt * 0.3) || totalAmt}" required></div>
-                        <div class="field-group"><label for="m-svba-mth">Payment Method</label><select id="m-svba-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Advance & Confirm Date</button></div>
+                        <div class="field-group"><label for="m-svba-amt">Advance Amount (₹) *</label><input type="number" id="m-svba-amt" min="1" max="${totalAmt}" value="${Math.round(totalAmt * 0.25) || totalAmt}" required></div>
+                        <div class="field-group"><label for="m-svba-mth">Payment Method (via Razorpay)</label><select id="m-svba-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
+                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Advance via Razorpay &amp; Confirm</button></div>
                     </form>
                 `);
                 document.getElementById('svb-adv-form').addEventListener('submit', async (evSub) => {
                     evSub.preventDefault();
+                    const payAmt = Number(document.getElementById('m-svba-amt').value || 0);
+                    const payMth = document.getElementById('m-svba-mth').value || 'RAZORPAY';
+                    const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                     try {
+                        const rzp = await checkoutViaRazorpay({
+                            amount: payAmt,
+                            paymentMethod: payMth,
+                            receipt: `svb_adv_${b.id}`,
+                            description: `Service Advance: ${b.vendorName} (${b.bookingCode})`,
+                            metadata: { moduleType: 'CATEGORY_VENDOR_BOOKING_ADVANCE', bookingId: b.id, bookingCode: b.bookingCode },
+                            buttonEl: subBtn
+                        });
                         await api(`/api/organizer/service-vendors/bookings/${b.id}/pay-advance`, {
                             method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ advancePaidAmount: Number(document.getElementById('m-svba-amt').value || 0), paymentMethod: document.getElementById('m-svba-mth').value || 'UPI' })
+                            body: JSON.stringify({ advancePaidAmount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Advance paid & booking ${b.bookingCode} CONFIRMED!`);
+                        notify(`Razorpay advance verified & booking ${b.bookingCode} CONFIRMED!`);
                         loadServiceVendorsWorkflow();
-                    } catch (err) { notify(err.message, 'error'); }
+                    } catch (err) {
+                        if (!err?.cancelled) notify(err.message, 'error');
+                    }
                 });
             });
             tr.querySelector('.svb-pay-bal')?.addEventListener('click', () => {
                 openModal(`Pay Balance (${esc(b.bookingCode)})`, `
                     <form id="svb-bal-form" class="form-grid">
-                        <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Vendor: <strong>${esc(b.vendorName)}</strong> • Remaining Balance: <strong>₹${remBal}</strong><br><em>Paying full balance will mark this booking COMPLETED.</em></p>
+                        <p style="grid-column:1/-1;margin:0;color:#475569;font-size:0.86rem;">Vendor: <strong>${esc(b.vendorName)}</strong> • Remaining Balance: <strong>₹${remBal}</strong><br><em>Paying full balance via Razorpay will mark this booking COMPLETED.</em></p>
                         <div class="field-group"><label for="m-svbb-amt">Amount (₹) *</label><input type="number" id="m-svbb-amt" min="1" max="${remBal}" value="${remBal}" required></div>
-                        <div class="field-group"><label for="m-svbb-mth">Payment Method</label><select id="m-svbb-mth"><option value="UPI">UPI</option><option value="CARD">Card</option><option value="NET_BANKING">Net Banking</option><option value="RAZORPAY">Razorpay</option></select></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Balance & Complete</button></div>
+                        <div class="field-group"><label for="m-svbb-mth">Payment Method (via Razorpay)</label><select id="m-svbb-mth"><option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option><option value="UPI">Razorpay UPI</option><option value="CARD">Razorpay Card</option><option value="NET_BANKING">Razorpay Net Banking</option></select></div>
+                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Pay Balance via Razorpay &amp; Complete</button></div>
                     </form>
                 `);
                 document.getElementById('svb-bal-form').addEventListener('submit', async (evSub) => {
                     evSub.preventDefault();
+                    const payAmt = Number(document.getElementById('m-svbb-amt').value || remBal);
+                    const payMth = document.getElementById('m-svbb-mth').value || 'RAZORPAY';
+                    const subBtn = evSub.currentTarget.querySelector('button[type="submit"]');
                     try {
+                        const rzp = await checkoutViaRazorpay({
+                            amount: payAmt,
+                            paymentMethod: payMth,
+                            receipt: `svb_bal_${b.id}`,
+                            description: `Service Balance: ${b.vendorName} (${b.bookingCode})`,
+                            metadata: { moduleType: 'CATEGORY_VENDOR_BOOKING_BALANCE', bookingId: b.id, bookingCode: b.bookingCode },
+                            buttonEl: subBtn
+                        });
                         await api(`/api/organizer/service-vendors/bookings/${b.id}/pay-balance`, {
                             method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ amount: Number(document.getElementById('m-svbb-amt').value || remBal), paymentMethod: document.getElementById('m-svbb-mth').value || 'UPI' })
+                            body: JSON.stringify({ amount: payAmt, paymentMethod: rzp.paymentMethod, razorpayPaymentId: rzp.razorpayPaymentId })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Balance paid for ${b.bookingCode}!`);
+                        notify(`Razorpay balance verified for ${b.bookingCode}!`);
                         loadServiceVendorsWorkflow();
-                    } catch (err) { notify(err.message, 'error'); }
+                    } catch (err) {
+                        if (!err?.cancelled) notify(err.message, 'error');
+                    }
                 });
             });
             tr.querySelector('.svb-msg').addEventListener('click', (e) => {

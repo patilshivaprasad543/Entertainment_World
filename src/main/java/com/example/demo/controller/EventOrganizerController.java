@@ -45,6 +45,9 @@ public class EventOrganizerController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.VendorNotificationRepository vendorNotificationRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.VendorEnhancementService vendorEnhancementService;
+
     public EventOrganizerController(
             SessionAuthService sessionAuthService,
             EventManagementService eventService,
@@ -591,6 +594,42 @@ public class EventOrganizerController {
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         return ResponseEntity.status(HttpStatus.CREATED).body(categoryVendorService.submitServiceVendorReview(org, bookingId, body));
+    }
+
+    @GetMapping("/organizer/service-vendors/{vendorId}/combos")
+    public List<Map<String, Object>> listVendorCombosForOrganizer(
+            @PathVariable("vendorId") Long vendorId,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.listPublicCombosForVendor(vendorId);
+    }
+
+    @GetMapping("/organizer/service-vendors/{vendorId}/offers")
+    public Map<String, Object> previewVendorOffersForOrganizer(
+            @PathVariable("vendorId") Long vendorId,
+            @RequestParam(name = "couponCode", required = false) String couponCode,
+            @RequestParam(name = "eventDate", required = false) java.time.LocalDate eventDate,
+            @RequestParam(name = "baseAmount", required = false) BigDecimal baseAmount,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.previewOffersAndPrice(vendorId, couponCode, eventDate, baseAmount);
+    }
+
+    @GetMapping("/organizer/vendor-agreements")
+    public List<Map<String, Object>> listOrganizerVendorAgreements(HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.listClientAgreements(org);
+    }
+
+    @PostMapping("/organizer/vendor-agreements/{id}/sign")
+    public Map<String, Object> signOrganizerVendorAgreement(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return vendorEnhancementService.signAgreementAsClient(org, id);
     }
 
     // ==================== WISHLIST, TEAM BUILDER, BUDGET, SCHEDULE ====================

@@ -64,6 +64,9 @@ public class CategoryVendorService {
     private final PlatformPaymentRecordRepository platformPaymentRepository;
     private final EmailOtpService emailOtpService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private VendorEnhancementService vendorEnhancementService;
+
     public CategoryVendorService(
             UserAccountRepository userAccountRepository,
             CategoryVendorProfileRepository profileRepository,
@@ -462,7 +465,7 @@ public class CategoryVendorService {
                 ? serviceRepository.findByIdAndVendor(id, vendor).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found."))
                 : new CategoryVendorServiceItem();
         item.setVendor(vendor);
-        item.setVendorCategory(p.getVendorCategory());
+        item.setVendorCategory(isNotBlank(str(body.get("vendorCategory"))) ? str(body.get("vendorCategory")).trim() : p.getVendorCategory());
         item.setServiceName(name.trim());
         item.setSubCategory(str(body.get("subCategory")));
         item.setDescription(str(body.get("description")));
@@ -700,22 +703,30 @@ public class CategoryVendorService {
                         cur = cur.plusDays(1);
                     }
                 }
-            } else if (("CANCELLED".equals(upper) || "REJECTED".equals(upper))
+                if (vendorEnhancementService != null) {
+                    vendorEnhancementService.syncInventoryForConfirmedCategoryBooking(b);
+                }
+            } else if (("CANCELLED".equals(upper) || "REJECTED".equals(upper) || "COMPLETED".equals(upper))
                     && ("CONFIRMED".equals(current) || "IN_PROGRESS".equals(current))) {
-                for (DateRange dr : DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate())) {
-                    LocalDate cur = dr.startDate();
-                    LocalDate end = dr.effectiveEnd();
-                    while (!cur.isAfter(end)) {
-                        releaseAvailabilityIfUnused(vendor, cur, b.getId());
-                        cur = cur.plusDays(1);
+                if ("CANCELLED".equals(upper) || "REJECTED".equals(upper)) {
+                    for (DateRange dr : DateRangeHelper.parseJson(b.getDateRangesJson(), b.getEventDate(), b.getEndDate())) {
+                        LocalDate cur = dr.startDate();
+                        LocalDate end = dr.effectiveEnd();
+                        while (!cur.isAfter(end)) {
+                            releaseAvailabilityIfUnused(vendor, cur, b.getId());
+                            cur = cur.plusDays(1);
+                        }
+                    }
+                    if (b.getEventId() != null && b.getOrganizer() != null) {
+                        eventRepository.findByIdAndOrganizer(b.getEventId(), b.getOrganizer()).ifPresent(ev -> {
+                            expenseRepository.findByEventAndOrganizerOrderByIdDesc(ev, b.getOrganizer()).stream()
+                                    .filter(ex -> ex.getTitle() != null && ex.getTitle().contains(b.getBookingCode()))
+                                    .forEach(expenseRepository::delete);
+                        });
                     }
                 }
-                if (b.getEventId() != null && b.getOrganizer() != null) {
-                    eventRepository.findByIdAndOrganizer(b.getEventId(), b.getOrganizer()).ifPresent(ev -> {
-                        expenseRepository.findByEventAndOrganizerOrderByIdDesc(ev, b.getOrganizer()).stream()
-                                .filter(ex -> ex.getTitle() != null && ex.getTitle().contains(b.getBookingCode()))
-                                .forEach(expenseRepository::delete);
-                    });
+                if (vendorEnhancementService != null) {
+                    vendorEnhancementService.releaseInventoryForCategoryBooking(b);
                 }
             }
             b.setStatus(upper);
@@ -1706,6 +1717,7 @@ public class CategoryVendorService {
                         || "CONFIRMED".equalsIgnoreCase(b.getStatus())
                         || advRequired.compareTo(BigDecimal.ZERO) <= 0;
                 String nextBookingStatus = advanceSatisfied ? "CONFIRMED" : "ACCEPTED";
+                String prevStatusBeforeConfirm = b.getStatus();
 
                 b.setStatus(nextBookingStatus);
                 b.setQuotedAmount(q.getGrandTotal());
@@ -1722,6 +1734,9 @@ public class CategoryVendorService {
                             markAvailabilityStatus(q.getVendor(), cur, "BOOKED", "Confirmed " + b.getBookingCode());
                             cur = cur.plusDays(1);
                         }
+                    }
+                    if (vendorEnhancementService != null && !"CONFIRMED".equalsIgnoreCase(prevStatusBeforeConfirm)) {
+                        vendorEnhancementService.syncInventoryForConfirmedCategoryBooking(b);
                     }
                 }
 
@@ -1978,6 +1993,9 @@ public class CategoryVendorService {
                 cur = cur.plusDays(1);
             }
         }
+        if (vendorEnhancementService != null) {
+            vendorEnhancementService.syncInventoryForConfirmedCategoryBooking(saved);
+        }
         if (linkedQ != null && !"ACCEPTED".equalsIgnoreCase(linkedQ.getStatus())) {
             linkedQ.setStatus("ACCEPTED");
             linkedQ.setUpdatedAt(LocalDateTime.now());
@@ -2085,6 +2103,9 @@ public class CategoryVendorService {
         b.setPaymentStatus(payStatus);
         if (fullyPaid) {
             b.setStatus("COMPLETED");
+            if (vendorEnhancementService != null) {
+                vendorEnhancementService.releaseInventoryForCategoryBooking(b);
+            }
         }
         b.setUpdatedAt(LocalDateTime.now());
         CategoryVendorBooking saved = bookingRepository.save(b);

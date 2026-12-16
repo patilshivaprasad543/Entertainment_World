@@ -98,6 +98,9 @@ public class MultiCategoryVendorService {
     private final VenueManagementService venueManagementService;
     private final CategoryVendorService categoryVendorService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private VendorEnhancementService vendorEnhancementService;
+
     public MultiCategoryVendorService(
             VendorProfileRepository vendorProfileRepository,
             VendorCategoryRepository vendorCategoryRepository,
@@ -756,8 +759,11 @@ public class MultiCategoryVendorService {
                     cbPayStatus = nonBlankOr(pr.getPaymentStatus(), cbPayStatus);
                 }
             }
-            BigDecimal cbAmt = cb.getQuotedAmount() == null ? BigDecimal.ZERO : cb.getQuotedAmount();
+            BigDecimal cbAmt = cb.getQuotedAmount() != null && cb.getQuotedAmount().compareTo(BigDecimal.ZERO) > 0
+                    ? cb.getQuotedAmount()
+                    : (cb.getExpectedBudget() != null && cb.getExpectedBudget().compareTo(BigDecimal.ZERO) > 0 ? cb.getExpectedBudget() : BigDecimal.ZERO);
             row.put("amount", cbAmt);
+            row.put("expectedBudget", cb.getExpectedBudget());
             row.put("advancePaid", cbPaid);
             row.put("remainingBalance", cbAmt.subtract(cbPaid).max(BigDecimal.ZERO));
             row.put("status", normalizeStatus(cb.getStatus()));
@@ -793,7 +799,14 @@ public class MultiCategoryVendorService {
         String payF = paymentStatus != null && !paymentStatus.isBlank() ? paymentStatus.trim().toUpperCase() : null;
         String qF = q != null && !q.isBlank() ? q.trim().toLowerCase(Locale.ROOT) : null;
 
+        Map<String, Map<String, Object>> execMap = vendorEnhancementService != null
+                ? vendorEnhancementService.executionSummaryMap(vendor) : Map.of();
+
         return all.stream()
+                .peek(b -> {
+                    Map<String, Object> ex = execMap.get(b.get("source") + ":" + b.get("id"));
+                    if (ex != null) b.put("execution", ex);
+                })
                 .filter(b -> keyF == null || keyF.equals(b.get("categoryKey")))
                 .filter(b -> stF == null || stF.equals(b.get("status")))
                 .filter(b -> payF == null || payF.equalsIgnoreCase(String.valueOf(b.get("paymentStatus"))))
@@ -943,6 +956,8 @@ public class MultiCategoryVendorService {
                     m.put("title", r.getTitle());
                     m.put("comment", nonBlankOr(r.getDescription(), r.getTitle()));
                     m.put("reviewerName", r.getReviewer() != null ? r.getReviewer().getFullName() : "Client");
+                    m.put("vendorReply", r.getVendorReply());
+                    m.put("vendorRepliedAt", r.getVendorRepliedAt() != null ? r.getVendorRepliedAt().toString() : null);
                     m.put("createdAt", r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
                     return m;
                 }).toList();
