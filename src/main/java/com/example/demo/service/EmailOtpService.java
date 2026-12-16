@@ -458,6 +458,10 @@ public class EmailOtpService {
         return mailEnabled && mailWebhookUrl != null && !mailWebhookUrl.isBlank();
     }
 
+    private boolean isBrevoConfigured() {
+        return mailEnabled && brevoApiKey != null && !brevoApiKey.isBlank();
+    }
+
     private boolean isMailDeliveryConfigured() {
         return isBrevoConfigured() || isWebhookConfigured() || isSmtpConfigured();
     }
@@ -856,4 +860,4 @@ public class EmailOtpService {
                 "message", "Password reset successful! You can now sign in with your new password."
         );
     }
-            }
+    }
