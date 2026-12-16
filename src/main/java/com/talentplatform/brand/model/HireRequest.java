@@ -33,6 +33,7 @@ public class HireRequest {
     @Column(length = 4000)
     private String workflowStateJson;
     private LocalDateTime sentAt = LocalDateTime.now();
+    private LocalDateTime respondedAt;
     private LocalDateTime expiresAt = LocalDateTime.now().plusDays(15);
     private String draftUrl;
     @Column(precision = 14, scale = 2)
@@ -73,6 +74,8 @@ public class HireRequest {
     public String getWorkflowStateJson() { return workflowStateJson; }
     public void setWorkflowStateJson(String workflowStateJson) { this.workflowStateJson = workflowStateJson; }
     public LocalDateTime getSentAt() { return sentAt; }
+    public LocalDateTime getRespondedAt() { return respondedAt; }
+    public void setRespondedAt(LocalDateTime respondedAt) { this.respondedAt = respondedAt; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public String getDraftUrl() { return draftUrl; }
     public void setDraftUrl(String draftUrl) { this.draftUrl = draftUrl; }
