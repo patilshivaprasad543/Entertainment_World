@@ -228,6 +228,30 @@ public class BrandProfessionalContractService {
     }
 
     @Transactional
+    public Long ensureContractForAcceptedInvitation(com.talentplatform.brand.model.HireRequest hire) {
+        if (hire == null || !Boolean.TRUE.equals(hire.isContractRequired())) return null;
+        if (hire.getContractId() != null) return hire.getContractId();
+        if (hire.getBrandId() == null || hire.getTalentId() == null) return null;
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("partyType", "PROFESSIONAL");
+        body.put("talentId", hire.getTalentId());
+        body.put("title", hire.getProjectName() + " — Collaboration Agreement");
+        body.put("templateType", "BRAND_COLLABORATION");
+        body.put("scopeOfWork", hire.getMessage() != null && !hire.getMessage().isBlank()
+                ? hire.getMessage()
+                : "Collaboration scope and deliverables as agreed in Invitation #" + hire.getId());
+        body.put("deliverables", hire.getDeliverables() != null ? hire.getDeliverables() : "");
+        body.put("paymentAmount", hire.getAgreedBudget());
+        body.put("paymentMilestones", hire.getPaymentTerms() != null ? hire.getPaymentTerms() : "ESCROW_MILESTONE");
+        body.put("requiresPhysicalShipment", hire.isRequiresPhysicalShipment());
+        Map<String, Object> created = createOrSave(hire.getBrandId(), body, true);
+        Object idObj = created.get("id");
+        if (idObj instanceof Number n) return n.longValue();
+        return idObj != null ? Long.valueOf(String.valueOf(idObj)) : null;
+    }
+
+    @Transactional
     public Map<String, Object> updateContract(Long brandId, Long contractId, Map<String, Object> body, boolean sendImmediately) {
         BrandProfessionalContract c = requireBrandContract(brandId, contractId);
         if (c.isDisputeFrozen()) {

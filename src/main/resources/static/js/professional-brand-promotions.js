@@ -50,9 +50,12 @@
     }
 
     const state = {
-        activeTab: 'posts', // posts | requests | calendar | handles | analytics | earnings
+        activeTab: 'posts', // posts | invitations | requests | calendar | handles | analytics | earnings
         statusFilter: 'ALL',
         platformFilter: 'ALL',
+        invStatus: 'All',
+        invCategory: 'ALL',
+        invSearch: '',
         calMode: 'MONTH', // MONTH | WEEK
         calDate: new Date(),
         calPlatform: 'ALL',
@@ -142,8 +145,8 @@
         root.innerHTML = `
             <div class="ew-page-header" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px">
                 <div>
-                    <h1 style="margin:0">Brand Promotions</h1>
-                    <p class="ew-page-subtitle" style="margin:4px 0 0">Accept incoming Direct Brand Requests, upload promotional videos &amp; posts, submit drafts for brand approval, schedule content, and track performance &amp; payouts</p>
+                    <h1 style="margin:0">Brand Invitations &amp; Promotions</h1>
+                    <p class="ew-page-subtitle" style="margin:4px 0 0">Manage incoming Brand Invitations, Direct Brand Requests, upload promotional videos &amp; posts, schedule content, and track performance &amp; payouts</p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button type="button" id="ibp-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
@@ -155,10 +158,12 @@
             <div id="ibp-kpis" class="ibp-kpi-grid"></div>
             <div class="ibp-tabs" role="tablist">
                 <button type="button" class="ibp-tab active" data-ibp-tab="posts">My Promotional Posts</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="invitations">Brand Invitations <span id="ibp-inv-tab-count"></span></button>
                 <button type="button" class="ibp-tab" data-ibp-tab="requests">Direct Brand Requests <span id="ibp-req-tab-count"></span></button>
                 <button type="button" class="ibp-tab" data-ibp-tab="calendar">Content Calendar</button>
                 <button type="button" class="ibp-tab" data-ibp-tab="handles">My Social Media Handles</button>
                 <button type="button" class="ibp-tab" data-ibp-tab="analytics">Promotion Analytics</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="brand-videos">Brand Promo Videos</button>
                 <button type="button" class="ibp-tab" data-ibp-tab="earnings">Payment &amp; Earnings</button>
             </div>
             <div id="ibp-tab-body"></div>
@@ -306,8 +311,21 @@
         if (tabCnt) {
             tabCnt.textContent = reqs.length ? `(${pendingReqCount ? `${pendingReqCount} new / ` : ''}${reqs.length})` : '';
         }
+        const brandInvs = window.EWBrandInvitationsUI?.getItems?.() || [];
+        const pendingInvCount = brandInvs.filter(i => i.status === 'PENDING_RESPONSE' || i.status === 'NEGOTIATING').length;
+        const invCountEl = $('#ibp-inv-tab-count');
+        if (invCountEl) {
+            invCountEl.textContent = brandInvs.length ? `(${pendingInvCount ? `${pendingInvCount} active / ` : ''}${brandInvs.length})` : '';
+        }
+        const navBadge = document.getElementById('brand-promo-nav-badge');
+        if (navBadge) {
+            const totalPending = pendingReqCount + pendingInvCount;
+            navBadge.textContent = String(totalPending);
+            navBadge.hidden = totalPending === 0;
+        }
         if (!box) return;
         const cards = [
+            ['Brand Invitations', pendingInvCount || brandInvs.length, pendingInvCount ? '#fde68a' : '#ffffff', 'invitations'],
             ['Brand Requests (Offers)', pendingReqCount || reqs.length, pendingReqCount ? '#fda4af' : '#ffffff', 'requests'],
             ['Total Promotions', s.totalPromotions || 0, '#ffffff', 'posts'],
             ['Draft Promotions', s.draftPromotions || 0, '#f3dcd4', 'posts'],
@@ -334,11 +352,101 @@
         const body = $('#ibp-tab-body');
         if (!body) return;
         if (state.activeTab === 'posts') renderPostsTab(body);
+        else if (state.activeTab === 'invitations') renderInvitationsTab(body);
         else if (state.activeTab === 'requests') renderRequestsTab(body);
         else if (state.activeTab === 'calendar') renderCalendarTab(body);
         else if (state.activeTab === 'handles') renderHandlesTab(body);
         else if (state.activeTab === 'analytics') renderAnalyticsTab(body);
+        else if (state.activeTab === 'brand-videos') renderBrandVideosTab(body);
         else if (state.activeTab === 'earnings') renderEarningsTab(body);
+    }
+
+    async function renderBrandVideosTab(body) {
+        body.innerHTML = '<div id="ibp-brand-videos-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;"><div class="ew-empty">Loading brand promotional videos...</div></div>';
+        if (window.EWBrandFollow && typeof window.EWBrandFollow.mountBrandVideosShowcase === 'function') {
+            await window.EWBrandFollow.mountBrandVideosShowcase('ibp-brand-videos-list', { prioritizeFollowed: true });
+            return;
+        }
+        try {
+            const rows = await rawApi('/api/public/brand-videos');
+            const box = document.getElementById('ibp-brand-videos-list');
+            if (!box) return;
+            if (!Array.isArray(rows) || !rows.length) {
+                box.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">No brand promotional videos published yet.</div>';
+                return;
+            }
+            box.innerHTML = rows.map(v => `
+                <div class="ibp-card" style="padding:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong>${esc(v.title)}</strong>
+                        <span style="font-size:0.75rem;color:#fde68a;font-weight:700;">${esc(v.brandName || 'Brand')}</span>
+                    </div>
+                    <div style="font-size:0.78rem;color:#e6cdc3;margin-top:2px;">${esc(v.category || 'Brand Promo')}</div>
+                    ${v.description ? `<p style="font-size:0.83rem;color:#f3dcd4;margin:6px 0 0;">${esc(v.description)}</p>` : ''}
+                    ${v.videoUrl ? `<video controls preload="metadata" style="width:100%;max-height:220px;border-radius:8px;background:#000;margin-top:8px;" src="${esc(v.videoUrl)}"></video>` : ''}
+                </div>
+            `).join('');
+        } catch (err) {
+            body.innerHTML = `<div class="ew-empty">${esc(err.message)}</div>`;
+        }
+    }
+
+    function renderInvitationsTab(body) {
+        const statuses = ['All', 'Pending', 'Negotiating', 'Accepted', 'Completed', 'Declined'];
+        body.innerHTML = `
+            <div class="ew-toolbar" style="margin-bottom:10px;">
+                <input id="ibp-inv-search" class="ew-input ew-search-input" type="search" value="${esc(state.invSearch)}" placeholder="Search brand, campaign, city, or deliverables...">
+                <select id="ibp-inv-cat" class="ew-select" aria-label="Filter by collaboration category">
+                    <option value="ALL">All Categories</option>
+                    <option value="PRODUCT_LAUNCH">Product Launch</option>
+                    <option value="PRODUCT_REVIEW">Product Review / Unboxing</option>
+                    <option value="EVENT_APPEARANCE">Event Appearance</option>
+                    <option value="BRAND_COMMERCIAL">Brand Commercial / Ad Shoot</option>
+                    <option value="GIVEAWAY_FESTIVE">Giveaway / Festive Campaign</option>
+                    <option value="BRAND_AMBASSADORSHIP">Brand Ambassadorship</option>
+                </select>
+            </div>
+            <div class="ew-chip-row" style="margin-bottom:14px;">
+                ${statuses.map(st => `<button type="button" class="ew-chip ${state.invStatus === st ? 'active' : ''}" data-ibp-inv-status="${st}">${st === 'All' ? 'All Statuses' : st}</button>`).join('')}
+            </div>
+            <div id="ibp-brand-invitations-grid" class="ew-grid-2"></div>
+        `;
+        const catSel = $('#ibp-inv-cat', body);
+        if (catSel) {
+            catSel.value = state.invCategory || 'ALL';
+            catSel.onchange = () => {
+                state.invCategory = catSel.value;
+                drawInvGrid();
+            };
+        }
+        const searchEl = $('#ibp-inv-search', body);
+        if (searchEl) {
+            searchEl.oninput = () => {
+                state.invSearch = searchEl.value;
+                drawInvGrid();
+            };
+        }
+        $$('[data-ibp-inv-status]', body).forEach(btn => {
+            btn.onclick = () => {
+                state.invStatus = btn.dataset.ibpInvStatus;
+                $$('[data-ibp-inv-status]', body).forEach(b => b.classList.toggle('active', b.dataset.ibpInvStatus === state.invStatus));
+                drawInvGrid();
+            };
+        });
+        function drawInvGrid() {
+            const grid = $('#ibp-brand-invitations-grid', body);
+            if (!grid) return;
+            if (window.EWBrandInvitationsUI?.renderInto) {
+                window.EWBrandInvitationsUI.renderInto(grid, {
+                    status: state.invStatus,
+                    category: state.invCategory,
+                    search: state.invSearch
+                });
+            } else {
+                grid.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">Loading brand invitations...</div>';
+            }
+        }
+        drawInvGrid();
     }
 
     function renderRequestsTab(body) {
@@ -1064,7 +1172,8 @@
                 api('/handles'),
                 api('/analytics'),
                 api('/earnings'),
-                rawApi('/api/professional/brand-promotions').catch(() => [])
+                rawApi('/api/professional/brand-promotions').catch(() => []),
+                window.EWBrandInvitationsUI?.refresh?.().catch(() => [])
             ]);
             state.summary = summary || {};
             state.campaigns = Array.isArray(campaigns) ? campaigns : [];
@@ -1083,6 +1192,17 @@
 
     window.EWInfluencerPromotions = {
         load: loadAll,
+        onBrandInvitationsUpdated: () => {
+            if ($('#influencer-brand-promotions-root')?.dataset.init === '1') {
+                renderKpis();
+                if (state.activeTab === 'invitations') renderActiveTab();
+            }
+        },
+        openInvitationsTab: async () => {
+            state.activeTab = 'invitations';
+            await loadAll();
+            $$('.ibp-tab').forEach(b => b.classList.toggle('active', b.dataset.ibpTab === 'invitations'));
+        },
         openRequestsTab: async () => {
             state.activeTab = 'requests';
             await loadAll();
