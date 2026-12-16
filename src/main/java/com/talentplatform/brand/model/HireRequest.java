@@ -58,7 +58,7 @@ public class HireRequest {
     public BigDecimal getBudget() { return budget; }
     public void setBudget(BigDecimal budget) { this.budget = budget; }
     public String getWorkMode() { return workMode; }
-    public void setWorkMode() { this.workMode = workMode; }
+    public void setWorkMode(String workMode) { this.workMode = workMode; }
     public String getDeliverables() { return deliverables; }
     public void setDeliverables(String deliverables) { this.deliverables = deliverables; }
     public String getCollaborationCategory() { return collaborationCategory; }
