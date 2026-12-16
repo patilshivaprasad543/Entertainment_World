@@ -59,6 +59,26 @@
         localUnreadOverrides: new Set()
     };
 
+    function fmtAlertTimestamp(raw) {
+        if (!raw) return '';
+        const d = new Date(String(raw).replace(' ', 'T'));
+        if (Number.isNaN(d.getTime())) return String(raw).slice(0, 16);
+        const datePart = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const timePart = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+        return `${datePart} • ${timePart}`;
+    }
+
+    function capitalizeAlertText(msg) {
+        const s = String(msg ?? '').trim();
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function isContractOrSponsorshipNotif(n) {
+        const typeStr = `${n?.type || ''} ${n?.message || ''}`.toUpperCase();
+        return typeStr.includes('CONTRACT') || typeStr.includes('SPONSORSHIP') || typeStr.includes('EW-CON-');
+    }
+
     function isNotifRead(n) {
         if (state.localUnreadOverrides.has(String(n.id))) return false;
         return Boolean(n.read);
@@ -66,14 +86,29 @@
 
     function syncUnreadBadges() {
         const unreadCount = state.notifications.filter((n) => !isNotifRead(n)).length;
+        const allCount = state.requests.length + state.notifications.length;
+        const requestsCount = state.requests.length;
+        const contractsCount = state.notifications.filter(isContractOrSponsorshipNotif).length;
+
         if ($('#ovNotificationCount')) $('#ovNotificationCount').textContent = String(unreadCount);
         if ($('#sidebarNotificationCount')) {
             $('#sidebarNotificationCount').textContent = String(unreadCount);
-            $('#sidebarNotificationCount').hidden = unreadCount === 0;
+            $('#sidebarNotificationCount').hidden = false;
         }
         if ($('#raMarkAllReadBtn')) {
             $('#raMarkAllReadBtn').disabled = unreadCount === 0;
         }
+
+        const pillCounts = {
+            all: `All (${allCount})`,
+            requests: `Campaign Requests (${requestsCount})`,
+            contracts: `Contracts & Sponsorships (${contractsCount})`,
+            unread: `Unread (${unreadCount})`
+        };
+        $$('.ra-pill').forEach((pill) => {
+            const key = pill.dataset.raFilter;
+            if (pillCounts[key]) pill.textContent = pillCounts[key];
+        });
     }
 
     function renderRequests() {
@@ -102,7 +137,7 @@
         }
 
         box.innerHTML = list.map((r) => {
-            const creatorName = nameMap.get(String(r.talentId)) || r.talentName || `Creator #${r.talentId}`;
+            const creatorName = capitalizeAlertText(nameMap.get(String(r.talentId)) || r.talentName || `Creator #${r.talentId}`);
             const statusRaw = String(r.status || 'PENDING').toUpperCase();
             const statusLabel = statusRaw.replaceAll('_', ' ');
             const isPending = statusRaw === 'PENDING_RESPONSE' || statusRaw === 'PENDING';
@@ -134,7 +169,7 @@
                     <div class="card-top">
                         <div>
                             <h3>${esc(creatorName)}</h3>
-                            <div class="muted">Campaign request #${esc(r.id)} · Sent ${esc((r.sentAt || '').replace('T', ' ').slice(0, 16))}</div>
+                            <div class="muted">Campaign request #${esc(r.id)} · Sent ${esc(fmtAlertTimestamp(r.sentAt))}</div>
                         </div>
                         <span class="badge">${esc(statusLabel)}</span>
                     </div>
@@ -175,10 +210,9 @@
         wrap.hidden = false;
 
         const filtered = state.notifications.filter((n) => {
-            const typeStr = `${n.type || ''} ${n.message || ''}`.toUpperCase();
             if (state.filter === 'unread') return !isNotifRead(n);
             if (state.filter === 'contracts') {
-                return typeStr.includes('CONTRACT') || typeStr.includes('SPONSORSHIP') || typeStr.includes('EW-CON-');
+                return isContractOrSponsorshipNotif(n);
             }
             return true;
         });
@@ -200,16 +234,20 @@
                 quickActions += `<button type="button" class="button" data-ra-go="contracts" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Countersign Contract →</button>`;
             }
             if (isSponsorshipAccepted) {
-                quickActions += `<button type="button" class="button" data-ra-go="sponsor-events" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Proceed to Payment →</button>`;
+                quickActions += `<button type="button" class="button" data-ra-go="sponsor-events" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Proceed to Payment / Dispatch →</button>`;
             }
 
+            const unreadDot = read
+                ? ''
+                : '<span style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block;flex-shrink:0" aria-hidden="true"></span>';
+
             return `
-                <article class="card" style="${read ? '' : 'border-left:4px solid #e11d48;background:#fffafa'}">
-                    <div class="card-top">
-                        <div>
-                            <h3>${esc(typeRaw)}</h3>
-                            <p class="sub" style="margin:4px 0 6px">${esc(n.message)}</p>
-                            <div class="muted">${esc((n.createdAt || '').replace('T', ' ').slice(0, 16))}</div>
+                <article class="card" style="${read ? '' : 'border:1px solid #bfdbfe;border-left:4px solid #2563eb;background:#f8fbff'}">
+                    <div class="card-top" style="gap:12px;align-items:flex-start">
+                        <div style="min-width:0">
+                            <h3 style="display:flex;align-items:center;gap:8px;margin:0">${unreadDot}<span>${esc(typeRaw)}</span></h3>
+                            <p class="sub" style="margin:4px 0 6px">${esc(capitalizeAlertText(n.message))}</p>
+                            <div class="muted">${esc(fmtAlertTimestamp(n.createdAt))}</div>
                         </div>
                         <button type="button" class="ra-read-pill ${read ? 'read' : 'unread'}" data-ra-toggle-read="${esc(n.id)}" title="Click to toggle Read / Unread">
                             ${read ? 'Read' : 'Unread'}

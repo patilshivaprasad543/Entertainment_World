@@ -2,7 +2,11 @@ package com.example.demo.controller;
 
 import com.example.demo.dto.AIChatRequest;
 import com.example.demo.dto.AIChatResponse;
+import com.example.demo.model.UserAccount;
 import com.example.demo.service.AIService;
+import com.example.demo.service.SessionAuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,9 +21,16 @@ import java.util.Map;
 public class AIController {
 
     private final AIService aiService;
+    private final SessionAuthService sessionAuthService;
+
+    @Autowired
+    public AIController(AIService aiService, SessionAuthService sessionAuthService) {
+        this.aiService = aiService;
+        this.sessionAuthService = sessionAuthService;
+    }
 
     public AIController(AIService aiService) {
-        this.aiService = aiService;
+        this(aiService, null);
     }
 
     @GetMapping("/status")
@@ -31,9 +42,22 @@ public class AIController {
         );
     }
 
+    @GetMapping("/welcome")
+    public Map<String, Object> welcome(@RequestParam(name = "pageContext", required = false) String pageContext,
+                                       HttpServletRequest httpRequest) {
+        UserAccount user = sessionAuthService != null
+                ? sessionAuthService.getCurrentUser(httpRequest).orElse(null)
+                : null;
+        return aiService.buildWelcomeSummary(pageContext, user);
+    }
+
     @PostMapping("/chat")
-    public ResponseEntity<AIChatResponse> chat(@RequestBody AIChatRequest request) {
-        return ResponseEntity.ok(aiService.chat(request));
+    public ResponseEntity<AIChatResponse> chat(@RequestBody AIChatRequest request,
+                                               HttpServletRequest httpRequest) {
+        UserAccount user = sessionAuthService != null
+                ? sessionAuthService.getCurrentUser(httpRequest).orElse(null)
+                : null;
+        return ResponseEntity.ok(aiService.chat(request, user));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

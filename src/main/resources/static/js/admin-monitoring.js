@@ -22,25 +22,92 @@
         if (!box) return;
         try {
             const d = await api('/api/admin/monitoring/overview');
+            const portals = Array.isArray(d.portals) ? d.portals : [];
             box.innerHTML = `
                 <div class="ew-panel" style="margin-bottom:16px;">
                     <div class="ew-section-head">
                         <div>
-                            <h2 class="ew-section-title">Live Database Platform Overview</h2>
+                            <h2 class="ew-section-title">Live Database Platform Overview (All Portals Except Admin)</h2>
                             <p class="ew-app-meta">${esc(d.paymentTrackingNote || '')}</p>
                         </div>
                         <button type="button" id="adm-ov-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Live Stats</button>
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px;">
-                        <div class="ew-panel" style="padding:12px;"><small>Total Users</small><div style="font-size:1.35rem;font-weight:700;">${d.totalUsers}</div><small>Active ${d.activeUsers} • Susp ${d.suspendedUsers}</small></div>
-                        <div class="ew-panel" style="padding:12px;"><small>By Role</small><div style="font-size:0.86rem;margin-top:4px;">Pro: ${d.professionalsCount} | Ven: ${d.vendorsCount}<br>Evt: ${d.organizersCount} | Cast: ${d.castingCount} | Brd: ${d.brandsCount} | Inv: ${d.investorsCount || 0}</div></div>
+                        <div class="ew-panel" style="padding:12px;"><small>Total Accounts (Excl. Admin)</small><div style="font-size:1.35rem;font-weight:700;">${d.totalUsers}</div><small>Active ${d.activeUsers} • Susp ${d.suspendedUsers}</small></div>
+                        <div class="ew-panel" style="padding:12px;"><small>All 8 Portals</small><div style="font-size:0.84rem;margin-top:4px;line-height:1.45;">Usr: ${d.audienceUsersCount ?? 0} | Pro: ${d.professionalsCount ?? 0} | Inf: ${d.influencersCount ?? 0}<br>Cast: ${d.castingCount ?? 0} | Brd: ${d.brandsCount ?? 0} | Evt: ${d.organizersCount ?? 0}<br>Ven: ${d.vendorsCount ?? 0} | Inv: ${d.investorsCount ?? 0}</div></div>
                         <div class="ew-panel" style="padding:12px;"><small>Verifications</small><div style="font-size:1.35rem;font-weight:700;">${d.pendingVerifications} Pending</div><small>App ${d.approvedUsers} • Rej ${d.rejectedUsers}</small></div>
                         <div class="ew-panel" style="padding:12px;"><small>Events &amp; Casting</small><div style="font-size:1.35rem;font-weight:700;">${d.totalEvents} Events</div><small>Active ${d.activeEvents} • Casting Prj ${d.totalCastingProjects}</small></div>
                         <div class="ew-panel" style="padding:12px;"><small>Enquiries / Quotes / Bookings</small><div style="font-size:1.35rem;font-weight:700;">${d.totalBookings} Bookings</div><small>Enq ${d.totalEnquiries} • Qtn ${d.totalQuotations} • Conf ${d.confirmedBookings}</small></div>
                         <div class="ew-panel" style="padding:12px;"><small>Recorded Payments &amp; Subs</small><div style="font-size:1.2rem;font-weight:700;">₹${Number(d.recordedPaidAmount || 0).toLocaleString('en-IN')}</div><small>Pend ₹${Number(d.recordedPendingAmount || 0).toLocaleString('en-IN')} • Sub ₹${Number(d.subscriptionRevenue || 0).toLocaleString('en-IN')}</small></div>
                     </div>
-                </div>`;
+                </div>
+                ${portals.length ? `
+                <div class="ew-panel" style="margin-bottom:16px;">
+                    <div class="ew-section-head">
+                        <div>
+                            <h2 class="ew-section-title">All Portal Modules &amp; Details (${portals.length} Portals • Admin Excluded)</h2>
+                            <p class="ew-app-meta">Live accounts, KYC status, active subscriptions, revenue, and module activity across every non-admin portal</p>
+                        </div>
+                    </div>
+                    <div id="adm-portals-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px;margin-top:12px;">
+                        ${portals.map((p) => {
+                            const metrics = p.metrics && typeof p.metrics === 'object' ? Object.entries(p.metrics) : [];
+                            return `
+                            <article class="ew-panel" style="padding:14px;display:flex;flex-direction:column;gap:8px;border:1px solid #e2e8f0;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                    <strong style="font-size:14.5px;color:#0f172a;">${esc(p.portalName)}</strong>
+                                    <span class="module-tag">${esc(p.role)}</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;">
+                                    <div style="background:#f8fafc;border-radius:8px;padding:6px 8px;">
+                                        <div style="color:#64748b;font-weight:600;">Accounts</div>
+                                        <div style="font-weight:800;color:#0f172a;">${p.totalAccounts} <span style="font-weight:500;color:#15803d;">(${p.activeAccounts} act)</span></div>
+                                    </div>
+                                    <div style="background:#f8fafc;border-radius:8px;padding:6px 8px;">
+                                        <div style="color:#64748b;font-weight:600;">KYC</div>
+                                        <div style="font-weight:800;color:#0f172a;">${p.approvedAccounts} ok <span style="font-weight:600;color:#b45309;">(${p.pendingAccounts} pnd)</span></div>
+                                    </div>
+                                    <div style="background:#f8fafc;border-radius:8px;padding:6px 8px;">
+                                        <div style="color:#64748b;font-weight:600;">Subs / Rev</div>
+                                        <div style="font-weight:800;color:#0f172a;">${p.activeSubscriptions} • ₹${Number(p.subscriptionRevenueInr || 0).toLocaleString('en-IN')}</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#334155;">
+                                    ${metrics.map(([k, v]) => `<span style="background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;padding:2px 9px;"><strong>${esc(k)}:</strong> ${esc(v)}</span>`).join('')}
+                                </div>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+                                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-adm-inspect-role="${esc(p.role)}">Users (${p.totalAccounts})</button>
+                                    ${p.monitorView && p.monitorView !== 'users' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-adm-open-monitor="${esc(p.monitorView)}">Module Monitor →</button>` : ''}
+                                </div>
+                            </article>`;
+                        }).join('')}
+                    </div>
+                </div>` : ''}`;
             document.getElementById('adm-ov-refresh')?.addEventListener('click', loadLiveOverview);
+            box.querySelectorAll('[data-adm-inspect-role]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const roleVal = btn.dataset.admInspectRole || '';
+                    const navBtn = document.querySelector('.ew-nav-item[data-view="users"]');
+                    navBtn?.click();
+                    const topFilter = document.getElementById('admin-user-role-filter');
+                    if (topFilter) {
+                        topFilter.value = roleVal || 'ALL';
+                        topFilter.dispatchEvent(new Event('change'));
+                    }
+                    const dbFilter = document.getElementById('adm-u-role');
+                    if (dbFilter) {
+                        dbFilter.value = roleVal;
+                        loadLiveUsers();
+                    }
+                });
+            });
+            box.querySelectorAll('[data-adm-open-monitor]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const targetView = btn.dataset.admOpenMonitor;
+                    const navBtn = document.querySelector(`.ew-nav-item[data-view="${targetView}"]`);
+                    navBtn?.click();
+                });
+            });
         } catch (err) {
             box.innerHTML = `<div class="ew-panel"><p class="ew-app-meta">${esc(err.message)}</p></div>`;
         }

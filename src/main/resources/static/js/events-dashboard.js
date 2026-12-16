@@ -1608,7 +1608,7 @@
                     ${published && soldOut ? '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;">SOLD OUT</span>' : ''}
                 </div>
                 <h3>${esc(ev.eventName)}</h3>
-                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Status: <strong>${esc(ev.status)}</strong></p>
+                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Status: <strong>${esc(ev.status)}</strong>${ev.mapLink ? ` • <a href="${esc(ev.mapLink)}" target="_blank" rel="noopener noreferrer" style="color:#0369a1;font-weight:700;">📍 GPS Link Ready ↗</a>` : ' • <span style="color:#b45309;font-weight:700;">⚠ Add GPS Location</span>'}</p>
                 ${published ? `
                 <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;">
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;text-align:center;">
@@ -1640,6 +1640,13 @@
                         <label>Total Passes</label>
                         <input type="number" min="1" step="1" class="op-qty" value="${totalQty}" style="width:100%;pointer-events:auto;" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>
                     </div>
+                    <div class="field-group" style="grid-column:1/-1;">
+                        <label>Event GPS Location (Google Maps Link or Lat,Lng) *</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <input type="text" class="op-gps" style="flex:1;min-width:220px;" placeholder="https://www.google.com/maps?q=19.0760,72.8777 or 19.0760,72.8777" value="${esc(ev.mapLink || '')}" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>
+                            <button type="button" class="btn-sm btn-secondary op-gps-detect" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>📍 Use Current GPS</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="btn-row">
                     ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED')
@@ -1651,16 +1658,46 @@
             c.querySelectorAll('.op-price, .op-qty').forEach((inp) => {
                 inp.addEventListener('input', () => { inp.dataset.dirty = '1'; });
             });
+            c.querySelector('.op-gps-detect')?.addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    notify('GPS geolocation is not supported by this browser. Paste a Google Maps link or coordinates.', 'error');
+                    return;
+                }
+                const detectBtn = c.querySelector('.op-gps-detect');
+                const gpsInput = c.querySelector('.op-gps');
+                if (detectBtn) { detectBtn.disabled = true; detectBtn.textContent = 'Detecting GPS…'; }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = Number(pos.coords.latitude).toFixed(6);
+                        const lng = Number(pos.coords.longitude).toFixed(6);
+                        if (gpsInput) gpsInput.value = `https://www.google.com/maps?q=${lat},${lng}`;
+                        if (detectBtn) { detectBtn.disabled = false; detectBtn.textContent = '📍 Use Current GPS'; }
+                        notify(`GPS coordinates captured (${lat}, ${lng}).`);
+                    },
+                    (geoErr) => {
+                        if (detectBtn) { detectBtn.disabled = false; detectBtn.textContent = '📍 Use Current GPS'; }
+                        notify(geoErr?.message || 'Could not detect GPS location. Enter Google Maps URL or coordinates.', 'error');
+                    },
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            });
             c.querySelector('.op-pub')?.addEventListener('click', async () => {
                 const passPrice = Number(c.querySelector('.op-price')?.value || 0);
                 const totalQuantity = Number(c.querySelector('.op-qty')?.value || 100);
+                const gpsInput = c.querySelector('.op-gps');
+                const mapLink = (gpsInput?.value || '').trim();
+                if (!mapLink) {
+                    notify('Please upload/enter the Event GPS Location before publishing passes.', 'error');
+                    gpsInput?.focus();
+                    return;
+                }
                 try {
                     await api(`/api/events/${ev.id}/passes/publish`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ passPrice, totalQuantity, published: true })
+                        body: JSON.stringify({ passPrice, totalQuantity, mapLink, published: true })
                     });
-                    notify(`Passes published for "${ev.eventName}" — now bookable in User Dashboard!`);
+                    notify(`Passes & GPS location published for "${ev.eventName}" — now live in User Dashboard!`);
                     await loadOrganizerPasses();
                 } catch (err) {
                     notify(err.message, 'error');
@@ -1696,6 +1733,11 @@
         grid.innerHTML = '';
         if (!list.length) { grid.innerHTML = '<p class="brand-subtitle">No approved professionals found.</p>'; return; }
         list.forEach((p) => {
+            const availDates = Array.isArray(p.availabilityDates) ? p.availabilityDates : [];
+            const bookedDates = availDates.filter((d) => String(d.status || '').toUpperCase() !== 'AVAILABLE');
+            const availBadge = bookedDates.length
+                ? `<p style="margin:6px 0;padding:6px 8px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.78rem;font-weight:600;">⚠ Booked / Unavailable on ${bookedDates.length} date(s): ${esc(bookedDates[0].date)}${bookedDates[0].note ? ' (' + esc(bookedDates[0].note) + ')' : ''}</p>`
+                : (p.availabilityLabel ? `<p style="margin:6px 0;padding:6px 8px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:0.78rem;font-weight:600;">✓ ${esc(p.availabilityLabel)}</p>` : '');
             const c = document.createElement('article');
             c.className = 'studio-work-card';
             c.innerHTML = `
@@ -1703,6 +1745,7 @@
                 <h3>${esc(p.fullName)}</h3>
                 <p>${esc(p.city)} • ★ ${p.rating || 'New'} (${p.reviewsCount})</p>
                 <p><small>${esc(p.bio)}</small></p>
+                ${availBadge}
                 <div class="btn-row">
                     <button type="button" class="btn-sm btn-primary p-hire">Send Booking Request</button>
                     <button type="button" class="btn-sm btn-secondary p-short">Shortlist</button>
@@ -1772,6 +1815,7 @@
                             <input type="text" id="hire-cat" value="${esc(p.category || 'Entertainment Professional')}" required>
                         </label>
                         <div id="hire-availability-banner" class="full" style="display:none;padding:9px 12px;border-radius:8px;font-size:0.84rem;font-weight:600;"></div>
+                        <div id="hire-prof-calendar-wrap" class="full" style="margin-top:4px;"></div>
                         <label class="field-group">Start Time
                             <input type="time" id="hire-start">
                         </label>
@@ -1853,6 +1897,17 @@
                 syncAndCheck(getSelectedHireEvent() || eventsCache[0]);
                 hireEventSel?.addEventListener('change', () => syncAndCheck(getSelectedHireEvent()));
                 hireDateEl?.addEventListener('change', () => checkHireAvailability(hireDateEl.value));
+                if (window.EWAvailabilityCalendar && document.getElementById('hire-prof-calendar-wrap')) {
+                    window.EWAvailabilityCalendar.mount(document.getElementById('hire-prof-calendar-wrap'), {
+                        title: `Schedule & Booking Calendar — ${p.fullName}`,
+                        singleDate: true,
+                        startInput: hireDateEl,
+                        fetchMonthAvailability: (startIso, endIso) =>
+                            api(`/api/organizer/professionals/${p.id}/availability/range?start=${startIso}&end=${endIso}`),
+                        onDateSelect: (iso) => checkHireAvailability(iso),
+                        onBlockedClick: (iso) => checkHireAvailability(iso)
+                    });
+                }
 
                 document.getElementById('hire-prof-form')?.addEventListener('submit', async (e) => {
                     e.preventDefault();

@@ -37,6 +37,16 @@ public class ProductSeedingShipmentController {
         return shipmentService.listForBrand(brandId);
     }
 
+    @GetMapping("/api/v1/brand/{brandId}/shipments/creator-address")
+    public Map<String, Object> creatorAddressStatus(
+            @PathVariable("brandId") Long brandId,
+            @RequestParam("talentId") Long talentId,
+            HttpServletRequest request
+    ) {
+        accessService.requireAccess(request, brandId);
+        return shipmentService.getCreatorShippingStatus(brandId, talentId);
+    }
+
     @PostMapping("/api/v1/brand/{brandId}/shipments")
     public Map<String, Object> createShipment(
             @PathVariable("brandId") Long brandId,

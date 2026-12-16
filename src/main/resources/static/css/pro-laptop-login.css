@@ -1,9 +1,23 @@
 /* ==========================================================================
-   Entertainment World — Professionals Portal: Realistic 3D Silver Laptop Login
-   Closed Flat 3D Silver Lid + Lip -> Smooth Hinge Swing Open -> Screen + 3D Keyboard Deck
+   Entertainment World — Professionals Portal Login (actors-login.html)
+   Aligned with Professional Dashboard (actors-special.css):
+   Cinematic Crimson Stage (#0b0405 / #5e1318), Crimson Accents (#dc2626), Warm Gold (#fbbf24)
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root,
+body[data-role="ACTOR"] {
+    --ew-stage-bg: #0b0405;
+    --ew-crimson: #dc2626;
+    --ew-crimson-dark: #991b1b;
+    --ew-gold: #fbbf24;
+    --ew-cream: #ead6d0;
+    --ew-line: rgba(255, 214, 170, 0.22);
+    --accent: #dc2626;
+    --accent-hover: #991b1b;
+    --accent-glow: rgba(220, 38, 38, 0.45);
+}
 
 html,
 body.ew-pro-laptop-page {
@@ -11,17 +25,93 @@ body.ew-pro-laptop-page {
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden;
-    background: transparent !important;
+    background: #0b0405 !important;
+    color: #ead6d0 !important;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
 }
 
 #ew-rope-stars-canvas {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 0 !important;
-    pointer-events: none !important;
+    display: none !important;
+}
+
+/* ==================== CINEMATIC STAGE BACKGROUND (Matches actors-special.css) ==================== */
+.ew-cinematic-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(75% 60% at 50% -12%, #5e1318 0%, #2a090c 48%, #0b0405 100%);
+}
+
+.ew-cinematic-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(40% 30% at 50% 108%, rgba(245, 158, 11, 0.22), transparent 70%);
+}
+
+.ew-cinematic-bg .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.42;
+    animation: ewOrbDrift 18s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ew-cinematic-bg .orb.o1 { width: 460px; height: 460px; background: #b91c1c; opacity: 0.5; top: -120px; right: -80px; }
+.ew-cinematic-bg .orb.o2 { width: 420px; height: 420px; background: #f59e0b; opacity: 0.26; bottom: -140px; left: 22%; animation-duration: 22s; animation-delay: -6s; }
+.ew-cinematic-bg .orb.o3 { width: 360px; height: 360px; background: #7f1d1d; opacity: 0.36; top: 36%; left: -80px; animation-duration: 26s; animation-delay: -12s; }
+
+@keyframes ewOrbDrift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(-45px, 35px) scale(1.06); }
+    66% { transform: translate(35px, -25px) scale(0.95); }
+}
+
+.ew-cinematic-bg .beam {
+    position: absolute;
+    top: -12%;
+    width: 36vw;
+    height: 125vh;
+    transform-origin: 50% 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 214, 170, 0.26), rgba(255, 214, 170, 0.04) 65%, transparent);
+    clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+    filter: blur(14px);
+    mix-blend-mode: screen;
+    animation: ewBeamSway 17s ease-in-out infinite alternate;
+}
+
+.ew-cinematic-bg .beam.b1 { left: 2%; --a: -16deg; --b: 8deg; }
+.ew-cinematic-bg .beam.b2 { left: 32%; --a: 10deg; --b: -12deg; animation-duration: 21s; animation-delay: -5s; }
+.ew-cinematic-bg .beam.b3 { right: 0; --a: 14deg; --b: -6deg; animation-duration: 19s; animation-delay: -9s; }
+
+@keyframes ewBeamSway {
+    from { transform: rotate(var(--a)); }
+    to { transform: rotate(var(--b)); }
+}
+
+.ew-cinematic-bg .float {
+    position: absolute;
+    border-radius: 50%;
+    border: 0;
+    filter: blur(1.5px);
+    opacity: 0.45;
+    scale: 2.1;
+    background: radial-gradient(circle at 35% 35%, rgba(255, 225, 180, 0.65), rgba(220, 38, 38, 0.2) 60%, transparent 72%);
+    animation: ewBokehBob 7s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ew-cinematic-bg .float.f1 { width: 46px; height: 46px; top: 14%; right: 6%; }
+.ew-cinematic-bg .float.f2 { width: 34px; height: 34px; top: 58%; left: 5%; animation-delay: -3s; }
+.ew-cinematic-bg .float.f3 { width: 40px; height: 40px; bottom: 10%; right: 20%; animation-delay: -5s; animation-duration: 9s; }
+
+@keyframes ewBokehBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
 }
 
 .ew-laptop-stage {
@@ -48,7 +138,7 @@ body.ew-pro-laptop-page {
     transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ==================== CLOSED 3D DARK GRAPHITE LAPTOP VIEW ==================== */
+/* ==================== CLOSED 3D CRIMSON-OBSIDIAN LAPTOP VIEW ==================== */
 .ew-laptop-closed-view {
     position: relative;
     width: min(760px, 92vw);
@@ -62,7 +152,7 @@ body.ew-pro-laptop-page {
 
 .ew-laptop-closed-view:hover .ew-closed-lid-slab {
     transform: rotateX(48deg) scale(1.02);
-    box-shadow: 0 34px 64px rgba(2, 6, 23, 0.48);
+    box-shadow: 0 34px 64px rgba(0, 0, 0, 0.65), 0 0 36px rgba(220, 38, 38, 0.25);
 }
 
 .ew-closed-lid-slab {
@@ -71,11 +161,11 @@ body.ew-pro-laptop-page {
     border-radius: 28px 28px 10px 10px;
     transform-origin: bottom center;
     transform: rotateX(52deg);
-    background: linear-gradient(180deg, #334155 0%, #1e293b 38%, #0f172a 78%, #020617 100%);
-    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: linear-gradient(180deg, #3b1318 0%, #24090d 38%, #150508 78%, #0b0405 100%);
+    border: 1px solid rgba(255, 214, 170, 0.28);
     box-shadow:
-        0 30px 60px rgba(2, 6, 23, 0.42),
-        inset 0 2px 6px rgba(255, 255, 255, 0.18);
+        0 30px 60px rgba(0, 0, 0, 0.58),
+        inset 0 2px 6px rgba(255, 214, 170, 0.18);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -84,14 +174,23 @@ body.ew-pro-laptop-page {
 }
 
 .ew-closed-apple-star {
-    width: 68px;
-    height: 68px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0.9) 100%);
-    border: 1px solid rgba(125, 211, 252, 0.45);
+    overflow: hidden;
+    background: transparent;
+    border: none;
     display: grid;
     place-items: center;
-    box-shadow: 0 0 28px rgba(56, 189, 248, 0.38);
+    box-shadow: 0 0 28px rgba(220, 38, 38, 0.45), 0 0 14px rgba(251, 191, 36, 0.24);
+}
+
+.ew-closed-apple-star img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-closed-front-edge {
@@ -99,9 +198,9 @@ body.ew-pro-laptop-page {
     height: 26px;
     margin-top: -18px;
     border-radius: 4px 4px 16px 16px;
-    background: linear-gradient(180deg, #334155 0%, #1e293b 55%, #090d16 100%);
-    border-top: 1px solid rgba(148, 163, 184, 0.25);
-    box-shadow: 0 20px 38px rgba(2, 6, 23, 0.48);
+    background: linear-gradient(180deg, #3b1318 0%, #1b070a 55%, #0b0405 100%);
+    border-top: 1px solid rgba(255, 214, 170, 0.22);
+    box-shadow: 0 20px 38px rgba(0, 0, 0, 0.6);
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -113,7 +212,7 @@ body.ew-pro-laptop-page {
     width: 126px;
     height: 8px;
     border-radius: 0 0 8px 8px;
-    background: linear-gradient(180deg, #020617, #1e293b);
+    background: linear-gradient(180deg, #0b0405, #2a090c);
 }
 
 .ew-closed-prompt {
@@ -128,18 +227,20 @@ body.ew-pro-laptop-page {
 .ew-laptop-open-cta {
     padding: 12px 28px;
     border-radius: 999px;
-    border: 1px solid rgba(125, 211, 252, 0.55);
-    background: linear-gradient(135deg, #0284c7 0%, #10b981 100%);
+    border: 1px solid rgba(251, 191, 36, 0.52);
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
     color: #ffffff;
     font-weight: 800;
     font-size: 13.5px;
     cursor: pointer;
-    box-shadow: 0 12px 28px rgba(2, 132, 199, 0.38);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 12px 28px rgba(220, 38, 38, 0.44);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .ew-laptop-open-cta:hover {
     transform: translateY(-2px) scale(1.03);
+    filter: brightness(1.08);
+    box-shadow: 0 16px 34px rgba(220, 38, 38, 0.58);
 }
 
 .ew-laptop[data-laptop="open"] .ew-laptop-closed-view {
@@ -179,7 +280,7 @@ body.ew-pro-laptop-page {
 /* Screen Lid Swinging Upright From Hinge */
 .ew-laptop-lid {
     width: 94%;
-    height: min(545px, calc(100vh - 135px));
+    height: min(555px, calc(100vh - 125px));
     transform-origin: bottom center;
     transform: rotateX(-78deg);
     transition: transform 1150ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
@@ -194,11 +295,11 @@ body.ew-pro-laptop-page {
     height: 100%;
     border-radius: 18px 18px 4px 4px;
     padding: 9px 10px 8px;
-    background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
-    border: 2px solid #334155;
+    background: linear-gradient(180deg, #1b070a 0%, #0b0405 100%);
+    border: 2px solid rgba(255, 214, 170, 0.25);
     box-shadow:
-        0 20px 46px rgba(2, 6, 23, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        0 20px 46px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(255, 214, 170, 0.16);
     display: flex;
     flex-direction: column;
 }
@@ -207,10 +308,10 @@ body.ew-pro-laptop-page {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #1e293b;
-    border: 1px solid #475569;
+    background: #2a090c;
+    border: 1px solid rgba(251, 191, 36, 0.45);
     margin: 0 auto 5px;
-    box-shadow: 0 0 6px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
     flex-shrink: 0;
 }
 
@@ -219,7 +320,7 @@ body.ew-pro-laptop-page {
     flex: 1;
     min-height: 0;
     border-radius: 8px;
-    background: linear-gradient(165deg, #f8fafc 0%, #eff6ff 55%, #ecfdf5 100%);
+    background: radial-gradient(85% 75% at 50% 0%, #440e13 0%, #1d070a 56%, #0b0405 100%);
     overflow-y: auto;
     padding: 8px 16px 10px;
     display: flex;
@@ -227,7 +328,7 @@ body.ew-pro-laptop-page {
     justify-content: space-between;
 }
 
-/* Real 3D Angled Dark Graphite Aluminum Keyboard Deck */
+/* Real 3D Angled Crimson-Obsidian Keyboard Deck */
 .ew-laptop-deck-wrap {
     width: 100%;
     perspective: 900px;
@@ -240,7 +341,7 @@ body.ew-pro-laptop-page {
 .ew-laptop-hinge {
     width: 72%;
     height: 7px;
-    background: linear-gradient(180deg, #020617 0%, #1e293b 100%);
+    background: linear-gradient(180deg, #0b0405 0%, #2a090c 100%);
     border-radius: 2px;
 }
 
@@ -251,11 +352,11 @@ body.ew-pro-laptop-page {
     transform: rotateX(48deg);
     border-radius: 4px 4px 16px 16px;
     padding: 8px 34px 6px;
-    background: linear-gradient(180deg, #1e293b 0%, #334155 42%, #0f172a 100%);
-    border: 1px solid #475569;
+    background: linear-gradient(180deg, #2b0d11 0%, #1c070a 42%, #0b0405 100%);
+    border: 1px solid rgba(255, 214, 170, 0.22);
     box-shadow:
-        0 18px 34px rgba(2, 6, 23, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        0 18px 34px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 214, 170, 0.16);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -264,13 +365,13 @@ body.ew-pro-laptop-page {
 
 .ew-kbd-well {
     width: 100%;
-    background: #020617;
+    background: #0b0405;
     border-radius: 6px;
     padding: 3px 5px;
     display: flex;
     flex-direction: column;
     gap: 2.5px;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.78);
 }
 
 .ew-kbd-row {
@@ -282,8 +383,8 @@ body.ew-pro-laptop-page {
 .ew-kbd-key {
     height: 7px;
     border-radius: 2px;
-    background: #1e293b;
-    border-bottom: 1px solid #0f172a;
+    background: #280c10;
+    border-bottom: 1px solid #0b0405;
 }
 
 .ew-kbd-row.space-row {
@@ -294,8 +395,8 @@ body.ew-pro-laptop-page {
     width: 30%;
     height: 22px;
     border-radius: 5px;
-    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-    border: 1px solid #475569;
+    background: linear-gradient(180deg, #160508 0%, #24090d 100%);
+    border: 1px solid rgba(255, 214, 170, 0.2);
 }
 
 .ew-deck-front-lip {
@@ -303,13 +404,13 @@ body.ew-pro-laptop-page {
     height: 9px;
     margin-top: -15px;
     border-radius: 0 0 12px 12px;
-    background: linear-gradient(180deg, #1e293b, #020617);
+    background: linear-gradient(180deg, #24090d, #0b0405);
     display: flex;
     justify-content: center;
-    box-shadow: 0 12px 24px rgba(2, 6, 23, 0.35);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
 }
 
-/* ==================== ZERO-SCROLL COMPACT CARTOON + LOGIN FORM ==================== */
+/* ==================== STAGE BANNER + DARK CRIMSON GLASS AUTH CARD ==================== */
 .ew-pro-cartoon-stage {
     display: flex;
     align-items: center;
@@ -317,10 +418,11 @@ body.ew-pro-laptop-page {
     gap: 12px;
     padding: 6px 12px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #0f172a 0%, #0369a1 55%, #0d9488 100%);
+    background: linear-gradient(135deg, #5e1318 0%, #991b1b 55%, #b45309 100%);
+    border: 1px solid rgba(255, 214, 170, 0.28);
     color: #ffffff;
     margin-bottom: 8px;
-    box-shadow: 0 8px 18px -8px rgba(2, 132, 199, 0.42);
+    box-shadow: 0 8px 18px -8px rgba(220, 38, 38, 0.52);
 }
 
 .ew-cartoon-svg {
@@ -328,7 +430,7 @@ body.ew-pro-laptop-page {
     height: 50px;
     flex-shrink: 0;
     animation: ewCartoonBob 2.8s ease-in-out infinite;
-    filter: drop-shadow(0 6px 10px rgba(2, 6, 23, 0.35));
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
 }
 
 @keyframes ewCartoonBob {
@@ -342,12 +444,21 @@ body.ew-pro-laptop-page {
     margin: 0 auto;
 }
 
-.ew-laptop-form-wrap .auth-card {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(2, 132, 199, 0.18) !important;
+.ew-laptop-form-wrap .auth-card,
+.ew-laptop-form-wrap .pro-auth-card {
+    background: rgba(24, 9, 12, 0.72) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid rgba(255, 214, 170, 0.22) !important;
     border-radius: 14px !important;
     padding: 10px 15px !important;
-    box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.1) !important;
+    color: #ead6d0 !important;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.5) !important;
+}
+
+.ew-laptop-form-wrap .pro-card-header h3,
+.ew-laptop-form-wrap #module-title {
+    color: #ffffff !important;
 }
 
 .ew-laptop-form-wrap .field-group {
@@ -357,17 +468,45 @@ body.ew-pro-laptop-page {
 .ew-laptop-form-wrap .field-group label {
     font-size: 11.5px !important;
     margin-bottom: 2px !important;
+    color: #ead6d0 !important;
 }
 
-.ew-laptop-form-wrap input {
+.ew-laptop-form-wrap input,
+.ew-laptop-form-wrap select,
+.ew-laptop-form-wrap textarea {
     padding: 7px 11px !important;
     font-size: 12.5px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    color: #ffffff !important;
+}
+
+.ew-laptop-form-wrap select option {
+    background: #1b070a;
+    color: #ffffff;
+}
+
+.ew-laptop-form-wrap input::placeholder,
+.ew-laptop-form-wrap textarea::placeholder {
+    color: #cbb0a8 !important;
+}
+
+.ew-laptop-form-wrap input:focus,
+.ew-laptop-form-wrap select:focus,
+.ew-laptop-form-wrap textarea:focus {
+    border-color: #fbbf24 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28) !important;
+}
+
+.ew-laptop-form-wrap .toggle-password {
+    color: #fde68a !important;
 }
 
 .ew-laptop-form-wrap .tab-bar {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: #f1f5f9;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 214, 170, 0.18) !important;
     border-radius: 10px;
     padding: 3px;
     margin-bottom: 8px;
@@ -377,28 +516,58 @@ body.ew-pro-laptop-page {
     padding: 5px 10px;
     border-radius: 8px;
     border: none;
+    background: transparent;
+    color: #e6cdc3 !important;
     font-weight: 700;
     font-size: 12px;
     cursor: pointer;
 }
 
 .ew-laptop-form-wrap .tab-btn.active {
-    background: linear-gradient(135deg, #0284c7 0%, #10b981 100%) !important;
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
     color: #ffffff !important;
+    box-shadow: 0 6px 14px rgba(220, 38, 38, 0.4) !important;
 }
 
 .ew-laptop-form-wrap .submit-btn {
     padding: 9px 14px !important;
     font-size: 13px !important;
-    background: linear-gradient(135deg, #0284c7 0%, #10b981 100%) !important;
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
     border: none !important;
     border-radius: 10px !important;
-    box-shadow: 0 8px 18px -6px rgba(2, 132, 199, 0.42) !important;
+    box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.5) !important;
 }
 
-.ew-laptop-form-wrap .terms-note {
+.ew-laptop-form-wrap .submit-btn:hover {
+    background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%) !important;
+    filter: brightness(1.06);
+}
+
+.ew-laptop-form-wrap .terms-note,
+.ew-laptop-form-wrap .terms-row label {
     margin: 6px 0 0 !important;
     font-size: 10.5px !important;
+    color: #e6cdc3 !important;
+}
+
+.ew-laptop-form-wrap .terms-link {
+    color: #fbbf24 !important;
+}
+
+.terms-modal-card {
+    background: rgba(24, 9, 12, 0.96) !important;
+    border: 1px solid rgba(255, 214, 170, 0.24) !important;
+    color: #ead6d0 !important;
+}
+
+.terms-modal-header h2,
+.terms-modal-body h3 {
+    color: #ffffff !important;
+}
+
+.terms-modal-body strong {
+    color: #fde68a !important;
 }
 
 @media (max-width: 720px) {

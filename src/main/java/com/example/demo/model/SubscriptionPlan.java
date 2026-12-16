@@ -36,6 +36,14 @@ public class SubscriptionPlan {
     @Column(nullable = false)
     private Integer teamAccountsLimit = 1;
 
+    private Integer projectApplicationsLimit;
+
+    private Integer promotionsLimit;
+
+    private Integer wishlistLimit;
+
+    private Integer aiPracticeLimit;
+
     @Column(length = 1500)
     private String featuresSummary;
 
@@ -71,6 +79,14 @@ public class SubscriptionPlan {
     public void setUsageLimit(Integer usageLimit) { this.usageLimit = usageLimit; }
     public Integer getTeamAccountsLimit() { return teamAccountsLimit; }
     public void setTeamAccountsLimit(Integer teamAccountsLimit) { this.teamAccountsLimit = teamAccountsLimit; }
+    public Integer getProjectApplicationsLimit() { return projectApplicationsLimit; }
+    public void setProjectApplicationsLimit(Integer projectApplicationsLimit) { this.projectApplicationsLimit = projectApplicationsLimit; }
+    public Integer getPromotionsLimit() { return promotionsLimit; }
+    public void setPromotionsLimit(Integer promotionsLimit) { this.promotionsLimit = promotionsLimit; }
+    public Integer getWishlistLimit() { return wishlistLimit; }
+    public void setWishlistLimit(Integer wishlistLimit) { this.wishlistLimit = wishlistLimit; }
+    public Integer getAiPracticeLimit() { return aiPracticeLimit; }
+    public void setAiPracticeLimit(Integer aiPracticeLimit) { this.aiPracticeLimit = aiPracticeLimit; }
     public String getFeaturesSummary() { return featuresSummary; }
     public void setFeaturesSummary(String featuresSummary) { this.featuresSummary = featuresSummary; }
     public boolean isActive() { return active; }

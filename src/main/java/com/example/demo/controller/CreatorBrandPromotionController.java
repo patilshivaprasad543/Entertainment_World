@@ -50,4 +50,13 @@ public class CreatorBrandPromotionController {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
         return brandPromotionService.submitDeliverableAsCreator(user, id, body);
     }
+
+    @DeleteMapping("/{id}/video")
+    public Map<String, Object> deletePromotionVideo(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        return brandPromotionService.deletePromotionVideoAsCreator(user, id);
+    }
 }

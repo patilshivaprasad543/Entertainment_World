@@ -38,7 +38,11 @@ public class MoviePromotionService {
     private final CastingProjectRepository projectRepo;
     private final VendorNotificationRepository vendorNotificationRepo;
     private final NotificationService companyNotificationService;
-    private final PlatformPaymentRecordRepository platformPaymentRepo;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PlatformPaymentRecordRepository platformPaymentRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
 
     public MoviePromotionService(
             PromotionCampaignRepository campaignRepo,
@@ -197,6 +201,10 @@ public class MoviePromotionService {
         if (!dateStr.isBlank()) {
             try { c.setReleaseOrAuditionDate(LocalDate.parse(dateStr)); } catch (Exception ignored) {}
         }
+        String expiryStr = str(body.get("contractExpiryDate"));
+        if (!expiryStr.isBlank()) {
+            try { c.setContractExpiryDate(LocalDate.parse(expiryStr)); } catch (Exception ignored) {}
+        }
         c.setDeliverableType(deliverable);
         c.setTargetLanguage(truncate(str(body.get("targetLanguage")), 80));
         c.setTargetRegion(truncate(str(body.get("targetRegion")), 120));
@@ -348,6 +356,11 @@ public class MoviePromotionService {
         if (!dateStr.isBlank()) {
             try { releaseDate = LocalDate.parse(dateStr); } catch (Exception ignored) {}
         }
+        LocalDate contractExpiryDate = camp != null ? camp.getContractExpiryDate() : null;
+        String expiryStr = str(body.get("contractExpiryDate"));
+        if (!expiryStr.isBlank()) {
+            try { contractExpiryDate = LocalDate.parse(expiryStr); } catch (Exception ignored) {}
+        }
 
         InfluencerPromotionRequest req = new InfluencerPromotionRequest();
         req.setRequestCode("IPR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
@@ -358,6 +371,7 @@ public class MoviePromotionService {
         req.setMovieTitle(truncate(movieTitle, 200));
         req.setPosterOrMediaKitUrl(truncate(mediaKit, 500));
         req.setReleaseOrAuditionDate(releaseDate);
+        req.setContractExpiryDate(contractExpiryDate);
         req.setDeliverables(truncate(deliverables, 200));
         req.setTargetLanguage(truncate(lang, 80));
         req.setTargetRegion(truncate(region, 120));
@@ -546,6 +560,9 @@ public class MoviePromotionService {
         InfluencerPromotionRequest req = findOwnedInfluencerRequest(influencerUser, requestId);
         String action = str(actionRaw).toUpperCase(Locale.ROOT);
         if ("ACCEPT".equals(action) || "ACCEPTED".equals(action)) {
+            if (!"ACCEPTED".equalsIgnoreCase(req.getStatus()) && planGuardService != null) {
+                planGuardService.requirePromotionSlot(influencerUser);
+            }
             req.setStatus("ACCEPTED");
         } else if ("DECLINE".equals(action) || "DECLINED".equals(action)) {
             req.setStatus("DECLINED");
@@ -594,6 +611,33 @@ public class MoviePromotionService {
                 companyNotificationService.notifyCompany(comp.getId(), comp.getCompanyEmail(),
                         "Influencer Deliverable Submitted: " + saved.getMovieTitle(),
                         influencerUser.getFullName() + " submitted content for " + saved.getRequestCode() + " (" + saved.getStatus() + ")."));
+        return enrichRequests(List.of(saved)).get(0);
+    }
+
+    @Transactional
+    public Map<String, Object> deletePromotionVideoAsInfluencer(UserAccount influencerUser, Long requestId) {
+        InfluencerPromotionRequest req = findOwnedInfluencerRequest(influencerUser, requestId);
+        LocalDate expiry = req.getContractExpiryDate();
+        if (expiry == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Contract expiry date is not set; promotion video cannot be deleted yet."
+            );
+        }
+        if (LocalDate.now().isBefore(expiry)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Contract expiry date (" + expiry + ") has not been reached yet. You can delete the promotion video on or after " + expiry + "."
+            );
+        }
+        if ((req.getDraftUrl() == null || req.getDraftUrl().isBlank())
+                && (req.getLivePostUrl() == null || req.getLivePostUrl().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No promotion video link to delete.");
+        }
+        req.setDraftUrl(null);
+        req.setLivePostUrl(null);
+        req.setUpdatedAt(LocalDateTime.now());
+        InfluencerPromotionRequest saved = promoRequestRepo.save(req);
         return enrichRequests(List.of(saved)).get(0);
     }
 
@@ -728,6 +772,12 @@ public class MoviePromotionService {
             m.put("status", r.getStatus());
             m.put("draftUrl", nonBlank(r.getDraftUrl(), ""));
             m.put("livePostUrl", nonBlank(r.getLivePostUrl(), ""));
+            LocalDate expiry = r.getContractExpiryDate();
+            boolean expired = expiry != null && !LocalDate.now().isBefore(expiry);
+            boolean hasVideo = notBlank(r.getDraftUrl()) || notBlank(r.getLivePostUrl());
+            m.put("contractExpiryDate", expiry != null ? expiry.toString() : "");
+            m.put("contractExpired", expired);
+            m.put("canDeleteVideo", expired && hasVideo);
             m.put("postReachViews", r.getPostReachViews() != null ? r.getPostReachViews() : 0L);
             m.put("revisionNotes", nonBlank(r.getRevisionNotes(), ""));
             m.put("paymentStatus", r.getPaymentStatus());
@@ -751,6 +801,7 @@ public class MoviePromotionService {
         m.put("movieTitle", c.getMovieTitle());
         m.put("posterOrMediaKitUrl", nonBlank(c.getPosterOrMediaKitUrl(), ""));
         m.put("releaseOrAuditionDate", c.getReleaseOrAuditionDate() != null ? c.getReleaseOrAuditionDate().toString() : "");
+        m.put("contractExpiryDate", c.getContractExpiryDate() != null ? c.getContractExpiryDate().toString() : "");
         m.put("deliverableType", c.getDeliverableType());
         m.put("targetLanguage", nonBlank(c.getTargetLanguage(), ""));
         m.put("targetRegion", nonBlank(c.getTargetRegion(), ""));

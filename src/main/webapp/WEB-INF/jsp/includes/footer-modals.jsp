@@ -3,9 +3,9 @@
     <div class="mx-auto max-w-7xl px-4">
         <div class="grid grid-cols-1 gap-6 border-b border-white/15 pb-6 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-                <div class="mb-2 flex items-center gap-2">
-                    <span class="grid h-7 w-7 place-items-center rounded-lg" style="background: linear-gradient(135deg, #dc2626, #f59e0b);">
-                        <svg class="h-3.5 w-3.5 fill-white text-white" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <div class="mb-2 flex items-center gap-2.5">
+                    <span style="width:36px;height:36px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <img src="${pageContext.request.contextPath}/images/ew-logo.png" alt="Entertainment World Logo" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:50%;" />
                     </span>
                     <strong class="text-sm font-extrabold text-white">Entertainment World™</strong>
                 </div>

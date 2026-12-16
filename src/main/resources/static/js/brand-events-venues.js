@@ -335,6 +335,7 @@
                     const firstValid = [...startTimeEl.options].find((o) => !o.disabled && o.value !== '__CUSTOM__');
                     if (firstValid) startTimeEl.value = firstValid.value;
                 }
+                startTimeEl._ewSyncLabel?.();
             }
             if (endTimeEl) {
                 const isCustomEnd = endTimeEl.value === '__CUSTOM__';
@@ -365,6 +366,7 @@
                     const firstValid = [...endTimeEl.options].find((o) => !o.disabled && o.value !== '__CUSTOM__');
                     if (firstValid) endTimeEl.value = firstValid.value;
                 }
+                endTimeEl._ewSyncLabel?.();
             }
         };
         if (startTimeCustomEl) startTimeCustomEl.onchange = syncTimeConstraints;
@@ -388,6 +390,102 @@
             endDateEl.onchange = syncTimeConstraints;
         }
         if (startTimeEl) startTimeEl.onchange = syncTimeConstraints;
+        if (endTimeEl) endTimeEl.onchange = syncTimeConstraints;
+
+        const attachScrollableTimePicker = (sel) => {
+            if (!sel || sel.dataset.ewScrollEnhanced) return;
+            sel.dataset.ewScrollEnhanced = '1';
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'position:relative;width:100%;';
+            sel.parentNode.insertBefore(wrap, sel);
+            wrap.appendChild(sel);
+
+            // Hide native select visually but keep it in layout for native form validation
+            sel.style.cssText = 'position:absolute;inset:0;opacity:0;pointer-events:none;width:100%;height:100%;';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'ew-time-scroll-trigger';
+            trigger.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #d6d3d1;border-radius:10px;background:#fff;color:#111827;font-family:inherit;font-size:14px;cursor:pointer;text-align:left;';
+            const labelSpan = document.createElement('span');
+            const iconSpan = document.createElement('span');
+            iconSpan.textContent = '🕒 ▾';
+            iconSpan.style.cssText = 'font-size:12px;color:#64748b;flex-shrink:0;';
+            trigger.append(labelSpan, iconSpan);
+            wrap.insertBefore(trigger, sel);
+
+            const menu = document.createElement('div');
+            menu.hidden = true;
+            menu.style.cssText = 'position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:220px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.14);padding:4px;z-index:60;';
+            wrap.appendChild(menu);
+
+            const syncTriggerLabel = () => {
+                const opt = sel.selectedOptions[0] || sel.options[sel.selectedIndex];
+                labelSpan.textContent = opt ? opt.textContent : 'Select time';
+            };
+
+            const renderMenu = () => {
+                menu.innerHTML = '';
+                [...sel.options].forEach((opt) => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.textContent = opt.textContent;
+                    item.disabled = opt.disabled;
+                    const isSel = opt.value === sel.value;
+                    item.style.cssText = `display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:7px;font-family:inherit;font-size:13.5px;cursor:${opt.disabled ? 'not-allowed' : 'pointer'};background:${isSel ? '#be123c' : 'transparent'};color:${opt.disabled ? '#94a3b8' : (isSel ? '#ffffff' : '#0f172a')};font-weight:${isSel ? '700' : '500'};`;
+                    item.addEventListener('click', () => {
+                        if (opt.disabled) return;
+                        sel.value = opt.value;
+                        sel.dispatchEvent(new Event('change', { bubbles: true }));
+                        syncTriggerLabel();
+                        menu.hidden = true;
+                    });
+                    menu.appendChild(item);
+                });
+                const activeBtn = menu.querySelector('button[style*="background:#be123c"]');
+                if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+            };
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = menu.hidden;
+                document.querySelectorAll('.ew-time-scroll-menu-open').forEach((m) => {
+                    m.hidden = true;
+                    m.classList.remove('ew-time-scroll-menu-open');
+                });
+                if (willOpen) {
+                    renderMenu();
+                    menu.hidden = false;
+                    menu.classList.add('ew-time-scroll-menu-open');
+                }
+            });
+
+            // Allow mouse-wheel scrolling directly over the trigger to step through enabled times
+            trigger.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const enabled = [...sel.options].filter((o) => !o.disabled && o.value !== '__CUSTOM__');
+                if (!enabled.length) return;
+                const curIdx = Math.max(0, enabled.findIndex((o) => o.value === sel.value));
+                const nextIdx = Math.min(enabled.length - 1, Math.max(0, curIdx + (e.deltaY > 0 ? 1 : -1)));
+                sel.value = enabled[nextIdx].value;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                syncTriggerLabel();
+            }, { passive: false });
+
+            document.addEventListener('click', (e) => {
+                if (!wrap.contains(e.target)) {
+                    menu.hidden = true;
+                    menu.classList.remove('ew-time-scroll-menu-open');
+                }
+            });
+
+            sel._ewSyncLabel = syncTriggerLabel;
+            sel.addEventListener('change', syncTriggerLabel);
+            syncTriggerLabel();
+        };
+
+        attachScrollableTimePicker(startTimeEl);
+        attachScrollableTimePicker(endTimeEl);
         if (endTimeEl) endTimeEl.onchange = syncTimeConstraints;
         syncTimeConstraints();
 

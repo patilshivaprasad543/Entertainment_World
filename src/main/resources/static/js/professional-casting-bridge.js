@@ -21,9 +21,20 @@
     function renderMoviePromotionsModule() {
         const listEl = document.getElementById('movie-promotions-list');
         const badgeEl = document.getElementById('movie-promotions-nav-badge');
+        const bannerEl = document.getElementById('movie-promotions-plan-banner');
         const allItems = Array.isArray(cachedMoviePromos) ? cachedMoviePromos : [];
         const pendingCount = allItems.filter((m) => String(m.status || '').toUpperCase() === 'REQUEST_SENT').length;
         if (badgeEl) badgeEl.textContent = String(pendingCount > 0 ? pendingCount : allItems.length);
+        if (bannerEl && window.EWProPlanSync?.getLimits) {
+            const lim = window.EWProPlanSync.getLimits();
+            const atCap = lim.promotionsLimit >= 0 && lim.promotionsUsed >= lim.promotionsLimit;
+            const txt = lim.promotionsLimit < 0
+                ? `${lim.planName}: ${lim.promotionsUsed} monthly promotions used (Unlimited ★)`
+                : `${lim.planName}: ${lim.promotionsUsed} / ${lim.promotionsLimit} monthly promotions used (shared across Movie & Brand promotions)`;
+            bannerEl.innerHTML = `<div class="ew-plan-banner-text"><span>${esc(txt)}</span></div>${(atCap || lim.tier !== 'PRO') ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" data-goto-view="plans">Upgrade Plan →</button>' : ''}`;
+            bannerEl.classList.toggle('is-limit-hit', atCap);
+            bannerEl.hidden = false;
+        }
         if (!listEl) return;
 
         const q = (document.getElementById('movie-promotions-search')?.value || '').trim().toLowerCase();
@@ -44,31 +55,32 @@
         }
 
         listEl.innerHTML = filtered.map((m) => {
-            const paySt = String(m.paymentStatus || 'UNPAID').toUpperCase();
+            const paySt = String(m.paymentStatus || 'PENDING_MILESTONE').toUpperCase();
             const isEscrow = paySt === 'ESCROW_FUNDED';
-            const isReleased = paySt === 'RELEASED';
+            const isReleased = paySt === 'RELEASED' || paySt === 'PAID';
             const payBadgeStyle = isReleased
-                ? 'background:#dcfce7;color:#166534;font-weight:700;'
-                : (isEscrow ? 'background:#dbeafe;color:#1d4ed8;font-weight:700;' : '');
+                ? 'background:#16a34a;color:#ffffff;font-weight:700;'
+                : (isEscrow ? 'background:#2563eb;color:#ffffff;font-weight:700;' : 'background:#fef3c7;color:#92400e;font-weight:700;');
             const payLabel = isReleased
-                ? '✓ Payment Released'
-                : (isEscrow ? '💳 Escrow Funded (Payment Secured)' : paySt.replaceAll('_', ' '));
+                ? 'PAID / RELEASED'
+                : (isEscrow ? 'ESCROW_FUNDED' : (paySt === 'UNPAID' ? 'PENDING_MILESTONE' : paySt));
             return `
-            <article class="ew-panel ew-bridge-row" style="${m.isBoosted ? 'border:2px solid #f59e0b;background:#fffbeb;' : ''}">
+            <article class="ew-panel ew-bridge-row${m.isBoosted ? ' is-boosted' : ''}" style="${m.isBoosted ? 'border:1.5px solid rgba(251,191,36,0.68);background:rgba(44,18,10,0.72);' : ''}">
                 <div class="ew-bridge-row-info">
                     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                        ${m.isBoosted ? '<span class="ew-badge" style="background:#f59e0b;color:#fff;font-weight:800;">★ URGENT FEATURED</span>' : ''}
+                        ${m.isBoosted ? '<span class="ew-badge" style="background:rgba(245,158,11,0.92) !important;color:#1a0709 !important;border-color:rgba(253,230,138,0.65) !important;font-weight:800;">★ URGENT FEATURED</span>' : ''}
                         <span class="ew-badge audition">${esc(String(m.status || '').replaceAll('_', ' '))}</span>
                         <span class="ew-badge" style="${payBadgeStyle}">${esc(payLabel)}</span>
                     </div>
                     <strong>${esc(m.movieTitle)}</strong> <span class="ew-app-meta">(${esc(m.companyName)} • ${esc(m.deliverables)})</span>
                     <div class="ew-app-meta" style="margin-top:4px;">Offer: <strong>₹${Number(m.offerAmount || 0).toLocaleString('en-IN')}</strong> (${esc(m.offerType)}) ${m.targetLanguage ? `• ${esc(m.targetLanguage)}` : ''}</div>
-                    ${(isEscrow || isReleased) && m.razorpayPaymentId ? `<div class="ew-app-meta" style="color:#059669;font-weight:600;">Razorpay Payment ID: ${esc(m.razorpayPaymentId)}</div>` : ''}
+                    ${(isEscrow || isReleased) && m.razorpayPaymentId ? `<div class="ew-app-meta" style="color:#6ee7b7;font-weight:600;">Razorpay Payment ID: ${esc(m.razorpayPaymentId)}</div>` : ''}
                     ${m.customBrief ? `<div class="ew-app-meta">${esc(m.customBrief)}</div>` : ''}
-                    ${m.mandatoryHashtags ? `<div class="ew-app-meta" style="color:#be123c;"><strong>Hashtags:</strong> ${esc(m.mandatoryHashtags)}</div>` : ''}
-                    ${m.revisionNotes ? `<div class="ew-app-meta" style="color:#b91c1c;"><strong>Revision Note:</strong> ${esc(m.revisionNotes)}</div>` : ''}
+                    ${m.mandatoryHashtags ? `<div class="ew-app-meta" style="color:#fda4af;"><strong>Hashtags:</strong> ${esc(m.mandatoryHashtags)}</div>` : ''}
+                    ${m.revisionNotes ? `<div class="ew-app-meta" style="color:#fecaca;"><strong>Revision Note:</strong> ${esc(m.revisionNotes)}</div>` : ''}
                     ${m.draftUrl ? `<div class="ew-app-meta"><strong>Draft Link:</strong> <a href="${esc(m.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.draftUrl)} ↗</a></div>` : ''}
                     ${m.livePostUrl ? `<div class="ew-app-meta"><strong>Live Post:</strong> <a href="${esc(m.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.livePostUrl)} ↗</a></div>` : ''}
+                    ${m.contractExpiryDate ? `<div class="ew-app-meta"><strong>Contract Expiry:</strong> ${esc(m.contractExpiryDate)} ${m.contractExpired ? '<span class="ew-badge" style="background:rgba(16,185,129,0.22) !important;color:#6ee7b7 !important;border-color:rgba(110,231,183,0.42) !important;">Expired · Delete Unlocked</span>' : '<span class="ew-badge" style="background:rgba(245,158,11,0.22) !important;color:#fde68a !important;border-color:rgba(253,230,138,0.42) !important;">Active</span>'}</div>` : ''}
                     ${m.posterOrMediaKitUrl ? `<div style="margin-top:4px;"><a href="${esc(m.posterOrMediaKitUrl)}" target="_blank" rel="noopener noreferrer" class="ew-app-meta">Open Poster / Media Kit ↗</a></div>` : ''}
                 </div>
                 <div class="ew-bridge-row-actions">
@@ -79,6 +91,9 @@
                     ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(m.status) ? `
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-mod-draft" data-id="${m.id}" data-cur="${esc(m.draftUrl || '')}">Submit Draft / Live Link</button>
                     ` : ''}
+                    ${(m.draftUrl || m.livePostUrl) ? (m.canDeleteVideo
+                        ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-mod-del" data-id="${m.id}" style="color:#be123c;border-color:#fecdd3;">Delete Promotion Video</button>`
+                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled title="${esc(m.contractExpiryDate ? 'Locked until contract expiry ' + m.contractExpiryDate : 'Contract expiry date not set')}">${esc(m.contractExpiryDate ? 'Delete Locked until ' + m.contractExpiryDate : 'Delete Locked (No Expiry)')}</button>`) : ''}
                 </div>
             </article>`;
         }).join('');
@@ -92,9 +107,14 @@
                     body: JSON.stringify({ action: b.dataset.act })
                 });
                 await loadLiveAuditionsAndContracts();
+                window.EWProPlanSync?.refresh?.();
             } catch (err) {
                 b.disabled = false;
-                alert(err.message || 'Could not update movie promotion response.');
+                if (/limit|upgrade|plan/i.test(err?.message || '')) {
+                    window.EWProPlanSync?.handlePlanError?.(err);
+                } else {
+                    alert(err.message || 'Could not update movie promotion response.');
+                }
             }
         }));
         listEl.querySelectorAll('.mp-mod-draft').forEach((b) => b.addEventListener('click', async () => {
@@ -112,6 +132,17 @@
             } catch (err) {
                 b.disabled = false;
                 alert(err.message || 'Could not submit deliverable.');
+            }
+        }));
+        listEl.querySelectorAll('.mp-mod-del').forEach((b) => b.addEventListener('click', async () => {
+            if (!confirm('Delete your promotion video link(s) for this expired contract?')) return;
+            b.disabled = true;
+            try {
+                await api(`/api/professional/movie-promotions/${b.dataset.id}/video`, { method: 'DELETE' });
+                await loadLiveAuditionsAndContracts();
+            } catch (err) {
+                b.disabled = false;
+                alert(err.message || 'Could not delete promotion video.');
             }
         }));
     }
@@ -357,7 +388,7 @@
                     ${c.isSigned ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-pdf-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⬇ Download Signed PDF</button>` : ''}
                     ${!c.isSigned && !closed && c.kind !== 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-sign-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">Sign &amp; Accept →</button>` : ''}
                     ${!c.isSigned && !closed && c.kind === 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-accept-casting" data-id="${c.id}">Accept Contract</button>` : ''}
-                    ${!closed ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-dispute-btn" style="border-color:#fecdd3;color:#be123c;" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⚖ Raise Dispute</button>` : ''}
+                    ${!closed ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-dispute-btn" style="border-color:rgba(252,165,165,0.45);color:#fda4af;" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⚖ Raise Dispute</button>` : ''}
                 </div>
             </article>`;
         }).join('');
@@ -402,31 +433,31 @@
             document.getElementById('uc-support-dispute-modal')?.remove();
             const m = document.createElement('div');
             m.id = 'uc-support-dispute-modal';
-            m.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,0.62);display:flex;align-items:center;justify-content:center;padding:16px;';
+            m.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(10,3,5,0.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;';
             m.innerHTML = `
-                <div style="background:#fff;color:#0f172a;border-radius:16px;width:min(480px,100%);padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.3);">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                        <h3 style="margin:0;font-size:18px;">⚖ Raise Contract Dispute</h3>
-                        <button type="button" id="uc-sd-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;">&times;</button>
+                <div style="background:rgba(24,9,12,0.96);color:#f3e6e0;border:1px solid rgba(255,214,170,0.28);border-top:3px solid #dc2626;border-radius:16px;width:min(480px,100%);padding:22px;box-shadow:0 28px 70px rgba(0,0,0,0.68);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <h3 style="margin:0;font-size:18px;color:#ffffff;">⚖ Raise Contract Dispute</h3>
+                        <button type="button" id="uc-sd-close" style="border:1px solid rgba(255,214,170,0.35);background:rgba(220,38,38,0.85);color:#ffffff;border-radius:8px;width:28px;height:28px;cursor:pointer;">&times;</button>
                     </div>
-                    <div style="font-size:12.5px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:9px 11px;border-radius:8px;margin-bottom:12px;">
-                        <strong>Contract:</strong> ${esc(contract.title)} (${esc(contract.sourceLabel || contract.source)})
+                    <div style="font-size:12.5px;background:rgba(220,38,38,0.20);border:1px solid rgba(252,165,165,0.40);color:#fee2e2;padding:9px 11px;border-radius:8px;margin-bottom:12px;">
+                        <strong style="color:#ffffff;">Contract:</strong> ${esc(contract.title)} (${esc(contract.sourceLabel || contract.source)})
                     </div>
                     <form id="uc-sd-form" style="display:grid;gap:10px;">
-                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Reason *
-                            <select id="uc-sd-reason" required style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;color:#fde68a;">Reason *
+                            <select id="uc-sd-reason" required style="padding:8px;border:1px solid rgba(255,214,170,0.26);border-radius:8px;background:rgba(12,4,6,0.72);color:#fff7ed;">
                                 <option value="Payment Hold / Delay">Payment Hold / Delay</option>
                                 <option value="Missed Deadline / Schedule Breach">Missed Deadline / Schedule Breach</option>
                                 <option value="Terms / Scope Mismatch">Terms / Scope Mismatch</option>
                                 <option value="Unresponsive Party">Unresponsive Party</option>
                             </select>
                         </label>
-                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;">Details *
-                            <textarea id="uc-sd-desc" rows="4" required placeholder="Describe the contract issue clearly..." style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></textarea>
+                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;color:#fde68a;">Details *
+                            <textarea id="uc-sd-desc" rows="4" required placeholder="Describe the contract issue clearly..." style="padding:8px;border:1px solid rgba(255,214,170,0.26);border-radius:8px;background:rgba(12,4,6,0.72);color:#fff7ed;"></textarea>
                         </label>
                         <div style="display:flex;justify-content:flex-end;gap:8px;">
                             <button type="button" id="uc-sd-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
-                            <button type="submit" id="uc-sd-submit" class="ew-btn ew-btn-primary ew-btn-sm" style="background:#be123c;border-color:#be123c;">Submit Dispute</button>
+                            <button type="submit" id="uc-sd-submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Dispute</button>
                         </div>
                     </form>
                 </div>`;
@@ -502,7 +533,20 @@
                 'No event contracts sent by Event Organizers yet.'
             );
         }
+        window.__ewUpdateTotalContractsBadge?.();
     }
+
+    function updateTotalContractsBadge() {
+        const badge = document.getElementById('contracts-nav-badge');
+        if (!badge) return;
+        const m = Number(document.getElementById('movie-contracts-nav-badge')?.textContent || 0);
+        const e = Number(document.getElementById('event-contracts-nav-badge')?.textContent || 0);
+        const b = Number(document.getElementById('brand-contracts-nav-badge')?.textContent || 0);
+        const total = m + e + b;
+        badge.textContent = String(total);
+        badge.hidden = total <= 0;
+    }
+    window.__ewUpdateTotalContractsBadge = updateTotalContractsBadge;
 
     async function refreshAllContracts() {
         await Promise.all([
@@ -544,6 +588,10 @@
     document.querySelector('[data-view="movie-contracts"]')?.addEventListener('click', () => {
         refreshAllContracts();
     });
+    document.getElementById('contracts-refresh-all')?.addEventListener('click', refreshAllContracts);
+    document.querySelector('[data-view="contracts"]')?.addEventListener('click', () => {
+        refreshAllContracts();
+    });
     document.getElementById('event-contracts-filters')?.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-ec-filter]');
         if (!chip) return;
@@ -562,44 +610,161 @@
         else refreshAllContracts();
     });
 
+    function ensureDigitalSigModalStyles() {
+        if (document.getElementById('ew-digital-sig-style')) return;
+        const style = document.createElement('style');
+        style.id = 'ew-digital-sig-style';
+        style.textContent = `
+            #ew-digital-sig-backdrop {
+                position: fixed; inset: 0; z-index: 9995;
+                background: rgba(10, 3, 5, 0.78);
+                backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                display: flex; align-items: center; justify-content: center; padding: 18px;
+                animation: ewSigFadeIn 0.18s ease-out;
+            }
+            #ew-digital-sig-backdrop[hidden] { display: none !important; }
+            @keyframes ewSigFadeIn { from { opacity: 0; } to { opacity: 1; } }
+            .ew-sig-dialog {
+                width: min(100%, 540px); max-height: 92vh; overflow-y: auto;
+                background: rgba(24, 9, 12, 0.96); color: #f3e6e0; border-radius: 18px;
+                border: 1px solid rgba(255, 214, 170, 0.28);
+                border-top: 3px solid #dc2626;
+                box-shadow: 0 28px 70px rgba(0, 0, 0, 0.68);
+                font-family: inherit;
+            }
+            .ew-sig-head {
+                display: flex; justify-content: space-between; align-items: center; gap: 12px;
+                padding: 16px 22px;
+                background: linear-gradient(135deg, rgba(153, 27, 27, 0.50) 0%, rgba(24, 9, 12, 0.92) 100%);
+                border-bottom: 1px solid rgba(255, 214, 170, 0.20);
+                color: #ffffff;
+            }
+            .ew-sig-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #ffffff; letter-spacing: -0.01em; }
+            .ew-sig-head-sub { font-size: 11.5px; color: #fde68a; margin-top: 2px; }
+            .ew-sig-close {
+                width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255, 214, 170, 0.35);
+                background: rgba(220, 38, 38, 0.85); color: #ffffff; font-size: 20px; line-height: 1;
+                cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+                transition: background 0.15s ease;
+            }
+            .ew-sig-close:hover { background: #dc2626; }
+            .ew-sig-body { padding: 20px 22px; display: grid; gap: 15px; }
+            .ew-sig-summary {
+                padding: 12px 14px; border-radius: 12px;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 214, 170, 0.20);
+                display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            }
+            .ew-sig-summary-title { font-size: 14px; font-weight: 800; color: #ffffff; }
+            .ew-sig-summary-sub { font-size: 12.5px; color: #f3dcd4; margin-top: 2px; }
+            .ew-sig-fee-pill {
+                padding: 4px 10px; border-radius: 999px;
+                background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(110, 231, 183, 0.42);
+                color: #6ee7b7; font-size: 12px; font-weight: 800; white-space: nowrap;
+            }
+            .ew-sig-label { display: block; font-size: 12.5px; font-weight: 700; color: #fde68a; margin-bottom: 6px; }
+            .ew-sig-input {
+                width: 100%; box-sizing: border-box;
+                padding: 10px 13px; border-radius: 10px;
+                border: 1.5px solid rgba(255, 214, 170, 0.28); background: rgba(12, 4, 6, 0.72); color: #fff7ed;
+                font-size: 14px; font-family: inherit; outline: none;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+            .ew-sig-input:focus { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.24); }
+            .ew-sig-pad-wrap {
+                padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 214, 170, 0.22);
+            }
+            #ew-sig-canvas {
+                display: block; width: 100%; height: 155px;
+                border: 1.5px dashed #94a3b8; border-radius: 10px;
+                background: #ffffff; cursor: crosshair; touch-action: none;
+            }
+            .ew-sig-agree {
+                display: flex; align-items: flex-start; gap: 10px;
+                padding: 10px 12px; border-radius: 10px;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 214, 170, 0.20);
+                font-size: 13px; color: #f3dcd4; cursor: pointer; line-height: 1.4;
+            }
+            .ew-sig-agree input[type="checkbox"] {
+                width: 16px !important; height: 16px !important; margin: 2px 0 0;
+                flex-shrink: 0; accent-color: #dc2626; cursor: pointer;
+            }
+            .ew-sig-err {
+                padding: 9px 12px; border-radius: 10px;
+                background: rgba(220, 38, 38, 0.22); border: 1px solid rgba(252, 165, 165, 0.45);
+                color: #fecaca; font-size: 12.5px; font-weight: 600; margin: 0;
+            }
+            .ew-sig-footer {
+                display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px;
+                border-top: 1px solid rgba(255, 214, 170, 0.20);
+            }
+            .ew-sig-btn-clear {
+                padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+                background: rgba(255, 255, 255, 0.08); color: #fff7ed; border: 1px solid rgba(255, 214, 170, 0.28); cursor: pointer;
+            }
+            .ew-sig-btn-clear:hover { background: rgba(220, 38, 38, 0.35); color: #ffffff; }
+            .ew-sig-btn-cancel {
+                padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+                background: rgba(255, 255, 255, 0.08); color: #fff7ed; border: 1px solid rgba(255, 214, 170, 0.28); cursor: pointer;
+            }
+            .ew-sig-btn-cancel:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+            .ew-sig-btn-submit {
+                padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 700;
+                background: linear-gradient(135deg, #dc2626, #991b1b); color: #ffffff;
+                border: 1px solid rgba(255, 214, 170, 0.35); cursor: pointer; box-shadow: 0 8px 18px rgba(220, 38, 38, 0.35);
+            }
+            .ew-sig-btn-submit:hover:not(:disabled) { filter: brightness(1.05); }
+            .ew-sig-btn-submit:disabled { opacity: 0.65; cursor: wait; }
+        `;
+        document.head.appendChild(style);
+    }
+
     function openDigitalSignatureModal(contract) {
+        ensureDigitalSigModalStyles();
         let backdrop = document.getElementById('ew-digital-sig-backdrop');
         if (!backdrop) {
             backdrop = document.createElement('div');
             backdrop.id = 'ew-digital-sig-backdrop';
             document.body.appendChild(backdrop);
         }
-        backdrop.style.cssText = 'position:fixed;inset:0;z-index:9995;background:rgba(15,23,42,0.68);display:flex;align-items:center;justify-content:center;padding:16px;';
+        backdrop.removeAttribute('style');
         backdrop.innerHTML = `
-            <div role="dialog" aria-modal="true" style="width:min(100%,540px);background:#ffffff;color:#0f172a;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,0.35);overflow:hidden;max-height:92vh;overflow-y:auto;">
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">
-                    <h2 style="margin:0;font-size:18px;font-weight:800;">Digital Contract Signature</h2>
-                    <button type="button" id="ew-sig-close" aria-label="Close" style="background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:#475569;">&times;</button>
+            <div class="ew-sig-dialog" role="dialog" aria-modal="true" aria-labelledby="ew-sig-modal-title">
+                <div class="ew-sig-head">
+                    <div>
+                        <h2 id="ew-sig-modal-title">✍ Digital Contract Signature</h2>
+                        <div class="ew-sig-head-sub">Sign below to legally accept this agreement</div>
+                    </div>
+                    <button type="button" id="ew-sig-close" class="ew-sig-close" aria-label="Close">&times;</button>
                 </div>
-                <div style="padding:18px 20px;display:grid;gap:12px;">
-                    <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
-                        <strong>${esc(contract.title)}</strong>
-                        <div class="ew-app-meta">${esc(contract.subtitle)} • Fee: ₹${Number(contract.amount || 0).toLocaleString('en-IN')}</div>
-                    </div>
-                    <div>
-                        <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">Full Legal Name <span style="color:#be123c;">*</span></label>
-                        <input type="text" id="ew-sig-name" class="ew-input" placeholder="Enter your full legal name" required>
-                    </div>
-                    <div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                            <label style="font-size:13px;font-weight:700;">Draw Your Signature Below <span style="color:#be123c;">*</span></label>
-                            <button type="button" id="ew-sig-clear" class="ew-btn ew-btn-outline ew-btn-sm">Clear Pad</button>
+                <div class="ew-sig-body">
+                    <div class="ew-sig-summary">
+                        <div style="min-width:0;">
+                            <div class="ew-sig-summary-title">${esc(contract.title)}</div>
+                            <div class="ew-sig-summary-sub">${esc(contract.subtitle)}</div>
                         </div>
-                        <canvas id="ew-sig-canvas" width="480" height="150" style="width:100%;height:150px;border:1.5px dashed #94a3b8;border-radius:10px;background:#fff;cursor:crosshair;touch-action:none;"></canvas>
+                        <span class="ew-sig-fee-pill">Fee: ₹${Number(contract.amount || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                    <div>
+                        <label class="ew-sig-label" for="ew-sig-name">Full Legal Name <span style="color:#be123c;">*</span></label>
+                        <input type="text" id="ew-sig-name" class="ew-sig-input" placeholder="Enter your full legal name" required>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <label class="ew-sig-label" style="margin:0;">Draw Your Signature Below <span style="color:#be123c;">*</span></label>
+                            <button type="button" id="ew-sig-clear" class="ew-sig-btn-clear">Clear Pad</button>
+                        </div>
+                        <div class="ew-sig-pad-wrap">
+                            <canvas id="ew-sig-canvas" width="480" height="155"></canvas>
+                        </div>
+                    </div>
+                    <label class="ew-sig-agree">
                         <input type="checkbox" id="ew-sig-agree">
                         <span>I have read the contract terms and agree to sign digitally.</span>
                     </label>
-                    <p id="ew-sig-err" class="ew-app-meta" style="color:#be123c;margin:0;" hidden></p>
-                    <div style="display:flex;justify-content:flex-end;gap:8px;">
-                        <button type="button" id="ew-sig-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
-                        <button type="button" id="ew-sig-submit" class="ew-btn ew-btn-primary ew-btn-sm">Sign &amp; Submit Contract</button>
+                    <p id="ew-sig-err" class="ew-sig-err" hidden></p>
+                    <div class="ew-sig-footer">
+                        <button type="button" id="ew-sig-cancel" class="ew-sig-btn-cancel">Cancel</button>
+                        <button type="button" id="ew-sig-submit" class="ew-sig-btn-submit">Sign &amp; Submit Contract</button>
                     </div>
                 </div>
             </div>`;
@@ -732,63 +897,15 @@
         };
     }
 
-    function renderCastingPaymentsModule(payments) {
-        const panel = document.getElementById('pro-casting-payments-panel');
-        if (!panel) return;
-        const rows = Array.isArray(payments) ? payments : [];
-        const paidTotal = rows.filter((p) => ['PAID', 'REIMBURSED'].includes(String(p.paymentStatus || '').toUpperCase()))
-            .reduce((s, p) => s + Number(p.amountInr || 0), 0);
-        const pendingTotal = rows.filter((p) => String(p.paymentStatus || '').toUpperCase() === 'PENDING')
-            .reduce((s, p) => s + Number(p.amountInr || 0), 0);
-
-        panel.innerHTML = `
-            <div class="ew-panel">
-                <div class="ew-section-head" style="margin-bottom:10px;">
-                    <div>
-                        <h2 class="ew-section-title" style="margin:0;">Studio Actor Fees &amp; Payments (${rows.length})</h2>
-                        <span class="ew-meta-note">Paid: ₹${paidTotal.toLocaleString('en-IN')} • Pending: ₹${pendingTotal.toLocaleString('en-IN')}</span>
-                    </div>
-                </div>
-                ${rows.length ? rows.map((p) => {
-                    const st = String(p.paymentStatus || 'PENDING').toUpperCase();
-                    const isPaid = st === 'PAID' || st === 'REIMBURSED';
-                    const rawDt = String(p.paymentDateTime || p.expenseDate || '').trim();
-                    let dtLabel = rawDt;
-                    if (rawDt) {
-                        const d = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? new Date(`${rawDt}T00:00:00`) : new Date(rawDt);
-                        if (!Number.isNaN(d.getTime())) {
-                            const datePart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                            dtLabel = /T\d{2}:\d{2}/.test(rawDt)
-                                ? `${datePart}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`
-                                : datePart;
-                        }
-                    }
-                    return `
-                    <div class="ew-panel ew-bridge-row" style="margin-top:8px;">
-                        <div class="ew-bridge-row-info">
-                            <strong>${esc(p.title || 'Actor Fee')}</strong>
-                            <div class="ew-app-meta">${esc(p.companyName || 'Casting Studio')} • ${esc(p.projectTitle || 'Production')}${dtLabel ? ` • Paid/Logged: ${esc(dtLabel)}` : ''}</div>
-                            <div class="ew-app-meta">Amount: <strong>₹${Number(p.amountInr || 0).toLocaleString('en-IN')}</strong> via ${esc(p.paymentMethod || 'UPI')}${p.notes ? ` · ${esc(p.notes)}` : ''}</div>
-                        </div>
-                        <span class="ew-badge ${isPaid ? 'accepted' : 'shortlisted'}">${esc(st)}</span>
-                    </div>`;
-                }).join('') : '<p class="ew-app-meta" style="margin:0;">No actor fee payments logged by casting studios yet.</p>'}
-            </div>`;
-    }
-
     async function loadLiveAuditionsAndContracts() {
         const box = document.getElementById('pro-live-casting-panel');
         try {
-            const [auditions, contracts, notifs, offers, artistContracts, studioMessages, shootSchedules, moviePromos, castingPayments] = await Promise.all([
+            const [auditions, contracts, offers, artistContracts, moviePromos] = await Promise.all([
                 box ? api('/api/professional/casting/auditions') : Promise.resolve([]),
                 api('/api/professional/casting/contracts'),
-                box ? api('/api/professional/casting/notifications') : Promise.resolve([]),
                 api('/api/professional/casting/offers').catch(() => []),
                 api('/api/professional/casting/artist-contracts').catch(() => []),
-                box ? api('/api/professional/casting/studio-messages').catch(() => []) : Promise.resolve([]),
-                box ? api('/api/professional/casting/shoot-schedules').catch(() => []) : Promise.resolve([]),
-                api('/api/professional/movie-promotions').catch(() => []),
-                api('/api/professional/casting/payments').catch(() => [])
+                api('/api/professional/movie-promotions').catch(() => [])
             ]);
             cachedArtistContracts = artistContracts || [];
             cachedCastingContracts = contracts || [];
@@ -796,136 +913,26 @@
             renderRoleOffersModule(offers || []);
             renderMovieContractsModule();
             renderMoviePromotionsModule();
-            renderCastingPaymentsModule(castingPayments || []);
             if (!box) return;
+
             box.innerHTML = `
-                <div class="ew-bridge-stack">
-                    <div class="ew-panel ew-bridge-card">
-                        <div class="ew-bridge-head">
-                            <div>
-                                <h2 class="ew-section-title">Role Offers &amp; Agreements (${offers.length})</h2>
-                                <span class="ew-bridge-sub">Formal role offers, studio contracts, shoot dates &amp; direct chats</span>
-                            </div>
-                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-live-refresh-btn">Refresh</button>
-                        </div>
-                        ${offers.map((o) => `
-                            <div class="ew-panel ew-bridge-row" style="margin-top:8px;">
-                                <div class="ew-bridge-row-info">
-                                    <strong>${esc(o.projectTitle)} — ${esc(o.roleName)}</strong> (${esc(o.companyName)})
-                                    <div class="ew-app-meta">Remuneration: ₹${esc(o.remuneration)} (${esc(o.remunerationBasis)}) • Shoot Dates: ${esc(o.shootingDates || 'TBD')} • Status: <strong>${esc(o.status)}</strong></div>
-                                    ${o.roleDetails ? `<div class="ew-app-meta">${esc(o.roleDetails)}</div>` : ''}
-                                    ${o.workingConditions ? `<div class="ew-app-meta">Terms: ${esc(o.workingConditions)}</div>` : ''}
-                                </div>
-                                ${o.status === 'OFFER_SENT' ? `
-                                    <div class="ew-bridge-row-actions">
-                                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm po-acc" data-id="${o.id}">Accept Offer</button>
-                                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm po-dec" data-id="${o.id}">Decline</button>
-                                    </div>` : `<span class="ew-badge shortlisted">${esc(o.status)}</span>`}
-                            </div>`).join('') || '<p class="ew-app-meta">No formal role offers received yet.</p>'}
-
-                        <h3 style="margin-top:16px;">Studio Artist Agreements (${artistContracts.length})</h3>
-                        ${artistContracts.map((c) => {
-                            const signed = ['SIGNED', 'ACTIVE', 'COMPLETED'].includes(String(c.contractStatus || '').toUpperCase());
-                            return `
-                            <div class="ew-panel ew-bridge-row" style="margin-top:8px;">
-                                <div class="ew-bridge-row-info">
-                                    <strong>${esc(c.contractTitle)}</strong> (${esc(c.companyName)} — ${esc(c.projectTitle)})
-                                    <div class="ew-app-meta">Fee: ₹${esc(c.compensationAmount)} • ${esc(c.paymentTerms || '')} • Dates: ${esc(c.shootingDates || 'TBD')} [<strong>${esc(c.contractStatus)}</strong>]</div>
-                                    ${c.workingConditions ? `<div class="ew-app-meta">Working Conditions: ${esc(c.workingConditions)}</div>` : ''}
-                                    ${c.actorSignatureName ? `<div class="ew-app-meta">✍ Signed as ${esc(c.actorSignatureName)}</div>` : ''}
-                                </div>
-                                <div class="ew-bridge-row-actions">
-                                    ${c.documentPath ? `<a href="${esc(c.documentPath)}" target="_blank" class="ew-btn ew-btn-outline ew-btn-sm">View Agreement ↗</a>` : ''}
-                                    ${!signed ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm pac-sign" data-id="${c.id}">Sign Agreement →</button>` : ''}
-                                </div>
-                            </div>`;
-                        }).join('') || '<p class="ew-app-meta">No studio agreements issued yet.</p>'}
-
-                        <h3 style="margin-top:16px;">Studio Actor Fees &amp; Payments (${castingPayments.length})</h3>
-                        ${castingPayments.map((p) => {
-                            const isPaid = ['PAID', 'REIMBURSED'].includes(String(p.paymentStatus || '').toUpperCase());
-                            return `
-                            <div class="ew-panel ew-bridge-row" style="margin-top:8px;">
-                                <div class="ew-bridge-row-info">
-                                    <strong>${esc(p.title)}</strong> (${esc(p.companyName)} — ${esc(p.projectTitle)})
-                                    <div class="ew-app-meta">₹${Number(p.amountInr || 0).toLocaleString('en-IN')} • ${esc(p.paymentMethod || '')} • ${esc(p.expenseDate || '')}</div>
-                                </div>
-                                <span class="ew-badge ${isPaid ? 'accepted' : 'shortlisted'}">${esc(p.paymentStatus || 'PENDING')}</span>
-                            </div>`;
-                        }).join('') || '<p class="ew-app-meta">No actor fee payments logged yet.</p>'}
-
-                        <h3 style="margin-top:16px;">Confirmed Shooting Schedules (${shootSchedules.length})</h3>
-                        ${shootSchedules.map((s) => `
-                            <div class="ew-panel" style="padding:10px;margin-top:8px;">
-                                <strong>${esc(s.projectTitle)}</strong> — ${esc(s.sceneTitle || 'Shoot Day')} • ${esc(s.shootDate)} (${esc(s.callTime)} - ${esc(s.wrapTime)})
-                                <div class="ew-app-meta">📍 ${esc(s.location || 'TBD')} • Status: <strong>${esc(s.status)}</strong></div>
-                            </div>`).join('') || '<p class="ew-app-meta">No assigned shoot dates scheduled yet.</p>'}
-
-                        <h3 style="margin-top:16px;">Direct Studio Chats &amp; Project Messages (${studioMessages.length})</h3>
-                        <div id="pro-studio-chat-list">
-                            ${studioMessages.slice(0, 10).map((m) => `
-                                <div style="padding:8px 10px;border:1px solid #eee;border-radius:10px;margin-top:6px;">
-                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                                        <strong>${esc(m.companyName)} — ${esc(m.subject)}</strong>
-                                        <span class="module-tag">${m.senderRole === 'ACTOR' ? 'You Sent' : 'Studio'} • ${esc(m.projectTitle)}</span>
-                                    </div>
-                                    <div class="ew-app-meta">${esc(m.messageBody)}</div>
-                                    ${m.attachmentUrl ? `<div><a href="${esc(m.attachmentUrl)}" target="_blank" class="ew-app-meta">📎 ${esc(m.attachmentName || 'Attachment')} ↗</a></div>` : ''}
-                                    <div style="margin-top:6px;display:flex;gap:6px;">
-                                        <input type="text" class="ew-input pro-reply-input" placeholder="Reply to ${esc(m.companyName)}..." style="flex:1;padding:6px 10px;">
-                                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-reply-btn" data-cid="${m.companyId}" data-pid="${m.projectId || ''}" data-subj="Re: ${esc(m.subject)}">Reply</button>
-                                    </div>
-                                </div>`).join('') || '<p class="ew-app-meta">No direct studio messages yet.</p>'}
-                        </div>
-                    </div>
-
-                    <div class="ew-panel ew-bridge-card">
-                        <div class="ew-bridge-head">
-                            <div>
-                                <h2 class="ew-section-title">Movie Promotion Requests (${moviePromos.length})</h2>
-                                <span class="ew-bridge-sub">Movie promotion invites &amp; deliverables from casting &amp; production studios</span>
-                            </div>
-                            <span class="ew-bridge-count">${moviePromos.length}</span>
-                        </div>
-                        <div class="ew-bridge-list">
-                            ${moviePromos.map((m) => `
-                                <div class="ew-panel ew-bridge-row" style="${m.isBoosted ? 'border:2px solid #f59e0b;background:#fffbeb;' : ''}">
-                                    <div class="ew-bridge-row-info">
-                                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                                            ${m.isBoosted ? '<span class="ew-badge" style="background:#f59e0b;color:#fff;font-weight:800;">★ URGENT FEATURED</span>' : ''}
-                                            <span class="ew-badge audition">${esc(String(m.status || '').replaceAll('_', ' '))}</span>
-                                            <span class="ew-badge">${esc(String(m.paymentStatus || '').replaceAll('_', ' '))}</span>
-                                        </div>
-                                        <strong>${esc(m.movieTitle)}</strong> <span class="ew-app-meta">(${esc(m.companyName)} • ${esc(m.deliverables)})</span>
-                                        <div class="ew-app-meta">Offer: <strong>₹${Number(m.offerAmount || 0).toLocaleString('en-IN')}</strong> (${esc(m.offerType)}) ${m.targetLanguage ? `• ${esc(m.targetLanguage)}` : ''}</div>
-                                        ${m.customBrief ? `<div class="ew-app-meta">${esc(m.customBrief)}</div>` : ''}
-                                        ${m.mandatoryHashtags ? `<div class="ew-app-meta" style="color:#be123c;"><strong>Hashtags:</strong> ${esc(m.mandatoryHashtags)}</div>` : ''}
-                                        ${m.revisionNotes ? `<div class="ew-app-meta" style="color:#b91c1c;"><strong>Revision Note:</strong> ${esc(m.revisionNotes)}</div>` : ''}
-                                        ${m.posterOrMediaKitUrl ? `<div style="margin-top:4px;"><a href="${esc(m.posterOrMediaKitUrl)}" target="_blank" rel="noopener noreferrer" class="ew-app-meta">Open Poster / Media Kit ↗</a></div>` : ''}
-                                    </div>
-                                    <div class="ew-bridge-row-actions">
-                                        ${m.status === 'REQUEST_SENT' ? `
-                                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm mp-pro-resp" data-id="${m.id}" data-act="ACCEPT">Accept</button>
-                                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-pro-resp" data-id="${m.id}" data-act="DECLINE">Decline</button>
-                                        ` : ''}
-                                        ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(m.status) ? `
-                                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm mp-pro-draft" data-id="${m.id}" data-cur="${esc(m.draftUrl || '')}">Submit Draft / Live Link</button>
-                                        ` : ''}
-                                    </div>
-                                </div>`).join('') || '<div class="ew-bridge-empty">No movie promotion requests from casting studios yet.</div>'}
-                        </div>
-                    </div>
-
+                <div class="ew-bridge-stack" style="margin-bottom:20px;">
                     <div class="ew-panel ew-bridge-card">
                         <div class="ew-bridge-head">
                             <div>
                                 <h2 class="ew-section-title">Live Studio Audition Invitations</h2>
-                                <span class="ew-bridge-sub">Direct audition slots &amp; schedules from casting studios</span>
+                                <span class="ew-bridge-sub">Direct audition slots scheduled by Casting Portals (Schedule, Studio Chats &amp; Contracts open in their dedicated tabs)</span>
                             </div>
                             <div class="ew-bridge-head-actions">
                                 <span class="ew-bridge-count">${auditions.length}</span>
                                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-live-refresh-btn">Refresh</button>
                             </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px;">
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="my-schedule">My Schedule &amp; Shoot Call Sheets &rarr;</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-open-live-chat">Studio Chat &rarr;</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="contracts">Contracts &amp; Agreements &rarr;</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="movie-promotions">Movie Promotions (${moviePromos.length}) &rarr;</button>
                         </div>
                         <div class="ew-bridge-list">
                             ${auditions.map((a) => {
@@ -951,148 +958,15 @@
                             }).join('') || '<div class="ew-bridge-empty">No live studio audition invitations yet.</div>'}
                         </div>
                     </div>
-
-                    <div class="ew-bridge-grid-2">
-                        <div class="ew-panel ew-bridge-card">
-                            <div class="ew-bridge-head">
-                                <div>
-                                    <h3>My Casting Contracts</h3>
-                                    <span class="ew-bridge-sub">Production agreements &amp; fee terms</span>
-                                </div>
-                                <span class="ew-bridge-count">${contracts.length}</span>
-                            </div>
-                            <div class="ew-bridge-list">
-                                ${contracts.map((c) => `
-                                    <div class="ew-panel ew-bridge-row">
-                                        <div class="ew-bridge-row-info">
-                                            <strong>${esc(c.contractNumber)}</strong>
-                                            <span class="ew-app-meta">${esc(c.serviceDetails)} • ₹${Number(c.agreedAmount || 0).toLocaleString('en-IN')}</span>
-                                            <div><span class="ew-badge ${c.contractStatus === 'ACCEPTED' ? 'shortlisted' : 'audition'}">${esc(c.contractStatus)}</span></div>
-                                        </div>
-                                        ${c.contractStatus === 'SENT' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm pc-acc" data-id="${c.id}">Accept Contract</button>` : ''}
-                                    </div>`).join('') || '<div class="ew-bridge-empty">No casting contracts yet.</div>'}
-                            </div>
-                        </div>
-
-                        <div class="ew-panel ew-bridge-card">
-                            <div class="ew-bridge-head">
-                                <div>
-                                    <h3>Casting Notifications</h3>
-                                    <span class="ew-bridge-sub">Audition schedules, casting application updates &amp; contract alerts</span>
-                                </div>
-                                <span class="ew-bridge-count">${notifs.length}</span>
-                            </div>
-                            <div class="ew-bridge-notif-list">
-                                ${notifs.slice(0, 8).map((n) => `
-                                    <div class="ew-bridge-notif-item">
-                                        <strong>${esc(n.title)}</strong>
-                                        <p>${esc(n.message)}</p>
-                                    </div>`).join('') || '<div class="ew-bridge-empty">No notifications yet.</div>'}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="ew-panel ew-bridge-card">
-                        <div class="ew-bridge-head">
-                            <div>
-                                <h3>Discover Service Vendors</h3>
-                                <span class="ew-bridge-sub">Book Camera, Audio, Makeup, Lighting &amp; Studio partners for self-tapes or shoots</span>
-                            </div>
-                        </div>
-                        <div class="ew-bridge-search-bar">
-                            <input id="pro-ven-cat" class="ew-input" placeholder="Category (Camera, Audio, Makeup...)">
-                            <input id="pro-ven-city" class="ew-input" placeholder="City">
-                            <button type="button" id="pro-ven-search-btn" class="ew-btn ew-btn-primary ew-btn-sm">Search Vendors</button>
-                        </div>
-                        <div id="pro-ven-results"></div>
-                    </div>
                 </div>`;
-            document.getElementById('pro-ven-search-btn')?.addEventListener('click', async () => {
-                const params = new URLSearchParams();
-                const c = document.getElementById('pro-ven-cat').value.trim();
-                const l = document.getElementById('pro-ven-city').value.trim();
-                if (c) params.set('category', c);
-                if (l) params.set('city', l);
-                const [vendors, myEnqs] = await Promise.all([
-                    api(`/api/professional/vendors/search?${params.toString()}`),
-                    api('/api/professional/vendors/enquiries')
-                ]);
-                const rEl = document.getElementById('pro-ven-results');
-                rEl.innerHTML = (vendors.map((v) => `
-                    <div class="ew-panel" style="padding:10px;margin-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-                        <div><strong>${esc(v.businessName)}</strong> (${esc(v.vendorCategory)} • ${esc(v.city || '')}) — Starting ₹${v.startingPrice}</div>
-                        <div style="display:flex;gap:6px;">
-                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm pv-enq" data-id="${v.vendorId}" data-name="${esc(v.businessName)}">Send Enquiry</button>
-                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pv-wish" data-id="${v.vendorId}" data-name="${esc(v.businessName)}" data-sub="${esc(v.vendorCategory)}">Shortlist</button>
-                        </div>
-                    </div>`).join('') || '<p class="ew-app-meta">No vendors matched.</p>')
-                    + `<h4 style="margin-top:12px;">My Vendor Enquiries (${myEnqs.length})</h4>`
-                    + (myEnqs.map((e) => `<div style="padding:4px 0;"><small><strong>${esc(e.bookingCode)}</strong> — ${esc(e.vendorName)} (${esc(e.eventDate)}) [${esc(e.status)}]</small></div>`).join('') || '<p class="ew-app-meta">No enquiries sent yet.</p>');
-                rEl.querySelectorAll('.pv-enq').forEach((b) => b.addEventListener('click', async () => {
-                    const dt = prompt(`Required Date (YYYY-MM-DD) for ${b.dataset.name}:`, new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
-                    if (!dt) return;
-                    const req = prompt('Service Requirements:', 'Portfolio / shoot support');
-                    if (req === null) return;
-                    await api(`/api/professional/vendors/${b.dataset.id}/enquiry`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventDate: dt, requirements: req, eventName: 'Professional Shoot' }) });
-                    document.getElementById('pro-ven-search-btn').click();
-                }));
-                rEl.querySelectorAll('.pv-wish').forEach((b) => b.addEventListener('click', async () => {
-                    try {
-                        await api('/api/professional/vendors/wishlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetId: Number(b.dataset.id), title: b.dataset.name, subtitle: b.dataset.sub }) });
-                        alert('Shortlisted!');
-                    } catch (err) { alert(err.message); }
-                }));
-            });
+
             box.querySelectorAll('.pro-live-refresh-btn').forEach((btn) => btn.addEventListener('click', loadLiveAuditionsAndContracts));
-            box.querySelectorAll('.po-acc').forEach((b) => b.addEventListener('click', async () => {
-                await api(`/api/professional/casting/offers/${b.dataset.id}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ACCEPT' }) });
-                loadLiveAuditionsAndContracts();
-            }));
-            box.querySelectorAll('.po-dec').forEach((b) => b.addEventListener('click', async () => {
-                const note = prompt('Optional decline note:', 'Unavailable for shoot dates') || '';
-                await api(`/api/professional/casting/offers/${b.dataset.id}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'DECLINE', note }) });
-                loadLiveAuditionsAndContracts();
-            }));
-            box.querySelectorAll('.pac-sign').forEach((b) => b.addEventListener('click', async () => {
-                const signatureName = prompt('Type your full legal name to digitally sign this agreement:');
-                if (!signatureName || !signatureName.trim()) return;
-                await api(`/api/professional/casting/artist-contracts/${b.dataset.id}/sign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ signatureName: signatureName.trim() }) });
-                loadLiveAuditionsAndContracts();
-            }));
-            box.querySelectorAll('.pro-reply-btn').forEach((b) => b.addEventListener('click', async () => {
-                const input = b.parentElement.querySelector('.pro-reply-input');
-                const messageBody = (input?.value || '').trim();
-                if (!messageBody) return;
-                await api('/api/professional/casting/studio-messages', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        companyId: Number(b.dataset.cid),
-                        projectId: b.dataset.pid ? Number(b.dataset.pid) : null,
-                        subject: b.dataset.subj || 'Actor Reply',
-                        messageBody
-                    })
-                });
-                loadLiveAuditionsAndContracts();
-            }));
-            box.querySelectorAll('.mp-pro-resp').forEach((b) => b.addEventListener('click', async () => {
-                await api(`/api/professional/movie-promotions/${b.dataset.id}/respond`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: b.dataset.act })
-                });
-                loadLiveAuditionsAndContracts();
-            }));
-            box.querySelectorAll('.mp-pro-draft').forEach((b) => b.addEventListener('click', async () => {
-                const draftUrl = prompt('Paste your Draft Video / Reel Review Link:', b.dataset.cur || 'https://drive.google.com/...');
-                if (draftUrl === null) return;
-                const livePostUrl = prompt('Live Post URL (leave blank if still in draft review):', '') || '';
-                await api(`/api/professional/movie-promotions/${b.dataset.id}/submit-deliverable`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ draftUrl: draftUrl.trim(), livePostUrl: livePostUrl.trim() })
-                });
-                loadLiveAuditionsAndContracts();
+            box.querySelectorAll('.pro-open-live-chat').forEach((btn) => btn.addEventListener('click', () => {
+                if (window.EWWorkflowChat?.openWith) {
+                    window.EWWorkflowChat.openWith();
+                } else {
+                    document.getElementById('ew-wf-chat-btn')?.click();
+                }
             }));
             box.querySelectorAll('.pa-acc').forEach((b) => b.addEventListener('click', async () => {
                 b.disabled = true;
@@ -1106,10 +980,6 @@
                 await api(`/api/professional/casting/auditions/${b.dataset.id}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'DECLINE', reason }) });
                 await loadLiveAuditionsAndContracts();
                 window.dispatchEvent(new CustomEvent('ew:audition-updated', { detail: { source: 'bridge' } }));
-            }));
-            box.querySelectorAll('.pc-acc').forEach((b) => b.addEventListener('click', async () => {
-                await api(`/api/platform/contracts/${b.dataset.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'ACCEPTED' }) });
-                loadLiveAuditionsAndContracts();
             }));
         } catch {
             // Ignore if not signed in as ACTOR

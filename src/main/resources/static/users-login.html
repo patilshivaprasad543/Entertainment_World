@@ -3,154 +3,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Users Login — Entertainment World</title>
-    <link rel="stylesheet" href="/css/auth.css">
-    <link rel="stylesheet" href="/css/ew-unified-dashboard.css?v=4">
+    <link rel="stylesheet" href="/css/users-cinema-login.css?v=4">
 </head>
-<body data-role="USER" data-endpoint="/api/auth/users" data-mode="user">
-    <main class="pro-auth-shell">
-        <!-- Left Cinema Showcase Panel (Matches Professional Login Design) -->
-        <aside class="pro-showcase" aria-label="Users portal overview">
-            <div class="pro-showcase-bg" aria-hidden="true"></div>
-            <div class="pro-showcase-inner">
-                <div class="pro-showcase-top">
-                    <a href="/index.html#register-section" class="pro-back-pill">&larr; All Modules</a>
-                    <div class="pro-brand-lockup">
-                        <span class="pro-brand-logo" aria-hidden="true">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                            </svg>
-                        </span>
-                        <div>
-                            <span class="pro-brand-name">Entertainment World</span>
-                            <span class="pro-brand-sub">USERS PORTAL</span>
-                        </div>
-                    </div>
-                </div>
+<body class="ew-users-cinema" data-role="USER" data-endpoint="/api/auth/users" data-mode="user">
+    <div class="sn-wall" aria-hidden="true">
+        <img class="sn-photo" id="sn-photo" alt="" src="/images/cinema-hall-bg.jpg">
+        <canvas class="sn-gl"></canvas>
+    </div>
 
-                <div class="pro-showcase-copy">
-                    <span class="pro-eyebrow">AUDIENCE &amp; MEMBER NETWORK</span>
-                    <h1>Your front-row pass to <em>cinema &amp; events</em>.</h1>
-                    <p>Movies &amp; streaming, event passes, brand deals, and verified talent updates in one unified member workspace.</p>
-
-                    <div class="pro-highlights">
-                        <div class="pro-highlight-item">
-                            <span class="pro-hl-num">01</span>
-                            <div>
-                                <strong>Movies, Streaming &amp; Releases</strong>
-                                <span>Discover curated releases, regional picks &amp; premiere alerts</span>
-                            </div>
-                        </div>
-                        <div class="pro-highlight-item">
-                            <span class="pro-hl-num">02</span>
-                            <div>
-                                <strong>Live Event Passes &amp; Premieres</strong>
-                                <span>Book award nights, film festivals &amp; exclusive fan meetups</span>
-                            </div>
-                        </div>
-                        <div class="pro-highlight-item">
-                            <span class="pro-hl-num">03</span>
-                            <div>
-                                <strong>Brand Deals &amp; Talent Updates</strong>
-                                <span>Unlock member-only offers and follow verified actors &amp; creators</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" id="open-video-tour" class="pro-tour-card">
-                    <img src="/images/tour/tour-step1.jpg" alt="Platform Video Tour preview" class="pro-tour-thumb">
-                    <div class="pro-tour-card-text">
-                        <span class="pro-tour-badge">VIDEO TOUR • 0:28</span>
-                        <strong>Watch Users Dashboard Tour</strong>
-                        <span>See movies, event passes &amp; brand deals in action</span>
-                    </div>
-                    <span class="pro-tour-play" aria-hidden="true">&#9654;</span>
-                </button>
+    <main class="sn-content sn-login">
+        <section class="sn-hero" aria-label="Users portal overview">
+            <div class="sn-brand-bar">
+                <a class="sn-brand" href="/index.html#register-section">
+                    <span class="sn-logo" aria-hidden="true">
+                        <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
+                    </span>
+                    <span class="sn-brand-meta">
+                        <span>Entertainment World</span>
+                        <span class="sn-brand-sub">Users Portal</span>
+                    </span>
+                </a>
+                <a href="/index.html#register-section" class="sn-back-pill">&larr; All Modules</a>
             </div>
-        </aside>
 
-        <!-- Right Auth Card (Warm Cream & Crimson/Gold Theme Matching Professional Login) -->
-        <section class="pro-auth-pane">
-            <section class="auth-card pro-auth-card" aria-labelledby="module-title">
-                <header class="pro-card-header">
-                    <span class="pro-portal-pill">Movies &bull; Events &bull; Member Perks</span>
-                    <h2 id="module-title">Sign in to your workspace</h2>
-                    <p>Access your User Dashboard or create a free member account.</p>
-                </header>
+            <h1>Your front-row pass to <em>cinema &amp; events</em></h1>
+            <p>Movies &amp; streaming, live event passes, brand deals, and verified talent updates in one unified member workspace.</p>
+            <ul class="sn-perks">
+                <li>Movies &amp; Streaming</li>
+                <li>Live Event Passes</li>
+                <li>Member Deals</li>
+            </ul>
 
-                <div class="tab-bar" role="tablist" aria-label="User authentication">
-                    <button type="button" id="tab-login" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-login" data-tab="login">Sign In</button>
-                    <button type="button" id="tab-register" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-register" data-tab="register">Sign Up</button>
+            <button type="button" id="open-video-tour" class="sn-tour-trigger">
+                <img src="/images/tour/tour-step1.jpg" alt="Platform Video Tour preview" class="sn-tour-thumb">
+                <div class="sn-tour-copy">
+                    <span>Video Tour &bull; 0:28</span>
+                    <strong>Watch Users Dashboard Tour</strong>
+                </div>
+                <span class="sn-tour-play" aria-hidden="true">&#9654;</span>
+            </button>
+        </section>
+
+        <section class="sn-card sn-glass" aria-labelledby="module-title">
+            <input class="sn-mode" type="radio" name="sn-mode" id="sn-m-in" checked aria-label="Sign in">
+            <input class="sn-mode" type="radio" name="sn-mode" id="sn-m-up" aria-label="Create account">
+
+            <div class="sn-tabs" role="tablist" aria-label="User authentication">
+                <label for="sn-m-in" id="tab-login" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-login" data-tab="login">Sign In</label>
+                <label for="sn-m-up" id="tab-register" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-register" data-tab="register">Create Account</label>
+            </div>
+
+            <div id="status-banner" class="status-banner" role="alert" hidden></div>
+
+            <form id="panel-login" class="sn-form sn-form-in" role="tabpanel" aria-labelledby="tab-login" novalidate>
+                <h2 id="module-title">Welcome back</h2>
+                <p class="sn-sub">Sign in to access movies, event passes &amp; member perks.</p>
+
+                <div class="sn-field">
+                    <input id="login-email" type="email" placeholder=" " required autocomplete="email">
+                    <label for="login-email">Email</label>
+                    <span class="sn-error">Enter a valid email</span>
                 </div>
 
-                <div id="status-banner" class="status-banner" role="alert" hidden></div>
-
-                <form id="panel-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
-                    <div class="field-group">
-                        <label for="login-email">Email</label>
-                        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" required>
-                    </div>
-                    <div class="field-group">
+                <div class="sn-field">
+                    <div class="password-wrapper">
+                        <input id="login-password" type="password" placeholder=" " required minlength="6" autocomplete="current-password">
                         <label for="login-password">Password</label>
-                        <div class="password-wrapper">
-                            <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password" required>
-                            <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">Show</button>
-                        </div>
+                        <button type="button" class="sn-eye toggle-password" data-target="login-password" aria-label="Show password">Show</button>
+                        <span class="sn-error">At least 6 characters</span>
                     </div>
-                    <button type="submit" class="submit-btn" id="login-submit">Sign In to User Dashboard</button>
-                    <p class="terms-note">
-                        By signing in, you agree to Entertainment World's
-                        <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button>.
-                    </p>
-                </form>
+                </div>
 
-                <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
-                    <div class="field-group">
+                <button type="submit" id="login-submit" class="sn-submit">
+                    <span class="sn-tk-main">
+                        <span class="sn-tk-label">Sign In to User Dashboard</span>
+                        <span class="sn-tk-done" aria-hidden="true">ADMIT ONE</span>
+                    </span>
+                    <span class="sn-tk-stub" aria-hidden="true"></span>
+                </button>
+
+                <div class="sn-or"><span>explore</span></div>
+                <div class="sn-sso">
+                    <a href="/pricing.html">Member Plans</a>
+                </div>
+            </form>
+
+            <form id="panel-register" class="sn-form sn-form-up" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
+                <h2>Join Entertainment World</h2>
+                <p class="sn-sub">Create your free audience &amp; member account.</p>
+
+                <div class="sn-field-row">
+                    <div class="sn-field">
+                        <input id="register-name" type="text" placeholder=" " required autocomplete="name">
                         <label for="register-name">Full Name</label>
-                        <input type="text" id="register-name" placeholder="Rohan Mehta" autocomplete="name" required>
+                        <span class="sn-error">Enter your full name</span>
                     </div>
-                    <div class="field-group">
-                        <label for="register-email">Email</label>
-                        <input type="email" id="register-email" placeholder="you@example.com" autocomplete="email" required>
+                    <div class="sn-field">
+                        <input id="register-phone" type="tel" placeholder=" " required autocomplete="tel">
+                        <label for="register-phone">Mobile Number *</label>
+                        <span class="sn-error">Enter mobile number</span>
                     </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label for="register-phone">Mobile Number *</label>
-                            <input type="tel" id="register-phone" placeholder="+91 98201 55443" autocomplete="tel" required>
-                        </div>
-                        <div class="field-group">
-                            <label for="register-city">City</label>
-                            <input type="text" id="register-city" placeholder="Mumbai">
-                        </div>
+                </div>
+
+                <div class="sn-field">
+                    <input id="register-email" type="email" placeholder=" " required autocomplete="email">
+                    <label for="register-email">Email</label>
+                    <span class="sn-error">Enter a valid email</span>
+                </div>
+
+                <div class="sn-field-row">
+                    <div class="sn-field">
+                        <input id="register-city" type="text" placeholder=" ">
+                        <label for="register-city">City</label>
                     </div>
-                    <div class="field-group">
+                    <div class="sn-field">
+                        <input id="register-languages" type="text" placeholder=" ">
                         <label for="register-languages">Preferred Languages</label>
-                        <input type="text" id="register-languages" placeholder="English, Hindi, Marathi">
                     </div>
-                    <div class="field-group">
-                        <label for="register-password">Password</label>
+                </div>
+
+                <div class="sn-field-row">
+                    <div class="sn-field">
                         <div class="password-wrapper">
-                            <input type="password" id="register-password" placeholder="Minimum 6 characters" autocomplete="new-password" required>
-                            <button type="button" class="toggle-password" data-target="register-password" aria-label="Show password">Show</button>
+                            <input id="register-password" type="password" placeholder=" " required minlength="6" autocomplete="new-password">
+                            <label for="register-password">Password</label>
+                            <button type="button" class="sn-eye toggle-password" data-target="register-password" aria-label="Show password">Show</button>
+                            <span class="sn-error">At least 6 characters</span>
                         </div>
                     </div>
-                    <div class="field-group">
-                        <label for="register-confirm">Confirm Password</label>
+                    <div class="sn-field">
                         <div class="password-wrapper">
-                            <input type="password" id="register-confirm" placeholder="Re-enter password" autocomplete="new-password" required>
-                            <button type="button" class="toggle-password" data-target="register-confirm" aria-label="Show password">Show</button>
+                            <input id="register-confirm" type="password" placeholder=" " required minlength="6" autocomplete="new-password">
+                            <label for="register-confirm">Confirm Password</label>
+                            <button type="button" class="sn-eye toggle-password" data-target="register-confirm" aria-label="Show password">Show</button>
+                            <span class="sn-error">Re-enter password</span>
                         </div>
                     </div>
-                    <div class="field-group">
-                        <label for="register-referral-code">Referral Code (Optional)</label>
-                        <input type="text" id="register-referral-code" placeholder="Enter referral code (e.g. EW-A1B2C3)" autocomplete="off">
-                    </div>
-                    <button type="submit" class="submit-btn" id="register-submit">Create User Account</button>
-                </form>
-            </section>
+                </div>
+
+                <div class="sn-field">
+                    <input id="register-referral-code" type="text" placeholder=" " autocomplete="off">
+                    <label for="register-referral-code">Referral Code (Optional)</label>
+                </div>
+
+                <button type="submit" id="register-submit" class="sn-submit">
+                    <span class="sn-tk-main">
+                        <span class="sn-tk-label">Create User Account</span>
+                        <span class="sn-tk-done" aria-hidden="true">ADMIT ONE</span>
+                    </span>
+                    <span class="sn-tk-stub" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <p class="sn-foot">
+                By continuing you agree to Entertainment World's
+                <button type="button" class="sn-link" data-open-terms>Terms &amp; Conditions</button>.
+            </p>
         </section>
     </main>
+
+    <div class="sn-cine" aria-hidden="true">
+        <div class="sn-curtain sn-curtain-l"></div>
+        <div class="sn-curtain sn-curtain-r"></div>
+        <div class="sn-bar sn-bar-t"></div>
+        <div class="sn-bar sn-bar-b"></div>
+        <div class="sn-flicker"></div>
+        <div class="sn-grain"></div>
+    </div>
 
     <!-- Terms & Conditions Modal -->
     <div id="terms-modal" class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" hidden>
@@ -209,10 +230,141 @@
         </div>
     </div>
 
+    <script type="x-shader/x-fragment" id="sn-fs">
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uImgAsp;
+uniform sampler2D uImg;
+
+float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for(int i=0;i<4;i++){ v += a*noise(p); p = p*2.03 + vec2(17.1, 9.2); a *= 0.5; }
+  return v;
+}
+vec3 tex(vec2 u){ return texture2D(uImg, clamp(u, 0.002, 0.998)).rgb; }
+
+vec3 pal(float id){
+  if(id < 0.5) return vec3(0.95,0.71,0.42);
+  if(id < 1.5) return vec3(0.89,0.23,0.23);
+  if(id < 2.5) return vec3(0.98,0.91,0.78);
+  return vec3(0.79,0.54,0.17);
+}
+vec3 tint(float t){
+  float T = 8.0;
+  float i = floor(t/T), f = fract(t/T);
+  return mix(pal(mod(i,4.0)), pal(mod(i+1.0,4.0)), smoothstep(0.92, 1.0, f));
+}
+
+float motes(vec2 p, float scale, float speed, float size, float seed, float hard){
+  vec2 q = p*scale + vec2(sin(uTime*0.1+seed)*0.6, -uTime*speed*scale*0.25);
+  vec2 id = floor(q), f = fract(q)-0.5;
+  float h = hash(id+seed);
+  vec2 off = (vec2(hash(id+seed+3.1), hash(id+seed+7.7))-0.5)*0.7;
+  off += 0.15*vec2(sin(uTime*0.4+h*6.28), cos(uTime*0.33+h*9.0));
+  float d = length(f-off);
+  float tw = 0.6+0.4*sin(uTime*(0.6+h)+h*20.0);
+  float present = step(0.64, h);
+  return present*tw*mix(smoothstep(size, size*0.15, d), smoothstep(size, size*0.8, d)*0.7, hard);
+}
+
+void main(){
+  vec2 uv = gl_FragCoord.xy/uRes;
+  float asp = uRes.x/uRes.y;
+  float t = uTime;
+
+  vec2 s = (asp > uImgAsp) ? vec2(1.0, uImgAsp/asp) : vec2(asp/uImgAsp, 1.0);
+  float zoom = 1.06 + 0.025*sin(t*0.05);
+  vec2 pan = vec2(0.004*sin(t*0.07), 0.003*sin(t*0.05));
+  vec2 iuv = (uv-0.5)*s/zoom + 0.5 + pan;
+
+  vec2 rad = uv-0.5;
+  vec2 ca = rad*0.016*dot(rad,rad);
+  vec3 c0 = vec3(tex(iuv+ca).r, tex(iuv).g, tex(iuv-ca).b);
+  float bl = 0.0016;
+  vec3 soft = (tex(iuv+vec2(bl,0.0)) + tex(iuv-vec2(bl,0.0)) + tex(iuv+vec2(0.0,bl*1.7)) + tex(iuv-vec2(0.0,bl*1.7)))*0.25;
+  vec3 col = mix(c0, soft, 0.45);
+
+  float T = 8.0;
+  float sinceCut = fract(t/T)*T;
+  vec3 sc = tint(t);
+  float flash = exp(-sinceCut*2.2)*0.9;
+  float flick = 0.94 + 0.06*hash(vec2(floor(t*24.0), 3.3));
+
+  vec2 smin = vec2(0.249, 0.478), smax = vec2(0.749, 0.897);
+  vec2 dq = max(smin-iuv, iuv-smax);
+  float inside = 1.0 - smoothstep(-0.004, 0.004, max(dq.x, dq.y));
+  float outD = length(max(dq, 0.0)*vec2(uImgAsp, 1.0));
+  vec2 q = (iuv-smin)/(smax-smin);
+
+  float n1 = fbm(vec2(q.x*5.0 + t*0.25, q.y*8.0 - t*0.12));
+  float n2 = fbm(vec2(q.x*11.0 - t*0.4, q.y*14.0 + t*0.2) + 5.0);
+  float pat = smoothstep(0.35, 0.85, n1)*0.8 + smoothstep(0.55, 0.9, n2)*0.5;
+  float L = dot(col, vec3(0.3, 0.59, 0.11));
+  vec3 screenCol = mix(col, sc*L*2.3, 0.6)*(0.9+0.35*pat)*flick + sc*(pat*0.28 + flash*0.55);
+  col = mix(col, screenCol, inside);
+
+  col += sc*exp(-outD*16.0)*0.28*(1.0-inside)*(0.8+flash);
+  col = mix(col, col*(0.65+0.7*sc), 0.28*smoothstep(0.7, 0.0, outD));
+
+  for(int i=0;i<5;i++){
+    float fi = float(i);
+    vec2 d = (iuv-vec2(mix(0.35, 0.646, fi/4.0), 0.975))*vec2(uImgAsp, 1.0);
+    float pulse = 0.55+0.45*sin(t*(1.1+0.17*fi)+fi*2.3);
+    col += vec3(1.0,0.86,0.64)*exp(-length(d)*45.0)*0.55*pulse;
+  }
+  for(int i=0;i<3;i++){
+    float fi = float(i);
+    float pr = 0.65+0.35*sin(t*(0.8+0.2*fi)+fi*3.1);
+    float yy = smoothstep(0.40, 0.55, iuv.y)*(1.0-smoothstep(0.92, 1.0, iuv.y));
+    float dl = abs(iuv.x-(0.035+fi*0.0375))*uImgAsp;
+    float dr = abs(iuv.x-(0.878+fi*0.041))*uImgAsp;
+    col += vec3(1.0,0.12,0.08)*(exp(-dl*55.0)+exp(-dr*55.0))*yy*0.25*pr;
+  }
+
+  vec2 sCenter = (smin+smax)*0.5;
+  vec2 dir = sCenter - iuv;
+  float rays = 0.0;
+  for(int i=0;i<14;i++){
+    float k = float(i)/14.0;
+    vec2 sp = iuv + dir*k*0.9;
+    vec2 d2 = max(smin-sp, sp-smax);
+    rays += (1.0 - smoothstep(-0.01, 0.01, max(d2.x, d2.y)))*(1.0-k);
+  }
+  rays /= 14.0;
+  float ang = atan(dir.y, dir.x*uImgAsp);
+  float streak = 0.55 + 0.9*noise(vec2(ang*14.0, t*0.05));
+  float hazeN = fbm(vec2(uv.x*3.0 + t*0.02, uv.y*2.0 - t*0.015));
+  col += sc*rays*streak*(0.35+0.9*smoothstep(0.3, 0.8, hazeN))*0.6*(1.0-inside)*(0.8+flash);
+
+  vec2 p = (uv-0.5)*vec2(asp, 1.0);
+  float dm = motes(p, 26.0, 0.010, 0.10, 1.0, 0.0)*0.9
+           + motes(p, 14.0, 0.016, 0.14, 2.0, 0.0)*0.8
+           + motes(p,  7.0, 0.022, 0.30, 3.0, 1.0)*0.30;
+  col += sc*dm*(0.25 + 0.9*exp(-outD*3.5))*0.9;
+
+  float vg = smoothstep(1.2, 0.3, length((uv-0.5)*vec2(1.0, 1.1)));
+  col *= mix(0.5, 1.0, vg);
+  col = mix(col, smoothstep(0.0, 1.0, col), 0.35);
+  col += (hash(gl_FragCoord.xy + fract(t)*173.0) - 0.5)*0.045;
+  gl_FragColor = vec4(col, 1.0);
+}
+    </script>
+
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/forgot-password.js?v=1"></script>
     <script src="/js/ew-terms.js?v=1"></script>
-    <script src="/js/ew-unified-rope-bg.js?v=2"></script>
+    <script src="/js/users-cinema-login.js?v=1"></script>
+<script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

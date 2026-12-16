@@ -69,6 +69,9 @@ public class CastingOperationsController {
     @Autowired(required = false)
     private UserAccountRepository userAccountRepo;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     public CastingOperationsController(CastingProjectRepository projectRepo,
                                        ProjectApplicationRepository appRepo,
                                        ArtistProfileRepository artistRepo,
@@ -168,7 +171,7 @@ public class CastingOperationsController {
     }
 
     @GetMapping("/artists/{artistId}/availability")
-    @Transactional(readOnly = true)
+    @Transactional
     public ResponseEntity<?> getArtistAvailability(
             @PathVariable("artistId") Long artistId,
             @RequestParam(value = "start", required = false) LocalDate start,
@@ -179,6 +182,9 @@ public class CastingOperationsController {
         authHelper.requireTeamPermission(session, "SCHEDULE_AUDITIONS", "VIEW_APPLICATIONS", "SHORTLIST_ARTISTS", "MANAGE_CONTRACTS");
         ArtistProfile artist = artistRepo.findById(artistId)
                 .orElseThrow(() -> new IllegalArgumentException("Artist not found"));
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForArtist(artist);
+        }
 
         if (start == null && end == null) {
             Map<String, Object> out = new LinkedHashMap<>();
@@ -385,6 +391,15 @@ public class CastingOperationsController {
                         npa.setAppliedAt(LocalDateTime.now());
                         return npa;
                     });
+            boolean allowUnlock = Boolean.parseBoolean(String.valueOf(body.getOrDefault("allowUnlock", false)));
+            String existingSt = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+            Set<String> lockedStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+            Set<String> preLockDecisions = Set.of("BACKUP", "SHORTLISTED", "APPLIED", "UNDER_REVIEW", "INVITED", "AUDITION_INVITED");
+            if (pa.getId() != null && lockedStatuses.contains(existingSt) && preLockDecisions.contains(candidateDecision) && !allowUnlock) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "error", "Candidate is already Cast / Locked (" + existingSt + "). Unlock explicitly before moving back to Shortlisted or Backup."
+                ));
+            }
             if ("BACKUP".equals(candidateDecision)) {
                 pa.setStatus("SHORTLISTED");
                 pa.setBackupCandidate(true);
@@ -586,6 +601,14 @@ public class CastingOperationsController {
         Map<Long, ActorOffer> offerByAppId = offerRepo.findByCompanyIdOrderByIdDesc(company.getId()).stream()
                 .collect(Collectors.toMap(ActorOffer::getApplicationId, o -> o, (a, b) -> a));
 
+        Set<String> lockedProjectArtists = new HashSet<>();
+        Set<String> lockedStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+        for (ProjectApplication pa : apps) {
+            if (pa.getStatus() != null && lockedStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT))) {
+                lockedProjectArtists.add(pa.getProjectId() + ":" + pa.getArtistId());
+            }
+        }
+
         for (ProjectApplication pa : apps) {
             ArtistProfile a = artistById.get(pa.getArtistId());
             CastingProject p = projectById.get(pa.getProjectId());
@@ -629,6 +652,14 @@ public class CastingOperationsController {
                 backups.add(item);
             }
             String st = pa.getStatus() == null ? "" : pa.getStatus().toUpperCase(Locale.ROOT);
+            boolean isStaleUnassignedDuplicate = pa.getActingRequirementId() == null
+                    && lockedProjectArtists.contains(p.getId() + ":" + a.getId())
+                    && !lockedStatuses.contains(st)
+                    && !"REJECTED".equals(st)
+                    && !"OFFER_DECLINED".equals(st);
+            if (isStaleUnassignedDuplicate) {
+                continue;
+            }
             switch (st) {
                 case "CONFIRMED" -> confirmed.add(item);
                 case "SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED" -> { if (!pa.isBackupCandidate()) selected.add(item); }
@@ -1625,6 +1656,9 @@ public class CastingOperationsController {
 
         CastingProject p = projectRepo.findById(saved.getProjectId()).orElse(null);
         ArtistProfile a = artistRepo.findById(saved.getArtistId()).orElse(null);
+        if (availabilitySyncService != null && a != null) {
+            availabilitySyncService.syncForArtist(a);
+        }
         if ("SENT".equalsIgnoreCase(saved.getContractStatus()) && !"SENT".equalsIgnoreCase(previousStatus)) {
             notificationService.notifyActor(a,
                     "Contract Available: " + (p != null ? p.getProjectTitle() : "Movie Project"),
@@ -1642,7 +1676,11 @@ public class CastingOperationsController {
         ArtistContract c = contractRepo.findByIdAndCompanyId(id, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Contract not found"));
         authHelper.requireProjectAccess(session, c.getProjectId());
+        Long artistId = c.getArtistId();
         contractRepo.delete(c);
+        if (availabilitySyncService != null && artistId != null) {
+            artistRepo.findById(artistId).ifPresent(availabilitySyncService::syncForArtist);
+        }
         return ResponseEntity.ok(Map.of("message", "Contract deleted"));
     }
 

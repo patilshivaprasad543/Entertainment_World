@@ -17,6 +17,9 @@ public class PlatformAnnouncement {
     @Column(nullable = false, length = 80)
     private String audience;
 
+    @Column(length = 40)
+    private String targetRole;
+
     @Column(nullable = false, length = 2000)
     private String message;
 
@@ -37,6 +40,8 @@ public class PlatformAnnouncement {
     public void setTitle(String title) { this.title = title; }
     public String getAudience() { return audience; }
     public void setAudience(String audience) { this.audience = audience; }
+    public String getTargetRole() { return targetRole; }
+    public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
     public String getCreatedByEmail() { return createdByEmail; }

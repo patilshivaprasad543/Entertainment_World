@@ -352,6 +352,19 @@ public class EventOrganizerController {
         return eventService.checkProfessionalAvailability(org, id, date);
     }
 
+    @GetMapping("/organizer/professionals/{id}/availability/range")
+    public List<Map<String, Object>> checkProfessionalAvailabilityRange(
+            @PathVariable("id") Long id,
+            @RequestParam(name = "start", required = false) String start,
+            @RequestParam(name = "end", required = false) String end,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        java.time.LocalDate s = (start != null && !start.isBlank()) ? java.time.LocalDate.parse(start.trim()) : null;
+        java.time.LocalDate e = (end != null && !end.isBlank()) ? java.time.LocalDate.parse(end.trim()) : null;
+        return eventService.checkProfessionalAvailabilityRange(org, id, s, e);
+    }
+
     @GetMapping("/organizer/shortlist")
     public List<Map<String, Object>> listShortlist(@RequestParam(name = "eventId", required = false) Long eventId, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);

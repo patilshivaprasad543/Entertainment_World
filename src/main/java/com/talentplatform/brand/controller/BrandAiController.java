@@ -2,6 +2,7 @@ package com.talentplatform.brand.controller;
 
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
+import com.example.demo.service.InfluencerBrandPromotionService;
 import com.example.demo.service.SessionAuthService;
 import com.talentplatform.brand.enums.HireRequestStatus;
 import com.talentplatform.brand.model.*;
@@ -10,6 +11,7 @@ import com.talentplatform.brand.service.BrandProfessionalContractService;
 import com.talentplatform.brand.service.SubscriptionGuardService;
 import com.talentplatform.brand.service.WorkspaceAccessService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -40,6 +44,10 @@ public class BrandAiController {
     private final EventVenueEnquiryRepository eventVenueEnquiries;
     private final EventSponsorshipApplicationRepository sponsorshipApplications;
     private final BrandFollowRepository brandFollows;
+    private final BrandProfessionalContractRepository contractsRepo;
+    private final ProductSeedingShipmentRepository shipmentsRepo;
+    private final ChatMessageRepository chatMessagesRepo;
+    private final InfluencerBrandPromotionService influencerBrandPromotionService;
 
     @Value("${gemini.api.key:${GEMINI_API_KEY:}}")
     private String geminiApiKey;
@@ -62,7 +70,11 @@ public class BrandAiController {
                              BrandProfessionalContractService contractService,
                              EventVenueEnquiryRepository eventVenueEnquiries,
                              EventSponsorshipApplicationRepository sponsorshipApplications,
-                             BrandFollowRepository brandFollows) {
+                             BrandFollowRepository brandFollows,
+                             BrandProfessionalContractRepository contractsRepo,
+                             ProductSeedingShipmentRepository shipmentsRepo,
+                             @Qualifier("brandChatMessageRepository") ChatMessageRepository chatMessagesRepo,
+                             InfluencerBrandPromotionService influencerBrandPromotionService) {
         this.guard = guard;
         this.accessService = accessService;
         this.sessionAuthService = sessionAuthService;
@@ -79,13 +91,64 @@ public class BrandAiController {
         this.eventVenueEnquiries = eventVenueEnquiries;
         this.sponsorshipApplications = sponsorshipApplications;
         this.brandFollows = brandFollows;
+        this.contractsRepo = contractsRepo;
+        this.shipmentsRepo = shipmentsRepo;
+        this.chatMessagesRepo = chatMessagesRepo;
+        this.influencerBrandPromotionService = influencerBrandPromotionService;
+    }
+
+    @GetMapping("/{brandId}/ai-welcome")
+    public Map<String, Object> welcomeSummary(@PathVariable("brandId") Long brandId,
+                                              HttpServletRequest httpRequest) {
+        WorkspaceAccessService.WorkspaceMembership membership = accessService.requireAccess(httpRequest, brandId);
+        BrandProfile profile = membership.brand();
+        String workspaceRole = membership.role() != null ? membership.role().name() : "OWNER";
+        String brandName = profile.getBrandName() != null && !profile.getBrandName().isBlank()
+                ? profile.getBrandName() : "Your Brand";
+
+        Map<String, Object> promoSummary = influencerBrandPromotionService.getBrandContentSummary(brandId);
+        long pendingDraftReviews = ((Number) promoSummary.getOrDefault("pendingDraftReview", 0L)).longValue();
+        long publishedReadyForPayout = ((Number) promoSummary.getOrDefault("publishedReadyForPayout", 0L)).longValue();
+        List<Map<String, Object>> pastCollaborators = influencerBrandPromotionService.getPastCollaboratorsForBrand(brandId);
+        long unratedCollaborators = pastCollaborators.stream().filter(c -> c.get("rating") == null).count();
+        long unreadAlerts = notifications.findByBrandIdOrderByCreatedAtDesc(brandId).stream().filter(n -> !n.isRead()).count();
+
+        List<String> highlights = new ArrayList<>();
+        if (pendingDraftReviews > 0) {
+            highlights.add("• **" + pendingDraftReviews + "** Brand Promotion draft(s) pending review — [Open Brand Promotions](#tab-promotions)");
+        }
+        if (publishedReadyForPayout > 0) {
+            highlights.add("• **" + publishedReadyForPayout + "** published promotion(s) ready for payout — [Open Brand Promotions](#tab-promotions)");
+        }
+        if (unratedCollaborators > 0) {
+            highlights.add("• **" + unratedCollaborators + "** collaborator(s) awaiting your rating — [Rate Creators](#tab-reviews)");
+        }
+        if (unreadAlerts > 0) {
+            highlights.add("• **" + unreadAlerts + "** unread notification(s) — [Requests & Alerts](#tab-requests)");
+        }
+
+        String welcomeMarkdown = highlights.isEmpty()
+                ? "Welcome back, **" + brandName + "**! Everything looks caught up in your workspace (**" + workspaceRole + "** seat). Ask me for a summary, invoices, or campaign ideas!"
+                : "Welcome back, **" + brandName + "**! Here is what needs your attention (**" + workspaceRole + "** seat):\n" + String.join("\n", highlights);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("brandName", brandName);
+        out.put("workspaceRole", workspaceRole);
+        out.put("pendingDraftReviews", pendingDraftReviews);
+        out.put("publishedReadyForPayout", publishedReadyForPayout);
+        out.put("unratedCollaborators", unratedCollaborators);
+        out.put("unreadAlerts", unreadAlerts);
+        out.put("welcomeMarkdown", welcomeMarkdown);
+        return out;
     }
 
     @PostMapping("/{brandId}/ai-assistant")
     public Map<String, Object> askAssistant(@PathVariable("brandId") Long brandId,
                                             @RequestBody Map<String, String> body,
                                             HttpServletRequest httpRequest) {
-        BrandProfile profile = accessService.requireAccess(httpRequest, brandId).brand();
+        WorkspaceAccessService.WorkspaceMembership membership = accessService.requireAccess(httpRequest, brandId);
+        BrandProfile profile = membership.brand();
+        String workspaceRole = membership.role() != null ? membership.role().name() : "OWNER";
 
         String prompt = body == null ? "" : body.getOrDefault("prompt", body.getOrDefault("question", "")).trim();
         String mode = body == null ? "support" : body.getOrDefault("mode", "support").trim();
@@ -101,10 +164,67 @@ public class BrandAiController {
         List<TeamMember> brandMembers = members.findByBrandId(brandId);
         int teamCount = brandMembers.size() + 1;
         long pendingRequests = requests.countByBrandIdAndStatus(brandId, HireRequestStatus.PENDING_RESPONSE);
+        long acceptedRequests = requests.countByBrandIdAndStatus(brandId, HireRequestStatus.ACCEPTED);
+        long negotiatingRequests = requests.countByBrandIdAndStatus(brandId, HireRequestStatus.NEGOTIATING);
         List<PaymentInvoice> brandInvoices = invoices.findByBrandIdOrderByCreatedAtDesc(brandId);
         List<BrandPromotionalVideo> brandVideos = videos.findByBrandIdOrderByCreatedAtDescIdDesc(brandId);
         List<InfluencerTeamSquad> brandSquads = squads.findByBrandId(brandId);
         List<EventVenueEnquiry> venueEnquiries = eventVenueEnquiries.findByBrandIdOrderByCreatedAtDesc(brandId);
+        List<BrandProfessionalContract> brandContracts = contractsRepo.findByBrandIdOrderByUpdatedAtDesc(brandId);
+        List<ProductSeedingShipment> brandShipments = shipmentsRepo.findByBrandIdOrderByUpdatedAtDesc(brandId);
+        long messageCount = chatMessagesRepo.countByBrandId(brandId);
+
+        Map<String, Object> promoSummary = influencerBrandPromotionService.getBrandContentSummary(brandId);
+        List<Map<String, Object>> promoInvoices = influencerBrandPromotionService.getBrandPromotionInvoices(brandId);
+        List<Map<String, Object>> pastCollaborators = influencerBrandPromotionService.getPastCollaboratorsForBrand(brandId);
+        long completedPromos = ((Number) promoSummary.getOrDefault("completedCampaigns", 0L)).longValue();
+        long pendingPromoReviews = ((Number) promoSummary.getOrDefault("pendingDraftReview", 0L)).longValue();
+        long changesReqPromos = ((Number) promoSummary.getOrDefault("changesRequested", 0L)).longValue();
+        long approvedSchedPromos = ((Number) promoSummary.getOrDefault("approvedAndScheduled", 0L)).longValue();
+        long publishedPromoReady = ((Number) promoSummary.getOrDefault("publishedReadyForPayout", 0L)).longValue();
+        int totalInvoicesCount = brandInvoices.size() + promoInvoices.size();
+
+        String gstinStatus = (profile.getGstin() != null && !profile.getGstin().isBlank())
+                ? "Entered (" + profile.getGstin().trim() + ")" : "Missing";
+        List<String> missingProfileFields = new ArrayList<>();
+        if (profile.getGstin() == null || profile.getGstin().isBlank()) missingProfileFields.add("GSTIN");
+        if (profile.getWebsiteUrl() == null || profile.getWebsiteUrl().isBlank()) missingProfileFields.add("Website");
+        if (profile.getAboutCompany() == null || profile.getAboutCompany().isBlank()) missingProfileFields.add("About Company");
+        if (profile.getBillingState() == null || profile.getBillingState().isBlank()) missingProfileFields.add("Billing State");
+
+        long contractsAwaitingBrand = brandContracts.stream().filter(c -> "PROFESSIONAL_SIGNED".equalsIgnoreCase(c.getStatus())).count();
+        long contractsActive = brandContracts.stream().filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())).count();
+        LocalDate today = LocalDate.now();
+        long contractsExpiringSoon = brandContracts.stream()
+                .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus()) && c.getEndDate() != null
+                        && !c.getEndDate().isBefore(today) && !c.getEndDate().isAfter(today.plusDays(14)))
+                .count();
+
+        long shipPending = brandShipments.stream().filter(s -> s.getStatus() == null || s.getStatus().toUpperCase(Locale.ROOT).contains("PENDING")).count();
+        long shipInTransit = brandShipments.stream().filter(s -> s.getStatus() != null && (s.getStatus().toUpperCase(Locale.ROOT).contains("TRANSIT") || s.getStatus().toUpperCase(Locale.ROOT).contains("SHIPPED") || s.getStatus().toUpperCase(Locale.ROOT).contains("DISPATCH"))).count();
+        long shipDelivered = brandShipments.stream().filter(s -> s.getStatus() != null && (s.getStatus().toUpperCase(Locale.ROOT).contains("DELIVER") || s.getStatus().toUpperCase(Locale.ROOT).contains("RECEIV"))).count();
+
+        long venuePendingQuotes = venueEnquiries.stream().filter(e -> e.getStatus() != null && (e.getStatus().toUpperCase(Locale.ROOT).contains("PENDING") || e.getStatus().toUpperCase(Locale.ROOT).contains("QUOT"))).count();
+        long venueConfirmed = venueEnquiries.stream().filter(e -> e.getStatus() != null && (e.getStatus().toUpperCase(Locale.ROOT).contains("CONFIRM") || e.getStatus().toUpperCase(Locale.ROOT).contains("ACCEPT") || e.getStatus().toUpperCase(Locale.ROOT).contains("BOOK"))).count();
+
+        long unratedCollabs = pastCollaborators.stream().filter(c -> c.get("rating") == null).count();
+        double avgRating = pastCollaborators.stream()
+                .filter(c -> c.get("rating") instanceof Number)
+                .mapToDouble(c -> ((Number) c.get("rating")).doubleValue())
+                .average().orElse(0.0);
+
+        BigDecimal totalSpend = BigDecimal.ZERO;
+        for (PaymentInvoice inv : brandInvoices) {
+            if ("PAID".equalsIgnoreCase(inv.getStatus()) && inv.getTotalAmount() != null) {
+                totalSpend = totalSpend.add(inv.getTotalAmount());
+            }
+        }
+        for (Map<String, Object> pinv : promoInvoices) {
+            Object amt = pinv.get("totalPaid");
+            if (amt instanceof Number n) {
+                totalSpend = totalSpend.add(BigDecimal.valueOf(n.doubleValue()));
+            }
+        }
 
         String brandName = profile.getBrandName() != null && !profile.getBrandName().isBlank()
                 ? profile.getBrandName() : "Your Brand";
@@ -146,26 +266,74 @@ public class BrandAiController {
         String followerSummary = String.format("%d total (Users: %d, Professionals: %d, Event Companies: %d, Vendors: %d)",
                 followers.size(), fUsers, fPros, fEvents, fVendors);
 
+        int maxSeats = profile.getTeamSeatsLimit() != null ? profile.getTeamSeatsLimit() : 1;
+        String seatLimitStr = maxSeats >= 1000 ? "Unlimited" : String.valueOf(maxSeats);
+        String teamRosterStr = brandMembers.isEmpty() ? "Owner only"
+                : brandMembers.stream().limit(6)
+                .map(m -> (m.getFullName() != null ? m.getFullName() : "Member") + " (" + (m.getRole() != null ? m.getRole() : "MEMBER") + ")")
+                .collect(Collectors.joining(", "));
+
         String contextSnapshot = String.format(
-                "Brand: %s | Industry: %s | Plan: %s (%s) | Campaigns: %d (%s) | Pending Pitches: %d | Total Pitches: %d | Wishlist: %d | Unread Notifications: %d | Pending Hire Requests: %d | Team Seats Used: %d | Invoices: %d | Promotional Videos: %d | Followers: %s | Event Sponsorships (%d): %s | Event & Venue Enquiries (%d):\n%s\n| Contracts with Professionals:\n%s",
-                brandName, industry, planName, profile.getBillingCycle(),
-                brandCampaigns.size(), campaignSummary,
-                brandPitches.stream().filter(p -> "PENDING".equalsIgnoreCase(p.getStatus())).count(),
-                brandPitches.size(), wishlistCount, unreadNotifs, pendingRequests, teamCount, brandInvoices.size(), brandVideos.size(),
-                followerSummary, brandSponsorships.size(), sponsorshipSummary,
-                venueEnquiries.size(), eventVenueSummary, contractSummary
+                "Brand: %s | GSTIN: %s | Missing Profile Fields: %s | Current User Workspace Role: %s | Industry: %s | Plan: %s (%s) | "
+                        + "Campaigns: %d (%s) | Sent Invitations: Pending=%d, Accepted=%d, Negotiating=%d | Wishlisted Creators: %d | "
+                        + "Brand Promotions: PendingReview=%d, ChangesRequested=%d, Approved/Scheduled=%d, PublishedReady=%d, Completed=%d | Promo Videos: %d | "
+                        + "Contracts: AwaitingCountersign=%d, Active=%d, ExpiringSoon=%d | "
+                        + "Events & Venues: Enquiries=%d, PendingQuotes=%d, Confirmed=%d, EventSponsorships=%d | "
+                        + "Logistics & Seeding: PendingDispatch=%d, InTransit=%d, Delivered=%d | "
+                        + "Reviews & Collaborators: PastCollaborators=%d, AvgRating=%.1f, AwaitingReview=%d | "
+                        + "Messages & Alerts: Messages=%d, UnreadAlerts=%d | "
+                        + "Team & Billing: Seats=%d/%s (%s), TotalInvoices=%d (Standard=%d, BrandPromo=%d), TotalSpend=₹%s | "
+                        + "Followers: %s | Sponsorship Details: %s | Event & Venue Details:\n%s\n| Contracts Details:\n%s",
+                brandName, gstinStatus, missingProfileFields.isEmpty() ? "None" : String.join(", ", missingProfileFields),
+                workspaceRole, industry, planName, profile.getBillingCycle(),
+                brandCampaigns.size(), campaignSummary, pendingRequests, acceptedRequests, negotiatingRequests, wishlistCount,
+                pendingPromoReviews, changesReqPromos, approvedSchedPromos, publishedPromoReady, completedPromos, brandVideos.size(),
+                contractsAwaitingBrand, contractsActive, contractsExpiringSoon,
+                venueEnquiries.size(), venuePendingQuotes, venueConfirmed, brandSponsorships.size(),
+                shipPending, shipInTransit, shipDelivered,
+                pastCollaborators.size(), avgRating, unratedCollabs,
+                messageCount, unreadNotifs,
+                teamCount, seatLimitStr, teamRosterStr, totalInvoicesCount, brandInvoices.size(), promoInvoices.size(), totalSpend.toPlainString(),
+                followerSummary, sponsorshipSummary, eventVenueSummary, contractSummary
         );
 
-        String geminiReply = tryCallGemini(prompt, mode, contextSnapshot, profile);
+        String geminiReply = tryCallGemini(prompt, mode, workspaceRole, contextSnapshot, profile);
         if (geminiReply != null && !geminiReply.isBlank()) {
             return Map.of("reply", geminiReply, "provider", "gemini", "contextSummary", contextSnapshot);
         }
 
-        if (prompt.toLowerCase().contains("contract") || prompt.toLowerCase().contains("agreement")
-                || prompt.toLowerCase().contains("nda") || prompt.toLowerCase().contains("expir")) {
+        String lowerQ = prompt.toLowerCase(Locale.ROOT);
+        if (lowerQ.contains("logistic") || lowerQ.contains("seeding") || lowerQ.contains("shipment") || lowerQ.contains("dispatch") || lowerQ.contains("tracking")) {
             return Map.of(
-                    "reply", "Contracts with Professionals for " + brandName + ":\n\n" + contractSummary
-                            + "\nOpen the 'Contract with Professional' module to create, send, countersign, renew, or download PDFs.",
+                    "reply", String.format(
+                            "Here is your **Logistics & Seeding** status for **%s**:\n\n"
+                                    + "| Stage | Count |\n"
+                                    + "| --- | --- |\n"
+                                    + "| Pending Dispatch | %d |\n"
+                                    + "| In Transit | %d |\n"
+                                    + "| Delivered | %d |\n"
+                                    + "| Total Shipments | %d |\n\n"
+                                    + "[Open Logistics](#tab-logistics)",
+                            brandName, shipPending, shipInTransit, shipDelivered, brandShipments.size()),
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
+
+        if (lowerQ.contains("contract") || lowerQ.contains("agreement")
+                || lowerQ.contains("nda") || lowerQ.contains("expir") || lowerQ.contains("countersign")) {
+            return Map.of(
+                    "reply", String.format(
+                            "Here is your **Contracts** overview for **%s**:\n\n"
+                                    + "| Status | Count |\n"
+                                    + "| --- | --- |\n"
+                                    + "| Awaiting Brand Countersignature | %d |\n"
+                                    + "| Active Contracts | %d |\n"
+                                    + "| Expiring Soon (≤14 days) | %d |\n"
+                                    + "| Total Contracts | %d |\n\n"
+                                    + "%s\n\n"
+                                    + "[Open Contracts](#tab-contracts)",
+                            brandName, contractsAwaitingBrand, contractsActive, contractsExpiringSoon, brandContracts.size(), contractSummary),
                     "provider", "live-context",
                     "contextSummary", contextSnapshot
             );
@@ -206,19 +374,23 @@ public class BrandAiController {
             );
         }
 
-        String smartReply = buildContextualReply(prompt, mode, brandName, industry, planName,
-                brandCampaigns, brandPitches, unreadNotifs, wishlistCount, teamCount, brandMembers, brandSquads, pendingRequests, brandInvoices, brandVideos);
+        String smartReply = buildContextualReply(prompt, mode, workspaceRole, brandName, industry, planName,
+                brandCampaigns, brandPitches, unreadNotifs, wishlistCount, teamCount, brandMembers, brandSquads, pendingRequests,
+                brandInvoices, promoInvoices, brandVideos, promoSummary, pastCollaborators);
         return Map.of("reply", smartReply, "provider", "live-context", "contextSummary", contextSnapshot);
     }
 
     @SuppressWarnings("unchecked")
-    private String tryCallGemini(String prompt, String mode, String contextSnapshot, BrandProfile profile) {
+    private String tryCallGemini(String prompt, String mode, String workspaceRole, String contextSnapshot, BrandProfile profile) {
         if (geminiApiKey == null || geminiApiKey.isBlank()) {
             return null;
         }
         String key = geminiApiKey.trim();
         String systemInstruction = "You are the Entertainment World Brand Workspace AI Assistant. "
-                + "Answer concisely, clearly, and actionably using ONLY the live brand dashboard data and workspace guide below. "
+                + "Current User Workspace Role: " + workspaceRole + ". Respect this role's permissions when suggesting actions (e.g. OWNER/ADMIN/FINANCE_MANAGER can manage billing, GST invoices, team seats, and release payouts; EDITOR/CAMPAIGN_MANAGER can manage campaigns and content drafts; APPROVER/CONTENT_REVIEWER reviews deliverables; VIEWER is read-only). "
+                + "Reply concisely in friendly conversational sentences paired with compact Markdown tables (`| Metric | Value |`) whenever asked for workspace summaries, metrics, pending reviews, invoices, or collaborators. "
+                + "When helpful, include inline clickable navigation links using ONLY these exact formats: `[Open Brand Promotions](#tab-promotions)`, `[View Invoices](#tab-invoices)`, `[Rate Creators](#tab-reviews)`, `[Past Collaborators](#tab-collaborators)`, `[Open Campaigns](#tab-campaigns)`, `[Open Sent Invitations](#tab-invitations)`, `[Open Contracts](#tab-contracts)`, `[Open Logistics](#tab-logistics)`, `[Open Events & Venues](#tab-events)`, `[Open Team & Plan](#tab-team)`, `[Open Company Profile](#tab-company)`, `[Open Analytics](#tab-analytics)`, `[Requests & Alerts](#tab-requests)`. "
+                + "Answer using ONLY the live brand dashboard data and workspace guide below. "
                 + "Mode: " + mode + ". "
                 + "Live Dashboard Context: " + contextSnapshot + ". "
                 + "About Company: " + (profile.getAboutCompany() != null ? profile.getAboutCompany() : "N/A") + ". "
@@ -302,13 +474,19 @@ public class BrandAiController {
         return null;
     }
 
-    private String buildContextualReply(String prompt, String mode, String brandName, String industry, String planName,
+    private String buildContextualReply(String prompt, String mode, String workspaceRole, String brandName, String industry, String planName,
                                         List<Campaign> brandCampaigns, List<BrandCampaignPitch> brandPitches,
                                         long unreadNotifs, int wishlistCount, int teamCount, List<TeamMember> brandMembers,
                                         List<InfluencerTeamSquad> brandSquads, long pendingRequests,
-                                        List<PaymentInvoice> brandInvoices, List<BrandPromotionalVideo> brandVideos) {
+                                        List<PaymentInvoice> brandInvoices, List<Map<String, Object>> promoInvoices,
+                                        List<BrandPromotionalVideo> brandVideos, Map<String, Object> promoSummary,
+                                        List<Map<String, Object>> pastCollaborators) {
         String lower = prompt.toLowerCase(Locale.ROOT);
         long pendingPitches = brandPitches.stream().filter(p -> "PENDING".equalsIgnoreCase(p.getStatus())).count();
+        long completedPromos = ((Number) promoSummary.getOrDefault("completedCampaigns", 0L)).longValue();
+        long pendingPromoReviews = ((Number) promoSummary.getOrDefault("pendingDraftReview", 0L)).longValue();
+        long publishedPromoReady = ((Number) promoSummary.getOrDefault("publishedReadyForPayout", 0L)).longValue();
+        int totalInvoices = brandInvoices.size() + promoInvoices.size();
 
         if ("brandboard".equalsIgnoreCase(mode)) {
             if (lower.contains("copy") || lower.contains("tagline") || lower.contains("bio") || lower.contains("about")) {
@@ -330,13 +508,18 @@ public class BrandAiController {
             }
             if (lower.contains("insight") || lower.contains("summary") || lower.contains("metric") || lower.contains("status") || lower.contains("report")) {
                 return String.format(
-                        "Live Brandboard Insights for %s:\n"
-                                + "• Plan: %s | Team Seats Used: %d\n"
-                                + "• Active Campaigns: %d | Incoming Pitches: %d (%d pending)\n"
-                                + "• Wishlisted Creators: %d | Team Groups: %d | Promotional Videos: %d\n"
-                                + "• Unread Notifications: %d | Pending Hire Requests: %d | Invoices: %d",
-                        brandName, planName, teamCount, brandCampaigns.size(), brandPitches.size(), pendingPitches,
-                        wishlistCount, brandSquads.size(), brandVideos.size(), unreadNotifs, pendingRequests, brandInvoices.size());
+                        "Here is the live workspace summary for **%s**:\n\n"
+                                + "| Metric | Value |\n"
+                                + "| --- | --- |\n"
+                                + "| Plan & Seats | %s (%d seat(s) used) |\n"
+                                + "| Campaigns | %d active (%d pending pitches) |\n"
+                                + "| Brand Promotions | %d completed, %d pending review |\n"
+                                + "| Past Collaborators | %d creator(s) |\n"
+                                + "| Billing & GST Invoices | %d total |\n"
+                                + "| Unread Alerts | %d |\n\n"
+                                + "[Open Brand Promotions](#tab-promotions) [View Invoices](#tab-invoices) [Open Analytics](#tab-analytics)",
+                        brandName, planName, teamCount, brandCampaigns.size(), pendingPitches,
+                        completedPromos, pendingPromoReviews, pastCollaborators.size(), totalInvoices, unreadNotifs);
             }
             return String.format(
                     "Brandboard AI Suggestion for %s (%s):\n"
@@ -463,30 +646,73 @@ public class BrandAiController {
                     brandName, unreadNotifs, pendingRequests);
         }
 
-        if (lower.contains("invoice") || lower.contains("bill") || lower.contains("pay")) {
-            String existingInv = brandInvoices.isEmpty()
-                    ? "• No invoices created yet."
-                    : brandInvoices.stream().limit(5)
-                    .map(i -> "• " + i.getInvoiceNumber() + " — ₹" + i.getTotalAmount() + " [" + i.getStatus() + "]")
+        if (lower.contains("pending") && (lower.contains("review") || lower.contains("draft") || lower.contains("promotion"))) {
+            return String.format(
+                    "Here is your **Brand Promotions** review queue for **%s**:\n\n"
+                            + "| Stage | Count |\n"
+                            + "| --- | --- |\n"
+                            + "| Pending Draft Review | %d |\n"
+                            + "| Published (Ready for Payout) | %d |\n"
+                            + "| Completed Promotions | %d |\n\n"
+                            + "Open **Brand Promotions** to approve drafts, request changes, or release payouts.\n\n"
+                            + "[Open Brand Promotions](#tab-promotions)",
+                    brandName, pendingPromoReviews, publishedPromoReady, completedPromos);
+        }
+
+        if (lower.contains("collaborator") || lower.contains("rehire") || lower.contains("re-hire")) {
+            if (pastCollaborators.isEmpty()) {
+                return "You don't have any **Past Collaborators** yet for **" + brandName + "**. Completed campaigns and paid Brand Promotions will appear here automatically.";
+            }
+            String rows = pastCollaborators.stream().limit(5)
+                    .map(c -> "| " + String.valueOf(c.getOrDefault("creatorName", "Creator"))
+                            + " | " + String.valueOf(c.getOrDefault("totalCollaborations", 0))
+                            + " | ₹" + String.valueOf(c.getOrDefault("totalPaid", 0))
+                            + " | " + (c.get("rating") != null ? c.get("rating") + "★" : "Pending") + " |")
                     .collect(Collectors.joining("\n"));
             return String.format(
-                    "Payments & Invoices for %s:\n\n"
-                            + "Already Existing Invoices (%d):\n%s\n\n"
-                            + "How to Create & Pay a New Invoice:\n"
-                            + "1. Open Payments & Invoices (Billing) in the sidebar.\n"
-                            + "2. Enter the subtotal amount (GST 18% & TDS 10% are calculated automatically) and click Create invoice.\n"
-                            + "3. Click Pay via Razorpay on any pending invoice to complete verified payment.",
-                    brandName, brandInvoices.size(), existingInv);
+                    "You have **%d Past Collaborator(s)** in **%s**:\n\n"
+                            + "| Creator | Collaborations | Total Spend | Rating |\n"
+                            + "| --- | --- | --- | --- |\n"
+                            + "%s\n\n"
+                            + "[Past Collaborators](#tab-collaborators) [Rate Creators](#tab-reviews)",
+                    pastCollaborators.size(), brandName, rows);
+        }
+
+        if (lower.contains("invoice") || lower.contains("bill") || lower.contains("pay") || lower.contains("gst")) {
+            List<String> invRows = new ArrayList<>();
+            brandInvoices.stream().limit(3).forEach(i ->
+                    invRows.add("| " + i.getInvoiceNumber() + " | Standard / Plan | ₹" + i.getTotalAmount() + " | " + i.getStatus() + " |"));
+            promoInvoices.stream().limit(3).forEach(p ->
+                    invRows.add("| " + String.valueOf(p.getOrDefault("invoiceNumber", "INV-BP")) + " | " + String.valueOf(p.getOrDefault("promotionTitle", "Brand Promotion"))
+                            + " | ₹" + String.valueOf(p.getOrDefault("totalPaid", 0)) + " | " + String.valueOf(p.getOrDefault("status", "Paid")) + " |"));
+            if (invRows.isEmpty()) {
+                return "No GST invoices have been generated yet for **" + brandName + "**. Open **Billing & GST Invoices** to create or view invoices.";
+            }
+            String roleNote = ("VIEWER".equalsIgnoreCase(workspaceRole) || "EDITOR".equalsIgnoreCase(workspaceRole) || "TALENT_SCOUT".equalsIgnoreCase(workspaceRole))
+                    ? "\n\n*Note: Your seat role is **" + workspaceRole + "** — Admin or Finance Manager access is required to release payouts.*"
+                    : "";
+            return String.format(
+                    "Here are your recent **Billing & GST Invoices** for **%s** (%d total):\n\n"
+                            + "| Invoice # | Description | Total Paid | Status |\n"
+                            + "| --- | --- | --- | --- |\n"
+                            + "%s%s\n\n"
+                            + "[View Invoices](#tab-invoices)",
+                    brandName, totalInvoices, String.join("\n", invRows), roleNote);
         }
 
         return String.format(
-                "Live Snapshot for %s (%s • %s):\n"
-                        + "• Campaigns: %d | Incoming Pitches: %d (%d pending)\n"
-                        + "• Wishlisted Creators: %d | Promo Videos: %d\n"
-                        + "• Unread Notifications: %d | Team Seats Used: %d\n\n"
-                        + "Ask me about Subscription & Pricing, Campaigns & Pitches, Find Creators, Team Seats, Promotional Videos, or Invoices (including existing items and how to create new ones)!",
-                brandName, industry, planName, brandCampaigns.size(), brandPitches.size(), pendingPitches,
-                wishlistCount, brandVideos.size(), unreadNotifs, teamCount);
+                "Here is a quick live snapshot for **%s** (%s):\n\n"
+                        + "| Metric | Value |\n"
+                        + "| --- | --- |\n"
+                        + "| Plan & Seats | %s (%d seat(s)) |\n"
+                        + "| Campaigns | %d (%d pending pitches) |\n"
+                        + "| Brand Promotions | %d completed, %d pending review |\n"
+                        + "| Past Collaborators | %d |\n"
+                        + "| Invoices | %d |\n"
+                        + "| Unread Alerts | %d |\n\n"
+                        + "[Open Brand Promotions](#tab-promotions) [View Invoices](#tab-invoices) [Rate Creators](#tab-reviews)",
+                brandName, industry, planName, teamCount, brandCampaigns.size(), pendingPitches,
+                completedPromos, pendingPromoReviews, pastCollaborators.size(), totalInvoices, unreadNotifs);
     }
 
     private String allPlansWithCurrentMarker(String brandName, String planName) {

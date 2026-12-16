@@ -72,6 +72,9 @@ class CastingToProfessionalEndToEndTest {
     private VendorNotificationRepository vendorNotificationRepo;
 
     @Autowired
+    private com.example.demo.repository.UserSubscriptionRepository userSubscriptionRepo;
+
+    @Autowired
     private PortalBridgeService portalBridgeService;
 
     @Autowired
@@ -378,25 +381,32 @@ class CastingToProfessionalEndToEndTest {
                 folderRepo.deleteAll(folderRepo.findByCompanyIdOrderByIdAsc(cid));
                 companyRepo.findById(cid).ifPresent(companyRepo::delete);
             }
-            userAccountRepo.findByEmailAndRole(companyEmail, UserRole.CASTING).ifPresent(userAccountRepo::delete);
+            userAccountRepo.findByEmailAndRole(companyEmail, UserRole.CASTING).ifPresent(cu -> {
+                userSubscriptionRepo.deleteAll(userSubscriptionRepo.findByUserOrderByIdDesc(cu));
+                userAccountRepo.delete(cu);
+            });
             if (actorUser != null) {
                 vendorNotificationRepo.deleteAll(vendorNotificationRepo.findByRecipientOrderByCreatedAtDesc(actorUser));
+                userSubscriptionRepo.deleteAll(userSubscriptionRepo.findByUserOrderByIdDesc(actorUser));
                 artistRepo.findByEmailIgnoreCase(actorEmail).ifPresent(artistRepo::delete);
                 talentRepo.findByAccountEmailIgnoreCase(actorEmail).ifPresent(talentRepo::delete);
                 userAccountRepo.findById(actorUser.getId()).ifPresent(userAccountRepo::delete);
             }
             if (infUser != null) {
                 vendorNotificationRepo.deleteAll(vendorNotificationRepo.findByRecipientOrderByCreatedAtDesc(infUser));
+                userSubscriptionRepo.deleteAll(userSubscriptionRepo.findByUserOrderByIdDesc(infUser));
                 artistRepo.findByEmailIgnoreCase(influencerEmail).ifPresent(artistRepo::delete);
                 talentRepo.findByAccountEmailIgnoreCase(influencerEmail).ifPresent(talentRepo::delete);
                 userAccountRepo.findById(infUser.getId()).ifPresent(userAccountRepo::delete);
             }
             if (eventUser != null) {
                 vendorNotificationRepo.deleteAll(vendorNotificationRepo.findByRecipientOrderByCreatedAtDesc(eventUser));
+                userSubscriptionRepo.deleteAll(userSubscriptionRepo.findByUserOrderByIdDesc(eventUser));
                 userAccountRepo.findById(eventUser.getId()).ifPresent(userAccountRepo::delete);
             }
             if (vendorUser != null) {
                 vendorNotificationRepo.deleteAll(vendorNotificationRepo.findByRecipientOrderByCreatedAtDesc(vendorUser));
+                userSubscriptionRepo.deleteAll(userSubscriptionRepo.findByUserOrderByIdDesc(vendorUser));
                 userAccountRepo.findById(vendorUser.getId()).ifPresent(userAccountRepo::delete);
             }
         }

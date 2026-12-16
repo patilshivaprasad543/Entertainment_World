@@ -13,7 +13,8 @@
             booking: 'all',
             wish: 'movies',
             follow: 'actors',
-            notif: 'all'
+            notif: 'all',
+            tx: 'all'
         },
         profile: null,
         movies: [],
@@ -32,7 +33,16 @@
         subscription: null,
         subscriptionDashboard: null,
         subBillingCycle: 'MONTHLY',
-        downloadedMovies: {}
+        downloadedMovies: {},
+        downloadsUsed: 0,
+        paymentsMy: [],
+        paymentsLoaded: false,
+        txStatusFilter: 'ALL',
+        support: {
+            tickets: [],
+            activeTicket: null,
+            loaded: false
+        }
     };
 
     let activeObjectUrl = null;
@@ -132,17 +142,97 @@
         return `<p><a class="ew-btn ew-btn-primary ew-btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open Video Link ↗</a></p>`;
     }
 
+    const FREE_LOCKED_VIEWS = new Set(['movies', 'downloaded-movies', 'events', 'talent', 'event-managers', 'bookings']);
+
+    function isViewLocked(viewId) {
+        return getPlanEntitlements().isFree && FREE_LOCKED_VIEWS.has(viewId);
+    }
+
+    function syncSidebarLockState() {
+        const isFree = getPlanEntitlements().isFree;
+        document.querySelectorAll('.ew-nav-item[data-view]').forEach((btn) => {
+            const locked = isFree && FREE_LOCKED_VIEWS.has(btn.dataset.view);
+            btn.classList.toggle('ew-nav-locked', locked);
+            let tag = btn.querySelector('.ew-lock-tag');
+            if (locked && !tag) {
+                tag = document.createElement('span');
+                tag.className = 'ew-lock-tag';
+                tag.textContent = '🔒';
+                tag.title = 'Upgrade plan to unlock';
+                tag.style.cssText = 'margin-left:auto;font-size:11px;opacity:0.85;';
+                btn.appendChild(tag);
+            } else if (!locked && tag) {
+                tag.remove();
+            }
+        });
+    }
+
+    function applyFreeViewGate(viewId) {
+        const panel = document.querySelector(`.ew-view[data-view-panel="${viewId}"]`);
+        if (!panel) return;
+        const locked = isViewLocked(viewId);
+        let gateBox = panel.querySelector('.ew-free-view-gate');
+        Array.from(panel.children).forEach((ch) => {
+            if (ch.classList.contains('ew-free-view-gate') || ch.classList.contains('ew-page-header')) return;
+            ch.style.display = locked ? 'none' : '';
+        });
+        if (locked) {
+            if (!gateBox) {
+                gateBox = document.createElement('article');
+                gateBox.className = 'ew-panel ew-free-view-gate';
+                gateBox.style.cssText = 'border-left:4px solid #e11d48;margin-top:14px;';
+                gateBox.innerHTML = `
+                    <h3 style="margin:0 0 6px;">🔒 Upgrade Required — Audience Free Plan</h3>
+                    <p class="ew-meta-note" style="margin:0 0 12px;">Your <strong>Audience Free</strong> plan gives you access to <strong>Movie Promotions</strong>, <strong>Brand Promotions</strong>, <strong>Wishlist</strong>, <strong>Following</strong>, and <strong>Notifications</strong>. Upgrade to <strong>Audience Standard</strong>, <strong>Premium</strong>, or <strong>VIP Pro</strong> to unlock Full Movies, Downloads, Events &amp; Passes, Professionals, Event Managers, and Bookings.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription">Upgrade Plan</button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="movie-promotions">Go to Movie Promotions</button>
+                    </div>`;
+                panel.appendChild(gateBox);
+            }
+            gateBox.hidden = false;
+        } else if (gateBox) {
+            gateBox.remove();
+        }
+    }
+
+    function prefsStorageKey() {
+        const uid = state.profile?.id || state.profile?.email || 'guest';
+        return `ew_user_prefs_v1_${uid}`;
+    }
+
+    function loadLocalUserPrefs() {
+        try {
+            const raw = localStorage.getItem(prefsStorageKey());
+            return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function saveLocalUserPrefs(patch) {
+        try {
+            const merged = Object.assign(loadLocalUserPrefs(), patch || {});
+            localStorage.setItem(prefsStorageKey(), JSON.stringify(merged));
+        } catch (_) {}
+    }
+
     function switchView(viewId) {
-        state.activeView = viewId;
-        document.querySelectorAll('.ew-view').forEach((v) => v.classList.toggle('active', v.dataset.viewPanel === viewId));
-        document.querySelectorAll('.ew-nav-item').forEach((n) => n.classList.toggle('active', n.dataset.view === viewId));
-        document.querySelectorAll('.ew-topbar-link').forEach((t) => t.classList.toggle('active', t.dataset.gotoView === viewId));
+        const resolvedView = viewId === 'comms' ? 'support' : viewId;
+        state.activeView = resolvedView;
+        document.querySelectorAll('.ew-view').forEach((v) => v.classList.toggle('active', v.dataset.viewPanel === resolvedView));
+        document.querySelectorAll('.ew-nav-item').forEach((n) => n.classList.toggle('active', n.dataset.view === resolvedView));
+        document.querySelectorAll('.ew-topbar-link').forEach((t) => t.classList.toggle('active', t.dataset.gotoView === resolvedView));
         document.getElementById('ew-sidebar')?.classList.remove('open');
         document.getElementById('ew-sidebar-backdrop')?.classList.remove('open');
         renderAll();
         if (viewId === 'events' || viewId === 'bookings' || viewId === 'home') {
             loadOverview().catch(() => {});
         }
+        applyFreeViewGate(resolvedView);
+        if (resolvedView === 'support' && !state.support.loaded) loadSupportData().catch(() => {});
+        if (resolvedView === 'transactions' && !state.paymentsLoaded) loadPaymentsData().catch(() => {});
+        if (resolvedView === 'movie-promotions') checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
     }
 
     document.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
@@ -242,34 +332,41 @@
         if ($('#up-gender')) $('#up-gender').value = p.gender || '';
         lockUserField($('#up-gender'), $('#up-gender-lock-note'), Boolean((p.gender || '').trim()));
         if ($('#up-city')) $('#up-city').value = p.city || '';
-        if ($('#up-languages')) $('#up-languages').value = p.bio || '';
+        const localPrefs = loadLocalUserPrefs();
+        if ($('#up-languages')) $('#up-languages').value = localPrefs.languages || '';
         if ($('#up-bio')) $('#up-bio').value = p.bio || '';
         if ($('#priv-public-profile')) $('#priv-public-profile').checked = p.publicProfile !== false;
-        if ($('#priv-recommendations')) $('#priv-recommendations').checked = true;
-        if ($('#priv-location')) $('#priv-location').checked = true;
+        if ($('#priv-recommendations')) $('#priv-recommendations').checked = localPrefs.recommendations !== false;
+        if ($('#priv-location')) $('#priv-location').checked = localPrefs.locationShare !== false;
         if ($('#acc-movie-alerts')) $('#acc-movie-alerts').checked = p.emailAlerts !== false;
         if ($('#acc-event-reminders')) $('#acc-event-reminders').checked = p.eventReminders !== false;
-        if ($('#acc-promo-alerts')) $('#acc-promo-alerts').checked = p.emailAlerts !== false;
+        if ($('#acc-promo-alerts')) $('#acc-promo-alerts').checked = localPrefs.promoAlerts !== undefined ? Boolean(localPrefs.promoAlerts) : (p.emailAlerts !== false);
     }
 
     function getPlanEntitlements() {
         const sub = state.subscription || {};
-        const tier = String(sub.tier || 'STANDARD').toUpperCase();
-        const isVip = tier === 'VIP' || tier === 'PRO';
+        const tier = String(sub.tier || 'FREE').toUpperCase();
+        const isFree = tier === 'FREE';
+        const isVip = tier === 'VIP' || tier === 'VIP_PRO' || tier === 'PRO';
         const isPremium = tier === 'PREMIUM' || isVip;
-        const rawLimit = sub.usageLimit != null ? Number(sub.usageLimit) : (isVip ? -1 : (isPremium ? 25 : 10));
+        const rawLimit = sub.usageLimit != null ? Number(sub.usageLimit) : (isVip ? -1 : (isPremium ? 25 : (isFree ? 0 : 10)));
         const downloadLimit = rawLimit < 0 ? Infinity : rawLimit;
         const downloadLimitLabel = downloadLimit === Infinity ? 'Unlimited' : String(downloadLimit);
-        const eventLimit = isVip ? 15 : (isPremium ? 10 : 5);
-        const streamQuality = isVip ? '4K Dolby' : (isPremium ? '4K Ultra HD' : 'Full HD');
+        const eventLimit = isVip ? 15 : (isPremium ? 10 : (isFree ? 0 : 5));
+        const eventPriorityLevel = isVip ? 'VIP_PRIORITY' : (isPremium ? 'EARLY_ACCESS' : (isFree ? 'LOCKED' : 'STANDARD'));
+        const eventPriorityLabel = isVip ? 'VIP Event Pass Priority' : (isPremium ? 'Premium Early Access Priority' : (isFree ? 'Upgrade Required' : 'Standard Access'));
+        const streamQuality = isVip ? '4K Dolby' : (isPremium ? '4K Ultra HD' : (isFree ? 'Trailers & Promos' : 'Full HD'));
         return {
             tier,
-            planName: sub.planName || (isVip ? 'Audience VIP Pro' : (isPremium ? 'Audience Premium' : 'Audience Standard')),
+            planName: sub.planName || (isVip ? 'Audience VIP Pro' : (isPremium ? 'Audience Premium' : (isFree ? 'Audience Free' : 'Audience Standard'))),
+            isFree,
             isVip,
             isPremium,
             downloadLimit,
             downloadLimitLabel,
             eventLimit,
+            eventPriorityLevel,
+            eventPriorityLabel,
             streamQuality
         };
     }
@@ -280,8 +377,11 @@
         const passMeta = document.querySelector('.ew-pass-meta');
         const heroPill = document.querySelector('.ew-hero-title-row .ew-verified-pill');
         if (passPillText) passPillText.textContent = `${ent.planName} • Active`;
-        if (passMeta) passMeta.textContent = `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
+        if (passMeta) passMeta.textContent = ent.isFree
+            ? 'Free Plan • Movie Promotions & Brand Promotions Unlocked'
+            : `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
         if (heroPill) heroPill.textContent = `${ent.tier} Member`;
+        syncSidebarLockState();
         const wishCount = state.savedItems.filter((s) => s.itemType.startsWith('USER_WISHLIST_')).length;
         const followCount = state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND' || s.itemType === 'USER_FOLLOW_MANAGER').length
             + state.talent.filter((t) => Boolean(t.following)).length;
@@ -306,23 +406,65 @@
 
         const featGrid = $('#home-featured-grid');
         if (featGrid) {
-            featGrid.innerHTML = state.movies.length
-                ? state.movies.slice(0, 3).map(movieCardHtml).join('')
-                : '<p class="ew-meta-note">No movies or casting showreels published by studios yet.</p>';
+            if (ent.isFree) {
+                featGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #e11d48;">
+                        <h3 style="margin:0 0 6px;">🎬 Audience Free Plan — Movie Promotions &amp; Trailers</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">You can explore <strong>Movie Promotions</strong>, <strong>Brand Promotions</strong>, <strong>Wishlist</strong>, and <strong>Following</strong> on the Free plan. Upgrade to unlock Full Movies, Downloads, Events &amp; Passes, and Bookings.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="movie-promotions">Open Movie Promotions</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade Plan</button>
+                        </div>
+                    </article>`;
+            } else {
+                featGrid.innerHTML = state.movies.length
+                    ? state.movies.slice(0, 3).map(movieCardHtml).join('')
+                    : '<p class="ew-meta-note">No movies or casting showreels published by studios yet.</p>';
+            }
         }
 
         const recGrid = $('#home-recommended-grid');
         if (recGrid) {
-            recGrid.innerHTML = state.talent.length
-                ? state.talent.slice(0, 3).map(talentCardHtml).join('')
-                : '<p class="ew-meta-note">No verified actors or influencers registered yet.</p>';
+            if (ent.isFree) {
+                recGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #f59e0b;">
+                        <h3 style="margin:0 0 6px;">🔒 Professionals &amp; Talent Discovery</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">Upgrade from Audience Free to explore verified actors, influencers, and creators.</p>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade to Unlock</button>
+                    </article>`;
+            } else {
+                recGrid.innerHTML = state.talent.length
+                    ? state.talent.slice(0, 3).map(talentCardHtml).join('')
+                    : '<p class="ew-meta-note">No verified actors or influencers registered yet.</p>';
+            }
         }
 
         const trGrid = $('#home-trending-grid');
         if (trGrid) {
-            trGrid.innerHTML = state.events.length
-                ? state.events.slice(0, 3).map(eventCardHtml).join('')
-                : '<p class="ew-meta-note">No live events scheduled yet.</p>';
+            if (ent.isFree) {
+                trGrid.innerHTML = `
+                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #ec4899;">
+                        <h3 style="margin:0 0 6px;">🔒 Live Events &amp; Passes</h3>
+                        <p class="ew-meta-note" style="margin:0 0 10px;">Upgrade from Audience Free to browse upcoming premieres, shows, and book event passes.</p>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade to Unlock</button>
+                    </article>`;
+            } else {
+                trGrid.innerHTML = state.events.length
+                    ? state.events.slice(0, 3).map(eventCardHtml).join('')
+                    : '<p class="ew-meta-note">No live events scheduled yet.</p>';
+            }
+        }
+
+        const homeBrandVideosGrid = $('#home-brand-videos-grid');
+        if (homeBrandVideosGrid) {
+            const sortedBrandVids = [...state.brandVideos].sort((a, b) => {
+                const fa = window.EWBrandFollow?.isFollowing(a.brand_email) ? 1 : 0;
+                const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
+                return fb - fa;
+            });
+            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
+                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
+                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
         const homeBrandVideosGrid = $('#home-brand-videos-grid');
@@ -339,10 +481,10 @@
 
         const recentGrid = $('#home-recent-grid');
         if (recentGrid) {
-            const recentMovies = state.movies.filter((m) => state.recentMovieIds.includes(Number(m.id)));
+            const recentMovies = state.movies.filter((m) => state.recentMovieIds.includes(Number(m.id)) && (!ent.isFree || moviePromoKind(m) !== null));
             recentGrid.innerHTML = recentMovies.length
                 ? recentMovies.map(movieCardHtml).join('')
-                : '<p class="ew-meta-note">Play a studio movie or trailer to see your recently viewed content here.</p>';
+                : '<p class="ew-meta-note">Play a studio trailer or promotional video to see your recently viewed content here.</p>';
         }
     }
 
@@ -449,6 +591,102 @@
         }
     }
 
+    function getDownloadsUsedCount() {
+        const subId = state.subscription?.id ? Number(state.subscription.id) : null;
+        const offlineSameSub = Object.values(state.downloadedMovies || {}).filter((dl) => (
+            !subId || !dl?.subscriptionId || Number(dl.subscriptionId) === subId
+        )).length;
+        return Math.max(Number(state.downloadsUsed || 0), offlineSameSub);
+    }
+
+    function confirmMovieDownload(movie, ent, usedCount) {
+        return new Promise((resolve) => {
+            let settled = false;
+            const backdropEl = document.getElementById('user-modal-backdrop');
+            const closeEl = document.getElementById('user-modal-close');
+            const cleanup = () => {
+                backdropEl?.removeEventListener('click', onDismiss);
+                closeEl?.removeEventListener('click', onDismiss);
+                document.removeEventListener('keydown', onKey);
+            };
+            const settle = (val) => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                closeModal();
+                resolve(val);
+            };
+            const onDismiss = (ev) => {
+                if (ev.currentTarget === backdropEl && ev.target !== backdropEl) return;
+                settle(false);
+            };
+            const onKey = (ev) => {
+                if (ev.key === 'Escape') settle(false);
+            };
+            const isUnlimited = ent.downloadLimit === Infinity;
+            const remainingAfter = isUnlimited ? 'Unlimited' : Math.max(0, ent.downloadLimit - (usedCount + 1));
+            const usageValue = isUnlimited
+                ? `${usedCount} downloaded (Unlimited)`
+                : `${usedCount} / ${ent.downloadLimitLabel} downloads used`;
+            const remainingValue = isUnlimited
+                ? 'Unlimited remaining'
+                : `${remainingAfter} of ${ent.downloadLimitLabel} remaining`;
+            const metaLine = [movie.studio, movie.genre || movie.format, ent.streamQuality].filter(Boolean).join(' • ');
+            openModal(
+                'Confirm Movie Download',
+                `<div id="ew-dl-confirm-card" style="display:grid;gap:14px;">
+                    <div style="display:grid;gap:4px;">
+                        <div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.35;">${esc(movie.title)}</div>
+                        ${metaLine ? `<div style="font-size:12.5px;color:#64748b;">${esc(metaLine)}</div>` : ''}
+                        <p style="margin:6px 0 0;font-size:13.5px;color:#334155;line-height:1.5;">Do you want to save this movie for offline in-app playback inside Entertainment World?</p>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0284c7;border-radius:14px;padding:14px 16px;display:grid;gap:10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+                            <span style="font-weight:700;font-size:13.5px;color:#0f172a;">Download Quota Notice</span>
+                            <span style="font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">${esc(ent.planName)}</span>
+                        </div>
+                        <div style="display:grid;gap:8px;font-size:13px;line-height:1.45;">
+                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
+                                <span style="color:#64748b;font-weight:600;">Current Usage</span>
+                                <span style="color:#0f172a;font-weight:700;">${esc(usageValue)}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
+                                <span style="color:#64748b;font-weight:600;">After This Download</span>
+                                <span style="color:#0369a1;font-weight:700;">${esc(remainingValue)}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
+                                <span style="color:#64748b;font-weight:600;">Quota Impact</span>
+                                <span style="color:#0f172a;font-weight:600;">Counts as 1 download under your plan</span>
+                            </div>
+                        </div>
+                        <div style="font-size:12.5px;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;line-height:1.45;">
+                            <strong style="color:#0f172a;display:inline;">Note:</strong> Once downloaded, this movie stays counted as <strong style="color:#0f172a;display:inline;">1</strong> used download even if you remove it later.
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:2px;">
+                        <button type="button" id="confirm-dl-cancel-btn" class="ew-btn ew-btn-outline">Cancel</button>
+                        <button type="button" id="confirm-dl-yes-btn" class="ew-btn ew-btn-primary">Yes, Download</button>
+                    </div>
+                </div>`
+            );
+            document.getElementById('confirm-dl-yes-btn')?.addEventListener('click', () => settle(true));
+            document.getElementById('confirm-dl-cancel-btn')?.addEventListener('click', () => settle(false));
+            backdropEl?.addEventListener('click', onDismiss);
+            closeEl?.addEventListener('click', onDismiss);
+            document.addEventListener('keydown', onKey);
+        });
+    }
+
+    function buildBookMyShowUrl(movieTitle, city, explicitUrl) {
+        const direct = String(explicitUrl || '').trim();
+        if (/^https?:\/\/([^/]+\.)?bookmyshow\.com/i.test(direct)) return direct;
+        const raw = String(movieTitle || '').trim();
+        const clean = raw.replace(/\s*[—–-]\s*(official\s*)?(trailer|teaser|promo|poster|first\s*look|casting\s*call|release\s*date).*$/i, '').trim() || raw;
+        if (!clean) return 'https://in.bookmyshow.com/';
+        const cityStr = String(city || '').trim();
+        return `https://www.google.com/search?q=${encodeURIComponent(`site:in.bookmyshow.com "${clean}"${cityStr ? ' ' + cityStr : ''} movie tickets`)}`;
+    }
+
     function movieCardHtml(m, opts = {}) {
         const saved = isSaved('USER_WISHLIST_MOVIE', m.id);
         const dl = state.downloadedMovies[Number(m.id)];
@@ -462,7 +700,7 @@
                     <span class="ew-media-pill">${esc(m.genre || 'Showreel')}${m.format && m.format !== m.genre ? ' · ' + esc(m.format) : ''}</span>
                     <strong>${esc(m.title)}</strong>
                 </div>
-                <p class="ew-meta-note">${esc(m.studio)} ${m.releaseLabel ? '• ' + esc(m.releaseLabel) : ''}</p>
+                <p class="ew-meta-note">${m.studio ? `<button type="button" class="ew-link-btn" data-filter-studio="${esc(m.studio)}" style="font-weight:700;" title="Filter by this studio">${esc(m.studio)}</button>` : esc(m.studio)} ${m.releaseLabel ? '• ' + esc(m.releaseLabel) : ''}</p>
                 <div style="display:flex; gap:10px; align-items:center; font-size:12px; margin-top:4px; color:#b45309; font-weight:700;">
                     <span>★ ${avg} (${rCount} ${rCount === 1 ? 'rating' : 'ratings'})</span>
                     <span style="color:#475569;">💬 ${cCount} ${cCount === 1 ? 'comment' : 'comments'}</span>
@@ -470,12 +708,15 @@
                 ${dl ? `<p class="ew-meta-note" style="color:#059669;font-weight:700;margin-top:6px;">✓ Saved inside website • Expires ${esc(dl.expiresAt)}</p>` : ''}
                 <p style="font-size:13px; margin-top:8px;">${esc(m.desc || '')}</p>
                 <div class="ew-card-actions">
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-movie="${m.id}">Watch</button>
-                    ${dl
+                    ${getPlanEntitlements().isFree && moviePromoKind(m) === null
+                        ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">🔒 Upgrade to Watch</button>`
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-movie="${m.id}">Watch</button>`}
+                    ${getPlanEntitlements().isFree ? '' : (dl
                         ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-play-downloaded="${m.id}" style="border-color:#059669;color:#059669;">Play In-App Download</button>
                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-remove-download="${m.id}">Remove</button>`
-                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-movie="${m.id}">⬇ Download</button>`}
+                        : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-movie="${m.id}">⬇ Download</button>`)}
                     ${m.companyId && m.movieId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-movie="${m.id}">★ Rate &amp; Comment</button>` : ''}
+                    ${opts.showBookMyShow && moviePromoKind(m) === 'trailers' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bms-check="1" data-bms-title="${esc(m.title)}" data-bms-city="${esc(state.profile?.city || '')}" data-bms-url="${esc(m.bookMyShowUrl || '')}" style="border-color:#fda4af;color:#be123c;font-weight:700;">🎟️ BookMyShow</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_MOVIE" data-id="${m.id}" data-title="${esc(m.title)}" data-sub="${esc(m.studio)}">${wishBtnLabel}</button>
                 </div>
             </article>`;
@@ -495,8 +736,9 @@
         const mGenreTokens = new Set(tokenize(mGenre));
         const mTextTokens = new Set(tokenize(`${movie.title || ''} ${movie.desc || ''}`).filter((w) => w.length >= 4));
 
+        const isFree = getPlanEntitlements().isFree;
         return state.movies
-            .filter((x) => Number(x.id) !== targetId)
+            .filter((x) => Number(x.id) !== targetId && (!isFree || moviePromoKind(x) !== null))
             .map((x) => {
                 let score = 0;
                 const xGenre = norm(x.genre);
@@ -628,6 +870,101 @@
         return null;
     }
 
+    const bmsStatusCache = new Map();
+    const bmsIntimatedMovies = new Set();
+    const BMS_AVAILABLE_TTL_MS = 5 * 60 * 1000;
+    const BMS_RETRY_TTL_MS = 45 * 1000;
+    let bmsCheckInFlight = false;
+
+    function getCachedBmsEntry(cacheKey) {
+        const entry = bmsStatusCache.get(cacheKey);
+        if (!entry || !entry.res) return null;
+        const status = String(entry.res.status || 'NOT_AVAILABLE').toUpperCase();
+        const ttl = status === 'AVAILABLE' ? BMS_AVAILABLE_TTL_MS : BMS_RETRY_TTL_MS;
+        if (Date.now() - Number(entry.checkedAt || 0) > ttl) {
+            return null;
+        }
+        return entry.res;
+    }
+
+    function applyBmsButtonState(btn, res) {
+        if (!btn) return;
+        const status = String(res?.status || 'NOT_AVAILABLE').toUpperCase();
+        btn.dataset.bmsState = status;
+        if (status === 'AVAILABLE') {
+            btn.style.background = '#16a34a';
+            btn.style.borderColor = '#16a34a';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+            btn.textContent = '🎟️ Tickets Available (BookMyShow)';
+        } else if (status === 'NOT_AVAILABLE') {
+            btn.style.background = '#dc2626';
+            btn.style.borderColor = '#dc2626';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+            btn.textContent = '🎟️ Not Released (BookMyShow)';
+        } else {
+            btn.style.background = '#b45309';
+            btn.style.borderColor = '#b45309';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+            btn.textContent = '🎟️ Check BookMyShow';
+        }
+    }
+
+    async function checkTrailerBookMyShowButtons(opts = {}) {
+        const btns = Array.from(document.querySelectorAll('#movie-promotions-grid [data-bms-check]'));
+        if (!btns.length) return;
+        const forceUnready = Boolean(opts?.forceUnready);
+        if (bmsCheckInFlight) return;
+        bmsCheckInFlight = true;
+        const releasedNames = [];
+        try {
+            for (const btn of btns) {
+                const title = btn.dataset.bmsTitle || '';
+                const city = btn.dataset.bmsCity || '';
+                const explicitUrl = btn.dataset.bmsUrl || '';
+                const cacheKey = `${title}|${city}|${explicitUrl}`;
+                const existingEntry = bmsStatusCache.get(cacheKey);
+                const prevStatus = String(existingEntry?.res?.status || btn.dataset.bmsState || '').toUpperCase();
+                let res = getCachedBmsEntry(cacheKey);
+                if (res && forceUnready && String(res.status || '').toUpperCase() !== 'AVAILABLE') {
+                    res = null;
+                }
+                if (!res && existingEntry?.res) {
+                    applyBmsButtonState(btn, existingEntry.res);
+                }
+                if (!res) {
+                    try {
+                        const qs = new URLSearchParams({ title, city, explicitUrl, t: String(Date.now()) });
+                        res = await api(`/api/public/bookmyshow/check?${qs.toString()}`);
+                        if (res && String(res.status || '').toUpperCase() !== 'UNVERIFIED') {
+                            bmsStatusCache.set(cacheKey, { res, checkedAt: Date.now() });
+                        } else {
+                            bmsStatusCache.delete(cacheKey);
+                        }
+                    } catch (_) {
+                        res = { status: 'UNVERIFIED', movieTitle: title };
+                    }
+                }
+                applyBmsButtonState(btn, res);
+                const nextStatus = String(res?.status || '').toUpperCase();
+                if (nextStatus === 'AVAILABLE') {
+                    const mName = res.movieTitle || title;
+                    if (mName && (!bmsIntimatedMovies.has(mName.toLowerCase()) || (prevStatus && prevStatus !== 'AVAILABLE'))) {
+                        bmsIntimatedMovies.add(mName.toLowerCase());
+                        releasedNames.push(mName);
+                    }
+                }
+            }
+            if (releasedNames.length) {
+                showToast(`🎟️ Movie tickets released on BookMyShow: ${releasedNames.join(', ')}!`);
+            }
+        } finally {
+            bmsCheckInFlight = false;
+        }
+    }
+
     function renderMoviePromotions() {
         const promoItems = state.movies.filter((m) => moviePromoKind(m) !== null);
         const studioSelect = $('#movie-promo-studio-filter');
@@ -654,8 +991,9 @@
         const grid = $('#movie-promotions-grid');
         if (grid) {
             grid.innerHTML = filtered.length
-                ? filtered.map(movieCardHtml).join('')
+                ? filtered.map((m) => movieCardHtml(m, { showBookMyShow: true })).join('')
                 : '<p class="ew-meta-note">No trailers or promotional videos uploaded by casting production companies match your filter yet.</p>';
+            checkTrailerBookMyShowButtons();
         }
     }
 
@@ -668,9 +1006,10 @@
         if (banner) {
             const active = state.subscription;
             const ent = getPlanEntitlements();
+            const usedCount = getDownloadsUsedCount();
             banner.innerHTML = active
                 ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                       <span><strong>${allDownloads.length} / ${esc(ent.downloadLimitLabel)}</strong> downloads used • Plan: <strong>${esc(ent.planName)}</strong></span>
+                       <span><strong>${usedCount} / ${esc(ent.downloadLimitLabel)}</strong> downloads used (removed downloads remain counted) • <strong>${allDownloads.length}</strong> saved offline • Plan: <strong>${esc(ent.planName)}</strong></span>
                        <span class="ew-meta-note">Valid until <strong>${esc(String(active.endDate || '').slice(0, 10))}</strong> (downloads expire automatically after this date)</span>
                    </div>`
                 : '<span class="ew-meta-note">No active subscription.</span>';
@@ -716,10 +1055,61 @@
         return `<video controls preload="metadata" style="width:100%;max-height:240px;border-radius:10px;background:#000;margin-top:8px;" src="${esc(url)}"></video>`;
     }
 
+    function safePurchaseUrl(raw) {
+        const s = String(raw || '').trim();
+        return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function matchesPromoAvailability(item, filterVal) {
+        if (!filterVal || filterVal === 'ALL') return true;
+        const av = String(item?.availabilityType || 'NONE').toUpperCase();
+        if (filterVal === 'ONLINE') return av === 'ONLINE' || av === 'BOTH';
+        if (filterVal === 'OFFLINE') return av === 'OFFLINE' || av === 'BOTH';
+        return av === filterVal;
+    }
+
+    function buildWhereToBuyHtml(item, opts = {}) {
+        const av = String(item?.availabilityType || 'NONE').toUpperCase();
+        const onlineUrl = safePurchaseUrl(item?.onlineProductUrl);
+        const offlineUrl = safePurchaseUrl(item?.offlineLocationUrl);
+        const storeAddr = String(item?.offlineStoreAddress || '').trim();
+        const hasOnline = (av === 'ONLINE' || av === 'BOTH') && Boolean(onlineUrl);
+        const hasOffline = (av === 'OFFLINE' || av === 'BOTH') && Boolean(offlineUrl);
+        if (!hasOnline && !hasOffline && av === 'NONE') return '';
+
+        const badges = [];
+        if (av === 'ONLINE' || av === 'BOTH') {
+            badges.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;">🛒 Online Available</span>`);
+        }
+        if (av === 'OFFLINE' || av === 'BOTH') {
+            badges.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#b45309;">📍 Offline Store</span>`);
+        }
+
+        const actions = [];
+        if (hasOnline) {
+            actions.push(`<a href="${esc(onlineUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">🛒 Buy Online ↗</a>`);
+        }
+        if (hasOffline) {
+            actions.push(`<a href="${esc(offlineUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;">📍 Store Location ↗</a>`);
+        }
+
+        const pad = opts.modal ? '10px 12px' : '8px 10px';
+        return `
+            <div style="margin-top:8px;padding:${pad};border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;display:grid;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:11.5px;font-weight:700;color:#475569;">Where to Buy:</span>
+                    ${badges.join('')}
+                </div>
+                ${storeAddr ? `<div class="ew-meta-note" style="margin:0;">📍 Store: <strong>${esc(storeAddr)}</strong></div>` : ''}
+                ${actions.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">${actions.join('')}</div>` : ''}
+            </div>`;
+    }
+
     function renderPromotions() {
         const tab = state.tabs.promo;
         const grid = $('#promotions-grid');
         if (!grid) return;
+        const availFilter = ($('#promo-availability-filter')?.value || 'ALL').toUpperCase();
         const ent = getPlanEntitlements();
 
         if (tab === 'offers' && !ent.isPremium) {
@@ -734,8 +1124,9 @@
         }
 
         if (tab === 'videos') {
-            const followedVids = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
-            const otherVids = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+            const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
+            const followedVids = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+            const otherVids = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
             let html = '';
             if (followedVids.length) {
                 html += `<div style="grid-column:1/-1;"><h3 style="margin:0 0 8px;color:#be123c;">★ From Brands You Follow (${followedVids.length})</h3></div>` + followedVids.map(brandVideoCardHtml).join('');
@@ -744,12 +1135,13 @@
                 if (followedVids.length) html += `<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 8px;">Explore More Brand Promotional Videos</h3></div>`;
                 html += otherVids.map(brandVideoCardHtml).join('');
             }
-            grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
+            grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos match this filter yet.</p>';
             return;
         }
 
         const followedBrandIds = new Set(state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND').map((s) => Number(s.targetId)));
         const items = state.promotions.filter((p) => {
+            if (!matchesPromoAvailability(p, availFilter)) return false;
             const followId = Number(p.brandId || p.id);
             if (tab === 'followed') return followedBrandIds.has(followId) || window.EWBrandFollow?.isFollowing(p.brandEmail || p.brand_email);
             if (tab === 'videos') return Boolean(p.videoUrl);
@@ -757,8 +1149,9 @@
             return true;
         });
         const promoCards = items.map((p) => promoCardHtml(p, { inWishlist: false }));
-        const followedVideos = state.brandVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
-        const otherVideos = state.brandVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
+        const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
+        const followedVideos = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
+        const otherVideos = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
         let combined = [];
         if (tab === 'followed') {
             combined = [...followedVideos.map(brandVideoCardHtml), ...promoCards];
@@ -800,6 +1193,7 @@
                     ${dlCount > 0 ? `<span style="color:#047857;">⬇ ${dlCount}</span>` : ''}
                 </div>
                 <p style="font-size:13px; margin-top:8px;">${esc(v.description || '')}</p>
+                ${buildWhereToBuyHtml(v)}
                 ${buildInlineBrandVideoHtml(v.videoUrl)}
                 <div class="ew-card-actions">
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-brand-video="${esc(v.id)}">Watch</button>
@@ -845,6 +1239,7 @@
                     <span style="color:#475569;">💬 ${rCount} ${rCount === 1 ? 'comment' : 'comments'}</span>
                 </div>
                 <p style="font-size:13px; margin-top:8px;">${esc(p.desc || '')}</p>
+                ${buildWhereToBuyHtml(p)}
                 <div class="ew-card-actions">
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-view-brand-promo="${esc(p.id)}">${p.videoUrl ? 'Watch' : 'View Promo'}</button>
                     ${p.videoUrl ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-promo="${esc(p.id)}">⬇ Download</button>` : ''}
@@ -872,6 +1267,31 @@
         const thumbStyle = cover
             ? `background:linear-gradient(180deg, rgba(15,23,42,0.18), rgba(15,23,42,0.78)), url('${esc(cover)}') center/cover no-repeat;`
             : `background:linear-gradient(135deg,#1e1b4b,#6366f1);`;
+        const ent = getPlanEntitlements();
+        const remPasses = Number(e.passesRemaining != null ? e.passesRemaining : (e.passTotalQuantity != null ? e.passTotalQuantity : 100));
+        const vipReserved = Number(e.vipReserved || 0);
+        const priorityOnly = Boolean(e.priorityOnlyWindow);
+        const hasPriorityAccess = ent.isVip || ent.isPremium;
+        const soldOut = remPasses <= 0;
+        const priorityBadge = soldOut
+            ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fee2e2;color:#991b1b;">Sold Out</span>'
+            : (priorityOnly
+                ? `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;">⚡ Priority Window Only (${remPasses} left)</span>`
+                : (ent.isVip
+                    ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;">⚡ VIP Priority Access</span>'
+                    : (ent.isPremium
+                        ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;">⚡ Early Access Priority</span>'
+                        : '')));
+        let bookBtnHtml = '';
+        if (soldOut) {
+            bookBtnHtml = '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled>Sold Out</button>';
+        } else if (ent.isFree) {
+            bookBtnHtml = '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription">🔒 Upgrade Plan to Book</button>';
+        } else if (priorityOnly && !hasPriorityAccess) {
+            bookBtnHtml = '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription">🔒 Priority Window — Upgrade</button>';
+        } else {
+            bookBtnHtml = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-book-event="${e.id}">${hasPriorityAccess ? '⚡ Priority Book Event Pass' : 'Book Event Pass'}</button>`;
+        }
         return `
             <article class="ew-panel" data-event-card="${e.id}" style="cursor:pointer;">
                 <div class="ew-media-thumb" style="${thumbStyle}" title="Click to view company profile">
@@ -885,9 +1305,14 @@
                     ${companyLogoHtml(e.logoUrl, e.organizer, 36)}
                     <p class="ew-meta-note" style="margin:0;">${esc(e.venue || '')} • Organized by <button type="button" class="ew-link-btn" data-view-event-company="${e.id}" style="font-weight:700;">${esc(e.organizer)}</button></p>
                 </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    ${priorityBadge}
+                    <span class="ew-meta-note" style="margin:0;">${remPasses} passes available${vipReserved > 0 ? ` (${vipReserved} VIP/Premium priority reserve)` : ''}</span>
+                </div>
                 <p style="font-size:13px; margin-top:6px;">${esc(e.desc || '')}</p>
                 <div class="ew-card-actions">
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-book-event="${e.id}">Book Event Pass</button>
+                    ${bookBtnHtml}
+                    ${e.mapLink ? `<a href="${esc(e.mapLink)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;border-color:#0284c7;color:#0369a1;font-weight:700;">📍 GPS Location ↗</a>` : ''}
                     ${photos.length ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-view-event-photos="${e.id}">Photos (${photos.length})</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-view-event-company="${e.id}">Company Profile</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_EVENT" data-id="${e.id}" data-title="${esc(e.title)}" data-sub="${esc(e.city)}">${wishBtnLabel}</button>
@@ -897,14 +1322,21 @@
 
     function getEventPassQuota() {
         const ent = getPlanEntitlements();
-        const limit = Number(state.eventPassLimit || ent.eventLimit);
+        const limit = state.eventPassLimit != null ? Number(state.eventPassLimit) : ent.eventLimit;
         const used = state.bookings
             .filter((b) => b.bookingType === 'EVENT_PASS' && b.status !== 'CANCELLED_REFUNDED')
             .reduce((sum, b) => {
                 const m = String(b.notes || '').match(/Guests:\s*(\d+)/i);
                 return sum + (m ? Math.max(1, Number(m[1])) : 1);
             }, 0);
-        return { tier: ent.tier, used, limit, remaining: Math.max(0, limit - used) };
+        return {
+            tier: ent.tier,
+            used,
+            limit,
+            remaining: Math.max(0, limit - used),
+            priorityLevel: state.eventPriorityLevel || ent.eventPriorityLevel,
+            priorityLabel: state.eventPriorityLabel || ent.eventPriorityLabel
+        };
     }
 
     function renderEvents() {
@@ -921,19 +1353,33 @@
             grid.parentElement.insertBefore(quotaBanner, grid);
         }
         if (quotaBanner) {
+            const pBadgeColor = quota.priorityLevel === 'VIP_PRIORITY'
+                ? 'background:#fef3c7;color:#92400e;'
+                : (quota.priorityLevel === 'EARLY_ACCESS'
+                    ? 'background:#e0e7ff;color:#3730a3;'
+                    : (quota.priorityLevel === 'LOCKED'
+                        ? 'background:#fee2e2;color:#991b1b;'
+                        : 'background:#f1f5f9;color:#334155;'));
             quotaBanner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-                <span>Event Passes Booked: <strong>${quota.used} / ${quota.limit}</strong></span>
-                <span class="ew-meta-note">Plan Limits: Standard (5) • Premium (10) • VIP Pro (15)</span>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span>Event Passes Booked: <strong>${quota.used} / ${quota.limit}</strong></span>
+                    <span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;${pBadgeColor}">${esc(quota.priorityLabel)}</span>
+                </div>
+                <span class="ew-meta-note">Plan Limits: Standard (5) • Premium Early Access (10) • VIP Pro Priority (15)</span>
             </div>`;
         }
         if (tab === 'tickets') {
             const eventBookings = state.bookings.filter((b) => b.bookingType === 'EVENT_PASS');
-            grid.innerHTML = eventBookings.length ? eventBookings.map((b) => `
+            grid.innerHTML = eventBookings.length ? eventBookings.map((b) => {
+                const gpsUrl = b.mapLink || state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '';
+                return `
                 <article class="ew-panel">
                     <h3>${esc(b.title)}</h3>
                     <p class="ew-meta-note">${esc(b.venueOrHost)} • ${esc(b.scheduledSlot)}</p>
                     <p style="margin-top:8px;">Ticket Pass: <strong>${esc(b.ticketCode || b.bookingCode)}</strong> • Status: <strong>${esc(b.status)}</strong></p>
-                </article>`).join('') : '<p class="ew-meta-note">No event pass bookings yet.</p>';
+                    ${gpsUrl ? `<div class="ew-card-actions"><a href="${esc(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;border-color:#0284c7;color:#0369a1;font-weight:700;">📍 GPS Location ↗</a></div>` : ''}
+                </article>`;
+            }).join('') : '<p class="ew-meta-note">No event pass bookings yet.</p>';
             return;
         }
         if (state.overviewError) {
@@ -1043,15 +1489,23 @@
                 <div><strong>Availability:</strong> ${esc(t.availabilityLabel || 'Available for projects')}</div>
             </div>
             <div>
-                <h3 style="margin:0 0 10px;font-size:15px;">Uploaded Reels &amp; Videos (${reels.length})</h3>
-                ${reels.length ? `<div style="display:grid;gap:12px;">${reels.map((v) => `
+                <h3 style="margin:0 0 10px;font-size:15px;">Reels, Company &amp; Movie Promotions (${reels.length})</h3>
+                ${reels.length ? `<div style="display:grid;gap:12px;">${reels.map((v) => {
+                    const vType = String(v.videoType || 'PORTFOLIO').toUpperCase();
+                    const typeTag = vType === 'COMPANY_PROMO'
+                        ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;margin-right:6px;">🏢 Company Promo${v.companyName ? ': ' + esc(v.companyName) : ''}</span>`
+                        : (vType === 'MOVIE_PROMO'
+                            ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ffe4e6;color:#be123c;margin-right:6px;">🎬 Movie Promo${v.movieTitle ? ': ' + esc(v.movieTitle) : ''}</span>`
+                            : `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;margin-right:6px;">🎥 Reel</span>`);
+                    return `
                     <div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#fff;">
+                        <div style="margin-bottom:4px;">${typeTag}</div>
                         <div style="font-weight:600;font-size:13px;margin-bottom:6px;">${esc(v.title || 'Showreel')} <span class="ew-meta-note">• ${esc(v.category || 'Showreel')}${v.durationLabel ? ' • ' + esc(v.durationLabel) : ''}</span></div>
                         ${/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(String(v.videoUrl || '')) || String(v.videoUrl || '').startsWith('/uploads/') || String(v.videoUrl || '').startsWith('/api/')
                             ? `<video controls preload="metadata" style="width:100%;max-height:280px;border-radius:10px;background:#000;" src="${esc(v.videoUrl)}"></video>`
                             : buildPopupPlayerHtml(v.videoUrl)}
-                    </div>
-                `).join('')}</div>` : '<p class="ew-meta-note">No showreels uploaded yet.</p>'}
+                    </div>`;
+                }).join('')}</div>` : '<p class="ew-meta-note">No showreels or promotional videos uploaded yet.</p>'}
             </div>
         `;
         openModal(t.name || 'Profile', html);
@@ -1173,12 +1627,19 @@
             const contractSigned = Boolean(b.contractSigned);
             const totalAmt = Number(b.totalAmount || b.amount || 0);
             const paidAmt = Number(b.paidAmount || 0);
+            const invAmt = paidAmt > 0 ? paidAmt : Number(b.amount || 0);
             const remAmt = Number(b.remainingBalance != null ? b.remainingBalance : Math.max(0, totalAmt - paidAmt));
+            const partnerUserId = isMgrEnq
+                ? (b.targetId ? Number(b.targetId) : null)
+                : (state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.organizerId || null);
+            const gpsUrl = !isMgrEnq
+                ? (b.mapLink || state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '')
+                : '';
             return `
             <article class="ew-panel">
                 <h3>${esc(b.title)}</h3>
                 <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}</p>
-                <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}</p>
+                <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}${(!isMgrEnq && b.priorityLabel) ? ` • <span style="font-weight:700;color:${b.priorityLevel === 'VIP_PRIORITY' ? '#b45309' : (b.priorityLevel === 'EARLY_ACCESS' ? '#4338ca' : '#475569')};">${esc(b.priorityLabel)}</span>` : ''}</p>
                 ${isMgrEnq ? `
                     <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">
                         <div><strong>Contract:</strong> ${contractSigned
@@ -1199,9 +1660,15 @@
                         ${isMgrEnq && contractSigned && remAmt > 0 ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pay-enq="${b.id}" data-rem="${remAmt}" data-title="${esc(b.title)}">💳 Pay ₹${remAmt.toLocaleString('en-IN')}</button>` : ''}
                         ${isMgrEnq && hasContract && !contractSigned ? `<span class="ew-meta-note" style="align-self:center;">🔒 Sign contract to unlock payment</span>` : ''}
                         ${(b.bookingType === 'EVENT_PASS' || b.ticketCode) ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-download-pass="${b.id}">${passBtnText}</button>` : ''}
-                        ${Number(b.amount || 0) > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button>` : ''}
+                        ${gpsUrl ? `<a href="${esc(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;border-color:#0284c7;color:#0369a1;font-weight:700;">📍 GPS Location ↗</a>` : ''}
+                        ${invAmt > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button>` : ''}
+                        ${partnerUserId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-open-user-chat="${partnerUserId}">💬 Chat with ${isMgrEnq ? 'Manager' : 'Organizer'}</button>` : ''}
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-cancel-booking="${b.id}">Cancel Booking</button>
-                    </div>` : (Number(b.amount || 0) > 0 ? `<div class="ew-card-actions"><button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button></div>` : '')}
+                    </div>` : `
+                    <div class="ew-card-actions">
+                        ${invAmt > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${b.id}">⬇ Download Invoice</button>` : ''}
+                        ${partnerUserId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-open-user-chat="${partnerUserId}">💬 Chat with ${isMgrEnq ? 'Manager' : 'Organizer'}</button>` : ''}
+                    </div>`}
             </article>`;
         }).join('') : '<p class="ew-meta-note">No bookings or event enquiries in your account yet.</p>';
     }
@@ -1468,6 +1935,453 @@
         }
         renderNotifications();
         renderSubscriptionModule();
+        renderSupport();
+        renderActivity();
+        renderTransactions();
+    }
+
+    function updateSupportNavBadge() {
+        const tickets = state.support.tickets || [];
+        const openCount = tickets.filter((t) => {
+            const st = String(t.status || 'OPEN').toUpperCase();
+            return st !== 'RESOLVED' && st !== 'CLOSED';
+        }).length;
+        const badge = document.getElementById('support-nav-badge');
+        if (badge) badge.textContent = String(openCount);
+    }
+
+    async function refreshSupportBadgeCount() {
+        try {
+            const ticketsRes = await api('/api/platform/support/tickets').catch(() => []);
+            state.support.tickets = Array.isArray(ticketsRes) ? ticketsRes : [];
+            state.support.loaded = true;
+            updateSupportNavBadge();
+        } catch (_) {}
+    }
+
+    async function loadSupportData() {
+        try {
+            const ticketsRes = await api('/api/platform/support/tickets').catch(() => []);
+            state.support.tickets = Array.isArray(ticketsRes) ? ticketsRes : [];
+            state.support.loaded = true;
+            updateSupportNavBadge();
+            renderSupport();
+        } catch (_) {
+            state.support.loaded = true;
+            renderSupport();
+        }
+    }
+
+    function renderSupport() {
+        const root = document.getElementById('user-support-root');
+        if (!root) return;
+        const tickets = state.support.tickets || [];
+        root.innerHTML = `
+            <div class="ew-panel" style="margin-bottom:16px;">
+                <h3 style="margin:0 0 10px;">Create Support &amp; Booking Help Ticket</h3>
+                <form id="user-support-form" class="ew-form-grid">
+                    <div class="ew-field">
+                        <label for="usp-subject">Subject *</label>
+                        <input id="usp-subject" class="ew-input" required placeholder="e.g. Event pass pass-code issue, refund query, or playback help">
+                    </div>
+                    <div class="ew-field">
+                        <label for="usp-category">Category</label>
+                        <select id="usp-category" class="ew-select">
+                            <option value="BOOKING_OR_PASS">Event Pass / Booking</option>
+                            <option value="BILLING_OR_REFUND">Billing / Subscription / Refund</option>
+                            <option value="STREAMING_OR_DOWNLOAD">Streaming / Offline Downloads</option>
+                            <option value="GENERAL">General Account Help</option>
+                        </select>
+                    </div>
+                    <div class="ew-field">
+                        <label for="usp-priority">Priority</label>
+                        <select id="usp-priority" class="ew-select">
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="HIGH">High</option>
+                            <option value="URGENT">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="ew-field full">
+                        <label for="usp-desc">Details *</label>
+                        <textarea id="usp-desc" class="ew-textarea" rows="3" required placeholder="Include booking code or invoice reference if applicable..."></textarea>
+                    </div>
+                    <div class="ew-field full" style="flex-direction:row;justify-content:flex-end;">
+                        <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Support Ticket</button>
+                    </div>
+                </form>
+            </div>
+            <div class="ew-cards-grid">
+                ${tickets.length ? tickets.map((t) => {
+                    const st = String(t.status || 'OPEN').toUpperCase();
+                    return `
+                    <article class="ew-panel">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="ew-media-pill">${esc(t.ticketCode || '#' + t.id)} · ${esc(t.category || 'GENERAL')}</span>
+                            <span class="ew-tx-status-pill ${st === 'RESOLVED' || st === 'CLOSED' ? 'paid' : 'pending'}">${esc(st)}</span>
+                        </div>
+                        <h3 style="margin:10px 0 4px;">${esc(t.subject)}</h3>
+                        <p style="font-size:13px;margin:0 0 8px;">${esc(t.description)}</p>
+                        <p class="ew-meta-note" style="margin:0;">Priority: <strong>${esc(t.priority || 'MEDIUM')}</strong> • ${esc(String(t.createdAt || '').replace('T', ' ').slice(0, 16))}</p>
+                        <div class="ew-card-actions">
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-open-ticket="${t.id}">View Replies / Reply</button>
+                        </div>
+                    </article>`;
+                }).join('') : '<div class="ew-panel"><p class="ew-meta-note" style="margin:0;">No support tickets created yet. Submit one above if you need assistance with a pass, booking, or subscription.</p></div>'}
+            </div>`;
+
+        document.getElementById('user-support-form')?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            try {
+                await api('/api/platform/support/tickets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        subject: document.getElementById('usp-subject')?.value?.trim(),
+                        category: document.getElementById('usp-category')?.value || 'GENERAL',
+                        priority: document.getElementById('usp-priority')?.value || 'MEDIUM',
+                        description: document.getElementById('usp-desc')?.value?.trim()
+                    })
+                });
+                showToast('Support ticket submitted!');
+                await loadSupportData();
+            } catch (err) {
+                showToast(err.message || 'Could not submit support ticket.');
+            }
+        });
+
+        root.querySelectorAll('[data-open-ticket]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                try {
+                    const detail = await api(`/api/platform/support/tickets/${btn.dataset.openTicket}`);
+                    const replies = Array.isArray(detail.replies) ? detail.replies : [];
+                    openModal(`${detail.ticketCode || 'Ticket'} — ${detail.subject || 'Support'}`, `
+                        <p style="margin-top:0;">${esc(detail.description || '')}</p>
+                        <div style="display:grid;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:12px;">
+                            ${replies.length ? replies.map((r) => `
+                                <div class="ew-msg-bubble ${r.senderRole === 'USER' ? 'mine' : ''}">
+                                    <strong>${esc(r.senderName || r.senderRole || 'Support')}</strong>
+                                    <div>${esc(r.message)}</div>
+                                    <small>${esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16))}</small>
+                                </div>
+                            `).join('') : '<p class="ew-meta-note">No replies yet. Support typically responds shortly.</p>'}
+                        </div>
+                        <form id="user-ticket-reply-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input id="utr-msg" class="ew-input" required placeholder="Write a reply..." style="flex:1;min-width:180px;">
+                            <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Send Reply</button>
+                        </form>
+                    `);
+                    document.getElementById('user-ticket-reply-form')?.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const message = document.getElementById('utr-msg')?.value?.trim();
+                        if (!message) return;
+                        await api(`/api/platform/support/tickets/${detail.id}/reply`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message })
+                        });
+                        closeModal();
+                        showToast('Reply added to support ticket.');
+                        await loadSupportData();
+                    });
+                } catch (err) {
+                    showToast(err.message || 'Could not load ticket details.');
+                }
+            });
+        });
+    }
+
+    async function loadPaymentsData() {
+        try {
+            const rows = await api('/api/payments/my').catch(() => []);
+            state.paymentsMy = Array.isArray(rows) ? rows : [];
+            state.paymentsLoaded = true;
+        } catch (_) {
+            state.paymentsLoaded = true;
+        }
+        renderTransactions();
+    }
+
+    function renderTransactions() {
+        const kpiEl = document.getElementById('user-tx-kpis');
+        const listEl = document.getElementById('user-tx-list');
+        if (!kpiEl || !listEl) return;
+
+        const rzpRows = Array.isArray(state.paymentsMy) ? state.paymentsMy : [];
+        const subHist = Array.isArray(state.subscriptionDashboard?.history) ? state.subscriptionDashboard.history : [];
+        const bookings = Array.isArray(state.bookings) ? state.bookings : [];
+
+        const ledger = [];
+        rzpRows.forEach((r) => {
+            const mod = String(r.moduleType || r.purpose || 'PAYMENT').toUpperCase();
+            ledger.push({
+                kind: 'razorpay',
+                kindLabel: mod.replace(/_/g, ' '),
+                reference: r.razorpayPaymentId || r.razorpayOrderId || `RZP-${r.id}`,
+                title: r.description || mod.replace(/_/g, ' '),
+                amount: Number(r.amountInr || 0),
+                status: String(r.status || 'CREATED').toUpperCase(),
+                date: String(r.createdAt || '').replace('T', ' ').slice(0, 16),
+                raw: r,
+                sourceType: 'RAZORPAY'
+            });
+        });
+
+        subHist.forEach((h, idx) => {
+            const amt = Number(h.totalPaid || 0);
+            const st = String(h.status || 'ACTIVE').toUpperCase();
+            ledger.push({
+                kind: 'subscription',
+                kindLabel: 'Subscription',
+                reference: h.invoiceNumber || `SUB-${idx + 1}`,
+                title: `${h.planName || 'Subscription'} (${h.billingCycle || 'MONTHLY'})`,
+                amount: amt,
+                status: st,
+                date: String(h.startDate || h.createdAt || '').slice(0, 16),
+                subIndex: idx,
+                raw: h,
+                sourceType: 'SUBSCRIPTION'
+            });
+        });
+
+        bookings.forEach((b) => {
+            const st = String(b.status || 'CONFIRMED').toUpperCase();
+            const isEnq = b.bookingType === 'MANAGER_ENQUIRY';
+            const paid = Number(b.paidAmount || 0);
+            const amt = paid > 0 ? paid : Number(b.amount || 0);
+            const isRefund = st.includes('CANCEL') || st.includes('REFUND');
+            ledger.push({
+                kind: isRefund ? 'refund' : 'booking',
+                kindLabel: isEnq ? 'Event Enquiry' : 'Event Pass',
+                reference: b.ticketCode || b.bookingCode || `BK-${b.id}`,
+                title: `${b.title || 'Booking'}${b.venueOrHost ? ' — ' + b.venueOrHost : ''}`,
+                amount: amt,
+                status: st,
+                date: String(b.createdAt || b.scheduledSlot || '').replace('T', ' ').slice(0, 16),
+                bookingId: b.id,
+                hasPass: b.bookingType === 'EVENT_PASS' || Boolean(b.ticketCode),
+                raw: b,
+                sourceType: 'BOOKING'
+            });
+        });
+
+        const totalRzpPaid = rzpRows.filter((r) => String(r.status || '').toUpperCase() === 'PAID').reduce((s, r) => s + Number(r.amountInr || 0), 0);
+        const totalSubSpend = subHist.reduce((s, h) => s + Number(h.totalPaid || 0), 0);
+        const totalBookingSpend = bookings.filter((b) => b.status !== 'CANCELLED_REFUNDED').reduce((s, b) => s + Number(b.paidAmount || b.amount || 0), 0);
+        const totalSpend = totalRzpPaid > 0 ? totalRzpPaid : (totalSubSpend + totalBookingSpend);
+        const refundCount = bookings.filter((b) => String(b.status || '').toUpperCase().includes('CANCEL')).length;
+
+        kpiEl.innerHTML = [
+            { label: 'Verified Spend', val: `₹${Math.round(totalSpend).toLocaleString('en-IN')}` },
+            { label: 'Subscription Invoices', val: subHist.length },
+            { label: 'Passes & Enquiries', val: bookings.length },
+            { label: 'Cancelled / Refunds', val: refundCount }
+        ].map((k) => `<article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">${esc(k.label)}</span></div><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
+
+        const tab = state.tabs.tx || 'all';
+        const stFilter = state.txStatusFilter || 'ALL';
+        const filtered = ledger.filter((row) => {
+            if (tab === 'razorpay' && row.sourceType !== 'RAZORPAY') return false;
+            if (tab === 'subscription' && row.sourceType !== 'SUBSCRIPTION') return false;
+            if (tab === 'booking' && row.sourceType !== 'BOOKING') return false;
+            if (tab === 'refund' && !row.status.includes('CANCEL') && !row.status.includes('REFUND')) return false;
+            if (stFilter === 'PAID' && !['PAID', 'ACTIVE', 'CONFIRMED', 'COMPLETED'].includes(row.status)) return false;
+            if (stFilter === 'REFUNDED' && !row.status.includes('CANCEL') && !row.status.includes('REFUND')) return false;
+            if (stFilter === 'FAILED' && !['FAILED', 'CREATED', 'PENDING', 'UNPAID'].some((k) => row.status.includes(k))) return false;
+            return true;
+        });
+
+        listEl.innerHTML = filtered.length ? `
+            <div style="overflow-x:auto;">
+                <table class="ew-compare-table">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Type</th>
+                            <th>Details</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date / Slot</th>
+                            <th>Receipt / Pass</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map((row) => {
+                            const pillCls = ['PAID', 'ACTIVE', 'CONFIRMED', 'COMPLETED'].includes(row.status)
+                                ? 'paid'
+                                : (row.status.includes('CANCEL') || row.status.includes('REFUND') ? 'refunded' : (row.status.includes('FAIL') ? 'failed' : 'pending'));
+                            return `
+                            <tr>
+                                <td><strong>${esc(row.reference)}</strong></td>
+                                <td><span class="ew-media-pill">${esc(row.kindLabel)}</span></td>
+                                <td>${esc(row.title)}</td>
+                                <td><strong>₹${Number(row.amount || 0).toLocaleString('en-IN')}</strong></td>
+                                <td><span class="ew-tx-status-pill ${pillCls}">${esc(row.status.replace(/_/g, ' '))}</span></td>
+                                <td>${esc(row.date || '—')}</td>
+                                <td>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        ${row.sourceType === 'SUBSCRIPTION' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-tx-sub-pdf="${row.subIndex}">⬇ Invoice</button>` : ''}
+                                        ${row.sourceType === 'BOOKING' && Number(row.amount || 0) > 0 ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-booking-inv="${row.bookingId}">⬇ Invoice</button>` : ''}
+                                        ${row.hasPass && row.status !== 'CANCELLED_REFUNDED' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-download-pass="${row.bookingId}">⬇ Pass</button>` : ''}
+                                    </div>
+                                </td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        ` : '<p class="ew-meta-note" style="margin:0;">No transactions match this filter yet.</p>';
+
+        listEl.querySelectorAll('[data-tx-sub-pdf]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const h = subHist[Number(btn.dataset.txSubPdf)];
+                if (!h || !window.EWInvoicePdf) return;
+                window.EWInvoicePdf.download({
+                    ...h,
+                    customerName: state.profile?.fullName || 'Entertainment World User',
+                    customerEmail: state.profile?.email || '',
+                    customerRole: 'User / Audience'
+                });
+            });
+        });
+    }
+
+    function renderActivity() {
+        const root = document.getElementById('user-activity-root');
+        if (!root) return;
+        const ent = getPlanEntitlements();
+        const dlCount = Object.keys(state.downloadedMovies || {}).length;
+        const dlUsed = getDownloadsUsedCount();
+        const dlLimit = ent.downloadLimit === Infinity ? null : ent.downloadLimit;
+        const dlPct = dlLimit ? Math.min(100, Math.round((dlUsed / Math.max(1, dlLimit)) * 100)) : (dlUsed ? 35 : 0);
+        const passQuota = getEventPassQuota();
+        const passPct = passQuota.limit > 0 ? Math.min(100, Math.round((passQuota.used / passQuota.limit) * 100)) : 0;
+
+        const progMap = loadWatchProgressMap();
+        const watchedIds = new Set([
+            ...(state.recentMovieIds || []).map(Number),
+            ...Object.keys(progMap).map(Number)
+        ].filter(Boolean));
+        const watchedMovies = state.movies.filter((m) => watchedIds.has(Number(m.id)));
+        const wishMovies = state.movies.filter((m) => isSaved('USER_WISHLIST_MOVIE', m.id));
+
+        const genreCounts = {};
+        [...watchedMovies, ...wishMovies].forEach((m) => {
+            const g = String(m.genre || m.format || 'Cinema').trim();
+            genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+        const genreEntries = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const maxGenre = Math.max(1, ...genreEntries.map(([, c]) => c));
+
+        const followCount = state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND' || s.itemType === 'USER_FOLLOW_MANAGER').length
+            + state.talent.filter((t) => Boolean(t.following)).length;
+
+        root.innerHTML = `
+            <div class="ew-stats-grid" style="margin-bottom:18px;">
+                <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Titles Watched</span></div><strong class="ew-stat-value">${watchedMovies.length}</strong></article>
+                <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">In-App Downloads</span></div><strong class="ew-stat-value">${dlUsed}${dlLimit ? ' / ' + dlLimit : ''}</strong></article>
+                <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Event Passes Used</span></div><strong class="ew-stat-value">${passQuota.used} / ${passQuota.limit}</strong></article>
+                <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Saved &amp; Followed</span></div><strong class="ew-stat-value">${state.savedItems.length + followCount}</strong></article>
+            </div>
+
+            <div class="ew-form-grid" style="margin-bottom:18px;">
+                <div class="ew-panel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <h3 style="margin:0;">In-App Download Storage</h3>
+                        <button type="button" class="ew-link-btn" data-goto-view="downloaded-movies">Manage Downloads →</button>
+                    </div>
+                    <p class="ew-meta-note" style="margin:6px 0 8px;">${dlLimit ? `${dlUsed} of ${dlLimit} plan downloads used (${dlCount} currently saved offline)` : `${dlUsed} plan downloads used · ${dlCount} saved offline (${esc(ent.downloadLimitLabel)})`}</p>
+                    <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${dlPct}%;"></div></div>
+                </div>
+                <div class="ew-panel">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <h3 style="margin:0;">Event Pass Quota (${esc(ent.tier)})</h3>
+                        <button type="button" class="ew-link-btn" data-goto-view="events">Browse Events →</button>
+                    </div>
+                    <p class="ew-meta-note" style="margin:6px 0 8px;">${passQuota.used} booked • ${passQuota.remaining} passes remaining this cycle</p>
+                    <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${passPct}%;"></div></div>
+                </div>
+            </div>
+
+            <div class="ew-form-grid">
+                <div class="ew-panel">
+                    <h3 style="margin:0 0 10px;">Top Genres You Enjoy</h3>
+                    ${genreEntries.length ? genreEntries.map(([g, cnt]) => `
+                        <div class="ew-insight-bar-row">
+                            <div style="display:flex;justify-content:space-between;font-size:13px;">
+                                <strong>${esc(g)}</strong>
+                                <span class="ew-meta-note">${cnt} ${cnt === 1 ? 'title' : 'titles'}</span>
+                            </div>
+                            <div class="ew-insight-bar-track"><div class="ew-insight-bar-fill" style="width:${Math.round((cnt / maxGenre) * 100)}%;"></div></div>
+                        </div>
+                    `).join('') : '<p class="ew-meta-note" style="margin:0;">Watch or wishlist movies and trailers to unlock your genre breakdown.</p>'}
+                </div>
+                <div class="ew-panel">
+                    <h3 style="margin:0 0 10px;">Continue Watching &amp; Recent Titles</h3>
+                    ${watchedMovies.length ? `<div style="display:grid;gap:8px;">${watchedMovies.slice(0, 5).map((m) => {
+                        const pr = progMap[Number(m.id)];
+                        const pct = pr && pr.duration > 0 ? Math.min(100, Math.round((pr.currentTime / pr.duration) * 100)) : 0;
+                        return `
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;">
+                            <div style="min-width:0;">
+                                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.title)}</strong>
+                                <span class="ew-meta-note">${esc(m.studio)} • ${esc(m.genre || m.format)}${pct > 0 ? ` • ${pct}% watched` : ''}</span>
+                            </div>
+                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-play-movie="${m.id}">▶ Watch</button>
+                        </div>`;
+                    }).join('')}</div>` : '<p class="ew-meta-note" style="margin:0;">No recent playback history yet. Start watching in Movies &amp; Streaming!</p>'}
+                </div>
+            </div>
+        `;
+    }
+
+    function exportUserActivityCsv() {
+        const rows = [['Type', 'Code / Reference', 'Title', 'Venue / Studio', 'Amount (INR)', 'Status', 'Date / Slot']];
+        (state.bookings || []).forEach((b) => {
+            rows.push([
+                b.bookingType || 'BOOKING',
+                b.ticketCode || b.bookingCode || '',
+                b.title || '',
+                b.venueOrHost || '',
+                String(b.paidAmount || b.amount || 0),
+                b.status || '',
+                b.scheduledSlot || b.createdAt || ''
+            ]);
+        });
+        (state.subscriptionDashboard?.history || []).forEach((h) => {
+            rows.push([
+                'SUBSCRIPTION',
+                h.invoiceNumber || '',
+                `${h.planName || ''} (${h.billingCycle || ''})`,
+                'Entertainment World',
+                String(h.totalPaid || 0),
+                h.status || '',
+                h.endDate || ''
+            ]);
+        });
+        const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `entertainment-world-user-activity-${todayIso()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Activity & bookings exported to CSV!');
+    }
+
+    async function refreshBrandVideos() {
+        try {
+            const res = await fetch('/api/public/brand-videos', { credentials: 'same-origin' });
+            if (res.ok) {
+                const list = await res.json();
+                state.brandVideos = Array.isArray(list) ? list : [];
+                renderHome();
+                renderPromotions();
+            }
+        } catch (_) {}
     }
 
     async function refreshBrandVideos() {
@@ -1514,7 +2428,10 @@
         state.managers = d.managers || [];
         state.savedItems = d.savedItems || [];
         state.bookings = d.bookings || [];
-        state.eventPassLimit = d.eventPassLimit || null;
+        state.eventPassLimit = d.eventPassLimit != null ? Number(d.eventPassLimit) : null;
+        state.eventPriorityLevel = d.eventPriorityLevel || null;
+        state.eventPriorityLabel = d.eventPriorityLabel || null;
+        state.downloadsUsed = Number(d.downloadsUsed || 0);
         state.notifications = d.notifications || [];
         state.subscriptionDashboard = subData || null;
         state.subscription = subData?.activeSubscription || null;
@@ -1551,7 +2468,32 @@
             if (sub.dataset.wishTab) state.tabs.wish = sub.dataset.wishTab;
             if (sub.dataset.followTab) state.tabs.follow = sub.dataset.followTab;
             if (sub.dataset.notifTab) state.tabs.notif = sub.dataset.notifTab;
+            if (sub.dataset.txTab) {
+                state.tabs.tx = sub.dataset.txTab;
+                if (!state.paymentsLoaded) loadPaymentsData();
+            }
             renderAll();
+            return;
+        }
+
+        const filterStudioBtn = e.target.closest('[data-filter-studio]');
+        if (filterStudioBtn) {
+            const studioName = filterStudioBtn.dataset.filterStudio || '';
+            switchView('movie-promotions');
+            const sel = document.getElementById('movie-promo-studio-filter');
+            if (sel) sel.value = studioName;
+            renderMoviePromotions();
+            return;
+        }
+
+        const openChatBtn = e.target.closest('[data-open-user-chat]');
+        if (openChatBtn) {
+            const pid = Number(openChatBtn.dataset.openUserChat);
+            if (window.EWWorkflowChat?.openWith) {
+                window.EWWorkflowChat.openWith(pid || null);
+            } else {
+                showToast('Use the Chat button in the bottom-right corner to chat.');
+            }
             return;
         }
 
@@ -1618,13 +2560,22 @@
                     return;
                 }
                 const ent = getPlanEntitlements();
-                const currentDlCount = Object.keys(state.downloadedMovies || {}).length;
-                if (!state.downloadedMovies[movieId] && currentDlCount >= ent.downloadLimit) {
-                    showToast(`Download limit reached (${currentDlCount}/${ent.downloadLimitLabel}). Upgrade your plan in My Subscription for more downloads.`);
+                if (ent.isFree || ent.downloadLimit <= 0) {
+                    showToast('In-app movie downloads require Audience Standard or higher.');
+                    switchView('subscription');
+                    return;
+                }
+                const currentDlCount = getDownloadsUsedCount();
+                if (ent.downloadLimit !== Infinity && currentDlCount >= ent.downloadLimit) {
+                    showToast(`Download limit reached (${currentDlCount}/${ent.downloadLimitLabel}). Removed downloads remain counted toward your plan limit.`);
                     return;
                 }
                 if (!m.videoUrl) {
                     showToast('No video source available to download for this title.');
+                    return;
+                }
+                const confirmed = await confirmMovieDownload(m, ent, currentDlCount);
+                if (!confirmed) {
                     return;
                 }
                 downloadBtn.disabled = true;
@@ -1660,9 +2611,23 @@
                     downloadedAt: new Date().toISOString()
                 };
                 await putDownloadRecord(record);
+                let recRes;
+                try {
+                    recRes = await api('/api/users/dashboard/downloads/record', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ movieId: Number(m.id), title: m.title || '' })
+                    });
+                } catch (recErr) {
+                    await deleteDownloadRecord(m.id).catch(() => {});
+                    throw recErr;
+                }
                 state.downloadedMovies[Number(m.id)] = record;
+                state.downloadsUsed = recRes && recRes.downloadsUsed != null
+                    ? Math.max(Number(state.downloadsUsed || 0), Number(recRes.downloadsUsed))
+                    : Math.max(Number(state.downloadsUsed || 0), currentDlCount + 1);
                 renderAll();
-                showToast(`Downloaded "${m.title}" inside Entertainment World (valid until ${expiresAt}).`);
+                showToast(`Downloaded "${m.title}" inside Entertainment World (${state.downloadsUsed}/${ent.downloadLimitLabel} downloads used, valid until ${expiresAt}).`);
             } catch (err) {
                 downloadBtn.disabled = false;
                 downloadBtn.textContent = '⬇ Download';
@@ -1712,10 +2677,18 @@
         if (removeDlBtn) {
             const movieId = Number(removeDlBtn.dataset.removeDownload);
             try {
+                const usedBeforeRemove = getDownloadsUsedCount();
+                const removedRec = state.downloadedMovies[movieId];
                 await deleteDownloadRecord(movieId);
                 delete state.downloadedMovies[movieId];
+                state.downloadsUsed = Math.max(Number(state.downloadsUsed || 0), usedBeforeRemove);
+                const remRes = await api(`/api/users/dashboard/downloads/${movieId}/remove`, { method: 'POST' }).catch(() => null);
+                if (remRes && remRes.downloadsUsed != null) {
+                    state.downloadsUsed = Math.max(Number(state.downloadsUsed || 0), Number(remRes.downloadsUsed));
+                }
+                const ent = getPlanEntitlements();
                 renderAll();
-                showToast('Removed movie from in-app downloads.');
+                showToast(`Removed "${removedRec?.title || 'movie'}" from offline downloads (${getDownloadsUsedCount()}/${ent.downloadLimitLabel} downloads still counted).`);
             } catch (err) {
                 showToast(err.message || 'Could not remove download.');
             }
@@ -1812,6 +2785,7 @@
                 `${playerHtml}
                  <p style="margin-top:10px;"><strong>${esc(v.brandName || 'Brand Partner')}</strong> · <span class="ew-meta-note">${esc(v.category || 'Promotional Video')}</span></p>
                  ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+                 ${buildWhereToBuyHtml(v, { modal: true })}
                  <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                      <strong>Audience Rating: ★ <span id="bv-rev-avg">${initAvg}</span> / 5 (<span id="bv-rev-cnt">${initCnt}</span> ratings)</strong>
@@ -1955,6 +2929,7 @@
                  <p style="margin-top:10px;"><strong>${esc(p.brand)}</strong> · <span class="ew-meta-note">${esc(p.productCategory || p.platforms || 'Multi-channel')}</span></p>
                  <p>${esc(p.desc || '')}</p>
                  <p class="ew-meta-note">Offer Code: <strong>${esc(p.offerCode || '—')}</strong> • Locations: ${esc(p.targetLocations || 'Pan-India')}${p.offerEndDate ? ` • Valid Until: <strong>${esc(p.offerEndDate)}</strong>` : ''}</p>
+                 ${buildWhereToBuyHtml(p, { modal: true })}
                  <hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;">
                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                      <strong>Audience Rating: ★ <span id="bp-rev-avg">${initBpAvg}</span> / 5 (<span id="bp-rev-cnt">${initBp.length}</span> ratings)</strong>
@@ -2007,12 +2982,74 @@
             return;
         }
 
+        const bmsBtn = e.target.closest('[data-bms-check]');
+        if (bmsBtn) {
+            const title = bmsBtn.dataset.bmsTitle || '';
+            const city = bmsBtn.dataset.bmsCity || '';
+            const explicitUrl = bmsBtn.dataset.bmsUrl || '';
+            const origText = bmsBtn.textContent;
+            bmsBtn.disabled = true;
+            bmsBtn.textContent = 'Checking BookMyShow…';
+            try {
+                const qs = new URLSearchParams({ title, city, explicitUrl, live: String(Date.now()) });
+                const res = await api(`/api/public/bookmyshow/check?${qs.toString()}`);
+                if (res && String(res.status || '').toUpperCase() !== 'UNVERIFIED') {
+                    bmsStatusCache.set(`${title}|${city}|${explicitUrl}`, { res, checkedAt: Date.now() });
+                } else {
+                    bmsStatusCache.delete(`${title}|${city}|${explicitUrl}`);
+                }
+                applyBmsButtonState(bmsBtn, res);
+                const status = String(res.status || 'NOT_AVAILABLE').toUpperCase();
+                const targetUrl = res.bookMyShowUrl || buildBookMyShowUrl(title, city, explicitUrl);
+                if (status === 'AVAILABLE') {
+                    showToast(`🎟️ Tickets available on BookMyShow for ${res.movieTitle || title}!`);
+                    openModal('BookMyShow — Tickets Available', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:700;">✅ ${esc(res.message)}</div>
+                            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                <a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">🎟️ Book Tickets on BookMyShow ↗</a>
+                            </div>
+                        </div>`);
+                } else if (status === 'NOT_AVAILABLE') {
+                    showToast(`Movie tickets not released on BookMyShow yet.`);
+                    openModal('BookMyShow — Tickets Not Released', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:700;">❌ ${esc(res.message || 'Tickets are not released on BookMyShow yet.')}</div>
+                            <p class="ew-meta-note" style="margin:0;">We checked BookMyShow live and tickets for this title have not been released for booking yet.</p>
+                            <div><a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;">Check Manually on BookMyShow ↗</a></div>
+                        </div>`);
+                } else {
+                    openModal('BookMyShow — Live Verification', `
+                        <div style="display:grid;gap:12px;">
+                            <div style="padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:700;">ℹ️ ${esc(res.message)}</div>
+                            <div><a href="${esc(targetUrl)}" target="_blank" rel="noopener noreferrer" class="ew-btn ew-btn-primary ew-btn-sm" style="text-decoration:none;">Check Manually on BookMyShow ↗</a></div>
+                        </div>`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Could not check BookMyShow.');
+            } finally {
+                bmsBtn.disabled = false;
+                const cachedEntry = bmsStatusCache.get(`${title}|${city}|${explicitUrl}`);
+                if (cachedEntry?.res) {
+                    applyBmsButtonState(bmsBtn, cachedEntry.res);
+                } else {
+                    bmsBtn.textContent = origText;
+                }
+            }
+            return;
+        }
+
         const playBtn = e.target.closest('[data-play-movie]');
         const rateBtn = e.target.closest('[data-rate-movie]');
         if (playBtn || rateBtn) {
             const targetMovieId = Number((playBtn || rateBtn).dataset.playMovie || (playBtn || rateBtn).dataset.rateMovie);
             const m = state.movies.find((x) => Number(x.id) === targetMovieId);
             if (!m) return;
+            if (playBtn && getPlanEntitlements().isFree && moviePromoKind(m) === null) {
+                showToast('Full movie streaming requires Audience Standard or higher. Upgrade your plan to watch.');
+                switchView('subscription');
+                return;
+            }
             if (playBtn) {
                 state.lastWatchedMovieId = Number(m.id);
                 state.recentMovieIds = [Number(m.id), ...state.recentMovieIds.filter((x) => x !== Number(m.id))].slice(0, 6);
@@ -2220,21 +3257,36 @@
             const ev = state.events.find((x) => Number(x.id) === Number(bookBtn.dataset.bookEvent));
             if (!ev) return;
             const quota = getEventPassQuota();
-            const remaining = Math.max(0, quota.limit - quota.used);
-            if (remaining <= 0) {
+            const ent = getPlanEntitlements();
+            const hasPriorityAccess = ent.isVip || ent.isPremium;
+            const eventRemaining = Number(ev.passesRemaining != null ? ev.passesRemaining : (ev.passTotalQuantity != null ? ev.passTotalQuantity : 100));
+            const vipReserved = Number(ev.vipReserved || 0);
+            const eventBookable = hasPriorityAccess ? eventRemaining : Math.max(0, eventRemaining - vipReserved);
+            const planRemaining = Math.max(0, quota.limit - quota.used);
+            const remaining = Math.min(planRemaining, eventBookable);
+            if (quota.limit <= 0) {
+                showToast('Event pass booking requires Audience Standard, Premium, or VIP Pro plan.');
+                return;
+            }
+            if (planRemaining <= 0) {
                 showToast(`Event pass limit reached (${quota.used}/${quota.limit}). Upgrade your plan in My Subscription to book more passes.`);
+                return;
+            }
+            if (eventBookable <= 0) {
+                showToast(`Only the final ${vipReserved} VIP / Premium Priority passes remain for ${ev.title}. Upgrade your plan for priority booking.`);
                 return;
             }
             const p = state.profile || {};
             const unitPrice = Number(ev.price || 0);
-            openModal(`Book Event Pass — ${ev.title}`, `
+            openModal(`${hasPriorityAccess ? '⚡ Priority Book Event Pass' : 'Book Event Pass'} — ${ev.title}`, `
                 <form id="book-event-pass-form" class="ew-form-grid">
                     <div class="ew-field ew-field-full">
-                        <p class="ew-meta-note" style="margin:0;">${esc(ev.venue || ev.city || '')} • ${esc(ev.date || '')} ${esc(ev.time || '')} • <strong>${unitPrice > 0 ? '₹' + unitPrice.toLocaleString('en-IN') + ' / pass' : 'Free Pass'}</strong></p>
-                        <p class="ew-meta-note" style="margin:4px 0 0;color:#4338ca;font-weight:700;">Plan Quota (${esc(quota.tier)}): ${remaining} of ${quota.limit} passes remaining</p>
+                        <p class="ew-meta-note" style="margin:0;">${esc(ev.venue || ev.city || '')} • ${esc(ev.date || '')} ${esc(ev.time || '')} • <strong>${unitPrice > 0 ? '₹' + unitPrice.toLocaleString('en-IN') + ' / pass' : 'Free Pass'}</strong>${ev.mapLink ? ` • <a href="${esc(ev.mapLink)}" target="_blank" rel="noopener noreferrer" style="color:#0369a1;font-weight:700;">📍 Open GPS Map ↗</a>` : ''}</p>
+                        <p class="ew-meta-note" style="margin:4px 0 0;color:#4338ca;font-weight:700;">Plan Quota (${esc(quota.tier)}): ${planRemaining} of ${quota.limit} passes remaining • ${esc(quota.priorityLabel)}</p>
+                        <p class="ew-meta-note" style="margin:2px 0 0;">Event Inventory: ${eventRemaining} total left${(!hasPriorityAccess && vipReserved > 0) ? ` (${vipReserved} reserved for Premium & VIP Pro — ${eventBookable} available for Standard)` : ''}</p>
                     </div>
                     <div class="ew-field ew-field-full">
-                        <label for="bep-guests">Number of Guests (Max ${remaining} per your ${esc(quota.tier)} plan) *</label>
+                        <label for="bep-guests">Number of Guests (Max ${remaining} allowed now) *</label>
                         <input id="bep-guests" class="ew-input" type="number" min="1" max="${remaining}" value="1" required>
                     </div>
                     <div id="bep-members-container" class="ew-field ew-field-full" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -2596,12 +3648,13 @@
             const b = state.bookings.find((x) => Number(x.id) === Number(dlBookingInvBtn.dataset.downloadBookingInv));
             if (b && window.EWInvoicePdf) {
                 const p = state.profile || {};
+                const invAmt = Number(b.paidAmount || b.amount || 0);
                 window.EWInvoicePdf.download({
                     invoiceNumber: b.bookingCode || `INV-BK-${b.id}`,
                     title: `${b.title || 'Entertainment World Booking'}${b.venueOrHost ? ' — ' + b.venueOrHost : ''}`,
                     billingCycle: b.bookingType || 'BOOKING',
-                    amountPaid: Number(b.amount || 0),
-                    totalPaid: Number(b.amount || 0),
+                    amountPaid: invAmt,
+                    totalPaid: invAmt,
                     status: b.status || 'CONFIRMED',
                     paymentReference: b.ticketCode || b.bookingCode || '',
                     scheduledSlot: b.scheduledSlot || '',
@@ -2624,8 +3677,11 @@
                     return m ? m[1].trim() : '';
                 };
                 const p = state.profile || {};
+                const ent = getPlanEntitlements();
                 window.EWInvoicePdf.downloadEventPass({
                     ...b,
+                    priorityLevel: b.priorityLevel || ent.eventPriorityLevel || 'STANDARD',
+                    priorityLabel: b.priorityLabel || ent.eventPriorityLabel || 'Standard Access',
                     attendeeName: pick('Attendee') || p.fullName || 'Entertainment World Guest',
                     attendeePhone: pick('Phone') || p.phone || '',
                     attendeeEmail: pick('Email') || p.email || '',
@@ -2718,6 +3774,7 @@
     document.getElementById('downloaded-movies-search')?.addEventListener('input', renderDownloadedMovies);
     document.getElementById('movie-promo-search-input')?.addEventListener('input', renderMoviePromotions);
     document.getElementById('movie-promo-studio-filter')?.addEventListener('change', renderMoviePromotions);
+    document.getElementById('promo-availability-filter')?.addEventListener('change', renderPromotions);
     document.getElementById('event-search-input')?.addEventListener('input', renderEvents);
     document.getElementById('talent-search-input')?.addEventListener('input', renderTalent);
     document.getElementById('talent-sort-select')?.addEventListener('change', renderTalent);
@@ -2745,9 +3802,23 @@
         } catch (err) { showToast(err.message); }
     });
 
+    document.getElementById('user-tx-status-filter')?.addEventListener('change', (e) => {
+        state.txStatusFilter = e.target.value || 'ALL';
+        renderTransactions();
+    });
+    document.getElementById('user-tx-refresh-btn')?.addEventListener('click', () => loadPaymentsData());
+    document.getElementById('user-support-refresh-btn')?.addEventListener('click', () => loadSupportData());
+    document.getElementById('user-activity-export-btn')?.addEventListener('click', exportUserActivityCsv);
+
     document.getElementById('user-profile-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+            saveLocalUserPrefs({
+                languages: (document.getElementById('up-languages')?.value || '').trim(),
+                recommendations: Boolean(document.getElementById('priv-recommendations')?.checked),
+                locationShare: Boolean(document.getElementById('priv-location')?.checked),
+                promoAlerts: Boolean(document.getElementById('acc-promo-alerts')?.checked)
+            });
             await api('/api/users/dashboard/profile', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -2757,20 +3828,25 @@
                     dateOfBirth: document.getElementById('up-dob')?.value,
                     gender: document.getElementById('up-gender')?.value,
                     city: document.getElementById('up-city')?.value,
-                    bio: document.getElementById('up-bio')?.value || document.getElementById('up-languages')?.value,
+                    bio: (document.getElementById('up-bio')?.value ?? '').trim(),
                     publicProfile: document.getElementById('priv-public-profile')?.checked,
                     emailAlerts: document.getElementById('acc-movie-alerts')?.checked,
                     eventReminders: document.getElementById('acc-event-reminders')?.checked
                 })
             });
-            showToast('Profile saved.');
+            showToast('Profile & preferences saved.');
             await loadOverview();
         } catch (err) { showToast(err.message); }
     });
 
-    ['priv-public-profile', 'acc-movie-alerts', 'acc-event-reminders', 'acc-promo-alerts'].forEach((id) => {
+    ['priv-public-profile', 'priv-recommendations', 'priv-location', 'acc-movie-alerts', 'acc-event-reminders', 'acc-promo-alerts'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', async () => {
             try {
+                saveLocalUserPrefs({
+                    recommendations: Boolean(document.getElementById('priv-recommendations')?.checked),
+                    locationShare: Boolean(document.getElementById('priv-location')?.checked),
+                    promoAlerts: Boolean(document.getElementById('acc-promo-alerts')?.checked)
+                });
                 await api('/api/users/dashboard/profile', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -2783,6 +3859,44 @@
                 showToast('Settings saved.');
             } catch (err) { showToast(err.message); }
         });
+    });
+
+    document.getElementById('user-change-password-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msgEl = document.getElementById('up-pw-msg');
+        const btn = document.getElementById('up-pw-submit-btn');
+        const currentPassword = document.getElementById('up-pw-current')?.value || '';
+        const newPassword = document.getElementById('up-pw-new')?.value || '';
+        const confirmPassword = document.getElementById('up-pw-confirm')?.value || '';
+        const setMsg = (txt, isErr) => {
+            if (!msgEl) return;
+            msgEl.hidden = false;
+            msgEl.textContent = txt;
+            msgEl.className = `ew-inline-alert ${isErr ? 'is-error' : 'is-success'}`;
+        };
+        if (newPassword.length < 6) {
+            setMsg('New password must be at least 6 characters long.', true);
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setMsg('New password and confirmation do not match.', true);
+            return;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            await api('/api/platform/profile/change-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentPassword, newPassword })
+            });
+            e.target.reset();
+            setMsg('Password updated successfully!', false);
+            showToast('Password updated!');
+        } catch (err) {
+            setMsg(err.message || 'Could not update password.', true);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
     });
 
     function setDashboardVisible(visible) {
@@ -2896,6 +4010,16 @@
             loadOverview().catch(() => {});
         }
     }, 15000);
+    setInterval(() => {
+        if (!document.hidden && state.activeView === 'movie-promotions') {
+            checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
+        }
+    }, 60000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && state.activeView === 'movie-promotions') {
+            checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
+        }
+    });
     document.addEventListener('click', (e) => {
         if (e.target.closest('[data-view="promotions"], [data-goto-view="promotions"]')) {
             refreshBrandVideos();
@@ -2913,6 +4037,10 @@
         try {
             setDashboardVisible(true);
             await loadOverview();
+            refreshSupportBadgeCount();
+            if (getPlanEntitlements().isFree && state.activeView === 'home') {
+                switchView('movie-promotions');
+            }
         } catch (err) {
             showToast(err.message);
         }

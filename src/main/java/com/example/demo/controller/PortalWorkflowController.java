@@ -65,6 +65,9 @@ public class PortalWorkflowController {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
     private final ProjectApplicationRepository applicationRepo;
     private final UserAccountRepository userAccountRepo;
     private final NotificationService notificationService;
@@ -377,6 +380,9 @@ public class PortalWorkflowController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
         if (brandPitchRepo.existsByCampaignIdAndApplicantUserId(campaignId, user.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already pitched for this brand campaign.");
+        }
+        if (planGuardService != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER)) {
+            planGuardService.requireProjectApplicationSlot(user);
         }
 
         BrandCampaignPitch pitch = new BrandCampaignPitch();
@@ -714,6 +720,10 @@ public class PortalWorkflowController {
                     "applicationId", existing.get().getId(),
                     "status", existing.get().getStatus()
             ));
+        }
+
+        if (planGuardService != null) {
+            planGuardService.requireProjectApplicationSlot(me);
         }
 
         ProjectApplication app = existing.orElseGet(ProjectApplication::new);

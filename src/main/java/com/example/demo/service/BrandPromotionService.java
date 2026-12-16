@@ -3,8 +3,10 @@ package com.example.demo.service;
 import com.example.demo.model.*;
 import com.example.demo.repository.*;
 import com.talentplatform.brand.model.BrandProfile;
+import com.talentplatform.brand.model.PaymentInvoice;
 import com.talentplatform.brand.model.TalentProfile;
 import com.talentplatform.brand.repository.BrandProfileRepository;
+import com.talentplatform.brand.repository.PaymentInvoiceRepository;
 import com.talentplatform.brand.repository.TalentProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,12 @@ public class BrandPromotionService {
     public static final BigDecimal BOOST_FEE_INR = new BigDecimal("999.00");
 
     private static final Set<String> OFFER_TYPES = Set.of("FIXED_PAID", "BARTER_PREMIERE", "PAID_AFFILIATE");
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentInvoiceRepository paymentInvoiceRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
 
     private final BrandPromotionRequestRepository promoRequestRepo;
     private final BrandProfileRepository brandProfileRepo;
@@ -200,6 +208,10 @@ public class BrandPromotionService {
         req.setOfferAmount(offerAmount);
         req.setCustomBrief(str(body.get("customBrief")));
         req.setMandatoryHashtags(truncate(str(body.get("mandatoryHashtags")), 500));
+        String expiryStr = str(body.get("contractExpiryDate"));
+        if (!expiryStr.isBlank()) {
+            try { req.setContractExpiryDate(LocalDate.parse(expiryStr)); } catch (Exception ignored) {}
+        }
         req.setStatus("REQUEST_SENT");
         req.setPaymentStatus(("BARTER_PREMIERE".equals(offerType) || offerAmount.compareTo(BigDecimal.ZERO) == 0) ? "BARTER_CONFIRMED" : "UNPAID");
         req.setBoosted(false);
@@ -249,12 +261,17 @@ public class BrandPromotionService {
         Long reach = parseLong(body.get("postReachViews"));
         if (reach != null && reach >= 0) req.setPostReachViews(reach);
 
-        boolean markCompleted = Boolean.TRUE.equals(body.get("complete")) || "COMPLETED".equalsIgnoreCase(str(body.get("status")));
-        req.setStatus(markCompleted ? "COMPLETED" : "APPROVED_LIVE");
         if ("ESCROW_FUNDED".equalsIgnoreCase(req.getPaymentStatus())) {
             req.setPaymentStatus("RELEASED");
             recordEscrowRelease(brandId, req);
         }
+        boolean paymentCompleted = "RELEASED".equalsIgnoreCase(req.getPaymentStatus())
+                || "PAID".equalsIgnoreCase(req.getPaymentStatus())
+                || "BARTER_CONFIRMED".equalsIgnoreCase(req.getPaymentStatus());
+        boolean markCompleted = paymentCompleted
+                || Boolean.TRUE.equals(body.get("complete"))
+                || "COMPLETED".equalsIgnoreCase(str(body.get("status")));
+        req.setStatus(markCompleted ? "COMPLETED" : "APPROVED_LIVE");
         req.setUpdatedAt(LocalDateTime.now());
         BrandPromotionRequest saved = promoRequestRepo.save(req);
         notifyCreator(saved,
@@ -366,6 +383,9 @@ public class BrandPromotionService {
         BrandPromotionRequest req = findOwnedCreatorRequest(creatorUser, requestId);
         String action = str(actionRaw).toUpperCase(Locale.ROOT);
         if ("ACCEPT".equals(action) || "ACCEPTED".equals(action)) {
+            if (!"ACCEPTED".equalsIgnoreCase(req.getStatus()) && planGuardService != null) {
+                planGuardService.requirePromotionSlot(creatorUser);
+            }
             req.setStatus("ACCEPTED");
         } else if ("DECLINE".equals(action) || "DECLINED".equals(action)) {
             req.setStatus("DECLINED");
@@ -389,6 +409,33 @@ public class BrandPromotionService {
         req.setStatus("DRAFT_SUBMITTED");
         req.setUpdatedAt(LocalDateTime.now());
         return enrichRequests(List.of(promoRequestRepo.save(req))).get(0);
+    }
+
+    @Transactional
+    public Map<String, Object> deletePromotionVideoAsCreator(UserAccount creatorUser, Long requestId) {
+        BrandPromotionRequest req = findOwnedCreatorRequest(creatorUser, requestId);
+        LocalDate expiry = req.getContractExpiryDate();
+        if (expiry == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Contract expiry date is not set; promotion video cannot be deleted yet."
+            );
+        }
+        if (LocalDate.now().isBefore(expiry)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Contract expiry date (" + expiry + ") has not been reached yet. You can delete the promotion video on or after " + expiry + "."
+            );
+        }
+        if ((req.getDraftUrl() == null || req.getDraftUrl().isBlank())
+                && (req.getLivePostUrl() == null || req.getLivePostUrl().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No promotion video link to delete.");
+        }
+        req.setDraftUrl(null);
+        req.setLivePostUrl(null);
+        req.setUpdatedAt(LocalDateTime.now());
+        BrandPromotionRequest saved = promoRequestRepo.save(req);
+        return enrichRequests(List.of(saved)).get(0);
     }
 
     // ==================== HELPERS ====================
@@ -436,6 +483,25 @@ public class BrandPromotionService {
             rec.setCreatedAt(LocalDateTime.now());
             rec.setUpdatedAt(LocalDateTime.now());
             platformPaymentRepo.save(rec);
+        }
+        if (paymentInvoiceRepo != null && req.getOfferAmount() != null && req.getOfferAmount().compareTo(BigDecimal.ZERO) > 0) {
+            String invNo = "INV-BPR-" + LocalDate.now().getYear() + "-" + String.format("%03d", req.getId());
+            boolean exists = paymentInvoiceRepo.findByBrandIdOrderByCreatedAtDesc(brandId).stream()
+                    .anyMatch(inv -> invNo.equalsIgnoreCase(inv.getInvoiceNumber()));
+            if (!exists) {
+                BigDecimal base = req.getOfferAmount();
+                BigDecimal gst = base.multiply(new BigDecimal("0.18")).setScale(2, java.math.RoundingMode.HALF_UP);
+                PaymentInvoice inv = new PaymentInvoice();
+                inv.setBrandId(brandId);
+                inv.setInvoiceNumber(invNo);
+                inv.setSubtotal(base);
+                inv.setGstAmount(gst);
+                inv.setTdsAmount(BigDecimal.ZERO);
+                inv.setTotalAmount(base.add(gst));
+                inv.setStatus("PAID");
+                inv.setCreatedAt(LocalDateTime.now());
+                paymentInvoiceRepo.save(inv);
+            }
         }
     }
 
@@ -498,6 +564,13 @@ public class BrandPromotionService {
             m.put("status", r.getStatus());
             m.put("draftUrl", nonBlank(r.getDraftUrl(), ""));
             m.put("livePostUrl", nonBlank(r.getLivePostUrl(), ""));
+            LocalDate expiry = r.getContractExpiryDate();
+            boolean expired = expiry != null && !LocalDate.now().isBefore(expiry);
+            boolean hasVideo = (r.getDraftUrl() != null && !r.getDraftUrl().isBlank())
+                    || (r.getLivePostUrl() != null && !r.getLivePostUrl().isBlank());
+            m.put("contractExpiryDate", expiry != null ? expiry.toString() : "");
+            m.put("contractExpired", expired);
+            m.put("canDeleteVideo", expired && hasVideo);
             m.put("postReachViews", r.getPostReachViews() != null ? r.getPostReachViews() : 0L);
             m.put("revisionNotes", nonBlank(r.getRevisionNotes(), ""));
             m.put("paymentStatus", r.getPaymentStatus());

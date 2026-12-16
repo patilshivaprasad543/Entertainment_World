@@ -69,7 +69,7 @@ public class ArtistContract {
     private String actorSignatureName;
 
     @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String actorSignatureData;
 
     @Column(nullable = false)

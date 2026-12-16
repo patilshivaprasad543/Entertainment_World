@@ -15,7 +15,25 @@ public class HireRequest {
     private String campaignTitle;
     @Column(length = 1000)
     private String message;
+    @Column(precision = 14, scale = 2)
+    private BigDecimal budget;
+    @Column(length = 80)
+    private String workMode;
+    @Column(length = 500)
+    private String deliverables;
+    @Column(length = 60)
+    private String collaborationCategory;
+    @Column(length = 60)
+    private String paymentStructure;
+    @Column(columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean contractRequired = false;
+    private Long contractId;
+    @Column(length = 4000)
+    private String categoryDetailsJson;
+    @Column(length = 4000)
+    private String workflowStateJson;
     private LocalDateTime sentAt = LocalDateTime.now();
+    private LocalDateTime respondedAt;
     private LocalDateTime expiresAt = LocalDateTime.now().plusDays(15);
     private String draftUrl;
     @Column(precision = 14, scale = 2)
@@ -37,7 +55,27 @@ public class HireRequest {
     public void setCampaignTitle(String campaignTitle) { this.campaignTitle = campaignTitle; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public BigDecimal getBudget() { return budget; }
+    public void setBudget(BigDecimal budget) { this.budget = budget; }
+    public String getWorkMode() { return workMode; }
+    public void setWorkMode(String workMode) { this.workMode = workMode; }
+    public String getDeliverables() { return deliverables; }
+    public void setDeliverables(String deliverables) { this.deliverables = deliverables; }
+    public String getCollaborationCategory() { return collaborationCategory; }
+    public void setCollaborationCategory(String collaborationCategory) { this.collaborationCategory = collaborationCategory; }
+    public String getPaymentStructure() { return paymentStructure; }
+    public void setPaymentStructure(String paymentStructure) { this.paymentStructure = paymentStructure; }
+    public boolean isContractRequired() { return Boolean.TRUE.equals(contractRequired); }
+    public void setContractRequired(Boolean contractRequired) { this.contractRequired = Boolean.TRUE.equals(contractRequired); }
+    public Long getContractId() { return contractId; }
+    public void setContractId(Long contractId) { this.contractId = contractId; }
+    public String getCategoryDetailsJson() { return categoryDetailsJson; }
+    public void setCategoryDetailsJson(String categoryDetailsJson) { this.categoryDetailsJson = categoryDetailsJson; }
+    public String getWorkflowStateJson() { return workflowStateJson; }
+    public void setWorkflowStateJson(String workflowStateJson) { this.workflowStateJson = workflowStateJson; }
     public LocalDateTime getSentAt() { return sentAt; }
+    public LocalDateTime getRespondedAt() { return respondedAt; }
+    public void setRespondedAt(LocalDateTime respondedAt) { this.respondedAt = respondedAt; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public String getDraftUrl() { return draftUrl; }
     public void setDraftUrl(String draftUrl) { this.draftUrl = draftUrl; }

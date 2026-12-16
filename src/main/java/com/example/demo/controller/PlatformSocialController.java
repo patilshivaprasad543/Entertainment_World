@@ -49,6 +49,12 @@ public class PlatformSocialController {
     @Autowired(required = false)
     private in.sp.main.repository.CastingCompanyRepository castingCompanyRepository;
 
+    @Autowired(required = false)
+    private InfluencerPromotionRequestRepository promoRequestRepository;
+
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
     public PlatformSocialController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -90,6 +96,9 @@ public class PlatformSocialController {
         Long targetId = Long.valueOf(String.valueOf(body.get("targetId")));
         if (wishlistRepository.existsByUserAndItemTypeAndTargetId(user, itemType, targetId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Already saved in your wishlist.");
+        }
+        if (planGuardService != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER)) {
+            planGuardService.requireWishlistSlot(user);
         }
         SavedWishlistItem item = new SavedWishlistItem();
         item.setUser(user);
@@ -135,6 +144,7 @@ public class PlatformSocialController {
         final Set<Long> myLikedIds = new HashSet<>();
         final Map<Long, String> planTierByUserId = new HashMap<>();
         final Map<Long, List<ProfessionalVideo>> videosByUserId = new HashMap<>();
+        final Map<Long, List<Map<String, Object>>> moviePromosByUserId = new HashMap<>();
         final Map<Long, List<ProfessionalAvailability>> availByUserId = new HashMap<>();
         final Map<Long, NetworkConnection> activeConnByOtherId = new HashMap<>();
     }
@@ -180,6 +190,30 @@ public class PlatformSocialController {
                 Comparator.comparing(ProfessionalVideo::getUploadedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(ProfessionalVideo::getId, Comparator.nullsLast(Comparator.reverseOrder()))
         ));
+        if (promoRequestRepository != null) {
+            for (InfluencerPromotionRequest req : promoRequestRepository.findAll()) {
+                if (req.getInfluencerId() == null) continue;
+                String st = req.getStatus() == null ? "" : req.getStatus().trim().toUpperCase(Locale.ROOT);
+                if (!("APPROVED_LIVE".equals(st) || "COMPLETED".equals(st) || "DRAFT_SUBMITTED".equals(st))) continue;
+                String mediaUrl = req.getLivePostUrl() != null && !req.getLivePostUrl().isBlank()
+                        ? req.getLivePostUrl().trim()
+                        : (req.getDraftUrl() != null ? req.getDraftUrl().trim() : "");
+                if (mediaUrl.isBlank()) continue;
+                Map<String, Object> mp = new LinkedHashMap<>();
+                mp.put("id", "mp-" + req.getId());
+                mp.put("title", (req.getMovieTitle() != null && !req.getMovieTitle().isBlank() ? req.getMovieTitle() : "Movie Promotion")
+                        + (req.getDeliverables() != null && !req.getDeliverables().isBlank() ? " — " + req.getDeliverables() : ""));
+                mp.put("category", req.getDeliverables() != null && !req.getDeliverables().isBlank() ? req.getDeliverables() : "Movie Promotion");
+                mp.put("videoType", "MOVIE_PROMO");
+                mp.put("movieTitle", req.getMovieTitle() == null ? "" : req.getMovieTitle());
+                mp.put("companyName", "");
+                mp.put("description", req.getCustomBrief() == null ? "" : req.getCustomBrief());
+                mp.put("videoUrl", mediaUrl);
+                mp.put("durationLabel", st.replace('_', ' '));
+                mp.put("uploadedAt", req.getUpdatedAt() != null ? req.getUpdatedAt().toString() : "");
+                ctx.moviePromosByUserId.computeIfAbsent(req.getInfluencerId(), k -> new ArrayList<>()).add(mp);
+            }
+        }
         if (availabilityRepository != null) {
             for (ProfessionalAvailability av : availabilityRepository.findAll()) {
                 if (av.getUser() != null) {
@@ -227,17 +261,25 @@ public class PlatformSocialController {
         m.put("likesCount", ctx.likeCounts.getOrDefault(uid, 0L));
         m.put("liked", ctx.myLikedIds.contains(uid));
         m.put("planTier", ctx.planTierByUserId.getOrDefault(uid, "FREE"));
-        List<Map<String, Object>> reels = ctx.videosByUserId.getOrDefault(uid, List.of()).stream()
-                .map(v -> Map.<String, Object>of(
-                        "id", v.getId(),
-                        "title", v.getTitle() == null ? "Showreel" : v.getTitle(),
-                        "category", v.getCategory() == null ? "Showreel" : v.getCategory(),
-                        "videoUrl", v.getVideoUrl() == null ? "" : v.getVideoUrl(),
-                        "durationLabel", v.getDurationLabel() == null ? "" : v.getDurationLabel(),
-                        "uploadedAt", v.getUploadedAt() == null ? "" : v.getUploadedAt().toString()
-                ))
-                .toList();
+        List<Map<String, Object>> reels = new ArrayList<>(ctx.videosByUserId.getOrDefault(uid, List.of()).stream()
+                .map(v -> {
+                    Map<String, Object> vm = new LinkedHashMap<>();
+                    vm.put("id", v.getId());
+                    vm.put("title", v.getTitle() == null ? "Showreel" : v.getTitle());
+                    vm.put("category", v.getCategory() == null ? "Showreel" : v.getCategory());
+                    vm.put("videoType", v.getVideoType() == null || v.getVideoType().isBlank() ? "PORTFOLIO" : v.getVideoType());
+                    vm.put("companyName", v.getCompanyName() == null ? "" : v.getCompanyName());
+                    vm.put("description", v.getDescription() == null ? "" : v.getDescription());
+                    vm.put("videoUrl", v.getVideoUrl() == null ? "" : v.getVideoUrl());
+                    vm.put("durationLabel", v.getDurationLabel() == null ? "" : v.getDurationLabel());
+                    vm.put("uploadedAt", v.getUploadedAt() == null ? "" : v.getUploadedAt().toString());
+                    return vm;
+                })
+                .toList());
+        List<Map<String, Object>> moviePromos = ctx.moviePromosByUserId.getOrDefault(uid, List.of());
+        reels.addAll(moviePromos);
         m.put("videos", reels);
+        m.put("moviePromotions", moviePromos);
         m.put("videosCount", reels.size());
         m.put("availabilityLabel", u.getAvailabilityLabel());
         List<Map<String, Object>> calDates = ctx.availByUserId.getOrDefault(uid, List.of()).stream()

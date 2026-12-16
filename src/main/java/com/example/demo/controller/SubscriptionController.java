@@ -23,7 +23,7 @@ public class SubscriptionController {
     }
 
     @GetMapping("/plans")
-    public List<Map<String, Object>> publicPlans(@RequestParam(required = false) String role) {
+    public List<Map<String, Object>> publicPlans(@RequestParam(value = "role", required = false) String role) {
         UserRole parsed = (role == null || role.isBlank()) ? null : UserRole.valueOf(role.trim().toUpperCase());
         return subscriptionService.getPublicPlans(parsed);
     }

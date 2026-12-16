@@ -37,6 +37,12 @@ public class EventProfessionalIntegrationService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EventPaymentRecordRepository eventPaymentRecordRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalAvailabilitySyncService availabilitySyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalPlanGuardService planGuardService;
+
     public EventProfessionalIntegrationService(
             EventRepository eventRepository,
             EventOpportunityRepository opportunityRepository,
@@ -271,6 +277,9 @@ public class EventProfessionalIntegrationService {
             if (toBool(body.get("createContract"), false)) {
                 createContractForBooking(org, savedBooking, agreedFee, body);
             }
+            if (availabilitySyncService != null) {
+                availabilitySyncService.syncForUser(prof);
+            }
         }
 
         EventOpportunityApplication saved = applicationRepository.save(app);
@@ -400,6 +409,9 @@ public class EventProfessionalIntegrationService {
         String entry = nowIso() + " - Organizer " + action + (note != null ? " (" + note + ")" : "");
         b.setHistoryLog(b.getHistoryLog() == null ? entry : b.getHistoryLog() + "\n" + entry);
         EventProfessionalBooking saved = profBookingRepository.save(b);
+        if (availabilitySyncService != null && saved.getProfessional() != null) {
+            availabilitySyncService.syncForUser(saved.getProfessional());
+        }
 
         auditLogService.record(org, "EVENT_BOOKING_" + action, MODULE, saved.getId(), prev, saved.getStatus(),
                 "Organizer updated booking " + saved.getBookingCode() + " to " + saved.getStatus());
@@ -482,6 +494,9 @@ public class EventProfessionalIntegrationService {
         }
         if (applicationRepository.existsByOpportunityAndProfessionalAndStatusNot(opp, prof, "WITHDRAWN")) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this event opportunity.");
+        }
+        if (planGuardService != null) {
+            planGuardService.requireProjectApplicationSlot(prof);
         }
 
         BigDecimal proposedFee = nonNegative(
@@ -587,6 +602,9 @@ public class EventProfessionalIntegrationService {
         String entry = nowIso() + " - Professional " + action + (note != null ? " (" + note + ")" : "");
         b.setHistoryLog(b.getHistoryLog() == null ? entry : b.getHistoryLog() + "\n" + entry);
         EventProfessionalBooking saved = profBookingRepository.save(b);
+        if (availabilitySyncService != null && saved.getProfessional() != null) {
+            availabilitySyncService.syncForUser(saved.getProfessional());
+        }
 
         auditLogService.record(prof, "PROF_EVENT_INVITE_" + action, MODULE, saved.getId(), prev, saved.getStatus(),
                 prof.getFullName() + " responded " + action + " to booking " + saved.getBookingCode());
@@ -689,6 +707,14 @@ public class EventProfessionalIntegrationService {
             }
         }
         userAccountRepository.findById(profId).ifPresent(prof -> {
+            if (availabilitySyncService != null) {
+                String excludeKey = excludeBookingId != null ? "EVENT_BK:" + excludeBookingId : null;
+                Map<String, Object> calCheck = availabilitySyncService.checkConflictExcludingSource(prof, date, excludeKey);
+                if (!Boolean.TRUE.equals(calCheck.get("available"))) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            String.valueOf(calCheck.getOrDefault("reason", "Professional is already booked or unavailable on " + date)));
+                }
+            }
             for (EventProfessionalBooking existing : profBookingRepository.findByProfessionalOrderByIdDesc(prof)) {
                 if (excludeBookingId != null && existing.getId().equals(excludeBookingId)) continue;
                 if (!Set.of("ACCEPTED", "CONFIRMED").contains(existing.getStatus())) continue;

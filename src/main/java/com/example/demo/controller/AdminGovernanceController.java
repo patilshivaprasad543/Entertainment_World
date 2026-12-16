@@ -289,13 +289,18 @@ public class AdminGovernanceController {
         UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
         String title = body.getOrDefault("title", "").trim();
         String message = body.getOrDefault("message", "").trim();
-        String audience = body.getOrDefault("audience", "All Users").trim();
+        String rawTarget = body.getOrDefault("targetRole", body.getOrDefault("audience", "ALL")).trim();
         if (title.isEmpty() || message.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title and message are required.");
         }
+        String canonicalRole = resolveCanonicalTargetRole(rawTarget);
+        if (canonicalRole == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid target portal: " + rawTarget);
+        }
         PlatformAnnouncement a = new PlatformAnnouncement();
         a.setTitle(title);
-        a.setAudience(audience.isEmpty() ? "All Users" : audience);
+        a.setTargetRole(canonicalRole);
+        a.setAudience(audienceDisplayLabel(canonicalRole));
         a.setMessage(message);
         a.setCreatedByEmail(admin.getEmail());
         a.setCreatedAt(LocalDateTime.now());
@@ -311,9 +316,82 @@ public class AdminGovernanceController {
     }
 
     @GetMapping("/api/platform/announcements")
-    public List<PlatformAnnouncement> listActiveAnnouncements(HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
-        return announcementRepository.findByActiveTrueOrderByCreatedAtDescIdDesc();
+    public List<PlatformAnnouncement> listActiveAnnouncements(
+            @RequestParam(value = "role", required = false) String requestedRole,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request);
+        UserRole effectiveRole = user.getRole();
+        if (effectiveRole == UserRole.ADMIN) {
+            if (requestedRole != null && !requestedRole.isBlank()) {
+                try {
+                    UserRole preview = UserRole.valueOf(resolveCanonicalTargetRole(requestedRole));
+                    return announcementRepository.findByActiveTrueOrderByCreatedAtDescIdDesc().stream()
+                            .filter(a -> matchesAudienceForRole(a, preview))
+                            .toList();
+                } catch (IllegalArgumentException ignored) {}
+            }
+            return announcementRepository.findByActiveTrueOrderByCreatedAtDescIdDesc();
+        }
+        return announcementRepository.findByActiveTrueOrderByCreatedAtDescIdDesc().stream()
+                .filter(a -> matchesAudienceForRole(a, effectiveRole))
+                .toList();
+    }
+
+    public static String resolveCanonicalTargetRole(String raw) {
+        if (raw == null || raw.isBlank()) return "ALL";
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        return switch (upper) {
+            case "ALL", "ALL USERS", "ALL PORTALS", "ALL PORTALS (EVERYONE)" -> "ALL";
+            case "USER", "USERS", "USERS & AUDIENCE", "USERS & AUDIENCE PORTAL", "AUDIENCE" -> "USER";
+            case "ACTOR", "ACTORS", "PROFESSIONALS (ACTORS)", "PROFESSIONALS (ACTORS) PORTAL", "PROFESSIONALS" -> "ACTOR";
+            case "INFLUENCER", "INFLUENCERS", "INFLUENCERS & CREATORS", "INFLUENCERS & CREATORS PORTAL", "CREATORS" -> "INFLUENCER";
+            case "CASTING", "CASTING & PRODUCTION", "CASTING & PRODUCTIONS", "CASTING & PRODUCTIONS PORTAL", "CASTING PRODUCTIONS" -> "CASTING";
+            case "BRAND", "BRANDS", "BRAND PROMOTIONS", "BRAND PROMOTIONS PORTAL" -> "BRAND";
+            case "EVENT_MANAGEMENT", "EVENT MANAGEMENT", "EVENT MANAGEMENT PORTAL", "EVENTS" -> "EVENT_MANAGEMENT";
+            case "BRANDS & EVENT MANAGEMENT" -> "BRAND,EVENT_MANAGEMENT";
+            case "VENDOR", "VENDORS", "VENDORS MANAGEMENT", "VENDORS MANAGEMENT PORTAL" -> "VENDOR";
+            case "INVESTOR", "INVESTORS", "INVESTORS PORTAL" -> "INVESTOR";
+            default -> {
+                try {
+                    yield UserRole.valueOf(upper).name();
+                } catch (IllegalArgumentException ex) {
+                    yield null;
+                }
+            }
+        };
+    }
+
+    public static String audienceDisplayLabel(String canonicalRole) {
+        if (canonicalRole == null || canonicalRole.isBlank()) return "All Portals";
+        return switch (canonicalRole.trim().toUpperCase(Locale.ROOT)) {
+            case "ALL" -> "All Portals";
+            case "USER" -> "Users & Audience";
+            case "ACTOR" -> "Professionals (Actors)";
+            case "INFLUENCER" -> "Influencers & Creators";
+            case "CASTING" -> "Casting & Productions";
+            case "BRAND" -> "Brand Promotions";
+            case "EVENT_MANAGEMENT" -> "Event Management";
+            case "BRAND,EVENT_MANAGEMENT" -> "Brands & Event Management";
+            case "VENDOR" -> "Vendors Management";
+            case "INVESTOR" -> "Investors";
+            default -> canonicalRole;
+        };
+    }
+
+    public static boolean matchesAudienceForRole(PlatformAnnouncement a, UserRole viewerRole) {
+        if (a == null || !a.isActive() || viewerRole == null) return false;
+        String raw = (a.getTargetRole() != null && !a.getTargetRole().isBlank())
+                ? a.getTargetRole()
+                : resolveCanonicalTargetRole(a.getAudience());
+        if (raw == null || raw.isBlank()) return false;
+        if ("ALL".equalsIgnoreCase(raw)) return true;
+        for (String token : raw.split(",")) {
+            if (viewerRole.name().equalsIgnoreCase(token.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @GetMapping("/api/admin/settings")

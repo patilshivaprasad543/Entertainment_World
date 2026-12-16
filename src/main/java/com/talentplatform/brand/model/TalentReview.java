@@ -7,6 +7,11 @@ import java.time.LocalDateTime;
 public class TalentReview {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "hire_request_id") private Long hireRequestId;
+    @Column(name = "campaign_id") private Long campaignId;
+    @Column(name = "brand_promotion_id") private Long brandPromotionId;
+    @Column(name = "influencer_id") private Long influencerId;
+    @Column(name = "collaboration_title", length = 240) private String collaborationTitle;
+    @Column(name = "collaboration_type", length = 40) private String collaborationType;
     private Long brandId;
     private Long talentId;
     private int overallRating;
@@ -19,6 +24,16 @@ public class TalentReview {
     public Long getId() { return id; }
     public Long getHireRequestId() { return hireRequestId; }
     public void setHireRequestId(Long hireRequestId) { this.hireRequestId = hireRequestId; }
+    public Long getCampaignId() { return campaignId; }
+    public void setCampaignId(Long campaignId) { this.campaignId = campaignId; }
+    public Long getBrandPromotionId() { return brandPromotionId; }
+    public void setBrandPromotionId(Long brandPromotionId) { this.brandPromotionId = brandPromotionId; }
+    public Long getInfluencerId() { return influencerId; }
+    public void setInfluencerId(Long influencerId) { this.influencerId = influencerId; }
+    public String getCollaborationTitle() { return collaborationTitle; }
+    public void setCollaborationTitle(String collaborationTitle) { this.collaborationTitle = collaborationTitle; }
+    public String getCollaborationType() { return collaborationType; }
+    public void setCollaborationType(String collaborationType) { this.collaborationType = collaborationType; }
     public Long getBrandId() { return brandId; }
     public void setBrandId(Long brandId) { this.brandId = brandId; }
     public Long getTalentId() { return talentId; }

@@ -70,6 +70,10 @@ public class BrandCampaignController {
             m.put("offerEndDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
             m.put("targetLocations", p.getTargetLocations());
             m.put("platforms", p.getPlatforms());
+            m.put("availabilityType", p.getAvailabilityType() != null && !p.getAvailabilityType().isBlank() ? p.getAvailabilityType() : "NONE");
+            m.put("onlineProductUrl", p.getOnlineProductUrl() != null ? p.getOnlineProductUrl() : "");
+            m.put("offlineLocationUrl", p.getOfflineLocationUrl() != null ? p.getOfflineLocationUrl() : "");
+            m.put("offlineStoreAddress", p.getOfflineStoreAddress() != null ? p.getOfflineStoreAddress() : "");
             m.put("status", p.getStatus());
             m.put("createdAt", p.getCreatedAt());
             m.put("views", views.size());
@@ -88,6 +92,10 @@ public class BrandCampaignController {
             @RequestParam(value = "offerEndDate", required = false) String offerEndDateStr,
             @RequestParam(value = "targetLocations", required = false) String targetLocations,
             @RequestParam(value = "platforms", required = false) String platforms,
+            @RequestParam(value = "availabilityType", required = false) String availabilityType,
+            @RequestParam(value = "onlineProductUrl", required = false) String onlineProductUrl,
+            @RequestParam(value = "offlineLocationUrl", required = false) String offlineLocationUrl,
+            @RequestParam(value = "offlineStoreAddress", required = false) String offlineStoreAddress,
             @RequestParam(value = "videoUrl", required = false) String externalVideoUrl,
             @RequestParam(value = "videoFile", required = false) MultipartFile videoFile,
             @RequestParam(value = "posterFile", required = false) MultipartFile posterFile) {
@@ -124,6 +132,16 @@ public class BrandCampaignController {
             storedThumbUrl = fileStorage.store(posterFile, "brand-promos");
         }
 
+        String normAvail = normalizeAvailabilityType(availabilityType);
+        String cleanOnlineUrl = validatePurchaseUrl(onlineProductUrl, "Online product website URL");
+        String cleanOfflineUrl = validatePurchaseUrl(offlineLocationUrl, "Offline store location URL");
+        if (("ONLINE".equals(normAvail) || "BOTH".equals(normAvail)) && cleanOnlineUrl.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please provide the Online Product Website URL.");
+        }
+        if (("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) && cleanOfflineUrl.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please provide the Offline Store Location URL.");
+        }
+
         BrandPromotionalPost post = new BrandPromotionalPost();
         post.setBrand(brand);
         post.setTitle(title.trim());
@@ -135,9 +153,31 @@ public class BrandCampaignController {
         post.setOfferEndDate(parsedEndDate);
         post.setTargetLocations(targetLocations != null && !targetLocations.isBlank() ? targetLocations.trim() : "Pan-India");
         post.setPlatforms(platforms != null && !platforms.isBlank() ? platforms.trim() : "Entertainment World");
+        post.setAvailabilityType(normAvail);
+        post.setOnlineProductUrl(("ONLINE".equals(normAvail) || "BOTH".equals(normAvail)) ? cleanOnlineUrl : "");
+        post.setOfflineLocationUrl(("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) ? cleanOfflineUrl : "");
+        post.setOfflineStoreAddress(("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) && offlineStoreAddress != null ? offlineStoreAddress.trim() : "");
         post.setStatus("ACTIVE");
         BrandPromotionalPost saved = promoPostRepo.save(post);
         return Map.of("id", saved.getId(), "title", saved.getTitle(), "videoUrl", saved.getVideoUrl());
+    }
+
+    private String normalizeAvailabilityType(String raw) {
+        if (raw == null || raw.isBlank()) return "NONE";
+        String up = raw.trim().toUpperCase();
+        return switch (up) {
+            case "ONLINE", "OFFLINE", "BOTH" -> up;
+            default -> "NONE";
+        };
+    }
+
+    private String validatePurchaseUrl(String raw, String label) {
+        if (raw == null || raw.isBlank()) return "";
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " must start with http:// or https://");
+        }
+        return trimmed;
     }
 
     @DeleteMapping("/api/v1/brand/promotional-posts/{id}")

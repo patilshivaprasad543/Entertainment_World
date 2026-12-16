@@ -189,7 +189,9 @@ public class UserPortalController {
         }
 
         List<Map<String, Object>> venues = venueManagementService.searchPublicVenues(null, null, null, null, null);
-        List<PlatformAnnouncement> announcements = announcementRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+        List<PlatformAnnouncement> announcements = announcementRepository.findByActiveTrueOrderByCreatedAtDescIdDesc().stream()
+                .filter(a -> AdminGovernanceController.matchesAudienceForRole(a, UserRole.USER))
+                .toList();
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("movies", movies);

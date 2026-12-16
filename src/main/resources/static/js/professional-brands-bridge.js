@@ -24,8 +24,9 @@
         if (!box) return;
         box.textContent = msg;
         box.style.display = 'block';
-        box.style.background = isErr ? '#fee2e2' : '#dcfce7';
-        box.style.color = isErr ? '#991b1b' : '#166534';
+        box.style.background = isErr ? 'rgba(220, 38, 38, 0.24)' : 'rgba(16, 185, 129, 0.22)';
+        box.style.color = isErr ? '#fecaca' : '#a7f3d0';
+        box.style.border = `1px solid ${isErr ? 'rgba(252, 165, 165, 0.45)' : 'rgba(110, 231, 183, 0.45)'}`;
         setTimeout(() => { box.style.display = 'none'; }, 4500);
     }
 
@@ -37,152 +38,86 @@
         root.innerHTML = `
             <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
                 <div>
-                    <h2 style="margin:0;">Brand Campaigns, Invitations &amp; Deliverables</h2>
-                    <span style="font-size:0.88rem;color:#64748b;">Apply to brand promotions, submit deliverables, track approvals, contracts &amp; payments</span>
+                    <h2 style="margin:0;">Brand Campaigns, Direct Hire &amp; Product Seeding</h2>
+                    <span class="ew-bridge-sub" style="font-size:0.88rem;color:#fde68a;">Apply to Brand Direct Hire slots &amp; posted campaigns, submit deliverables, track physical product seeding shipments, and watch promo videos</span>
                 </div>
-                <button type="button" id="pro-br-refresh-btn" class="btn-sm btn-secondary">Refresh Brand Campaigns</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="brand-promotions">Open Brand Promotions &rarr;</button>
+                    <button type="button" id="pro-br-refresh-btn" class="btn-sm btn-secondary">Refresh Brand Campaigns</button>
+                </div>
             </div>
             <div id="pro-brands-status" style="display:none;padding:0.65rem 0.9rem;border-radius:8px;margin:0.75rem 0;font-weight:600;"></div>
             <div id="pro-br-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.75rem;margin:0.85rem 0;"></div>
 
+            <div id="pro-br-promos-banner" style="margin-top:0.75rem;"></div>
+            <div style="margin-top:1rem;">
+                <h3 style="margin:0 0 0.5rem;">0. Active Category Collaborations (Accepted Deals)</h3>
+                <div id="pro-br-accepted-deals-list"></div>
+            </div>
             <div style="margin-top:1rem;">
                 <h3 style="margin:0 0 0.5rem;">0A. Brand Promotion Requests (Direct Brand Invites)</h3>
                 <div id="pro-br-promos-list"></div>
             </div>
             <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">0B. Brand Direct Hire — Multi-Slot Roles, Offers &amp; Deliverables</h3>
+                <h3 style="margin:0 0 0.5rem;">1. Brand Direct Hire &mdash; Multi-Slot Roles, Offers &amp; Deliverables</h3>
                 <div id="pro-br-dh-opps-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0.75rem;margin-bottom:0.85rem;"></div>
                 <div id="pro-br-dh-apps-list"></div>
             </div>
             <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">1. Discover Published Brand Campaigns</h3>
+                <h3 style="margin:0 0 0.5rem;">2. Discover Published Brand Campaigns</h3>
                 <div id="pro-br-opps-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.75rem;"></div>
             </div>
-            <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">2. Brand Campaign Invitations</h3>
+            <div id="pro-br-inv-wrap" style="margin-top:1.25rem;" hidden>
+                <h3 style="margin:0 0 0.5rem;">Direct Campaign Invitations</h3>
                 <div id="pro-br-invites-list"></div>
             </div>
-            <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">3. Assigned Campaign Deliverables</h3>
+            <div id="pro-br-deliv-wrap" style="margin-top:1.25rem;" hidden>
+                <h3 style="margin:0 0 0.5rem;">Assigned Campaign Deliverables</h3>
                 <div id="pro-br-delivs-list"></div>
             </div>
             <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">4. Campaign Contracts &amp; Payments</h3>
+                <h3 style="margin:0 0 0.5rem;">3. Contracts, Disputes &amp; Payouts</h3>
                 <div id="pro-br-contracts-list"></div>
             </div>
             <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">4b. Physical Product Seeding &amp; Deliveries</h3>
+                <h3 style="margin:0 0 0.5rem;">4. Physical Product Seeding &amp; Deliveries</h3>
                 <div id="pro-br-shipments-list"></div>
             </div>
             <div style="margin-top:1.25rem;">
                 <h3 style="margin:0 0 0.5rem;">5. Brand Promotional Videos</h3>
                 <div id="pro-br-videos-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.75rem;"></div>
             </div>
-            <div id="pro-br-chat-section" style="margin-top:1.25rem;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;background:#f8fafc;">
-                <h3 style="margin:0 0 0.35rem;">6. Direct Messages with Brands</h3>
-                <p style="margin:0 0 0.75rem;font-size:0.84rem;color:#64748b;">Message any Brand directly — messages appear immediately in the Brand Dashboard Messages inbox.</p>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-                    <select id="pro-br-chat-select" style="flex:1;min-width:220px;padding:0.5rem 0.75rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;"></select>
-                    <button type="button" id="pro-br-chat-refresh" class="btn-sm btn-secondary">Refresh Chat</button>
+            <div class="ew-panel" style="margin-top:1.25rem;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div>
+                    <strong style="display:block;">6. Direct Brand Chats &amp; Connection Threads</strong>
+                    <span class="ew-app-meta">Continue Brand DMs, enquiries, and image sharing inside live Chat</span>
                 </div>
-                <div id="pro-br-chat-messages" style="min-height:140px;max-height:260px;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;"></div>
-                <form id="pro-br-chat-form" style="display:flex;gap:0.5rem;margin-top:0.65rem;">
-                    <input id="pro-br-chat-input" type="text" required placeholder="Write a message to this Brand..." style="flex:1;padding:0.55rem 0.8rem;border-radius:8px;border:1px solid #cbd5e1;">
-                    <button type="submit" class="btn-sm btn-primary">Send to Brand</button>
-                </form>
-            </div>
-            <div id="pro-br-squad-chat-section" style="margin-top:1.25rem;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;background:#f8fafc;">
-                <h3 style="margin:0 0 0.35rem;">7. Influencer Team Group Chats</h3>
-                <p style="margin:0 0 0.75rem;font-size:0.84rem;color:#64748b;">Group chats for Brand Influencer Teams — share messages, links, and photos with your team.</p>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-                    <select id="pro-br-squad-select" style="flex:1;min-width:220px;padding:0.5rem 0.75rem;border-radius:8px;border:1px solid #cbd5e1;background:#fff;"></select>
-                    <button type="button" id="pro-br-squad-refresh" class="btn-sm btn-secondary">Refresh Group</button>
-                </div>
-                <div id="pro-br-squad-messages" style="min-height:140px;max-height:260px;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;"></div>
-                <form id="pro-br-squad-form" style="display:grid;gap:0.5rem;margin-top:0.65rem;">
-                    <input id="pro-br-squad-input" type="text" placeholder="Write a group message..." style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid #cbd5e1;">
-                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                        <input id="pro-br-squad-link" type="url" placeholder="Link URL (https://...)" style="flex:1;min-width:160px;padding:0.5rem 0.75rem;border-radius:8px;border:1px solid #cbd5e1;">
-                        <input id="pro-br-squad-photo-url" type="url" placeholder="Photo URL (https://...)" style="flex:1;min-width:160px;padding:0.5rem 0.75rem;border-radius:8px;border:1px solid #cbd5e1;">
-                        <input id="pro-br-squad-photo-file" type="file" accept="image/*" style="font-size:0.8rem;">
-                        <button type="submit" class="btn-sm btn-primary">Send to Group</button>
-                    </div>
-                </form>
+                <button type="button" id="pro-br-open-chat" class="ew-btn ew-btn-primary ew-btn-sm">Open Live Chat &rarr;</button>
             </div>
         `;
         document.getElementById('pro-br-refresh-btn').addEventListener('click', loadAll);
+        document.getElementById('pro-br-open-chat')?.addEventListener('click', () => {
+            window.EW_PRO_MODULES?.openBrandChat?.();
+        });
     }
 
-    async function loadBrandPromotionRequests() {
-        const box = document.getElementById('pro-br-promos-list');
+    async function loadBrandPromotionsBridgeBanner() {
+        const box = document.getElementById('pro-br-promos-banner');
         if (!box) return;
         const rows = await api('/api/professional/brand-promotions').catch(() => []);
-        if (!rows.length) {
-            box.innerHTML = '<p style="color:#64748b;">No direct brand promotion requests received yet.</p>';
-            return;
-        }
-        box.innerHTML = rows.map(r => `
-            <div style="border:${r.isBoosted ? '2px solid #f59e0b' : '1px solid #e2e8f0'};background:${r.isBoosted ? '#fffbeb' : '#fff'};border-radius:10px;padding:0.8rem;margin-bottom:0.55rem;">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
-                    <div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                            ${r.isBoosted ? '<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">★ URGENT FEATURED</span>' : ''}
-                            <span style="background:#e2e8f0;color:#0f172a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${esc(String(r.status || '').replace(/_/g, ' '))}</span>
-                            <span style="background:${r.paymentStatus === 'RELEASED' ? '#dcfce7' : (r.paymentStatus === 'ESCROW_FUNDED' ? '#dbeafe' : '#f1f5f9')};color:#0f172a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${esc(String(r.paymentStatus || '').replace(/_/g, ' '))}</span>
-                        </div>
-                        <strong>${esc(r.campaignTitle)}</strong> &mdash; <span style="color:#475569;">${esc(r.brandName)}</span> (${esc(r.requestCode)})
-                        <div style="font-size:0.84rem;color:#334155;margin-top:3px;">Deliverables: <b>${esc(r.deliverables)}</b> &bull; Offer: <b>₹${Number(r.offerAmount || 0).toLocaleString('en-IN')}</b> (${esc(r.offerType)}) ${r.targetLanguage ? `&bull; ${esc(r.targetLanguage)}` : ''}</div>
-                        ${r.customBrief ? `<div style="font-size:0.82rem;color:#475569;margin-top:3px;">${esc(r.customBrief)}</div>` : ''}
-                        ${r.mandatoryHashtags ? `<div style="font-size:0.82rem;color:#be123c;margin-top:2px;"><b>Hashtags:</b> ${esc(r.mandatoryHashtags)}</div>` : ''}
-                        ${r.revisionNotes ? `<div style="font-size:0.82rem;color:#b91c1c;margin-top:2px;"><b>Revision Note:</b> ${esc(r.revisionNotes)}</div>` : ''}
-                        ${r.mediaKitUrl ? `<div style="font-size:0.82rem;margin-top:3px;"><a href="${esc(r.mediaKitUrl)}" target="_blank" rel="noopener noreferrer">Open Media Kit / Brief ↗</a></div>` : ''}
-                        ${r.draftUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Draft:</b> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></div>` : ''}
-                        ${r.livePostUrl ? `<div style="font-size:0.82rem;margin-top:2px;"><b>Live Post:</b> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a></div>` : ''}
-                    </div>
-                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                        ${r.status === 'REQUEST_SENT' ? `
-                            <button type="button" class="btn-sm btn-primary pro-bp-resp" data-id="${r.id}" data-act="ACCEPT">Accept</button>
-                            <button type="button" class="btn-sm btn-danger pro-bp-resp" data-id="${r.id}" data-act="DECLINE">Decline</button>
-                        ` : ''}
-                        ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(String(r.status || '').toUpperCase()) ? `
-                            <button type="button" class="btn-sm btn-primary pro-bp-sub" data-id="${r.id}" data-cur="${esc(r.draftUrl || '')}">Submit Draft / Live Link</button>
-                        ` : ''}
-                    </div>
+        const list = Array.isArray(rows) ? rows : [];
+        const pend = list.filter(r => String(r.status || '').toUpperCase() === 'REQUEST_SENT').length;
+        box.innerHTML = `
+            <div class="ew-panel" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:4px solid #f59e0b;">
+                <div>
+                    <strong style="display:block;">Direct Brand Promotion Requests (${list.length} total${pend ? ` • ${pend} pending` : ''})</strong>
+                    <span class="ew-app-meta">Merged into <b>Brand Promotions</b> so incoming requests, linked promo drafts, content reviews, and escrow payouts live together.</span>
                 </div>
-            </div>
-        `).join('');
-
-        box.querySelectorAll('.pro-bp-resp').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                btn.disabled = true;
-                try {
-                    await api(`/api/professional/brand-promotions/${btn.dataset.id}/respond`, {
-                        method: 'POST',
-                        body: JSON.stringify({ action: btn.dataset.act })
-                    });
-                    showMsg(`Brand promotion ${btn.dataset.act.toLowerCase()}ed.`);
-                    await loadBrandPromotionRequests();
-                } catch (err) {
-                    btn.disabled = false;
-                    showMsg(err.message, true);
-                }
-            });
-        });
-
-        box.querySelectorAll('.pro-bp-sub').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const draftUrl = prompt('Paste your Draft Video / Post Link:', btn.dataset.cur || 'https://drive.google.com/...');
-                if (draftUrl === null) return;
-                const livePostUrl = prompt('Live Post URL (optional if still in draft):', '') || '';
-                try {
-                    await api(`/api/professional/brand-promotions/${btn.dataset.id}/submit-deliverable`, {
-                        method: 'POST',
-                        body: JSON.stringify({ draftUrl: draftUrl.trim(), livePostUrl: livePostUrl.trim() })
-                    });
-                    showMsg('Brand promotion deliverable submitted!');
-                    await loadBrandPromotionRequests();
-                } catch (err) { showMsg(err.message, true); }
-            });
+                <button type="button" id="pro-br-goto-promos-req" class="ew-btn ew-btn-primary ew-btn-sm">Manage in Brand Promotions &rarr;</button>
+            </div>`;
+        box.querySelector('#pro-br-goto-promos-req')?.addEventListener('click', async () => {
+            document.querySelector('.ew-nav-item[data-view="brand-promotions"]')?.click();
+            await window.EWInfluencerPromotions?.openRequestsTab?.();
         });
     }
 
@@ -197,25 +132,25 @@
 
         if (oppsBox) {
             if (!opps.length) {
-                oppsBox.innerHTML = '<p style="color:#64748b;">No open multi-slot Brand Direct Hire campaigns available right now.</p>';
+                oppsBox.innerHTML = '<p style="color:#f3dcd4;">No open multi-slot Brand Direct Hire campaigns available right now.</p>';
             } else {
                 oppsBox.innerHTML = opps.map(c => `
-                    <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.85rem;background:#fff;">
+                    <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.9rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
                         <strong>${esc(c.title)}</strong>
-                        <div style="font-size:0.84rem;color:#475569;margin:0.25rem 0 0.5rem;">
+                        <div style="font-size:0.84rem;color:#f3dcd4;margin:0.25rem 0 0.5rem;">
                             ${esc(c.brandName)} &bull; ${esc(c.location || 'Remote')} &bull; ${esc(c.shootType || 'Campaign')}
                             ${c.startDate ? ` &bull; ${esc(c.startDate)} to ${esc(c.endDate || 'TBD')}` : ''}
                         </div>
                         ${(c.slots || []).map(s => `
-                            <div style="border-top:1px solid #f1f5f9;padding-top:0.45rem;margin-top:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                            <div style="border-top:1px dashed rgba(255,214,170,0.20);padding-top:0.45rem;margin-top:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
                                 <div style="font-size:0.83rem;">
                                     <b>${esc(s.roleTitle)}</b> (${esc(s.skillCategory)}) &bull; ₹${Number(s.rateInr || 0).toLocaleString('en-IN')} (${esc(s.rateType)}) &bull; ${s.acceptedCount}/${s.headcountNeeded} filled
-                                    ${s.usageRights ? `<div style="color:#64748b;font-size:0.78rem;">Usage: ${esc(s.usageRights)}</div>` : ''}
+                                    ${s.usageRights ? `<div style="color:#e6cdc3;font-size:0.78rem;">Usage: ${esc(s.usageRights)}</div>` : ''}
                                 </div>
                                 ${s.alreadyApplied
-                                    ? `<span style="font-size:0.8rem;font-weight:700;color:#0369a1;">Applied (${esc(s.myApplicationStatus)})</span>`
+                                    ? `<span style="font-size:0.8rem;font-weight:700;color:#93c5fd;">Applied (${esc(s.myApplicationStatus)})</span>`
                                     : (s.status === 'CLOSED' || s.status === 'FILLED'
-                                        ? `<span style="font-size:0.8rem;color:#64748b;">${esc(s.status)}</span>`
+                                        ? `<span style="font-size:0.8rem;color:#e6cdc3;">${esc(s.status)}</span>`
                                         : `<button type="button" class="btn-sm btn-primary pro-dh-apply" data-slot-id="${s.id}" data-role="${esc(s.roleTitle)}" data-rate="${s.rateInr || 0}">Apply to Role</button>`)}
                             </div>
                         `).join('')}
@@ -239,7 +174,11 @@
                             });
                             showMsg('Applied to Direct Hire role slot!');
                             await loadDirectHireSection();
-                        } catch (err) { showMsg(err.message, true); }
+                            window.EWProPlanSync?.refresh?.();
+                        } catch (err) {
+                            showMsg(err.message, true);
+                            if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
+                        }
                     });
                 });
             }
@@ -247,7 +186,7 @@
 
         if (appsBox) {
             if (!apps.length) {
-                appsBox.innerHTML = '<p style="color:#64748b;">No Brand Direct Hire applications or offers yet.</p>';
+                appsBox.innerHTML = '<p style="color:#f3dcd4;">No Brand Direct Hire applications or offers yet.</p>';
             } else {
                 appsBox.innerHTML = `<h4 style="margin:0.35rem 0 0.5rem;">My Direct Hire Offers, Contracts &amp; Deliverables (${apps.length})</h4>` + apps.map(a => {
                     const dc = a.contract;
@@ -255,16 +194,16 @@
                     const dcStatus = dc ? String(dc.contractStatus || '').toUpperCase() : '';
                     const delivs = Array.isArray(a.deliverables) ? a.deliverables : [];
                     return `
-                    <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;margin-bottom:0.55rem;background:#fff;">
+                    <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.85rem;margin-bottom:0.55rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
                             <div>
                                 <strong>${esc(a.campaignTitle)}</strong> &mdash; ${esc(a.roleTitle)} (${esc(a.brandName)})
-                                <div style="font-size:0.83rem;color:#475569;margin-top:2px;">
+                                <div style="font-size:0.83rem;color:#f3dcd4;margin-top:2px;">
                                     Application Status: <b>${esc(st)}</b> &bull; Rate: <b>₹${Number(a.proposedQuoteInr || a.rateInr || 0).toLocaleString('en-IN')}</b>
                                     ${dc ? ` &bull; Contract: <b>${esc(dc.contractNumber)}</b> [${esc(dcStatus)}]` : ''}
                                 </div>
-                                ${dc?.contractTerms ? `<div style="font-size:0.8rem;color:#334155;margin-top:4px;">${esc(dc.contractTerms)}</div>` : ''}
-                                ${a.callSheetNotes ? `<div style="font-size:0.8rem;color:#0f766e;margin-top:3px;"><b>Call Sheet:</b> ${esc(a.callSheetNotes)}</div>` : ''}
+                                ${dc?.contractTerms ? `<div style="font-size:0.8rem;color:#e6cdc3;margin-top:4px;">${esc(dc.contractTerms)}</div>` : ''}
+                                ${a.callSheetNotes ? `<div style="font-size:0.8rem;color:#6ee7b7;margin-top:3px;"><b>Call Sheet:</b> ${esc(a.callSheetNotes)}</div>` : ''}
                                 ${a.locationPinUrl ? `<div style="font-size:0.8rem;margin-top:2px;"><a href="${esc(a.locationPinUrl)}" target="_blank" rel="noopener noreferrer">📍 Shoot Location Pin ↗</a></div>` : ''}
                             </div>
                             <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
@@ -277,8 +216,8 @@
                                 ` : ''}
                             </div>
                         </div>
-                        ${delivs.length ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:0.82rem;">
-                            ${delivs.map(d => `<div>• <b>${esc(d.milestoneTitle)}</b> [${esc(d.status)}] ${d.fileUrl ? `<a href="${esc(d.fileUrl)}" target="_blank" rel="noopener noreferrer">View File ↗</a>` : ''} ${d.revisionNotes ? `<span style="color:#b91c1c;">Revision: ${esc(d.revisionNotes)}</span>` : ''} ${d.payoutReleased ? `<span style="color:#15803d;font-weight:700;">✓ Payout Released ₹${Number(d.netPayoutAmount || 0).toLocaleString('en-IN')} (${esc(d.gstInvoiceNumber || '')})</span>` : ''}</div>`).join('')}
+                        ${delivs.length ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,214,170,0.20);font-size:0.82rem;">
+                            ${delivs.map(d => `<div>• <b>${esc(d.milestoneTitle)}</b> [${esc(d.status)}] ${d.fileUrl ? `<a href="${esc(d.fileUrl)}" target="_blank" rel="noopener noreferrer">View File ↗</a>` : ''} ${d.revisionNotes ? `<span style="color:#fda4af;">Revision: ${esc(d.revisionNotes)}</span>` : ''} ${d.payoutReleased ? `<span style="color:#6ee7b7;font-weight:700;">✓ Payout Released ₹${Number(d.netPayoutAmount || 0).toLocaleString('en-IN')} (${esc(d.gstInvoiceNumber || '')})</span>` : ''}</div>`).join('')}
                         </div>` : ''}
                     </div>`;
                 }).join('');
@@ -338,19 +277,26 @@
     async function loadSummary() {
         const box = document.getElementById('pro-br-kpis');
         if (!box) return;
-        const s = await api('/api/professional/campaigns/summary');
+        const [s, dhOpps, wfCamps, ships] = await Promise.all([
+            api('/api/professional/campaigns/summary').catch(() => ({})),
+            api('/api/v1/brand/direct-hire/professional/opportunities').catch(() => []),
+            api('/api/workflow/brand-campaigns').catch(() => []),
+            api('/api/professional/shipments').catch(() => [])
+        ]);
+        const openCamps = (Array.isArray(wfCamps) ? wfCamps.length : 0) || Number(s.openCampaigns || 0);
+        const dhCount = Array.isArray(dhOpps) ? dhOpps.length : 0;
+        const shipList = Array.isArray(ships) ? ships : [];
         const items = [
-            ['Open Campaigns', s.openCampaigns],
-            ['My Applications', s.myApplications],
-            ['Pending Invites', s.pendingInvitations],
-            ['Active Campaigns', s.activeParticipations],
-            ['Deliverables', s.assignedDeliverables],
-            ['Contracts', s.campaignContracts]
+            ['Direct Hire Campaigns', dhCount],
+            ['Open Brand Campaigns', openCamps],
+            ['Active Shipments', shipList.length],
+            ['My Applications', Number(s.myApplications || 0)],
+            ['Deliverables', Number(s.assignedDeliverables || 0)]
         ];
         box.innerHTML = items.map(([k, v]) => `
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:0.7rem;">
-                <div style="font-size:0.78rem;color:#64748b;">${esc(k)}</div>
-                <div style="font-size:1.25rem;font-weight:700;">${esc(v)}</div>
+            <div class="ew-inv-stat">
+                <div class="ew-inv-stat-val">${esc(v)}</div>
+                <div class="ew-inv-stat-lbl">${esc(k)}</div>
             </div>
         `).join('');
     }
@@ -386,17 +332,17 @@
             });
         });
         if (!merged.length) {
-            box.innerHTML = '<p style="color:#64748b;">No open brand campaigns available right now.</p>';
+            box.innerHTML = '<p style="color:#f3dcd4;">No open brand campaigns available right now.</p>';
             return;
         }
         box.innerHTML = merged.map(c => `
-            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.85rem;background:#fff;">
+            <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.9rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
                 <strong>${esc(c.title)}</strong>
-                <div style="font-size:0.84rem;color:#475569;margin:0.35rem 0;">
+                <div style="font-size:0.84rem;color:#f3dcd4;margin:0.35rem 0;">
                     ${esc(c.brandName)} &bull; ${esc(c.targetPlatforms || 'Social')} &bull; ₹${esc(c.budgetMin)}${c.budgetMax && c.budgetMax !== c.budgetMin ? ' - ₹' + esc(c.budgetMax) : ''}
                 </div>
                 ${c.alreadyApplied
-                    ? `<span style="font-size:0.82rem;font-weight:600;color:#0369a1;">Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
+                    ? `<span style="font-size:0.82rem;font-weight:600;color:#93c5fd;">Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
                     : `<button type="button" class="btn-sm btn-primary pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${c.budgetMin}">Apply</button>`}
             </div>
         `).join('');
@@ -417,21 +363,28 @@
                     }
                     showMsg('Applied to brand campaign!');
                     await loadAll();
-                } catch (err) { showMsg(err.message, true); }
+                    window.EWProPlanSync?.refresh?.();
+                } catch (err) {
+                    showMsg(err.message, true);
+                    if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
+                }
             });
         });
     }
 
     async function loadInvitations() {
+        const wrap = document.getElementById('pro-br-inv-wrap');
         const box = document.getElementById('pro-br-invites-list');
         if (!box) return;
-        const rows = await api('/api/professional/campaigns/invitations');
+        const rows = await api('/api/professional/campaigns/invitations').catch(() => []);
         if (!rows.length) {
-            box.innerHTML = '<p style="color:#64748b;">No brand campaign invitations yet.</p>';
+            if (wrap) wrap.hidden = true;
+            box.innerHTML = '';
             return;
         }
+        if (wrap) wrap.hidden = false;
         box.innerHTML = rows.map(i => `
-            <div style="border:1px solid #e2e8f0;border-radius:8px;padding:0.65rem;margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:10px;padding:0.75rem;margin-bottom:0.5rem;background:rgba(24,9,12,0.56);color:#f3e6e0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
                 <span><strong>${esc(i.invitationCode)}</strong>: ${esc(i.campaignTitle)} (${esc(i.brandName)}) &mdash; ₹${esc(i.proposedCompensation)} [<b>${esc(i.status)}</b>]</span>
                 ${i.status === 'PENDING' ? `<div style="display:flex;gap:0.35rem;">
                     <button type="button" class="btn-sm btn-primary pro-br-inv" data-id="${i.id}" data-act="ACCEPT">Accept</button>
@@ -454,24 +407,27 @@
     }
 
     async function loadDeliverables() {
+        const wrap = document.getElementById('pro-br-deliv-wrap');
         const box = document.getElementById('pro-br-delivs-list');
         if (!box) return;
-        const rows = await api('/api/professional/campaigns/deliverables');
+        const rows = await api('/api/professional/campaigns/deliverables').catch(() => []);
         if (!rows.length) {
-            box.innerHTML = '<p style="color:#64748b;">No deliverables assigned yet.</p>';
+            if (wrap) wrap.hidden = true;
+            box.innerHTML = '';
             return;
         }
+        if (wrap) wrap.hidden = false;
         box.innerHTML = rows.map(d => `
-            <div style="border:1px solid #e2e8f0;border-radius:8px;padding:0.65rem;margin-bottom:0.5rem;">
+            <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:10px;padding:0.75rem;margin-bottom:0.5rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
                     <span><strong>${esc(d.deliverableCode)}</strong>: ${esc(d.title)} (${esc(d.campaignTitle)}) [<b>${esc(d.submissionStatus)}</b>]</span>
                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         ${(d.submissionStatus === 'PENDING' || d.submissionStatus === 'IN_PROGRESS' || d.submissionStatus === 'REVISION_REQUESTED' || d.submissionStatus === 'REJECTED')
                             ? `<button type="button" class="btn-sm btn-primary pro-br-sub" data-id="${d.id}">Submit Content URL</button>` : ''}
-                        ${d.campaignId ? `<button type="button" class="btn-sm btn-secondary pro-br-dispute" data-camp-id="${d.campaignId}" data-title="${esc(d.campaignTitle || d.title)}" style="color:#be123c;border-color:#fecdd3;">⚖ Raise Dispute</button>` : ''}
+                        ${d.campaignId ? `<button type="button" class="btn-sm btn-secondary pro-br-dispute" data-camp-id="${d.campaignId}" data-title="${esc(d.campaignTitle || d.title)}" style="color:#fda4af;border-color:rgba(252,165,165,0.45);">⚖ Raise Dispute</button>` : ''}
                     </div>
                 </div>
-                ${d.reviewComments ? `<div style="font-size:0.82rem;color:#b45309;margin-top:0.3rem;">Review: ${esc(d.reviewComments)}</div>` : ''}
+                ${d.reviewComments ? `<div style="font-size:0.82rem;color:#fde68a;margin-top:0.3rem;">Review: ${esc(d.reviewComments)}</div>` : ''}
             </div>
         `).join('');
 
@@ -501,96 +457,29 @@
         });
     }
 
-    function renderBrandPaymentCards(payments) {
-        const list = Array.isArray(payments) ? payments : [];
-        if (!list.length) return '<p class="ew-app-meta" style="color:#64748b;margin:0;">No brand campaign fee payments logged yet.</p>';
-        return list.map((p) => {
-            const st = String(p.paymentStatus || 'PENDING').toUpperCase();
-            const isPaid = st === 'PAID' || st === 'REIMBURSED';
-            const rawDt = String(p.paymentDateTime || p.paymentDate || '').trim();
-            let dtLabel = rawDt;
-            if (rawDt) {
-                const d = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? new Date(`${rawDt}T00:00:00`) : new Date(rawDt);
-                if (!Number.isNaN(d.getTime())) {
-                    const datePart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                    dtLabel = /T\d{2}:\d{2}/.test(rawDt)
-                        ? `${datePart}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}`
-                        : datePart;
-                }
-            }
-            return `
-            <div class="ew-panel ew-bridge-row" style="border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;background:#fff;">
-                <div class="ew-bridge-row-info">
-                    <strong>${esc(p.title || 'Brand Campaign Fee')}</strong>
-                    <div class="ew-app-meta" style="font-size:0.84rem;color:#475569;">${esc(p.brandName || p.payerName || 'Brand Partner')} • ${esc(p.campaignTitle || 'Brand Collaboration')}${dtLabel ? ` • ${esc(dtLabel)}` : ''}</div>
-                    <div class="ew-app-meta" style="font-size:0.84rem;color:#334155;">Amount: <strong>₹${Number(p.amountInr || p.totalAmount || 0).toLocaleString('en-IN')}</strong> (Paid: ₹${Number(p.paidAmount || 0).toLocaleString('en-IN')}) via ${esc(p.paymentMethod || 'UPI')}${p.notes ? ` · ${esc(p.notes)}` : ''}</div>
-                </div>
-                <span class="ew-badge ${isPaid ? 'accepted' : 'shortlisted'}">${esc(st)}</span>
-            </div>`;
-        }).join('');
-    }
-
-    function syncBrandContractsToUnifiedStore(contracts) {
-        window.__ewContractsStore = window.__ewContractsStore || { MOVIE: [], EVENT: [], BRAND: [] };
-        window.__ewContractsStore.BRAND = (Array.isArray(contracts) ? contracts : []).map((c) => {
-            const status = String(c.contractStatus || 'SENT').toUpperCase();
-            const isSigned = ['SIGNED', 'ACTIVE', 'COMPLETED', 'ACCEPTED'].includes(status);
-            let savedSig = null;
-            try { savedSig = JSON.parse(localStorage.getItem(`ew_br_sig_${c.id}`) || 'null'); } catch (_) { savedSig = null; }
-            const dates = [c.startDate, c.endDate].filter(Boolean).join(' → ') || 'As scheduled';
-            return {
-                source: 'BRAND',
-                sourceLabel: '🏷 Brand',
-                kind: 'BRAND',
-                id: c.id,
-                title: c.contractNumber || `Brand Contract #${c.id}`,
-                subtitle: `${c.firstPartyName || 'Brand Partner'} — ${c.serviceDetails || 'Brand Campaign Agreement'}`,
-                companyName: c.firstPartyName || 'Brand Partner',
-                projectTitle: c.serviceDetails || 'Brand Campaign Agreement',
-                roleName: 'Brand Creator / Talent',
-                paymentTerms: c.contractType || 'Brand Campaign Collaboration',
-                shootingDates: dates,
-                actorSignedAt: c.acceptedAt || savedSig?.signedAt || '',
-                amount: c.agreedAmount,
-                meta: `${c.contractType || 'Brand Agreement'} • Campaign Dates: ${dates}`,
-                conditions: c.termsAndConditions || '',
-                signedBy: savedSig?.signatureName || (isSigned ? (c.secondPartyName || 'Accepted') : ''),
-                signedData: savedSig?.signatureDataUrl || '',
-                documentPath: '',
-                status,
-                isSigned
-            };
-        });
-        window.__ewRenderUnifiedContracts?.();
-    }
-
     async function loadContractsAndPayments() {
         const box = document.getElementById('pro-br-contracts-list');
-        const [contracts, payments, disputes] = await Promise.all([
+        const [contracts, disputes] = await Promise.all([
             api('/api/professional/campaigns/contracts').catch(() => []),
-            box ? api('/api/professional/campaigns/payments').catch(() => []) : Promise.resolve([]),
             box ? api('/api/professional/disputes').catch(() => []) : Promise.resolve([])
         ]);
         syncBrandContractsToUnifiedStore(contracts);
         if (!box) return;
-        const payList = Array.isArray(payments) ? payments : [];
-        const paidTotal = payList.reduce((s, p) => s + Number(p.paidAmount || 0), 0);
-        const pendingTotal = payList.reduce((s, p) => s + Number(p.pendingAmount || 0), 0);
 
-        if (!box) return;
-        if (!contracts.length && !payList.length && !disputes.length) {
-            box.innerHTML = '<p style="color:#64748b;">No brand campaign contracts or payment records yet.</p>';
-            return;
-        }
         const disputeCards = disputes.map(d => `
-            <div style="border:1px solid #fecdd3;border-radius:8px;padding:0.65rem;margin-top:0.5rem;background:#fff1f2;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="border:1px solid rgba(252,165,165,0.38);border-radius:10px;padding:0.75rem;margin-top:0.5rem;background:rgba(220,38,38,0.18);color:#fee2e2;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div><strong>${esc(d.caseCode)}</strong> · ${esc(d.contextTitle || 'Dispute')} [<b>${esc(d.status)}</b>] — ${esc(d.reason)}</div>
-                <button type="button" class="btn-sm btn-secondary pro-dsp-open" data-id="${d.id}">View Mediation Case</button>
+                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-dsp-open" data-id="${d.id}">View Mediation Case</button>
             </div>
         `).join('');
         box.innerHTML = `
-            <div style="margin-bottom:8px;">Contracts: <b>${contracts.length}</b> &bull; Payment Records: <b>${payList.length}</b> (Paid: <b>₹${paidTotal.toLocaleString('en-IN')}</b> • Pending: <b>₹${pendingTotal.toLocaleString('en-IN')}</b>) &bull; Disputes: <b>${disputes.length}</b></div>
-            ${renderBrandPaymentCards(payList)}
+            <div class="ew-panel" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span>Campaign Contracts: <b>${contracts.length}</b> &bull; Open/Tracked Disputes: <b>${disputes.length}</b></span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="brand-contracts">Review Brand Contracts &rarr;</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="my-payments">View Brand Payments &rarr;</button>
+                </div>
+            </div>
             ${disputeCards}`;
         box.querySelectorAll('.pro-dsp-open').forEach(btn => {
             btn.addEventListener('click', () => window.EWDisputeCenter?.openCaseModal(btn.dataset.id));
@@ -602,7 +491,7 @@
         if (!box) return;
         const rows = await api('/api/professional/shipments').catch(() => []);
         if (!rows.length) {
-            box.innerHTML = '<p style="color:#64748b;">No physical product shipments assigned yet.</p>';
+            box.innerHTML = '<p style="color:#f3dcd4;">No physical product shipments assigned yet.</p>';
             return;
         }
         box.innerHTML = rows.map(s => {
@@ -610,27 +499,27 @@
             const canReceive = !s.confirmedReceivedAt;
             const confirmed = Boolean(s.confirmedReceivedAt);
             const hasOpenComplaint = String(s.complaintStatus || '').toUpperCase() === 'OPEN';
-            return `<div style="border:1px solid ${hasOpenComplaint ? '#fecdd3' : (confirmed ? '#bbf7d0' : (isDelivered ? '#fde68a' : '#bfdbfe'))};border-radius:10px;padding:0.75rem;margin-bottom:0.55rem;background:${hasOpenComplaint ? '#fff1f2' : (confirmed ? '#f0fdf4' : (isDelivered ? '#fffbeb' : '#eff6ff'))};">
+            return `<div class="ew-ship-card" style="border:1px solid rgba(255,214,170,0.22);border-top:3px solid ${hasOpenComplaint ? '#f43f5e' : (confirmed ? '#10b981' : (isDelivered ? '#f59e0b' : '#3b82f6'))};border-radius:14px;padding:0.85rem 1rem;margin-bottom:0.55rem;background:rgba(24,9,12,0.58);color:#f3e6e0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                     <strong>📦 ${esc(s.productNameSku || 'Product Seeding Package')} (${esc(s.brandName || 'Brand')})</strong>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                        ${hasOpenComplaint ? '<span style="font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#be123c;color:#fff;">⚠ Complaint Open</span>' : ''}
-                        <span style="font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
+                        ${hasOpenComplaint ? '<span style="font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(220,38,38,0.88);color:#fff;border:1px solid rgba(252,165,165,0.45);">⚠ Complaint Open</span>' : ''}
+                        <span style="font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.10);color:#fff7ed;border:1px solid rgba(255,214,170,0.32);">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
                     </div>
                 </div>
-                <div style="font-size:0.83rem;color:#334155;margin-top:4px;">
+                <div style="font-size:0.83rem;color:#f3dcd4;margin-top:4px;">
                     Courier: <b>${esc(s.courierPartner || 'TBD')}</b> &bull; Tracking ID: <b>${esc(s.trackingId || 'Pending')}</b>
-                    ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#be123c;font-weight:700;">Track ↗</a>` : ''}
+                    ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700;">Track ↗</a>` : ''}
                 </div>
-                ${hasOpenComplaint ? `<div style="font-size:0.82rem;color:#be123c;font-weight:600;margin-top:5px;">⚠ Complaint: ${esc(s.complaintReason || 'Issue reported')}</div>` : ''}
+                ${hasOpenComplaint ? `<div style="font-size:0.82rem;color:#fda4af;font-weight:600;margin-top:5px;">⚠ Complaint: ${esc(s.complaintReason || 'Issue reported')}</div>` : ''}
                 ${confirmed
-                    ? `<div style="font-size:0.82rem;color:#15803d;font-weight:700;margin-top:5px;">▶ Confirmed Received · Content creation countdown started (Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))})</div>`
+                    ? `<div style="font-size:0.82rem;color:#6ee7b7;font-weight:700;margin-top:5px;">▶ Confirmed Received · Content creation countdown started (Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))})</div>`
                     : (isDelivered
-                        ? `<div style="font-size:0.82rem;color:#92400e;font-weight:700;margin-top:5px;">Delivered! Confirm receipt to start your deliverable countdown.</div>`
-                        : `<div style="font-size:0.82rem;color:#1e40af;font-weight:700;margin-top:5px;">⏸ Deliverable deadline paused while package is in transit.</div>`)}
+                        ? `<div style="font-size:0.82rem;color:#fde68a;font-weight:700;margin-top:5px;">Delivered! Confirm receipt to start your deliverable countdown.</div>`
+                        : `<div style="font-size:0.82rem;color:#93c5fd;font-weight:700;margin-top:5px;">⏸ Deliverable deadline paused while package is in transit.</div>`)}
                 <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
                     ${canReceive ? `<button type="button" class="btn-sm btn-primary pro-ship-confirm" data-id="${s.id}">✓ Receive</button>` : ''}
-                    <button type="button" class="btn-sm btn-secondary pro-ship-complaint" data-id="${s.id}" data-brand-id="${esc(s.brandId || '')}" data-brand-name="${esc(s.brandName || 'Brand')}" data-sku="${esc(s.productNameSku || 'Product Package')}" style="border-color:#fecdd3;color:#be123c;background:#fff;">⚠ Complaint</button>
+                    <button type="button" class="btn-sm btn-secondary pro-ship-complaint" data-id="${s.id}" data-brand-id="${esc(s.brandId || '')}" data-brand-name="${esc(s.brandName || 'Brand')}" data-sku="${esc(s.productNameSku || 'Product Package')}" style="border-color:rgba(252,165,165,0.45);color:#fda4af;">⚠ Complaint</button>
                 </div>
             </div>`;
         }).join('');
@@ -661,30 +550,9 @@
                         method: 'POST',
                         body: JSON.stringify({ reason: reason.trim() })
                     });
-                    showMsg('Complaint saved & opening direct message to ' + btn.dataset.brandName + '…');
+                    showMsg('Complaint saved & opening live Chat with ' + btn.dataset.brandName + '…');
                     await loadShipments();
-
-                    // Open Direct Messages with the Brand Company directly
-                    const chatSel = document.getElementById('pro-br-chat-select');
-                    const chatInp = document.getElementById('pro-br-chat-input');
-                    const chatSec = document.getElementById('pro-br-chat-section');
-                    if (chatSel && btn.dataset.brandId) {
-                        if (![...chatSel.options].some(o => String(o.value) === String(btn.dataset.brandId))) {
-                            const opt = document.createElement('option');
-                            opt.value = btn.dataset.brandId;
-                            opt.textContent = btn.dataset.brandName || ('Brand #' + btn.dataset.brandId);
-                            chatSel.add(opt);
-                        }
-                        chatSel.value = String(btn.dataset.brandId);
-                        chatSel.dispatchEvent(new Event('change'));
-                    }
-                    if (chatInp) {
-                        chatInp.value = `Product Seeding Complaint (${btn.dataset.sku}): ${reason.trim()}`;
-                    }
-                    if (chatSec) {
-                        chatSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    setTimeout(() => chatInp?.focus(), 300);
+                    window.EW_PRO_MODULES?.openBrandChat?.();
                 } catch (err) {
                     showMsg(err.message, true);
                     btn.disabled = false;
@@ -712,17 +580,17 @@
         }
         const rows = await api('/api/public/brand-videos').catch(() => []);
         if (!rows.length) {
-            box.innerHTML = '<p style="color:#64748b;">No brand promotional videos published yet.</p>';
+            box.innerHTML = '<p style="color:#f3dcd4;">No brand promotional videos published yet.</p>';
             return;
         }
         box.innerHTML = rows.map(v => `
-            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.85rem;background:#fff;">
+            <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.9rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <strong>${esc(v.title)}</strong>
-                    <span style="font-size:0.75rem;color:#be123c;font-weight:700;">${esc(v.brandName || 'Brand')}</span>
+                    <span style="font-size:0.75rem;color:#fde68a;font-weight:700;">${esc(v.brandName || 'Brand')}</span>
                 </div>
-                <div style="font-size:0.78rem;color:#64748b;margin-top:2px;">${esc(v.category || 'Brand Promo')}</div>
-                ${v.description ? `<p style="font-size:0.83rem;color:#475569;margin:0.4rem 0 0;">${esc(v.description)}</p>` : ''}
+                <div style="font-size:0.78rem;color:#e6cdc3;margin-top:2px;">${esc(v.category || 'Brand Promo')}</div>
+                ${v.description ? `<p style="font-size:0.83rem;color:#f3dcd4;margin:0.4rem 0 0;">${esc(v.description)}</p>` : ''}
                 ${renderVideoEmbed(v.videoUrl)}
             </div>
         `).join('');
@@ -869,18 +737,334 @@
         });
     }
 
+    function parseJsonSafe(raw) {
+        if (!raw) return {};
+        if (typeof raw === 'object') return raw;
+        try { return JSON.parse(String(raw)) || {}; } catch (_) { return {}; }
+    }
+
+    async function loadAcceptedCategoryDeals() {
+        const box = document.getElementById('pro-br-accepted-deals-list');
+        if (!box) return;
+        const [invRes, ctrRes, shipRes] = await Promise.all([
+            api('/api/professional/brand-invitations').catch(() => []),
+            api('/api/professional/brand-contracts').catch(() => []),
+            api('/api/professional/shipments').catch(() => [])
+        ]);
+        const accepted = (Array.isArray(invRes) ? invRes : []).filter((i) => {
+            const st = String(i.status || '').toUpperCase();
+            return st === 'ACCEPTED' || st === 'HIRED_IN_ESCROW' || st === 'COMPLETED';
+        });
+        if (!accepted.length) {
+            box.innerHTML = '<p style="color:#64748b;margin:0;">No accepted category collaborations yet. Accept a brand invitation in Brand &amp; Event Invites to start delivering.</p>';
+            return;
+        }
+        const contracts = Array.isArray(ctrRes) ? ctrRes : [];
+        const shipments = Array.isArray(shipRes) ? shipRes : [];
+        const catNames = {
+            PRODUCT_LAUNCH: 'Product Launch',
+            PRODUCT_REVIEW: 'Product Review / Unboxing',
+            EVENT_APPEARANCE: 'Event Appearance',
+            BRAND_COMMERCIAL: 'Brand Commercial / Ad Shoot',
+            GIVEAWAY_FESTIVE: 'Giveaway / Festive Campaign',
+            BRAND_AMBASSADORSHIP: 'Brand Ambassadorship'
+        };
+
+        box.innerHTML = accepted.map((item) => {
+            const cat = String(item.collaborationCategory || '').toUpperCase();
+            const pay = String(item.paymentStructure || 'ESCROW_MILESTONE').toUpperCase();
+            const status = String(item.status || 'ACCEPTED').toUpperCase();
+            const details = parseJsonSafe(item.categoryDetailsJson);
+            const wf = parseJsonSafe(item.workflowStateJson);
+            const isBarter = pay === 'PRODUCT_BARTER';
+            const budget = isBarter ? 0 : Number(item.negotiatedPrice || item.budgetPerTalent || 0);
+            const wfMonths = Array.isArray(wf.months) ? wf.months : [];
+            const paidMonthsCount = wfMonths.filter((m) => m && m.payoutReleased).length;
+            const allMonthsPaid = wfMonths.length > 0 && paidMonthsCount === wfMonths.length;
+            const escrowStatus = (isBarter || budget <= 0) ? 'BARTER_DEAL' : ((status === 'COMPLETED' || wf.payoutReleased || allMonthsPaid) ? 'RELEASED' : (paidMonthsCount > 0 ? 'PARTIALLY_PAID' : ((status === 'HIRED_IN_ESCROW' || wf.paymentStatus === 'ESCROW_FUNDED') ? 'ESCROW_FUNDED' : 'PENDING_MILESTONE')));
+            const escrowLabel = escrowStatus === 'BARTER_DEAL' ? 'Payment: BARTER_DEAL' : (escrowStatus === 'RELEASED' ? 'Payment: PAID / RELEASED' : (escrowStatus === 'PARTIALLY_PAID' ? `Payment: ${paidMonthsCount}/${wfMonths.length} MONTHS PAID` : (escrowStatus === 'ESCROW_FUNDED' ? 'Payment: ESCROW_FUNDED' : 'Payment: PENDING_MILESTONE')));
+            const escrowCss = escrowStatus === 'BARTER_DEAL' ? 'background:#e0e7ff;color:#3730a3;' : ((escrowStatus === 'RELEASED' || escrowStatus === 'PARTIALLY_PAID') ? 'background:#16a34a;color:#ffffff;' : (escrowStatus === 'ESCROW_FUNDED' ? 'background:#2563eb;color:#ffffff;' : 'background:#fef3c7;color:#92400e;'));
+
+            const matchedContract = contracts.find((c) => item.contractId ? String(c.id) === String(item.contractId) : String(c.title || '').includes(item.campaignTitle || ''));
+            const matchedShipment = shipments.find((s) => String(s.invitationId) === String(item.id) || String(s.hireRequestId) === String(item.id)) || shipments.find((s) => String(s.brandId) === String(item.brandId));
+
+            const blocks = [];
+
+            const hideSeeding = cat === 'EVENT_APPEARANCE' || cat === 'BRAND_COMMERCIAL';
+            const greenBadge = 'background:#16a34a;color:#ffffff;';
+
+            // 1. Contract E-Sign Block
+            if (item.contractRequired || item.requireContract || item.contractId || matchedContract) {
+                const cId = matchedContract ? matchedContract.id : item.contractId;
+                const cSigned = wf.contractStatus === 'SIGNED' || Boolean(wf.contractSigned) || Boolean(matchedContract && (matchedContract.professionalSignedAt || ['SIGNED', 'PROFESSIONAL_SIGNED', 'COUNTERSIGNED', 'ACTIVE', 'COMPLETED'].includes(String(matchedContract.status || '').toUpperCase())));
+                const cStatus = cSigned ? 'SIGNED' : ((wf.contractStatus === 'PENDING_SIGNATURE' || matchedContract) ? 'PENDING_SIGNATURE' : 'AWAITING_BRAND_CONTRACT');
+                blocks.push(`
+                    <div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <strong>📜 Digital Agreement</strong>
+                            <span class="ew-badge" style="${cStatus === 'SIGNED' ? greenBadge : 'background:#fef3c7;color:#92400e;'}">${esc(cStatus)}</span>
+                        </div>
+                        <div style="font-size:0.83rem;color:#475569;margin-top:6px;">
+                            ${item.deliverables ? `<div><strong>Deliverables:</strong> ${esc(item.deliverables)}</div>` : ''}
+                            ${details.usageRights ? `<div><strong>Usage Rights:</strong> ${esc(details.usageRights)}</div>` : ''}
+                            ${details.tenureMonths ? `<div><strong>Tenure:</strong> ${esc(details.tenureMonths)} Months · <strong>Exclusivity:</strong> ${esc(details.exclusivityMode || 'Standard')}</div>` : ''}
+                        </div>
+                        ${cStatus === 'AWAITING_BRAND_CONTRACT'
+                            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:0.82rem;">The brand is preparing your formal contract. You will be able to review and e-sign it once shared.</div>`
+                            : (cStatus === 'PENDING_SIGNATURE'
+                                ? `<div style="margin-top:8px;">
+                                    <button type="button" class="btn-sm btn-primary" data-goto-view="brand-contracts" data-cat-review-contract="${esc(cId || '')}" data-cat-invite-title="${esc(item.campaignTitle || '')}">📜 Review &amp; Sign Contract</button>
+                                </div>`
+                                : `<div style="margin-top:8px;color:#16a34a;font-size:0.82rem;font-weight:700;">✓ Signed${wf.contractSignedAt ? ' on ' + esc(String(wf.contractSignedAt).slice(0, 10)) : ''}</div>`)}
+                    </div>
+                `);
+            }
+
+            // 2. Product Seeding Tracker
+            if (!hideSeeding && (cat === 'PRODUCT_LAUNCH' || cat === 'PRODUCT_REVIEW' || pay === 'PRODUCT_BARTER' || pay === 'HYBRID_CASH_PRODUCT' || item.requiresPhysicalShipment)) {
+                const shStatus = matchedShipment ? String(matchedShipment.status || 'PENDING_DISPATCH').toUpperCase() : 'PENDING_DISPATCH';
+                const isDelivered = shStatus === 'DELIVERED' || shStatus === 'RECEIVED';
+                blocks.push(`
+                    <div style="padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <strong>📦 Product Seeding Tracker</strong>
+                            <span class="ew-badge" style="${isDelivered ? greenBadge : 'background:#fef3c7;color:#92400e;'}">${esc(shStatus)}</span>
+                        </div>
+                        <div style="font-size:0.83rem;color:#1e3a8a;margin-top:6px;">
+                            ${details.productName || details.productNameVariant ? `<div><strong>Product:</strong> ${esc(details.productName || details.productNameVariant)}</div>` : ''}
+                            <div><strong>Courier:</strong> ${esc(matchedShipment?.courierPartner || matchedShipment?.courierName || 'Awaiting Brand Dispatch')} &bull; <strong>Tracking #:</strong> ${esc(matchedShipment?.trackingId || matchedShipment?.trackingNumber || 'Pending')}</div>
+                        </div>
+                        ${(matchedShipment && !isDelivered) ? `<div style="margin-top:8px;"><button type="button" class="btn-sm btn-primary" data-cat-confirm-ship="${matchedShipment.id}">✓ Confirm Delivery Received</button></div>` : ''}
+                    </div>
+                `);
+            }
+
+            // 3. Event Call-Sheet Card
+            if (cat === 'EVENT_APPEARANCE') {
+                const checkedIn = Boolean(wf.creatorCheckedIn || wf.attendanceCheckedIn);
+                blocks.push(`
+                    <div style="padding:10px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <strong>🎤 Event Call-Sheet</strong>
+                            <span class="ew-badge ${checkedIn ? 'accepted' : 'pending'}">${checkedIn ? 'CHECKED IN ✓' : 'UPCOMING'}</span>
+                        </div>
+                        <div style="font-size:0.83rem;color:#7f1d1d;margin-top:6px;">
+                            ${details.eventDate ? `<div><strong>Date:</strong> ${esc(details.eventDate)}</div>` : ''}
+                            ${details.venueAddress ? `<div><strong>Venue Address:</strong> ${esc(details.venueAddress)}</div>` : ''}
+                            ${details.callTimeDressCode ? `<div><strong>Call Time &amp; Dress Code:</strong> ${esc(details.callTimeDressCode)}</div>` : ''}
+                            ${wf.venuePassUrl ? `<div><strong>Venue Pass:</strong> ${esc(wf.venuePassUrl)}</div>` : ''}
+                            ${wf.locationPinUrl ? `<div><a href="${esc(wf.locationPinUrl)}" target="_blank" rel="noopener noreferrer" style="color:#be123c;font-weight:700;">📍 Open Venue Maps Pin</a></div>` : ''}
+                        </div>
+                        ${!checkedIn ? `<div style="margin-top:8px;"><button type="button" class="btn-sm btn-primary" data-cat-event-checkin="${item.id}">✓ Event Check-In</button></div>` : ''}
+                    </div>
+                `);
+            }
+
+            // 4. Promo Code Box
+            if (cat === 'GIVEAWAY_FESTIVE') {
+                const code = details.promoCode || 'PROMO';
+                blocks.push(`
+                    <div style="padding:10px 12px;border-radius:10px;background:#fdf4ff;border:1px solid #f5d0fe;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <strong>🎁 Assigned Promo / Coupon Code:</strong>
+                            <code style="margin-left:6px;padding:3px 8px;border-radius:6px;background:#fff;border:1px solid #e9d5ff;font-weight:800;">${esc(code)}</code>
+                            ${details.campaignEndDate ? `<span style="margin-left:8px;font-size:0.82rem;color:#6b21a8;">Ends ${esc(details.campaignEndDate)}</span>` : ''}
+                        </div>
+                        <button type="button" class="btn-sm btn-secondary" data-cat-copy-code="${esc(code)}">📋 Copy Code</button>
+                    </div>
+                `);
+            }
+
+            // 5. Monthly Milestone Tabs (Brand Ambassadorship)
+            if (cat === 'BRAND_AMBASSADORSHIP') {
+                const tenure = Math.max(1, Number(details.tenureMonths || 3));
+                const monthlyAmt = Math.max(0, Number(details.monthlyRetainer || Math.round(budget / tenure)));
+                const months = Array.isArray(wf.months) && wf.months.length ? wf.months : Array.from({ length: tenure }, (_, idx) => ({
+                    month: idx + 1, label: 'Month ' + (idx + 1), deliverables: item.deliverables || '2 Reels + 4 Stories', amount: monthlyAmt, escrowFunded: false, payoutReleased: false, draftUrl: '', livePostUrl: ''
+                }));
+                blocks.push(`
+                    <div style="padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;" data-amb-wrap="${item.id}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <strong>👑 Monthly Milestone Tracker (${tenure} Months)</strong>
+                            <span class="module-tag">₹${monthlyAmt.toLocaleString('en-IN')}/mo</span>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                            ${months.map((m, idx) => `<button type="button" class="ew-chip ${idx === 0 ? 'active' : ''}" data-amb-tab="${item.id}:${idx}">${esc(m.label || ('Month ' + (idx + 1)))}</button>`).join('')}
+                        </div>
+                        ${months.map((m, idx) => {
+                            const mEscrow = m.payoutReleased ? 'PAID / RELEASED' : (m.escrowFunded ? 'ESCROW_FUNDED' : 'PENDING_MILESTONE');
+                            const mCss = m.payoutReleased ? 'background:#16a34a;color:#ffffff;' : (m.escrowFunded ? 'background:#2563eb;color:#ffffff;' : 'background:#fef3c7;color:#92400e;');
+                            return `<div data-amb-pane="${item.id}:${idx}" style="display:${idx === 0 ? 'grid' : 'none'};gap:6px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.84rem;">
+                                    <span><strong>${esc(m.label || ('Month ' + (idx + 1)))}:</strong> ${esc(m.deliverables || '')}</span>
+                                    <span class="ew-badge" style="${mCss}">${mEscrow}</span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;">
+                                    <input type="url" data-amb-draft="${item.id}:${idx}" value="${esc(m.draftUrl || '')}" placeholder="Month ${idx + 1} Draft Link (https://...)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                                    <input type="url" data-amb-live="${item.id}:${idx}" value="${esc(m.livePostUrl || '')}" placeholder="Month ${idx + 1} Live Post URL" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">
+                                    <button type="button" class="btn-sm btn-primary" data-amb-save="${item.id}:${idx}">Save Month ${idx + 1}</button>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                `);
+            }
+
+            // 6. Universal Submission & Payout Tracker
+            const draftStatus = String(wf.draftStatus || (item.draftUrl ? 'SUBMITTED' : 'NONE')).toUpperCase();
+            blocks.push(`
+                <div style="padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;display:grid;gap:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong>🎬 Submission &amp; Payout Tracker</strong>
+                        <span class="ew-badge" style="${escrowCss}">${esc(escrowLabel)}</span>
+                    </div>
+                    ${(draftStatus === 'CHANGES_REQUESTED' && wf.draftFeedback) ? `<div style="padding:8px 10px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:0.84rem;font-weight:600;">⚠ Brand Revision Feedback (${draftStatus}): ${esc(wf.draftFeedback)}</div>` : ''}
+                    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;">
+                        <input type="url" data-cat-draft="${item.id}" value="${esc(item.draftUrl || '')}" placeholder="Draft Link Submission (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                        <input type="url" data-cat-live="${item.id}" value="${esc(wf.livePostUrl || '')}" placeholder="Final Live Post URL (https://...)" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;">
+                        <button type="button" class="btn-sm btn-primary" data-cat-submit-work="${item.id}">Submit Links</button>
+                    </div>
+                </div>
+            `);
+
+            return `
+                <article class="panel-card" style="padding:14px;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:12px;display:grid;gap:10px;background:#fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                                <span class="module-tag">🏷 ${esc(catNames[cat] || 'Brand Collaboration')}</span>
+                                <span class="module-tag" style="background:#fef3c7;color:#92400e;">${isBarter ? 'Barter (₹0)' : '₹' + budget.toLocaleString('en-IN')}</span>
+                            </div>
+                            <h4 style="margin:0;">${esc(item.campaignTitle)} — ${esc(item.brandName)}</h4>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" class="btn-sm btn-secondary" onclick="window.openDeliverablesModal && window.openDeliverablesModal(${item.id})">Open Modal</button>
+                            <span class="ew-badge ${status === 'COMPLETED' ? 'accepted' : 'pending'}">${esc(status)}</span>
+                        </div>
+                    </div>
+                    ${blocks.join('')}
+                </article>
+            `;
+        }).join('');
+
+        const byId = new Map(accepted.map((x) => [String(x.id), x]));
+
+        box.querySelectorAll('[data-cat-review-contract]').forEach((btn) => btn.addEventListener('click', async () => {
+            const cId = btn.dataset.catReviewContract || '';
+            const title = btn.dataset.catInviteTitle || '';
+            if (typeof window.__ewSwitchProView === 'function') {
+                window.__ewSwitchProView('brand-contracts');
+            } else {
+                document.querySelector('.ew-nav-item[data-view="brand-contracts"]')?.click();
+            }
+            if (window.ewProBrandContracts?.open) {
+                await window.ewProBrandContracts.open(cId, title);
+            } else {
+                await window.ewProBrandContracts?.load?.();
+            }
+        }));
+
+        box.querySelectorAll('[data-cat-confirm-ship]').forEach((btn) => btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+                await api(`/api/professional/shipments/${btn.dataset.catConfirmShip}/confirm-received`, { method: 'POST', body: '{}' });
+                showMsg('Delivery confirmed!');
+                await loadAcceptedCategoryDeals();
+                await loadShipments();
+            } catch (err) { showMsg(err.message, true); btn.disabled = false; }
+        }));
+
+        box.querySelectorAll('[data-cat-event-checkin]').forEach((btn) => btn.addEventListener('click', async () => {
+            const item = byId.get(String(btn.dataset.catEventCheckin));
+            if (!item) return;
+            btn.disabled = true;
+            const wf = parseJsonSafe(item.workflowStateJson);
+            wf.creatorCheckedIn = true;
+            wf.creatorCheckedInAt = new Date().toISOString();
+            try {
+                await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                    method: 'PATCH', body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+                });
+                showMsg('Event Check-In confirmed!');
+                await loadAcceptedCategoryDeals();
+            } catch (err) { showMsg(err.message, true); btn.disabled = false; }
+        }));
+
+        box.querySelectorAll('[data-cat-copy-code]').forEach((btn) => btn.addEventListener('click', async () => {
+            const code = btn.dataset.catCopyCode || '';
+            try { await navigator.clipboard.writeText(code); } catch (_) {}
+            showMsg('Copied promo code: ' + code);
+        }));
+
+        box.querySelectorAll('[data-amb-tab]').forEach((btn) => btn.addEventListener('click', () => {
+            const [itemId, idx] = String(btn.dataset.ambTab).split(':');
+            const wrap = box.querySelector(`[data-amb-wrap="${itemId}"]`);
+            if (!wrap) return;
+            wrap.querySelectorAll('[data-amb-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+            wrap.querySelectorAll('[data-amb-pane]').forEach((p) => {
+                p.style.display = p.dataset.ambPane === `${itemId}:${idx}` ? 'grid' : 'none';
+            });
+        }));
+
+        box.querySelectorAll('[data-amb-save]').forEach((btn) => btn.addEventListener('click', async () => {
+            const [itemId, idxStr] = String(btn.dataset.ambSave).split(':');
+            const idx = Number(idxStr);
+            const item = byId.get(itemId);
+            if (!item) return;
+            btn.disabled = true;
+            const details = parseJsonSafe(item.categoryDetailsJson);
+            const wf = parseJsonSafe(item.workflowStateJson);
+            const tenure = Math.max(1, Number(details.tenureMonths || 3));
+            const monthlyAmt = Math.max(0, Number(details.monthlyRetainer || 0));
+            if (!Array.isArray(wf.months) || !wf.months.length) {
+                wf.months = Array.from({ length: tenure }, (_, i) => ({ month: i + 1, label: 'Month ' + (i + 1), deliverables: item.deliverables || '', amount: monthlyAmt, escrowFunded: false, payoutReleased: false }));
+            }
+            const draftVal = box.querySelector(`[data-amb-draft="${itemId}:${idx}"]`)?.value?.trim() || '';
+            const liveVal = box.querySelector(`[data-amb-live="${itemId}:${idx}"]`)?.value?.trim() || '';
+            wf.months[idx].draftUrl = draftVal;
+            wf.months[idx].livePostUrl = liveVal;
+            try {
+                await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                    method: 'PATCH', body: JSON.stringify({ draftUrl: draftVal || item.draftUrl || '', workflowStateJson: JSON.stringify(wf) })
+                });
+                showMsg(`Month ${idx + 1} deliverables saved!`);
+                await loadAcceptedCategoryDeals();
+            } catch (err) { showMsg(err.message, true); btn.disabled = false; }
+        }));
+
+        box.querySelectorAll('[data-cat-submit-work]').forEach((btn) => btn.addEventListener('click', async () => {
+            const item = byId.get(String(btn.dataset.catSubmitWork));
+            if (!item) return;
+            btn.disabled = true;
+            const draftUrl = box.querySelector(`[data-cat-draft="${item.id}"]`)?.value?.trim() || '';
+            const livePostUrl = box.querySelector(`[data-cat-live="${item.id}"]`)?.value?.trim() || '';
+            const wf = parseJsonSafe(item.workflowStateJson);
+            if (draftUrl) wf.draftStatus = 'SUBMITTED';
+            if (livePostUrl) wf.livePostUrl = livePostUrl;
+            try {
+                await api(`/api/professional/brand-invitations/${item.id}/workflow`, {
+                    method: 'PATCH', body: JSON.stringify({ draftUrl, workflowStateJson: JSON.stringify(wf) })
+                });
+                showMsg('Submission links updated and synced with Brand Dashboard!');
+                await loadAcceptedCategoryDeals();
+            } catch (err) { showMsg(err.message, true); btn.disabled = false; }
+        }));
+    }
+
     async function loadAll() {
         try {
             renderShell();
             bindBrandChatEvents();
             bindSquadGroupEvents();
-            await Promise.all([loadBrandPromotionRequests(), loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandVideos(), loadBrandChatThreads(), loadSquadGroups()]);
+            await Promise.all([loadBrandPromotionsBridgeBanner(), loadAcceptedCategoryDeals(), loadBrandPromotionRequests(), loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandVideos(), loadBrandChatThreads(), loadSquadGroups()]);
         } catch (err) {
             console.warn('Phase 7 pro brands bridge:', err.message);
         }
     }
 
     window.__ewReloadBrandContracts = loadContractsAndPayments;
+    window.__ewReloadBrandBridgeShipments = loadShipments;
+    window.__ewReloadProBrandsBridge = loadAll;
 
     document.addEventListener('DOMContentLoaded', () => {
         renderShell();

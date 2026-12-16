@@ -126,13 +126,23 @@ a { color: inherit; text-decoration: none; }
 }
 
 .ew-brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, var(--ew-navy), var(--ew-purple));
-    box-shadow: 0 4px 12px rgba(91, 33, 182, 0.25);
+    background: transparent;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.ew-site-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-brand-text { display: flex; flex-direction: column; }
@@ -456,12 +466,22 @@ a { color: inherit; text-decoration: none; }
     margin-bottom: 12px;
 }
 .ew-cat-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    overflow: hidden;
     display: grid;
     place-items: center;
     flex-shrink: 0;
+    border: 1.5px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+.ew-cat-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    display: block;
 }
 .ew-cat-icon.is-rose { background: #FFF1F2; color: #E11D48; }
 .ew-cat-icon.is-crimson { background: #FEE2E2; color: #DC2626; }
@@ -865,11 +885,28 @@ a { color: inherit; text-decoration: none; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 13px 14px;
+    gap: 12px;
+    padding: 12px 14px;
     border: 1px solid var(--ew-border);
     border-radius: 12px;
     background: var(--ew-bg-light);
     transition: border-color 180ms ease, transform 180ms ease;
+}
+.ew-portal-choice-main {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+.ew-portal-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: center 22%;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(91, 33, 182, 0.2);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
 }
 .ew-portal-choice:hover { border-color: var(--ew-purple); transform: translateY(-2px); }
 .ew-portal-choice strong { display: block; font-size: 0.88rem; color: var(--ew-navy); }

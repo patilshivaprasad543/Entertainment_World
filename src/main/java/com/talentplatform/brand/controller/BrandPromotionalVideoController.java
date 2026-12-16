@@ -167,6 +167,10 @@ public class BrandPromotionalVideoController {
             m.put("description", v.getDescription());
             m.put("videoUrl", v.getVideoUrl());
             m.put("category", v.getCategory());
+            m.put("availabilityType", v.getAvailabilityType() != null && !v.getAvailabilityType().isBlank() ? v.getAvailabilityType() : "NONE");
+            m.put("onlineProductUrl", v.getOnlineProductUrl() != null ? v.getOnlineProductUrl() : "");
+            m.put("offlineLocationUrl", v.getOfflineLocationUrl() != null ? v.getOfflineLocationUrl() : "");
+            m.put("offlineStoreAddress", v.getOfflineStoreAddress() != null ? v.getOfflineStoreAddress() : "");
             m.put("createdAt", v.getCreatedAt());
             m.put("downloadCount", v.getDownloadCount() == null ? 0 : v.getDownloadCount());
             m.put("avgRating", summary.get("avgRating"));
@@ -210,6 +214,10 @@ public class BrandPromotionalVideoController {
         String videoUrl = body == null ? "" : body.getOrDefault("videoUrl", "").trim();
         String description = body == null ? "" : body.getOrDefault("description", "").trim();
         String category = body == null ? "Brand Promo" : body.getOrDefault("category", "Brand Promo").trim();
+        String availabilityType = body == null ? "NONE" : body.getOrDefault("availabilityType", "NONE");
+        String onlineProductUrl = body == null ? "" : body.getOrDefault("onlineProductUrl", "");
+        String offlineLocationUrl = body == null ? "" : body.getOrDefault("offlineLocationUrl", "");
+        String offlineStoreAddress = body == null ? "" : body.getOrDefault("offlineStoreAddress", "");
 
         if (title.isEmpty() || videoUrl.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video title and video URL are required.");
@@ -222,6 +230,7 @@ public class BrandPromotionalVideoController {
         video.setDescription(description);
         video.setVideoUrl(videoUrl);
         video.setCategory(category.isEmpty() ? "Brand Promo" : category);
+        applyAvailabilityFields(video, availabilityType, onlineProductUrl, offlineLocationUrl, offlineStoreAddress);
         video.setCreatedAt(LocalDateTime.now());
         BrandPromotionalVideo saved = videoRepository.save(video);
         if (profile.getAccountEmail() != null && !profile.getAccountEmail().isBlank()) {
@@ -236,6 +245,36 @@ public class BrandPromotionalVideoController {
         return saved;
     }
 
+    private void applyAvailabilityFields(BrandPromotionalVideo video,
+                                         String availabilityType,
+                                         String onlineProductUrl,
+                                         String offlineLocationUrl,
+                                         String offlineStoreAddress) {
+        String up = availabilityType == null ? "NONE" : availabilityType.trim().toUpperCase();
+        String norm = ("ONLINE".equals(up) || "OFFLINE".equals(up) || "BOTH".equals(up)) ? up : "NONE";
+        String cleanOnline = validateUrl(onlineProductUrl, "Online product website URL");
+        String cleanOffline = validateUrl(offlineLocationUrl, "Offline store location URL");
+        if (("ONLINE".equals(norm) || "BOTH".equals(norm)) && cleanOnline.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please provide the Online Product Website URL.");
+        }
+        if (("OFFLINE".equals(norm) || "BOTH".equals(norm)) && cleanOffline.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please provide the Offline Store Location URL.");
+        }
+        video.setAvailabilityType(norm);
+        video.setOnlineProductUrl(("ONLINE".equals(norm) || "BOTH".equals(norm)) ? cleanOnline : "");
+        video.setOfflineLocationUrl(("OFFLINE".equals(norm) || "BOTH".equals(norm)) ? cleanOffline : "");
+        video.setOfflineStoreAddress(("OFFLINE".equals(norm) || "BOTH".equals(norm)) && offlineStoreAddress != null ? offlineStoreAddress.trim() : "");
+    }
+
+    private String validateUrl(String raw, String label) {
+        if (raw == null || raw.isBlank()) return "";
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " must start with http:// or https://");
+        }
+        return trimmed;
+    }
+
     @PostMapping("/api/v1/brand/{brandId}/videos/upload")
     @ResponseStatus(HttpStatus.CREATED)
     public BrandPromotionalVideo uploadVideoFile(@PathVariable("brandId") Long brandId,
@@ -243,6 +282,10 @@ public class BrandPromotionalVideoController {
                                                  @RequestParam("title") String title,
                                                  @RequestParam(value = "description", required = false, defaultValue = "") String description,
                                                  @RequestParam(value = "category", required = false, defaultValue = "Brand Promo") String category,
+                                                 @RequestParam(value = "availabilityType", required = false, defaultValue = "NONE") String availabilityType,
+                                                 @RequestParam(value = "onlineProductUrl", required = false, defaultValue = "") String onlineProductUrl,
+                                                 @RequestParam(value = "offlineLocationUrl", required = false, defaultValue = "") String offlineLocationUrl,
+                                                 @RequestParam(value = "offlineStoreAddress", required = false, defaultValue = "") String offlineStoreAddress,
                                                  HttpServletRequest request) {
         BrandProfile profile = accessService.requireModulePermission(request, brandId, "CAMPAIGN_POST", "edit").brand();
         if (file == null || file.isEmpty()) {
@@ -273,6 +316,7 @@ public class BrandPromotionalVideoController {
         video.setDescription(description == null ? "" : description.trim());
         video.setVideoUrl("/uploads/brand-videos/" + storedName);
         video.setCategory(category == null || category.isBlank() ? "Brand Promo" : category.trim());
+        applyAvailabilityFields(video, availabilityType, onlineProductUrl, offlineLocationUrl, offlineStoreAddress);
         video.setCreatedAt(LocalDateTime.now());
         BrandPromotionalVideo saved = videoRepository.save(video);
         if (profile.getAccountEmail() != null && !profile.getAccountEmail().isBlank()) {

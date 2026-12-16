@@ -29,11 +29,25 @@
     display: none !important;
 }
 
-html,
+html {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    height: auto;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background: var(--ew-main-bg);
+    color: var(--ew-text);
+    -webkit-font-smoothing: antialiased;
+}
+
 body {
     margin: 0;
     padding: 0;
-    height: 100%;
+    min-height: 100vh;
+    height: auto;
+    overflow-x: clip;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
     background: var(--ew-main-bg);
     color: var(--ew-text);
@@ -82,15 +96,25 @@ body {
 }
 
 .ew-brand-logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #f43f5e, #e11d48);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: transparent;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
     flex-shrink: 0;
+}
+
+.ew-brand-logo img,
+.ew-site-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
 }
 
 .ew-brand-stack {
@@ -1978,6 +2002,12 @@ body {
     color: #991b1b;
 }
 
+.ew-cal-day.booked {
+    background: linear-gradient(135deg, #fee2e2, #ffedd5);
+    border-color: #f59e0b;
+    color: #9a3412;
+}
+
 .ew-cal-legend {
     display: flex;
     flex-wrap: wrap;
@@ -2001,6 +2031,7 @@ body {
 }
 
 .ew-cal-dot.available { background: #22c55e; }
+.ew-cal-dot.booked { background: #f59e0b; }
 .ew-cal-dot.blocked { background: #ef4444; }
 .ew-cal-dot.unmarked { background: #d1d5db; }
 
@@ -5178,4 +5209,89 @@ button:disabled,
 .ew-bc-modal-close:hover {
     background: var(--ew-crimson);
     border-color: var(--ew-crimson);
+}
+
+/* ==================== Global Polish & Micro-Interactions ==================== */
+@keyframes ewModalPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ew-bc-modal-dialog,
+.ew-modal {
+    animation: ewModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ew-btn-primary {
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+}
+
+.ew-btn-primary:hover:not(:disabled) {
+    box-shadow: 0 6px 16px rgba(190, 18, 60, 0.3);
+    filter: brightness(1.03);
+}
+
+.ew-btn-outline {
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.14s ease;
+}
+
+.ew-btn-outline:hover:not(:disabled) {
+    border-color: #d6ccc0;
+    box-shadow: 0 3px 8px rgba(20, 20, 24, 0.06);
+}
+
+.ew-stat-card,
+.ew-panel,
+.ew-card {
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.ew-stat-card:hover {
+    box-shadow: var(--ew-shadow-md);
+    border-color: #dfd6cb;
+}
+
+/* Prevent hover hitbox shift / edge oscillation jitter across all dashboard controls */
+.ew-nav-item:hover,
+.ew-topbar-link:hover,
+.ew-btn:hover,
+.ew-btn-primary:hover,
+.ew-btn-outline:hover,
+.ew-panel:hover,
+.ew-card:hover,
+.ew-stat-card:hover,
+.ew-plan-card:hover,
+.ew-spotlight-card:hover,
+.ew-action-tile:hover,
+.ew-usage-item:hover,
+.ew-inv-stat:hover,
+.verification-item:hover,
+.ew-grid-2 > *:hover,
+.ew-grid-3 > *:hover,
+.ew-card-stack > *:hover,
+.ew-plans-grid > *:hover {
+    transform: none !important;
+}
+
+.ew-table tbody tr {
+    transition: background 0.14s ease;
+}
+
+.ew-table tbody tr:hover {
+    background: #fffafa;
+}
+
+.ew-bc-modal-dialog::-webkit-scrollbar,
+.ew-modal-body::-webkit-scrollbar,
+.ew-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.ew-bc-modal-dialog::-webkit-scrollbar-thumb,
+.ew-modal-body::-webkit-scrollbar-thumb,
+.ew-sidebar::-webkit-scrollbar-thumb {
+    background: #d6cfc7;
+    border-radius: 999px;
 }

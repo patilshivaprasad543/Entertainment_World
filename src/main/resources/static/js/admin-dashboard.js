@@ -401,7 +401,9 @@
         const portalRevGrid = document.getElementById('admin-portal-revenue-grid');
         if (portalRevGrid) {
             const byPortal = cachedAnalytics?.revenueByDashboard || {};
-            const portalEntries = Object.entries(byPortal);
+            const portalEntries = Object.entries(byPortal).filter(([name]) => String(name || '').toLowerCase() !== 'admin');
+            const activePortalsLabel = document.getElementById('admin-active-portals-count');
+            if (activePortalsLabel) activePortalsLabel.textContent = `${portalEntries.length || 0} Active Portals (Excl. Admin)`;
             portalRevGrid.innerHTML = portalEntries.length
                 ? portalEntries.map(([portalName, amt]) => `
                     <article class="ew-plan-card">
@@ -485,11 +487,14 @@
 
     function mapPortalChipToRole(chip) {
         return {
+            Users: 'USER',
             Professionals: 'ACTOR',
+            Influencers: 'INFLUENCER',
             Casting: 'CASTING',
             Brands: 'BRAND',
             Events: 'EVENT_MANAGEMENT',
-            Vendors: 'VENDOR'
+            Vendors: 'VENDOR',
+            Investors: 'INVESTOR'
         }[chip] || chip;
     }
 
@@ -497,9 +502,12 @@
         const grid = document.getElementById('admin-subscriptions-grid');
         if (!grid) return;
         const targetRole = subPortalFilter === 'ALL' ? 'ALL' : mapPortalChipToRole(subPortalFilter);
-        const list = targetRole === 'ALL'
-            ? cachedPlans.filter((p) => p.dashboardRole !== 'INFLUENCER')
+        let list = targetRole === 'ALL'
+            ? cachedPlans.filter((p) => p.dashboardRole !== 'ADMIN')
             : cachedPlans.filter((p) => p.dashboardRole === targetRole);
+        if (targetRole === 'INFLUENCER' && !list.length) {
+            list = cachedPlans.filter((p) => p.dashboardRole === 'ACTOR');
+        }
 
         if (!list.length) {
             grid.innerHTML = '<div class="ew-panel"><p>No subscription plans found for this portal.</p></div>';
@@ -771,10 +779,10 @@
             await api('/api/admin/announcements', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, audience, message })
+                body: JSON.stringify({ title, targetRole: audience, audience, message })
             });
             e.target.reset();
-            showToast('Announcement published to platform');
+            showToast('Announcement published to target portal');
             await loadAnnouncements();
         } catch (err) {
             showToast(err.message);

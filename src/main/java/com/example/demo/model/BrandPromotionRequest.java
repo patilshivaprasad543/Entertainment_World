@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -83,6 +84,8 @@ public class BrandPromotionRequest {
     @Column(nullable = false)
     private boolean isBoosted = false;
 
+    private LocalDate contractExpiryDate;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -141,4 +144,6 @@ public class BrandPromotionRequest {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public LocalDate getContractExpiryDate() { return contractExpiryDate; }
+    public void setContractExpiryDate(LocalDate contractExpiryDate) { this.contractExpiryDate = contractExpiryDate; }
 }

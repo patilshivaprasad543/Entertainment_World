@@ -6,6 +6,7 @@ import in.sp.main.entity.ArtistContract;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
 import in.sp.main.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +53,14 @@ public class AdminMonitoringService {
     private final CampaignDeliverableRepository campaignDeliverableRepository;
     private final PortalBridgeService portalBridgeService;
     private final RazorpayPaymentTransactionRepository razorpayTransactionRepository;
+
+    @Autowired(required = false) private UserAudienceBookingRepository audienceBookingRepository;
+    @Autowired(required = false) private UserMovieDownloadRecordRepository movieDownloadRecordRepository;
+    @Autowired(required = false) private ProfessionalVideoRepository professionalVideoRepository;
+    @Autowired(required = false) private BrandPromotionRequestRepository brandPromotionRequestRepository;
+    @Autowired(required = false) private InfluencerPromotionRequestRepository influencerPromotionRequestRepository;
+    @Autowired(required = false) private FundraisingRequestRepository fundraisingRequestRepository;
+    @Autowired(required = false) private InvestmentDealRepository investmentDealRepository;
 
     public AdminMonitoringService(
             UserAccountRepository userAccountRepository,
@@ -118,15 +127,30 @@ public class AdminMonitoringService {
     }
 
     public Map<String, Object> getOverview() {
-        List<UserAccount> users = userAccountRepository.findAll();
+        List<UserAccount> users = userAccountRepository.findAll().stream()
+                .filter(u -> u.getRole() != null && u.getRole() != UserRole.ADMIN)
+                .toList();
         List<Event> events = eventRepository.findAll();
         List<VenueBooking> venueBookings = venueBookingRepository.findAll();
         List<CategoryVendorBooking> catBookings = catBookingRepository.findAll();
         List<EventProfessionalBooking> profBookings = profBookingRepository.findAll();
         List<PlatformPaymentRecord> platformPayments = platformPaymentRepository.findAll();
+        List<UserSubscription> subscriptions = userSubscriptionRepository.findAll();
+        List<UserAudienceBooking> audienceBookings = audienceBookingRepository != null
+                ? audienceBookingRepository.findAll() : List.of();
+        long downloadRecordsCount = movieDownloadRecordRepository != null ? movieDownloadRecordRepository.count() : 0L;
+        long profVideosCount = professionalVideoRepository != null ? professionalVideoRepository.count() : 0L;
+        long brandPromoReqCount = brandPromotionRequestRepository != null ? brandPromotionRequestRepository.count() : 0L;
+        long moviePromoReqCount = influencerPromotionRequestRepository != null ? influencerPromotionRequestRepository.count() : 0L;
+        long fundraisingReqCount = fundraisingRequestRepository != null ? fundraisingRequestRepository.count() : 0L;
+        long approvedFundraisingCount = fundraisingRequestRepository != null
+                ? fundraisingRequestRepository.findAll().stream().filter(f -> "APPROVED".equalsIgnoreCase(f.getStatus())).count() : 0L;
+        long investmentDealsCount = investmentDealRepository != null ? investmentDealRepository.count() : 0L;
 
         long totalUsers = users.size();
         long professionals = users.stream().filter(u -> u.getRole() == UserRole.ACTOR).count();
+        long influencers = users.stream().filter(u -> u.getRole() == UserRole.INFLUENCER).count();
+        long audienceUsers = users.stream().filter(u -> u.getRole() == UserRole.USER).count();
         long vendors = users.stream().filter(u -> u.getRole() == UserRole.VENDOR).count();
         long organizers = users.stream().filter(u -> u.getRole() == UserRole.EVENT_MANAGEMENT).count();
         long casting = users.stream().filter(u -> u.getRole() == UserRole.CASTING).count();
@@ -138,8 +162,11 @@ public class AdminMonitoringService {
         long approvedVer = users.stream().filter(u -> u.getVerificationStatus() == null || u.getVerificationStatus() == VerificationStatus.APPROVED).count();
         long rejectedVer = users.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED).count();
 
-        long activeEvents = events.stream().filter(e -> "PUBLISHED".equalsIgnoreCase(e.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(e.getStatus())).count();
+        long activeEvents = events.stream().filter(e -> "PUBLISHED".equalsIgnoreCase(e.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(e.getStatus()) || "ONGOING".equalsIgnoreCase(e.getStatus())).count();
         long completedEvents = events.stream().filter(e -> "COMPLETED".equalsIgnoreCase(e.getStatus())).count();
+        long passPublishedEvents = events.stream().filter(Event::isPassesPublished).count();
+        long userEventPassCount = audienceBookings.stream().filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType())).count();
+        long userEnquiryCount = audienceBookings.stream().filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType())).count();
 
         long totalBookings = venueBookings.size() + catBookings.size() + profBookings.size();
         long confirmedBookings = venueBookings.stream().filter(b -> "CONFIRMED".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus())).count()
@@ -158,14 +185,17 @@ public class AdminMonitoringService {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal subscriptionRevenue = userSubscriptionRepository.findAll().stream()
+        BigDecimal subscriptionRevenue = subscriptions.stream()
                 .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
+                .filter(s -> s.getUser() != null && s.getUser().getRole() != UserRole.ADMIN)
                 .map(s -> s.getPlan() != null && s.getPlan().getMonthlyPrice() != null ? s.getPlan().getMonthlyPrice() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("totalUsers", totalUsers);
         out.put("professionalsCount", professionals);
+        out.put("influencersCount", influencers);
+        out.put("audienceUsersCount", audienceUsers);
         out.put("vendorsCount", vendors);
         out.put("organizersCount", organizers);
         out.put("castingCount", casting);
@@ -177,13 +207,25 @@ public class AdminMonitoringService {
         out.put("approvedUsers", approvedVer);
         out.put("rejectedUsers", rejectedVer);
 
+        long castingCompaniesTotal = castingCompanyRepository.count();
+        long castingProjectsTotal = castingProjectRepository.count();
+        long castingAppsTotal = castingApplicationRepository.count();
+        long auditionsTotal = auditionScheduleRepository.count();
+        long artistContractsTotal = artistContractRepository.count();
+        long brandCampaignsTotal = brandCampaignRepository.count();
+        long campaignParticipantsTotal = campaignParticipantRepository.count();
+        long campaignDeliverablesTotal = campaignDeliverableRepository.count();
+        long venuesTotal = venueRepository.count();
+        long serviceVendorsTotal = catVendorProfileRepository.count();
+
         out.put("totalEvents", events.size());
         out.put("activeEvents", activeEvents);
         out.put("completedEvents", completedEvents);
-        out.put("totalCastingProjects", castingProjectRepository.count());
-        out.put("totalCastingApplications", castingApplicationRepository.count());
+        out.put("passPublishedEvents", passPublishedEvents);
+        out.put("totalCastingProjects", castingProjectsTotal);
+        out.put("totalCastingApplications", castingAppsTotal);
         out.put("totalBrandAccounts", brands);
-        out.put("brandCampaignsCount", brandCampaignRepository.count());
+        out.put("brandCampaignsCount", brandCampaignsTotal);
         out.put("totalEnquiries", venueEnquiryRepository.count() + catBookings.stream().filter(b -> "ENQUIRY".equalsIgnoreCase(b.getStatus())).count());
         out.put("totalQuotations", venueQuotationRepository.count() + catQuotationRepository.count());
         out.put("totalBookings", totalBookings);
@@ -205,7 +247,110 @@ public class AdminMonitoringService {
         out.put("razorpayTransactionsCount", rzpTxs.size());
         out.put("razorpayPaidCount", rzpPaidCount);
         out.put("razorpayPaidVolumeInr", rzpPaidVolume);
-        out.put("paymentTrackingNote", "Razorpay Standard Checkout (HMAC-SHA256 verified) + platform payment tracking active.");
+        out.put("paymentTrackingNote", "Live overview across all 8 platform portals (Admin excluded) with Razorpay & subscription telemetry.");
+
+        List<UserRole> portalRoles = List.of(
+                UserRole.USER,
+                UserRole.ACTOR,
+                UserRole.INFLUENCER,
+                UserRole.CASTING,
+                UserRole.BRAND,
+                UserRole.EVENT_MANAGEMENT,
+                UserRole.VENDOR,
+                UserRole.INVESTOR
+        );
+        List<Map<String, Object>> portals = new ArrayList<>();
+        for (UserRole role : portalRoles) {
+            List<UserAccount> roleUsers = users.stream().filter(u -> u.getRole() == role).toList();
+            long rTotal = roleUsers.size();
+            long rSusp = roleUsers.stream().filter(UserAccount::isSuspended).count();
+            long rActive = rTotal - rSusp;
+            long rPend = roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+            long rRej = roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED).count();
+            long rApp = rTotal - rPend - rRej;
+            List<UserSubscription> roleActiveSubs = subscriptions.stream()
+                    .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
+                    .filter(s -> s.getUser() != null && s.getUser().getRole() == role)
+                    .toList();
+            BigDecimal roleSubRev = roleActiveSubs.stream()
+                    .map(s -> s.getPlan() != null && s.getPlan().getMonthlyPrice() != null ? s.getPlan().getMonthlyPrice() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            Map<String, Object> pm = new LinkedHashMap<>();
+            pm.put("role", role.name());
+            pm.put("portalName", role.getDisplayName());
+            pm.put("totalAccounts", rTotal);
+            pm.put("activeAccounts", rActive);
+            pm.put("suspendedAccounts", rSusp);
+            pm.put("approvedAccounts", rApp);
+            pm.put("pendingAccounts", rPend);
+            pm.put("rejectedAccounts", rRej);
+            pm.put("activeSubscriptions", roleActiveSubs.size());
+            pm.put("subscriptionRevenueInr", roleSubRev);
+
+            Map<String, Object> domainMetrics = new LinkedHashMap<>();
+            String monitorView = "users";
+            switch (role) {
+                case USER -> {
+                    domainMetrics.put("Event Passes Booked", userEventPassCount);
+                    domainMetrics.put("Manager Enquiries", userEnquiryCount);
+                    domainMetrics.put("Movie Downloads", downloadRecordsCount);
+                }
+                case ACTOR -> {
+                    domainMetrics.put("Project Applications", castingAppsTotal);
+                    domainMetrics.put("Auditions Scheduled", auditionsTotal);
+                    domainMetrics.put("Artist Contracts", artistContractsTotal);
+                    domainMetrics.put("Uploaded Videos", profVideosCount);
+                    monitorView = "casting-monitor";
+                }
+                case INFLUENCER -> {
+                    domainMetrics.put("Brand Promo Requests", brandPromoReqCount);
+                    domainMetrics.put("Movie Promo Requests", moviePromoReqCount);
+                    domainMetrics.put("Uploaded Videos", profVideosCount);
+                    monitorView = "brands-monitor";
+                }
+                case CASTING -> {
+                    domainMetrics.put("Studios", castingCompaniesTotal);
+                    domainMetrics.put("Projects", castingProjectsTotal);
+                    domainMetrics.put("Applications", castingAppsTotal);
+                    domainMetrics.put("Contracts", artistContractsTotal);
+                    monitorView = "casting-monitor";
+                }
+                case BRAND -> {
+                    domainMetrics.put("Campaigns", brandCampaignsTotal);
+                    domainMetrics.put("Participants", campaignParticipantsTotal);
+                    domainMetrics.put("Deliverables", campaignDeliverablesTotal);
+                    domainMetrics.put("Promo Requests", brandPromoReqCount);
+                    monitorView = "brands-monitor";
+                }
+                case EVENT_MANAGEMENT -> {
+                    domainMetrics.put("Total Events", events.size());
+                    domainMetrics.put("Active Events", activeEvents);
+                    domainMetrics.put("Pass-Enabled Events", passPublishedEvents);
+                    domainMetrics.put("Crew Bookings", profBookings.size());
+                    monitorView = "events-monitor";
+                }
+                case VENDOR -> {
+                    domainMetrics.put("Listed Venues", venuesTotal);
+                    domainMetrics.put("Venue Bookings", venueBookings.size());
+                    domainMetrics.put("Service Vendors", serviceVendorsTotal);
+                    domainMetrics.put("Service Bookings", catBookings.size());
+                    monitorView = "vendors-monitor";
+                }
+                case INVESTOR -> {
+                    domainMetrics.put("Fundraising Requests", fundraisingReqCount);
+                    domainMetrics.put("Approved Deals", approvedFundraisingCount);
+                    domainMetrics.put("Investor Deals", investmentDealsCount);
+                    monitorView = "fundraising-requests";
+                }
+                default -> {}
+            }
+            pm.put("metrics", domainMetrics);
+            pm.put("monitorView", monitorView);
+            portals.add(pm);
+        }
+        out.put("portalsCount", portals.size());
+        out.put("portals", portals);
         return out;
     }
 
@@ -239,6 +384,7 @@ public class AdminMonitoringService {
         String qF = notBlank(q) ? q.trim().toLowerCase() : null;
 
         return userAccountRepository.findAll().stream()
+                .filter(u -> u.getRole() != null && u.getRole() != UserRole.ADMIN)
                 .filter(u -> rF == null || u.getRole().name().equals(rF))
                 .filter(u -> vF == null || (u.getVerificationStatus() != null ? u.getVerificationStatus().name() : "APPROVED").equals(vF))
                 .filter(u -> aF == null || ("SUSPENDED".equals(aF) ? u.isSuspended() : !u.isSuspended()))

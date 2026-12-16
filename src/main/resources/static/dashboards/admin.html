@@ -3,12 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
 <title>Super Admin Panel  Entertainment World</title>
 
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=8">
-    <link rel="stylesheet" href="/css/actors-special.css?v=4">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
+    <link rel="stylesheet" href="/css/admin-special.css?v=7">
 </head>
 <body data-role="ADMIN" data-login="/admin-login.html">
+    <div class="holo" aria-hidden="true">
+        <div class="aur a1"></div>
+        <div class="aur a2"></div>
+        <b class="bub" style="--x:43%;--s:23px;--d:18s;--t:-20s;--dx:-54px"></b>
+        <b class="bub" style="--x:11%;--s:20px;--d:17s;--t:-18s;--dx:-53px"></b>
+        <b class="bub" style="--x:66%;--s:27px;--d:12s;--t:-2s;--dx:-5px"></b>
+        <b class="bub" style="--x:55%;--s:18px;--d:15s;--t:-2s;--dx:10px"></b>
+        <b class="bub" style="--x:56%;--s:17px;--d:21s;--t:-3s;--dx:-32px"></b>
+        <b class="bub" style="--x:82%;--s:17px;--d:21s;--t:-18s;--dx:-10px"></b>
+        <b class="bub" style="--x:8%;--s:28px;--d:12s;--t:-17s;--dx:49px"></b>
+        <b class="bub" style="--x:19%;--s:32px;--d:18s;--t:-4s;--dx:9px"></b>
+        <b class="bub" style="--x:17%;--s:33px;--d:20s;--t:-5s;--dx:-47px"></b>
+        <b class="bub" style="--x:76%;--s:26px;--d:17s;--t:-3s;--dx:10px"></b>
+        <b class="bub" style="--x:93%;--s:18px;--d:21s;--t:-1s;--dx:19px"></b>
+        <b class="bub" style="--x:28%;--s:45px;--d:22s;--t:-17s;--dx:-6px"></b>
+        <b class="bub" style="--x:42%;--s:43px;--d:21s;--t:-14s;--dx:-14px"></b>
+        <b class="bub" style="--x:40%;--s:29px;--d:14s;--t:-7s;--dx:-50px"></b>
+        <div class="orb" style="right:-200px;top:-200px"></div>
+        <div class="orb o2" style="left:-220px;bottom:-240px"></div>
+        <div class="grid"></div>
+        <div class="hr" style="--x:3%;--y:62%;--w:84px;--t:0s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div>
+        <div class="hr" style="--x:93%;--y:22%;--w:92px;--t:-2s"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg></div>
+        <div class="hr" style="--x:47%;--y:84%;--w:76px;--t:-4s"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
+        <div class="hr" style="--x:82%;--y:70%;--w:88px;--t:-1s"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+        <div class="hr" style="--x:34%;--y:6%;--w:70px;--t:-3s"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+    </div>
+    <div class="sp" aria-hidden="true"><i style="--x:8%;--y:12%;--s:22px;--t:0s"></i><i style="--x:30%;--y:70%;--s:16px;--t:-2s"></i><i style="--x:52%;--y:18%;--s:24px;--t:-4s"></i><i style="--x:74%;--y:82%;--s:18px;--t:-1s"></i><i style="--x:90%;--y:40%;--s:20px;--t:-3s"></i></div>
     <!-- Top Header -->
     <header class="ew-topbar">
         <div class="ew-topbar-left">
@@ -21,9 +49,7 @@
             </button>
             <div class="ew-brand-lockup">
                 <span class="ew-brand-logo" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
+                    <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
                 </span>
                 <div class="ew-brand-stack">
                     <span class="ew-brand">Entertainment World</span>
@@ -86,6 +112,7 @@
                 </div>
 
                 <div class="ew-hero-card">
+                    <div class="ph" aria-hidden="true"></div>
                     <div class="ew-hero-left">
                         <div class="ew-hero-avatar-box">
                             <span class="ew-hero-avatar-fallback">SA</span>
@@ -109,6 +136,13 @@
                         <a href="/admin/dashboard.html" class="ew-btn ew-btn-outline ew-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;">Studio KYC Console</a>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="settings">SETTINGS &amp; SECURITY</button>
                         <button type="button" id="refresh-verifications" class="ew-btn ew-btn-primary ew-btn-sm">Refresh Queue</button>
+                    </div>
+                    <div class="rr" aria-hidden="true">
+                        <div class="hr sm" style="--t:-0.0s;--y2:0px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div>
+                        <div class="hr sm" style="--t:-0.7s;--y2:14px"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg></div>
+                        <div class="hr sm" style="--t:-1.4s;--y2:0px"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+                        <div class="hr sm" style="--t:-2.1s;--y2:14px"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+                        <div class="hr sm" style="--t:-2.8s;--y2:0px"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
                     </div>
                 </div>
 
@@ -138,21 +172,22 @@
                 <div class="ew-toolbar">
                     <input id="admin-user-search" class="ew-input ew-search-input" type="search" placeholder="Search by name or email...">
                     <select id="admin-user-role-filter" class="ew-select">
-                        <option value="ALL">All Roles</option>
-                        <option value="ACTOR">Professionals</option>
+                        <option value="ALL">All Portals (Excl. Admin)</option>
+                        <option value="USER">Users &amp; Audience</option>
+                        <option value="ACTOR">Professionals (Actors)</option>
+                        <option value="INFLUENCER">Influencers</option>
                         <option value="CASTING">Casting</option>
-                        <option value="VENDOR">Vendors</option>
                         <option value="BRAND">Brands</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
+                        <option value="VENDOR">Vendors</option>
                         <option value="INVESTOR">Investors</option>
-                        <option value="USER">Users</option>
                     </select>
                 </div>
                 <div id="admin-users-list" class="ew-card-stack"></div>
                 <div class="ew-panel" style="margin-top:16px;">
                     <h2 class="ew-section-title">Live Database Users (Approve / Reject / Suspend / Reactivate)</h2>
                     <div class="ew-form-grid" style="margin:10px 0;">
-                        <div class="ew-field"><label for="adm-u-role">Role</label><select id="adm-u-role" class="ew-select"><option value="">All Roles</option><option value="ACTOR">Professionals</option><option value="VENDOR">Vendors</option><option value="EVENT_MANAGEMENT">Event Management</option><option value="CASTING">Casting</option><option value="BRAND">Brands</option><option value="INVESTOR">Investors</option><option value="USER">Users</option><option value="ADMIN">Admin</option></select></div>
+                        <div class="ew-field"><label for="adm-u-role">Portal / Role</label><select id="adm-u-role" class="ew-select"><option value="">All Portals (Excl. Admin)</option><option value="USER">Users &amp; Audience</option><option value="ACTOR">Professionals</option><option value="INFLUENCER">Influencers</option><option value="CASTING">Casting</option><option value="BRAND">Brands</option><option value="EVENT_MANAGEMENT">Event Management</option><option value="VENDOR">Vendors</option><option value="INVESTOR">Investors</option></select></div>
                         <div class="ew-field"><label for="adm-u-ver">Verification</label><select id="adm-u-ver" class="ew-select"><option value="">All</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option></select></div>
                         <div class="ew-field"><label for="adm-u-stat">Account Status</label><select id="adm-u-stat" class="ew-select"><option value="">All</option><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select></div>
                         <div class="ew-field"><label for="adm-u-q">Search</label><input id="adm-u-q" class="ew-input" placeholder="Name, email, phone"></div>
@@ -183,7 +218,7 @@
                     <div class="ew-section-head">
 <h2 class="ew-section-title">All Login Portals  Plans &amp; Revenue</h2>
 
-                        <span class="ew-app-meta">5 Active Portals</span>
+                        <span id="admin-active-portals-count" class="ew-app-meta">All Non-Admin Portals</span>
                     </div>
                     <div id="admin-portal-revenue-grid" class="ew-plans-grid"></div>
                 </div>
@@ -197,11 +232,14 @@
                         <input id="admin-payment-search" class="ew-input ew-search-input" type="search" placeholder="Search by subscriber name, organization, or invoice...">
                         <select id="admin-payment-portal-filter" class="ew-select">
                             <option value="ALL">All Portals</option>
+                            <option value="Users">Users &amp; Audience</option>
                             <option value="Professionals">Professionals</option>
+                            <option value="Influencer">Influencers</option>
                             <option value="Casting">Casting</option>
                             <option value="Events">Events</option>
                             <option value="Brands">Brands</option>
                             <option value="Vendors">Vendors</option>
+                            <option value="Investor">Investors</option>
                         </select>
                         <select id="admin-payment-plan-filter" class="ew-select">
                             <option value="ALL">All Plans</option>
@@ -252,11 +290,13 @@
 
                 <div id="admin-sub-portal-chips" class="ew-chip-row">
                     <button type="button" class="ew-chip active" data-sub-portal-filter="ALL">All Portals</button>
+                    <button type="button" class="ew-chip" data-sub-portal-filter="Users">Users &amp; Audience</button>
                     <button type="button" class="ew-chip" data-sub-portal-filter="Professionals">Professionals</button>
                     <button type="button" class="ew-chip" data-sub-portal-filter="Casting">Casting Productions</button>
                     <button type="button" class="ew-chip" data-sub-portal-filter="Brands">Brand Promotions</button>
                     <button type="button" class="ew-chip" data-sub-portal-filter="Events">Event Management</button>
                     <button type="button" class="ew-chip" data-sub-portal-filter="Vendors">Vendors Management</button>
+                    <button type="button" class="ew-chip" data-sub-portal-filter="Investors">Investors</button>
                 </div>
 
                 <div id="admin-subscriptions-grid" class="ew-plans-grid"></div>
@@ -289,12 +329,17 @@
                 <div class="ew-panel">
                     <form id="admin-broadcast-form" class="ew-form-grid">
                         <div class="ew-field">
-                            <label for="broadcast-audience">Target Audience</label>
+                            <label for="broadcast-audience">Target Portal / Audience</label>
                             <select id="broadcast-audience" class="ew-select">
-                                <option value="All Users">All Users</option>
-                                <option value="Professionals (Actors)">Professionals (Actors)</option>
-                                <option value="Casting & Production">Casting &amp; Production</option>
-                                <option value="Brands & Event Management">Brands &amp; Event Management</option>
+                                <option value="ALL">All Portals (Everyone)</option>
+                                <option value="USER">Users &amp; Audience Portal</option>
+                                <option value="ACTOR">Professionals (Actors) Portal</option>
+                                <option value="INFLUENCER">Influencers &amp; Creators Portal</option>
+                                <option value="CASTING">Casting &amp; Productions Portal</option>
+                                <option value="BRAND">Brand Promotions Portal</option>
+                                <option value="EVENT_MANAGEMENT">Event Management Portal</option>
+                                <option value="VENDOR">Vendors Management Portal</option>
+                                <option value="INVESTOR">Investors Portal</option>
                             </select>
                         </div>
                         <div class="ew-field">
@@ -408,6 +453,27 @@
             <section class="ew-view" data-view-panel="reports-monitor">
                 <div class="ew-panel"><h2 class="ew-section-title">Live Platform Reports &amp; Admin Notifications</h2><div id="adm-reports-box"></div></div>
             </section>
+
+            <section class="ew-view" data-view-panel="disputes">
+                <div class="ew-panel">
+                    <div class="ew-section-head" style="margin-bottom:14px;">
+                        <div>
+                            <h2 class="ew-section-title" style="margin:0;">⚖ Disputes &amp; Mediation Center</h2>
+                            <p class="ew-app-meta" style="margin:4px 0 0;">Review frozen contracts, mediate threads, and resolve active Brand/Creator disputes</p>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <select id="adm-disputes-status" class="ew-select" style="width:auto;min-width:150px;">
+                                <option value="">All Statuses</option>
+                                <option value="OPEN">Open</option>
+                                <option value="UNDER_REVIEW">Under Review</option>
+                                <option value="RESOLVED">Resolved</option>
+                            </select>
+                            <button type="button" id="adm-disputes-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
+                        </div>
+                    </div>
+                    <div id="adm-disputes-list"></div>
+                </div>
+            </section>
         </main>
 
         <!-- Right Floating Navigation Card (Matches Professional Dashboard) -->
@@ -415,79 +481,157 @@
             <h2 class="ew-sidebar-title">SUPER ADMIN PANEL</h2>
             <nav class="ew-nav">
                 <button type="button" class="ew-nav-item active" data-view="overview">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
+                        <rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect>
+                        <rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect>
+                        <rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect>
                     </svg>
                     <span>Dashboard Overview</span>
                     <span id="pending-verif-badge" class="ew-nav-badge">0</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="users">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="9.5" cy="8" r="4" fill="#60a5fa"></circle>
+                        <path d="M2.5 19.5c0-3.8 3.2-6 7-6s7 2.2 7 6v1h-14v-1z" fill="#2563eb"></path>
+                        <circle cx="17.5" cy="9" r="3" fill="#34d399"></circle>
+                        <path d="M16.5 14c2.8.4 5 2 5 5.2v1.3h-4.5" fill="#059669"></path>
                     </svg>
                     <span>Users &amp; Partners</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="plans">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z" fill="#fbbf24"></path>
+                        <circle cx="12" cy="12" r="3.2" fill="#d97706"></circle>
                     </svg>
                     <span>Plans &amp; Revenue</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="subscriptions">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                        <line x1="2" y1="10" x2="22" y2="10"></line>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="5" width="20" height="14" rx="3" fill="#0ea5e9"></rect>
+                        <rect x="2" y="8.5" width="20" height="3" fill="#1e3a8a"></rect>
+                        <rect x="5" y="13.5" width="5" height="3" rx="1" fill="#fde68a"></rect>
+                        <circle cx="17.5" cy="15" r="1.5" fill="#fbbf24"></circle>
                     </svg>
                     <span>Manage Subscriptions</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="complaints">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H9l-5 4v-4H6a3 3 0 0 1-3-3V5z" fill="#f43f5e"></path>
+                        <circle cx="12" cy="8.5" r="1.4" fill="#ffffff"></circle>
+                        <rect x="11" y="11" width="2" height="4.5" rx="1" fill="#fde68a"></rect>
                     </svg>
                     <span>Enquiries &amp; Support</span>
                     <span id="admin-complaints-badge" class="ew-nav-badge">0</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="announcements">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon>
+                        <path d="M16 8.5a5 5 0 0 1 0 7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></path>
+                        <path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path>
                     </svg>
                     <span>Announcements</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="settings">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" fill="#0d9488" fill-opacity="0.22" stroke="#0f766e" stroke-width="2"></circle>
+                        <circle cx="12" cy="12" r="4" fill="#14b8a6"></circle>
+                        <circle cx="12" cy="12" r="1.8" fill="#fde68a"></circle>
+                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round"></path>
                     </svg>
                     <span>Settings &amp; Security</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="fundraising-requests">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="1" x2="12" y2="23"></line>
-                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="5" width="20" height="14" rx="3" fill="#10b981"></rect>
+                        <rect x="4.5" y="7.5" width="15" height="9" rx="1.5" fill="#059669"></rect>
+                        <circle cx="12" cy="12" r="3" fill="#fbbf24"></circle>
+                        <circle cx="7" cy="12" r="1.1" fill="#fde68a"></circle>
+                        <circle cx="17" cy="12" r="1.1" fill="#fde68a"></circle>
                     </svg>
                     <span>Fundraising Requests</span>
                     <span id="admin-fundraising-badge" class="ew-nav-badge">0</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="fundraising-compliance">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"></path>
+                        <path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
                     <span>Compliance &amp; KYC</span>
                     <span id="admin-compliance-badge" class="ew-nav-badge">0</span>
                 </button>
-                <button type="button" class="ew-nav-item" data-view="events-monitor"><span>Events Monitor</span></button>
-                <button type="button" class="ew-nav-item" data-view="casting-monitor"><span>Casting Monitor</span></button>
-                <button type="button" class="ew-nav-item" data-view="brands-monitor"><span>Brands Monitor</span></button>
-                <button type="button" class="ew-nav-item" data-view="vendors-monitor"><span>Vendors &amp; Bookings</span></button>
-                <button type="button" class="ew-nav-item" data-view="contracts-payments"><span>Contracts &amp; Payments</span></button>
-                <button type="button" class="ew-nav-item" data-view="audit-logs"><span>Audit Logs</span></button>
-                <button type="button" class="ew-nav-item" data-view="reports-monitor"><span>Live Reports</span></button>
+                <button type="button" class="ew-nav-item" data-view="events-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect>
+                        <rect x="3" y="5" width="18" height="5" rx="2" fill="#f43f5e"></rect>
+                        <line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></line>
+                        <line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></line>
+                        <circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle>
+                        <circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle>
+                    </svg>
+                    <span>Events Monitor</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="casting-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
+                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                        <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                    </svg>
+                    <span>Casting Monitor</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="brands-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M5 8h14l1.5 12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2L5 8z" fill="#0ea5e9"></path>
+                        <path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2" stroke="#1e3a8a" stroke-width="2.2" stroke-linecap="round"></path>
+                        <circle cx="12" cy="14.5" r="2.3" fill="#fbbf24"></circle>
+                    </svg>
+                    <span>Brands Monitor</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="vendors-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#f59e0b" stroke-width="2"></path>
+                        <rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect>
+                        <rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect>
+                    </svg>
+                    <span>Vendors &amp; Bookings</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="contracts-payments">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="3" width="14" height="18" rx="2.5" fill="#6366f1"></rect>
+                        <line x1="7.5" y1="8.5" x2="14.5" y2="8.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                        <line x1="7.5" y1="12.5" x2="12.5" y2="12.5" stroke="#e0e7ff" stroke-width="2" stroke-linecap="round"></line>
+                        <circle cx="17.5" cy="17.5" r="3.5" fill="#fbbf24"></circle>
+                    </svg>
+                    <span>Contracts &amp; Payments</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="audit-logs">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
+                        <rect x="8" y="2" width="8" height="4" rx="1.5" fill="#fde68a"></rect>
+                        <line x1="8" y1="11" x2="16" y2="11" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                        <line x1="8" y1="15.5" x2="14" y2="15.5" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"></line>
+                    </svg>
+                    <span>Audit Logs</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="reports-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="13" width="4" height="8" rx="1.5" fill="#10b981"></rect>
+                        <rect x="10" y="8" width="4" height="13" rx="1.5" fill="#f59e0b"></rect>
+                        <rect x="17" y="4" width="4" height="17" rx="1.5" fill="#ec4899"></rect>
+                    </svg>
+                    <span>Live Reports</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="disputes">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <line x1="12" y1="3" x2="12" y2="20" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"></line>
+                        <line x1="5" y1="7" x2="19" y2="7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></line>
+                        <rect x="8" y="19" width="8" height="2.5" rx="1.2" fill="#d97706"></rect>
+                        <path d="M3 13a3 3 0 0 0 6 0L6 7l-3 6z" fill="#fbbf24"></path>
+                        <path d="M15 13a3 3 0 0 0 6 0l-3-6-3 6z" fill="#fbbf24"></path>
+                    </svg>
+                    <span>Disputes &amp; Mediation</span>
+                    <span id="admin-disputes-badge" class="ew-nav-badge">0</span>
+                </button>
             </nav>
 
             <div class="ew-sidebar-footer">
@@ -518,11 +662,14 @@
                 <div class="ew-field">
                     <label for="sub-plan-portal">Portal / Role</label>
                     <select id="sub-plan-portal" class="ew-select" required>
+                        <option value="USER">Users &amp; Audience</option>
                         <option value="ACTOR">Professionals (Actors &amp; Talent)</option>
+                        <option value="INFLUENCER">Influencers &amp; Creators</option>
                         <option value="CASTING">Casting Productions</option>
                         <option value="BRAND">Brand Promotions</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
                         <option value="VENDOR">Vendors Management</option>
+                        <option value="INVESTOR">Investors</option>
                     </select>
                 </div>
                 <div class="ew-field">
@@ -537,8 +684,11 @@
                     <label for="sub-plan-cycle">Tier Key</label>
                     <select id="sub-plan-cycle" class="ew-select">
                         <option value="FREE">FREE</option>
+                        <option value="STANDARD">STANDARD</option>
                         <option value="PREMIUM">PREMIUM</option>
                         <option value="PRO">PRO</option>
+                        <option value="VIP">VIP</option>
+                        <option value="ENTERPRISE">ENTERPRISE</option>
                     </select>
                 </div>
                 <div class="ew-field">
@@ -573,11 +723,11 @@
     <script src="/js/dashboard.js?v=5"></script>
     <script src="/js/ew-invoice-pdf.js?v=5"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
-    <script src="/js/admin-dashboard.js?v=3"></script>
-    <script src="/js/admin-monitoring.js?v=3"></script>
+    <script src="/js/admin-dashboard.js?v=6"></script>
+    <script src="/js/admin-monitoring.js?v=4"></script>
+    <script src="/js/shared-platform-hub.js?v=38"></script>
 
-    <script src="/js/ew-unified-chat-support.js?v=1"></script>
-<script src="/js/ai-chatbot.js"></script>
+  <script src="/js/ai-chatbot.js"></script>
 <script id="ew-admin-btn-ripple-js">
 (() => {
   document.addEventListener('pointerdown', (e) => {
@@ -594,5 +744,6 @@
     setTimeout(() => ripple.remove(), 620);
   }, { passive: true });
 })();
-</script></body>
+</script><script src="/js/ew-logo-lightbox.js?v=3"></script>
+</body>
 </html>

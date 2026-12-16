@@ -1,344 +1,767 @@
 /* ==========================================================================
-   EVENT MANAGEMENT DASHBOARD — FULL-WIDTH GITHUB / GMAIL MINIMAL LIGHT UI
-   Full-bleed Left Sidebar, Full-width Main Workspace, Crisp 1px Borders
+   Entertainment World — Event Management Portal (events.html)
+   StreamNest Events Theme:
+   1. Light White & Blue Glass Look (--glass, --line, --glow)
+   2. Stage Spotlights, Drifting Auroras, Floor Glow & Falling Confetti
+   3. Blue/Indigo Gradient Accents, Pill Buttons & Reduced-Motion Support
    ========================================================================== */
 
 :root {
-    --gh-bg: #f6f8fa;
-    --gh-surface: #ffffff;
-    --gh-border: #d0d7de;
-    --gh-border-muted: #e5e7eb;
-    --gh-text: #1f2328;
-    --gh-muted: #656d76;
-    --gh-accent: #0969da;
-    --gh-accent-hover: #0550ae;
-    --gh-accent-soft: #ddf4ff;
-    --gh-danger: #cf222e;
+    --ink: #060d1f;
+    --mut: #24324a;
+    --acc: #3b82f6;
+    --deep: #172554;
+    --glass: rgb(255 255 255 / .78);
+    --line: rgb(37 99 235 / .18);
+    --glow: rgb(37 99 235 / .3);
+    --ok: #065f46;
+    --bad: #991b1b;
+    --accent: #3b82f6;
+    --accent-hover: #1d4ed8;
+    --accent-glow: rgb(37 99 235 / .3);
+    --bg-primary: #f0f6ff;
+    --bg-card: rgb(255 255 255 / .78);
+    --border-subtle: rgb(37 99 235 / .18);
+    --text-primary: #060d1f;
+    --text-muted: #24324a;
 }
 
-html, body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
+html {
+    height: auto !important;
+    min-height: 100%;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Full-width Sticky Navbar */
+body,
+body.vendor-shell,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
+    font: 14px/1.45 'Inter', system-ui, sans-serif !important;
+    color: var(--ink) !important;
+    min-height: 100vh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: linear-gradient(135deg, #ffffff, #eff6ff 55%, #dbeafe) fixed, #f0f6ff !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Stage Spotlights, Auroras, Floor Glow & Falling Confetti */
+.holo {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.aur {
+    position: absolute;
+    width: 55vw;
+    height: 55vw;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: .55;
+    animation: dr 14s ease-in-out infinite alternate;
+}
+
+.a1 {
+    left: -12%;
+    top: -18%;
+    background: radial-gradient(circle, #fde68a, transparent 65%);
+}
+
+.a2 {
+    right: -16%;
+    bottom: -22%;
+    background: radial-gradient(circle, #bae6fd, transparent 65%);
+    animation-delay: -6s;
+}
+
+@keyframes dr {
+    to {
+        transform: translate(8vw, 6vh) scale(1.15);
+    }
+}
+
+.beam {
+    position: absolute;
+    top: -8%;
+    left: var(--x);
+    width: 26vw;
+    height: 115%;
+    margin-left: -13vw;
+    transform-origin: 50% 0;
+    background: linear-gradient(180deg, rgb(var(--c) / .5), transparent 78%);
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+    animation: sweep var(--d) ease-in-out infinite alternate;
+    animation-delay: var(--t);
+}
+
+@keyframes sweep {
+    from { transform: rotate(-16deg); }
+    to { transform: rotate(16deg); }
+}
+
+.floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    background: radial-gradient(ellipse at 50% 100%, rgb(59 130 246 / .18), rgb(251 191 36 / .12) 45%, transparent 72%);
+    animation: pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+    to { opacity: .55; }
+}
+
+.cf {
+    position: absolute;
+    top: -24px;
+    left: var(--x);
+    width: var(--w);
+    height: calc(var(--w) * 1.7);
+    background: var(--c);
+    border-radius: 2px;
+    opacity: .85;
+    animation: cfall var(--d) linear infinite;
+    animation-delay: var(--t);
+}
+
+@keyframes cfall {
+    to {
+        transform: translate(var(--dx), 110vh) rotate(720deg);
+    }
+}
+
+/* Keep interactive layout above .holo */
+.ew-navbar,
+.app-layout,
+.ew-modal-backdrop {
+    position: relative;
+    z-index: 1;
+}
+
+.ew-navbar {
+    z-index: 45;
+}
+
+.ew-modal-backdrop {
+    z-index: 100;
+}
+
+/* Light White & Blue Glass Navbar */
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-navbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 50 !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: 58px !important;
-    margin: 0 !important;
-    background: var(--gh-surface) !important;
-    color: var(--gh-text) !important;
-    border-bottom: 1px solid var(--gh-border) !important;
-    box-shadow: none !important;
-    padding: 0 24px !important;
+    background: rgb(255 255 255 / .82) !important;
+    backdrop-filter: blur(8px) saturate(130%) !important;
+    border-bottom: 1px solid var(--line) !important;
+    box-shadow: 0 10px 30px -18px rgb(30 58 138 / .28) !important;
+    color: var(--ink) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand strong {
-    color: var(--gh-text) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand {
+    color: var(--deep) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand span {
-    color: var(--gh-muted) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-logo-box {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35) !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a {
-    color: var(--gh-muted) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 50%;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand-text strong {
+    color: var(--deep) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-brand-text span {
+    color: var(--mut) !important;
+    letter-spacing: .14em;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links {
+    gap: 0.45rem !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links button {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--mut) !important;
     font-weight: 600 !important;
-    font-size: 13.5px !important;
-    border-radius: 6px !important;
-    padding: 6px 10px !important;
+    border-radius: 99px !important;
+    padding: 0.42rem 0.85rem !important;
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a:hover {
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a svg,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links button svg {
+    flex-shrink: 0;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links button:hover {
+    background: rgb(255 255 255 / .85) !important;
+    color: var(--deep) !important;
+    box-shadow: 0 0 14px rgb(37 99 235 / .18) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-user-chip {
+    background: rgb(255 255 255 / .75) !important;
+    border: 1px solid var(--line) !important;
+    color: var(--ink) !important;
+    padding: 0.34rem 0.72rem !important;
+    border-radius: 99px !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-btn-signout {
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
-    border: 1px solid var(--gh-border) !important;
-    border-radius: 6px !important;
-    font-weight: 600 !important;
-    padding: 6px 12px !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-btn-signout:hover {
-    background: #ffebe9 !important;
-    color: var(--gh-danger) !important;
-    border-color: rgba(207, 34, 46, 0.35) !important;
-}
-
-/* Full-Page Flush Left Sidebar Layout */
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .app-layout {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    align-items: stretch !important;
-}
-
-@media (min-width: 961px) {
-    body.vendor-shell[data-role="EVENT_MANAGEMENT"] .app-layout {
-        display: grid !important;
-        grid-template-columns: 260px minmax(0, 1fr) !important;
-    }
-    body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar.sidebar {
-        grid-column: 1 !important;
-        grid-row: 1 !important;
-        position: sticky !important;
-        top: 58px !important;
-        height: calc(100vh - 58px) !important;
-        max-height: calc(100vh - 58px) !important;
-        overflow-y: auto !important;
-    }
-    body.vendor-shell[data-role="EVENT_MANAGEMENT"] main.main-area {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        max-width: none !important;
-        padding: 24px 32px 64px !important;
-        margin: 0 !important;
-    }
-}
-
-/* Flush Left Sidebar (GitHub / Gmail Style — No Floating Box) */
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] aside.sidebar,
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar {
-    background: var(--gh-surface) !important;
-    color: var(--gh-text) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    color: #fff !important;
     border: none !important;
-    border-right: 1px solid var(--gh-border) !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 16px 12px 24px !important;
-    margin: 0 !important;
+    border-radius: 99px !important;
+    box-shadow: 0 0 14px var(--glow) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand {
-    border-bottom: 1px solid var(--gh-border-muted) !important;
-    padding-bottom: 10px !important;
-    margin-bottom: 6px !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand h2 {
-    color: var(--gh-text) !important;
-    font-size: 1rem !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand span {
-    color: var(--gh-muted) !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .brand-badge {
-    background: var(--gh-accent-soft) !important;
-    color: var(--gh-accent) !important;
-    border: 1px solid rgba(9, 105, 218, 0.2) !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .ew-nav-group-label {
-    margin: 14px 4px 4px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.05em !important;
-    text-transform: uppercase !important;
-    color: var(--gh-muted) !important;
-    background: transparent !important;
-    border: none !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .ew-nav-group-label:first-child {
-    margin-top: 2px !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    width: 100% !important;
-    color: var(--gh-text) !important;
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    border-radius: 8px !important;
-    font-size: 13.5px !important;
-    font-weight: 500 !important;
-    padding: 8px 10px !important;
-    margin-bottom: 2px !important;
-    text-align: left !important;
-    transition: background-color 0.14s ease, color 0.14s ease !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item svg {
-    color: var(--gh-muted) !important;
-    opacity: 1 !important;
-    flex-shrink: 0 !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item:hover {
-    transform: none !important;
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active {
-    background: var(--gh-accent-soft) !important;
-    color: var(--gh-accent) !important;
-    font-weight: 600 !important;
-    box-shadow: none !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active svg {
-    color: var(--gh-accent) !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count {
-    margin-left: auto !important;
-    background: var(--gh-accent) !important;
-    color: #ffffff !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    padding: 1px 7px !important;
-    border-radius: 999px !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-footer {
-    border-top: 1px solid var(--gh-border-muted) !important;
-    padding-top: 10px !important;
-    margin-top: 10px !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-status-chip {
-    background: var(--gh-bg) !important;
-    color: var(--gh-muted) !important;
-    border: 1px solid var(--gh-border) !important;
-}
-
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .signout-btn {
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
-    border: 1px solid var(--gh-border) !important;
-    border-radius: 6px !important;
-    font-weight: 600 !important;
-}
-
-/* Clean Top Header, Cards & Panels */
+/* Glass Cards (StreamNest .card) */
+.card,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .kpi-card,
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-work-card,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .card-grid > *,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-card {
-    background: var(--gh-surface) !important;
-    border: 1px solid var(--gh-border) !important;
-    border-radius: 8px !important;
-    box-shadow: 0 1px 2px rgba(31, 35, 40, 0.04) !important;
+    background: var(--glass) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 20px !important;
+    backdrop-filter: blur(4px) saturate(130%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 14px 34px -22px rgb(30 58 138 / .35) !important;
+    transition: box-shadow .3s ease, transform .2s ease !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar {
-    margin-bottom: 18px !important;
-    padding: 14px 18px !important;
+.card:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .kpi-card:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .card-grid > *:hover {
+    box-shadow: 0 0 28px -2px var(--glow), inset 0 1px 0 rgb(255 255 255 / .7) !important;
+}
+
+/* Sidebar */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar {
+    color: var(--ink) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand h2 {
+    color: var(--deep) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .brand-badge {
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    color: #fff !important;
+    box-shadow: 0 0 14px var(--glow) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .nav-group-toggle {
+    color: var(--mut) !important;
+    font-weight: 700 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item {
+    position: relative;
+    overflow: hidden;
+    color: var(--mut) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
+    transition: background-color .18s ease, color .18s ease, box-shadow .18s ease !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item svg {
+    flex-shrink: 0;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item-label {
+    flex: 1;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item:hover {
+    background: rgb(255 255 255 / .65) !important;
+    color: var(--deep) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active {
+    color: #fff !important;
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    box-shadow: 0 0 18px var(--glow) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count {
+    background: #fff !important;
+    color: var(--deep) !important;
+    border-radius: 99px !important;
+    font-weight: 700 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-footer {
+    border-top: 1px solid var(--line) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-status-chip {
+    background: #d1fae5 !important;
+    color: var(--ok) !important;
+    border: 1px solid rgb(4 120 87 / .2) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .signout-btn {
+    background: rgb(255 255 255 / .75) !important;
+    color: var(--deep) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 99px !important;
+    font-weight: 600 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .signout-btn:hover {
+    box-shadow: 0 0 14px var(--glow) !important;
+}
+
+/* Main Content & Hero Topbar */
+.dash-main,
+main,
+.main-area {
+    background: transparent !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-module-logo {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a);
+    box-shadow: 0 0 18px var(--glow);
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .cta-glow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar .module-tag,
+.tag {
+    display: inline-block;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: .18em !important;
+    text-transform: uppercase;
+    color: var(--deep) !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1 {
-    color: var(--gh-text) !important;
-    font-size: 1.35rem !important;
-    margin: 4px 0 0 !important;
+    display: inline-block;
+    position: relative;
+    font: 800 clamp(24px, 3vw, 34px)/1.12 'Unbounded', 'Inter', sans-serif !important;
+    letter-spacing: -.03em !important;
+    padding-bottom: 10px;
+    margin-top: 4px !important;
+    background: linear-gradient(100deg, #060d1f 5%, #1e3a8a 60%, #b45309 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .module-tag {
-    background: var(--gh-accent-soft) !important;
-    color: var(--gh-accent) !important;
-    border: 1px solid rgba(9, 105, 218, 0.2) !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    bottom: 0;
+    width: 62%;
+    height: 4px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2563eb, #f59e0b);
+}
+
+/* StreamNest Hero & Promo Classes */
+.big {
+    display: inline-block;
+    position: relative;
+    font: 800 clamp(44px, 7vw, 84px)/1.05 'Unbounded', 'Inter', sans-serif;
+    letter-spacing: -.03em;
+    padding-bottom: 12px;
+    background: linear-gradient(100deg, #1e3a8a 5%, #2563eb 55%, #f59e0b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.big::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    bottom: 0;
+    width: 62%;
+    height: 5px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2563eb, #f59e0b);
+}
+
+.stub {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 16px;
+    padding: 7px 22px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a);
+    -webkit-mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right/51% 100% no-repeat;
+    mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right/51% 100% no-repeat;
+}
+
+.promo {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    border-radius: 20px;
+    color: #fff;
+    background: linear-gradient(110deg, #1e3a8a, #1d4ed8, #1e3a8a, #1d4ed8, #1e3a8a) 0 0/250% 100%;
+    animation: fl 7s linear infinite;
+}
+
+@keyframes fl {
+    to { background-position: 250% 0; }
+}
+
+.pb {
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: #fff;
+    color: #1e3a8a;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .12em;
+}
+
+/* KPI Cards */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .kpi-card span {
+    color: var(--mut) !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
 }
 
-/* Clean GitHub-style Buttons (No giant circular red button) */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .kpi-card strong {
+    font-size: 28px !important;
+    font-weight: 800 !important;
+    letter-spacing: -.03em !important;
+    color: var(--ink) !important;
+}
+
+/* Panel Headers */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-header {
+    border-bottom: 1px solid var(--line) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-header h2,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-header h3 {
+    color: var(--ink) !important;
+    font-weight: 700 !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] label,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .brand-subtitle,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .user-meta,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .field-group label,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] small {
+    color: var(--mut) !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card p,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .panel-card li,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-card {
+    color: var(--ink) !important;
+}
+
+/* Buttons & Pill Actions */
+button,
+.btn,
+.btn-primary,
+.btn-secondary,
+.cta-glow-btn {
+    position: relative;
+    overflow: hidden;
+    transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .22s ease, filter .22s ease, border-color .22s ease !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .cta-glow-btn,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary,
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar button {
-    background: var(--gh-accent) !important;
-    color: #ffffff !important;
-    border: 1px solid rgba(31, 35, 40, 0.15) !important;
-    border-radius: 6px !important;
-    width: auto !important;
-    height: auto !important;
-    padding: 7px 14px !important;
+.btn.pri {
+    color: #fff !important;
+    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    border: 1px solid transparent !important;
+    border-radius: 99px !important;
+    box-shadow: 0 0 14px var(--glow) !important;
     font-weight: 600 !important;
-    font-size: 13px !important;
-    box-shadow: 0 1px 0 rgba(31, 35, 40, 0.08) !important;
 }
 
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .cta-glow-btn:hover,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary:hover,
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar button:hover {
-    background: var(--gh-accent-hover) !important;
+.btn.pri:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 0 22px var(--glow) !important;
+    transform: translateY(-1px);
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary {
-    background: var(--gh-bg) !important;
-    color: var(--gh-text) !important;
-    border: 1px solid var(--gh-border) !important;
-    border-radius: 6px !important;
+    background: rgb(255 255 255 / .82) !important;
+    color: var(--deep) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 99px !important;
     font-weight: 600 !important;
-    font-size: 13px !important;
-    padding: 7px 14px !important;
-    box-shadow: none !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary:hover {
-    background: #eaeef2 !important;
-    border-color: #8c959f !important;
+    background: #ffffff !important;
+    border-color: var(--acc) !important;
+    box-shadow: 0 0 14px var(--glow) !important;
 }
 
-/* Clean Inputs & Tables */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-danger,
+.btn.bad {
+    background: #991b1b !important;
+    color: #fff !important;
+    border: 1px solid transparent !important;
+    border-radius: 99px !important;
+}
+
+button:active,
+.sidebar .nav-item:active {
+    transform: scale(0.97) !important;
+}
+
+/* Inputs, Selects & Textareas */
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] input,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] select,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea {
-    background: var(--gh-surface) !important;
-    color: var(--gh-text) !important;
-    border: 1px solid var(--gh-border) !important;
-    border-radius: 6px !important;
-    font-size: 13.5px !important;
-    padding: 7px 10px !important;
+    border: 1px solid var(--line) !important;
+    background: #fffa !important;
+    color: var(--ink) !important;
+    border-radius: 12px !important;
+    font: inherit;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] input:focus,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] select:focus,
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea:focus {
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea:focus,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] button:focus-visible {
     outline: none !important;
-    border-color: var(--gh-accent) !important;
-    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15) !important;
+    box-shadow: 0 0 0 4px rgb(59 130 246 / .28) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table {
+/* Tables */
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .table-wrap {
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    background: rgb(255 255 255 / .45) !important;
+    overflow-x: auto;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] table {
     width: 100%;
     border-collapse: collapse;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table thead th {
-    background: var(--gh-bg) !important;
-    color: var(--gh-muted) !important;
-    border-bottom: 1px solid var(--gh-border) !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    padding: 9px 10px !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] th {
+    text-align: left;
+    font-size: 11px !important;
+    letter-spacing: .08em !important;
+    color: var(--mut) !important;
+    padding: 10px 12px !important;
+    background: rgb(239 246 255 / .7) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody td {
-    border-bottom: 1px solid var(--gh-border-muted) !important;
-    color: var(--gh-text) !important;
-    padding: 10px !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] td {
+    padding: 10px 12px !important;
+    border-top: 1px solid var(--line) !important;
+    color: var(--ink) !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .data-table tbody tr:hover {
-    background: var(--gh-bg) !important;
+/* Status Pills & Chips */
+.chip,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 3px 10px !important;
+    border-radius: 99px !important;
+    background: #ffffff;
+    color: var(--deep);
+}
+
+.chip.ok,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-APPROVED,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CONFIRMED,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-ACTIVE,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-COMPLETED {
+    background: #d1fae5 !important;
+    color: var(--ok) !important;
+}
+
+.chip.bad,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-REJECTED,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CANCELLED {
+    background: #fee2e2 !important;
+    color: var(--bad) !important;
+}
+
+/* Progress Meter, Mini Bar, Toggle & Feed */
+.meter {
+    height: 10px;
+    border-radius: 99px;
+    background: #fff9;
+    overflow: hidden;
+    margin: 10px 0 6px;
+}
+
+.meter i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--acc), var(--deep));
+    box-shadow: 0 0 10px var(--glow);
+    transition: width .6s;
+}
+
+.mini {
+    height: 6px;
+    width: 90px;
+    border-radius: 99px;
+    background: #fff9;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 6px;
+}
+
+.mini i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--acc), var(--deep));
+}
+
+.tg {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 99px;
+    background: #60a5fa;
+    border: 0;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.tg::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: .3s;
+}
+
+.tg.on {
+    background: #1e3a8a;
+    box-shadow: 0 0 14px var(--glow);
+}
+
+.tg.on::after {
+    left: 23px;
+}
+
+.feed {
+    padding: 0;
+}
+
+.feed li {
+    list-style: none;
+    padding: 8px 0 8px 16px;
+    border-left: 2px solid var(--line);
+    position: relative;
+    color: var(--mut);
+}
+
+.feed li::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 14px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acc);
+    box-shadow: 0 0 8px var(--glow);
+}
+
+.feed b {
+    color: var(--ink);
+}
+
+/* Click Ripple Circle Animation */
+.ew-btn-ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(59, 130, 246, 0.35) 65%, transparent 100%);
+    animation: ewBtnRipple 580ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    z-index: 2;
+}
+
+@keyframes ewBtnRipple {
+    to {
+        transform: scale(3.2);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }

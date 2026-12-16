@@ -523,6 +523,7 @@
             <label for="cp-category">Promotion Category</label>
             <select id="cp-category" class="form-select">
               <option value="CASTING_CALL">Casting / Audition Call</option>
+              <option value="MOVIE_POSTER">Movie Poster (Max 3 / Movie)</option>
               <option value="PROJECT_LAUNCH">Movie / Project Launch</option>
               <option value="PROMOTIONAL">Studio Promotional Post</option>
               <option value="TALENT_HUNT">Talent Hunt / Screen Test</option>
@@ -535,6 +536,7 @@
             <label for="cp-type">Media Format</label>
             <select id="cp-type" class="form-select">
               <option value="ANNOUNCEMENT">Announcement</option>
+              <option value="POSTER">Movie Poster</option>
               <option value="CASTING_UPDATE">Casting Update</option>
               <option value="PHOTO">Photo / Poster</option>
               <option value="VIDEO">Video / Showreel</option>
@@ -560,6 +562,7 @@
               <option value="">Studio-Wide Announcement (No specific project)</option>
               ${cpState.projects.map(pr => `<option value="${pr.id}" data-title="${esc(pr.projectTitle)}" data-city="${esc(pr.location || '')}" data-cat="${esc(pr.targetCategory || '')}" data-desc="${esc(pr.projectDetails || '')}">${esc(pr.projectTitle)} (${esc(pr.projectType || 'Project')})</option>`).join('')}
             </select>
+            <div id="cp-poster-quota" style="font-size:11.5px;margin-top:4px;color:#475569;font-weight:600;"></div>
           </div>
           <div class="ew-cp-field">
             <label for="cp-talent-sought">Talent / Roles Sought</label>
@@ -595,6 +598,7 @@
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="USER" checked> Users</label>
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="ACTOR" checked> Professionals</label>
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="INFLUENCER" checked> Influencers</label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="BRAND" checked> Brands</label>
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="VENDOR" checked> Vendors</label>
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="EVENT_MANAGEMENT" checked> Event Organizers</label>
               <label style="display:flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" class="cp-target-role" value="INVESTOR" checked> Investors</label>
@@ -623,6 +627,7 @@
             <input type="search" id="cp-filter-q" class="form-control" placeholder="Search posts..." style="height:36px;width:210px;">
             <select id="cp-filter-cat" class="form-select" style="height:36px;width:190px;">
               <option value="ALL">All Categories</option>
+              <option value="MOVIE_POSTER">Movie Poster</option>
               <option value="CASTING_CALL">Casting / Audition Call</option>
               <option value="PROJECT_LAUNCH">Project Launch</option>
               <option value="PROMOTIONAL">Studio Promotional</option>
@@ -653,6 +658,34 @@
 
     document.getElementById('cp-filter-q')?.addEventListener('input', renderPostsList);
     document.getElementById('cp-filter-cat')?.addEventListener('change', renderPostsList);
+
+    const updatePosterQuotaHint = () => {
+      const qEl = document.getElementById('cp-poster-quota');
+      if (!qEl) return;
+      const cat = String(document.getElementById('cp-category')?.value || '').toUpperCase();
+      const pType = String(document.getElementById('cp-type')?.value || '').toUpperCase();
+      const isPoster = cat === 'MOVIE_POSTER' || pType === 'POSTER';
+      if (!isPoster) {
+        qEl.textContent = '';
+        return;
+      }
+      const projId = document.getElementById('cp-project-id')?.value || '';
+      const titleVal = (document.getElementById('cp-title')?.value || '').trim().toLowerCase();
+      const used = (cpState.posts || []).filter((p) => {
+        if (cpState.editingPostId && Number(p.id) === Number(cpState.editingPostId)) return false;
+        const pIsPoster = String(p.category || '').toUpperCase() === 'MOVIE_POSTER' || String(p.postType || '').toUpperCase() === 'POSTER';
+        if (!pIsPoster) return false;
+        if (projId) return String(p.projectId || '') === String(projId);
+        return !p.projectId && titleVal && String(p.title || '').trim().toLowerCase() === titleVal;
+      }).length;
+      qEl.style.color = used >= 3 ? '#be123c' : '#0f766e';
+      qEl.textContent = `🎬 Movie Posters used for this movie: ${used} / 3${used >= 3 ? ' (Limit reached — delete an existing poster first)' : ''}`;
+    };
+    document.getElementById('cp-category')?.addEventListener('change', updatePosterQuotaHint);
+    document.getElementById('cp-type')?.addEventListener('change', updatePosterQuotaHint);
+    document.getElementById('cp-title')?.addEventListener('input', updatePosterQuotaHint);
+    document.getElementById('cp-project-id')?.addEventListener('change', updatePosterQuotaHint);
+    updatePosterQuotaHint();
 
     document.getElementById('cp-autofill-studio-btn')?.addEventListener('click', () => {
       const c = cpState.company || {};

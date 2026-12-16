@@ -200,6 +200,51 @@ public class ProductSeedingShipmentService {
         return merged.values().stream().map(s -> toDto(s, false)).toList();
     }
 
+    public Map<String, Object> getCreatorShippingStatus(Long brandId, Long talentId) {
+        if (brandId == null || talentId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand ID and Creator ID are required.");
+        }
+        TalentProfile t = talentRepo.findById(talentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Creator not found."));
+        boolean hasAccepted = hireRequestRepo.findByBrandId(brandId).stream()
+                .anyMatch(hr -> Objects.equals(hr.getTalentId(), talentId)
+                        && (hr.getStatus() == HireRequestStatus.ACCEPTED
+                        || hr.getStatus() == HireRequestStatus.HIRED_IN_ESCROW
+                        || hr.getStatus() == HireRequestStatus.COMPLETED))
+                || contractRepo.findByBrandIdOrderByUpdatedAtDesc(brandId).stream()
+                .anyMatch(c -> Objects.equals(c.getTalentId(), talentId) && c.getProfessionalSignedAt() != null);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("talentId", talentId);
+        out.put("professionalName", t.getFullName());
+        out.put("addressUnlocked", hasAccepted);
+        if (!hasAccepted) {
+            out.put("shippingAddress", null);
+            out.put("city", null);
+            out.put("pinCode", null);
+            out.put("contactNumber", null);
+            return out;
+        }
+        UserAccount creator = resolveProfessionalUser(null, t.getAccountEmail()).orElse(null);
+        String address = creator != null && creator.getShippingAddress() != null && !creator.getShippingAddress().isBlank()
+                ? creator.getShippingAddress().trim()
+                : null;
+        String city = creator != null && creator.getCity() != null && !creator.getCity().isBlank()
+                ? creator.getCity().trim()
+                : (t.getCity() != null && !t.getCity().isBlank() ? t.getCity().trim() : null);
+        String pinCode = creator != null && creator.getShippingPinCode() != null && !creator.getShippingPinCode().isBlank()
+                ? creator.getShippingPinCode().trim()
+                : null;
+        String phone = creator != null && creator.getPhone() != null && !creator.getPhone().isBlank()
+                ? creator.getPhone().trim()
+                : null;
+        out.put("shippingAddress", address != null ? address : city);
+        out.put("city", city);
+        out.put("pinCode", pinCode);
+        out.put("contactNumber", phone);
+        return out;
+    }
+
     @Transactional
     public Map<String, Object> createShipmentForBrand(Long brandId, Map<String, Object> body) {
         BrandProfile brand = brandRepo.findById(brandId)
@@ -276,6 +321,9 @@ public class ProductSeedingShipmentService {
         String nextStatus = body.containsKey("status") && !str(body.get("status")).isBlank()
                 ? str(body.get("status")).trim().toUpperCase(Locale.ROOT)
                 : s.getStatus();
+        if ("DISPATCHED".equals(nextStatus)) {
+            nextStatus = STATUS_SHIPPED;
+        }
         if (!VALID_STATUSES.contains(nextStatus)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid shipment status: " + nextStatus);
         }

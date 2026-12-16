@@ -28,19 +28,19 @@
             title: 'Brand Promotions, Influencers & Creative Professionals',
             desc: 'Launch sponsored campaigns, discover creators, manage deliverables, and scale brand collaborations across cinema and digital media.',
             primaryHref: '/brands-login.html',
-            secondaryHref: '/influencer-login.html'
+            secondaryHref: '/actors-login.html'
         }
     ];
 
     var WORKSPACE_DASHBOARDS = [
-        { title: 'Admin', pill: 'GOVERNANCE', description: 'Verify submitted documents, approve accounts, and oversee all 8 portals.', cta: 'Admin Login', href: '/admin-login.html', image: '/images/tour/tour-step1.jpg', iconBg: 'bg-rose-50 text-rose-600' },
-        { title: 'Professionals', pill: 'ACTOR \u2022 MODEL \u2022 CREATOR', description: 'Build your digital portfolio, apply to auditions, and pitch directly to Brand campaigns.', cta: 'Professionals Login', href: '/actors-login.html', image: '/images/home/hero-actors.jpg', iconBg: 'bg-red-50 text-red-600' },
-        { title: 'Vendors Management', pill: 'VENUES & EQUIPMENT', description: 'List shooting studios, lighting, sound, and gear, and pitch to Brand & Event shoots.', cta: 'Vendors Login', href: '/vendors-login.html', image: '/images/home/hero-venues.jpg', iconBg: 'bg-amber-50 text-amber-600' },
-        { title: 'Event Management', pill: 'SHOWS & PREMIERES', description: 'Organize live shows, concerts & award nights, book talent, and pitch brand sponsorships.', cta: 'Event Management Login', href: '/events-login', image: '/images/home/hero-concert.jpg', iconBg: 'bg-sky-50 text-sky-600' },
-        { title: 'Casting Productions', pill: 'STUDIOS & CASTING', description: 'Publish casting calls, showcase movies & reels, pitch investors, and shortlist verified talent.', cta: 'Casting Studio Login', href: '/login.html', image: '/images/home/hero-filmset.jpg', iconBg: 'bg-purple-50 text-purple-600' },
-        { title: 'Brand Promotions', pill: 'ADS & SPONSORSHIPS', description: 'Post ad & photoshoot campaigns and review incoming pitches in your Applicant Inbox.', cta: 'Brand Login', href: '/brands-login.html', image: '/images/home/hero-brands.jpg', iconBg: 'bg-emerald-50 text-emerald-600' },
-        { title: 'Users', pill: 'STREAMING & PASSES', description: 'Stream movies & trailers, book live event passes, and follow your favourite stars & brands.', cta: 'Users Login', href: '/users-login.html', image: '/images/home/hero-awards.jpg', iconBg: 'bg-violet-50 text-violet-600' },
-        { title: 'Investors', pill: 'EQUITY & DEAL ROOMS', description: 'Discover funding-open film slates, review studio pitches, and manage active Deal Rooms.', cta: 'Investor Login', href: '/investor-login.html', image: '/images/tour/tour-step4.jpg', iconBg: 'bg-teal-50 text-teal-600' }
+        { title: 'Admin', pill: 'GOVERNANCE', description: 'Verify submitted documents, approve accounts, and oversee all 8 portals.', cta: 'Admin Login', href: '/admin-login.html', image: '/images/tour/tour-step1.jpg', logo: '/images/studio-galaxy-stage.jpg', iconBg: 'bg-rose-50 text-rose-600' },
+        { title: 'Professionals', pill: 'ACTOR \u2022 MODEL \u2022 CREATOR', description: 'Build your digital portfolio, apply to auditions, and pitch directly to Brand campaigns.', cta: 'Professionals Login', href: '/actors-login.html', image: '/images/home/hero-actors.jpg', logo: '/images/talent-actor.jpg', iconBg: 'bg-red-50 text-red-600' },
+        { title: 'Vendors Management', pill: 'VENUES & EQUIPMENT', description: 'List shooting studios, lighting, sound, and gear, and pitch to Brand & Event shoots.', cta: 'Vendors Login', href: '/vendors-login.html', image: '/images/home/hero-venues.jpg', logo: '/images/vendor-slide-1.jpg', iconBg: 'bg-amber-50 text-amber-600' },
+        { title: 'Event Management', pill: 'SHOWS & PREMIERES', description: 'Organize live shows, concerts & award nights, book talent, and pitch brand sponsorships.', cta: 'Event Management Login', href: '/events-login', image: '/images/home/hero-concert.jpg', logo: '/images/home/hero-awards.jpg', iconBg: 'bg-sky-50 text-sky-600' },
+        { title: 'Casting Productions', pill: 'STUDIOS & CASTING', description: 'Publish casting calls, showcase movies & reels, pitch investors, and shortlist verified talent.', cta: 'Casting Studio Login', href: '/login.html', image: '/images/home/hero-filmset.jpg', logo: '/images/home/hero-direction-set.jpg', iconBg: 'bg-purple-50 text-purple-600' },
+        { title: 'Brand Promotions', pill: 'ADS & SPONSORSHIPS', description: 'Post ad & photoshoot campaigns and review incoming pitches in your Applicant Inbox.', cta: 'Brand Login', href: '/brands-login.html', image: '/images/home/hero-brands.jpg', logo: '/images/home/brand-woman-yellow-megaphone.png', iconBg: 'bg-emerald-50 text-emerald-600' },
+        { title: 'Users', pill: 'STREAMING & PASSES', description: 'Stream movies & trailers, book live event passes, and follow your favourite stars & brands.', cta: 'Users Login', href: '/users-login.html', image: '/images/home/hero-awards.jpg', logo: '/images/cinema-hall-bg.jpg', iconBg: 'bg-violet-50 text-violet-600' },
+        { title: 'Investors', pill: 'EQUITY & DEAL ROOMS', description: 'Discover funding-open film slates, review studio pitches, and manage active Deal Rooms.', cta: 'Investor Login', href: '/investor-login.html', image: '/images/tour/tour-step4.jpg', logo: '/images/avatars/producer-male-1.jpg', iconBg: 'bg-teal-50 text-teal-600' }
     ];
 
     // 1. Navbar dropdown & mobile menu
@@ -172,7 +172,7 @@
                 '</div>' +
                 '<div class="relative flex flex-1 flex-col px-5 pb-5 pt-3 sm:px-6 sm:pb-6">' +
                     '<div class="-mt-9 mb-3 flex items-end justify-between gap-2">' +
-                        '<span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white shadow-md ' + card.iconBg + '">&#9733;</span>' +
+                        '<span class="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border-2 border-white shadow-md ' + card.iconBg + '"><img src="' + card.logo + '" alt="" loading="lazy" class="h-full w-full object-cover object-[center_22%]" /></span>' +
                         '<span class="truncate rounded-full border border-slate-200 bg-white/95 px-3 py-1 text-[10px] font-bold tracking-wider text-slate-700 shadow-sm">' + card.pill + '</span>' +
                     '</div>' +
                     '<h3 class="mb-1.5 text-xl font-extrabold text-[#0B132B]">' + card.title + '</h3>' +

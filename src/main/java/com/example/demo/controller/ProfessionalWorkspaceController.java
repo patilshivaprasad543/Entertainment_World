@@ -94,6 +94,18 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EventPaymentRecordRepository eventPaymentRecordRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.SubscriptionService subscriptionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.RazorpayPaymentTransactionRepository razorpayTxRepo;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -193,7 +205,19 @@ public class ProfessionalWorkspaceController {
         res.put("castingPaidInr", castingPaidInr);
         res.put("castingPendingInr", castingPendingInr);
         res.put("videosCount", videoRepository.countByUser(me));
+        if (planGuardService != null) {
+            res.put("planUsage", planGuardService.getPlanStatus(me));
+        }
         return res;
+    }
+
+    @GetMapping("/plan-status")
+    public Map<String, Object> planStatus(HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        if (planGuardService == null) {
+            return Map.of("tier", "FREE", "planName", "Professional Free");
+        }
+        return planGuardService.getPlanStatus(me);
     }
 
     @GetMapping("/profile")
@@ -269,6 +293,7 @@ public class ProfessionalWorkspaceController {
     public List<Map<String, Object>> listVideos(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
         return videoRepository.findByUserOrderByUploadedAtDescIdDesc(me).stream()
+                .filter(v -> !"COMPANY_PROMO".equalsIgnoreCase(v.getVideoType()))
                 .map(this::toVideoMap)
                 .toList();
     }
@@ -283,6 +308,9 @@ public class ProfessionalWorkspaceController {
         UserAccount me = requireProfessional(request);
         if (title == null || title.isBlank() || file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video title and file are required.");
+        }
+        if (planGuardService != null) {
+            planGuardService.requireVideoUploadSlot(me);
         }
         Files.createDirectories(VIDEO_DIR);
         String safeName = UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "reel.mp4");
@@ -332,9 +360,132 @@ public class ProfessionalWorkspaceController {
         return Map.of("deleted", true);
     }
 
+    private int resolveCompanyPromoLimit(UserAccount me) {
+        if (planGuardService != null) {
+            return planGuardService.resolveLimits(me).promotionsLimit();
+        }
+        String tier = "FREE";
+        if (subscriptionService != null) {
+            UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(me);
+            if (active != null && active.getPlan() != null && active.getPlan().getTier() != null) {
+                tier = active.getPlan().getTier().trim().toUpperCase(Locale.ROOT);
+            }
+        }
+        return switch (tier) {
+            case "PRO" -> -1;
+            case "PREMIUM" -> 10;
+            default -> 2;
+        };
+    }
+
+    private String resolvePlanLabel(UserAccount me) {
+        if (subscriptionService != null) {
+            UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(me);
+            if (active != null && active.getPlan() != null) {
+                return active.getPlan().getPlanName();
+            }
+        }
+        return "Professional Free";
+    }
+
+    @GetMapping("/company-promos")
+    public Map<String, Object> listCompanyPromos(HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        List<Map<String, Object>> items = videoRepository.findByUserAndVideoTypeOrderByUploadedAtDescIdDesc(me, "COMPANY_PROMO")
+                .stream()
+                .map(this::toVideoMap)
+                .toList();
+        int limit = resolveCompanyPromoLimit(me);
+        long used = planGuardService != null ? planGuardService.countMonthlyPromotions(me) : items.size();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("planName", resolvePlanLabel(me));
+        out.put("limit", limit);
+        out.put("used", used);
+        out.put("items", items);
+        return out;
+    }
+
+    @PostMapping(value = "/company-promos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadCompanyPromo(
+            @RequestParam("title") String title,
+            @RequestParam("companyName") String companyName,
+            @RequestParam(value = "category", defaultValue = "Brand Commercial") String category,
+            @RequestParam(value = "description", required = false, defaultValue = "") String description,
+            @RequestParam(value = "videoUrl", required = false, defaultValue = "") String externalVideoUrl,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            HttpServletRequest request
+    ) throws IOException {
+        UserAccount me = requireProfessional(request);
+        if (title == null || title.isBlank() || companyName == null || companyName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promo title and company name are required.");
+        }
+        if (planGuardService != null) {
+            planGuardService.requirePromotionSlot(me);
+        } else {
+            int limit = resolveCompanyPromoLimit(me);
+            long used = videoRepository.countByUserAndVideoType(me, "COMPANY_PROMO");
+            if (limit >= 0 && used >= limit) {
+                throw new ResponseStatusException(
+                        HttpStatus.PAYMENT_REQUIRED,
+                        "Plan limit reached: Your " + resolvePlanLabel(me) + " plan allows up to " + limit
+                                + " promotions. Upgrade your plan in Plans & Billing to upload more."
+                );
+            }
+        }
+
+        boolean hasFile = file != null && !file.isEmpty();
+        String trimmedUrl = externalVideoUrl == null ? "" : externalVideoUrl.trim();
+        if (!hasFile && trimmedUrl.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a video file or provide a video URL.");
+        }
+        if (!hasFile && !trimmedUrl.startsWith("http://") && !trimmedUrl.startsWith("https://")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video URL must start with http:// or https://");
+        }
+
+        ProfessionalVideo video = new ProfessionalVideo();
+        video.setUser(me);
+        video.setVideoType("COMPANY_PROMO");
+        video.setTitle(title.trim());
+        video.setCompanyName(companyName.trim());
+        video.setCategory(category == null || category.isBlank() ? "Brand Commercial" : category.trim());
+        video.setDescription(description == null ? "" : description.trim());
+
+        if (hasFile) {
+            Files.createDirectories(VIDEO_DIR);
+            String safeName = UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "company-promo.mp4");
+            Files.copy(file.getInputStream(), VIDEO_DIR.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
+            video.setFileName(safeName);
+            video.setVideoUrl("/api/professional/videos/file/" + safeName);
+            video.setMimeType(file.getContentType());
+            video.setSizeBytes(file.getSize());
+            video.setDurationLabel(Math.max(1, Math.round(file.getSize() / (1024.0 * 1024.0))) + " MB");
+        } else {
+            video.setVideoUrl(trimmedUrl);
+            video.setDurationLabel("External Link");
+        }
+
+        ProfessionalVideo saved = videoRepository.save(video);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toVideoMap(saved));
+    }
+
+    @DeleteMapping("/company-promos/{id}")
+    public Map<String, Boolean> deleteCompanyPromo(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        ProfessionalVideo video = videoRepository.findByIdAndUser(id, me)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Company promotional video not found."));
+        if (!"COMPANY_PROMO".equalsIgnoreCase(video.getVideoType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a company promotional video.");
+        }
+        videoRepository.delete(video);
+        return Map.of("deleted", true);
+    }
+
     @GetMapping("/availability")
     public List<Map<String, Object>> listAvailability(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.syncAndListForUser(me);
+        }
         return availabilityRepository.findByUserOrderByAvailableDateAsc(me).stream()
                 .map(a -> Map.<String, Object>of(
                         "id", a.getId(),
@@ -352,12 +503,16 @@ public class ProfessionalWorkspaceController {
         if (dateStr.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Date is required.");
         LocalDate date = LocalDate.parse(dateStr);
         String status = body.getOrDefault("status", "AVAILABLE").toUpperCase(Locale.ROOT);
+        String note = body.getOrDefault("note", "").trim();
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.markManualAvailability(me, date, status, note);
+        }
         ProfessionalAvailability item = availabilityRepository.findByUserAndAvailableDate(me, date)
                 .orElseGet(ProfessionalAvailability::new);
         item.setUser(me);
         item.setAvailableDate(date);
         item.setStatus(status);
-        item.setNote(body.getOrDefault("note", "").trim());
+        item.setNote(note);
         ProfessionalAvailability saved = availabilityRepository.save(item);
         syncAvailabilityLabelFromCalendar(me);
         return Map.of("id", saved.getId(), "date", saved.getAvailableDate().toString(), "status", saved.getStatus(), "note", saved.getNote());
@@ -366,6 +521,10 @@ public class ProfessionalWorkspaceController {
     @DeleteMapping("/availability/{date}")
     public Map<String, Boolean> deleteAvailability(@PathVariable("date") String date, HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.deleteOrClearAvailability(me, LocalDate.parse(date));
+            return Map.of("deleted", true);
+        }
         availabilityRepository.findByUserAndAvailableDate(me, LocalDate.parse(date))
                 .ifPresent(availabilityRepository::delete);
         syncAvailabilityLabelFromCalendar(me);
@@ -791,6 +950,9 @@ public class ProfessionalWorkspaceController {
             }
             blockedDates = blockShootingDatesForProfessional(me, saved, linkedContract, proj);
         }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
 
         castingCompanyRepo.findById(saved.getCompanyId()).ifPresent(company ->
                 notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
@@ -909,6 +1071,9 @@ public class ProfessionalWorkspaceController {
         }
         CastingProject proj = castingProjectRepo.findById(saved.getProjectId()).orElse(null);
         List<String> blockedDates = blockShootingDatesForProfessional(me, linkedOffer, saved, proj);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
         final String appNextStatus = confirmed ? "CONFIRMED" : "CONTRACT_SIGNED";
         Long appId = saved.getApplicationId();
         if (appId != null) {
@@ -1006,6 +1171,9 @@ public class ProfessionalWorkspaceController {
         }
         if (!blocked.isEmpty()) {
             syncAvailabilityLabelFromCalendar(me);
+        }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
         }
         return blocked;
     }
@@ -1554,6 +1722,141 @@ public class ProfessionalWorkspaceController {
             }
         }
 
+        // Include Brand Invitations / Monthly Retainer Razorpay payouts
+        Optional<TalentProfile> myTalentOpt = talentRepo.findByAccountEmailIgnoreCase(me.getEmail());
+        if (myTalentOpt.isPresent()) {
+            Map<Long, BrandProfile> brandMap = brandProfileRepo.findAll().stream()
+                    .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+            tools.jackson.databind.ObjectMapper wfMapper = new tools.jackson.databind.ObjectMapper();
+            for (HireRequest hr : hireRequestRepo.findByTalentIdOrderBySentAtDesc(myTalentOpt.get().getId())) {
+                Map<String, Object> wfMap = new LinkedHashMap<>();
+                if (hr.getWorkflowStateJson() != null && !hr.getWorkflowStateJson().isBlank()) {
+                    try {
+                        wfMap = wfMapper.readValue(hr.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                    } catch (Exception ignored) {}
+                }
+                BrandProfile bp = hr.getBrandId() != null ? brandMap.get(hr.getBrandId()) : null;
+                String brandName = bp != null && bp.getBrandName() != null ? bp.getBrandName() : "Brand Partner";
+                String campTitle = hr.getCampaignTitle() != null && !hr.getCampaignTitle().isBlank() ? hr.getCampaignTitle() : "Brand Collaboration";
+                boolean addedMonth = false;
+                Object rawMonths = wfMap.get("months");
+                if (rawMonths instanceof List<?> mList) {
+                    for (int idx = 0; idx < mList.size(); idx++) {
+                        Object mo = mList.get(idx);
+                        if (!(mo instanceof Map<?, ?> mMap)) continue;
+                        if (!Boolean.TRUE.equals(mMap.get("payoutReleased"))) continue;
+                        addedMonth = true;
+                        BigDecimal mAmt = mMap.get("amount") != null ? new BigDecimal(String.valueOf(mMap.get("amount"))) : BigDecimal.ZERO;
+                        if (mAmt.compareTo(BigDecimal.ZERO) <= 0) continue;
+                        String mLabel = mMap.get("label") != null ? String.valueOf(mMap.get("label")) : ("Month " + (idx + 1));
+                        String mInv = mMap.get("invoiceNumber") != null ? String.valueOf(mMap.get("invoiceNumber")) : "";
+                        String mRzp = mMap.get("razorpayPaymentId") != null ? String.valueOf(mMap.get("razorpayPaymentId")) : "";
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("id", "BRAND-INV-" + hr.getId() + "-M" + (idx + 1));
+                        row.put("source", "BRANDS");
+                        row.put("sourceLabel", "Brands");
+                        row.put("relatedModule", "BRAND_INVITATION_MONTHLY");
+                        row.put("reference", !mInv.isBlank() ? mInv : (!mRzp.isBlank() ? mRzp : ("INV-" + hr.getId() + "-M" + (idx + 1))));
+                        row.put("payerName", brandName);
+                        row.put("title", campTitle + " (" + mLabel + ")");
+                        row.put("paymentType", "Monthly Retainer Paid");
+                        row.put("totalAmount", mAmt);
+                        row.put("advanceAmount", BigDecimal.ZERO);
+                        row.put("advancePaidAmount", BigDecimal.ZERO);
+                        row.put("paidAmount", mAmt);
+                        row.put("pendingAmount", BigDecimal.ZERO);
+                        row.put("paymentStatus", "PAID");
+                        row.put("paymentMethod", "RAZORPAY");
+                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
+                        row.put("paymentDateTime", dt != null ? dt.toString() : "");
+                        row.put("notes", !mRzp.isBlank() ? ("Razorpay: " + mRzp) : "Razorpay Monthly Milestone Payout");
+                        items.add(row);
+                    }
+                }
+                if (!addedMonth && (Boolean.TRUE.equals(wfMap.get("payoutReleased")) || hr.getStatus() == HireRequestStatus.COMPLETED)) {
+                    BigDecimal amt = hr.getNegotiatedPrice() != null && hr.getNegotiatedPrice().compareTo(BigDecimal.ZERO) > 0
+                            ? hr.getNegotiatedPrice() : nonNullAmt(hr.getBudget());
+                    if (amt.compareTo(BigDecimal.ZERO) > 0) {
+                        String invNo = wfMap.get("invoiceNumber") != null ? String.valueOf(wfMap.get("invoiceNumber")) : "";
+                        String rzpId = wfMap.get("razorpayPaymentId") != null ? String.valueOf(wfMap.get("razorpayPaymentId")) : "";
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("id", "BRAND-INV-" + hr.getId());
+                        row.put("source", "BRANDS");
+                        row.put("sourceLabel", "Brands");
+                        row.put("relatedModule", "BRAND_INVITATION_PAYOUT");
+                        row.put("reference", !invNo.isBlank() ? invNo : (!rzpId.isBlank() ? rzpId : ("INV-" + hr.getId())));
+                        row.put("payerName", brandName);
+                        row.put("title", campTitle);
+                        row.put("paymentType", "Full Payment Paid");
+                        row.put("totalAmount", amt);
+                        row.put("advanceAmount", BigDecimal.ZERO);
+                        row.put("advancePaidAmount", BigDecimal.ZERO);
+                        row.put("paidAmount", amt);
+                        row.put("pendingAmount", BigDecimal.ZERO);
+                        row.put("paymentStatus", "PAID");
+                        row.put("paymentMethod", "RAZORPAY");
+                        java.time.LocalDateTime dt = hr.getRespondedAt() != null ? hr.getRespondedAt() : hr.getSentAt();
+                        row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
+                        row.put("paymentDateTime", dt != null ? dt.toString() : "");
+                        row.put("notes", !rzpId.isBlank() ? ("Razorpay: " + rzpId) : "Razorpay Brand Payout");
+                        items.add(row);
+                    }
+                }
+            }
+            if (razorpayTxRepo != null) {
+                Map<Long, HireRequest> myHireMap = hireRequestRepo.findByTalentIdOrderBySentAtDesc(myTalentOpt.get().getId()).stream()
+                        .collect(Collectors.toMap(HireRequest::getId, Function.identity(), (a, b) -> a));
+                Set<String> seenIds = items.stream().map(r -> String.valueOf(r.get("id"))).collect(Collectors.toSet());
+                java.util.regex.Pattern mPat = java.util.regex.Pattern.compile("^brand_inv_m_(\\d+)_(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE);
+                java.util.regex.Pattern fPat = java.util.regex.Pattern.compile("^brand_inv_(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE);
+                for (com.example.demo.model.RazorpayPaymentTransaction tx : razorpayTxRepo.findTop100ByOrderByIdDesc()) {
+                    if (!"PAID".equalsIgnoreCase(tx.getStatus())) continue;
+                    String rcpt = tx.getReceipt() == null ? "" : tx.getReceipt().trim();
+                    Long hrId = null;
+                    Integer mNum = null;
+                    java.util.regex.Matcher mm = mPat.matcher(rcpt);
+                    java.util.regex.Matcher fm = fPat.matcher(rcpt);
+                    if (mm.matches()) {
+                        mNum = Integer.valueOf(mm.group(1));
+                        hrId = Long.valueOf(mm.group(2));
+                    } else if (fm.matches()) {
+                        hrId = Long.valueOf(fm.group(1));
+                    }
+                    if (hrId == null || !myHireMap.containsKey(hrId)) continue;
+                    String rowId = mNum != null ? ("BRAND-INV-" + hrId + "-M" + mNum) : ("BRAND-INV-" + hrId);
+                    if (!seenIds.add(rowId)) continue;
+                    HireRequest hr = myHireMap.get(hrId);
+                    BrandProfile bp = hr.getBrandId() != null ? brandMap.get(hr.getBrandId()) : null;
+                    String brandName = bp != null && bp.getBrandName() != null ? bp.getBrandName() : "Brand Partner";
+                    String campTitle = hr.getCampaignTitle() != null && !hr.getCampaignTitle().isBlank() ? hr.getCampaignTitle() : "Brand Collaboration";
+                    BigDecimal amt = nonNullAmt(tx.getAmountInr());
+                    if (amt.compareTo(BigDecimal.ZERO) <= 0) continue;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rowId);
+                    row.put("source", "BRANDS");
+                    row.put("sourceLabel", "Brands");
+                    row.put("relatedModule", mNum != null ? "BRAND_INVITATION_MONTHLY" : "BRAND_INVITATION_PAYOUT");
+                    row.put("reference", tx.getRazorpayPaymentId() != null ? tx.getRazorpayPaymentId() : rcpt);
+                    row.put("payerName", brandName);
+                    row.put("title", mNum != null ? (campTitle + " (Month " + mNum + ")") : campTitle);
+                    row.put("paymentType", mNum != null ? "Monthly Retainer Paid" : "Full Payment Paid");
+                    row.put("totalAmount", amt);
+                    row.put("advanceAmount", BigDecimal.ZERO);
+                    row.put("advancePaidAmount", BigDecimal.ZERO);
+                    row.put("paidAmount", amt);
+                    row.put("pendingAmount", BigDecimal.ZERO);
+                    row.put("paymentStatus", "PAID");
+                    row.put("paymentMethod", "RAZORPAY");
+                    java.time.LocalDateTime dt = tx.getVerifiedAt() != null ? tx.getVerifiedAt() : tx.getCreatedAt();
+                    row.put("paymentDate", dt != null ? dt.toLocalDate().toString() : "");
+                    row.put("paymentDateTime", dt != null ? dt.toString() : "");
+                    row.put("notes", "Razorpay: " + (tx.getRazorpayPaymentId() != null ? tx.getRazorpayPaymentId() : tx.getInternalTxnRef()));
+                    items.add(row);
+                }
+            }
+        }
+
         items.sort((a, b) -> {
             String da = String.valueOf(a.getOrDefault("paymentDateTime", ""));
             if (da.isBlank()) da = String.valueOf(a.getOrDefault("paymentDate", ""));
@@ -1572,6 +1875,7 @@ public class ProfessionalWorkspaceController {
         for (String src : List.of("EVENTS", "BRANDS", "MOVIES")) {
             Map<String, Object> sMap = new LinkedHashMap<>();
             sMap.put("count", 0);
+            sMap.put("invoicesCount", 0);
             sMap.put("totalInr", BigDecimal.ZERO);
             sMap.put("advancePaidInr", BigDecimal.ZERO);
             sMap.put("paidInr", BigDecimal.ZERO);
@@ -1579,6 +1883,7 @@ public class ProfessionalWorkspaceController {
             bySource.put(src, sMap);
         }
 
+        int invoicesReadyCount = 0;
         for (Map<String, Object> row : items) {
             String src = String.valueOf(row.get("source"));
             BigDecimal t = (BigDecimal) row.get("totalAmount");
@@ -1586,11 +1891,21 @@ public class ProfessionalWorkspaceController {
             BigDecimal pd = (BigDecimal) row.get("paidAmount");
             BigDecimal pn = (BigDecimal) row.get("pendingAmount");
             String st = String.valueOf(row.get("paymentStatus"));
+            boolean invoiceAvailable = pd != null && pd.compareTo(BigDecimal.ZERO) > 0;
+            String rawRef = row.get("reference") == null ? "" : String.valueOf(row.get("reference")).trim();
+            String invNo = !rawRef.isEmpty()
+                    ? (rawRef.toUpperCase(Locale.ROOT).startsWith("INV-") ? rawRef : "INV-" + rawRef)
+                    : "INV-PRO-" + String.valueOf(row.get("id"));
+            row.put("invoiceNumber", invNo);
+            row.put("invoiceAvailable", invoiceAvailable);
+            row.put("invoiceType", invoiceAvailable ? "TAX_INVOICE" : "PROFORMA");
+            row.put("invoiceLabel", invoiceAvailable ? "Tax Invoice Ready" : "Proforma / Pending");
+            if (invoiceAvailable) invoicesReadyCount++;
 
             totalContracted = totalContracted.add(t);
             advancePaidTotal = advancePaidTotal.add(ap);
             totalPaid = totalPaid.add(pd);
-            if ("PAID".equals(st) || "REIMBURSED".equals(st)) {
+            if ("PAID".equals(st) || "FULL_PAID".equals(st) || "REIMBURSED".equals(st)) {
                 fullPaidTotal = fullPaidTotal.add(pd);
             }
             pendingTotal = pendingTotal.add(pn);
@@ -1598,6 +1913,9 @@ public class ProfessionalWorkspaceController {
             Map<String, Object> sMap = bySource.get(src);
             if (sMap != null) {
                 sMap.put("count", ((Integer) sMap.get("count")) + 1);
+                if (invoiceAvailable) {
+                    sMap.put("invoicesCount", ((Integer) sMap.get("invoicesCount")) + 1);
+                }
                 sMap.put("totalInr", ((BigDecimal) sMap.get("totalInr")).add(t));
                 sMap.put("advancePaidInr", ((BigDecimal) sMap.get("advancePaidInr")).add(ap));
                 sMap.put("paidInr", ((BigDecimal) sMap.get("paidInr")).add(pd));
@@ -1607,6 +1925,7 @@ public class ProfessionalWorkspaceController {
 
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("totalRecords", items.size());
+        summary.put("invoicesReadyCount", invoicesReadyCount);
         summary.put("totalContractedInr", totalContracted);
         summary.put("advancePaidInr", advancePaidTotal);
         summary.put("fullPaidInr", fullPaidTotal);
@@ -1681,6 +2000,9 @@ public class ProfessionalWorkspaceController {
         b.setStatus(status);
         b.setUpdatedAt(LocalDateTime.now());
         EventProfessionalBooking saved = eventBookingRepository.save(b);
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
+        }
 
         vendorNotificationRepository.save(new VendorNotification(
                 saved.getOrganizer(),
@@ -1714,15 +2036,46 @@ public class ProfessionalWorkspaceController {
                     m.put("brandName", company.get("brandName"));
                     m.put("company", company);
                     m.put("campaignId", r.getCampaignId());
-                    m.put("campaignTitle", r.getCampaignTitle() != null ? r.getCampaignTitle() : (campaign != null ? campaign.getTitle() : "Brand Collaboration"));
+                    m.put("campaignTitle", r.getCampaignTitle() != null && !r.getCampaignTitle().isBlank()
+                            ? r.getCampaignTitle()
+                            : (campaign != null ? campaign.getTitle() : "Brand Collaboration"));
                     m.put("shootType", campaign != null && campaign.getShootType() != null ? campaign.getShootType() : "Brand Campaign");
-                    m.put("city", campaign != null && campaign.getShootCity() != null ? campaign.getShootCity() : "Remote");
-                    m.put("budgetPerTalent", campaign != null ? campaign.getBudgetPerTalent() : BigDecimal.ZERO);
-                    m.put("deliverables", campaign != null && campaign.getDeliverables() != null ? campaign.getDeliverables() : "");
+                    String workMode = r.getWorkMode() != null && !r.getWorkMode().isBlank()
+                            ? r.getWorkMode()
+                            : (campaign != null && campaign.getShootCity() != null && !campaign.getShootCity().isBlank() ? campaign.getShootCity() : "Remote");
+                    m.put("city", workMode);
+                    m.put("workMode", workMode);
+                    BigDecimal resolvedBudget = r.getBudget() != null && r.getBudget().compareTo(BigDecimal.ZERO) > 0
+                            ? r.getBudget()
+                            : (campaign != null && campaign.getBudgetPerTalent() != null ? campaign.getBudgetPerTalent() : BigDecimal.ZERO);
+                    m.put("budgetPerTalent", resolvedBudget);
+                    m.put("budget", resolvedBudget);
+                    String resolvedDeliverables = r.getDeliverables() != null && !r.getDeliverables().isBlank()
+                            ? r.getDeliverables()
+                            : (campaign != null && campaign.getDeliverables() != null ? campaign.getDeliverables() : "");
+                    m.put("deliverables", resolvedDeliverables);
                     m.put("message", r.getMessage() == null ? "" : r.getMessage());
                     m.put("negotiatedPrice", r.getNegotiatedPrice());
                     m.put("negotiationNote", r.getNegotiationNote() == null ? "" : r.getNegotiationNote());
                     m.put("requiresPhysicalShipment", r.isRequiresPhysicalShipment());
+                    m.put("draftUrl", r.getDraftUrl() == null ? "" : r.getDraftUrl());
+                    m.put("collaborationCategory", r.getCollaborationCategory());
+                    m.put("paymentStructure", r.getPaymentStructure());
+                    m.put("contractRequired", r.isContractRequired());
+                    m.put("contractId", r.getContractId());
+                    m.put("categoryDetailsJson", r.getCategoryDetailsJson());
+                    m.put("workflowStateJson", r.getWorkflowStateJson());
+                    boolean includeGst = true;
+                    if (r.getCategoryDetailsJson() != null && !r.getCategoryDetailsJson().isBlank()) {
+                        try {
+                            tools.jackson.databind.ObjectMapper jm = new tools.jackson.databind.ObjectMapper();
+                            Map<String, Object> dm = jm.readValue(r.getCategoryDetailsJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                            if (dm.containsKey("gstApplicable")) {
+                                includeGst = Boolean.TRUE.equals(dm.get("gstApplicable")) || "true".equalsIgnoreCase(String.valueOf(dm.get("gstApplicable")));
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    m.put("includeGst", includeGst);
                     m.put("status", r.getStatus().name());
                     m.put("sentAt", r.getSentAt() != null ? r.getSentAt().toLocalDate().toString() : "");
                     Object brandUserIdObj = company.get("brandUserId");
@@ -1821,6 +2174,12 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NetworkConnectionRepository networkConnectionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.NotificationRepository brandNotificationRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.ProductSeedingShipmentRepository shipmentRepo;
+
     @jakarta.annotation.PostConstruct
     public void ensureHireRequestStatusColumn() {
         if (jdbcTemplate == null) return;
@@ -1829,6 +2188,9 @@ public class ProfessionalWorkspaceController {
         } catch (Exception ignored) {
             // Ignored on non-MySQL dialects (e.g. H2 in tests)
         }
+        try {
+            jdbcTemplate.execute("ALTER TABLE hire_requests MODIFY COLUMN contract_required BIT(1) NOT NULL DEFAULT 0");
+        } catch (Exception ignored) {}
     }
 
     @PostMapping("/brand-invitations/{id}/respond")
@@ -1861,14 +2223,172 @@ public class ProfessionalWorkspaceController {
             hire.setStatus("DECLINED".equals(action) ? HireRequestStatus.DECLINED : HireRequestStatus.ACCEPTED);
         }
         HireRequest saved = hireRequestRepo.save(hire);
-        if (saved.getStatus() == HireRequestStatus.ACCEPTED && shipmentService != null) {
-            shipmentService.unlockForAcceptedInvitation(saved);
+        String shippingAddress = strOrNull(body.get("shippingAddress"));
+        String shipCity = strOrNull(body.get("city"));
+        String shipState = strOrNull(body.get("state"));
+        String pinCode = strOrNull(body.get("pinCode"));
+        String contactNumber = strOrNull(body.get("contactNumber"));
+        String fullFormattedAddress = shippingAddress != null ? shippingAddress.trim() : "";
+        if (!fullFormattedAddress.isBlank()) {
+            if (shipCity != null && !shipCity.isBlank() && !fullFormattedAddress.toLowerCase(Locale.ROOT).contains(shipCity.trim().toLowerCase(Locale.ROOT))) {
+                fullFormattedAddress += ", " + shipCity.trim();
+            }
+            if (shipState != null && !shipState.isBlank() && !fullFormattedAddress.toLowerCase(Locale.ROOT).contains(shipState.trim().toLowerCase(Locale.ROOT))) {
+                fullFormattedAddress += ", " + shipState.trim();
+            }
+        }
+        if (saved.getStatus() == HireRequestStatus.ACCEPTED) {
+            boolean hasGstFields = body.containsKey("creatorGstApplicable") || body.containsKey("creatorGstRegistered")
+                    || body.containsKey("creatorGstin") || body.containsKey("gstAmount")
+                    || body.containsKey("finalTotalAmount") || body.containsKey("finalPayableAmount") || body.containsKey("totalPayable");
+            boolean hasAddrFields = !fullFormattedAddress.isBlank() || pinCode != null || contactNumber != null;
+            if (hasGstFields || hasAddrFields || saved.isContractRequired()) {
+                try {
+                    tools.jackson.databind.ObjectMapper jm = new tools.jackson.databind.ObjectMapper();
+                    Map<String, Object> wfMap = (saved.getWorkflowStateJson() != null && !saved.getWorkflowStateJson().isBlank())
+                            ? jm.readValue(saved.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
+                            : new LinkedHashMap<>();
+                    if (saved.isContractRequired()) {
+                        String existingCtrSt = wfMap.get("contractStatus") != null ? String.valueOf(wfMap.get("contractStatus")).trim().toUpperCase(Locale.ROOT) : "";
+                        if (existingCtrSt.isEmpty() && !Boolean.TRUE.equals(wfMap.get("contractSigned"))) {
+                            wfMap.put("contractStatus", "AWAITING_BRAND_CONTRACT");
+                            wfMap.put("contractSigned", false);
+                        }
+                    }
+                    Object rawGst = body.containsKey("creatorGstApplicable") ? body.get("creatorGstApplicable") : body.get("creatorGstRegistered");
+                    if (rawGst != null) {
+                        boolean reg = Boolean.TRUE.equals(rawGst) || "true".equalsIgnoreCase(String.valueOf(rawGst));
+                        wfMap.put("creatorGstRegistered", reg);
+                        wfMap.put("creatorGstApplicable", reg);
+                    }
+                    if (body.get("creatorGstin") != null) {
+                        wfMap.put("creatorGstin", String.valueOf(body.get("creatorGstin")).trim().toUpperCase(Locale.ROOT));
+                    }
+                    if (body.get("gstAmount") != null) {
+                        wfMap.put("gstAmount", body.get("gstAmount"));
+                    }
+                    Object rawTotal = body.get("finalTotalAmount") != null ? body.get("finalTotalAmount")
+                            : (body.get("finalPayableAmount") != null ? body.get("finalPayableAmount") : body.get("totalPayable"));
+                    if (rawTotal != null) {
+                        wfMap.put("totalPayable", rawTotal);
+                        wfMap.put("finalTotalAmount", rawTotal);
+                        wfMap.put("finalPayableAmount", rawTotal);
+                    }
+                    if (!fullFormattedAddress.isBlank()) wfMap.put("shippingAddress", fullFormattedAddress);
+                    if (pinCode != null && !pinCode.isBlank()) wfMap.put("pinCode", pinCode.trim());
+                    if (contactNumber != null && !contactNumber.isBlank()) wfMap.put("contactNumber", contactNumber.trim());
+                    saved.setWorkflowStateJson(jm.writeValueAsString(wfMap));
+                    saved = hireRequestRepo.save(saved);
+                } catch (Exception ignored) {}
+            }
+            if (!fullFormattedAddress.isBlank()) {
+                me.setShippingAddress(fullFormattedAddress);
+                userAccountRepository.save(me);
+            }
+            if (shipmentService != null) {
+                shipmentService.unlockForAcceptedInvitation(saved);
+            }
+            if (shipmentRepo != null && (!fullFormattedAddress.isBlank() || pinCode != null || contactNumber != null)) {
+                final String finalAddr = fullFormattedAddress;
+                shipmentRepo.findByInvitationId(saved.getId()).ifPresent(sh -> {
+                    if (!finalAddr.isBlank()) sh.setShippingAddress(finalAddr);
+                    if (pinCode != null && !pinCode.isBlank()) sh.setPinCode(pinCode.trim());
+                    if (contactNumber != null && !contactNumber.isBlank()) sh.setContactNumber(contactNumber.trim());
+                    sh.setAddressUnlocked(true);
+                    shipmentRepo.save(sh);
+                });
+            }
+            if (brandNotificationRepo != null && saved.getBrandId() != null) {
+                com.talentplatform.brand.model.Notification bn = new com.talentplatform.brand.model.Notification();
+                bn.setBrandId(saved.getBrandId());
+                bn.setType("INVITATION_ACCEPTED");
+                String creatorName = talent.getFullName() != null ? talent.getFullName() : me.getFullName();
+                String campName = saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Collaboration";
+                String addrSuffix = (shippingAddress != null && !shippingAddress.isBlank())
+                        ? " — Delivery Address: " + shippingAddress.trim() + (pinCode != null && !pinCode.isBlank() ? " (" + pinCode.trim() + ")" : "")
+                        : "";
+                bn.setMessage(creatorName + " accepted your invitation for " + campName + "." + addrSuffix);
+                brandNotificationRepo.save(bn);
+            }
+        }
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUser(me);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", saved.getId());
         out.put("status", saved.getStatus().name());
         out.put("negotiatedPrice", saved.getNegotiatedPrice());
         out.put("negotiationNote", saved.getNegotiationNote() == null ? "" : saved.getNegotiationNote());
+        return out;
+    }
+
+    @PatchMapping("/brand-invitations/{id}/workflow")
+    public Map<String, Object> updateCreatorInvitationWorkflow(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount me = requireProfessional(request);
+        TalentProfile talent = talentRepo.findByAccountEmailIgnoreCase(me.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Creator profile not found."));
+        HireRequest hire = hireRequestRepo.findById(id)
+                .filter(r -> Objects.equals(r.getTalentId(), talent.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand invitation not found."));
+        if (body.containsKey("draftUrl")) {
+            hire.setDraftUrl(strOrNull(body.get("draftUrl")));
+        }
+        if (body.containsKey("workflowStateJson")) {
+            Object rawWf = body.get("workflowStateJson");
+            hire.setWorkflowStateJson(rawWf != null ? String.valueOf(rawWf) : null);
+        }
+        HireRequest saved = hireRequestRepo.save(hire);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", saved.getId());
+        out.put("status", saved.getStatus().name());
+        out.put("draftUrl", saved.getDraftUrl() == null ? "" : saved.getDraftUrl());
+        out.put("workflowStateJson", saved.getWorkflowStateJson());
+        return out;
+    }
+
+    @PostMapping(value = "/brand-invitations/{id}/upload-draft", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> uploadCreatorDraftVideo(
+            @PathVariable("id") Long id,
+            @RequestParam("file") MultipartFile file,
+            HttpServletRequest request
+    ) throws IOException {
+        UserAccount me = requireProfessional(request);
+        TalentProfile talent = talentRepo.findByAccountEmailIgnoreCase(me.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Creator profile not found."));
+        HireRequest hire = hireRequestRepo.findById(id)
+                .filter(r -> Objects.equals(r.getTalentId(), talent.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand invitation not found."));
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a video file to upload.");
+        }
+        Files.createDirectories(VIDEO_DIR);
+        String safeName = "draft_" + id + "_" + UUID.randomUUID() + "_" + sanitizeFilename(file.getOriginalFilename(), "draft.mp4");
+        Files.copy(file.getInputStream(), VIDEO_DIR.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
+        String draftVideoUrl = "/api/professional/videos/file/" + safeName;
+        hire.setDraftUrl(draftVideoUrl);
+        try {
+            tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
+            Map<String, Object> wfMap = (hire.getWorkflowStateJson() != null && !hire.getWorkflowStateJson().isBlank())
+                    ? mapper.readValue(hire.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
+                    : new LinkedHashMap<>();
+            wfMap.put("draftVideoUrl", draftVideoUrl);
+            if (!"APPROVED".equalsIgnoreCase(String.valueOf(wfMap.getOrDefault("draftStatus", "")))) {
+                wfMap.put("draftStatus", "SUBMITTED");
+            }
+            hire.setWorkflowStateJson(mapper.writeValueAsString(wfMap));
+        } catch (Exception ignored) {}
+        HireRequest saved = hireRequestRepo.save(hire);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", saved.getId());
+        out.put("status", saved.getStatus().name());
+        out.put("draftUrl", draftVideoUrl);
+        out.put("draftVideoUrl", draftVideoUrl);
+        out.put("workflowStateJson", saved.getWorkflowStateJson());
         return out;
     }
 
@@ -1985,6 +2505,9 @@ public class ProfessionalWorkspaceController {
         m.put("category", v.getCategory());
         m.put("videoUrl", v.getVideoUrl());
         m.put("durationLabel", v.getDurationLabel());
+        m.put("videoType", v.getVideoType() != null ? v.getVideoType() : "PORTFOLIO");
+        m.put("companyName", v.getCompanyName() != null ? v.getCompanyName() : "");
+        m.put("description", v.getDescription() != null ? v.getDescription() : "");
         m.put("uploadedAt", v.getUploadedAt() != null ? v.getUploadedAt().toLocalDate().toString() : "");
         return m;
     }

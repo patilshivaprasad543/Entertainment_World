@@ -38,7 +38,11 @@ import java.util.*;
 @RequestMapping("/api/dashboard")
 public class CastingRequirementsController {
 
-    private static final Set<String> LOCKED_CANDIDATE_STATUSES = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONFIRMED");
+    private static final Set<String> LOCKED_CANDIDATE_STATUSES = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
+    private static final Set<String> PRE_LOCK_STATUSES = Set.of(
+            "APPLIED", "SUBMITTED", "UNDER_REVIEW", "SHORTLISTED",
+            "INVITED", "AUDITION_INVITED", "AUDITION_COMPLETED", "SUGGESTED", "RESCHEDULED"
+    );
     private static final Set<String> BOARD_STAGES = Set.of("OPEN", "IN_AUDITION", "LOCKED");
 
     private final ActingRequirementRepository reqRepo;
@@ -253,6 +257,13 @@ public class CastingRequirementsController {
             }
         }
 
+        Set<Long> lockedArtistIds = new LinkedHashSet<>();
+        for (ProjectApplication app : apps) {
+            if (LOCKED_CANDIDATE_STATUSES.contains(nonBlank(app.getStatus(), "").toUpperCase(Locale.ROOT))) {
+                lockedArtistIds.add(app.getArtistId());
+            }
+        }
+
         Map<Long, List<Map<String, Object>>> assignedByRole = new LinkedHashMap<>();
         List<Map<String, Object>> unassignedApps = new ArrayList<>();
         List<Map<String, Object>> rejectedPool = new ArrayList<>();
@@ -263,12 +274,13 @@ public class CastingRequirementsController {
             if (artist == null) continue;
             artistsInProject.add(artist.getId());
             Map<String, Object> cand = toBoardCandidate(app, artist, artistFolders.getOrDefault(artist.getId(), List.of()));
+            cand.put("lockedInProject", lockedArtistIds.contains(artist.getId()));
             if ("REJECTED".equalsIgnoreCase(nonBlank(app.getStatus(), ""))) {
                 cand.put("source", "REJECTED");
                 rejectedPool.add(cand);
             } else if (app.getActingRequirementId() != null) {
                 assignedByRole.computeIfAbsent(app.getActingRequirementId(), k -> new ArrayList<>()).add(cand);
-            } else {
+            } else if (!lockedArtistIds.contains(artist.getId())) {
                 unassignedApps.add(cand);
             }
         }
@@ -361,6 +373,7 @@ public class CastingRequirementsController {
         Long targetRoleId = longOrNull(body.get("actingRequirementId"));
         String slotStatusRaw = str(body.get("slotStatus")).toUpperCase(Locale.ROOT);
         String slotStatus = slotStatusRaw.isBlank() ? null : slotStatusRaw;
+        boolean allowUnlock = Boolean.parseBoolean(String.valueOf(body.getOrDefault("allowUnlock", false)));
 
         ActingRequirement targetRole = null;
         if (targetRoleId != null) {
@@ -385,7 +398,11 @@ public class CastingRequirementsController {
                 app = appRepo.findByActingRequirementIdAndArtistId(targetRoleId, artist.getId()).orElse(null);
             }
             if (app == null) {
-                app = appRepo.findByProjectIdAndArtistId(projectId, artist.getId()).orElse(null);
+                // Only reuse an unassigned application in this project; never hijack another role's row
+                app = appRepo.findByProjectIdOrderByAppliedAtDesc(projectId).stream()
+                        .filter(a -> artist.getId().equals(a.getArtistId()) && a.getActingRequirementId() == null)
+                        .findFirst()
+                        .orElse(null);
             }
             if (app == null) {
                 app = new ProjectApplication();
@@ -400,6 +417,15 @@ public class CastingRequirementsController {
 
         boolean trulyNew = (app.getId() == null);
         String previousStatus = trulyNew ? null : app.getStatus();
+        String previousStatusUpper = nonBlank(previousStatus, "").toUpperCase(Locale.ROOT);
+        boolean wasLocked = !trulyNew && LOCKED_CANDIDATE_STATUSES.contains(previousStatusUpper);
+        boolean isDowngradeStatus = slotStatus != null && PRE_LOCK_STATUSES.contains(slotStatus);
+        if (targetRole != null && wasLocked && isDowngradeStatus && !allowUnlock) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "This candidate is already Cast / Locked. Use Unlock before moving back to Shortlisted or In Audition."
+            ));
+        }
+
         Long previousRoleId = app.getActingRequirementId();
         if (targetRole != null) {
             app.setActingRequirementId(targetRole.getId());

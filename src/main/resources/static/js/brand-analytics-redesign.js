@@ -64,6 +64,7 @@
         videos: [],
         talents: [],
         reviews: [],
+        promoAnalytics: {},
         customLogs: []
     };
 
@@ -179,10 +180,32 @@
             });
         });
 
+        // 6. Sync Brand Promotions (InfluencerBrandPromotion & BrandPromotionRequest)
+        const promoItems = Array.isArray(state.promoAnalytics?.items) ? state.promoAnalytics.items : [];
+        promoItems.forEach((p) => {
+            const eng = Number(p.likes || 0) + Number(p.comments || 0) + Number(p.shares || 0);
+            const r = Number(p.reach || p.views || 0);
+            rows.push({
+                name: `${p.creatorName || 'Creator'} — ${p.title || 'Brand Promotion'}`,
+                type: 'promotions',
+                typeLabel: 'Brand Promotion',
+                location: 'Social Channels',
+                reach: r,
+                clicks: eng,
+                leads: Number(p.comments || 0),
+                spend: Number(p.spend || 0),
+                rating: revMap.get(String(p.creatorName || '').toLowerCase()) ? revMap.get(String(p.creatorName || '').toLowerCase()).toFixed(1) : '—',
+                dateRaw: p.date || ''
+            });
+        });
+
         return rows;
     }
 
     function computeTotalSpend() {
+        const promoSpend = Number(state.promoAnalytics?.totalSpend || 0);
+        if (state.channel === 'promotions') return promoSpend;
+
         const ov = state.paymentsOverview || {};
         const paidPro = Number(ov.summary?.paidInr || 0);
         const invSpend = (state.invoices || []).reduce((s, inv) => {
@@ -192,9 +215,9 @@
             return s + (sub + gst - tds);
         }, 0);
         const eventSpend = (state.sponsorships || []).reduce((s, a) => s + Number(a.paidAmountInr || a.agreedAmountInr || 0), 0);
-        const combined = paidPro + invSpend + eventSpend;
+        const combined = paidPro + invSpend + eventSpend + promoSpend;
         if (combined > 0) return combined;
-        return (state.contracts || []).reduce((s, c) => s + Number(c.paymentAmount || c.totalAmount || 0), 0);
+        return (state.contracts || []).reduce((s, c) => s + Number(c.paymentAmount || c.totalAmount || 0), 0) + promoSpend;
     }
 
     function renderKPIs(allRows) {
@@ -202,14 +225,15 @@
         const filtered = ch === 'all' ? allRows : allRows.filter((r) => r.type === ch);
 
         const videoViews = (state.videos || []).reduce((s, v) => s + Number(v.viewsCount || v.views || 0), 0);
-        const creatorReach = filtered.filter((r) => r.type === 'creator').reduce((s, r) => s + Number(r.reach || 0), 0) + videoViews;
+        const promoReach = filtered.filter((r) => r.type === 'promotions').reduce((s, r) => s + Number(r.reach || 0), 0);
+        const creatorReach = filtered.filter((r) => r.type === 'creator').reduce((s, r) => s + Number(r.reach || 0), 0) + videoViews + promoReach;
         const eventFootfall = filtered.filter((r) => r.type === 'events').reduce((s, r) => s + Number(r.reach || 0), 0);
         const totalClicks = filtered.reduce((s, r) => s + Number(r.clicks || 0), 0);
         const totalLeads = filtered.reduce((s, r) => s + Number(r.leads || 0), 0) + (state.pitches || []).length;
         const totalSpend = computeTotalSpend();
 
         if ($('#anKpiViews')) {
-            if (ch === 'creator') $('#anKpiViews').textContent = fmtCompact(creatorReach);
+            if (ch === 'creator' || ch === 'promotions') $('#anKpiViews').textContent = fmtCompact(creatorReach);
             else if (ch === 'events') $('#anKpiViews').textContent = fmtCompact(eventFootfall);
             else $('#anKpiViews').textContent = `${fmtCompact(creatorReach)} / ${fmtCompact(eventFootfall)}`;
         }
@@ -452,7 +476,7 @@
     async function loadAnalyticsData() {
         const brandId = getBrandId();
         loadCustomLogs();
-        const [contractsRes, invoices, overview, sponsorships, campaigns, pitches, videos, talents, reviews] = await Promise.all([
+        const [contractsRes, invoices, overview, sponsorships, campaigns, pitches, videos, talents, reviews, promoAnalytics] = await Promise.all([
             apiFetch(`/api/v1/brand/${brandId}/contracts?status=ALL&q=`).catch(() => ({ contracts: [] })),
             apiFetch(`/api/v1/brand/${brandId}/invoices`).catch(() => []),
             apiFetch('/api/v1/brand/payments/overview').catch(() => ({})),
@@ -461,7 +485,8 @@
             apiFetch(`/api/v1/brand/${brandId}/pitches`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/videos`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => []),
-            apiFetch(`/api/v1/brand/${brandId}/reviews`).catch(() => [])
+            apiFetch(`/api/v1/brand/${brandId}/reviews`).catch(() => []),
+            apiFetch(`/api/v1/brand/${brandId}/promotions/analytics`).catch(() => ({}))
         ]);
 
         state.contracts = Array.isArray(contractsRes?.contracts) ? contractsRes.contracts : (Array.isArray(contractsRes) ? contractsRes : []);
@@ -473,6 +498,7 @@
         state.videos = Array.isArray(videos) ? videos : [];
         state.talents = Array.isArray(talents) ? talents : [];
         state.reviews = Array.isArray(reviews) ? reviews : [];
+        state.promoAnalytics = promoAnalytics || {};
 
         renderAll();
     }

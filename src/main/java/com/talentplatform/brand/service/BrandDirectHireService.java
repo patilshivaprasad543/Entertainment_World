@@ -52,6 +52,9 @@ public class BrandDirectHireService {
     @Autowired(required = false)
     private PlatformPaymentRecordRepository platformPaymentRecordRepository;
 
+    @Autowired(required = false)
+    private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
+
     public BrandDirectHireService(
             CampaignRepository campaignRepository,
             RoleSlotRepository roleSlotRepository,
@@ -278,6 +281,9 @@ public class BrandDirectHireService {
                 application.getProfessionalName() + " accepted offer " + contract.getContractNumber()
                         + " for role \"" + slot.getRoleTitle() + "\"."
         ));
+        if (availabilitySyncService != null) {
+            availabilitySyncService.syncForUserId(contract.getProfessionalId());
+        }
 
         return contract;
     }
@@ -296,6 +302,9 @@ public class BrandDirectHireService {
         if (contract != null) {
             contract.setContractStatus(ContractStatus.CANCELLED);
             contract = contractRepository.save(contract);
+            if (availabilitySyncService != null) {
+                availabilitySyncService.syncForUserId(contract.getProfessionalId());
+            }
         }
         campaignRepository.findById(application.getCampaignId()).ifPresent(c -> notifyBrand(
                 c.getBrandId(),
@@ -378,6 +387,9 @@ public class BrandDirectHireService {
             contract.setContractStatus(ContractStatus.LOCKED_IN_ESCROW);
             contract.setLockedAt(LocalDateTime.now());
             contractRepository.save(contract);
+            if (availabilitySyncService != null) {
+                availabilitySyncService.syncForUserId(contract.getProfessionalId());
+            }
         }
 
         // Update Campaign status to IN_PROGRESS and mark escrow funded

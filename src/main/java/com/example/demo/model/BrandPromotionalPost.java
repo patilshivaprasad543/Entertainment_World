@@ -45,6 +45,18 @@ public class BrandPromotionalPost {
     @Column(length = 300)
     private String platforms;
 
+    @Column(length = 20)
+    private String availabilityType = "NONE";
+
+    @Column(length = 1000)
+    private String onlineProductUrl;
+
+    @Column(length = 1000)
+    private String offlineLocationUrl;
+
+    @Column(length = 300)
+    private String offlineStoreAddress;
+
     @Column(nullable = false, length = 24)
     private String status = "ACTIVE";
 
@@ -74,6 +86,14 @@ public class BrandPromotionalPost {
     public void setTargetLocations(String targetLocations) { this.targetLocations = targetLocations; }
     public String getPlatforms() { return platforms; }
     public void setPlatforms(String platforms) { this.platforms = platforms; }
+    public String getAvailabilityType() { return availabilityType; }
+    public void setAvailabilityType(String availabilityType) { this.availabilityType = availabilityType; }
+    public String getOnlineProductUrl() { return onlineProductUrl; }
+    public void setOnlineProductUrl(String onlineProductUrl) { this.onlineProductUrl = onlineProductUrl; }
+    public String getOfflineLocationUrl() { return offlineLocationUrl; }
+    public void setOfflineLocationUrl(String offlineLocationUrl) { this.offlineLocationUrl = offlineLocationUrl; }
+    public String getOfflineStoreAddress() { return offlineStoreAddress; }
+    public void setOfflineStoreAddress(String offlineStoreAddress) { this.offlineStoreAddress = offlineStoreAddress; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }

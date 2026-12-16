@@ -2,383 +2,1201 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Vendor Portal — Entertainment World</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #090d1d;
+            --ink: #f1f6fb;
+            --head: #d6e4f2;
+            --text: #a9bbcf;
+            --muted: #7f93aa;
+            --line: rgb(255 255 255 / .1);
+            --accent: #818cf8;
+            --accent2: #a5b4fc;
+            --accent-d: #4f46e5;
+            --focus: #a5b4fc;
+            --danger: #fb7185;
+            --ok: #34d399;
+            --blue: #38bdf8;
+            --hair: rgb(129 140 248 / .35);
+            --ease: cubic-bezier(.2, .7, .2, 1);
+            --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+            color-scheme: dark;
+        }
         *, *::before, *::after { box-sizing: border-box; }
-        body.vendor-auth-page {
+        html { background: var(--bg); text-rendering: optimizeLegibility; }
+        body {
             margin: 0;
-            min-height: 100vh;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #faf7f4;
-            color: #0f1014;
+            min-height: 100svh;
+            font: 400 15px/1.55 var(--font);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            display: grid;
+            place-items: center;
+            padding: max(24px, env(safe-area-inset-top, 0px)) 20px max(24px, env(safe-area-inset-bottom, 0px));
+        }
+        h1, h2, h3, p { margin: 0; }
+        ::selection { background: rgb(129 140 248 / .35); color: #fff; }
+        :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
+        [hidden] { display: none !important; }
+
+        /* ---------- background: market grid + glow + supply network ---------- */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            background:
+                radial-gradient(55% 45% at 85% -5%, rgb(129 140 248 / .16), transparent 70%),
+                radial-gradient(50% 50% at 0% 100%, rgb(56 189 248 / .18), transparent 70%),
+                linear-gradient(180deg, #0d1226 0%, #090d1d 60%, #060914 100%);
+        }
+        .bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgb(255 255 255 / .045) 1px, transparent 1px),
+                linear-gradient(90deg, rgb(255 255 255 / .045) 1px, transparent 1px);
+            background-size: 56px 56px;
+            -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
+            mask-image: radial-gradient(75% 70% at 50% 45%, #000 30%, transparent 100%);
+        }
+        .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        /* ---------- main card shell ---------- */
+        .shell {
+            width: min(100%, 480px);
+            display: grid;
+            grid-template-columns: 1fr;
+            border-radius: 24px;
+            overflow: hidden;
+            background: linear-gradient(180deg, rgb(20 24 52 / .82), rgb(11 14 34 / .82));
+            border: 1px solid rgb(255 255 255 / .09);
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 1px rgb(0 0 0 / .35), 0 40px 90px -40px rgb(0 0 0 / .9);
+            opacity: 0;
+            transition: width .3s var(--ease);
+        }
+        .shell:has(#panel-register:not([hidden])) {
+            width: min(100%, 660px);
+        }
+        body.ready .shell { animation: rise .8s .05s var(--ease) both; }
+        @keyframes rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+
+        .panel {
+            padding: 36px 38px 30px;
             display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: center;
-            padding: 24px 16px;
         }
-        .simple-topbar {
-            width: 100%;
-            max-width: 440px;
+        .top-nav {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 14px;
-            transition: max-width 0.25s ease;
+            gap: 12px;
+            margin-bottom: 18px;
         }
-        .simple-topbar.wide { max-width: 720px; }
-        .vendor-auth-back {
-            display: inline-flex;
+        .brand {
+            display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 7px 14px;
-            border-radius: 999px;
-            background: #ffffff;
-            border: 1px solid #e5e0d8;
-            color: #0f1014;
+            gap: 12px;
+            font: 600 18px var(--serif);
+            letter-spacing: -.01em;
+            color: var(--ink);
+        }
+        .logo {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            overflow: hidden;
+            background: transparent;
+            box-shadow: 0 8px 20px -8px rgb(0 0 0 / .6);
+        }
+        .logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
+        .eyebrow {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--accent2);
+        }
+        h1 {
+            margin-top: 8px;
+            font: 500 clamp(28px, 4.2vw, 34px) / 1.1 var(--serif);
+            letter-spacing: -.025em;
+            color: var(--ink);
+        }
+        .lead {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+        .link, .vendor-auth-switch-link, .terms-link {
+            all: unset;
+            cursor: pointer;
             font-size: 13px;
             font-weight: 600;
+            color: var(--accent2);
+            border-radius: 6px;
+            transition: color .2s;
             text-decoration: none;
         }
-        .vendor-auth-back:hover { border-color: #d4a853; }
-        .simple-brand-pill {
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: #9f1239;
-            background: #fff1f2;
-            border: 1px solid #fecdd3;
-            padding: 5px 12px;
-            border-radius: 999px;
+        .link:hover, .vendor-auth-switch-link:hover, .terms-link:hover {
+            color: #fff;
+            text-decoration: underline;
+            text-underline-offset: 3px;
         }
-        .vendor-auth-box {
-            width: 100%;
-            max-width: 440px;
-            background: #ffffff;
-            border: 1px solid #e7e2da;
-            border-radius: 16px;
-            padding: 28px 26px;
-            box-shadow: 0 10px 30px rgba(15, 16, 20, 0.06);
-            transition: max-width 0.25s ease;
-        }
-        .vendor-auth-box.is-register { max-width: 720px; }
-        .vendor-auth-header h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #0f1014; }
-        .vendor-auth-header p { margin: 0 0 18px; font-size: 13.5px; color: #64748b; }
+
+        /* ---------- tabs ---------- */
         .vendor-auth-tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 6px;
-            background: #f4f1ec;
-            padding: 4px;
-            border-radius: 10px;
-            margin-bottom: 18px;
+            padding: 5px;
+            margin-top: 22px;
+            border-radius: 12px;
+            background: rgb(255 255 255 / .04);
+            border: 1px solid var(--line);
         }
         .tab-btn {
-            border: none;
-            background: transparent;
+            all: unset;
+            cursor: pointer;
+            text-align: center;
             padding: 9px 12px;
             border-radius: 8px;
-            font-size: 13.5px;
-            font-weight: 600;
-            color: #475569;
-            cursor: pointer;
+            font: 600 13.5px var(--font);
+            color: var(--muted);
+            transition: background .2s, color .2s, box-shadow .2s;
         }
+        .tab-btn:hover { color: var(--ink); }
         .tab-btn.active {
-            background: #ffffff;
-            color: #0f1014;
-            box-shadow: 0 1px 4px rgba(15, 16, 20, 0.08);
+            background: linear-gradient(180deg, #818cf8, #4f46e5);
+            color: #0b1030;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 16px -6px rgb(99 102 241 / .75);
         }
+
+        /* ---------- status banner ---------- */
         .status-banner {
-            padding: 10px 12px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 14px;
-            background: #fef2f2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
+            margin-top: 16px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            border: 1px solid;
+        }
+        .status-banner.error {
+            color: var(--danger);
+            background: rgb(251 113 133 / .1);
+            border-color: rgb(251 113 133 / .3);
         }
         .status-banner.success {
-            background: #ecfdf5;
-            color: #065f46;
-            border-color: #a7f3d0;
+            color: var(--ok);
+            background: rgb(52 211 153 / .1);
+            border-color: rgb(52 211 153 / .28);
         }
-        .vendor-auth-form { display: flex; flex-direction: column; gap: 14px; }
-        .vendor-auth-form[hidden] { display: none; }
-        .vendor-auth-field { display: flex; flex-direction: column; gap: 5px; flex: 1; }
-        .vendor-auth-field label { font-size: 13px; font-weight: 600; color: #1e293b; }
-        .vendor-auth-req { color: #e11d48; }
-        .vendor-auth-input {
+
+        /* ---------- forms ---------- */
+        .vendor-auth-form {
+            display: grid;
+            gap: 16px;
+            margin-top: 22px;
+        }
+        .vendor-auth-reg-scroll {
+            display: grid;
+            gap: 18px;
+            max-height: 54svh;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .vendor-auth-reg-section {
+            display: grid;
+            gap: 14px;
+            padding: 16px;
+            border-radius: 14px;
+            background: rgb(255 255 255 / .025);
+            border: 1px solid var(--line);
+        }
+        .vendor-auth-section-title {
+            font: 600 14px var(--font);
+            color: var(--accent2);
+            letter-spacing: .02em;
+        }
+        .vendor-auth-reg-note { font-size: 12.5px; color: var(--muted); }
+        .vendor-auth-req { color: var(--danger); }
+        .vendor-auth-field-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+        .vendor-auth-field {
+            display: grid;
+            gap: 7px;
+        }
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--head);
+        }
+        .vendor-auth-input:not([type="file"]) {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: rgb(255 255 255 / .045);
+            border: 1px solid rgb(255 255 255 / .12);
+            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3);
+            font: 14.5px var(--font);
+            color: var(--ink);
+            outline: none;
+            transition: border-color .25s, box-shadow .25s;
+        }
+        select.vendor-auth-input option {
+            background: #0d1226;
+            color: var(--ink);
+        }
+        .vendor-auth-input::placeholder { color: rgb(127 147 170 / .7); }
+        .vendor-auth-input:focus {
+            border-color: var(--hair);
+            box-shadow: inset 0 1px 2px rgb(0 0 0 / .3), 0 0 0 3px rgb(129 140 248 / .16);
+        }
+        input[type="file"].vendor-auth-input {
             width: 100%;
             padding: 10px 12px;
-            border: 1px solid #d6d0c4;
-            border-radius: 10px;
-            font-size: 14px;
-            color: #0f1014;
-            background: #ffffff;
-            outline: none;
+            border-radius: 12px;
+            background: rgb(255 255 255 / .04);
+            border: 1px dashed rgb(255 255 255 / .18);
+            font: 13px var(--font);
+            color: var(--text);
+            cursor: pointer;
         }
-        .vendor-auth-input:focus {
-            border-color: #e11d48;
-            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+        .vendor-auth-password-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
         }
-        .vendor-auth-password-wrap { position: relative; display: flex; align-items: center; }
-        .vendor-auth-password-wrap .vendor-auth-input { padding-right: 60px; }
+        .vendor-auth-password-wrap .vendor-auth-input {
+            padding-right: 64px;
+        }
         .toggle-password {
+            all: unset;
+            cursor: pointer;
             position: absolute;
-            right: 10px;
-            border: none;
-            background: #f4f1ec;
-            color: #334155;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
+            right: 8px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font: 600 12px var(--font);
+            color: var(--muted);
+            transition: color .2s, background .2s;
+        }
+        .toggle-password:hover {
+            color: var(--accent2);
+            background: rgb(255 255 255 / .06);
+        }
+
+        /* Override forgot-password.js inline color */
+        #ew-forgot-password-btn {
+            color: var(--accent2) !important;
+            font-family: var(--font) !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+        }
+        #ew-forgot-password-btn:hover {
+            color: #fff !important;
+            text-decoration: underline !important;
+            text-underline-offset: 3px;
+        }
+
+        .vendor-auth-terms-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text);
+        }
+        .vendor-auth-terms-row input[type="checkbox"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            flex: none;
+            border-radius: 5px;
+            border: 1px solid rgb(255 255 255 / .28);
+            background: rgb(255 255 255 / .05);
+            display: grid;
+            place-items: center;
             cursor: pointer;
         }
+        .vendor-auth-terms-row input[type="checkbox"]:checked {
+            background: linear-gradient(145deg, #a5b4fc, #6366f1);
+            border-color: var(--accent);
+        }
+        .vendor-auth-terms-row input[type="checkbox"]:checked::after {
+            content: "";
+            width: 8px;
+            height: 4px;
+            border: solid #0b1030;
+            border-width: 0 0 2px 2px;
+            rotate: -45deg;
+            translate: 0 -1px;
+        }
+        .vendor-auth-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
         .vendor-auth-button {
-            width: 100%;
-            padding: 11px 16px;
-            border: none;
-            border-radius: 10px;
-            background: #e11d48;
-            color: #ffffff;
-            font-size: 14.5px;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            height: 48px;
+            padding: 0 20px;
+            border-radius: 12px;
+            border: 1px solid rgb(165 180 252 / .5);
+            background: linear-gradient(180deg, #818cf8, #4f46e5);
+            color: #0b1030;
+            font: 700 15px var(--font);
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 12px 26px -12px rgb(99 102 241 / .8);
+            transition: filter .25s, transform .25s;
+        }
+        .vendor-auth-button:hover { filter: brightness(1.07); transform: translateY(-1px); }
+        .vendor-auth-button:disabled { cursor: progress; filter: saturate(.7) brightness(.9); transform: none; }
+
+        .vendor-auth-footer {
+            margin-top: 6px;
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .legal {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            font-size: 11.5px;
+            color: rgb(127 147 170 / .75);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* ---------- modals ---------- */
+        .terms-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgb(6 9 20 / .78);
+            backdrop-filter: blur(8px);
+        }
+        .terms-modal-card {
+            width: min(100%, 760px);
+            max-height: 90svh;
+            overflow: auto;
+            border-radius: 20px;
+            padding: 24px;
+            background: linear-gradient(180deg, #141834, #090d1d);
+            border: 1px solid rgb(255 255 255 / .12);
+            color: var(--ink);
+            box-shadow: 0 30px 80px rgb(0 0 0 / .75);
+        }
+        .terms-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .tour-eyebrow {
+            display: block;
+            font-size: 11px;
             font-weight: 700;
-            cursor: pointer;
-            margin-top: 4px;
+            letter-spacing: .12em;
+            color: var(--accent2);
+            margin-bottom: 4px;
         }
-        .vendor-auth-button:hover { background: #be123c; }
-        .vendor-auth-button:disabled { opacity: 0.65; cursor: not-allowed; }
-        .vendor-auth-footer { margin: 4px 0 0; text-align: center; font-size: 13px; color: #64748b; }
-        .vendor-auth-switch-link, .terms-link {
-            border: none;
-            background: none;
-            color: #e11d48;
-            font-weight: 600;
+        .terms-modal-header h2 { font: 500 22px var(--serif); color: var(--ink); }
+        .terms-modal-close {
+            all: unset;
             cursor: pointer;
-            padding: 0;
-            font-size: inherit;
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: rgb(255 255 255 / .06);
+            color: var(--text);
+            font-size: 20px;
         }
-        .vendor-auth-reg-note { margin: 0; font-size: 12.5px; color: #64748b; }
-        .vendor-auth-reg-scroll { display: flex; flex-direction: column; gap: 16px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
-        .vendor-auth-reg-section { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid #f1ede6; }
-        .vendor-auth-section-title { margin: 0; font-size: 13.5px; font-weight: 700; color: #0f1014; }
-        .vendor-auth-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .vendor-auth-terms-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
-        .vendor-auth-hint { font-size: 12px; color: #64748b; }
-        @media (max-width: 600px) { .vendor-auth-field-row { grid-template-columns: 1fr; } }
+        .terms-modal-close:hover { background: rgb(255 255 255 / .14); color: #fff; }
+        .tour-stage-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+        .tour-chapter-pill { padding: 4px 10px; border-radius: 999px; background: rgb(129 140 248 / .16); color: var(--accent2); font-weight: 600; }
+        .tour-video-wrap { border-radius: 14px; overflow: hidden; background: #05071a; border: 1px solid var(--line); aspect-ratio: 16 / 9; }
+        .tour-video, #tour-canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+        .tour-progress-track { height: 6px; border-radius: 999px; background: rgb(255 255 255 / .1); margin: 12px 0; overflow: hidden; cursor: pointer; }
+        .tour-progress-bar { height: 100%; background: var(--accent); }
+        .tour-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .tour-controls-left { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tour-ctrl-btn, .tour-demo-btn {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: rgb(255 255 255 / .06);
+            color: var(--ink);
+            font: 600 12.5px var(--font);
+            cursor: pointer;
+        }
+        .tour-ctrl-btn.primary, .tour-demo-btn {
+            background: linear-gradient(180deg, #818cf8, #4f46e5);
+            color: #0b1030;
+            border-color: rgb(165 180 252 / .5);
+        }
+        .tour-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+
+        @media (max-width: 600px) {
+            .panel { padding: 28px 20px 24px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .shell { opacity: 1; }
+        }
+
+        /* ---------- click-to-open intro: a shipping box that rips open ---------- */
+        .slate {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            overflow: hidden;
+            cursor: pointer;
+            opacity: 0;
+            background:
+                radial-gradient(55% 40% at 50% 70%, rgb(251 191 36 / .10), transparent 70%),
+                radial-gradient(120% 90% at 50% 38%, #10163a 18%, #05071a 100%), #060914;
+            animation: slatein .7s both;
+            transition: opacity .6s;
+        }
+        .slate::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(95% 85% at 50% 50%, transparent 50%, rgb(0 0 0 / .6) 100%);
+        }
+        @keyframes slatein { to { opacity: 1; } }
+        .slate.out { opacity: 0 !important; animation: none; pointer-events: none; }
+        .cone {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: min(130vw, 980px);
+            height: 82%;
+            translate: -50% 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgb(199 210 254 / .14), rgb(199 210 254 / .04) 70%, transparent);
+            clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+            filter: blur(24px);
+            animation: flick 5s ease-in-out infinite alternate;
+        }
+        @keyframes flick { from { opacity: .75; } to { opacity: 1; } }
+        .stagebox { position: relative; z-index: 1; display: grid; justify-items: center; gap: 38px; }
+        .slate.go .stagebox { animation: rumble .62s linear both; }
+        @keyframes rumble {
+            0% { translate: 0 0; }
+            10% { translate: -1px 1px; }
+            20% { translate: 2px -1px; }
+            30% { translate: -2px 2px; }
+            40% { translate: 3px -2px; }
+            50% { translate: -4px 2px; }
+            60% { translate: 4px -3px; }
+            70% { translate: -5px 3px; }
+            80% { translate: 6px -4px; }
+            90% { translate: -7px 4px; }
+            100% { translate: 0 0; }
+        }
+        .slate.pop .stagebox { animation: kick .7s ease-out both; }
+        @keyframes kick {
+            0% { translate: 0 12px; }
+            22% { translate: 0 -8px; }
+            50% { translate: 0 4px; }
+            75% { translate: 0 -2px; }
+            100% { translate: 0 0; }
+        }
+        .boxbtn {
+            all: unset;
+            position: relative;
+            z-index: 1;
+            cursor: pointer;
+            display: block;
+            width: min(62vw, 330px);
+            aspect-ratio: 1;
+            animation: breathe 4.2s ease-in-out infinite alternate;
+        }
+        @keyframes breathe { from { rotate: -.7deg; translate: 0 0; } to { rotate: .7deg; translate: 0 -3px; } }
+        .boxbtn:focus-visible { outline: 2px solid rgb(165 180 252 / .7); outline-offset: 14px; border-radius: 24px; }
+        .floor {
+            position: absolute;
+            left: 50%;
+            bottom: -2%;
+            width: 118%;
+            height: 13%;
+            translate: -50% 0;
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(closest-side, rgb(0 0 0 / .85), rgb(0 0 0 / .35) 60%, transparent);
+            filter: blur(7px);
+        }
+        .boxsvg {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            transform-origin: 50% 95%;
+            filter: drop-shadow(-10px 6px 10px rgb(0 0 0 / .45)) drop-shadow(0 0 26px rgb(129 140 248 / .2));
+        }
+        .slate.go .boxbtn { animation: none; }
+        .slate.go .boxsvg { animation: swell .62s ease-in both; }
+        @keyframes swell {
+            0% { scale: 1 1; rotate: 0deg; }
+            25% { scale: 1.02 1.02; rotate: -1.2deg; }
+            50% { scale: 1.05 1.04; rotate: 1.5deg; }
+            75% { scale: 1.08 1.06; rotate: -2deg; }
+            100% { scale: 1.11 1.09; rotate: 2deg; }
+        }
+        .slate.pop .boxsvg { animation: settle .8s cubic-bezier(.2, .9, .3, 1.2) both; }
+        @keyframes settle {
+            0% { scale: 1.12 .84; }
+            30% { scale: .94 1.05; }
+            60% { scale: 1.03 .97; }
+            100% { scale: .98 .97; }
+        }
+        .tape, .flap { transform-box: view-box; }
+        .tape { transform-box: fill-box; transform-origin: 50% 50%; }
+        .flapL { transform-origin: 52px 130px; }
+        .flapR { transform-origin: 248px 130px; }
+        .slate.snap .tape { animation: rip .85s cubic-bezier(.3, 0, .7, .5) both; }
+        @keyframes rip { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 14% { translate: 2px -16px; rotate: 5deg; } 100% { translate: 70px -260px; rotate: 140deg; opacity: 0; } }
+        .slate.pop .flapL { animation: flapL .75s cubic-bezier(.2, .9, .3, 1.15) both; }
+        .slate.pop .flapR { animation: flapR .75s cubic-bezier(.2, .9, .3, 1.15) both; }
+        @keyframes flapL { 0% { rotate: 0deg; filter: none; } 45% { rotate: -62deg; } 100% { rotate: -122deg; filter: brightness(.78); } }
+        @keyframes flapR { 0% { rotate: 0deg; filter: none; } 45% { rotate: 62deg; } 100% { rotate: 122deg; filter: brightness(.78); } }
+        .ripflash { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+        .slate.snap .ripflash { animation: rf .4s ease-out both; }
+        @keyframes rf { 0% { opacity: 0; scale: .3; } 20% { opacity: 1; } 100% { opacity: 0; scale: 2.4; } }
+        .glow {
+            position: absolute;
+            left: 50%;
+            top: 36%;
+            width: 76%;
+            aspect-ratio: 1;
+            margin: -38% 0 0 -38%;
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            background: radial-gradient(circle, rgb(238 242 255 / .95) 0, rgb(165 180 252 / .7) 22%, rgb(99 102 241 / .28) 52%, transparent 72%);
+        }
+        .slate.pop .glow { animation: muz .45s ease-out both; }
+        @keyframes muz { 0% { opacity: 0; scale: .3; } 18% { opacity: 1; } 100% { opacity: 0; scale: 1.6; } }
+        .cue { display: grid; justify-items: center; position: relative; z-index: 1; transition: opacity .25s; }
+        .hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px 10px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: .01em;
+            color: #eef2ff;
+            opacity: 0;
+            animation: hintin .6s .7s both;
+            background: rgb(255 255 255 / .06);
+            border: 1px solid rgb(255 255 255 / .16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 10px 30px -12px rgb(251 191 36 / .5);
+        }
+        .hint::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fbbf24;
+            box-shadow: 0 0 8px 1px rgb(251 191 36 / .9);
+        }
+        @keyframes hintin { to { opacity: .95; } }
+        .slate.go .cue { opacity: 0; }
+        .blast { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
     </style>
+    <noscript><style>.slate, .blast { display: none; } .shell { opacity: 1; }</style></noscript>
 </head>
-<body class="vendor-auth-page" data-role="VENDOR" data-endpoint="/api/auth/vendors" data-mode="document-verification">
-    <div id="simple-topbar" class="simple-topbar">
-        <a href="/index.html" class="vendor-auth-back">&larr; All Modules</a>
-        <span class="simple-brand-pill">Vendor Portal</span>
+<body data-role="VENDOR" data-endpoint="/api/auth/vendors" data-mode="document-verification">
+    <div class="bg" aria-hidden="true">
+        <canvas id="fx" class="fx" aria-hidden="true"></canvas>
     </div>
 
-    <section class="vendor-auth-box" id="vendor-auth-box" aria-labelledby="module-title">
-                <header class="vendor-auth-header">
-                    <h2 id="module-title">Welcome Back</h2>
-                    <p id="module-subtitle">Sign in to your vendor workspace.</p>
-                </header>
+    <main class="shell">
+        <section class="panel" id="vendor-auth-box" aria-labelledby="module-title">
+            <div class="top-nav">
+                <div class="brand"><span class="logo"><img src="/images/ew-logo.png" alt="Entertainment World"></span>Entertainment World</div>
+                <a href="/index.html" class="link">&larr; All Modules</a>
+            </div>
 
-                <div class="vendor-auth-tabs" role="tablist" aria-label="Vendor Portal authentication">
-                    <button type="button" id="tab-login" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-login" data-tab="login">Sign In</button>
-                    <button type="button" id="tab-register" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-register" data-tab="register">Registration</button>
+            <p class="eyebrow">Vendor portal</p>
+            <h1 id="module-title">Welcome Back</h1>
+            <p class="lead" id="module-subtitle">Sign in to your vendor workspace.</p>
+
+            <div class="vendor-auth-tabs" role="tablist" aria-label="Vendor Portal authentication">
+                <button type="button" id="tab-login" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-login" data-tab="login">Sign In</button>
+                <button type="button" id="tab-register" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-register" data-tab="register">Registration</button>
+            </div>
+
+            <div id="status-banner" class="status-banner" role="alert" hidden></div>
+
+            <form id="panel-login" class="vendor-auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+                <div class="vendor-auth-field">
+                    <label for="login-email">Vendor Email</label>
+                    <input type="email" id="login-email" class="vendor-auth-input" placeholder="vendor@company.com" autocomplete="email" required>
                 </div>
 
-                <div id="status-banner" class="status-banner" role="alert" hidden></div>
-
-                <form id="panel-login" class="vendor-auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
-                    <div class="vendor-auth-field">
-                        <label for="login-email">Vendor Email</label>
-                        <input type="email" id="login-email" class="vendor-auth-input" placeholder="vendor@company.com" autocomplete="email" required>
+                <div class="vendor-auth-field">
+                    <label for="login-password">Password</label>
+                    <div class="vendor-auth-password-wrap">
+                        <input type="password" id="login-password" class="vendor-auth-input" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">Show</button>
                     </div>
+                </div>
 
-                    <div class="vendor-auth-field">
-                        <label for="login-password">Password</label>
-                        <div class="vendor-auth-password-wrap">
-                            <input type="password" id="login-password" class="vendor-auth-input" placeholder="Enter your password" autocomplete="current-password" required>
-                            <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">Show</button>
-                        </div>
-                    </div>
+                <button type="submit" class="vendor-auth-button" id="login-submit">Sign In</button>
 
-                    <button type="submit" class="vendor-auth-button" id="login-submit">Sign In</button>
+                <p class="vendor-auth-footer">
+                    Don&rsquo;t have a vendor account?
+                    <button type="button" id="vendor-goto-register" class="vendor-auth-switch-link">Create Account</button>
+                </p>
+            </form>
 
-                    <p class="vendor-auth-footer">
-                        Don&rsquo;t have a vendor account?
-                        <button type="button" id="vendor-goto-register" class="vendor-auth-switch-link">Create Account</button>
-                    </p>
-                </form>
+            <form id="panel-register" class="vendor-auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
+                <p class="vendor-auth-reg-note">Fields marked with <span class="vendor-auth-req">*</span> are mandatory.</p>
 
-                <form id="panel-register" class="vendor-auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
-                    <p class="vendor-auth-reg-note">Fields marked with <span class="vendor-auth-req">*</span> are mandatory.</p>
-
-                    <div class="vendor-auth-reg-scroll">
-                        <div class="vendor-auth-reg-section">
-                            <h3 class="vendor-auth-section-title">1. Contact &amp; Business Details</h3>
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-name">Owner / Contact Person Name <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-name" class="vendor-auth-input" placeholder="Full Name" autocomplete="name" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-designation">Designation</label>
-                                    <input type="text" id="register-designation" class="vendor-auth-input" placeholder="e.g. Founder / Owner">
-                                </div>
+                <div class="vendor-auth-reg-scroll">
+                    <div class="vendor-auth-reg-section">
+                        <h3 class="vendor-auth-section-title">1. Contact &amp; Business Details</h3>
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-name">Owner / Contact Person Name <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-name" class="vendor-auth-input" placeholder="Full Name" autocomplete="name" required>
                             </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-org">Business / Company Name <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-org" class="vendor-auth-input" placeholder="Royal Events &amp; Entertainment" autocomplete="organization" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-email">Email Address <span class="vendor-auth-req">*</span></label>
-                                    <input type="email" id="register-email" class="vendor-auth-input" placeholder="contact@company.com" autocomplete="email" required>
-                                </div>
-                            </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-phone">Mobile Number <span class="vendor-auth-req">*</span></label>
-                                    <input type="tel" id="register-phone" class="vendor-auth-input" placeholder="+91 9876543210" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-alt-phone">Alternate Phone</label>
-                                    <input type="tel" id="register-alt-phone" class="vendor-auth-input" placeholder="+91 9123456780">
-                                </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-designation">Designation</label>
+                                <input type="text" id="register-designation" class="vendor-auth-input" placeholder="e.g. Founder / Owner">
                             </div>
                         </div>
 
-                        <div class="vendor-auth-reg-section">
-                            <h3 class="vendor-auth-section-title">2. Location &amp; Business Profile</h3>
+                        <div class="vendor-auth-field-row">
                             <div class="vendor-auth-field">
-                                <label for="register-address">Business Address <span class="vendor-auth-req">*</span></label>
-                                <input type="text" id="register-address" class="vendor-auth-input" placeholder="Street, building, landmark" required>
+                                <label for="register-org">Business / Company Name <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-org" class="vendor-auth-input" placeholder="Royal Events &amp; Entertainment" autocomplete="organization" required>
                             </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-country">Country <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-country" class="vendor-auth-input" value="India" placeholder="India" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-state">State <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-state" class="vendor-auth-input" placeholder="Telangana" required>
-                                </div>
-                            </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-city">City <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-city" class="vendor-auth-input" placeholder="Hyderabad" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-area">Area / Locality <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-area" class="vendor-auth-input" placeholder="Madhapur" required>
-                                </div>
-                            </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-pincode">Pincode <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-pincode" class="vendor-auth-input" placeholder="500081" required>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-website">Business Website URL</label>
-                                    <input type="url" id="register-website" class="vendor-auth-input" placeholder="https://yourcompany.com">
-                                </div>
-                            </div>
-
                             <div class="vendor-auth-field">
-                                <label for="register-about">Business Description <span class="vendor-auth-req">*</span></label>
-                                <textarea id="register-about" class="vendor-auth-input" rows="2" placeholder="Describe your business. You will select your categories &amp; services after login." required></textarea>
+                                <label for="register-email">Email Address <span class="vendor-auth-req">*</span></label>
+                                <input type="email" id="register-email" class="vendor-auth-input" placeholder="contact@company.com" autocomplete="email" required>
                             </div>
                         </div>
 
-                        <div class="vendor-auth-reg-section">
-                            <h3 class="vendor-auth-section-title">3. Media &amp; Verification Documents</h3>
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-logo-file">Logo Image Upload</label>
-                                    <input type="file" id="register-logo-file" class="vendor-auth-input" accept=".png,.jpg,.jpeg,.webp">
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-cover-file">Cover Image Upload</label>
-                                    <input type="file" id="register-cover-file" class="vendor-auth-input" accept=".png,.jpg,.jpeg,.webp">
-                                </div>
-                            </div>
-
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-doc-type">Document Type <span class="vendor-auth-req">*</span></label>
-                                    <select id="register-doc-type" class="vendor-auth-input" required>
-                                        <option value="">-- Select --</option>
-                                        <option value="Business License">Business License</option>
-                                        <option value="GST / Tax Certificate">GST / Tax Certificate</option>
-                                        <option value="Equipment Ownership / Permit">Equipment Ownership / Permit</option>
-                                    </select>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-doc-number">Document Number <span class="vendor-auth-req">*</span></label>
-                                    <input type="text" id="register-doc-number" class="vendor-auth-input" placeholder="VND-2026-001" required>
-                                </div>
-                            </div>
-
+                        <div class="vendor-auth-field-row">
                             <div class="vendor-auth-field">
-                                <label for="register-doc-file">Upload Verification Document (PDF / Image) <span class="vendor-auth-req">*</span></label>
-                                <input type="file" id="register-doc-file" class="vendor-auth-input" accept=".pdf,.png,.jpg,.jpeg" required>
+                                <label for="register-phone">Mobile Number <span class="vendor-auth-req">*</span></label>
+                                <input type="tel" id="register-phone" class="vendor-auth-input" placeholder="+91 9876543210" required>
                             </div>
-                        </div>
-
-                        <div class="vendor-auth-reg-section">
-                            <h3 class="vendor-auth-section-title">4. Security &amp; Agreements</h3>
-                            <div class="vendor-auth-field-row">
-                                <div class="vendor-auth-field">
-                                    <label for="register-password">Password <span class="vendor-auth-req">*</span></label>
-                                    <div class="vendor-auth-password-wrap">
-                                        <input type="password" id="register-password" class="vendor-auth-input" placeholder="Minimum 6 characters" autocomplete="new-password" required>
-                                        <button type="button" class="toggle-password" data-target="register-password" aria-label="Show password">Show</button>
-                                    </div>
-                                </div>
-                                <div class="vendor-auth-field">
-                                    <label for="register-confirm">Confirm Password <span class="vendor-auth-req">*</span></label>
-                                    <div class="vendor-auth-password-wrap">
-                                        <input type="password" id="register-confirm" class="vendor-auth-input" placeholder="Re-enter password" autocomplete="new-password" required>
-                                        <button type="button" class="toggle-password" data-target="register-confirm" aria-label="Show password">Show</button>
-                                    </div>
-                                </div>
-                            </div>
-
                             <div class="vendor-auth-field">
-                                <label for="register-referral-code">Referral Code (Optional)</label>
-                                <input type="text" id="register-referral-code" class="vendor-auth-input" placeholder="Enter referral code (e.g. EW-A1B2C3)" autocomplete="off">
+                                <label for="register-alt-phone">Alternate Phone</label>
+                                <input type="tel" id="register-alt-phone" class="vendor-auth-input" placeholder="+91 9123456780">
                             </div>
-
-                            <div class="vendor-auth-terms-row">
-                                <input type="checkbox" id="register-terms" required>
-                                <label for="register-terms">I agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button> <span class="vendor-auth-req">*</span></label>
-                            </div>
-                            <div class="vendor-auth-terms-row">
-                                <input type="checkbox" id="register-privacy" required>
-                                <label for="register-privacy">I agree to the Privacy Policy <span class="vendor-auth-req">*</span></label>
-                            </div>
-
-                            <span class="vendor-auth-hint">Register your vendor account once. After Admin approval, sign in to select your business categories &amp; services.</span>
                         </div>
                     </div>
 
-                    <button type="submit" class="vendor-auth-button" id="register-submit">Create Vendor Account</button>
+                    <div class="vendor-auth-reg-section">
+                        <h3 class="vendor-auth-section-title">2. Location &amp; Business Profile</h3>
+                        <div class="vendor-auth-field">
+                            <label for="register-address">Business Address <span class="vendor-auth-req">*</span></label>
+                            <input type="text" id="register-address" class="vendor-auth-input" placeholder="Street, building, landmark" required>
+                        </div>
 
-                    <p class="vendor-auth-footer">
-                        Already registered?
-                        <button type="button" id="vendor-goto-login" class="vendor-auth-switch-link">Sign In</button>
-                    </p>
-                </form>
-    </section>
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-country">Country <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-country" class="vendor-auth-input" value="India" placeholder="India" required>
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-state">State <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-state" class="vendor-auth-input" placeholder="Telangana" required>
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-city">City <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-city" class="vendor-auth-input" placeholder="Hyderabad" required>
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-area">Area / Locality <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-area" class="vendor-auth-input" placeholder="Madhapur" required>
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-pincode">Pincode <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-pincode" class="vendor-auth-input" placeholder="500081" required>
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-website">Business Website URL</label>
+                                <input type="url" id="register-website" class="vendor-auth-input" placeholder="https://yourcompany.com">
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field">
+                            <label for="register-about">Business Description <span class="vendor-auth-req">*</span></label>
+                            <textarea id="register-about" class="vendor-auth-input" rows="2" placeholder="Describe your business. You will select your categories &amp; services after login." required></textarea>
+                        </div>
+                    </div>
+
+                    <div class="vendor-auth-reg-section">
+                        <h3 class="vendor-auth-section-title">3. Media &amp; Verification Documents</h3>
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-logo-file">Logo Image Upload</label>
+                                <input type="file" id="register-logo-file" class="vendor-auth-input" accept=".png,.jpg,.jpeg,.webp">
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-cover-file">Cover Image Upload</label>
+                                <input type="file" id="register-cover-file" class="vendor-auth-input" accept=".png,.jpg,.jpeg,.webp">
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-doc-type">Document Type <span class="vendor-auth-req">*</span></label>
+                                <select id="register-doc-type" class="vendor-auth-input" required>
+                                    <option value="">-- Select --</option>
+                                    <option value="Business License">Business License</option>
+                                    <option value="GST / Tax Certificate">GST / Tax Certificate</option>
+                                    <option value="Equipment Ownership / Permit">Equipment Ownership / Permit</option>
+                                </select>
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-doc-number">Document Number <span class="vendor-auth-req">*</span></label>
+                                <input type="text" id="register-doc-number" class="vendor-auth-input" placeholder="VND-2026-001" required>
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field">
+                            <label for="register-doc-file">Upload Verification Document (PDF / Image) <span class="vendor-auth-req">*</span></label>
+                            <input type="file" id="register-doc-file" class="vendor-auth-input" accept=".pdf,.png,.jpg,.jpeg" required>
+                        </div>
+                    </div>
+
+                    <div class="vendor-auth-reg-section">
+                        <h3 class="vendor-auth-section-title">4. Security &amp; Agreements</h3>
+                        <div class="vendor-auth-field-row">
+                            <div class="vendor-auth-field">
+                                <label for="register-password">Password <span class="vendor-auth-req">*</span></label>
+                                <div class="vendor-auth-password-wrap">
+                                    <input type="password" id="register-password" class="vendor-auth-input" placeholder="Minimum 6 characters" autocomplete="new-password" required>
+                                    <button type="button" class="toggle-password" data-target="register-password" aria-label="Show password">Show</button>
+                                </div>
+                            </div>
+                            <div class="vendor-auth-field">
+                                <label for="register-confirm">Confirm Password <span class="vendor-auth-req">*</span></label>
+                                <div class="vendor-auth-password-wrap">
+                                    <input type="password" id="register-confirm" class="vendor-auth-input" placeholder="Re-enter password" autocomplete="new-password" required>
+                                    <button type="button" class="toggle-password" data-target="register-confirm" aria-label="Show password">Show</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vendor-auth-field">
+                            <label for="register-referral-code">Referral Code (Optional)</label>
+                            <input type="text" id="register-referral-code" class="vendor-auth-input" placeholder="Enter referral code (e.g. EW-A1B2C3)" autocomplete="off">
+                        </div>
+
+                        <div class="vendor-auth-terms-row">
+                            <input type="checkbox" id="register-terms" required>
+                            <label for="register-terms">I agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button> <span class="vendor-auth-req">*</span></label>
+                        </div>
+                        <div class="vendor-auth-terms-row">
+                            <input type="checkbox" id="register-privacy" required>
+                            <label for="register-privacy">I agree to the Privacy Policy <span class="vendor-auth-req">*</span></label>
+                        </div>
+
+                        <span class="vendor-auth-hint">Register your vendor account once. After Admin approval, sign in to select your business categories &amp; services.</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="vendor-auth-button" id="register-submit">Create Vendor Account</button>
+
+                <p class="vendor-auth-footer">
+                    Already registered?
+                    <button type="button" id="vendor-goto-login" class="vendor-auth-switch-link">Sign In</button>
+                </p>
+            </form>
+
+            <p class="legal">Access is limited to approved Entertainment World vendor partners.</p>
+        </section>
+    </main>
+
+    <div class="slate" id="slate">
+        <i class="cone"></i>
+        <div class="stagebox">
+            <button class="boxbtn" id="vault" type="button" aria-label="Open the vendor portal">
+                <i class="floor"></i>
+                <svg class="boxsvg" viewBox="0 0 300 300" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b877"/><stop offset=".55" stop-color="#cc9a56"/><stop offset="1" stop-color="#a8773a"/></linearGradient>
+                        <linearGradient id="flapg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efcb8f"/><stop offset="1" stop-color="#d4a460"/></linearGradient>
+                        <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090611"/><stop offset="1" stop-color="#2b1d0a"/></linearGradient>
+                        <linearGradient id="edgesh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+                        <linearGradient id="tapeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9cf92"/><stop offset=".5" stop-color="#f6e4b0"/><stop offset="1" stop-color="#dcbf7e"/></linearGradient>
+                        <pattern id="corr" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 3H6" stroke="#6b4513" stroke-opacity=".13" stroke-width="1"/></pattern>
+                        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+                    </defs>
+                    <path d="M52 130H248V272Q248 282 238 282H62Q52 282 52 272Z" fill="url(#kraft)"/>
+                    <path d="M52 130H248V272Q248 282 238 282H62Q52 282 52 272Z" fill="url(#corr)"/>
+                    <path d="M52 130H248V272Q248 282 238 282H62Q52 282 52 272Z" fill="url(#edgesh)"/>
+                    <rect x="52" y="130" width="196" height="9" fill="#000" opacity=".16"/>
+                    <path d="M58 130L242 130L232 100L68 100Z" fill="url(#inside)"/>
+                    <g class="flap flapL"><path d="M52 130L150 130L150 100L66 100Z" fill="url(#flapg)" stroke="#9b6c2f" stroke-width="1.2" stroke-linejoin="round"/><path d="M64 124L146 124" stroke="#fff" stroke-opacity=".28" stroke-width="1.4"/></g>
+                    <g class="flap flapR"><path d="M248 130L150 130L150 100L234 100Z" fill="url(#flapg)" stroke="#9b6c2f" stroke-width="1.2" stroke-linejoin="round"/><path d="M154 124L236 124" stroke="#fff" stroke-opacity=".22" stroke-width="1.4"/></g>
+                    <g>
+                        <rect x="68" y="192" width="86" height="62" rx="3" fill="#f7f3ea" stroke="#9b8a64" stroke-width="1"/>
+                        <rect x="75" y="199" width="34" height="6" rx="1" fill="#4f46e5"/>
+                        <rect x="75" y="210" width="68" height="3" fill="#8a8470"/><rect x="75" y="217" width="54" height="3" fill="#8a8470"/>
+                        <g fill="#1b1b2e"><rect x="75" y="228" width="2" height="18"/><rect x="79" y="228" width="1" height="18"/><rect x="82" y="228" width="3" height="18"/><rect x="87" y="228" width="1" height="18"/><rect x="90" y="228" width="2" height="18"/><rect x="94" y="228" width="3" height="18"/><rect x="99" y="228" width="1" height="18"/><rect x="102" y="228" width="2" height="18"/><rect x="106" y="228" width="3" height="18"/><rect x="111" y="228" width="1" height="18"/><rect x="114" y="228" width="2" height="18"/><rect x="118" y="228" width="1" height="18"/><rect x="121" y="228" width="3" height="18"/><rect x="126" y="228" width="2" height="18"/><rect x="130" y="228" width="1" height="18"/><rect x="133" y="228" width="3" height="18"/></g>
+                        <circle cx="205" cy="226" r="26" fill="none" stroke="#3b2a12" stroke-opacity=".6" stroke-width="3"/>
+                        <text x="205" y="236" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="28" fill="#3b2a12" fill-opacity=".75">EW</text>
+                        <path d="M184 266l7-8 7 8M212 266l7-8 7 8" fill="none" stroke="#3b2a12" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </g>
+                    <g class="tape">
+                        <rect x="134" y="96" width="32" height="38" rx="2" fill="url(#tapeg)" opacity=".95"/>
+                        <polygon points="134,134 166,134 166,184 160,189 154,183 148,189 142,183 136,188 134,184" fill="url(#tapeg)" opacity=".95"/>
+                        <rect x="134" y="96" width="5" height="88" fill="#fff" opacity=".25"/>
+                    </g>
+                    <circle class="ripflash" cx="150" cy="118" r="16" fill="#eef2ff" filter="url(#soft)"/>
+                </svg>
+                <span class="glow"></span>
+            </button>
+            <div class="cue"><p class="hint" id="hint">Click the box to open your vendor portal</p></div>
+        </div>
+    </div>
+    <canvas id="blast" class="blast" aria-hidden="true"></canvas>
+
+    <!-- Vendor Dashboard Video Tour Modal -->
+    <div id="tour-modal" class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="tour-modal-title" hidden>
+        <div class="terms-modal-card tour-modal-card">
+            <div class="terms-modal-header">
+                <div>
+                    <span class="tour-eyebrow">INTERACTIVE WALKTHROUGH</span>
+                    <h2 id="tour-modal-title">Vendor Dashboard Video Tour</h2>
+                </div>
+                <button type="button" id="tour-modal-close" class="terms-modal-close" aria-label="Close Video Tour">&times;</button>
+            </div>
+            <div class="tour-player-stage">
+                <div class="tour-stage-top">
+                    <span id="tour-chapter-pill" class="tour-chapter-pill">Chapter 1 of 4</span>
+                    <span id="tour-time-label" class="tour-time-label">00:00 / 00:28</span>
+                </div>
+                <div class="tour-video-wrap">
+                    <canvas id="tour-canvas" width="1280" height="720" hidden></canvas>
+                    <video id="tour-video" class="tour-video" autoplay muted playsinline></video>
+                </div>
+                <div id="tour-progress-track" class="tour-progress-track" title="Click to seek">
+                    <div id="tour-progress-bar" class="tour-progress-bar" style="width: 0%;"></div>
+                </div>
+                <div class="tour-controls">
+                    <div class="tour-controls-left">
+                        <button type="button" id="tour-prev-btn" class="tour-ctrl-btn" aria-label="Previous chapter">&larr; Prev</button>
+                        <button type="button" id="tour-play-btn" class="tour-ctrl-btn primary">Pause</button>
+                        <button type="button" id="tour-next-btn" class="tour-ctrl-btn" aria-label="Next chapter">Next &rarr;</button>
+                        <button type="button" id="tour-sound-btn" class="tour-ctrl-btn" aria-label="Toggle voiceover sound" aria-pressed="true">Sound: On</button>
+                        <button type="button" id="tour-fullscreen-btn" class="tour-ctrl-btn" aria-label="Fullscreen video">Fullscreen</button>
+                    </div>
+                    <button type="button" id="tour-try-demo" class="tour-demo-btn">Go to Sign In</button>
+                </div>
+            </div>
+            <div id="tour-chapters" class="tour-chapters"></div>
+        </div>
+    </div>
+
+    <script>
+        /* Vendor background: drifting supply network with amber parcels */
+        (function () {
+            var cv = document.getElementById('fx'); if (!cv) return;
+            var ctx = cv.getContext('2d'); if (!ctx) return;
+            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var W = 1, H = 1, R = 200, nodes = [], ships = [], want = 14;
+            function rnd(a, b) { return a + Math.random() * (b - a); }
+            function size() {
+                var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                var n = W < 700 ? 16 : Math.min(38, Math.round(W / 38)); R = W < 700 ? 150 : 210; want = W < 700 ? 7 : 16;
+                while (nodes.length < n) nodes.push({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-9, 9), vy: rnd(-9, 9), r: rnd(1.8, 3.2), p: 0 });
+                nodes.length = n; ships.length = 0;
+            }
+            size(); addEventListener('resize', size);
+
+            function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+            function pick(from) {
+                var out = []; for (var j = 0; j < nodes.length; j++) { if (j !== from && dist(nodes[from], nodes[j]) < R) out.push(j); }
+                return out.length ? out[(Math.random() * out.length) | 0] : -1;
+            }
+            function launch() {
+                for (var k = 0; k < 30; k++) {
+                    var a = (Math.random() * nodes.length) | 0, b = pick(a);
+                    if (b >= 0) { ships.push({ a: a, b: b, p: 0, v: rnd(55, 115), s: rnd(6, 10) }); return; }
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                ctx.lineWidth = 1;
+                for (var i = 0; i < nodes.length; i++) for (var j = i + 1; j < nodes.length; j++) {
+                    var d = dist(nodes[i], nodes[j]); if (d >= R) continue;
+                    ctx.strokeStyle = 'rgba(129,140,248,' + ((1 - d / R) * .26).toFixed(3) + ')';
+                    ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
+                }
+                for (var n = 0; n < nodes.length; n++) {
+                    var o = nodes[n];
+                    if (o.p > 0) {
+                        ctx.strokeStyle = 'rgba(56,189,248,' + (o.p * .55).toFixed(3) + ')'; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.arc(o.x, o.y, o.r + 3 + (1 - o.p) * 18, 0, 6.2832); ctx.stroke();
+                    }
+                    var g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r * 4);
+                    g.addColorStop(0, 'rgba(165,180,252,.35)'); g.addColorStop(1, 'rgba(165,180,252,0)');
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 4, 0, 6.2832); ctx.fill();
+                    ctx.fillStyle = 'rgba(199,210,254,.85)'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.2832); ctx.fill();
+                }
+                for (var k = 0; k < ships.length; k++) {
+                    var s = ships[k], A = nodes[s.a], B = nodes[s.b];
+                    var x = A.x + (B.x - A.x) * s.p, y = A.y + (B.y - A.y) * s.p, ang = Math.atan2(B.y - A.y, B.x - A.x);
+                    ctx.strokeStyle = 'rgba(165,180,252,.35)'; ctx.lineWidth = 1.2;
+                    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+                    var tx = x - Math.cos(ang) * 22, ty = y - Math.sin(ang) * 22, tg = ctx.createLinearGradient(tx, ty, x, y);
+                    tg.addColorStop(0, 'rgba(251,191,36,0)'); tg.addColorStop(1, 'rgba(251,191,36,.7)');
+                    ctx.strokeStyle = tg; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
+                    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+                    ctx.shadowColor = 'rgba(251,191,36,.7)'; ctx.shadowBlur = 10;
+                    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-s.s / 2, -s.s / 2, s.s, s.s, 1.8) : ctx.rect(-s.s / 2, -s.s / 2, s.s, s.s); ctx.fill();
+                    ctx.shadowBlur = 0; ctx.fillStyle = '#fde68a'; ctx.fillRect(-.9, -s.s / 2, 1.8, s.s);
+                    ctx.strokeStyle = '#b45309'; ctx.lineWidth = .8; ctx.strokeRect(-s.s / 2, -s.s / 2, s.s, s.s);
+                    ctx.restore();
+                }
+            }
+
+            function step(dt) {
+                for (var i = 0; i < nodes.length; i++) {
+                    var o = nodes[i]; o.x += o.vx * dt; o.y += o.vy * dt;
+                    if (o.x < 0 || o.x > W) o.vx *= -1; if (o.y < 0 || o.y > H) o.vy *= -1;
+                    if (o.p > 0) o.p = Math.max(0, o.p - dt * 1.5);
+                }
+                for (var k = ships.length - 1; k >= 0; k--) {
+                    var s = ships[k], d = dist(nodes[s.a], nodes[s.b]);
+                    if (d > R * 1.2) { ships.splice(k, 1); continue; }
+                    s.p += s.v * dt / Math.max(d, 30);
+                    if (s.p >= 1) {
+                        nodes[s.b].p = 1; var nb = pick(s.b);
+                        if (nb < 0) ships.splice(k, 1); else { s.a = s.b; s.b = nb; s.p = 0; }
+                    }
+                }
+                while (ships.length < want && ships.length < 60) { var before = ships.length; launch(); if (ships.length === before) break; }
+            }
+
+            if (calm) { for (var i = 0; i < want; i++) launch(); for (var q = 0; q < ships.length; q++) ships[q].p = Math.random(); draw(); return; }
+            var last = performance.now();
+            (function loop(now) {
+                var dt = Math.min(.05, (now - last) / 1000); last = now;
+                step(dt); draw(); requestAnimationFrame(loop);
+            })(last);
+        })();
+    </script>
+
+    <script>
+        /* Shipping box burst intro */
+        (function () {
+            var $ = function (i) { return document.getElementById(i); };
+            var slate = $('slate'), cv = $('blast'), shell = document.querySelector('.shell'), bag = $('vault');
+            var ctx = cv.getContext('2d');
+            function reveal() { document.body.classList.add('ready'); try { shell.inert = false; } catch (e) { } }
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ctx) { slate.hidden = true; cv.hidden = true; reveal(); return; }
+            try { shell.inert = true; } catch (e) { }
+
+            var COL = ['#d7a967', '#818cf8', '#fbbf24', '#38bdf8', '#c084fc'];
+            var W = 1, H = 1, parts = [], puffs = [], rings = [], raf = 0, last = 0, ac, emit = 0, acc = 0, M = { x: 0, y: 0 };
+            function rnd(a, b) { return a + Math.random() * (b - a); }
+            function size() { var d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+            size(); addEventListener('resize', size);
+            function rr(a, b, w, h, r) { ctx.beginPath(); ctx.moveTo(a + r, b); ctx.arcTo(a + w, b, a + w, b + h, r); ctx.arcTo(a + w, b + h, a, b + h, r); ctx.arcTo(a, b + h, a, b, r); ctx.arcTo(a, b, a + w, b, r); ctx.closePath(); }
+
+            function spawn() {
+                var vs = Math.min(1.25, Math.max(.62, H / 820)), sc = W < 700 ? .72 : 1;
+                var ang = -Math.PI / 2 + rnd(-.55, .55) * (Math.random() < .3 ? 1.5 : 1), sp = rnd(520, 1250) * vs;
+                var q = Math.random(), type = q < .28 ? 0 : q < .5 ? 1 : q < .62 ? 4 : q < .9 ? 2 : 3;
+                var p = {
+                    type: type, x: M.x + rnd(-26, 26), y: M.y + rnd(-4, 8), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+                    spin: rnd(0, 6.28), ss: rnd(3, 9) * (Math.random() < .5 ? -1 : 1), rot: rnd(-1, 1), rs: rnd(-2.2, 2.2), ph: rnd(0, 6.28), age: 0, life: 5.2, tw: rnd(0, 6.28), c: COL[(Math.random() * COL.length) | 0]
+                };
+                if (type === 0) { p.w = rnd(26, 40) * sc; p.ss *= .45; }
+                else if (type === 1) { p.w = rnd(40, 58) * sc; }
+                else if (type === 4) { p.w = rnd(40, 54) * sc; }
+                else if (type === 2) { p.w = rnd(7, 12) * sc; p.h = p.w * rnd(1.6, 2.6); }
+                else p.r = rnd(3, 8);
+                parts.push(p);
+            }
+            function puff() {
+                for (var i = 0; i < 18; i++) {
+                    var a = -Math.PI / 2 + rnd(-1.15, 1.15);
+                    puffs.push({ x: M.x + rnd(-30, 30), y: M.y + rnd(-6, 10), vx: Math.cos(a) * rnd(40, 230), vy: Math.sin(a) * rnd(40, 230), r: rnd(14, 34), gr: rnd(50, 110), a: rnd(.25, .45), age: 0, life: rnd(.9, 1.6) });
+                }
+            }
+
+            function drawParcel(p, c) {
+                var w = p.w, a = Math.abs(c); ctx.scale(1, Math.max(a, .35));
+                ctx.fillStyle = p.c; rr(-w / 2, -w / 2, w, w, w * .08); ctx.fill();
+                ctx.strokeStyle = 'rgba(60,35,5,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.fillStyle = 'rgba(255,245,200,.85)'; ctx.fillRect(-w * .09, -w / 2, w * .18, w);
+                ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(w * .14, w * .12, w * .24, w * .2);
+                if (a < .7) { ctx.fillStyle = 'rgba(10,8,30,' + (.35 * (1 - a / .7)) + ')'; rr(-w / 2, -w / 2, w, w, w * .08); ctx.fill(); }
+            }
+            function drawEnv(p, c) {
+                var w = p.w, h = w * .66, a = Math.abs(c); ctx.scale(1, Math.max(a, .12));
+                ctx.fillStyle = c >= 0 ? '#f8f6ff' : '#dcd9f5'; rr(-w / 2, -h / 2, w, h, 3); ctx.fill();
+                ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 1.3; ctx.stroke();
+                if (c >= 0) {
+                    ctx.beginPath(); ctx.moveTo(-w / 2 + 1, -h / 2 + 1); ctx.lineTo(0, h * .08); ctx.lineTo(w / 2 - 1, -h / 2 + 1); ctx.stroke();
+                    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, h * .1, w * .05, 0, 6.2832); ctx.fill();
+                }
+                if (a < .7) { ctx.fillStyle = 'rgba(10,8,40,' + (.35 * (1 - a / .7)) + ')'; rr(-w / 2, -h / 2, w, h, 3); ctx.fill(); }
+            }
+            function drawLabel(p, c) {
+                var w = p.w, h = w * .58, a = Math.abs(c); ctx.scale(1, Math.max(a, .12));
+                ctx.fillStyle = '#f7f3ea'; rr(-w / 2, -h / 2, w, h, 2.5); ctx.fill(); ctx.strokeStyle = '#9b8a64'; ctx.lineWidth = 1; ctx.stroke();
+                ctx.fillStyle = '#4f46e5'; ctx.fillRect(-w / 2 + 4, -h / 2 + 4, w * .3, h * .13);
+                ctx.fillStyle = '#1b1b2e'; for (var i = 0; i < 12; i++) { ctx.fillRect(-w / 2 + 5 + i * (w - 10) / 12, h * .02, (i % 3 ? 1 : 2), h * .36); }
+                if (a < .7) { ctx.fillStyle = 'rgba(10,8,40,' + (.35 * (1 - a / .7)) + ')'; rr(-w / 2, -h / 2, w, h, 2.5); ctx.fill(); }
+            }
+            function drawConf(p, c) { var a = Math.abs(c); ctx.scale(1, Math.max(a, .15)); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+            function drawSpark(p) {
+                var k = p.r * (.6 + .4 * (.5 + .5 * Math.sin(p.age * 18 + p.tw))); ctx.fillStyle = '#fff7d6'; ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 10;
+                ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * .2, -k * .2); ctx.lineTo(k, 0); ctx.lineTo(k * .2, k * .2);
+                ctx.lineTo(0, k); ctx.lineTo(-k * .2, k * .2); ctx.lineTo(-k, 0); ctx.lineTo(-k * .2, -k * .2); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+            }
+            function drawPart(p, alpha, ox, oy) {
+                ctx.save(); ctx.globalAlpha = alpha; ctx.translate(p.x - ox, p.y - oy);
+                if (p.type === 1 || p.type === 4) ctx.rotate(Math.sin(p.age * 4 + p.ph) * .7 + p.rot * .3); else ctx.rotate(p.rot);
+                var c = Math.cos(p.spin);
+                if (p.type === 0) drawParcel(p, c); else if (p.type === 1) drawEnv(p, c); else if (p.type === 4) drawLabel(p, c); else if (p.type === 2) drawConf(p, c); else drawSpark(p);
+                ctx.restore();
+            }
+
+            function loop(now) {
+                var dt = Math.min(.05, (now - last) / 1000); last = now;
+                ctx.clearRect(0, 0, W, H);
+                if (emit > 0) { emit -= dt; acc += (30 + 200 * Math.max(emit, 0) / .9) * dt; while (acc >= 1) { spawn(); acc--; } }
+                for (var j = rings.length - 1; j >= 0; j--) {
+                    var rg = rings[j]; rg.t += dt; var q = rg.t / .6;
+                    if (q >= 1) { rings.splice(j, 1); continue; }
+                    if (q < 0) continue;
+                    ctx.save(); ctx.globalAlpha = (1 - q) * .4; ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 1.5 + (1 - q) * 6;
+                    ctx.beginPath(); ctx.arc(M.x, M.y, 10 + q * rg.max, 0, 6.2832); ctx.stroke(); ctx.restore();
+                }
+                for (var u = puffs.length - 1; u >= 0; u--) {
+                    var f = puffs[u]; f.age += dt; if (f.age > f.life) { puffs.splice(u, 1); continue; }
+                    f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 1 - 2 * dt; f.vy = f.vy * (1 - 2 * dt) + 30 * dt;
+                    var t = f.age / f.life, rad = f.r + f.gr * t, al = f.a * (1 - t) * (1 - t);
+                    var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad); g.addColorStop(0, 'rgba(199,205,240,' + al + ')'); g.addColorStop(1, 'rgba(199,205,240,0)');
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, rad, 0, 6.2832); ctx.fill();
+                }
+                for (var i = parts.length - 1; i >= 0; i--) {
+                    var p = parts[i]; p.age += dt;
+                    if (p.age > p.life || (p.y > H + 90 && p.vy > 0)) { parts.splice(i, 1); continue; }
+                    if (p.type === 1 || p.type === 4 || p.type === 2) { p.vy = (p.vy + 800 * dt) * (1 - 1.1 * dt); if (p.vy > 480) p.vy = 480; p.vx *= 1 - 1.4 * dt; p.vx += Math.sin(p.age * 5 + p.ph) * 70 * dt; }
+                    else if (p.type === 0) { p.vy += 1700 * dt; p.vx *= 1 - .5 * dt; }
+                    else { p.vy += 900 * dt; p.vx *= 1 - .8 * dt; }
+                    p.x += p.vx * dt; p.y += p.vy * dt; p.spin += p.ss * dt; p.rot += p.rs * dt;
+                    if (p.type !== 3 && p.age < .7 && (p.vx * p.vx + p.vy * p.vy) > 490000) { drawPart(p, .1, p.vx * dt * 3, p.vy * dt * 3); drawPart(p, .2, p.vx * dt * 1.5, p.vy * dt * 1.5); }
+                    drawPart(p, Math.min(1, (p.life - p.age) / .8), 0, 0);
+                }
+                if (parts.length || rings.length || puffs.length || emit > 0) raf = requestAnimationFrame(loop);
+                else { raf = 0; ctx.clearRect(0, 0, W, H); }
+            }
+
+            function prime() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { } }
+            function noise(t, len, f0, f1, type, gain, q) {
+                var n = Math.floor(ac.sampleRate * len), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+                for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+                var src = ac.createBufferSource(); src.buffer = buf;
+                var fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q || 1; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + len);
+                var g = ac.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+                src.connect(fl); fl.connect(g); g.connect(ac.destination); src.start(t);
+            }
+            function ok() { return ac && ac.state === 'running'; }
+            function rumbleSound() { if (!ok()) return; try { var t = ac.currentTime; noise(t, .6, 200, 700, 'lowpass', .25, .7); } catch (e) { } }
+            function ripSound() { if (!ok()) return; try { var t = ac.currentTime; noise(t, .26, 1400, 7000, 'highpass', .5, .8); noise(t, .18, 3000, 900, 'bandpass', .3, 1.4); } catch (e) { } }
+            function popSound() {
+                if (!ok()) return;
+                try {
+                    var t = ac.currentTime;
+                    noise(t, .28, 5200, 350, 'lowpass', .8, .7); noise(t + .05, .8, 2600, 7000, 'highpass', .14, .6);
+                    var o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine';
+                    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + .26);
+                    og.gain.setValueAtTime(.7, t); og.gain.exponentialRampToValueAtTime(.001, t + .32); o.connect(og); og.connect(ac.destination); o.start(t); o.stop(t + .34);
+                    [784, 988, 1175, 1568].forEach(function (f, k) {
+                        var s = t + .14 + k * .09, oo = ac.createOscillator(), gg = ac.createGain(); oo.type = 'triangle'; oo.frequency.value = f;
+                        gg.gain.setValueAtTime(.0001, s); gg.gain.exponentialRampToValueAtTime(.08, s + .01); gg.gain.exponentialRampToValueAtTime(.0001, s + .5);
+                        oo.connect(gg); gg.connect(ac.destination); oo.start(s); oo.stop(s + .52);
+                    });
+                } catch (e) { }
+            }
+
+            var started = false;
+            function start() {
+                if (started) return; started = true; prime();
+                slate.classList.add('go'); rumbleSound();
+                setTimeout(function () { slate.classList.add('snap'); ripSound(); }, 500);
+                setTimeout(function () {
+                    var r = bag.getBoundingClientRect(); M.x = r.left + r.width / 2; M.y = r.top + r.height * .36;
+                    slate.classList.add('pop');
+                    for (var i = 0; i < 90; i++) spawn();
+                    puff();
+                    rings.push({ t: 0, max: Math.max(W, H) * .22 }, { t: -.07, max: Math.max(W, H) * .36 });
+                    emit = .9; acc = 0; popSound();
+                    if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+                    setTimeout(function () {
+                        slate.classList.add('out'); reveal();
+                        setTimeout(function () {
+                            slate.hidden = true;
+                            if (!matchMedia('(pointer: coarse)').matches) {
+                                var e = $('login-email');
+                                if (e) e.focus();
+                            }
+                        }, 650);
+                    }, 1300);
+                }, 640);
+            }
+            slate.addEventListener('click', start);
+            document.addEventListener('keydown', function (e) { if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); start(); } });
+        })();
+    </script>
 
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
@@ -386,7 +1204,6 @@
     <script src="/js/ew-terms.js?v=1"></script>
     <script>
         (() => {
-            const topbar = document.getElementById('simple-topbar');
             const box = document.getElementById('vendor-auth-box');
             const titleEl = document.getElementById('module-title');
             const subtitleEl = document.getElementById('module-subtitle');
@@ -399,7 +1216,6 @@
             document.addEventListener('ew:tabchange', (e) => {
                 const isReg = e.detail?.tab === 'register';
                 box?.classList.toggle('is-register', isReg);
-                topbar?.classList.toggle('wide', isReg);
                 if (titleEl) titleEl.textContent = isReg ? 'Create Vendor Account' : 'Welcome Back';
                 if (subtitleEl) {
                     subtitleEl.textContent = isReg
@@ -417,7 +1233,60 @@
             };
             bindLoadingLabel('login-submit', 'Signing in...', 'Sign In');
             bindLoadingLabel('register-submit', 'Creating account...', 'Create Vendor Account');
+
+            const fpModal = document.getElementById('ew-fp-modal');
+            if (fpModal) {
+                fpModal.style.background = 'rgba(6, 9, 20, 0.78)';
+                const fpCard = fpModal.querySelector(':scope > div');
+                if (fpCard) {
+                    fpCard.style.background = '#141834';
+                    fpCard.style.color = '#f1f6fb';
+                    fpCard.style.border = '1px solid rgba(129, 140, 248, 0.28)';
+                    fpCard.style.boxShadow = '0 28px 72px rgba(0, 0, 0, 0.72)';
+                }
+                fpModal.querySelectorAll('p').forEach((p) => { p.style.color = '#7f93aa'; });
+                fpModal.querySelectorAll('input').forEach((inp) => {
+                    inp.style.background = '#090d1d';
+                    inp.style.color = '#f1f6fb';
+                    inp.style.borderColor = 'rgba(129, 140, 248, 0.25)';
+                });
+                const fpClose = document.getElementById('ew-fp-close');
+                if (fpClose) { fpClose.style.background = '#090d1d'; fpClose.style.color = '#f1f6fb'; fpClose.style.border = '1px solid rgba(129, 140, 248, 0.25)'; }
+                const fpSend = document.getElementById('ew-fp-send-btn');
+                if (fpSend) fpSend.style.background = '#4f46e5';
+                const fpVerify = document.getElementById('ew-fp-verify-btn');
+                if (fpVerify) { fpVerify.style.background = '#818cf8'; fpVerify.style.color = '#0b1030'; }
+                const fpSubmit = document.getElementById('ew-fp-submit-btn');
+                if (fpSubmit) fpSubmit.style.background = 'linear-gradient(180deg, #818cf8, #4f46e5)';
+            }
+
+            const otpModal = document.getElementById('panel-register-otp-modal');
+            if (otpModal) {
+                otpModal.style.background = 'rgba(6, 9, 20, 0.78)';
+                const otpCard = otpModal.querySelector(':scope > div');
+                if (otpCard) {
+                    otpCard.style.background = '#141834';
+                    otpCard.style.color = '#f1f6fb';
+                    otpCard.style.border = '1px solid rgba(129, 140, 248, 0.28)';
+                    otpCard.style.boxShadow = '0 28px 72px rgba(0, 0, 0, 0.72)';
+                }
+                const desc = otpModal.querySelector('.ew-otp-modal-desc');
+                if (desc) desc.style.color = '#7f93aa';
+                const otpInput = otpModal.querySelector('.ew-otp-modal-input');
+                if (otpInput) {
+                    otpInput.style.background = '#090d1d';
+                    otpInput.style.color = '#f1f6fb';
+                    otpInput.style.borderColor = 'rgba(129, 140, 248, 0.35)';
+                }
+                const cancelBtn = otpModal.querySelector('.ew-otp-modal-cancel');
+                if (cancelBtn) { cancelBtn.style.background = '#090d1d'; cancelBtn.style.color = '#f1f6fb'; cancelBtn.style.borderColor = 'rgba(255,255,255,0.12)'; }
+                const resendBtn = otpModal.querySelector('.ew-otp-modal-resend');
+                if (resendBtn) { resendBtn.style.background = '#141834'; resendBtn.style.color = '#a5b4fc'; resendBtn.style.borderColor = 'rgba(129, 140, 248, 0.35)'; }
+                const verifyBtn = otpModal.querySelector('.ew-otp-modal-verify');
+                if (verifyBtn) verifyBtn.style.background = '#4f46e5';
+            }
         })();
     </script>
+<script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

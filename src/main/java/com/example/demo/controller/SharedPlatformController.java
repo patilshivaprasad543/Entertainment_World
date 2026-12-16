@@ -32,12 +32,12 @@ public class SharedPlatformController {
     @GetMapping("/notifications")
     public Map<String, Object> listNotifications(
             HttpServletRequest request,
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) Boolean unreadOnly,
-            @RequestParam(required = false) String fromDate,
-            @RequestParam(required = false) String toDate,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "30") int size) {
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "unreadOnly", required = false) Boolean unreadOnly,
+            @RequestParam(value = "fromDate", required = false) String fromDate,
+            @RequestParam(value = "toDate", required = false) String toDate,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "30") int size) {
         UserAccount user = sessionAuthService.requireUser(request);
         LocalDate from = (fromDate != null && !fromDate.isBlank()) ? LocalDate.parse(fromDate.trim()) : null;
         LocalDate to = (toDate != null && !toDate.isBlank()) ? LocalDate.parse(toDate.trim()) : null;
@@ -67,8 +67,8 @@ public class SharedPlatformController {
     @GetMapping("/messages/contacts")
     public List<Map<String, Object>> listContacts(
             HttpServletRequest request,
-            @RequestParam(required = false) String role,
-            @RequestParam(required = false) String q) {
+            @RequestParam(value = "role", required = false) String role,
+            @RequestParam(value = "q", required = false) String q) {
         UserAccount user = sessionAuthService.requireUser(request);
         return sharedService.listMessagingContacts(user, role, q);
     }
@@ -144,8 +144,8 @@ public class SharedPlatformController {
     @GetMapping("/support/tickets")
     public List<Map<String, Object>> listTickets(
             HttpServletRequest request,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String category) {
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "category", required = false) String category) {
         UserAccount user = sessionAuthService.requireUser(request);
         return sharedService.listSupportTickets(user, status, category);
     }

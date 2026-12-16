@@ -3,12 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Admin Login — Entertainment World</title>
     <link rel="stylesheet" href="/css/auth.css">
-    <link rel="stylesheet" href="/css/ew-unified-dashboard.css?v=4">
-    <link rel="stylesheet" href="/css/admin-book-login.css?v=4">
+    <link rel="stylesheet" href="/css/admin-book-login.css?v=5">
 </head>
 <body class="ew-admin-book-page" data-role="ADMIN" data-endpoint="/api/auth/admin" data-mode="admin">
+    <div class="holo" aria-hidden="true">
+        <div class="aur a1"></div>
+        <div class="aur a2"></div>
+        <b class="bub" style="--x:43%;--s:23px;--d:18s;--t:-20s;--dx:-54px"></b>
+        <b class="bub" style="--x:11%;--s:20px;--d:17s;--t:-18s;--dx:-53px"></b>
+        <b class="bub" style="--x:66%;--s:27px;--d:12s;--t:-2s;--dx:-5px"></b>
+        <b class="bub" style="--x:55%;--s:18px;--d:15s;--t:-2s;--dx:10px"></b>
+        <b class="bub" style="--x:82%;--s:17px;--d:21s;--t:-18s;--dx:-10px"></b>
+        <b class="bub" style="--x:8%;--s:28px;--d:12s;--t:-17s;--dx:49px"></b>
+        <b class="bub" style="--x:19%;--s:32px;--d:18s;--t:-4s;--dx:9px"></b>
+        <b class="bub" style="--x:76%;--s:26px;--d:17s;--t:-3s;--dx:10px"></b>
+        <b class="bub" style="--x:93%;--s:18px;--d:21s;--t:-1s;--dx:19px"></b>
+        <b class="bub" style="--x:28%;--s:45px;--d:22s;--t:-17s;--dx:-6px"></b>
+        <div class="orb" style="right:-200px;top:-200px"></div>
+        <div class="orb o2" style="left:-220px;bottom:-240px"></div>
+        <div class="grid"></div>
+        <div class="hr" style="--x:4%;--y:62%;--w:84px;--t:0s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div>
+        <div class="hr" style="--x:91%;--y:20%;--w:92px;--t:-2s"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg></div>
+        <div class="hr" style="--x:47%;--y:84%;--w:76px;--t:-4s"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
+        <div class="hr" style="--x:84%;--y:72%;--w:86px;--t:-1s"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+        <div class="hr" style="--x:18%;--y:10%;--w:70px;--t:-3s"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+    </div>
+    <div class="sp" aria-hidden="true"><i style="--x:8%;--y:12%;--s:22px;--t:0s"></i><i style="--x:30%;--y:70%;--s:16px;--t:-2s"></i><i style="--x:52%;--y:18%;--s:24px;--t:-4s"></i><i style="--x:74%;--y:82%;--s:18px;--t:-1s"></i><i style="--x:90%;--y:40%;--s:20px;--t:-3s"></i></div>
     <div class="ew-book-stage">
         <div id="ew-admin-book" class="ew-book" data-book="closed">
             <!-- 3D Book Spine & Paper Block Thickness -->
@@ -24,27 +47,25 @@
             <div id="ew-book-cover" class="ew-book-cover" role="button" tabindex="0" aria-label="Open Super Admin Governance Book">
                 <div class="ew-book-cover-front">
                     <div class="ew-book-ribbon" aria-hidden="true"></div>
-                    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-                        <a href="/index.html" onclick="event.stopPropagation()" style="color:#fde68a;font-size:12px;font-weight:700;text-decoration:none;">&larr; All Modules</a>
-                        <span style="font-size:10px;font-weight:800;letter-spacing:0.16em;color:#fbbf24;">EDITION 2026</span>
+                    <div class="ew-book-top-bar">
+                        <a href="/index.html" onclick="event.stopPropagation()" class="ew-book-back-light">&larr; All Modules</a>
+                        <span class="ew-book-edition">EDITION 2026</span>
                     </div>
 
                     <div style="display:flex;flex-direction:column;align-items:center;">
                         <div class="ew-book-crest" aria-hidden="true">
-                            <svg width="30" height="30" viewBox="0 0 24 24" fill="#fbbf24">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                            </svg>
+                            <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
                         </div>
-                        <div style="font-size:11px;font-weight:800;letter-spacing:0.18em;color:#fbbf24;margin-top:16px;">ENTERTAINMENT WORLD</div>
+                        <div class="ew-book-brand-kicker">ENTERTAINMENT WORLD</div>
                         <h1 class="ew-book-cover-title">Super Admin<br>Governance Ledger</h1>
-                        <p style="font-size:13px;color:rgba(254,243,199,0.82);max-width:300px;margin:0;line-height:1.5;">
+                        <p class="ew-book-cover-desc">
                             Platform KYC verification, multi-portal revenue analytics, and executive command desk.
                         </p>
                     </div>
 
                     <div>
                         <button type="button" id="ew-open-book-btn" class="ew-book-open-btn">Open Ledger &amp; Sign In &rarr;</button>
-                        <div style="font-size:11px;color:rgba(253,230,138,0.68);margin-top:10px;">Click anywhere on the book cover to flip open</div>
+                        <div class="ew-book-cover-hint">Click anywhere on the book cover to flip open</div>
                     </div>
                 </div>
                 <div class="ew-book-cover-back" aria-hidden="true"></div>
@@ -54,15 +75,15 @@
             <div class="ew-book-pages-base">
                 <!-- Left Page: Governance Overview -->
                 <aside class="ew-book-left-page" aria-label="Super Admin portal overview">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <a href="/index.html" style="color:#881337;font-size:12px;font-weight:700;text-decoration:none;">&larr; All Modules</a>
+                    <div class="ew-book-top-bar">
+                        <a href="/index.html" class="ew-book-back-dark">&larr; All Modules</a>
                         <button type="button" id="ew-close-book-btn" class="ew-book-close-btn">&larr; Close Book</button>
                     </div>
 
                     <div>
                         <span class="ew-book-eyebrow">PLATFORM GOVERNANCE &amp; VERIFICATION</span>
                         <h1>Oversee every <em>portal</em> with confidence.</h1>
-                        <p style="font-size:12.5px;color:#5c3d44;margin:0 0 10px;line-height:1.5;">
+                        <p class="ew-book-left-desc">
                             Review KYC verification documents, manage studio &amp; partner approvals, monitor multi-portal revenue, and resolve support tickets.
                         </p>
 
@@ -91,7 +112,7 @@
                         </div>
                     </div>
 
-                    <div style="font-size:11px;color:#881337;font-weight:700;border-top:1px dashed rgba(180,83,9,0.28);padding-top:10px;">
+                    <div class="ew-book-left-footer">
                         Entertainment World &bull; Executive Control Book
                     </div>
                 </aside>
@@ -150,6 +171,6 @@
     </script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/ew-terms.js?v=1"></script>
-    <script src="/js/ew-unified-rope-bg.js?v=2"></script>
+<script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

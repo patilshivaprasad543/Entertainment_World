@@ -70,6 +70,8 @@ public class EventManagementService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PlatformContractService platformContractService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProfessionalAvailabilitySyncService availabilitySyncService;
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -625,7 +627,7 @@ public class EventManagementService {
         ev.setCity(city.trim());
         ev.setArea(trimOrNull(str(body.get("area"))));
         ev.setAddress(trimOrNull(str(body.get("address"))));
-        ev.setMapLink(trimOrNull(str(body.get("mapLink"))));
+        ev.setMapLink(normalizeGpsMapUrl(str(body.get("mapLink"))));
         ev.setEventDate(date);
         ev.setStartTime(start);
         ev.setEndTime(end);
@@ -1101,6 +1103,9 @@ public class EventManagementService {
                     b.setStatus("CANCELLED");
                     b.setUpdatedAt(LocalDateTime.now());
                     profBookingRepository.save(b);
+                    if (availabilitySyncService != null && b.getProfessional() != null) {
+                        availabilitySyncService.syncForUser(b.getProfessional());
+                    }
                 }
             }
             if (b.getProfessional() != null && notifiedUserIds.add(b.getProfessional().getId())) {
@@ -1182,6 +1187,10 @@ public class EventManagementService {
         if (publish && ("COMPLETED".equalsIgnoreCase(ev.getStatus()) || "CANCELLED".equalsIgnoreCase(ev.getStatus()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot publish passes for a completed or cancelled event.");
         }
+        Object rawGps = body.get("mapLink") != null ? body.get("mapLink") : body.get("gpsLocation");
+        if (rawGps != null && !String.valueOf(rawGps).isBlank()) {
+            ev.setMapLink(normalizeGpsMapUrl(String.valueOf(rawGps)));
+        }
         ev.setPassesPublished(publish);
         if (publish && "DRAFT".equalsIgnoreCase(ev.getStatus())) {
             OrganizerPlanLimits limits = getPlanLimits(org);
@@ -1196,10 +1205,33 @@ public class EventManagementService {
         return toEventMap(eventRepository.save(ev));
     }
 
+    public static String normalizeGpsMapUrl(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        String result;
+        if (trimmed.matches("^(?i)https?://.+")) {
+            result = trimmed;
+        } else if (trimmed.matches("^(?i)(www\\.|maps\\.|goo\\.gl/|maps\\.app\\.goo\\.gl/).+")) {
+            result = "https://" + trimmed;
+        } else if (trimmed.matches("^-?\\d+(?:\\.\\d+)?\\s*,\\s*-?\\d+(?:\\.\\d+)?$")) {
+            result = "https://www.google.com/maps?q=" + trimmed.replaceAll("\\s+", "");
+        } else {
+            result = "https://www.google.com/maps/search/?api=1&query="
+                    + java.net.URLEncoder.encode(trimmed, java.nio.charset.StandardCharsets.UTF_8);
+        }
+        return result.length() <= 500 ? result : result.substring(0, 500);
+    }
+
     @Transactional
     public void deleteDraftEvent(UserAccount org, Long id) {
         Event ev = eventRepository.findByIdAndOrganizer(id, org)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
+        List<UserAccount> affectedPros = profBookingRepository.findByEventOrderByIdDesc(ev).stream()
+                .map(EventProfessionalBooking::getProfessional)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
         entityManager.createQuery("DELETE FROM EventOpportunityApplication a WHERE a.event = :ev")
                 .setParameter("ev", ev).executeUpdate();
         entityManager.createQuery("DELETE FROM EventOpportunity o WHERE o.event = :ev")
@@ -1217,11 +1249,18 @@ public class EventManagementService {
         entityManager.createQuery("DELETE FROM ProfessionalShortlist s WHERE s.event = :ev")
                 .setParameter("ev", ev).executeUpdate();
         eventRepository.delete(ev);
+        entityManager.flush();
+        if (availabilitySyncService != null) {
+            affectedPros.forEach(availabilitySyncService::syncForUser);
+        }
     }
 
     // ==================== PROFESSIONALS SEARCH, SHORTLIST & BOOKINGS ====================
 
+    @Transactional
     public List<Map<String, Object>> searchProfessionals(String category, String city, String query) {
+        LocalDate from = LocalDate.now();
+        LocalDate to = from.plusMonths(3);
         return userAccountRepository.findByRoleInOrderByIdDesc(List.of(UserRole.ACTOR, UserRole.INFLUENCER)).stream()
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED && !u.isSuspended())
                 .filter(u -> !isNotBlank(category) || (u.getProfessionalCategory() != null && u.getProfessionalCategory().equalsIgnoreCase(category.trim())))
@@ -1230,6 +1269,9 @@ public class EventManagementService {
                 .map(u -> {
                     List<BookingReview> revs = reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("PROFESSIONAL", u.getId());
                     double avgRating = revs.isEmpty() ? 0.0 : revs.stream().mapToInt(BookingReview::getRating).average().orElse(0.0);
+                    List<Map<String, Object>> availDates = availabilitySyncService != null
+                            ? availabilitySyncService.syncAndListForRange(u, from, to)
+                            : List.of();
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", u.getId());
                     m.put("fullName", u.getFullName());
@@ -1239,6 +1281,8 @@ public class EventManagementService {
                     m.put("phone", u.getPhone());
                     m.put("rating", Math.round(avgRating * 10.0) / 10.0);
                     m.put("reviewsCount", revs.size());
+                    m.put("availabilityLabel", u.getAvailabilityLabel() != null ? u.getAvailabilityLabel() : "");
+                    m.put("availabilityDates", availDates);
                     return m;
                 }).toList();
     }
@@ -1317,6 +1361,20 @@ public class EventManagementService {
         }).toList();
     }
 
+    @Transactional
+    public List<Map<String, Object>> checkProfessionalAvailabilityRange(UserAccount org, Long professionalId, LocalDate start, LocalDate end) {
+        UserAccount prof = userAccountRepository.findById(professionalId)
+                .filter(u -> u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Professional not found."));
+        LocalDate from = start != null ? start : LocalDate.now().withDayOfMonth(1);
+        LocalDate to = end != null ? end : from.plusMonths(2);
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.syncAndListForRange(prof, from, to);
+        }
+        return List.of();
+    }
+
+    @Transactional
     public Map<String, Object> checkProfessionalAvailability(UserAccount org, Long professionalId, String dateStr) {
         UserAccount prof = userAccountRepository.findById(professionalId)
                 .filter(u -> u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER)
@@ -1324,6 +1382,9 @@ public class EventManagementService {
         LocalDate targetDate = parseDate(dateStr);
         if (targetDate == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid date (YYYY-MM-DD) is required.");
+        }
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.checkAvailabilityOnDate(prof, targetDate);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("professionalId", prof.getId());
@@ -1438,6 +1499,9 @@ public class EventManagementService {
         if ("CONFIRMED".equals(status)) {
             createPaymentRecordIfMissing(org, saved.getEvent(), saved.getBookingCode(), saved.getProfessional().getFullName(), "PROFESSIONAL",
                     saved.getCounterOfferFee() != null ? saved.getCounterOfferFee() : saved.getOfferedFee(), BigDecimal.ZERO);
+        }
+        if (availabilitySyncService != null && saved.getProfessional() != null) {
+            availabilitySyncService.syncForUser(saved.getProfessional());
         }
         return toProfBookingMap(saved);
     }

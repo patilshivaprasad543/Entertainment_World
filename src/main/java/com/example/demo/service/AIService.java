@@ -2,6 +2,27 @@ package com.example.demo.service;
 
 import com.example.demo.dto.AIChatRequest;
 import com.example.demo.dto.AIChatResponse;
+import com.example.demo.model.Event;
+import com.example.demo.model.InfluencerBrandPromotion;
+import com.example.demo.model.PlatformPaymentRecord;
+import com.example.demo.model.SupportTicket;
+import com.example.demo.model.UserAccount;
+import com.example.demo.model.VerificationStatus;
+import com.example.demo.repository.ContactEnquiryRepository;
+import com.example.demo.repository.EventRepository;
+import com.example.demo.repository.InfluencerBrandPromotionRepository;
+import com.example.demo.repository.PlatformPaymentRecordRepository;
+import com.example.demo.repository.SupportTicketRepository;
+import com.example.demo.repository.UserAccountRepository;
+import com.talentplatform.brand.model.BrandProfessionalContract;
+import com.talentplatform.brand.model.EventVenueEnquiry;
+import com.talentplatform.brand.repository.BrandCreatorDisputeRepository;
+import com.talentplatform.brand.repository.BrandProfessionalContractRepository;
+import com.talentplatform.brand.repository.EventVenueEnquiryRepository;
+import in.sp.main.repository.ArtistContractRepository;
+import in.sp.main.repository.CastingProjectRepository;
+import in.sp.main.repository.ProjectApplicationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -35,6 +56,31 @@ public class AIService {
     @Value("${gemini.api.model:${GEMINI_MODEL:google/gemini-2.0-flash}}")
     private String model;
 
+    @Autowired(required = false)
+    private InfluencerBrandPromotionRepository influencerPromoRepo;
+    @Autowired(required = false)
+    private BrandProfessionalContractRepository brandContractRepo;
+    @Autowired(required = false)
+    private PlatformPaymentRecordRepository platformPaymentRepo;
+    @Autowired(required = false)
+    private EventRepository eventRepo;
+    @Autowired(required = false)
+    private EventVenueEnquiryRepository eventVenueEnquiryRepo;
+    @Autowired(required = false)
+    private UserAccountRepository userAccountRepo;
+    @Autowired(required = false)
+    private SupportTicketRepository supportTicketRepo;
+    @Autowired(required = false)
+    private ContactEnquiryRepository contactEnquiryRepo;
+    @Autowired(required = false)
+    private BrandCreatorDisputeRepository disputeRepo;
+    @Autowired(required = false)
+    private CastingProjectRepository castingProjectRepo;
+    @Autowired(required = false)
+    private ProjectApplicationRepository projectAppRepo;
+    @Autowired(required = false)
+    private ArtistContractRepository artistContractRepo;
+
     public boolean isConfigured() {
         return apiKey != null && !apiKey.trim().isEmpty();
     }
@@ -56,8 +102,12 @@ public class AIService {
         return configured;
     }
 
-    @SuppressWarnings("unchecked")
     public AIChatResponse chat(AIChatRequest request) {
+        return chat(request, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    public AIChatResponse chat(AIChatRequest request, UserAccount currentUser) {
         if (request == null || request.getMessage() == null || request.getMessage().trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a message before sending.");
         }
@@ -69,11 +119,11 @@ public class AIService {
 
         String activeModel = getModel();
         if (!isConfigured()) {
-            String fallback = buildSmartFallbackReply(userMessage, request.getPageContext());
+            String fallback = buildSmartFallbackReply(userMessage, request.getPageContext(), currentUser);
             return new AIChatResponse(fallback, "entertainment-world-assistant", Instant.now().toString(), false);
         }
 
-        String systemText = buildDashboardSystemPrompt(request.getPageContext());
+        String systemText = buildDashboardSystemPrompt(request.getPageContext(), currentUser);
 
         if (isVercelGatewayKey() || isGroqKey()) {
             String endpointUrl = isGroqKey() ? GROQ_API_URL : VERCEL_AI_GATEWAY_URL;
@@ -85,7 +135,7 @@ public class AIService {
             } catch (HttpClientErrorException | ResourceAccessException ignored) {
                 // Fall back to dashboard-aware contextual assistant if provider credit/verification or network is unavailable
             }
-            String fallback = buildSmartFallbackReply(userMessage, request.getPageContext());
+            String fallback = buildSmartFallbackReply(userMessage, request.getPageContext(), currentUser);
             return new AIChatResponse(fallback, activeModel + " (assistant-fallback)", Instant.now().toString(), true);
         }
 
@@ -139,7 +189,7 @@ public class AIService {
         } catch (HttpClientErrorException | ResourceAccessException ignored) {
             // Fall back to dashboard-aware contextual assistant if Gemini endpoint/key is unavailable
         }
-        String fallback = buildSmartFallbackReply(userMessage, request.getPageContext());
+        String fallback = buildSmartFallbackReply(userMessage, request.getPageContext(), currentUser);
         return new AIChatResponse(fallback, geminiDirectModel + " (assistant-fallback)", Instant.now().toString(), true);
     }
 
@@ -192,7 +242,7 @@ public class AIService {
         if (pageContext == null) return "HOME";
         String lower = pageContext.toLowerCase(Locale.ROOT);
         if (lower.contains("actors.html")) return "ACTOR";
-        if (lower.contains("brands.html")) return "BRAND";
+        if (lower.contains("brands.html") || lower.contains("/brand/")) return "BRAND";
         if (lower.contains("events.html")) return "EVENT_MANAGEMENT";
         if (lower.contains("service-vendor.html")) return "SERVICE_VENDOR";
         if (lower.contains("vendors.html")) return "VENDOR";
@@ -204,17 +254,166 @@ public class AIService {
         return "HOME";
     }
 
-    private String buildDashboardSystemPrompt(String pageContext) {
+    public Map<String, Object> buildWelcomeSummary(String pageContext, UserAccount user) {
+        String role = detectDashboardRole(pageContext);
+        String name = (user != null && user.getFullName() != null && !user.getFullName().isBlank())
+                ? user.getFullName().trim() : "there";
+        String userRoleStr = (user != null && user.getRole() != null) ? user.getRole().name() : role;
+        List<String> highlights = new ArrayList<>();
+
+        switch (role) {
+            case "ACTOR", "INFLUENCER" -> {
+                if (user != null) {
+                    if (influencerPromoRepo != null) {
+                        List<InfluencerBrandPromotion> promos = influencerPromoRepo.findByInfluencerIdOrderByUpdatedAtDesc(user.getId());
+                        long changesReq = promos.stream().filter(p -> "CHANGES_REQUESTED".equalsIgnoreCase(p.getStatus())).count();
+                        long drafts = promos.stream().filter(p -> "DRAFT".equalsIgnoreCase(p.getStatus())).count();
+                        long pending = promos.stream().filter(p -> "PENDING_APPROVAL".equalsIgnoreCase(p.getStatus())).count();
+                        if (changesReq > 0) highlights.add("• **" + changesReq + "** Brand Promotion(s) need revision — [Open Brand Promotions](#tab-brand-promotions)");
+                        if (drafts > 0) highlights.add("• **" + drafts + "** draft promotion(s) ready to submit — [Open Brand Promotions](#tab-brand-promotions)");
+                        if (pending > 0) highlights.add("• **" + pending + "** promotion(s) awaiting brand review — [Open Brand Promotions](#tab-brand-promotions)");
+                    }
+                    if (brandContractRepo != null) {
+                        long toSign = brandContractRepo.findByProfessionalUserIdOrderByUpdatedAtDesc(user.getId()).stream()
+                                .filter(c -> "PENDING_SIGNATURE".equalsIgnoreCase(c.getStatus())).count();
+                        if (toSign > 0) highlights.add("• **" + toSign + "** Brand Contract(s) awaiting your signature — [Open Brand Contracts](#tab-brand-contracts)");
+                    }
+                }
+            }
+            case "EVENT_MANAGEMENT" -> {
+                if (user != null) {
+                    if (eventRepo != null) {
+                        long evCount = eventRepo.findByOrganizerOrderByIdDesc(user).size();
+                        highlights.add("• **" + evCount + "** event(s) in your workspace — [Open Manage Events](#tab-manage-events)");
+                    }
+                    if (eventVenueEnquiryRepo != null && user.getEmail() != null) {
+                        long pendingEnq = eventVenueEnquiryRepo.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(user.getEmail()).stream()
+                                .filter(e -> e.getStatus() != null && e.getStatus().toUpperCase(Locale.ROOT).contains("PENDING")).count();
+                        if (pendingEnq > 0) highlights.add("• **" + pendingEnq + "** pending client/brand enquiry(s) — [Open Client Enquiries](#tab-client-enquiries)");
+                    }
+                }
+            }
+            case "CASTING" -> {
+                long projCount = castingProjectRepo != null ? castingProjectRepo.count() : 0;
+                long appCount = projectAppRepo != null ? projectAppRepo.count() : 0;
+                highlights.add("• **" + projCount + "** casting project(s) & **" + appCount + "** application(s) — [Open Projects](#tab-projects) [Open Applications](#tab-applications)");
+            }
+            case "ADMIN" -> {
+                if (userAccountRepo != null) {
+                    long pendingVerif = userAccountRepo.findAll().stream()
+                            .filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+                    if (pendingVerif > 0) highlights.add("• **" + pendingVerif + "** account(s) awaiting verification — [Open Users & Verification](#tab-users)");
+                }
+                if (supportTicketRepo != null) {
+                    long openTickets = supportTicketRepo.findAll().stream()
+                            .filter(t -> t.getStatus() == null || "OPEN".equalsIgnoreCase(t.getStatus())).count();
+                    if (openTickets > 0) highlights.add("• **" + openTickets + "** open support ticket(s) — [Open Enquiries & Tickets](#tab-complaints)");
+                }
+                if (disputeRepo != null) {
+                    long openDisputes = disputeRepo.findAll().stream()
+                            .filter(d -> d.getStatus() != null && !"RESOLVED".equalsIgnoreCase(d.getStatus())).count();
+                    if (openDisputes > 0) highlights.add("• **" + openDisputes + "** active dispute(s) — [Open Disputes](#tab-disputes)");
+                }
+            }
+            default -> {}
+        }
+
+        String welcomeMarkdown = highlights.isEmpty()
+                ? "Welcome back, **" + name + "**! Your **" + role.replace('_', ' ') + "** workspace is ready. Tap a quick chip below or ask me anything!"
+                : "Welcome back, **" + name + "**! Here is what needs your attention (**" + userRoleStr + "**):\n" + String.join("\n", highlights);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("role", role);
+        out.put("userName", name);
+        out.put("welcomeMarkdown", welcomeMarkdown);
+        return out;
+    }
+
+    private String buildLiveRoleContext(String role, UserAccount user) {
+        StringBuilder sb = new StringBuilder();
+        if (user != null) {
+            sb.append("Logged-in User: ").append(user.getFullName()).append(" (Role: ").append(user.getRole()).append("). ");
+        }
+        switch (role) {
+            case "ACTOR", "INFLUENCER" -> {
+                if (user != null) {
+                    if (influencerPromoRepo != null) {
+                        List<InfluencerBrandPromotion> promos = influencerPromoRepo.findByInfluencerIdOrderByUpdatedAtDesc(user.getId());
+                        long drafts = promos.stream().filter(p -> "DRAFT".equalsIgnoreCase(p.getStatus())).count();
+                        long pending = promos.stream().filter(p -> "PENDING_APPROVAL".equalsIgnoreCase(p.getStatus())).count();
+                        long changes = promos.stream().filter(p -> "CHANGES_REQUESTED".equalsIgnoreCase(p.getStatus())).count();
+                        long published = promos.stream().filter(p -> "PUBLISHED".equalsIgnoreCase(p.getStatus())).count();
+                        long completed = promos.stream().filter(p -> "COMPLETED".equalsIgnoreCase(p.getStatus())).count();
+                        sb.append(String.format("Brand Promotions: Total=%d, Draft=%d, PendingApproval=%d, ChangesRequested=%d, Published=%d, Completed=%d. ",
+                                promos.size(), drafts, pending, changes, published, completed));
+                    }
+                    if (brandContractRepo != null) {
+                        List<BrandProfessionalContract> contracts = brandContractRepo.findByProfessionalUserIdOrderByUpdatedAtDesc(user.getId());
+                        long pendingSig = contracts.stream().filter(c -> "PENDING_SIGNATURE".equalsIgnoreCase(c.getStatus())).count();
+                        long active = contracts.stream().filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())).count();
+                        sb.append(String.format("Brand Contracts: Total=%d, PendingSignature=%d, Active=%d. ", contracts.size(), pendingSig, active));
+                    }
+                    if (platformPaymentRepo != null) {
+                        List<PlatformPaymentRecord> pays = platformPaymentRepo.findByParticipantId(user.getId());
+                        sb.append("Payment Records: ").append(pays.size()).append(". ");
+                    }
+                }
+            }
+            case "EVENT_MANAGEMENT" -> {
+                if (user != null) {
+                    if (eventRepo != null) {
+                        List<Event> evs = eventRepo.findByOrganizerOrderByIdDesc(user);
+                        sb.append("My Events: ").append(evs.size()).append(". ");
+                    }
+                    if (eventVenueEnquiryRepo != null && user.getEmail() != null) {
+                        List<EventVenueEnquiry> enqs = eventVenueEnquiryRepo.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(user.getEmail());
+                        long pending = enqs.stream().filter(e -> e.getStatus() != null && e.getStatus().toUpperCase(Locale.ROOT).contains("PENDING")).count();
+                        sb.append(String.format("Client/Brand Enquiries: Total=%d, Pending=%d. ", enqs.size(), pending));
+                    }
+                }
+            }
+            case "CASTING" -> {
+                long projects = castingProjectRepo != null ? castingProjectRepo.count() : 0;
+                long apps = projectAppRepo != null ? projectAppRepo.count() : 0;
+                long contracts = artistContractRepo != null ? artistContractRepo.count() : 0;
+                sb.append(String.format("Casting Studio Totals: Projects=%d, Applications=%d, ArtistContracts=%d. ", projects, apps, contracts));
+            }
+            case "ADMIN" -> {
+                if (userAccountRepo != null) {
+                    List<UserAccount> allUsers = userAccountRepo.findAll();
+                    long pendingVerif = allUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+                    sb.append(String.format("Platform Users: Total=%d, PendingVerification=%d. ", allUsers.size(), pendingVerif));
+                }
+                if (supportTicketRepo != null) {
+                    List<SupportTicket> tickets = supportTicketRepo.findAll();
+                    long openT = tickets.stream().filter(t -> t.getStatus() == null || "OPEN".equalsIgnoreCase(t.getStatus())).count();
+                    sb.append(String.format("Support Tickets: Total=%d, Open=%d. ", tickets.size(), openT));
+                }
+                if (contactEnquiryRepo != null) {
+                    sb.append("Contact Enquiries: ").append(contactEnquiryRepo.count()).append(". ");
+                }
+                if (disputeRepo != null) {
+                    sb.append("Disputes: ").append(disputeRepo.count()).append(". ");
+                }
+            }
+            default -> {}
+        }
+        return sb.toString().trim();
+    }
+
+    private String buildDashboardSystemPrompt(String pageContext, UserAccount currentUser) {
         String role = detectDashboardRole(pageContext);
         String roleGuidance = switch (role) {
-            case "ACTOR" -> "Active Dashboard: Professionals / Actors (/dashboards/actors.html). "
-                    + "Help with My Profile & photo/showreel uploads, Casting Calls & Brand Collaborations, Audition & Brand Invitations, "
-                    + "My Network connections, Movie Contracts, and Plans & Billing (Basic Free ₹0/mo, Premium ₹199/mo, Pro Elite ₹399/mo).";
+            case "ACTOR" -> "Active Dashboard: Professionals / Influencers (/dashboards/actors.html). "
+                    + "Help with My Profile & photo/showreel uploads, Brand Promotions, Casting Calls & Brand Collaborations, Audition & Brand Invitations, "
+                    + "My Network connections, Movie/Brand Contracts, Payments, and Plans & Billing. "
+                    + "Include clickable tab links like `[Open Brand Promotions](#tab-brand-promotions)`, `[Open Brand Contracts](#tab-brand-contracts)`, `[Open Brand Campaigns](#tab-brand-campaigns)`, `[Open Opportunities](#tab-opportunities)`, `[Open My Payments](#tab-my-payments)`, `[Open Profile](#tab-profile)`, `[Open Applications](#tab-applications)`.";
             case "BRAND" -> "Active Dashboard: Brand Promotions (/dashboards/brands.html). "
                     + "Help with Brand Direct Hire, Campaign Posts, Applicant Inbox pitches, Promotional Videos, Influencer Team squads, "
                     + "Razorpay Escrow payouts, and Brand Starter/Growth/Agency plans.";
             case "EVENT_MANAGEMENT" -> "Active Dashboard: Event Management (/dashboards/events.html). "
-                    + "Help with creating & managing live events, Razorpay audience pass sales, booking venues & talent, and pitching sponsorships to Brands.";
+                    + "Help with creating & managing live events, Razorpay audience pass sales, booking venues & talent, and pitching sponsorships to Brands. "
+                    + "Include clickable tab links like `[Open Manage Events](#tab-manage-events)`, `[Open Client Enquiries](#tab-client-enquiries)`, `[Open Brand Sponsorships](#tab-sponsorship-opportunities)`, `[Open Payments](#tab-payments)`, `[Open Venues](#tab-venues)`, `[Open Professionals](#tab-professionals)`.";
             case "VENDOR" -> "Active Dashboard: Vendors Management (/dashboards/vendors.html). "
                     + "Help with listing shooting venues, studios, lighting, sound & production gear, managing bookings & quotations, and pitching to Brand & Event shoots.";
             case "SERVICE_VENDOR" -> "Active Dashboard: Service Vendor (/dashboards/service-vendor.html). "
@@ -222,16 +421,24 @@ public class AIService {
             case "INVESTOR" -> "Active Dashboard: Investors (/dashboards/investor.html). "
                     + "Help with browsing funding-open film slates, reviewing studio pitches & ROI projections, and managing Deal Rooms with Casting Studios.";
             case "INFLUENCER" -> "Active Dashboard: Influencer (/dashboards/influencer.html). "
-                    + "Help with creator profile & social metrics, Brand campaign pitches, Influencer Team squads, deliverables, and Razorpay payouts.";
+                    + "Help with creator profile & social metrics, Brand Promotions, Brand campaign pitches, deliverables, and Razorpay payouts.";
             case "USER" -> "Active Dashboard: Users / Audience (/dashboards/users.html). "
                     + "Help with streaming movies & trailers, watching Brand Promotional Videos, booking live event passes, following stars & brands, and managing wishlists.";
             case "ADMIN" -> "Active Dashboard: Admin (/dashboards/admin.html). "
-                    + "Help with verifying documents, approving or suspending accounts across all portals, publishing platform announcements, and reviewing enquiries & support tickets.";
+                    + "Help with verifying documents, approving or suspending accounts across all portals, publishing platform announcements, and reviewing enquiries & support tickets. "
+                    + "Include clickable tab links like `[Open Users & Verification](#tab-users)`, `[Open Enquiries & Tickets](#tab-complaints)`, `[Open Disputes](#tab-disputes)`, `[Open Announcements](#tab-announcements)`, `[Open Contracts & Payments](#tab-contracts-payments)`, `[Open Audit Logs](#tab-audit-logs)`.";
             case "CASTING" -> "Active Dashboard: Casting Productions (/dashboard.html / /dashboards/casting.html). "
-                    + "Help with Movie Projects, Casting Calls, Talent Applications, Auditions & Screen Tests, Shortlisted Artists, Artist Agreements, and Investor Pitching.";
+                    + "Help with Movie Projects, Casting Calls, Talent Applications, Auditions & Screen Tests, Shortlisted Artists, Artist Agreements, and Investor Pitching. "
+                    + "Include clickable tab links like `[Open Projects](#tab-projects)`, `[Open Applications](#tab-applications)`, `[Open Auditions](#tab-auditions)`, `[Open Contracts](#tab-contracts)`, `[Open Talent Search](#tab-talent)`, `[Open Budget](#tab-budget)`.";
             default -> "Active Page: Public Portal. Help users explore all role dashboards, plans, and sign-in/registration.";
         };
-        StringBuilder sb = new StringBuilder(SYSTEM_PROMPT).append(" ").append(roleGuidance);
+        String liveContext = buildLiveRoleContext(role, currentUser);
+        StringBuilder sb = new StringBuilder(SYSTEM_PROMPT)
+                .append(" Reply concisely in friendly conversational sentences paired with compact Markdown tables (`| Metric | Value |`) whenever summarizing metrics or counts. ")
+                .append(roleGuidance);
+        if (!liveContext.isBlank()) {
+            sb.append(" Live Workspace Data: ").append(liveContext);
+        }
         if (pageContext != null && !pageContext.isBlank()) {
             sb.append(" Current page context: ").append(pageContext.trim()).append(".");
         }
@@ -259,9 +466,16 @@ public class AIService {
         return sb.toString().trim();
     }
 
-    private String buildSmartFallbackReply(String userMessage, String pageContext) {
+    private String buildSmartFallbackReply(String userMessage, String pageContext, UserAccount currentUser) {
         String lower = userMessage.toLowerCase(Locale.ROOT).trim();
         String role = detectDashboardRole(pageContext);
+        if (lower.contains("summary") || lower.contains("workspace") || lower.contains("overview")) {
+            String live = buildLiveRoleContext(role, currentUser);
+            if (!live.isBlank()) {
+                return "Here is your live **" + role.replace('_', ' ') + "** workspace summary:\n\n"
+                        + "| Detail | Live Status |\n| --- | --- |\n| Context | " + live + " |";
+            }
+        }
         if (lower.matches("^(hi|hello|hey|hii|namaste|good morning|good evening|good afternoon)[!., ]*$")) {
             return switch (role) {
                 case "ACTOR" -> "Hello! Welcome to your **Professionals Dashboard** assistant. Ask me about uploading photos/reels, applying to casting calls or brand collaborations, connecting with actors, movie contracts, or Plans & Billing.";

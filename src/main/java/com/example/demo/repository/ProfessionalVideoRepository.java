@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface ProfessionalVideoRepository extends JpaRepository<ProfessionalVideo, Long> {
     List<ProfessionalVideo> findByUserOrderByUploadedAtDescIdDesc(UserAccount user);
+    List<ProfessionalVideo> findByUserAndVideoTypeOrderByUploadedAtDescIdDesc(UserAccount user, String videoType);
     Optional<ProfessionalVideo> findByIdAndUser(Long id, UserAccount user);
     long countByUser(UserAccount user);
+    long countByUserAndVideoType(UserAccount user, String videoType);
 }
