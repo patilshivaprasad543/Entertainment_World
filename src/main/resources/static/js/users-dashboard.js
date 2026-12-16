@@ -467,18 +467,6 @@
                 : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
-        const homeBrandVideosGrid = $('#home-brand-videos-grid');
-        if (homeBrandVideosGrid) {
-            const sortedBrandVids = [...state.brandVideos].sort((a, b) => {
-                const fa = window.EWBrandFollow?.isFollowing(a.brand_email) ? 1 : 0;
-                const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
-                return fb - fa;
-            });
-            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
-                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
-                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
-        }
-
         const recentGrid = $('#home-recent-grid');
         if (recentGrid) {
             const recentMovies = state.movies.filter((m) => state.recentMovieIds.includes(Number(m.id)) && (!ent.isFree || moviePromoKind(m) !== null));
