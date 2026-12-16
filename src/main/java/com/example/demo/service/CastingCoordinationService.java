@@ -718,11 +718,6 @@ public class CastingCoordinationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Event Manager has not sent a quotation yet.");
         }
-        PlatformContract activeContract = findActiveCoordinationContract(req.getId());
-        if (activeContract == null || !isContractSigned(activeContract)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Contract must be created and signed before making payment. Please create and sign the contract first.");
-        }
 
         BigDecimal payNow = parseDecimal(body.get("advancePaidAmount"),
                 parseDecimal(body.get("paidAmount"), parseDecimal(body.get("amount"), BigDecimal.ZERO)));
