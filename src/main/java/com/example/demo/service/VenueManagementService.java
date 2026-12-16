@@ -749,23 +749,81 @@ public class VenueManagementService {
 
     @Transactional
     public Map<String, Object> confirmVenueBookingByOrganizer(UserAccount organizer, Long bookingId) {
+        return confirmVenueBookingByOrganizer(organizer, bookingId, null);
+    }
+
+    @Transactional
+    public Map<String, Object> confirmVenueBookingByOrganizer(UserAccount organizer, Long bookingId, Map<String, Object> body) {
         VenueBooking b = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
         if (b.getRequester() == null || !b.getRequester().getId().equals(organizer.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
         }
         ensureDateAvailableForConfirmation(b.getVenue(), b.getEventDate(), b.getId());
+
+        BigDecimal totalAmt = b.getTotalAmount() != null ? b.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal existingPaid = b.getAdvancePaid() != null && !"PENDING".equalsIgnoreCase(b.getPaymentStatus())
+                ? b.getAdvancePaid() : BigDecimal.ZERO;
+        BigDecimal payNow = BigDecimal.ZERO;
+        if (body != null) {
+            Object raw = body.get("advancePaidAmount") != null ? body.get("advancePaidAmount") : body.get("paidAmount");
+            if (raw != null && !String.valueOf(raw).isBlank()) {
+                payNow = new BigDecimal(String.valueOf(raw)).max(BigDecimal.ZERO);
+            }
+        }
+        BigDecimal cumulativePaid = payNow.compareTo(BigDecimal.ZERO) > 0 ? existingPaid.add(payNow) : existingPaid;
+        if (totalAmt.compareTo(BigDecimal.ZERO) > 0 && cumulativePaid.compareTo(totalAmt) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Advance payment cannot exceed total amount (₹" + totalAmt + ").");
+        }
+        String payStatus = totalAmt.compareTo(BigDecimal.ZERO) > 0 && cumulativePaid.compareTo(totalAmt) >= 0
+                ? "PAID"
+                : (cumulativePaid.compareTo(BigDecimal.ZERO) > 0 ? "PARTIALLY_PAID" : "ADVANCE_PAID");
+
         b.setStatus("CONFIRMED");
-        b.setPaymentStatus("ADVANCE_PAID");
+        if (payNow.compareTo(BigDecimal.ZERO) > 0) {
+            b.setAdvancePaid(cumulativePaid);
+        }
+        b.setPaymentStatus(payStatus);
         b.setUpdatedAt(LocalDateTime.now());
-        b.setHistoryLog((b.getHistoryLog() == null ? "" : b.getHistoryLog() + "\n") + LocalDateTime.now() + " - CONFIRMED by Organizer");
+        b.setHistoryLog((b.getHistoryLog() == null ? "" : b.getHistoryLog() + "\n") + LocalDateTime.now() + " - CONFIRMED by Organizer"
+                + (payNow.compareTo(BigDecimal.ZERO) > 0 ? " (Advance ₹" + payNow + ")" : ""));
         VenueBooking saved = bookingRepository.save(b);
         syncAvailabilityWithBooking(saved);
+
+        if (payNow.compareTo(BigDecimal.ZERO) > 0) {
+            String method = body != null && body.get("paymentMethod") != null && !String.valueOf(body.get("paymentMethod")).isBlank()
+                    ? String.valueOf(body.get("paymentMethod")).trim().toUpperCase() : "UPI";
+            final String bCode = saved.getBookingCode();
+            EventPaymentRecord pr = paymentRecordRepository.findByOrganizerOrderByIdDesc(organizer).stream()
+                    .filter(rec -> bCode.equalsIgnoreCase(rec.getBookingReference()))
+                    .findFirst().orElse(null);
+            if (pr == null) {
+                pr = new EventPaymentRecord();
+                pr.setOrganizer(organizer);
+                if (saved.getEventId() != null) {
+                    eventRepository.findById(saved.getEventId()).ifPresent(pr::setEvent);
+                }
+                pr.setBookingReference(bCode);
+                pr.setPayeeName(saved.getVenue().getVenueName());
+                pr.setPayeeType("VENUE");
+                pr.setBookingAmount(totalAmt);
+                pr.setAdvanceAmount(payNow);
+                pr.setContractStatus("SIGNED");
+                pr.setCreatedAt(LocalDateTime.now());
+            }
+            pr.setPaidAmount(cumulativePaid);
+            pr.setRemainingBalance(totalAmt.subtract(cumulativePaid).max(BigDecimal.ZERO));
+            pr.setPaymentStatus(payStatus);
+            pr.setPaymentMode(method);
+            pr.setUpdatedAt(LocalDateTime.now());
+            paymentRecordRepository.save(pr);
+        }
 
         notificationRepository.save(new VendorNotification(
                 saved.getVendor(),
                 "Venue Booking CONFIRMED (" + saved.getBookingCode() + ")",
-                organizer.getFullName() + " confirmed booking for " + saved.getVenue().getVenueName() + " on " + saved.getEventDate(),
+                organizer.getFullName() + " confirmed booking for " + saved.getVenue().getVenueName() + " on " + saved.getEventDate()
+                        + (payNow.compareTo(BigDecimal.ZERO) > 0 ? " (Advance ₹" + payNow + " paid)" : ""),
                 "BOOKING_CONFIRMED",
                 saved.getId()
         ));
@@ -777,6 +835,156 @@ public class VenueManagementService {
                 saved.getId()
         ));
         return toBookingMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> raiseVenueBookingBalance(UserAccount vendor, Long bookingId, Map<String, Object> body) {
+        VenueBooking b = bookingRepository.findByIdAndVendor(bookingId, vendor)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
+        String st = b.getStatus() == null ? "" : b.getStatus().toUpperCase();
+        if (!Set.of("CONFIRMED", "IN_PROGRESS").contains(st)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance can only be raised for CONFIRMED or IN_PROGRESS venue bookings.");
+        }
+        BigDecimal total = b.getTotalAmount() != null ? b.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal paid = b.getAdvancePaid() != null && !"PENDING".equalsIgnoreCase(b.getPaymentStatus()) ? b.getAdvancePaid() : BigDecimal.ZERO;
+        BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
+        if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No remaining balance on this venue booking.");
+        }
+        b.setPaymentStatus("BALANCE_REQUESTED");
+        b.setUpdatedAt(LocalDateTime.now());
+        b.setHistoryLog((b.getHistoryLog() == null ? "" : b.getHistoryLog() + "\n") + LocalDateTime.now() + " - Balance ₹" + remaining + " raised by Vendor");
+        VenueBooking saved = bookingRepository.save(b);
+
+        if (saved.getRequester() != null) {
+            notificationRepository.save(new VendorNotification(
+                    saved.getRequester(),
+                    "Balance Payment Requested (" + saved.getBookingCode() + ")",
+                    vendor.getFullName() + " raised a balance request of ₹" + remaining + " for " + saved.getVenue().getVenueName() + ". Pay balance to mark booking COMPLETED.",
+                    "BALANCE_REQUESTED",
+                    saved.getId()
+            ));
+        }
+        return toBookingMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> payVenueBookingBalance(UserAccount organizer, Long bookingId, Map<String, Object> body) {
+        VenueBooking b = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
+        if (b.getRequester() == null || !b.getRequester().getId().equals(organizer.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        BigDecimal total = b.getTotalAmount() != null ? b.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal paid = b.getAdvancePaid() != null && !"PENDING".equalsIgnoreCase(b.getPaymentStatus()) ? b.getAdvancePaid() : BigDecimal.ZERO;
+        BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
+        if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+            b.setPaymentStatus("PAID");
+            b.setStatus("COMPLETED");
+            b.setUpdatedAt(LocalDateTime.now());
+            return toBookingMap(bookingRepository.save(b));
+        }
+        BigDecimal payNow = remaining;
+        if (body != null && body.get("amount") != null && !String.valueOf(body.get("amount")).isBlank()) {
+            payNow = new BigDecimal(String.valueOf(body.get("amount"))).max(BigDecimal.ZERO);
+        }
+        if (payNow.compareTo(BigDecimal.ZERO) <= 0 || payNow.compareTo(remaining) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance payment must be between ₹1 and ₹" + remaining + ".");
+        }
+        BigDecimal newPaid = paid.add(payNow);
+        boolean fullyPaid = newPaid.compareTo(total) >= 0;
+        String payStatus = fullyPaid ? "PAID" : "PARTIALLY_PAID";
+        String method = body != null && body.get("paymentMethod") != null && !String.valueOf(body.get("paymentMethod")).isBlank()
+                ? String.valueOf(body.get("paymentMethod")).trim().toUpperCase() : "UPI";
+
+        b.setAdvancePaid(newPaid);
+        b.setPaymentStatus(payStatus);
+        if (fullyPaid) {
+            b.setStatus("COMPLETED");
+        }
+        b.setUpdatedAt(LocalDateTime.now());
+        b.setHistoryLog((b.getHistoryLog() == null ? "" : b.getHistoryLog() + "\n") + LocalDateTime.now() + " - Balance ₹" + payNow + " paid via " + method);
+        VenueBooking saved = bookingRepository.save(b);
+
+        final String bCode = saved.getBookingCode();
+        EventPaymentRecord pr = paymentRecordRepository.findByOrganizerOrderByIdDesc(organizer).stream()
+                .filter(rec -> bCode.equalsIgnoreCase(rec.getBookingReference()))
+                .findFirst().orElse(null);
+        if (pr == null) {
+            pr = new EventPaymentRecord();
+            pr.setOrganizer(organizer);
+            if (saved.getEventId() != null) {
+                eventRepository.findById(saved.getEventId()).ifPresent(pr::setEvent);
+            }
+            pr.setBookingReference(bCode);
+            pr.setPayeeName(saved.getVenue().getVenueName());
+            pr.setPayeeType("VENUE");
+            pr.setBookingAmount(total);
+            pr.setAdvanceAmount(paid);
+            pr.setContractStatus("SIGNED");
+            pr.setCreatedAt(LocalDateTime.now());
+        }
+        pr.setPaidAmount(newPaid);
+        pr.setRemainingBalance(total.subtract(newPaid).max(BigDecimal.ZERO));
+        pr.setPaymentStatus(payStatus);
+        pr.setPaymentMode(method);
+        pr.setUpdatedAt(LocalDateTime.now());
+        paymentRecordRepository.save(pr);
+
+        notificationRepository.save(new VendorNotification(
+                saved.getVendor(),
+                (fullyPaid ? "Balance Paid & Venue Booking Completed (" : "Balance Payment Received (") + saved.getBookingCode() + ")",
+                organizer.getFullName() + " paid ₹" + payNow + " via " + method + (fullyPaid ? ". Booking is now COMPLETED!" : "."),
+                fullyPaid ? "BOOKING_COMPLETED" : "BALANCE_PAID",
+                saved.getId()
+        ));
+        notificationRepository.save(new VendorNotification(
+                organizer,
+                (fullyPaid ? "Venue Booking Completed (" : "Balance Payment Recorded (") + saved.getBookingCode() + ")",
+                "₹" + payNow + " balance payment recorded." + (fullyPaid ? " You can now submit your Review & Rating!" : ""),
+                fullyPaid ? "BOOKING_COMPLETED" : "BALANCE_PAID",
+                saved.getId()
+        ));
+        return toBookingMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> submitVenueBookingReview(UserAccount organizer, Long bookingId, Map<String, Object> body) {
+        VenueBooking b = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
+        if (b.getRequester() == null || !b.getRequester().getId().equals(organizer.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        if (!"COMPLETED".equalsIgnoreCase(b.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reviews can only be submitted for COMPLETED venue bookings.");
+        }
+        if (reviewRepository.existsByReviewerAndTargetTypeAndBookingId(organizer, "VENUE", bookingId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already reviewed this venue booking.");
+        }
+        int rating = body.get("rating") instanceof Number n ? n.intValue() : 5;
+        if (rating < 1 || rating > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be between 1 and 5.");
+        }
+        BookingReview r = new BookingReview();
+        r.setReviewer(organizer);
+        r.setTargetType("VENUE");
+        r.setTargetId(b.getVenue().getId());
+        r.setBookingId(bookingId);
+        r.setRating(rating);
+        String title = body.get("title") != null ? String.valueOf(body.get("title")).trim() : "";
+        r.setTitle(title.isEmpty() ? "Venue Review" : title);
+        r.setDescription(body.get("description") != null ? String.valueOf(body.get("description")) : "");
+        r.setCreatedAt(LocalDateTime.now());
+        BookingReview saved = reviewRepository.save(r);
+
+        notificationRepository.save(new VendorNotification(
+                b.getVendor(),
+                "New " + rating + "★ Venue Review Received",
+                organizer.getFullName() + " reviewed " + b.getVenue().getVenueName() + " (" + b.getBookingCode() + ").",
+                "NEW_REVIEW",
+                saved.getId()
+        ));
+        return Map.of("id", saved.getId(), "rating", saved.getRating(), "title", saved.getTitle());
     }
 
     @Transactional
@@ -1839,10 +2047,17 @@ public class VenueManagementService {
         m.put("dateRanges", DateRangeHelper.toMapList(bkRanges));
         m.put("dateRangesSummary", DateRangeHelper.formatSummary(bkRanges));
         m.put("guestCount", b.getGuestCount());
+        BigDecimal totalAmt = b.getTotalAmount() != null ? b.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal paidAmt = b.getAdvancePaid() != null && !"PENDING".equalsIgnoreCase(b.getPaymentStatus()) ? b.getAdvancePaid() : BigDecimal.ZERO;
         m.put("totalAmount", b.getTotalAmount());
         m.put("advancePaid", b.getAdvancePaid());
+        m.put("advanceAmount", b.getQuotation() != null ? b.getQuotation().getAdvanceAmount() : b.getAdvancePaid());
+        m.put("remainingBalance", totalAmt.subtract(paidAmt).max(BigDecimal.ZERO));
+        m.put("quotationId", b.getQuotation() != null ? b.getQuotation().getId() : null);
         m.put("paymentStatus", b.getPaymentStatus());
         m.put("status", b.getStatus());
+        m.put("reviewed", b.getRequester() != null && b.getId() != null
+                && reviewRepository.existsByReviewerAndTargetTypeAndBookingId(b.getRequester(), "VENUE", b.getId()));
         m.put("notes", b.getNotes());
         m.put("historyLog", b.getHistoryLog());
         m.put("createdAt", b.getCreatedAt());

@@ -21,6 +21,7 @@
         promotions: [],
         brandVideos: [],
         events: [],
+        eventPosts: [],
         talent: [],
         managers: [],
         savedItems: [],
@@ -225,6 +226,9 @@
         document.getElementById('ew-sidebar')?.classList.remove('open');
         document.getElementById('ew-sidebar-backdrop')?.classList.remove('open');
         renderAll();
+        if (viewId === 'events' || viewId === 'bookings' || viewId === 'home') {
+            loadOverview().catch(() => {});
+        }
         applyFreeViewGate(resolvedView);
         if (resolvedView === 'support' && !state.support.loaded) loadSupportData().catch(() => {});
         if (resolvedView === 'transactions' && !state.paymentsLoaded) loadPaymentsData().catch(() => {});
@@ -449,6 +453,18 @@
                     ? state.events.slice(0, 3).map(eventCardHtml).join('')
                     : '<p class="ew-meta-note">No live events scheduled yet.</p>';
             }
+        }
+
+        const homeBrandVideosGrid = $('#home-brand-videos-grid');
+        if (homeBrandVideosGrid) {
+            const sortedBrandVids = [...state.brandVideos].sort((a, b) => {
+                const fa = window.EWBrandFollow?.isFollowing(a.brand_email) ? 1 : 0;
+                const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
+                return fb - fa;
+            });
+            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
+                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
+                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
         const homeBrandVideosGrid = $('#home-brand-videos-grid');
@@ -1366,7 +1382,44 @@
             }).join('') : '<p class="ew-meta-note">No event pass bookings yet.</p>';
             return;
         }
+        if (state.overviewError) {
+            grid.innerHTML = `<p class="ew-meta-note" style="color:#b91c1c;font-weight:700;">Unable to load events: ${esc(state.overviewError)}</p>`;
+            return;
+        }
         const q = ($('#event-search-input')?.value || '').trim().toLowerCase();
+        const showSection = document.getElementById('event-showcases-section');
+        const showGrid = document.getElementById('event-showcases-grid');
+        const filteredPosts = (state.eventPosts || []).filter((p) => !q || [p.title, p.description, p.city, p.organizerName].join(' ').toLowerCase().includes(q));
+        if (showGrid) {
+            showGrid.innerHTML = filteredPosts.length ? filteredPosts.map((p) => {
+                const mediaSrc = p.mediaUrl || p.videoUrl || '';
+                const isVid = Boolean(p.videoUrl) || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(mediaSrc);
+                const mediaHtml = mediaSrc
+                    ? (isVid
+                        ? `<video controls style="width:100%;max-height:190px;border-radius:10px;background:#000;margin-bottom:8px;" src="${esc(mediaSrc)}"></video>`
+                        : `<img src="${esc(mediaSrc)}" alt="${esc(p.title)}" style="width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:8px;">`)
+                    : '';
+                return `
+                    <article class="ew-panel">
+                        ${mediaHtml}
+                        <span class="ew-media-pill" style="margin-bottom:6px;display:inline-block;">${esc(p.postType || 'SHOWCASE')} ${p.city ? '• ' + esc(p.city) : ''}</span>
+                        <h3>${esc(p.title)}</h3>
+                        <p class="ew-meta-note">By ${esc(p.organizerName || 'Event Organizer')} ${p.eventDate ? '• ' + esc(p.eventDate) : ''}</p>
+                        <p style="font-size:13px;margin-top:6px;">${esc(p.description || '')}</p>
+                        <div class="ew-card-actions" style="margin-top:8px;">
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-like-event-post="${p.id}">👍 Like (${Number(p.likesCount || 0)})</button>
+                        </div>
+                    </article>`;
+            }).join('') : '<p class="ew-meta-note">No event showcase posts yet.</p>';
+        }
+        if (tab === 'showcases') {
+            grid.style.display = 'none';
+            if (showSection) showSection.style.display = '';
+            return;
+        }
+        grid.style.display = '';
+        if (showSection) showSection.style.display = tab === 'tickets' ? 'none' : '';
+
         const filtered = state.events.filter((e) => !q || [e.title, e.city, e.venue, e.organizer].join(' ').toLowerCase().includes(q));
         grid.innerHTML = filtered.length ? filtered.map(eventCardHtml).join('') : '<p class="ew-meta-note">No upcoming public events available yet.</p>';
     }
@@ -2331,13 +2384,41 @@
         } catch (_) {}
     }
 
+    async function refreshBrandVideos() {
+        try {
+            const res = await fetch('/api/public/brand-videos', { credentials: 'same-origin' });
+            if (res.ok) {
+                const list = await res.json();
+                state.brandVideos = Array.isArray(list) ? list : [];
+                renderHome();
+                renderPromotions();
+            }
+        } catch (_) {}
+    }
+
     async function loadOverview() {
-        const [d, brandVideos, subData] = await Promise.all([
-            api('/api/users/dashboard/overview'),
+        state.overviewError = '';
+        const [subData, brandVideos, eventPosts] = await Promise.all([
+            api('/api/subscriptions/my', { cache: 'no-store' }).catch(() => null),
             api('/api/public/brand-videos').catch(() => []),
-            api('/api/subscriptions/my').catch(() => null),
+            api('/api/platform/event-posts?role=USER', { cache: 'no-store' }).catch(() => []),
             window.EWBrandFollow ? window.EWBrandFollow.loadFollowing().catch(() => []) : Promise.resolve([])
         ]);
+        state.eventPosts = Array.isArray(eventPosts) ? eventPosts : [];
+        state.subscriptionDashboard = subData || null;
+        state.subscription = subData?.activeSubscription || null;
+
+        let d;
+        try {
+            d = await api('/api/users/dashboard/overview', { cache: 'no-store' });
+        } catch (err) {
+            state.overviewError = err?.message || 'Failed to load dashboard overview';
+            renderAll();
+            if (!state.subscription && subData && typeof renderSubscriptionGate === 'function') {
+                renderSubscriptionGate(subData);
+            }
+            throw err;
+        }
         state.profile = d.profile;
         state.movies = d.movies || [];
         state.promotions = d.promotions || [];
@@ -3147,6 +3228,16 @@
             return;
         }
 
+        const likeEpBtn = e.target.closest('[data-like-event-post]');
+        if (likeEpBtn) {
+            const pid = likeEpBtn.dataset.likeEventPost;
+            try {
+                await api(`/api/platform/event-posts/${pid}/like`, { method: 'POST' });
+                await loadOverview();
+            } catch (err) { showToast(err.message); }
+            return;
+        }
+
         const eventPhotoBtn = e.target.closest('[data-view-event-photos]');
         if (eventPhotoBtn) {
             const ev = state.events.find((x) => String(x.id) === String(eventPhotoBtn.dataset.viewEventPhotos));
@@ -3912,7 +4003,13 @@
     }
 
     refreshBrandVideos();
-    setInterval(() => { if (!document.hidden) refreshBrandVideos(); }, 15000);
+    setInterval(() => {
+        if (document.hidden) return;
+        refreshBrandVideos();
+        if (state.activeView === 'events' && document.getElementById('ew-modal')?.hidden !== false) {
+            loadOverview().catch(() => {});
+        }
+    }, 15000);
     setInterval(() => {
         if (!document.hidden && state.activeView === 'movie-promotions') {
             checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
@@ -3926,6 +4023,9 @@
     document.addEventListener('click', (e) => {
         if (e.target.closest('[data-view="promotions"], [data-goto-view="promotions"]')) {
             refreshBrandVideos();
+        }
+        if (e.target.closest('[data-view="events"], [data-goto-view="events"], [data-event-tab]')) {
+            loadOverview().catch(() => {});
         }
     });
 

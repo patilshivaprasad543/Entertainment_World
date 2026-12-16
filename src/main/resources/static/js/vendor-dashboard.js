@@ -116,21 +116,28 @@
                 (v.media || []).filter((m) => m.mediaType === 'VIDEO').forEach((m) => uploadedVideos.push({ ...m, venueName: v.venueName }));
             });
 
-            // Play uploaded Venue Gallery video(s) inside the larger hero box
+            // Play uploaded Venue Gallery video(s) inside the larger hero box without wiping CTA buttons
             const heroBox = document.getElementById('hero-video-box');
             if (heroBox && uploadedVideos.length) {
                 let vIdx = 0;
                 const renderHeroVideo = () => {
                     const vid = uploadedVideos[vIdx];
-                    heroBox.innerHTML = `
+                    let layer = heroBox.querySelector('#hv-video-layer');
+                    if (!layer) {
+                        layer = document.createElement('div');
+                        layer.id = 'hv-video-layer';
+                        layer.style.cssText = 'position:relative;width:100%;height:260px;border-radius:14px;overflow:hidden;margin-bottom:12px;';
+                        heroBox.prepend(layer);
+                    }
+                    layer.innerHTML = `
                         <video id="hero-gallery-video" src="${vid.url}" autoplay muted loop playsinline controls style="width:100%;height:100%;object-fit:cover;display:block;background:#000;"></video>
-                        <div style="position:absolute;top:14px;left:16px;background:rgba(20,18,25,0.78);color:#fff;padding:0.35rem 0.85rem;border-radius:999px;font-size:0.8rem;font-weight:700;pointer-events:none;">
+                        <div style="position:absolute;top:12px;left:14px;background:rgba(20,18,25,0.78);color:#fff;padding:0.3rem 0.8rem;border-radius:999px;font-size:0.78rem;font-weight:700;pointer-events:none;">
                             ${esc(vid.venueName)}${vid.title ? ' — ' + esc(vid.title) : ''} (${vIdx + 1}/${uploadedVideos.length})
                         </div>
                         ${uploadedVideos.length > 1 ? '<button type="button" id="hv-prev" class="slide-nav-btn slide-prev" aria-label="Previous video">&lsaquo;</button><button type="button" id="hv-next" class="slide-nav-btn slide-next" aria-label="Next video">&rsaquo;</button>' : ''}
                     `;
-                    heroBox.querySelector('#hv-prev')?.addEventListener('click', () => { vIdx = (vIdx - 1 + uploadedVideos.length) % uploadedVideos.length; renderHeroVideo(); });
-                    heroBox.querySelector('#hv-next')?.addEventListener('click', () => { vIdx = (vIdx + 1) % uploadedVideos.length; renderHeroVideo(); });
+                    layer.querySelector('#hv-prev')?.addEventListener('click', () => { vIdx = (vIdx - 1 + uploadedVideos.length) % uploadedVideos.length; renderHeroVideo(); });
+                    layer.querySelector('#hv-next')?.addEventListener('click', () => { vIdx = (vIdx + 1) % uploadedVideos.length; renderHeroVideo(); });
                 };
                 renderHeroVideo();
             }
@@ -202,24 +209,36 @@
                 }
             }
 
-            document.getElementById('ov-recent-enquiries').innerHTML = (d.recentEnquiries || []).length
-                ? d.recentEnquiries.map((e) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(e.customerName)}</strong> — ${esc(e.venueName)} (${esc(e.eventDate)}) <span class="pill">${esc(e.status)}</span></p>`).join('')
-                : '<p class="brand-subtitle">No enquiries yet.</p>';
+            const ovEnq = document.getElementById('ov-recent-enquiries');
+            if (ovEnq) {
+                ovEnq.innerHTML = (d.recentEnquiries || []).length
+                    ? d.recentEnquiries.map((e) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(e.customerName)}</strong> — ${esc(e.venueName)} (${esc(e.eventDate)}) <span class="pill">${esc(e.status)}</span></p>`).join('')
+                    : '<p class="brand-subtitle">No enquiries yet.</p>';
+            }
 
-            document.getElementById('ov-upcoming-bookings').innerHTML = (d.upcomingBookings || []).length
-                ? d.upcomingBookings.map((b) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(b.bookingCode)}</strong> — ${esc(b.venueName)} (${esc(b.eventDate)}) <span class="pill">${esc(b.status)}</span></p>`).join('')
-                : '<p class="brand-subtitle">No upcoming bookings.</p>';
+            const ovBk = document.getElementById('ov-upcoming-bookings');
+            if (ovBk) {
+                ovBk.innerHTML = (d.upcomingBookings || []).length
+                    ? d.upcomingBookings.map((b) => `<p style="margin:0.4rem 0;font-size:0.86rem;"><strong>${esc(b.bookingCode)}</strong> — ${esc(b.venueName)} (${esc(b.eventDate)}) <span class="pill">${esc(b.status)}</span></p>`).join('')
+                    : '<p class="brand-subtitle">No upcoming bookings.</p>';
+            }
 
-            document.getElementById('ov-recent-activities').innerHTML = (d.recentActivities || []).length
-                ? d.recentActivities.map((a) => `<p style="margin:0.4rem 0;font-size:0.84rem;"><strong>${esc(a.title)}</strong>: ${esc(a.message)}</p>`).join('')
-                : '<p class="brand-subtitle">No recent activities.</p>';
+            const ovAct = document.getElementById('ov-recent-activities');
+            if (ovAct) {
+                ovAct.innerHTML = (d.recentActivities || []).length
+                    ? d.recentActivities.map((a) => `<p style="margin:0.4rem 0;font-size:0.84rem;"><strong>${esc(a.title)}</strong>: ${esc(a.message)}</p>`).join('')
+                    : '<p class="brand-subtitle">No recent activities.</p>';
+            }
 
             const st = d.bookingStatusOverview || {};
-            document.getElementById('ov-status-overview').innerHTML = Object.entries(st)
-                .map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 20)}%"></div></div><strong>${v}</strong></div>`).join('');
+            const ovSt = document.getElementById('ov-status-overview');
+            if (ovSt) {
+                ovSt.innerHTML = Object.entries(st)
+                    .map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 20)}%"></div></div><strong>${v}</strong></div>`).join('');
+            }
 
-            renderBarChart('ov-revenue-chart', d.monthlyRevenueChart, 'month', 'revenue', '₹');
-            renderBarChart('ov-performance-chart', d.venuePerformanceChart, 'venueName', 'bookings');
+            if (document.getElementById('ov-revenue-chart')) renderBarChart('ov-revenue-chart', d.monthlyRevenueChart, 'month', 'revenue', '₹');
+            if (document.getElementById('ov-performance-chart')) renderBarChart('ov-performance-chart', d.venuePerformanceChart, 'venueName', 'bookings');
             loadVendorCastingStudiosOverview();
         } catch (err) {
             notify(err.message, 'error');
@@ -1267,11 +1286,20 @@
 
     // ==================== 9. QUOTATIONS ====================
     function recalcQuotation() {
-        const n = (id) => Number(document.getElementById(id).value || 0);
-        const total = Math.max(0, n('qt-rental') + n('qt-add') + n('qt-decor') + n('qt-cater') - n('qt-disc') + n('qt-tax'));
+        const n = (id) => Number(document.getElementById(id)?.value || 0);
+        const sub = Math.max(0, n('qt-rental') + n('qt-add') + n('qt-decor') + n('qt-cater') - n('qt-disc'));
+        const taxEl = document.getElementById('qt-tax');
+        if (taxEl && !taxEl.dataset.manual) {
+            taxEl.value = String(Number((sub * 0.03).toFixed(2)));
+        }
+        const total = Math.max(0, sub + n('qt-tax'));
         const rem = Math.max(0, total - n('qt-adv'));
-        document.getElementById('qt-summary').textContent = `Total: ₹${total.toLocaleString('en-IN')} | Rem: ₹${rem.toLocaleString('en-IN')}`;
+        document.getElementById('qt-summary').textContent = `Total (incl. GST): ₹${total.toLocaleString('en-IN')} | Rem: ₹${rem.toLocaleString('en-IN')}`;
     }
+    document.getElementById('qt-tax')?.addEventListener('input', () => {
+        const taxEl = document.getElementById('qt-tax');
+        if (taxEl) taxEl.dataset.manual = '1';
+    });
     document.querySelectorAll('.qt-calc').forEach((el) => el.addEventListener('input', recalcQuotation));
 
     async function saveQuotation(status) {
@@ -1320,44 +1348,85 @@
     document.getElementById('qt-send-btn')?.addEventListener('click', () => saveQuotation('SENT'));
 
     async function loadQuotations() {
-        await populateVenueSelects();
-        const rows = await api('/api/vendor/quotations');
         const tbody = document.getElementById('quotations-tbody');
-        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No quotations created yet.</td></tr>'; return; }
-        tbody.innerHTML = '';
-        rows.forEach((q) => {
-            const st = String(q.status || '').toUpperCase();
-            const canAccept = ['DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED'].includes(st);
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><strong>${esc(q.quotationCode)}</strong></td>
-                <td>${esc(q.customerName)}</td>
-                <td>${esc(q.venueName)}</td>
-                <td>${esc(q.eventDate)}</td>
-                <td>₹${Number(q.totalAmount || 0).toLocaleString('en-IN')}</td>
-                <td><span class="pill">${esc(q.status)}</span></td>
-                <td class="btn-row">
-                    <a href="${q.pdfUrl}" target="_blank" class="btn-sm btn-secondary">PDF</a>
-                    <button type="button" class="btn-sm ${canAccept ? 'btn-primary' : 'btn-secondary'} q-acc" ${canAccept ? '' : 'disabled'}>${st === 'ACCEPTED' ? 'Accepted' : (canAccept ? 'Customer Accepted' : esc(st))}</button>
-                </td>
-            `;
-            tr.querySelector('.q-acc').addEventListener('click', async (evClick) => {
-                if (!canAccept) return;
-                const btn = evClick.currentTarget;
-                btn.disabled = true;
-                btn.textContent = 'Updating...';
-                try {
-                    await api(`/api/vendor/quotations/${q.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'ACCEPTED' }) });
-                    notify('Quotation accepted and pending booking created.');
-                    loadQuotations();
-                } catch (err) {
-                    btn.disabled = false;
-                    btn.textContent = 'Customer Accepted';
-                    notify(err.message, 'error');
-                }
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7">Loading quotations...</td></tr>';
+        try {
+            await populateVenueSelects();
+            const rows = await api('/api/vendor/quotations');
+            if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No quotations created yet.</td></tr>'; return; }
+            tbody.innerHTML = '';
+            rows.forEach((q) => {
+                const st = String(q.status || '').toUpperCase();
+                const canAccept = ['DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED'].includes(st);
+                const hasCounter = q.counterOfferAmount != null && Number(q.counterOfferAmount) > 0;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${esc(q.quotationCode)}</strong></td>
+                    <td>${esc(q.customerName)}${q.organizerNote ? `<div style="font-size:0.75rem;color:#64748b;">Note: ${esc(q.organizerNote)}</div>` : ''}</td>
+                    <td>${esc(q.venueName)}</td>
+                    <td>${esc(q.eventDate || '')}</td>
+                    <td>₹${Number(q.totalAmount || 0).toLocaleString('en-IN')}${hasCounter ? `<div style="font-size:0.76rem;color:#b45309;font-weight:700;">Counteroffer: ₹${Number(q.counterOfferAmount).toLocaleString('en-IN')}</div>` : ''}</td>
+                    <td><span class="pill">${esc(q.status)}</span></td>
+                    <td class="btn-row">
+                        <a href="${q.pdfUrl}" target="_blank" class="btn-sm btn-secondary">PDF</a>
+                        <button type="button" class="btn-sm btn-secondary q-edit">Edit</button>
+                        ${hasCounter ? `<button type="button" class="btn-sm btn-primary q-c-acc">Accept Counter</button><button type="button" class="btn-sm btn-secondary q-c-rej">Decline Counter</button>` : ''}
+                        <button type="button" class="btn-sm ${canAccept ? 'btn-primary' : 'btn-secondary'} q-acc" ${canAccept ? '' : 'disabled'}>${st === 'ACCEPTED' ? 'Accepted' : (canAccept ? 'Customer Accepted' : esc(st))}</button>
+                    </td>
+                `;
+                tr.querySelector('.q-edit')?.addEventListener('click', () => {
+                    document.getElementById('qt-id').value = q.id;
+                    if (q.enquiryId) document.getElementById('qt-enq-id').value = q.enquiryId;
+                    if (q.venueId) document.getElementById('qt-venue').value = q.venueId;
+                    document.getElementById('qt-name').value = q.customerName || '';
+                    document.getElementById('qt-email').value = q.customerEmail || '';
+                    document.getElementById('qt-mobile').value = q.customerMobile || '';
+                    if (q.eventDate) document.getElementById('qt-date').value = q.eventDate;
+                    document.getElementById('qt-rental').value = q.venueRentalPrice || 0;
+                    document.getElementById('qt-add').value = q.additionalCharges || 0;
+                    document.getElementById('qt-decor').value = q.decorationCharges || 0;
+                    document.getElementById('qt-catering').value = q.cateringCharges || 0;
+                    document.getElementById('qt-discount').value = q.discount || 0;
+                    document.getElementById('qt-tax').value = q.taxAmount || 0;
+                    document.getElementById('qt-advance').value = q.advanceAmount || 0;
+                    if (q.validUntil) document.getElementById('qt-valid').value = q.validUntil;
+                    document.getElementById('qt-terms').value = q.termsAndConditions || '';
+                    document.getElementById('quotation-form')?.scrollIntoView({ behavior: 'smooth' });
+                });
+                tr.querySelector('.q-c-acc')?.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/quotations/${q.id}/counteroffer-respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'ACCEPT' }) });
+                        notify('Counteroffer accepted and updated quotation sent!');
+                        loadQuotations();
+                    } catch (err) { notify(err.message, 'error'); }
+                });
+                tr.querySelector('.q-c-rej')?.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/quotations/${q.id}/counteroffer-respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'REJECT' }) });
+                        notify('Counteroffer declined.');
+                        loadQuotations();
+                    } catch (err) { notify(err.message, 'error'); }
+                });
+                tr.querySelector('.q-acc').addEventListener('click', async (evClick) => {
+                    if (!canAccept) return;
+                    const btn = evClick.currentTarget;
+                    btn.disabled = true;
+                    btn.textContent = 'Updating...';
+                    try {
+                        await api(`/api/vendor/quotations/${q.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'ACCEPTED' }) });
+                        notify('Quotation accepted and pending booking created.');
+                        loadQuotations();
+                    } catch (err) {
+                        btn.disabled = false;
+                        btn.textContent = 'Customer Accepted';
+                        notify(err.message, 'error');
+                    }
+                });
+                tbody.appendChild(tr);
             });
-            tbody.appendChild(tr);
-        });
+        } catch (err) {
+            if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">${esc(err.message)}</td></tr>`;
+        }
     }
 
     // ==================== 10. 360 TOUR & 3D VIEW ====================
@@ -1662,15 +1731,28 @@
 
     // ==================== 15. NOTIFICATIONS ====================
     async function loadNotifications() {
-        const items = await api('/api/vendor/notifications');
         const el = document.getElementById('notifications-list');
-        if (!items.length) { el.innerHTML = '<p class="brand-subtitle">No notifications yet.</p>'; return; }
-        el.innerHTML = items.map((n) => `
-            <div class="verification-item">
-                <div><strong>${esc(n.title)}</strong><p style="margin:0.25rem 0;">${esc(n.message)}</p></div>
-                <span class="pill">${n.read ? 'READ' : 'NEW'}</span>
-            </div>
-        `).join('');
+        if (el) el.innerHTML = '<p class="brand-subtitle">Loading notifications...</p>';
+        try {
+            const items = await api('/api/vendor/notifications');
+            const unread = items.filter((n) => !n.read).length;
+            const badge = document.getElementById('notif-badge');
+            if (badge) {
+                badge.textContent = String(unread);
+                badge.hidden = unread === 0;
+            }
+            if (!items.length) { if (el) el.innerHTML = '<p class="brand-subtitle">No notifications yet.</p>'; return; }
+            if (el) {
+                el.innerHTML = items.map((n) => `
+                    <div class="verification-item">
+                        <div><strong>${esc(n.title)}</strong><p style="margin:0.25rem 0;">${esc(n.message)}</p></div>
+                        <span class="pill">${n.read ? 'READ' : 'NEW'}</span>
+                    </div>
+                `).join('');
+            }
+        } catch (err) {
+            if (el) el.innerHTML = `<p style="color:#b91c1c;">${esc(err.message)}</p>`;
+        }
     }
 
     // Enforce min=today on booking and quotation date pickers
@@ -1921,10 +2003,69 @@
         }
     });
 
+    // ==================== 18. INVOICES ====================
+    async function loadVendorInvoicesList() {
+        const box = document.getElementById('mc-invoices-list');
+        if (!box) return;
+        box.innerHTML = '<p style="color:#6E6A85;">Loading invoices...</p>';
+        try {
+            const [svcInvoices, venueBookings] = await Promise.all([
+                api('/api/category-vendors/invoices').catch(() => []),
+                api('/api/vendor/bookings').catch(() => [])
+            ]);
+            const rows = [];
+            (svcInvoices || []).forEach((i) => {
+                rows.push(`<tr>
+                    <td><strong>${esc(i.invoiceNumber)}</strong></td>
+                    <td>Service Invoice</td>
+                    <td>${esc(i.customerName || '-')}</td>
+                    <td>${esc(i.serviceName || '-')}</td>
+                    <td>₹${Number(i.totalAmount || 0).toLocaleString('en-IN')}</td>
+                    <td>₹${Number(i.paidAmount || 0).toLocaleString('en-IN')}</td>
+                    <td><span class="pill">${esc(i.paymentStatus || 'PENDING')}</span></td>
+                    <td><a class="btn-sm btn-secondary" href="${i.pdfUrl || ('/api/category-vendors/invoices/' + i.id + '/pdf')}" target="_blank">Download PDF</a></td>
+                </tr>`);
+            });
+            (venueBookings || []).forEach((b) => {
+                rows.push(`<tr>
+                    <td><strong>INV-${esc(b.bookingCode)}</strong></td>
+                    <td>Venue Booking</td>
+                    <td>${esc(b.customerName || '-')}</td>
+                    <td>${esc(b.venueName || '-')}</td>
+                    <td>₹${Number(b.totalAmount || 0).toLocaleString('en-IN')}</td>
+                    <td>₹${Number(b.advancePaid || 0).toLocaleString('en-IN')}</td>
+                    <td><span class="pill">${esc(b.paymentStatus || 'PENDING')}</span></td>
+                    <td><button type="button" class="btn-sm btn-secondary ew-gen-ven-inv" data-id="${b.id}">Prepare / View</button></td>
+                </tr>`);
+            });
+            if (!rows.length) {
+                box.innerHTML = '<p style="color:#6E6A85;">No invoices generated yet.</p>';
+                return;
+            }
+            box.innerHTML = `<table class="data-table"><thead><tr><th>Invoice #</th><th>Type</th><th>Customer</th><th>Item</th><th>Total</th><th>Paid</th><th>Status</th><th>PDF / Action</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+            box.querySelectorAll('.ew-gen-ven-inv').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        const inv = await api(`/api/vendor/bookings/${btn.dataset.id}/invoice`, { method: 'POST' });
+                        notify(`Invoice ${inv.invoiceNumber}: ₹${Number(inv.totalAmount || 0).toLocaleString('en-IN')} (${inv.paymentStatus || 'PENDING'})`);
+                    } catch (err) { notify(err.message, 'error'); }
+                });
+            });
+        } catch (err) {
+            box.innerHTML = `<p style="color:#b91c1c;">${esc(err.message)}</p>`;
+        }
+    }
+
+    window.addEventListener('ew:vendor-view-change', (ev) => {
+        const v = ev?.detail?.view;
+        if (v === 'payments') loadVendorInvoicesList();
+    });
+
     // Expose section navigation for multi-category workspace script
-    window.EWVendorDashboard = { openSection, loadVenues, loadOverview };
+    window.EWVendorDashboard = { openSection, loadVenues, loadOverview, loadVendorInvoicesList };
 
     // Initial boot
     loadOverview();
+    loadNotifications();
     initFullPageBackgroundSlideshow();
 })();

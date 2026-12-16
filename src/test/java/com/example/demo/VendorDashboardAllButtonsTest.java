@@ -187,11 +187,47 @@ class VendorDashboardAllButtonsTest {
         mvc.perform(patch("/api/vendor/team/" + teamId + "/toggle").session(session)).andExpect(status().isOk());
         mvc.perform(delete("/api/vendor/team/" + teamId).session(session)).andExpect(status().isOk());
 
-        // 6. Location add gated on Free plan (403 Forbidden)
+        // 6. Location add & CSV export gated on Free plan (403 Forbidden)
         mvc.perform(post("/api/vendor/locations").session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("locationName", "Banjara Branch", "city", "Hyderabad"))))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/vendor/multi/analytics/export").session(session))
+                .andExpect(status().isForbidden());
+
+        // 7. Multi-category management + Private Inventory CRUD + Unauthorized access check
+        mvc.perform(get("/api/vendor/dashboard")).andExpect(status().isUnauthorized());
+        MvcResult catRes = mvc.perform(post("/api/vendor/multi/categories").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("categoryKey", "PHOTOGRAPHY", "customDisplayName", "Cinema Lens Wing"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long catId = mapper.readTree(catRes.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(patch("/api/vendor/multi/categories/" + catId + "/toggle").session(session)).andExpect(status().isOk());
+
+        MvcResult invRes = mvc.perform(post("/api/vendor/multi/inventory").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "categoryKey", "PHOTOGRAPHY",
+                                "itemName", "RED Komodo 6K",
+                                "totalQuantity", 3,
+                                "reservedQuantity", 1,
+                                "purchaseCost", 450000
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long invId = mapper.readTree(invRes.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(put("/api/vendor/multi/inventory/" + invId).session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "categoryKey", "PHOTOGRAPHY",
+                                "itemName", "RED Komodo 6K Pro",
+                                "totalQuantity", 4,
+                                "reservedQuantity", 1,
+                                "purchaseCost", 480000
+                        ))))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/vendor/multi/inventory/" + invId).session(session)).andExpect(status().isOk());
     }
 
     private MockHttpSession createAndLoginRole(MockMvc mvc, UserRole role, String loginUrl, String email, String fullName, String encodedPass) throws Exception {
@@ -351,6 +387,14 @@ class VendorDashboardAllButtonsTest {
                 .andExpect(status().isCreated());
         mvc.perform(get("/api/category-vendors/bookings/" + orgSvcBookingId + "/messages").session(vendorSession))
                 .andExpect(status().isOk());
+        mvc.perform(get("/api/category-vendors/invoices").session(vendorSession))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/vendor/quotations/" + vQuotationId + "/pdf").session(vendorSession))
+                .andExpect(status().isOk());
+
+        // Unauthorized role access check (Organizer cannot access Vendor dashboard)
+        mvc.perform(get("/api/vendor/dashboard").session(orgSession))
+                .andExpect(status().isForbidden());
 
         // 3. PROFESSIONALS DASHBOARD <-> VENDOR DASHBOARD
         MockHttpSession proSession = createAndLoginRole(mvc, UserRole.ACTOR, "/api/auth/actors/login",
@@ -443,11 +487,35 @@ class VendorDashboardAllButtonsTest {
                 .andReturn();
         long pitchId = mapper.readTree(pitchRes.getResponse().getContentAsString()).get("pitchId").asLong();
 
-        // Duplicate pitch blocked with 409 Conflict
+        // Duplicate pitch blocked with 409 Conflict + My Submitted Pitches endpoint
         mvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(vendorSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("quoteInr", 25000, "pitchMessage", "Dup"))))
                 .andExpect(status().isConflict());
+        mvc.perform(get("/api/workflow/brand-campaigns/my-pitches").session(vendorSession))
+                .andExpect(status().isOk());
+
+        // Shared Platform Hub connection + chat check
+        mvc.perform(get("/api/platform/directory").session(vendorSession))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/platform/network/connect/" + brandAcc.getId()).session(vendorSession))
+                .andExpect(status().isOk());
+        MvcResult netRes = mvc.perform(get("/api/platform/network").session(brandSession))
+                .andExpect(status().isOk())
+                .andReturn();
+        var incoming = mapper.readTree(netRes.getResponse().getContentAsString()).get("incomingRequests");
+        assertTrue(incoming != null && incoming.size() > 0, "Expected incoming connection request on Brand");
+        long connReqId = incoming.get(0).has("requestId")
+                ? incoming.get(0).get("requestId").asLong()
+                : incoming.get(0).get("id").asLong();
+        mvc.perform(post("/api/platform/network/requests/" + connReqId + "/accept").session(brandSession))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/platform/chat").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("recipientId", brandAcc.getId(), "messageText", "Hello Brand Partner!"))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/platform/chat/" + brandAcc.getId()).session(vendorSession))
+                .andExpect(status().isOk());
 
         // Brand shortlists pitch -> Vendor receives notification
         mvc.perform(patch("/api/v1/brand/" + bp.getId() + "/pitches/" + pitchId + "/status").session(brandSession)

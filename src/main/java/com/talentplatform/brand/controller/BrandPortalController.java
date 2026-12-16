@@ -1339,7 +1339,7 @@ public class BrandPortalController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         String status = body.getOrDefault("status", "SHORTLISTED").trim().toUpperCase(Locale.ROOT);
-        if (!List.of("PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
+        if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
         }
         pitch.setStatus(status);

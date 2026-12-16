@@ -283,7 +283,7 @@ public class BrandAiController {
                         + "Reviews & Collaborators: PastCollaborators=%d, AvgRating=%.1f, AwaitingReview=%d | "
                         + "Messages & Alerts: Messages=%d, UnreadAlerts=%d | "
                         + "Team & Billing: Seats=%d/%s (%s), TotalInvoices=%d (Standard=%d, BrandPromo=%d), TotalSpend=₹%s | "
-                        + "Followers: %s | Event & Venue Details:\n%s\n| Contracts Details:\n%s",
+                        + "Followers: %s | Sponsorship Details: %s | Event & Venue Details:\n%s\n| Contracts Details:\n%s",
                 brandName, gstinStatus, missingProfileFields.isEmpty() ? "None" : String.join(", ", missingProfileFields),
                 workspaceRole, industry, planName, profile.getBillingCycle(),
                 brandCampaigns.size(), campaignSummary, pendingRequests, acceptedRequests, negotiatingRequests, wishlistCount,
@@ -294,7 +294,7 @@ public class BrandAiController {
                 pastCollaborators.size(), avgRating, unratedCollabs,
                 messageCount, unreadNotifs,
                 teamCount, seatLimitStr, teamRosterStr, totalInvoicesCount, brandInvoices.size(), promoInvoices.size(), totalSpend.toPlainString(),
-                followerSummary, eventVenueSummary, contractSummary
+                followerSummary, sponsorshipSummary, eventVenueSummary, contractSummary
         );
 
         String geminiReply = tryCallGemini(prompt, mode, workspaceRole, contextSnapshot, profile);

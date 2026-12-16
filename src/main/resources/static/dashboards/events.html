@@ -169,6 +169,10 @@
                             </svg>
                             <span class="nav-item-label">Organizer Passes</span>
                         </button>
+                        <button type="button" class="nav-item" data-view="schedule">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0ea5e9"></circle><polyline points="12 7 12 12 15.5 14" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></polyline></svg>
+                            <span class="nav-item-label">Event Schedule</span>
+                        </button>
                     </div>
                 </div>
                 <div class="nav-group">
@@ -422,6 +426,7 @@
                         </div>
                     </div>
                     <form id="post-form" class="form-grid">
+                        <div class="field-group" style="grid-column:1/-1;"><label for="ps-event-select">Select Completed / Saved Event <span style="font-weight:400;color:#64748b;">(Select an event to auto-fill title &amp; showcase photos/videos)</span></label><select id="ps-event-select"><option value="">-- Select Event (or type custom title below) --</option></select></div>
                         <div class="field-group"><label for="ps-title">Title *</label><input type="text" id="ps-title" placeholder="Grand Concert &amp; Brand Showcase" required></div>
                         <div class="field-group"><label for="ps-category">Promotion Category</label><select id="ps-category"><option value="PROMOTIONAL">Promotional Post</option><option value="TICKET_LAUNCH">Ticket / Pass Launch</option><option value="SPONSORSHIP">Sponsorship Opportunity</option><option value="AUDITION_CALL">Talent / Audition Call</option><option value="ANNOUNCEMENT">Announcement</option><option value="BEHIND_THE_SCENES">Behind the Scenes</option></select></div>
                         <div class="field-group"><label for="ps-type">Media Format</label><select id="ps-type"><option value="ANNOUNCEMENT">Announcement</option><option value="UPDATE">Event Update</option><option value="PHOTO">Photo Update</option><option value="VIDEO">Video Showcase</option></select></div>
@@ -753,6 +758,10 @@
                 <div id="org-sponsorship-root"></div>
             </section>
 
+            <section id="view-sponsorship-opportunities" class="view-section" hidden>
+                <div id="org-sponsorship-root"></div>
+            </section>
+
             <!-- 11. EVENT TEAM BUILDER -->
             <section id="view-team-builder" class="view-section" hidden>
                 <div class="panel-card">
@@ -813,6 +822,10 @@
                     <div class="panel-header"><div><h2>Contracts &amp; Payment Records</h2><span class="brand-subtitle">Direct settlement &amp; platform payment tracking workflow</span></div></div>
                     <div class="table-wrap"><table class="data-table"><thead><tr><th>Ref</th><th>Event</th><th>Payee</th><th>Total</th><th>Paid</th><th>Remaining</th><th>Status</th><th>Date &amp; Time</th><th>Action</th></tr></thead><tbody id="pay-tbody"></tbody></table></div>
                 </div>
+                <div class="panel-card" style="margin-top:16px;">
+                    <div class="panel-header"><div><h2>Vendor Service Agreements (E-Sign &amp; PDF)</h2><span class="brand-subtitle">Review terms, e-sign digitally, and download signed contracts</span></div></div>
+                    <div class="table-wrap"><table class="data-table"><thead><tr><th>Agreement</th><th>Booking Ref</th><th>Vendor</th><th>Vendor Sign</th><th>Your Sign</th><th>Status</th><th>Action</th></tr></thead><tbody id="org-agr-tbody"></tbody></table></div>
+                </div>
             </section>
 
             <!-- 16. SUBSCRIPTION -->
@@ -862,9 +875,9 @@
     <script src="/js/events-sponsorships.js?v=1"></script>
     <script src="/js/brand-pitch-bridge.js?v=7"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>
-    <script src="/js/shared-platform-hub.js?v=38"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
-  <script src="/js/ai-chatbot.js"></script>
+    <script src="/js/ew-unified-chat-support.js?v=1"></script>
+    <script src="/js/ai-chatbot.js"></script>
 <script id="ew-events-confetti-js">
 (() => {
   const cf = document.getElementById('cf');

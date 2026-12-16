@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
     <link rel="stylesheet" href="/css/vendor-portal.css?v=6">
     <link rel="stylesheet" href="/css/vendor-multi.css?v=1">
-    <link rel="stylesheet" href="/css/vendors-style-b.css?v=3">
+    <link rel="stylesheet" href="/css/vendors-style-b.css?v=4">
     <style>
         /* StreamNest Vendors · dashboard theme
            Deep indigo/navy, indigo accent (#818cf8), Fraunces headings, Inter body, frosted-glass cards. */
@@ -598,7 +598,7 @@
                         <div class="ew-hero-info">
                             <div class="ew-hero-title-row">
                                 <h1>Vendor &amp; Venue Studio</h1>
-                                <span class="ew-verified-tick" title="Verified Vendor">?</span>
+                                <span class="ew-verified-tick" title="Verified Vendor">✓</span>
                                 <span class="ew-verified-pill">Verified Vendor</span>
                             </div>
                             <p class="ew-hero-sub">Banquet halls, auditoriums, studios &amp; event locations  &bull;  <span id="user-email"></span></p>
@@ -616,49 +616,18 @@
                     </div>
                 </div>
 
-                <div class="hero-slideshow" id="hero-video-box" style="height: 320px;" aria-label="Vendor Studio Showcase">
-                    <div class="slide-item active">
-                        <img src="/images/vendor-slide-1.jpg" alt="Studio and Venue Showcase">
-                        <div class="slide-overlay">
-                            <span class="module-tag">Venues &amp; Studios</span>
-                            <h2>Manage Venues, Pricing, Enquiries &amp; Confirmed Bookings</h2>
-                            <p>List banquet halls, resorts, auditoriums, shooting locations, and recording studios in one workspace.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="venues">Manage Venues</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="enquiries">View Enquiries</button>
-                            </div>
+                <div class="vp-panel-card" style="margin-bottom:16px;padding:14px 18px;background:linear-gradient(135deg,#fffaf5 0%,#fff 100%);border:1px solid rgba(225,29,72,0.18);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <strong style="font-size:0.92rem;color:#141418;">Simple 3-Step Vendor Workflow</strong>
+                            <div style="font-size:0.82rem;color:#64748b;margin-top:2px;">1. Add Categories &amp; Listings &rarr; 2. Quote Single or Package Requests &rarr; 3. Deliver Bookings &amp; Download Invoices</div>
                         </div>
-                    </div>
-                    <div class="slide-item">
-                        <img src="/images/vendor-slide-2.jpg" alt="Grand Stage and Auditorium">
-                        <div class="slide-overlay">
-                            <span class="module-tag">Live Availability</span>
-                            <h2>Interactive Calendar &amp; Instant Quotations</h2>
-                            <p>Prevent overlapping bookings, send itemized PDF quotations, and track revenue in real time.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="availability">Open Calendar</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="quotations">Create Quotation</button>
-                            </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;all-listings&quot;]')?.click()">1. My Listings</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;booking-requests&quot;]')?.click()">2. Booking Requests</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;unified-quotations&quot;]')?.click()">3. Quotations</button>
+                            <button type="button" class="vp-btn-primary" onclick="document.querySelector('[data-view=&quot;unified-bookings&quot;]')?.click()">All Bookings</button>
                         </div>
-                    </div>
-                    <div class="slide-item">
-                        <img src="/images/vendor-slide-3.jpg" alt="Production Set">
-                        <div class="slide-overlay">
-                            <span class="module-tag">360&deg; &amp; Multi-Location</span>
-                            <h2>360&deg; Venue Tours &amp; Multi-Branch Control</h2>
-                            <p>Showcase panoramic tours and manage multiple city properties under one verified vendor account.</p>
-                            <div class="hero-cta-row">
-                                <button type="button" class="cta-glow-btn" data-jump="tour360">360&deg; Venue Tour</button>
-                                <button type="button" class="btn-sm btn-secondary" data-jump="subscription">Upgrade Plan</button>
-                            </div>
-                        </div>
-                    </div>
-                    <button type="button" id="slide-prev-btn" class="slide-nav-btn slide-prev" aria-label="Previous slide">&lsaquo;</button>
-                    <button type="button" id="slide-next-btn" class="slide-nav-btn slide-next" aria-label="Next slide">&rsaquo;</button>
-                    <div class="slide-dots" id="slide-dots">
-                        <button type="button" class="slide-dot active" data-slide="0" aria-label="Slide 1"></button>
-                        <button type="button" class="slide-dot" data-slide="1" aria-label="Slide 2"></button>
-                        <button type="button" class="slide-dot" data-slide="2" aria-label="Slide 3"></button>
                     </div>
                 </div>
 
@@ -753,44 +722,6 @@
                 </div>
 
                 </div><!-- /#mc-dashboard-content -->
-
-                <div class="dashboard-grid" style="margin-bottom:1.25rem;">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>A. Recent Booking Enquiries</h3><button type="button" class="btn-sm btn-secondary" data-jump="enquiries">View All</button></div>
-                        <div id="ov-recent-enquiries"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>B. Upcoming Bookings</h3><button type="button" class="btn-sm btn-secondary" data-jump="bookings">View All</button></div>
-                        <div id="ov-upcoming-bookings"></div>
-                    </article>
-                </div>
-
-                <div class="dashboard-grid" style="margin-bottom:1.25rem;">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>C. Recent Activities</h3></div>
-                        <div id="ov-recent-activities"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>D. Booking Status Overview</h3></div>
-                        <div id="ov-status-overview"></div>
-                    </article>
-                </div>
-
-                <div class="dashboard-grid">
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>E. Monthly Revenue Chart</h3></div>
-                        <div id="ov-revenue-chart" class="bar-chart"></div>
-                    </article>
-                    <article class="panel-card" style="margin-bottom:0;">
-                        <div class="panel-header"><h3>F. Venue Performance Chart</h3></div>
-                        <div id="ov-performance-chart" class="bar-chart"></div>
-                    </article>
-                </div>
-
-                <article class="panel-card" style="margin-top:1.25rem;">
-                    <div class="panel-header"><h3>Casting Studios, Movies &amp; Open Requirements</h3><button type="button" class="btn-sm btn-secondary" data-jump="casting-studios">View All Studios</button></div>
-                    <div id="ov-ven-casting-studios"></div>
-                </article>
             </section>
 
             <!-- 2. MY PROFILE -->
@@ -1048,20 +979,6 @@
             <!-- 8. BOOKING MANAGEMENT -->
             <section id="view-bookings" class="view-section" hidden>
                 <div class="panel-card">
-                    <div class="panel-header"><h2>Add Direct / Walk-In Booking</h2></div>
-                    <form id="booking-create-form" class="form-grid">
-                        <div class="field-group"><label for="bk-venue">Venue *</label><select id="bk-venue" required></select></div>
-                        <div class="field-group"><label for="bk-name">Customer Name *</label><input type="text" id="bk-name" required></div>
-                        <div class="field-group"><label for="bk-email">Customer Email *</label><input type="email" id="bk-email" required></div>
-                        <div class="field-group"><label for="bk-mobile">Mobile</label><input type="text" id="bk-mobile"></div>
-                        <div class="field-group"><label for="bk-type">Event Type</label><input type="text" id="bk-type" value="Wedding"></div>
-                        <div class="field-group"><label for="bk-date">Event Date *</label><input type="date" id="bk-date" required></div>
-                        <div class="field-group"><label for="bk-guests">Guests</label><input type="number" id="bk-guests" value="250"></div>
-                        <div class="field-group"><label for="bk-total">Total Amount (₹)</label><input type="number" id="bk-total" value="50000"></div>
-                        <div style="grid-column:1/-1;"><button type="submit" class="btn-sm btn-primary">Create Booking</button></div>
-                    </form>
-                </div>
-                <div class="panel-card">
                     <div class="panel-header"><h2>All Venue Bookings</h2></div>
                     <div class="table-wrap">
                         <table class="data-table">
@@ -1185,7 +1102,22 @@
                         <input type="date" id="an-from"><input type="date" id="an-to">
                         <button type="button" id="an-custom-btn" class="btn-sm btn-secondary">Apply Custom Range</button>
                     </div>
-                    <div class="kpi-grid">
+                    <div class="vp-panel-card" style="margin-bottom:16px;padding:14px 18px;background:linear-gradient(135deg,#fffaf5 0%,#fff 100%);border:1px solid rgba(225,29,72,0.18);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <strong style="font-size:0.92rem;color:#141418;">Simple 3-Step Vendor Workflow</strong>
+                            <div style="font-size:0.82rem;color:#64748b;margin-top:2px;">1. Add Categories &amp; Listings &rarr; 2. Quote Single or Package Requests &rarr; 3. Deliver Bookings &amp; Download Invoices</div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;all-listings&quot;]')?.click()">1. My Listings</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;booking-requests&quot;]')?.click()">2. Booking Requests</button>
+                            <button type="button" class="vp-btn-outline" onclick="document.querySelector('[data-view=&quot;unified-quotations&quot;]')?.click()">3. Quotations</button>
+                            <button type="button" class="vp-btn-primary" onclick="document.querySelector('[data-view=&quot;unified-bookings&quot;]')?.click()">All Bookings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
                         <div class="kpi-card"><span>Total Enquiries</span><strong id="an-enq">0</strong></div>
                         <div class="kpi-card"><span>Confirmed</span><strong id="an-conf">0</strong></div>
                         <div class="kpi-card"><span>Rejected</span><strong id="an-rej">0</strong></div>
@@ -1282,6 +1214,7 @@
                         <button type="button" id="mc-cat-open-add-listing" class="vp-btn-primary">+ Add Listing</button>
                     </div>
                 </div>
+                <div id="mc-inv-alerts" style="margin-bottom:14px;"></div>
                 <div class="vp-panel-card" style="margin-bottom:16px;">
                     <div class="vp-panel-head">
                         <h3>Category Profile &amp; Business Details</h3>
@@ -1311,6 +1244,9 @@
                                 <option value="MAKEUP_STYLING">Makeup &amp; Styling Team (MAKEUP_STYLING)</option>
                                 <option value="STAGE_DECOR">Stage &amp; Set Decor (STAGE_DECOR)</option>
                                 <option value="SECURITY_LOGISTICS">Security &amp; Production Logistics (SECURITY_LOGISTICS)</option>
+                                <option value="STUDIO_SPACE">Studio &amp; Shooting Floor (STUDIO_SPACE)</option>
+                                <option value="FURNITURE_ITEMS">Furniture &amp; Tent Rental (FURNITURE_ITEMS)</option>
+                                <option value="PRINTING_DESIGN">Printing &amp; Invitations (PRINTING_DESIGN)</option>
                             </select>
                         </div>
                         <div id="category-fields-container" class="full form-grid" style="background:#faf8f5;border:1px solid #e7e2d9;border-radius:10px;padding:12px;"></div>
@@ -1395,6 +1331,7 @@
                     </div>
                     <select id="mc-inv-cat-filter" class="vp-range-select"><option value="">All Inventory Categories</option></select>
                 </div>
+                <div id="mc-inv-alerts" style="margin-bottom:14px;"></div>
                 <div class="vp-panel-card" style="margin-bottom:16px;">
                     <div class="vp-panel-head"><h3>Add / Update Inventory Item</h3></div>
                     <form id="mc-inv-form" class="form-grid">
@@ -1414,7 +1351,7 @@
                         <div class="field-group"><label>SKU / Asset Code</label><input type="text" id="mc-inv-sku" placeholder="SND-001"></div>
                         <div class="field-group"><label>Total Quantity *</label><input type="number" id="mc-inv-total" min="1" value="10" required></div>
                         <div class="field-group"><label>Reserved Quantity</label><input type="number" id="mc-inv-reserved" min="0" value="0"></div>
-                        <div class="field-group"><label>Purchase Cost (?  &bull;  Private)</label><input type="number" id="mc-inv-cost" min="0" value="0"></div>
+                        <div class="field-group"><label>Purchase Cost (₹  &bull;  Private)</label><input type="number" id="mc-inv-cost" min="0" value="0"></div>
                         <div class="field-group"><label>Condition</label>
                             <select id="mc-inv-cond"><option value="GOOD">Good</option><option value="FAIR">Fair</option><option value="DAMAGED">Damaged</option></select>
                         </div>
@@ -1441,6 +1378,13 @@
                 </div>
                 <div class="vp-panel-card">
                     <div id="mc-payments-summary" style="overflow-x:auto;"></div>
+                </div>
+                <div class="vp-panel-card" style="margin-top:16px;">
+                    <div class="vp-panel-head">
+                        <h3>Invoices &amp; PDF Downloads</h3>
+                        <span style="font-size:0.8rem;color:#6E6A85;">Service Invoices &amp; Venue Booking Invoices</span>
+                    </div>
+                    <div id="mc-invoices-list" style="overflow-x:auto;"></div>
                 </div>
             </section>
 
@@ -1483,6 +1427,92 @@
                     <div id="mc-booking-requests-table" style="overflow-x:auto;"></div>
                 </div>
             </section>
+
+            <!-- 24. COMBO PACKAGE BUILDER -->
+            <section id="view-combos" class="view-section" hidden>
+                <div class="vp-header-row">
+                    <div>
+                        <h2>Combo Package Builder</h2>
+                        <p>Bundle multiple categories &amp; services together into a discounted All-in-One package for clients</p>
+                    </div>
+                </div>
+                <div class="vp-panel-card" style="margin-bottom:16px;">
+                    <div class="vp-panel-head"><h3>Create Combo Package</h3></div>
+                    <form id="mc-combo-form" class="form-grid">
+                        <div class="field-group"><label>Combo Name *</label><input type="text" id="mc-combo-name" required placeholder="e.g. Complete Wedding Combo (Venue + Catering + Decor)"></div>
+                        <div class="field-group"><label>Regular Total (₹) *</label><input type="number" id="mc-combo-reg" min="1" required placeholder="100000"></div>
+                        <div class="field-group"><label>Combo Offer Price (₹) *</label><input type="number" id="mc-combo-price" min="1" required placeholder="85000"></div>
+                        <div class="field-group"><label>Valid Until (Optional)</label><input type="date" id="mc-combo-valid"></div>
+                        <div class="field-group full"><label>Select Categories Included in Combo *</label><div id="mc-combo-cats-picker" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;"></div></div>
+                        <div class="field-group full"><label>Package Highlights / Inclusions</label><textarea id="mc-combo-desc" rows="2" placeholder="Describe everything included in this bundle..."></textarea></div>
+                        <div class="btn-row full"><button type="submit" class="vp-btn-primary">Save &amp; Publish Combo Package</button></div>
+                    </form>
+                </div>
+                <div class="vp-panel-card">
+                    <div class="vp-panel-head"><h3>Published Combo Packages</h3></div>
+                    <div id="mc-combos-list" style="overflow-x:auto;"></div>
+                </div>
+            </section>
+
+            <!-- 25. COUPONS & SEASONAL PRICING -->
+            <section id="view-offers" class="view-section" hidden>
+                <div class="vp-header-row">
+                    <div>
+                        <h2>Coupons &amp; Seasonal Pricing</h2>
+                        <p>Create promotional discount codes and date-based peak / off-season pricing adjustments</p>
+                    </div>
+                </div>
+                <div class="vp-panel-card" style="margin-bottom:16px;">
+                    <div class="vp-panel-head"><h3>Create Coupon or Seasonal Rate Rule</h3></div>
+                    <form id="mc-offer-form" class="form-grid">
+                        <div class="field-group"><label>Rule Type *</label>
+                            <select id="mc-offer-type">
+                                <option value="COUPON">Discount Coupon Code</option>
+                                <option value="SEASONAL">Seasonal Rate Adjustment</option>
+                            </select>
+                        </div>
+                        <div class="field-group"><label>Title *</label><input type="text" id="mc-offer-title" required placeholder="e.g. Festival Early Bird / Peak Muhurtham Rate"></div>
+                        <div class="field-group"><label>Coupon Code (for Coupons)</label><input type="text" id="mc-offer-code" placeholder="FESTIVAL10"></div>
+                        <div class="field-group"><label>Category</label>
+                            <select id="mc-offer-cat"><option value="ALL">All Categories</option><option value="VENUE">Venue</option><option value="PHOTOGRAPHY">Photography</option><option value="CATERING">Catering</option><option value="DECORATION">Decoration</option></select>
+                        </div>
+                        <div class="field-group"><label>Discount % (for Coupon)</label><input type="number" id="mc-offer-disc-pct" min="0" max="90" value="10"></div>
+                        <div class="field-group"><label>Flat Discount ₹ (Optional)</label><input type="number" id="mc-offer-flat" min="0" value="0"></div>
+                        <div class="field-group"><label>Seasonal Price Adjustment % (e.g. +20 or -15)</label><input type="number" id="mc-offer-season-pct" min="-80" max="200" value="0"></div>
+                        <div class="field-group"><label>Start Date (Optional)</label><input type="date" id="mc-offer-start"></div>
+                        <div class="field-group"><label>End Date (Optional)</label><input type="date" id="mc-offer-end"></div>
+                        <div class="btn-row full"><button type="submit" class="vp-btn-primary">Save Coupon / Pricing Rule</button></div>
+                    </form>
+                </div>
+                <div class="vp-panel-card">
+                    <div class="vp-panel-head"><h3>Active Coupons &amp; Seasonal Rules</h3></div>
+                    <div id="mc-offers-list" style="overflow-x:auto;"></div>
+                </div>
+            </section>
+
+            <!-- 26. DIGITAL AGREEMENTS & E-SIGN -->
+            <section id="view-agreements" class="view-section" hidden>
+                <div class="vp-header-row">
+                    <div>
+                        <h2>Digital Service Agreements &amp; E-Sign</h2>
+                        <p>Generate formal booking contracts, e-sign digitally, and download signed Agreement PDFs</p>
+                    </div>
+                </div>
+                <div class="vp-panel-card">
+                    <div id="mc-agreements-list" style="overflow-x:auto;"></div>
+                </div>
+            </section>
+
+            <!-- 27. EVENT SHOWCASES FEED -->
+            <section id="view-event-showcases" class="view-section" hidden>
+                <div class="vp-header-row">
+                    <div>
+                        <h2>Event Showcases &amp; Highlights</h2>
+                        <p>Completed event showcases, photos, and videos shared by Event Managers across the platform</p>
+                    </div>
+                </div>
+                <div id="mc-event-showcases-grid" class="vp-category-cards-grid"></div>
+            </section>
         </main>
 
         <!-- Left Dark-Purple Sidebar -->
@@ -1495,29 +1525,39 @@
                 </div>
             </div>
             <nav class="ew-nav">
-                <div class="vp-nav-section-label">MAIN MENU</div>
-                <button type="button" class="nav-item ew-nav-item active" data-view="overview"><span></span><span>Dashboard</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="profile"><span></span><span>Business Profile</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="all-listings"><span></span><span>All Services / Listings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="unified-bookings"><span></span><span>All Bookings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="booking-requests"><span></span><span>Booking Requests</span><span id="enq-badge" class="ew-nav-badge" hidden>0</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="unified-quotations"><span></span><span>Quotations</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="availability"><span></span><span>Availability Calendar</span></button>
+                <div class="ew-nav-group-label">Overview &amp; Profile</div>
+                <button type="button" class="nav-item ew-nav-item active" data-view="overview"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Dashboard</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="profile"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Business Profile</span></button>
 
-                <div class="vp-nav-section-label">MY CATEGORIES</div>
+                <div class="ew-nav-group-label">Services &amp; Venues</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="all-listings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span>All Services / Listings</span></button>
                 <div id="mc-sidebar-categories"></div>
+                <button type="button" class="nav-item ew-nav-item" data-view="combos"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M3 9h18"/></svg></span><span>Combo Packages</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="offers"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span>Coupons &amp; Pricing</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="inventory"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span>Private Inventory</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="locations"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span>Locations</span></button>
 
-                <div class="vp-nav-section-label">BUSINESS MANAGEMENT</div>
-                <button type="button" class="nav-item ew-nav-item" data-view="inventory"><span></span><span>Inventory</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="team"><span></span><span>Team Management</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="locations"><span></span><span>Locations</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="brand-campaigns"><span></span><span>Brand Campaigns</span></button>
-                <button type="button" class="nav-item ew-nav-item" id="mc-sidebar-chat-btn" data-ew-wf-chat-trigger style="display:none;" disabled><span></span><span>Chat &amp; Messages</span><span class="ew-nav-badge ew-wf-trig-badge" hidden>0</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="payments"><span></span><span>Payments &amp; Earnings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="reviews"><span>?</span><span>Reviews &amp; Ratings</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="analytics"><span></span><span>Analytics &amp; Reports</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="subscription"><span></span><span>Subscription</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="settings"><span></span><span>Notifications &amp; Settings</span><span id="notif-badge" class="ew-nav-badge" hidden>0</span></button>
+                <div class="ew-nav-group-label">Events &amp; Bookings</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="unified-bookings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>All Bookings</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="booking-requests"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span><span>Booking Requests</span><span id="enq-badge" class="ew-nav-badge" hidden>0</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="unified-quotations"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>Quotations</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="agreements"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span>Agreements &amp; E-Sign</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="availability"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span>Availability Calendar</span></button>
+
+                <div class="ew-nav-group-label">Casting &amp; Brands</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="casting-studios"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span>Casting Studios &amp; Reels</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="brand-campaigns"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span>Brand Campaigns</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="event-showcases"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span>Event Showcases</span></button>
+
+                <div class="ew-nav-group-label">Payments &amp; Reports</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="payments"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span>Payments &amp; Invoices</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="reviews"><span>★</span><span>Reviews &amp; Ratings</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="analytics"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Analytics &amp; Reports</span></button>
+
+                <div class="ew-nav-group-label">Team &amp; Account</div>
+                <button type="button" class="nav-item ew-nav-item" data-view="team"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Team Management</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="subscription"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span><span>Subscription</span></button>
+                <button type="button" class="nav-item ew-nav-item" data-view="settings"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Notifications &amp; Settings</span><span id="notif-badge" class="ew-nav-badge" hidden>0</span></button>
             </nav>
 
             <button type="button" id="mc-open-add-category-btn" class="vp-add-cat-cta">+ Add New Category</button>
@@ -1558,12 +1598,12 @@
     <script src="/js/subscription-widget.js?v=5"></script>
     <script src="/js/casting-showcase-widget.js?v=3"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/vendor-dashboard.js?v=20"></script>
-    <script src="/js/vendor-category-management.js?v=9"></script>
-    <script src="/js/brand-pitch-bridge.js?v=1"></script>
-    <script src="/js/shared-platform-hub.js?v=38"></script>
+    <script src="/js/vendor-dashboard.js?v=23"></script>
+    <script src="/js/vendor-category-management.js?v=12"></script>
+    <script src="/js/brand-pitch-bridge.js?v=2"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
-  <script src="/js/ai-chatbot.js"></script>
+    <script src="/js/ew-unified-chat-support.js?v=1"></script>
+    <script src="/js/ai-chatbot.js"></script>
 <script id="ew-vendors-btn-ripple-js">
 (() => {
   document.addEventListener('pointerdown', (e) => {

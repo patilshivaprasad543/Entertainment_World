@@ -262,6 +262,9 @@ public class PortalWorkflowController {
         String typeLower = shootType != null ? shootType.trim().toLowerCase(Locale.ROOT) : "";
         Map<Long, BrandProfile> brandsById = brandRepo.findAll().stream()
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
+        Map<Long, BrandCampaignPitch> myPitchesByCampaign = brandPitchRepo.findByApplicantUserIdOrderByCreatedAtDesc(user.getId())
+                .stream()
+                .collect(Collectors.toMap(BrandCampaignPitch::getCampaignId, Function.identity(), (a, b) -> a));
         return campaignRepo.findAll().stream()
                 .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())
                         || "LIVE".equalsIgnoreCase(c.getStatus())
@@ -270,6 +273,7 @@ public class PortalWorkflowController {
                         || "PUBLISHED".equalsIgnoreCase(c.getStatus()))
                 .map(c -> {
                     BrandProfile brand = brandsById.get(c.getBrandId());
+                    BrandCampaignPitch myPitch = myPitchesByCampaign.get(c.getId());
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("id", c.getId());
                     item.put("brandId", c.getBrandId());
@@ -285,7 +289,9 @@ public class PortalWorkflowController {
                     item.put("brief", c.getBrief() != null ? c.getBrief() : "");
                     item.put("startDate", c.getStartDate() != null ? c.getStartDate() : "");
                     item.put("endDate", c.getEndDate() != null ? c.getEndDate() : "");
-                    item.put("alreadyPitched", brandPitchRepo.existsByCampaignIdAndApplicantUserId(c.getId(), user.getId()));
+                    item.put("alreadyPitched", myPitch != null);
+                    item.put("pitchStatus", myPitch != null ? myPitch.getStatus() : null);
+                    item.put("pitchQuoteInr", myPitch != null ? myPitch.getQuoteInr() : null);
                     return item;
                 })
                 .filter(item -> qLower.isEmpty() || (
@@ -398,7 +404,7 @@ public class PortalWorkflowController {
             pitch.setQuoteInr(java.math.BigDecimal.ZERO);
         }
         pitch.setPitchMessage(String.valueOf(body.getOrDefault("pitchMessage", "")).trim());
-        pitch.setStatus("PENDING");
+        pitch.setStatus("SUBMITTED");
         BrandCampaignPitch saved = brandPitchRepo.save(pitch);
 
         com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();

@@ -354,7 +354,16 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
 
-        // Casting Company pays advance -> automatically accepts the request
+        // Casting Company creates & signs contract, then pays advance -> automatically accepts the request
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract/sign")
+                        .session(castSession))
+                .andExpect(status().isOk());
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
