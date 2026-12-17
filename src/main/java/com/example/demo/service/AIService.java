@@ -239,8 +239,21 @@ public class AIService {
     }
 
     private String detectDashboardRole(String pageContext) {
-        if (pageContext == null) return "HOME";
+        return detectDashboardRole(pageContext, null);
+    }
+
+    private String detectDashboardRole(String pageContext, UserAccount user) {
+        if (pageContext == null) {
+            return (user != null && user.getRole() != null) ? user.getRole().name() : "HOME";
+        }
         String lower = pageContext.toLowerCase(Locale.ROOT);
+        if (lower.contains("unified.html")) {
+            if (user != null && user.getRole() != null) {
+                return user.getRole().name();
+            }
+            if (lower.contains("creator") || lower.contains("professional")) return "ACTOR";
+            return "USER";
+        }
         if (lower.contains("actors.html")) return "ACTOR";
         if (lower.contains("brands.html") || lower.contains("/brand/")) return "BRAND";
         if (lower.contains("events.html")) return "EVENT_MANAGEMENT";
@@ -255,7 +268,7 @@ public class AIService {
     }
 
     public Map<String, Object> buildWelcomeSummary(String pageContext, UserAccount user) {
-        String role = detectDashboardRole(pageContext);
+        String role = detectDashboardRole(pageContext, user);
         String name = (user != null && user.getFullName() != null && !user.getFullName().isBlank())
                 ? user.getFullName().trim() : "there";
         String userRoleStr = (user != null && user.getRole() != null) ? user.getRole().name() : role;
@@ -402,9 +415,9 @@ public class AIService {
     }
 
     private String buildDashboardSystemPrompt(String pageContext, UserAccount currentUser) {
-        String role = detectDashboardRole(pageContext);
+        String role = detectDashboardRole(pageContext, currentUser);
         String roleGuidance = switch (role) {
-            case "ACTOR" -> "Active Dashboard: Professionals / Influencers (/dashboards/actors.html). "
+            case "ACTOR" -> "Active Dashboard: Professionals / Influencers (/dashboards/unified.html). "
                     + "Help with My Profile & photo/showreel uploads, Brand Promotions, Casting Calls & Brand Collaborations, Audition & Brand Invitations, "
                     + "My Network connections, Movie/Brand Contracts, Payments, and Plans & Billing. "
                     + "Include clickable tab links like `[Open Brand Promotions](#tab-brand-promotions)`, `[Open Brand Contracts](#tab-brand-contracts)`, `[Open Brand Campaigns](#tab-brand-campaigns)`, `[Open Opportunities](#tab-opportunities)`, `[Open My Payments](#tab-my-payments)`, `[Open Profile](#tab-profile)`, `[Open Applications](#tab-applications)`.";
@@ -422,7 +435,7 @@ public class AIService {
                     + "Help with browsing funding-open film slates, reviewing studio pitches & ROI projections, and managing Deal Rooms with Casting Studios.";
             case "INFLUENCER" -> "Active Dashboard: Influencer (/dashboards/influencer.html). "
                     + "Help with creator profile & social metrics, Brand Promotions, Brand campaign pitches, deliverables, and Razorpay payouts.";
-            case "USER" -> "Active Dashboard: Users / Audience (/dashboards/users.html). "
+            case "USER" -> "Active Dashboard: Users / Audience (/dashboards/unified.html). "
                     + "Help with streaming movies & trailers, watching Brand Promotional Videos, booking live event passes, following stars & brands, and managing wishlists.";
             case "ADMIN" -> "Active Dashboard: Admin (/dashboards/admin.html). "
                     + "Help with verifying documents, approving or suspending accounts across all portals, publishing platform announcements, and reviewing enquiries & support tickets. "
@@ -468,7 +481,7 @@ public class AIService {
 
     private String buildSmartFallbackReply(String userMessage, String pageContext, UserAccount currentUser) {
         String lower = userMessage.toLowerCase(Locale.ROOT).trim();
-        String role = detectDashboardRole(pageContext);
+        String role = detectDashboardRole(pageContext, currentUser);
         if (lower.contains("summary") || lower.contains("workspace") || lower.contains("overview")) {
             String live = buildLiveRoleContext(role, currentUser);
             if (!live.isBlank()) {
@@ -496,7 +509,7 @@ public class AIService {
             };
         }
         if (lower.contains("plan") || lower.contains("pric") || lower.contains("subscri") || lower.contains("compare")) {
-            if (pageContext != null && pageContext.toLowerCase(Locale.ROOT).contains("actors.html")) {
+            if ("ACTOR".equals(role) || "INFLUENCER".equals(role)) {
                 return "**Professional Dashboard Subscription Plans:**\n\n"
                         + "• **Basic (Free)** — `₹0/mo`: Standard profile, up to `5 videos`, and `5 applications/mo`.\n"
                         + "• **Premium** — `₹199/mo`: Enhanced analytics, up to `20 videos`, and `25 applications/mo`.\n"

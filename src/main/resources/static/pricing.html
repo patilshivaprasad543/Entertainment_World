@@ -449,7 +449,7 @@
         <header class="studio-topbar">
             <div class="pricing-header-top">
                 <div class="pricing-title-block">
-                    <a href="/users-login.html" class="back-link">&larr; Back to Users Login</a>
+                    <a href="/unified-login.html" class="back-link">&larr; Back to Unified Login</a>
                     <h1>Entertainment World &mdash; Subscription Plans</h1>
                     <p class="brand-subtitle">Transparent membership passes in INR, with automatic 3-month, 6-month &amp; annual savings (18% GST applies)</p>
                 </div>
@@ -489,8 +489,8 @@
             const cycleSuffix = () => ({ MONTHLY: '/month', QUARTERLY: '/3 months', HALF_YEARLY: '/6 months', ANNUAL: '/year' }[cycle] || '/month');
 
             const loginLinks = {
-                USER: '/users-login.html',
-                ACTOR: '/actors-login.html',
+                USER: '/unified-login.html',
+                ACTOR: '/unified-login.html',
                 CASTING: '/login.html',
                 BRAND: '/brands-login.html',
                 EVENT_MANAGEMENT: '/events-login.html',
@@ -564,7 +564,7 @@
                                     }
                                     window.EWRazorpay.notify(`${p.planName} activated!`, 'success');
                                     if (role === 'USER') {
-                                        setTimeout(() => { window.location.href = '/dashboards/users.html'; }, 700);
+                                        setTimeout(() => { window.location.href = '/dashboards/unified.html'; }, 700);
                                     }
                                 }
                             } catch (err) {

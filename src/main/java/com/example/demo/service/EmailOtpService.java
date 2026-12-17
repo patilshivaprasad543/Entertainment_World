@@ -654,10 +654,24 @@ public class EmailOtpService {
 
     // ==================== FORGOT PASSWORD OTP & RESET ====================
 
+    private UserRole resolvePasswordResetRole(String email, UserRole requestedRole) {
+        if (userAccountRepository.findByEmailAndRole(email, requestedRole).isPresent()) {
+            return requestedRole;
+        }
+        if (Set.of(UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER).contains(requestedRole)) {
+            for (UserRole altRole : List.of(UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER)) {
+                if (altRole != requestedRole && userAccountRepository.findByEmailAndRole(email, altRole).isPresent()) {
+                    return altRole;
+                }
+            }
+        }
+        return requestedRole;
+    }
+
     @Transactional
     public Map<String, Object> sendPasswordResetOtp(String emailRaw, String roleRaw) {
         String email = normalizeEmail(emailRaw);
-        UserRole role = parseRegistrableRole(roleRaw);
+        UserRole role = resolvePasswordResetRole(email, parseRegistrableRole(roleRaw));
 
         boolean exists = userAccountRepository.findByEmailAndRole(email, role).isPresent()
                 || (role == UserRole.CASTING && castingCompanyRepository != null
@@ -748,7 +762,7 @@ public class EmailOtpService {
     @Transactional
     public Map<String, Object> verifyPasswordResetOtp(String emailRaw, String roleRaw, String otpRaw) {
         String email = normalizeEmail(emailRaw);
-        UserRole role = parseRegistrableRole(roleRaw);
+        UserRole role = resolvePasswordResetRole(email, parseRegistrableRole(roleRaw));
         String otp = otpRaw == null ? "" : otpRaw.trim();
         if (!otp.matches("^\\d{6}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a valid 6-digit OTP.");
@@ -807,7 +821,7 @@ public class EmailOtpService {
     public Map<String, Object> resetPasswordWithOtp(
             String emailRaw, String roleRaw, String newPassword, String confirmPassword) {
         String email = normalizeEmail(emailRaw);
-        UserRole role = parseRegistrableRole(roleRaw);
+        UserRole role = resolvePasswordResetRole(email, parseRegistrableRole(roleRaw));
         if (newPassword == null || newPassword.length() < 6) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters.");
         }

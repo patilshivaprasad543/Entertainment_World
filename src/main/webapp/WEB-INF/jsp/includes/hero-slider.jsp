@@ -145,7 +145,7 @@
                 Build a verified portfolio, showcase showreels, apply to casting calls, and connect directly with production houses and brand campaigns.
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <a id="jsp-hero-primary" href="${pageContext.request.contextPath}/actors-login.html"
+                <a id="jsp-hero-primary" href="${pageContext.request.contextPath}/unified-login.html?type=pro"
                    class="inline-flex items-center gap-2 rounded-lg bg-[#DC2626] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-red-700/25 transition hover:-translate-y-0.5 hover:bg-[#B91C1C]">
                     Register Now &rarr;
                 </a>

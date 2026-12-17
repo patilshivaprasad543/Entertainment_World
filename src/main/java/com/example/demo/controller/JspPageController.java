@@ -14,13 +14,13 @@ public class JspPageController {
         return "index";
     }
 
-    @GetMapping({"/events-login", "/events-login.html"})
+    @GetMapping("/events-login")
     public String eventsLogin() {
-        return "events-login";
+        return "forward:/events-login.html";
     }
 
-    @GetMapping({"/brands-login", "/brands-login.html"})
+    @GetMapping("/brands-login")
     public String brandsLogin() {
-        return "brands-login";
+        return "forward:/brands-login.html";
     }
 }

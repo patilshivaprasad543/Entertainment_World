@@ -1,7 +1,6 @@
 package com.example.demo;
 
 import com.example.demo.model.CategoryVendorProfile;
-import com.example.demo.model.InvestorProfile;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
@@ -9,7 +8,6 @@ import com.example.demo.model.UserSubscription;
 import com.example.demo.model.Venue;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.CategoryVendorProfileRepository;
-import com.example.demo.repository.InvestorProfileRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -64,8 +62,6 @@ class CompleteCastingDashboardWorkflowTest {
     private PortalBridgeService portalBridgeService;
     @Autowired
     private SubscriptionService subscriptionService;
-    @Autowired
-    private InvestorProfileRepository investorProfileRepository;
     @Autowired
     private SubscriptionPlanRepository subscriptionPlanRepository;
     @Autowired
@@ -185,10 +181,6 @@ class CompleteCastingDashboardWorkflowTest {
         invUser.setVerificationStatus(VerificationStatus.APPROVED);
         invUser = userAccountRepository.save(invUser);
         MockHttpSession invSession = loginJson(mockMvc, "/api/auth/investors/login", invUser.getEmail());
-        InvestorProfile invProfile = investorProfileRepository.findByUserAccountId(invUser.getId()).orElseThrow();
-        invProfile.setSubscriptionTier("PRO");
-        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
-        investorProfileRepository.save(invProfile);
 
         // 2A. Create Self-Funded Movie Project -> No investor listing & NOT_REQUIRED
         MvcResult selfRes = mockMvc.perform(multipart("/api/dashboard/projects")
@@ -362,16 +354,27 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
 
-        // Casting Company creates & signs contract, then pays advance -> automatically accepts the request
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract")
+        // Payment before creating and signing the coordination contract must be rejected
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"advancePaidAmount\":50000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_blocked\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Event Manager creates coordination contract and Casting Company signs it
+        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")
+                        .session(evtSession)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractStatus").value("SENT"));
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract/sign")
                         .session(castSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractSigned").value(true));
 
+        // Casting Company pays advance -> automatically accepts the request
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)

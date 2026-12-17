@@ -1,12 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Admin Login — Entertainment World</title>
-    <link rel="stylesheet" href="/css/auth.css">
-    <link rel="stylesheet" href="/css/admin-book-login.css?v=5">
+    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
+    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
+    <script src="/js/ew-site-chrome.js?v=2" defer></script>
 </head>
 <body class="ew-admin-book-page" data-role="ADMIN" data-endpoint="/api/auth/admin" data-mode="admin">
     <div class="holo" aria-hidden="true">
@@ -120,6 +121,10 @@
                 <!-- Right Page: Admin Sign In Form (Preserved IDs for module-auth.js) -->
                 <section class="ew-book-right-page">
                     <section class="auth-card pro-auth-card" aria-labelledby="module-title">
+                        <div class="top-nav">
+                            <div class="brand"><span class="logo"><img src="/images/ew-logo.png" alt="Entertainment World"></span>Entertainment World</div>
+                            <a href="/index.html" class="link">&larr; All Modules</a>
+                        </div>
                         <header class="pro-card-header">
                             <span class="pro-portal-pill">Restricted Access &bull; Super Admin</span>
                             <h2 id="module-title">Admin Portal</h2>

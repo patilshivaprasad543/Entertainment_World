@@ -1,7 +1,10 @@
 (() => {
-    const role = document.body.dataset.role;
-    const apiBase = document.body.dataset.endpoint;
-    const mode = document.body.dataset.mode || 'standard';
+    const getRole = () => document.body.dataset.role;
+    const getApiBase = () => document.body.dataset.endpoint;
+    const getMode = () => document.body.dataset.mode || 'standard';
+    const role = getRole();
+    const apiBase = getApiBase();
+    const mode = getMode();
 
     const tabButtons = document.querySelectorAll('.tab-btn');
     const loginForm = document.getElementById('panel-login');
@@ -113,9 +116,11 @@
             return;
         }
 
+        const curRole = getRole();
+        const curApiBase = getApiBase();
         const submitBtn = document.getElementById('login-submit');
         sendRequest(
-            `${apiBase}/login`,
+            `${curApiBase}/login`,
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -124,8 +129,9 @@
             submitBtn,
             (data) => {
                 const savedPhoto = data.profilePhotoUrl || '';
+                const effectiveRole = data.role || curRole;
 
-                sessionStorage.setItem(`ew_session_${role}`, JSON.stringify({
+                sessionStorage.setItem(`ew_session_${effectiveRole}`, JSON.stringify({
                     fullName: data.fullName,
                     email: data.email,
                     role: data.role,
@@ -136,13 +142,13 @@
                     gender: data.gender,
                     profilePhotoUrl: savedPhoto
                 }));
-                if (role === 'BRAND') {
+                if (curRole === 'BRAND') {
                     const brandSession = { fullName: data.fullName, email: data.email, role: data.role, password: password };
                     sessionStorage.setItem('ew_active_user', JSON.stringify(brandSession));
                     localStorage.setItem('ew_active_user', JSON.stringify(brandSession));
                 }
                 showStatus(data.message, 'success');
-                if (role === 'BRAND') window.location.replace(data.redirectUrl);
+                if (curRole === 'BRAND') window.location.replace(data.redirectUrl);
                 else window.location.href = data.redirectUrl;
             }
         );
@@ -233,7 +239,7 @@
         }
     }
 
-    if (mode === 'professional') {
+    if (mode === 'professional' || regCategoryEl) {
         if (regDobEl) regDobEl.max = getTodayIso();
         regCategoryEl?.addEventListener('change', applyCategoryGenderRestriction);
         regDobEl?.addEventListener('change', applyAgeAndExperienceRestriction);
@@ -248,9 +254,15 @@
             emailInputId: 'register-email',
             submitBtnId: 'register-submit',
             role: role,
+            getRole: getRole,
             deferUntilSubmit: useDeferredOtp
         })
         : null;
+
+    document.addEventListener('ew:reg-role-change', () => {
+        otpGate?.reset?.();
+        clearStatus();
+    });
 
     registerForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -306,7 +318,9 @@
             }
             submitFn();
         };
-        if (mode === 'brand-simple') {
+        const activeMode = getMode();
+        const activeApiBase = getApiBase();
+        if (activeMode === 'brand-simple') {
             const organizationName = document.getElementById('register-org').value.trim();
             const address = document.getElementById('register-address')?.value.trim() || '';
             if (!organizationName) {
@@ -332,7 +346,7 @@
             return;
         }
 
-        if (mode === 'professional') {
+        if (activeMode === 'professional') {
             const professionalCategory = document.getElementById('register-category').value;
             const actingStartAge = Number(document.getElementById('register-start-age').value);
             const dateOfBirth = document.getElementById('register-dob')?.value || '';
@@ -406,7 +420,7 @@
             if (referralCode) formData.append('referralCode', referralCode);
 
             runWithOtp(() => sendRequest(
-                `${apiBase}/register`,
+                `${activeApiBase}/register`,
                 {
                     method: 'POST',
                     body: formData
@@ -551,7 +565,7 @@
             if (referralCode) formData.append('referralCode', referralCode);
 
             runWithOtp(() => sendRequest(
-                `${apiBase}/register`,
+                `${activeApiBase}/register`,
                 { method: 'POST', body: formData },
                 submitBtn,
                 (data) => {
@@ -565,14 +579,14 @@
             return;
         }
 
-        if (mode === 'user' || mode === 'influencer') {
+        if (activeMode === 'user' || activeMode === 'influencer') {
             const phone = document.getElementById('register-phone')?.value.trim() || '';
             const city = document.getElementById('register-city')?.value.trim() || '';
             const preferredLanguages = document.getElementById('register-languages')?.value.trim() || '';
             const portfolioOrBio = document.getElementById('register-bio')?.value.trim() || '';
 
             runWithOtp(() => sendRequest(
-                `${apiBase}/register`,
+                `${activeApiBase}/register`,
                 {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

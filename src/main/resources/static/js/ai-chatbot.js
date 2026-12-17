@@ -13,11 +13,11 @@
         },
         {
             name: 'Professionals',
-            href: '/actors-login.html',
+            href: '/unified-login.html',
             hasPlans: true,
             planKey: 'Professionals',
-            summary: 'Build your digital portfolio, upload showreels, apply to casting auditions, pitch directly to Brand & Event campaigns, join Influencer Team group chats, and track payouts.',
-            plans: '• **Professional Free**: ₹0/mo — Profile, 5 portfolio uploads, audition applications & calendar\n• **Professional Premium**: ₹199/mo — 20 portfolio uploads, AI Portfolio Builder, analytics & AI Audition Practice (5/mo)\n• **Professional Pro**: ₹399/mo — 50 portfolio uploads, AI Audition Practice (20/mo), priority support & 500 wishlist items'
+            summary: 'One unified portal for Professionals, Creators & Audience — stream movies, book live event passes, build digital portfolios, apply to auditions, and pitch Brand campaigns.',
+            plans: '• **Professional Free / Audience Free**: ₹0/mo — Profile, 5 portfolio uploads, trailers, promos & public event discovery\n• **Premium**: ₹199/mo — Full streaming & downloads, 20 portfolio uploads, AI Portfolio Builder & analytics\n• **Pro**: ₹399/mo — Unlimited streaming, priority passes, 50 portfolio uploads & AI Audition Practice'
         },
         {
             name: 'Vendors Management',
@@ -50,14 +50,6 @@
             planKey: 'Brand Promotions',
             summary: 'Post ad & photoshoot campaigns, hire creators via Direct Hire, review Applicant Inbox pitches, publish promotional videos, and fund Razorpay escrow.',
             plans: '• **Brand Starter / Starter**: ₹1,999/mo (₹19,990/yr) — 5 campaigns/mo, 50 searches, 30 unlocks, 1 seat\n• **Brand Growth / Pro**: ₹4,999/mo (₹49,990/yr) — 20 campaigns/mo, 500 searches, 150 unlocks, 5 seats\n• **Agency / Enterprise**: ₹9,999/mo (₹99,990/yr) — Unlimited campaigns, searches & unlocks, dedicated support, 10 seats'
-        },
-        {
-            name: 'Users',
-            href: '/users-login.html',
-            hasPlans: true,
-            planKey: 'Users',
-            summary: 'Stream movies & trailers, explore Brand Promotional Videos, book live event passes, follow favorite stars & brands, and manage your wishlist.',
-            plans: '• **Free**: ₹0/mo — Trailers, promos & public event discovery\n• **Premium**: ₹199/mo — Full streaming access, downloads & event pass perks\n• **Pro**: ₹399/mo — Unlimited streaming, priority passes & VIP features'
         },
         {
             name: 'Investors',

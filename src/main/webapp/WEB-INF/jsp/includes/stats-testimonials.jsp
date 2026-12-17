@@ -107,7 +107,7 @@
             Choose your workspace to showcase talent, book venues and equipment, organize live events, or discover verified opportunities.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
-            <a href="${pageContext.request.contextPath}/actors-login.html"
+            <a href="${pageContext.request.contextPath}/unified-login.html?type=pro"
                style="padding:10px 22px;border-radius:10px;background:linear-gradient(135deg,#991b1b,#dc2626 55%,#f59e0b);color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 20px rgba(185,28,28,0.24);">
                 Join as Professional
             </a>

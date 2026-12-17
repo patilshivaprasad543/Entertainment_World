@@ -1,5 +1,5 @@
 (() => {
-    const LOGIN_URL = '/users-login.html';
+    const LOGIN_URL = '/unified-login.html';
 
     const state = {
         activeView: 'home',
@@ -53,6 +53,35 @@
         return String(val ?? '')
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function tsMillis(raw) {
+        if (!raw) return 0;
+        const s = String(raw).trim();
+        if (!s || s === '—') return 0;
+        const parsed = Date.parse(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function formatUserTimestamp(raw) {
+        if (!raw) return '';
+        const s = String(raw).trim();
+        if (!s || s === '—') return s;
+        const hasTime = /T\d{2}:\d{2}|\s\d{2}:\d{2}/.test(s);
+        const norm = s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s;
+        const d = new Date(norm);
+        if (Number.isNaN(d.getTime())) return s;
+        if (hasTime) {
+            return d.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
     function showToast(msg) {
@@ -1605,7 +1634,7 @@
             if (tab === 'event') return b.bookingType === 'EVENT_PASS';
             if (tab === 'enquiry') return b.bookingType === 'MANAGER_ENQUIRY';
             return true;
-        });
+        }).sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         list.innerHTML = items.length ? items.map((b) => {
             const gMatch = String(b.notes || '').match(/Guests:\s*(\d+)/i);
             const gCount = gMatch ? Math.max(1, Number(gMatch[1])) : 1;
@@ -1626,7 +1655,7 @@
             return `
             <article class="ew-panel">
                 <h3>${esc(b.title)}</h3>
-                <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}</p>
+                <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}${b.createdAt ? ` • ${isMgrEnq ? 'Requested' : 'Booked'}: ${esc(formatUserTimestamp(b.createdAt))}` : ''}</p>
                 <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}${(!isMgrEnq && b.priorityLabel) ? ` • <span style="font-weight:700;color:${b.priorityLevel === 'VIP_PRIORITY' ? '#b45309' : (b.priorityLevel === 'EARLY_ACCESS' ? '#4338ca' : '#475569')};">${esc(b.priorityLabel)}</span>` : ''}</p>
                 ${isMgrEnq ? `
                     <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">
@@ -1699,21 +1728,29 @@
     }
 
     function renderNotifications() {
-        const unread = state.notifications.filter((n) => !n.read);
+        const sortedNotifs = [...(state.notifications || [])].sort((a, b) => {
+            const diff = tsMillis(b.time || b.createdAt) - tsMillis(a.time || a.createdAt);
+            return diff || (Number(b.id || 0) - Number(a.id || 0));
+        });
+        const unread = sortedNotifs.filter((n) => !n.read);
         if ($('#notif-nav-badge')) $('#notif-nav-badge').textContent = unread.length;
         if ($('#notif-dot')) $('#notif-dot').style.display = unread.length > 0 ? 'block' : 'none';
         const popList = $('#notif-list');
         if (popList) {
-            popList.innerHTML = state.notifications.slice(0, 6).map((n) => `
+            popList.innerHTML = sortedNotifs.slice(0, 6).map((n) => {
+                const ts = formatUserTimestamp(n.time || n.createdAt);
+                return `
                 <div class="ew-notif-item" style="background:${n.read ? '#fff' : '#fff5f7'};cursor:pointer;" data-mark-notif="${n.id}">
                     <strong>${esc(n.title)}</strong>
                     <div class="ew-meta-note">${esc(n.body)}</div>
-                </div>`).join('') || '<p class="ew-meta-note" style="padding:10px;">No notifications yet.</p>';
+                    ${ts ? `<div class="ew-meta-note" style="font-size:11px;margin-top:3px;color:#64748b;">${esc(ts)}</div>` : ''}
+                </div>`;
+            }).join('') || '<p class="ew-meta-note" style="padding:10px;">No notifications yet.</p>';
         }
         const pageList = $('#notifications-page-list');
         if (pageList) {
             const tab = state.tabs.notif || 'all';
-            const filtered = state.notifications.filter((n) => {
+            const filtered = sortedNotifs.filter((n) => {
                 if (tab === 'all') return true;
                 const hay = `${n.type || ''} ${n.category || ''} ${n.title || ''} ${n.body || ''}`.toLowerCase();
                 if (tab === 'movie') return hay.includes('movie') || hay.includes('trailer') || hay.includes('premiere') || hay.includes('release');
@@ -1727,7 +1764,7 @@
                 <article class="ew-panel" style="border-left:4px solid ${n.read ? '#e2e8f0' : '#be123c'};cursor:pointer;" data-mark-notif="${n.id}">
                     <h3>${esc(n.title)}</h3>
                     <p>${esc(n.body)}</p>
-                    <p class="ew-meta-note">${esc(n.time)} ${n.read ? '• Read' : '• Unread'}</p>
+                    <p class="ew-meta-note">${esc(formatUserTimestamp(n.time || n.createdAt) || 'Just now')} ${n.read ? '• Read' : '• Unread'}</p>
                 </article>`).join('') || '<p class="ew-meta-note">No notifications in this category yet.</p>';
         }
     }
@@ -1929,7 +1966,7 @@
     }
 
     function updateSupportNavBadge() {
-        const tickets = state.support.tickets || [];
+        const tickets = [...(state.support.tickets || [])].sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         const openCount = tickets.filter((t) => {
             const st = String(t.status || 'OPEN').toUpperCase();
             return st !== 'RESOLVED' && st !== 'CLOSED';
@@ -1976,7 +2013,7 @@
     function renderSupport() {
         const root = document.getElementById('user-support-root');
         if (!root) return;
-        const tickets = state.support.tickets || [];
+        const tickets = [...(state.support.tickets || [])].sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         if (!document.getElementById('user-support-form')) {
             root.innerHTML = `
                 <div class="ew-panel" style="margin-bottom:16px;">
@@ -2102,7 +2139,8 @@
                 title: r.description || mod.replace(/_/g, ' '),
                 amount: Number(r.amountInr || 0),
                 status: String(r.status || 'CREATED').toUpperCase(),
-                date: String(r.createdAt || '').replace('T', ' ').slice(0, 16),
+                rawDate: r.createdAt || '',
+                date: formatUserTimestamp(r.createdAt),
                 raw: r,
                 sourceType: 'RAZORPAY'
             });
@@ -2118,7 +2156,8 @@
                 title: `${h.planName || 'Subscription'} (${h.billingCycle || 'MONTHLY'})`,
                 amount: amt,
                 status: st,
-                date: String(h.startDate || h.createdAt || '').slice(0, 16),
+                rawDate: h.createdAt || h.startDate || '',
+                date: formatUserTimestamp(h.createdAt || h.startDate),
                 subIndex: idx,
                 raw: h,
                 sourceType: 'SUBSCRIPTION'
@@ -2138,7 +2177,8 @@
                 title: `${b.title || 'Booking'}${b.venueOrHost ? ' — ' + b.venueOrHost : ''}`,
                 amount: amt,
                 status: st,
-                date: String(b.createdAt || b.scheduledSlot || '').replace('T', ' ').slice(0, 16),
+                rawDate: b.createdAt || b.scheduledSlot || '',
+                date: formatUserTimestamp(b.createdAt || b.scheduledSlot),
                 bookingId: b.id,
                 hasPass: b.bookingType === 'EVENT_PASS' || Boolean(b.ticketCode),
                 raw: b,
@@ -2170,7 +2210,7 @@
             if (stFilter === 'REFUNDED' && !row.status.includes('CANCEL') && !row.status.includes('REFUND')) return false;
             if (stFilter === 'FAILED' && !['FAILED', 'CREATED', 'PENDING', 'UNPAID'].some((k) => row.status.includes(k))) return false;
             return true;
-        });
+        }).sort((a, b) => tsMillis(b.rawDate || b.date) - tsMillis(a.rawDate || a.date));
 
         listEl.innerHTML = filtered.length ? `
             <div style="overflow-x:auto;">
@@ -3921,8 +3961,8 @@
             return m;
         };
         document.getElementById('gate-signout-btn')?.addEventListener('click', () => {
-            if (window.EWAuth?.logout) window.EWAuth.logout('/users-login.html');
-            else window.location.href = '/users-login.html';
+            if (window.EWAuth?.logout) window.EWAuth.logout('/unified-login.html');
+            else window.location.href = '/unified-login.html';
         });
 
         if (!plans.length) {

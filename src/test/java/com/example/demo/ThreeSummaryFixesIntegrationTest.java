@@ -89,14 +89,25 @@ class ThreeSummaryFixesIntegrationTest {
 
     @Test
     void verifySummaryFix1StaticSlotsAndInfluencerRouting() throws Exception {
-        assertEquals("/dashboards/actors.html", UserRole.INFLUENCER.getDashboardUrl());
+        assertEquals("/dashboards/unified.html", UserRole.ACTOR.getDashboardUrl());
+        assertEquals("/dashboards/unified.html", UserRole.INFLUENCER.getDashboardUrl());
+        assertEquals("/dashboards/unified.html", UserRole.USER.getDashboardUrl());
 
         mvc.perform(get("/dashboards/influencer.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/dashboards/actors.html")));
+                .andExpect(content().string(containsString("/dashboards/unified.html")));
 
         mvc.perform(get("/dashboards/actors.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/dashboards/unified.html")));
+
+        mvc.perform(get("/dashboards/users.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/dashboards/unified.html")));
+
+        mvc.perform(get("/dashboards/unified.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
                 .andExpect(content().string(containsString("id=\"pro-role-offers-panel\"")))
                 .andExpect(content().string(containsString("id=\"pro-live-events-panel\"")))
                 .andExpect(content().string(containsString("professional-brands-bridge.js")));
