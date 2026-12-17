@@ -338,8 +338,8 @@ public class BrandPortalController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown subscription plan: " + rawPlan);
         }
-        if (plan == PlanType.PREMIUM_1499) plan = PlanType.STARTER;
-        if (plan == PlanType.PRO_3999) plan = PlanType.PRO;
+        if (plan == PlanType.STARTER) plan = PlanType.BASIC;
+        if (plan == PlanType.PRO) plan = PlanType.PRO_3999;
         PlanType currentPlan = profile.getSubscriptionTier() != null ? profile.getSubscriptionTier() : PlanType.FREE;
         if (profile.isSubscriptionSelected()
                 && profile.getSubscriptionLockedUntil() != null
@@ -361,10 +361,14 @@ public class BrandPortalController {
                             "Unverified Razorpay payment reference."));
             String normReqCycle = com.example.demo.service.SubscriptionService.normalizeBillingCycle(request.getOrDefault("billingCycle", "MONTHLY"));
             BigDecimal base;
-            if (plan.isAdsPlan() && "ANNUAL".equals(normReqCycle) && plan.getAnnualPriceInr() > 0) {
-                base = BigDecimal.valueOf(plan.getAnnualPriceInr());
-            } else if (plan.isAdsPlan() && ("QUARTERLY".equals(normReqCycle) || "HALF_YEARLY".equals(normReqCycle))) {
-                base = com.example.demo.service.SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), normReqCycle);
+            if ("QUARTERLY".equals(normReqCycle) || "HALF_YEARLY".equals(normReqCycle) || "ANNUAL".equals(normReqCycle)) {
+                if ("ANNUAL".equals(normReqCycle)
+                        && (plan == PlanType.BRAND_STARTER || plan == PlanType.BRAND_GROWTH || plan == PlanType.BRAND_AGENCY)
+                        && plan.getAnnualPriceInr() > 0) {
+                    base = BigDecimal.valueOf(plan.getAnnualPriceInr());
+                } else {
+                    base = com.example.demo.service.SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), normReqCycle);
+                }
             } else {
                 base = BigDecimal.valueOf(plan.getMonthlyPriceInr());
             }
@@ -533,6 +537,7 @@ public class BrandPortalController {
     @PostMapping("/{brandId}/campaigns")
     public Campaign createCampaign(@PathVariable("brandId") Long brandId, @RequestBody Campaign campaign, HttpServletRequest httpRequest) {
         var membership = accessService.requireModulePermission(httpRequest, brandId, "CAMPAIGN_POST", "edit");
+        guard.requireCampaignSlot(brandId);
         campaign.setBrandId(brandId);
         campaign.setStatus("DRAFT");
         Campaign saved = campaigns.save(campaign);
@@ -638,6 +643,10 @@ public class BrandPortalController {
     @PostMapping("/{brandId}/requests")
     public HireRequest sendRequest(@PathVariable("brandId") Long brandId, @RequestBody HireRequest request, HttpServletRequest httpRequest) {
         BrandProfile brand = accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN).brand();
+        if (brand.getPlanType() == PlanType.FREE && !brand.isSubscriptionSelected()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Please select a subscription plan to invite creators to a project.");
+        }
+        guard.requireFeature(brandId, "PROJECT_POST");
         TalentProfile talent = talents.findById(request.getTalentId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Talent not found."));
         UserAccount brandUser = resolveBrandUser(brand);
@@ -1430,14 +1439,16 @@ public class BrandPortalController {
         var membership = accessService.requireAccess(httpRequest, brandId);
         BrandProfile profile = membership.brand();
         Map<String, Object> map = new LinkedHashMap<>();
+        PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
         map.put("activeCampaigns", campaigns.countByBrandIdAndStatus(brandId, "ACTIVE"));
-        map.put("campaignLimit", profile.getActiveCampaignLimit());
+        map.put("campaignLimit", effective.getEffectiveActiveCampaignLimit(profile.getBillingCycle()));
+        map.put("promoVideoLimit", effective.getEffectivePromoVideoLimit(profile.getBillingCycle()));
+        map.put("teamSeatsLimit", effective.getTeamSeatsLimit());
         map.put("pendingRequests", requests.countByBrandIdAndStatus(brandId, HireRequestStatus.PENDING_RESPONSE));
         map.put("wishlistedTalent", wishlists.findByBrandId(brandId).size());
         if (accessService.hasModulePermission(membership, "BILLING_GST", "view")) {
             map.put("walletBalanceInr", 0);
         }
-        PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
         map.put("planType", effective.name());
         map.put("subscriptionTier", profile.getSubscriptionTier() != null ? profile.getSubscriptionTier().name() : effective.name());
         map.put("billingCycle", profile.getBillingCycle());

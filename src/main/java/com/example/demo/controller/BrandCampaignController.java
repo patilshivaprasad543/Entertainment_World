@@ -46,8 +46,15 @@ public class BrandCampaignController {
     public List<Map<String, Object>> listPromotionalPosts(HttpServletRequest request) {
         UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);
         List<BrandPromotionalPost> expired = promoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
-        if (!expired.isEmpty()) {
-            promoPostRepo.deleteAll(expired);
+        boolean changed = false;
+        for (BrandPromotionalPost ep : expired) {
+            if (!"EXPIRED".equalsIgnoreCase(ep.getStatus())) {
+                ep.setStatus("EXPIRED");
+                changed = true;
+            }
+        }
+        if (changed) {
+            promoPostRepo.saveAll(expired);
         }
         List<BrandPromotionalPost> posts = promoPostRepo.findByBrandOrderByCreatedAtDescIdDesc(brand);
         List<MediaPromoView> rows = mediaPromoViewRepo.findByTargetTypeAndOwnerId("BRAND_PROMO", brand.getId());
@@ -67,6 +74,7 @@ public class BrandCampaignController {
             m.put("thumbUrl", p.getThumbUrl());
             m.put("offerCode", p.getOfferCode());
             m.put("productCategory", p.getProductCategory() != null && !p.getProductCategory().isBlank() ? p.getProductCategory() : "General Products");
+            m.put("offerStartDate", p.getOfferStartDate() != null ? p.getOfferStartDate().toString() : "");
             m.put("offerEndDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
             m.put("targetLocations", p.getTargetLocations());
             m.put("platforms", p.getPlatforms());
@@ -89,6 +97,7 @@ public class BrandCampaignController {
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "offerCode", required = false) String offerCode,
             @RequestParam(value = "productCategory", required = false) String productCategory,
+            @RequestParam(value = "offerStartDate", required = false) String offerStartDateStr,
             @RequestParam(value = "offerEndDate", required = false) String offerEndDateStr,
             @RequestParam(value = "targetLocations", required = false) String targetLocations,
             @RequestParam(value = "platforms", required = false) String platforms,
@@ -103,6 +112,14 @@ public class BrandCampaignController {
         if (title == null || title.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Promotional post title is required.");
         }
+        java.time.LocalDate parsedStartDate = null;
+        if (offerStartDateStr != null && !offerStartDateStr.isBlank()) {
+            try {
+                parsedStartDate = java.time.LocalDate.parse(offerStartDateStr.trim());
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid offer start date format.");
+            }
+        }
         java.time.LocalDate parsedEndDate = null;
         if (offerEndDateStr != null && !offerEndDateStr.isBlank()) {
             try {
@@ -113,8 +130,11 @@ public class BrandCampaignController {
             if (parsedEndDate.isBefore(java.time.LocalDate.now())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer valid-until date cannot be in the past.");
             }
+            if (parsedStartDate != null && parsedEndDate.isBefore(parsedStartDate)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer Valid To date cannot be before Valid From date.");
+            }
         }
-        String storedVideoUrl = null;
+        String storedVideoUrl = "";
         if (videoFile != null && !videoFile.isEmpty()) {
             storedVideoUrl = fileStorage.store(videoFile, "brand-promos");
         } else if (externalVideoUrl != null && !externalVideoUrl.isBlank()) {
@@ -124,12 +144,12 @@ public class BrandCampaignController {
             }
             storedVideoUrl = trimmed;
         }
-        if (storedVideoUrl == null || storedVideoUrl.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a promotional video file or provide a video URL.");
-        }
         String storedThumbUrl = null;
         if (posterFile != null && !posterFile.isEmpty()) {
             storedThumbUrl = fileStorage.store(posterFile, "brand-promos");
+        }
+        if ((storedVideoUrl == null || storedVideoUrl.isBlank()) && (storedThumbUrl == null || storedThumbUrl.isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a poster image, a promotional video file, or provide a video URL.");
         }
 
         String normAvail = normalizeAvailabilityType(availabilityType);
@@ -150,6 +170,7 @@ public class BrandCampaignController {
         post.setThumbUrl(storedThumbUrl);
         post.setOfferCode(offerCode != null ? offerCode.trim() : "");
         post.setProductCategory(productCategory != null && !productCategory.isBlank() ? productCategory.trim() : "General Products");
+        post.setOfferStartDate(parsedStartDate);
         post.setOfferEndDate(parsedEndDate);
         post.setTargetLocations(targetLocations != null && !targetLocations.isBlank() ? targetLocations.trim() : "Pan-India");
         post.setPlatforms(platforms != null && !platforms.isBlank() ? platforms.trim() : "Entertainment World");
@@ -178,6 +199,102 @@ public class BrandCampaignController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " must start with http:// or https://");
         }
         return trimmed;
+    }
+
+    @PostMapping("/api/v1/brand/promotional-posts/{id}/renew")
+    public Map<String, Object> renewPromotionalPost(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request) {
+        UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandPromotionalPost post = promoPostRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promotional post not found."));
+        if (!post.getBrand().getId().equals(brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not allowed to renew another brand's offer.");
+        }
+        String startStr = body != null ? body.get("offerStartDate") : null;
+        String endStr = body != null ? body.get("offerEndDate") : null;
+        java.time.LocalDate parsedStart = (startStr != null && !startStr.isBlank()) ? java.time.LocalDate.parse(startStr.trim()) : java.time.LocalDate.now();
+        if (endStr == null || endStr.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New To Date is required.");
+        }
+        java.time.LocalDate parsedEnd = java.time.LocalDate.parse(endStr.trim());
+        if (parsedEnd.isBefore(java.time.LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New To Date cannot be in the past.");
+        }
+        if (parsedEnd.isBefore(parsedStart)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New To Date cannot be before New From Date.");
+        }
+        post.setOfferStartDate(parsedStart);
+        post.setOfferEndDate(parsedEnd);
+        post.setStatus("ACTIVE");
+        promoPostRepo.save(post);
+        return Map.of("id", post.getId(), "status", post.getStatus(), "offerStartDate", parsedStart.toString(), "offerEndDate", parsedEnd.toString());
+    }
+
+    @PostMapping(value = "/api/v1/brand/promotional-posts/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> updatePromotionalPost(
+            @PathVariable("id") Long id,
+            HttpServletRequest request,
+            @RequestParam("title") String title,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "offerCode", required = false) String offerCode,
+            @RequestParam(value = "productCategory", required = false) String productCategory,
+            @RequestParam(value = "offerStartDate", required = false) String offerStartDateStr,
+            @RequestParam(value = "offerEndDate", required = false) String offerEndDateStr,
+            @RequestParam(value = "targetLocations", required = false) String targetLocations,
+            @RequestParam(value = "platforms", required = false) String platforms,
+            @RequestParam(value = "availabilityType", required = false) String availabilityType,
+            @RequestParam(value = "onlineProductUrl", required = false) String onlineProductUrl,
+            @RequestParam(value = "offlineLocationUrl", required = false) String offlineLocationUrl,
+            @RequestParam(value = "offlineStoreAddress", required = false) String offlineStoreAddress,
+            @RequestParam(value = "videoUrl", required = false) String externalVideoUrl,
+            @RequestParam(value = "videoFile", required = false) MultipartFile videoFile,
+            @RequestParam(value = "posterFile", required = false) MultipartFile posterFile) {
+        UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandPromotionalPost post = promoPostRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promotional post not found."));
+        if (!post.getBrand().getId().equals(brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not allowed to edit another brand's offer.");
+        }
+        if (title == null || title.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer title is required.");
+        }
+        java.time.LocalDate parsedStart = (offerStartDateStr != null && !offerStartDateStr.isBlank())
+                ? java.time.LocalDate.parse(offerStartDateStr.trim()) : null;
+        java.time.LocalDate parsedEnd = (offerEndDateStr != null && !offerEndDateStr.isBlank())
+                ? java.time.LocalDate.parse(offerEndDateStr.trim()) : null;
+        if (parsedStart != null && parsedEnd != null && parsedEnd.isBefore(parsedStart)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid To date cannot be before Valid From date.");
+        }
+        if (videoFile != null && !videoFile.isEmpty()) {
+            post.setVideoUrl(fileStorage.store(videoFile, "brand-promos"));
+        } else if (externalVideoUrl != null && !externalVideoUrl.isBlank()) {
+            post.setVideoUrl(externalVideoUrl.trim());
+        }
+        if (posterFile != null && !posterFile.isEmpty()) {
+            post.setThumbUrl(fileStorage.store(posterFile, "brand-promos"));
+        }
+        String normAvail = normalizeAvailabilityType(availabilityType);
+        String cleanOnlineUrl = validatePurchaseUrl(onlineProductUrl, "Online product website URL");
+        String cleanOfflineUrl = validatePurchaseUrl(offlineLocationUrl, "Offline store location URL");
+        post.setTitle(title.trim());
+        post.setDescription(description != null ? description.trim() : "");
+        post.setOfferCode(offerCode != null ? offerCode.trim() : "");
+        post.setProductCategory(productCategory != null && !productCategory.isBlank() ? productCategory.trim() : "General Products");
+        post.setOfferStartDate(parsedStart);
+        post.setOfferEndDate(parsedEnd);
+        post.setTargetLocations(targetLocations != null && !targetLocations.isBlank() ? targetLocations.trim() : "Pan-India");
+        post.setPlatforms(platforms != null && !platforms.isBlank() ? platforms.trim() : "Entertainment World");
+        post.setAvailabilityType(normAvail);
+        post.setOnlineProductUrl(("ONLINE".equals(normAvail) || "BOTH".equals(normAvail)) ? cleanOnlineUrl : "");
+        post.setOfflineLocationUrl(("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) ? cleanOfflineUrl : "");
+        post.setOfflineStoreAddress(("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) && offlineStoreAddress != null ? offlineStoreAddress.trim() : "");
+        if (parsedEnd == null || !parsedEnd.isBefore(java.time.LocalDate.now())) {
+            post.setStatus("ACTIVE");
+        }
+        promoPostRepo.save(post);
+        return Map.of("id", post.getId(), "title", post.getTitle(), "status", post.getStatus());
     }
 
     @DeleteMapping("/api/v1/brand/promotional-posts/{id}")

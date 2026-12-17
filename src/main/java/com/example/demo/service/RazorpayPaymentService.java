@@ -478,10 +478,14 @@ public class RazorpayPaymentService {
                         ? SubscriptionService.normalizeBillingCycle(str(metadata.get("billingCycle")))
                         : "MONTHLY";
                 BigDecimal base;
-                if ("ANNUAL".equals(cycle) && plan.getAnnualPriceInr() > 0) {
-                    base = BigDecimal.valueOf(plan.getAnnualPriceInr());
-                } else if ("QUARTERLY".equals(cycle) || "HALF_YEARLY".equals(cycle)) {
-                    base = SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), cycle);
+                if ("QUARTERLY".equals(cycle) || "HALF_YEARLY".equals(cycle) || "ANNUAL".equals(cycle)) {
+                    if ("ANNUAL".equals(cycle)
+                            && (plan == PlanType.BRAND_STARTER || plan == PlanType.BRAND_GROWTH || plan == PlanType.BRAND_AGENCY)
+                            && plan.getAnnualPriceInr() > 0) {
+                        base = BigDecimal.valueOf(plan.getAnnualPriceInr());
+                    } else {
+                        base = SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), cycle);
+                    }
                 } else {
                     base = BigDecimal.valueOf(plan.getMonthlyPriceInr());
                 }
