@@ -133,7 +133,7 @@ public class EventProfessionalIntegrationController {
 
     @GetMapping("/api/professional/events/summary")
     public Map<String, Object> getProfessionalEventsSummary(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.getProfessionalEventsSummary(prof);
     }
 
@@ -143,7 +143,7 @@ public class EventProfessionalIntegrationController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String q) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listPublishedOpportunities(prof, category, city, q);
     }
 
@@ -152,13 +152,13 @@ public class EventProfessionalIntegrationController {
             HttpServletRequest request,
             @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.applyToOpportunity(prof, id, body);
     }
 
     @GetMapping("/api/professional/events/applications")
     public List<Map<String, Object>> listMyApplications(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listMyApplications(prof);
     }
 
@@ -166,13 +166,13 @@ public class EventProfessionalIntegrationController {
     public Map<String, Object> withdrawApplication(
             HttpServletRequest request,
             @PathVariable("id") Long id) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.withdrawApplication(prof, id);
     }
 
     @GetMapping("/api/professional/events/invitations")
     public List<Map<String, Object>> listProfessionalInvitations(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listProfessionalInvitations(prof);
     }
 
@@ -181,31 +181,31 @@ public class EventProfessionalIntegrationController {
             HttpServletRequest request,
             @PathVariable("bookingId") Long bookingId,
             @RequestBody Map<String, Object> body) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.respondToInvitation(prof, bookingId, body);
     }
 
     @GetMapping("/api/professional/events/assignments")
     public Map<String, Object> listProfessionalAssignments(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listProfessionalAssignments(prof);
     }
 
     @GetMapping("/api/professional/events/contracts")
     public List<Map<String, Object>> listProfessionalEventContracts(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listProfessionalEventContracts(prof);
     }
 
     @GetMapping("/api/professional/events/notifications")
     public List<Map<String, Object>> listProfessionalEventNotifications(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listProfessionalEventNotifications(prof);
     }
 
     @GetMapping("/api/professional/events/payments")
     public List<Map<String, Object>> listProfessionalEventPayments(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return integrationService.listProfessionalEventPayments(prof);
     }
 }

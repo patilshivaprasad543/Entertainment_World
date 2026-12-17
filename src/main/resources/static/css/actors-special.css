@@ -542,8 +542,8 @@ body::after {
     text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35) !important;
 }
 
-.ew-main :is(p, li, label, td, th, dt, dd, small, .ew-meta-note, .ew-muted, .ew-usage-label, .ew-action-sub, .ew-hero-sub, .ew-plan-meta, .ew-card-sub, .ew-card-meta, .ew-stat-label, .ew-empty-state),
-.ew-main :is(.ew-panel, .ew-card, .card, .ew-hero-card, .ew-plan-banner, .ew-pass-banner, .ew-usage-item, .ew-action-tile, .ew-grid-2 > *, .ew-grid-3 > *, .ew-card-stack > *, .ew-plans-grid > *) :is(span, div):not(button):not(.ew-btn):not(.ew-badge):not(.ew-pill):not(.pill):not(.badge):not(.ew-nav-badge):not(.ew-spotlight-tag):not(#pro-events-status):not(#pro-brands-status):not(#ibp-toast):not(.ibp-kpi-val):not(.ibp-pill):not(.ibp-status-badge):not(.ibp-cal-ev):not(.ibp-warn-banner) {
+.ew-main :is(p, li, label, td, th, dt, dd, small, .ew-meta-note, .ew-muted, .ew-usage-label, .ew-action-sub, .ew-hero-sub, .ew-plan-meta, .ew-card-sub, .ew-card-meta, .ew-stat-label, .ew-empty-state):where(:not(.ew-resume-paper):not(.ew-resume-paper *)),
+.ew-main :is(.ew-panel, .ew-card, .card, .ew-hero-card, .ew-plan-banner, .ew-pass-banner, .ew-usage-item, .ew-action-tile, .ew-grid-2 > *, .ew-grid-3 > *, .ew-card-stack > *, .ew-plans-grid > *) :is(span, div):where(:not(button):not(.ew-btn):not(.ew-badge):not(.ew-pill):not(.pill):not(.badge):not(.ew-nav-badge):not(.ew-spotlight-tag):not(#pro-events-status):not(#pro-brands-status):not(#ibp-toast):not(.ibp-kpi-val):not(.ibp-pill):not(.ibp-status-badge):not(.ibp-cal-ev):not(.ibp-warn-banner):not(.ew-resume-paper):not(.ew-resume-paper *)) {
     color: #f3e6e0 !important;
     text-shadow: none !important;
 }
@@ -2508,6 +2508,44 @@ body::after {
     border-color: rgba(255, 214, 170, 0.10) !important;
 }
 
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell.is-weekend:not(.is-empty) {
+    background: rgba(30, 10, 14, 0.58) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell:not(.is-empty):hover {
+    background: rgba(36, 12, 16, 0.72) !important;
+    border-color: rgba(255, 214, 170, 0.42) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell.is-today {
+    background: rgba(46, 20, 12, 0.72) !important;
+    border-color: rgba(251, 191, 36, 0.78) !important;
+    box-shadow: inset 0 2.5px 0 0 #fbbf24, 0 8px 22px rgba(245, 158, 11, 0.16) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-cell.is-today .ibp-cal-day-num {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+    color: #1a0709 !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-day-num {
+    color: #fde68a !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-ev.is-scheduled {
+    background: rgba(59, 130, 246, 0.24) !important;
+    color: #dbeafe !important;
+    border: 1px solid rgba(147, 197, 253, 0.44) !important;
+    border-left: 3px solid #60a5fa !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-cal-ev.is-published {
+    background: rgba(16, 185, 129, 0.24) !important;
+    color: #d1fae5 !important;
+    border: 1px solid rgba(110, 231, 183, 0.44) !important;
+    border-left: 3px solid #34d399 !important;
+}
+
 .ew-main #influencer-brand-promotions-root h1,
 .ew-main #influencer-brand-promotions-root h2,
 .ew-main #influencer-brand-promotions-root h3,
@@ -3752,15 +3790,15 @@ body::after {
     --res-head-border: #991b1b;
     --res-head-ink: #0f172a;
     --res-head-sub: #991b1b;
-    --res-head-meta: #334155;
+    --res-head-meta: #1e293b;
     --res-side-bg: #f8fafc;
     --res-ink: #0f172a;
-    --res-body: #334155;
-    --res-muted: #64748b;
-    --res-rule: #e2e8f0;
+    --res-body: #1e293b;
+    --res-muted: #475569;
+    --res-rule: #cbd5e1;
     --res-badge-bg: #fef3c7;
-    --res-badge-ink: #92400e;
-    --res-badge-border: #fcd34d;
+    --res-badge-ink: #78350f;
+    --res-badge-border: #f59e0b;
 
     max-width: 860px;
     margin: 0 auto;
@@ -3774,18 +3812,18 @@ body::after {
 }
 
 #career-pro-workspace .ew-resume-paper.theme-noir {
-    --res-accent: #b45309;
+    --res-accent: #92400e;
     --res-accent-soft: #fffbeb;
-    --res-accent-border: #fde68a;
+    --res-accent-border: #fcd34d;
     --res-head-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     --res-head-border: #d97706;
     --res-head-ink: #ffffff;
     --res-head-sub: #fbbf24;
-    --res-head-meta: #e2e8f0;
+    --res-head-meta: #f1f5f9;
     --res-side-bg: #f8fafc;
-    --res-badge-bg: rgba(251, 191, 36, 0.18);
-    --res-badge-ink: #fde68a;
-    --res-badge-border: rgba(251, 191, 36, 0.52);
+    --res-badge-bg: rgba(251, 191, 36, 0.22);
+    --res-badge-ink: #fef08a;
+    --res-badge-border: rgba(251, 191, 36, 0.58);
 }
 
 #career-pro-workspace .ew-resume-paper.theme-minimal {
@@ -3795,8 +3833,9 @@ body::after {
     --res-head-bg: #ffffff;
     --res-head-border: #0f172a;
     --res-head-ink: #0f172a;
-    --res-head-sub: #475569;
-    --res-head-meta: #475569;
+    --res-head-sub: #334155;
+    --res-head-meta: #334155;
+    --res-muted: #334155;
     --res-side-bg: #f1f5f9;
     --res-badge-bg: #e2e8f0;
     --res-badge-ink: #0f172a;
@@ -3811,7 +3850,8 @@ body::after {
 #career-pro-workspace .ew-resume-paper h2,
 #career-pro-workspace .ew-resume-paper h3,
 #career-pro-workspace .ew-resume-paper h4,
-#career-pro-workspace .ew-resume-paper strong {
+#career-pro-workspace .ew-resume-paper strong,
+#career-pro-workspace .ew-resume-paper b {
     color: var(--res-ink) !important;
 }
 
@@ -3820,11 +3860,13 @@ body::after {
 #career-pro-workspace .ew-resume-paper td,
 #career-pro-workspace .ew-resume-paper th,
 #career-pro-workspace .ew-resume-paper span,
-#career-pro-workspace .ew-resume-paper div {
+#career-pro-workspace .ew-resume-paper div,
+#career-pro-workspace .ew-resume-paper small,
+#career-pro-workspace .ew-resume-paper em {
     color: var(--res-body) !important;
 }
 
-#career-pro-workspace .ew-resume-masthead {
+#career-pro-workspace .ew-resume-paper .ew-resume-masthead {
     display: flex;
     gap: 22px;
     align-items: center;
@@ -3833,7 +3875,7 @@ body::after {
     border-bottom: 3px solid var(--res-head-border);
 }
 
-#career-pro-workspace .ew-resume-masthead h1 {
+#career-pro-workspace .ew-resume-paper .ew-resume-masthead h1 {
     margin: 0;
     font-size: 1.75rem;
     font-weight: 800;
@@ -3843,20 +3885,21 @@ body::after {
     line-height: 1.15;
 }
 
-#career-pro-workspace .ew-resume-headline {
+#career-pro-workspace .ew-resume-paper .ew-resume-headline {
     margin-top: 4px;
-    font-size: 0.96rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--res-head-sub) !important;
 }
 
-#career-pro-workspace .ew-resume-subline {
+#career-pro-workspace .ew-resume-paper .ew-resume-subline {
     margin-top: 3px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
+    font-weight: 500;
     color: var(--res-head-meta) !important;
 }
 
-#career-pro-workspace .ew-resume-photo {
+#career-pro-workspace .ew-resume-paper .ew-resume-photo {
     width: 108px;
     height: 132px;
     border-radius: 8px;
@@ -3867,7 +3910,7 @@ body::after {
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
 }
 
-#career-pro-workspace .ew-resume-monogram {
+#career-pro-workspace .ew-resume-paper .ew-resume-monogram {
     width: 108px;
     height: 132px;
     border-radius: 8px;
@@ -3883,20 +3926,20 @@ body::after {
     flex-shrink: 0;
 }
 
-#career-pro-workspace .ew-resume-badges-row {
+#career-pro-workspace .ew-resume-paper .ew-resume-badges-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
     margin-top: 8px;
 }
 
-#career-pro-workspace .ew-resume-tag-pill {
+#career-pro-workspace .ew-resume-paper .ew-resume-tag-pill {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 3px 10px;
     border-radius: 999px !important;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.03em;
     background: var(--res-badge-bg) !important;
@@ -3904,55 +3947,55 @@ body::after {
     border: 1px solid var(--res-badge-border) !important;
 }
 
-#career-pro-workspace .ew-resume-contact-bar {
+#career-pro-workspace .ew-resume-paper .ew-resume-contact-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 18px;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid rgba(148, 163, 184, 0.28);
-    font-size: 0.80rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.32);
+    font-size: 0.83rem;
 }
 
-#career-pro-workspace .ew-resume-contact-bar span,
-#career-pro-workspace .ew-resume-contact-bar strong {
+#career-pro-workspace .ew-resume-paper .ew-resume-contact-bar span,
+#career-pro-workspace .ew-resume-paper .ew-resume-contact-bar strong {
     color: var(--res-head-meta) !important;
 }
 
-#career-pro-workspace .ew-resume-contact-bar a {
+#career-pro-workspace .ew-resume-paper .ew-resume-contact-bar a {
     color: var(--res-head-sub) !important;
     font-weight: 700;
     text-decoration: underline;
 }
 
-#career-pro-workspace .ew-resume-body-grid {
+#career-pro-workspace .ew-resume-paper .ew-resume-body-grid {
     display: grid;
     grid-template-columns: 248px minmax(0, 1fr);
 }
 
-#career-pro-workspace .ew-resume-sidebar {
+#career-pro-workspace .ew-resume-paper .ew-resume-sidebar {
     background: var(--res-side-bg) !important;
     padding: 22px 20px;
     border-right: 1px solid var(--res-rule);
 }
 
-#career-pro-workspace .ew-resume-main {
+#career-pro-workspace .ew-resume-paper .ew-resume-main {
     padding: 22px 26px;
     background: #ffffff !important;
 }
 
-#career-pro-workspace .ew-resume-sec {
+#career-pro-workspace .ew-resume-paper .ew-resume-sec {
     margin-bottom: 18px;
 }
 
-#career-pro-workspace .ew-resume-sec:last-child {
+#career-pro-workspace .ew-resume-paper .ew-resume-sec:last-child {
     margin-bottom: 0;
 }
 
-#career-pro-workspace .ew-resume-sec-title {
-    font-size: 0.72rem;
+#career-pro-workspace .ew-resume-paper .ew-resume-sec-title {
+    font-size: 0.76rem;
     font-weight: 800;
-    letter-spacing: 0.11em;
+    letter-spacing: 0.10em;
     text-transform: uppercase;
     color: var(--res-accent) !important;
     border-bottom: 1.5px solid var(--res-rule);
@@ -3960,88 +4003,94 @@ body::after {
     margin: 0 0 10px;
 }
 
-#career-pro-workspace .ew-resume-kv {
+#career-pro-workspace .ew-resume-paper .ew-resume-kv {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 0;
+    padding: 5px 0;
     border-bottom: 1px dashed var(--res-rule);
-    font-size: 0.79rem;
+    font-size: 0.83rem;
 }
 
-#career-pro-workspace .ew-resume-kv:last-child {
+#career-pro-workspace .ew-resume-paper .ew-resume-kv:last-child {
     border-bottom: 0;
 }
 
-#career-pro-workspace .ew-resume-kv span {
+#career-pro-workspace .ew-resume-paper .ew-resume-kv span {
     color: var(--res-muted) !important;
+    font-weight: 600;
 }
 
-#career-pro-workspace .ew-resume-kv strong {
+#career-pro-workspace .ew-resume-paper .ew-resume-kv strong {
     text-align: right;
     color: var(--res-ink) !important;
 }
 
-#career-pro-workspace .ew-resume-chip-wrap {
+#career-pro-workspace .ew-resume-paper .ew-resume-chip-wrap {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 6px;
 }
 
-#career-pro-workspace .ew-resume-chip {
+#career-pro-workspace .ew-resume-paper .ew-resume-chip {
     display: inline-block;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 6px;
     background: var(--res-accent-soft) !important;
     border: 1px solid var(--res-accent-border);
     color: var(--res-accent) !important;
-    font-size: 0.73rem;
+    font-size: 0.77rem;
     font-weight: 700;
 }
 
-#career-pro-workspace .ew-resume-statement {
+#career-pro-workspace .ew-resume-paper .ew-resume-statement {
     margin: 0;
-    padding: 8px 12px;
+    padding: 10px 13px;
     border-left: 3px solid var(--res-accent);
     background: var(--res-side-bg) !important;
     border-radius: 0 6px 6px 0;
-    font-size: 0.85rem;
-    line-height: 1.58;
+    font-size: 0.88rem;
+    line-height: 1.6;
     color: var(--res-body) !important;
 }
 
-#career-pro-workspace .ew-resume-table {
+#career-pro-workspace .ew-resume-paper .ew-resume-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.80rem;
+    font-size: 0.84rem;
 }
 
-#career-pro-workspace .ew-resume-table th {
+#career-pro-workspace .ew-resume-paper .ew-resume-table th {
     text-align: left;
-    font-size: 0.70rem;
+    font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--res-muted) !important;
     border-bottom: 1.5px solid var(--res-rule);
-    padding: 5px 6px 6px 0;
+    padding: 6px 8px 7px 0;
 }
 
-#career-pro-workspace .ew-resume-table td {
-    padding: 7px 6px 7px 0;
+#career-pro-workspace .ew-resume-paper .ew-resume-table td {
+    padding: 8px 8px 8px 0;
     border-bottom: 1px solid var(--res-rule);
     vertical-align: top;
+    color: var(--res-body) !important;
 }
 
-#career-pro-workspace .ew-resume-table tr:last-child td {
+#career-pro-workspace .ew-resume-paper .ew-resume-table td strong {
+    color: var(--res-ink) !important;
+}
+
+#career-pro-workspace .ew-resume-paper .ew-resume-table tr:last-child td {
     border-bottom: 0;
 }
 
-#career-pro-workspace .ew-resume-status-tag {
+#career-pro-workspace .ew-resume-paper .ew-resume-status-tag {
     display: inline-block;
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 999px;
-    font-size: 0.69rem;
+    font-size: 0.74rem;
     font-weight: 700;
     background: var(--res-accent-soft) !important;
     color: var(--res-accent) !important;
@@ -4049,27 +4098,37 @@ body::after {
     white-space: nowrap;
 }
 
-#career-pro-workspace .ew-resume-quote {
-    margin-top: 6px;
-    padding: 8px 10px;
+#career-pro-workspace .ew-resume-paper .ew-resume-quote {
+    margin-top: 8px;
+    padding: 9px 12px;
     border-radius: 6px;
     background: #fffbeb !important;
-    border: 1px solid #fde68a;
-    font-size: 0.78rem;
+    border: 1px solid #f59e0b;
+    color: #78350f !important;
+    font-size: 0.82rem;
     font-style: italic;
 }
 
-#career-pro-workspace .ew-resume-footer {
+#career-pro-workspace .ew-resume-paper .ew-resume-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    padding: 11px 26px;
+    padding: 12px 26px;
     background: var(--res-side-bg) !important;
     border-top: 1px solid var(--res-rule);
-    font-size: 0.73rem;
+    font-size: 0.78rem;
     color: var(--res-muted) !important;
+}
+
+#career-pro-workspace .ew-resume-paper .ew-resume-footer span {
+    color: var(--res-muted) !important;
+    font-weight: 600;
+}
+
+#career-pro-workspace .ew-resume-paper .ew-resume-footer strong {
+    color: var(--res-ink) !important;
 }
 
 @media (max-width: 780px) {
@@ -4088,4 +4147,145 @@ body::after {
     .ew-resume-paper-frame {
         padding: 10px;
     }
+}
+
+/* ==================== OPPORTUNITY MOVIE CARD LOGO ==================== */
+.ew-main .ew-opp-card .ew-opp-logo-wrap {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 2px;
+    background: rgba(220, 38, 38, 0.24) !important;
+    border: 2px solid rgba(255, 214, 170, 0.48) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+    flex-shrink: 0;
+}
+
+.ew-main .ew-opp-card .ew-opp-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.ew-main .ew-opp-card .ew-opp-logo-img[hidden],
+.ew-main .ew-opp-card .ew-opp-logo-fallback[hidden] {
+    display: none !important;
+}
+
+.ew-main .ew-opp-card .ew-opp-logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+}
+
+/* ==================== COMPANY LOGOS IN CONTRACTS & PAYMENTS ==================== */
+.ew-contract-head-row,
+.ew-bc-head-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ew-contract-logo-wrap {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: rgba(220, 38, 38, 0.24) !important;
+    border: 1.5px solid rgba(255, 214, 170, 0.45) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+    flex-shrink: 0;
+}
+
+.ew-contract-logo-wrap--lg {
+    width: 56px;
+    height: 56px;
+}
+
+.ew-contract-logo-img,
+.ew-pay-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.ew-contract-logo-img[hidden],
+.ew-contract-logo-fallback[hidden],
+.ew-pay-logo-img[hidden],
+.ew-pay-logo-fallback[hidden] {
+    display: none !important;
+}
+
+.ew-contract-logo-fallback,
+.ew-pay-logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+}
+
+.ew-contract-logo-fallback {
+    font-size: 0.9rem;
+}
+
+.ew-pay-company-cell {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.ew-pay-logo-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: rgba(220, 38, 38, 0.24) !important;
+    border: 1.5px solid rgba(255, 214, 170, 0.42) !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.26);
+    flex-shrink: 0;
+}
+
+.ew-pay-logo-wrap--sm {
+    width: 28px;
+    height: 28px;
+}
+
+.ew-pay-logo-fallback {
+    font-size: 0.78rem;
+}
+
+.ew-pay-logo-wrap--sm .ew-pay-logo-fallback {
+    font-size: 0.66rem;
+}
+
+.ew-pay-modal-payer-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }

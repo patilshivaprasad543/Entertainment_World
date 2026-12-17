@@ -1433,6 +1433,15 @@
         bindHubPromoPostActions(body, 'ew-hub-cp', posts, () => renderCastingPromoPosts(body), '/api/platform/casting-posts');
     }
 
+    function isPromoPostExpired(p) {
+        if (!p || typeof p !== 'object') return false;
+        const raw = String(p.eventDate || p.postDate || p.offerEndDate || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return raw < today;
+    }
+
     async function mountDashboardCastingPostsBanner() {
         ensureHubPromoCardStyles();
         const roleHint = getDashboardRoleHint();
@@ -1445,7 +1454,11 @@
         } catch (_) {
             return;
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-casting-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-casting-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1530,18 +1543,7 @@
                 -webkit-backdrop-filter: blur(12px);
             }
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="ACTOR"],
-            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"] {
-                --ew-ann-bg: rgba(24, 11, 15, 0.78);
-                --ew-ann-card-bg: rgba(38, 16, 22, 0.86);
-                --ew-ann-border: rgba(255, 214, 170, 0.24);
-                --ew-ann-accent: #dc2626;
-                --ew-ann-head: #fde68a;
-                --ew-ann-title: #fff7ed;
-                --ew-ann-text: #ead6d0;
-                --ew-ann-muted: rgba(253, 230, 138, 0.78);
-                --ew-ann-pill-bg: rgba(220, 38, 38, 0.24);
-                --ew-ann-pill-ink: #fecaca;
-            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"],
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="USER"] {
                 --ew-ann-bg: rgba(255, 250, 240, 0.84);
                 --ew-ann-card-bg: rgba(255, 255, 255, 0.90);
@@ -1774,7 +1776,11 @@
                 return;
             }
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-event-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-event-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1816,8 +1822,15 @@
             api('/api/platform/notifications?size=25'),
             isAdminPage ? Promise.resolve([]) : api('/api/platform/announcements').catch(() => [])
         ]);
-        const items = data.items || [];
-        const annList = Array.isArray(anns) ? anns : [];
+        const items = [...(data.items || [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const annList = [...(Array.isArray(anns) ? anns : [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const fmtHubTs = (raw) => {
+            if (!raw) return '';
+            const s = String(raw).trim();
+            const d = new Date(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+            if (Number.isNaN(d.getTime())) return s;
+            return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        };
         const unreadCnt = Number(data.unreadCount || 0);
         const pickIcon = (title = '') => {
             const t = title.toLowerCase();
@@ -1841,6 +1854,7 @@
                                 <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:#dbeafe;color:#1e40af;">${esc(a.audience || 'Announcement')}</span>
                             </div>
                             <div style="font-size:12px;color:#334155;margin-top:3px;line-height:1.4;">${esc(a.message)}</div>
+                            ${a.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(a.createdAt))}</div>` : ''}
                         </div>
                     `).join('')}
                 </div>
@@ -1861,6 +1875,7 @@
                             ${n.read ? '<span style="font-size:11px;color:#64748b;font-weight:600;">Read</span>' : `<button type="button" class="ew-notif-readone" data-id="${n.id}">Mark Read</button>`}
                         </div>
                         <div style="font-size:12px;color:#475569;margin-top:3px;line-height:1.4;">${esc(n.message)}</div>
+                        ${n.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(n.createdAt))}</div>` : ''}
                     </div>
                 </div>
             `).join('') : '<p style="color:#64748b;text-align:center;padding:18px 0;">No workflow notifications yet.</p>'}
@@ -2067,7 +2082,7 @@
         if (!iso) return '';
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
     }
 
     function formatTimeLabel(iso) {
@@ -2078,9 +2093,10 @@
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
-        if (diffDays === 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (diffDays === 1) return 'Yesterday';
-        return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const hm = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        if (diffDays === 0) return hm;
+        if (diffDays === 1) return `Yesterday, ${hm}`;
+        return `${d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}, ${hm}`;
     }
 
     async function renderMessages(body, isPoll) {
@@ -2528,10 +2544,10 @@
         const countEl = document.getElementById('ew-wf-thread-search-count');
         if (clearBtn) clearBtn.style.display = wfThreadSearchQuery ? 'inline-flex' : 'none';
 
-        const visibleMsgs = q
+        const visibleMsgs = (q
             ? list.filter(m => String(m.messageText || '').toLowerCase().includes(q)
                 || String(m.attachmentName || '').toLowerCase().includes(q))
-            : list;
+            : [...list]).sort((a, b) => (Date.parse(b.sentAt || '') - Date.parse(a.sentAt || '')) || (Number(b.id || 0) - Number(a.id || 0)));
 
         if (countEl) {
             if (q) {
@@ -2590,7 +2606,7 @@
             : (q
                 ? `<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages matched &ldquo;${esc(wfThreadSearchQuery)}&rdquo;.</p>`
                 : '<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages yet. Say hello! 👋</p>');
-        box.scrollTop = box.scrollHeight;
+        box.scrollTop = 0;
     }
 
     async function loadThread(isPoll) {

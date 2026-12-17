@@ -387,12 +387,13 @@ class EmailOtpAndApprovalIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         UserAccount savedActor = userAccountRepository.findByEmailAndRole(actorEmail, UserRole.ACTOR).orElseThrow();
-        assertEquals(VerificationStatus.PENDING, savedActor.getVerificationStatus());
+        assertEquals(VerificationStatus.APPROVED, savedActor.getVerificationStatus());
 
         mockMvc.perform(post("/api/auth/actors/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + actorEmail + "\",\"password\":\"Secret123!\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
 
         // Event Management
         String eventEmail = uniqueEmail("event");

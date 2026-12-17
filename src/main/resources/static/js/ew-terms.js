@@ -151,33 +151,54 @@
             .terms-modal[hidden] { display: none !important; }
             .terms-modal {
                 position: fixed; inset: 0; z-index: 9999;
-                background: rgba(11, 13, 23, 0.72); backdrop-filter: blur(4px);
+                background: rgba(45, 24, 22, 0.56); backdrop-filter: blur(5px);
                 display: flex; align-items: center; justify-content: center; padding: 18px;
             }
             .terms-modal-card {
-                width: min(720px, 100%); max-height: 86vh;
-                background: var(--bg-card, #141829); color: var(--text-primary, #f5f7ff);
-                border: 1px solid var(--border-subtle, rgba(255,255,255,0.12));
-                border-radius: 16px; padding: 20px 22px;
-                display: flex; flex-direction: column; gap: 12px;
-                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+                width: min(740px, 100%); max-height: 86vh;
+                background: #fffdf9; color: #4a2c2a;
+                border: 1px solid rgba(139, 26, 26, 0.22);
+                border-top: 4px solid #b91c1c;
+                border-radius: 16px; padding: 0; overflow: hidden;
+                display: flex; flex-direction: column;
+                box-shadow: 0 24px 60px rgba(94, 11, 11, 0.24);
+                font-family: 'Raleway', 'Inter', system-ui, -apple-system, sans-serif;
             }
-            .terms-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-            .terms-modal-header h2 { margin: 0; font-size: 1.05rem; }
+            .terms-modal-header {
+                display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                padding: 18px 24px; background: #f9ebe0; border-bottom: 1px solid rgba(139, 26, 26, 0.16);
+            }
+            .terms-modal-header h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #8b1a1a; }
             .terms-modal-close {
-                background: transparent; border: none; color: inherit;
-                font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 2px 8px;
+                width: 32px; height: 32px; border-radius: 8px;
+                background: #fffdf9; border: 1px solid rgba(139, 26, 26, 0.22); color: #8b1a1a;
+                font-size: 1.25rem; line-height: 1; cursor: pointer;
+                display: inline-flex; align-items: center; justify-content: center;
             }
+            .terms-modal-close:hover { background: #fee2e2; }
             .terms-modal-body {
-                overflow-y: auto; font-size: 0.88rem; line-height: 1.6;
-                display: flex; flex-direction: column; gap: 0.65rem; padding-right: 4px;
+                padding: 20px 24px; overflow-y: auto; font-size: 0.88rem; line-height: 1.65;
+                display: flex; flex-direction: column; gap: 10px; color: #4a2c2a;
             }
-            .terms-modal-body h3 { margin: 8px 0 2px; font-size: 0.94rem; }
+            .terms-modal-body h3 {
+                margin: 10px 0 2px; font-size: 0.92rem; font-weight: 800; color: #8b1a1a;
+                border-bottom: 1px solid rgba(139, 26, 26, 0.12); padding-bottom: 4px;
+            }
             .terms-modal-body p { margin: 0; }
-            .terms-note { font-size: 0.82rem; color: var(--text-muted, #6b7280); margin-top: 10px; text-align: center; }
+            .terms-modal-footer {
+                padding: 14px 24px; background: #f9ebe0; border-top: 1px solid rgba(139, 26, 26, 0.16);
+                display: flex; justify-content: flex-end; gap: 10px;
+            }
+            .terms-modal-footer #terms-modal-accept {
+                background: #b91c1c; color: #ffffff; border: 0; border-radius: 10px;
+                padding: 11px 20px; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+                box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22);
+            }
+            .terms-modal-footer #terms-modal-accept:hover { background: #8b1a1a; }
+            .terms-note { font-size: 0.82rem; color: #4a2c2a; margin-top: 10px; text-align: center; }
             .terms-link {
                 background: none; border: none; padding: 0; font: inherit;
-                color: var(--accent, #e11d48); font-weight: 700; text-decoration: underline; cursor: pointer;
+                color: #b91c1c; font-weight: 700; text-decoration: underline; cursor: pointer;
             }
         `;
         document.head.appendChild(style);
@@ -209,13 +230,25 @@
                         <button type="button" id="terms-modal-close" class="terms-modal-close" aria-label="Close Terms and Conditions">&times;</button>
                     </div>
                     <div class="terms-modal-body"></div>
-                    <button type="button" id="terms-modal-accept" class="submit-btn ew-btn ew-btn-primary">I Understand &amp; Agree</button>
+                    <div class="terms-modal-footer">
+                        <button type="button" id="terms-modal-accept" class="submit-btn ew-btn ew-btn-primary">I Have Read &amp; Accept Terms &amp; Conditions</button>
+                    </div>
                 </div>
             `;
             document.body.appendChild(modal);
         } else {
             const titleEl = modal.querySelector('#terms-modal-title');
             if (titleEl) titleEl.textContent = meta.title;
+            const existingAccept = modal.querySelector('#terms-modal-accept');
+            if (existingAccept) {
+                existingAccept.textContent = 'I Have Read & Accept Terms & Conditions';
+                if (!existingAccept.closest('.terms-modal-footer')) {
+                    const footer = document.createElement('div');
+                    footer.className = 'terms-modal-footer';
+                    existingAccept.parentNode.insertBefore(footer, existingAccept);
+                    footer.appendChild(existingAccept);
+                }
+            }
         }
 
         const bodyEl = modal.querySelector('.terms-modal-body');
@@ -241,7 +274,10 @@
             acceptBtn.dataset.ewTermsBound = '1';
             acceptBtn.addEventListener('click', () => {
                 const regTerms = document.getElementById('register-terms');
-                if (regTerms) regTerms.checked = true;
+                if (regTerms) {
+                    regTerms.checked = true;
+                    regTerms.dispatchEvent(new Event('change', { bubbles: true }));
+                }
                 close();
             });
         }

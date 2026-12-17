@@ -183,16 +183,15 @@ public class RoleAuthService {
         account.setEmailVerified(true);
         account.setEmailVerifiedAt(java.time.LocalDateTime.now());
         account.setCreatedAt(java.time.LocalDateTime.now());
-        account.setVerificationStatus(VerificationStatus.PENDING);
+        account.setVerificationStatus(VerificationStatus.APPROVED);
 
         UserAccount saved = userAccountRepository.save(account);
         portalBridgeService.applyValidatedReferral(saved, referrer);
         portalBridgeService.syncProfessionalProfiles(saved);
-        emailOtpService.notifyAdminsOfNewRegistration(saved);
         sendSignupWelcomeAlert(saved, UserRole.ACTOR);
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
                 true,
-                category + " registration submitted! Your email is verified and your account is waiting for Admin approval.",
+                category + " profile created successfully! You can now sign in.",
                 saved.getFullName(),
                 saved.getEmail(),
                 UserRole.ACTOR.name(),
@@ -863,6 +862,16 @@ public class RoleAuthService {
                 .filter(user -> password.equals(user.getPassword())
                         || (passwordService != null && passwordService.matches(password, user.getPassword())));
 
+        if (found.isEmpty() && java.util.Set.of(UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER).contains(role)) {
+            for (UserRole altRole : java.util.List.of(UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER)) {
+                if (altRole == role) continue;
+                found = userAccountRepository.findByEmailAndRole(email, altRole)
+                        .filter(user -> password.equals(user.getPassword())
+                                || (passwordService != null && passwordService.matches(password, user.getPassword())));
+                if (found.isPresent()) break;
+            }
+        }
+
         if (found.isEmpty()) {
             if (role == UserRole.CASTING && RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
                 PortalBridgeService.TeamMemberLoginResult teamResult =
@@ -893,29 +902,32 @@ public class RoleAuthService {
             return error(HttpStatus.FORBIDDEN,
                     "Your account has been suspended by Admin. Please contact support.");
         }
+        UserRole effectiveRole = user.getRole() != null ? user.getRole() : role;
         VerificationStatus status = user.getVerificationStatus();
-        if (role != UserRole.ADMIN) {
-            if (status == VerificationStatus.PENDING) {
-                return error(HttpStatus.FORBIDDEN,
-                        "Your registration is waiting for Admin approval.");
-            }
-            if (status == VerificationStatus.REJECTED) {
-                String reason = user.getRejectionReason();
-                return error(HttpStatus.FORBIDDEN,
-                        "Your registration was rejected by Admin"
-                                + (reason != null && !reason.isBlank() ? ": " + reason : ".")
-                                + " Please contact support for assistance.");
-            }
+        boolean skipPendingApproval = effectiveRole == UserRole.ADMIN
+                || effectiveRole == UserRole.ACTOR
+                || effectiveRole == UserRole.INFLUENCER
+                || effectiveRole == UserRole.USER;
+        if (!skipPendingApproval && status == VerificationStatus.PENDING) {
+            return error(HttpStatus.FORBIDDEN,
+                    "Your registration is waiting for Admin approval.");
+        }
+        if (effectiveRole != UserRole.ADMIN && status == VerificationStatus.REJECTED) {
+            String reason = user.getRejectionReason();
+            return error(HttpStatus.FORBIDDEN,
+                    "Your registration was rejected by Admin"
+                            + (reason != null && !reason.isBlank() ? ": " + reason : ".")
+                            + " Please contact support for assistance.");
         }
 
-        String redirectUrl = role.getDashboardUrl();
+        String redirectUrl = effectiveRole.getDashboardUrl();
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
             redirectUrl = portalBridgeService.establishUnifiedSession(attrs.getRequest(), user, password);
         } else {
             sessionAuthService.hashCode();
         }
         String categoryLabel = user.getProfessionalCategory();
-        if (role == UserRole.VENDOR) {
+        if (effectiveRole == UserRole.VENDOR) {
             Optional<CategoryVendorProfile> catProf = categoryVendorProfileRepository.findByUserAccount(user);
             if (catProf.isPresent()) {
                 categoryLabel = catProf.get().getVendorCategory();
@@ -929,10 +941,10 @@ public class RoleAuthService {
 
         return ResponseEntity.ok(new AuthResponse(
                 true,
-                "Welcome to " + role.getDisplayName() + ", " + user.getFullName() + "!",
+                "Welcome to " + effectiveRole.getDisplayName() + ", " + user.getFullName() + "!",
                 user.getFullName(),
                 user.getEmail(),
-                role.name(),
+                effectiveRole.name(),
                 categoryLabel,
                 user.getActingStartAge(),
                 user.getDateOfBirth(),

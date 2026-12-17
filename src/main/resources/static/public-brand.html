@@ -34,7 +34,7 @@
   <div class="wrap">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
       <a href="/index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#be123c;font-weight:800;font-size:15px"><img src="/images/ew-logo.png" alt="Entertainment World" style="width:28px;height:28px;border-radius:50%;object-fit:contain;display:block;">Entertainment World</a>
-      <a href="/actors-login.html" class="btn secondary" style="padding:7px 13px;font-size:12.5px">Creator / Professional Sign In</a>
+      <a href="/unified-login.html" class="btn secondary" style="padding:7px 13px;font-size:12.5px">Creator / Professional Sign In</a>
     </div>
 
     <header class="hero">
@@ -183,7 +183,7 @@
         });
         if (res.status === 401 || res.status === 403) {
           msgEl.style.color = '#be123c';
-          msgEl.innerHTML = 'Please sign in as a Professional / Creator first: <a href="/actors-login.html">Sign in →</a>';
+          msgEl.innerHTML = 'Please sign in as a Professional / Creator first: <a href="/unified-login.html">Sign in →</a>';
           return;
         }
         const data = await res.json().catch(() => ({}));

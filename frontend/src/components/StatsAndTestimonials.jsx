@@ -161,7 +161,7 @@ export default function StatsAndTestimonials() {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <a
-              href="/actors-login.html"
+              href="/unified-login.html?type=pro"
               className="rounded-xl bg-gradient-to-r from-[#F5B841] to-[#E5A93C] px-6 py-3 text-sm font-bold text-[#0B132B] shadow-lg transition hover:-translate-y-0.5"
             >
               Join as Professional

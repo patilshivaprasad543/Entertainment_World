@@ -35,7 +35,7 @@
     function redirectToLogin() {
         if (sessionKey) sessionStorage.removeItem(sessionKey);
         const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
-            ? '/influencer-login.html'
+            ? '/unified-login.html'
             : loginUrl;
         window.location.href = targetLogin;
     }
@@ -49,7 +49,8 @@
             }
             const user = await res.json();
             if (role && user.role !== role) {
-                const allowed = role === 'ACTOR' && user.role === 'INFLUENCER';
+                const unifiedRoles = ['USER', 'ACTOR', 'INFLUENCER'];
+                const allowed = unifiedRoles.includes(role) && unifiedRoles.includes(user.role);
                 if (!allowed) {
                     redirectToLogin();
                     return null;
@@ -76,7 +77,7 @@
         }
         if (sessionKey) sessionStorage.removeItem(sessionKey);
         const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
-            ? '/influencer-login.html'
+            ? '/unified-login.html'
             : loginUrl;
         window.location.href = targetLogin;
     }

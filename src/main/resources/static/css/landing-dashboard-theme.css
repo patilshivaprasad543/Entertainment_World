@@ -1,0 +1,599 @@
+/* ==========================================================================
+   Entertainment World — Shared Dashboard Theme (Cream & Crimson Hero Theme)
+   Matches index.html cream/peach background, #8b1a1a headings, #4a2c2a body text,
+   #b91c1c primary buttons, and clean white-cream cards (no side decorations)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
+
+:root {
+    --ew-navy: #8b1a1a;
+    --ew-navy-mid: #5e0b0b;
+    --ew-purple: #b91c1c;
+    --ew-purple-bright: #991b1b;
+    --ew-gold: #b45309;
+    --ew-gold-dark: #92400e;
+    --ew-bg-white: #fffdf9;
+    --ew-bg-light: #fdf3e7;
+    --ew-bg-grad: linear-gradient(135deg, #f6e2cc 0%, #fdf3e7 52%, #eed4b8 100%);
+    --ew-text: #4a2c2a;
+    --ew-muted: #6b4440;
+    --ew-border: rgba(139, 26, 26, 0.20);
+    --ew-shadow-sm: 0 6px 20px rgba(139, 26, 26, 0.08);
+    --ew-shadow-md: 0 14px 34px rgba(139, 26, 26, 0.12);
+    --ew-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --bg: #fdf3e7;
+    --ink: #4a2c2a;
+    --head: #8b1a1a;
+    --text: #4a2c2a;
+    --muted: #6b4440;
+    --line: rgba(139, 26, 26, 0.20);
+    --fill: #fffdf9;
+    --acc: #b91c1c;
+    --deep: #8b1a1a;
+    --mut: #6b4440;
+    --glass: #fffdf9;
+    --ok: #15803d;
+    --danger: #b91c1c;
+    --grad: linear-gradient(135deg, #b91c1c, #8b1a1a);
+
+    --bg-ivory: #fdf3e7;
+    --bg-surface: #fffdf9;
+    --bg-warm: #f9ebe0;
+    --crimson: #b91c1c;
+    --crimson-dark: #8b1a1a;
+    --crimson-soft: #fee2e2;
+    --gold: #b45309;
+    --gold-soft: #fef3c7;
+    --text-dark: #8b1a1a;
+    --text-body: #4a2c2a;
+    --text-muted: #6b4440;
+    --border-light: rgba(139, 26, 26, 0.20);
+
+    --ew-topbar-bg: rgba(255, 253, 249, 0.94);
+    --ew-sidebar-bg: rgba(255, 253, 249, 0.94);
+    --ew-sidebar-hover: #fee2e2;
+    --ew-sidebar-active: #b91c1c;
+    --ew-crimson: #b91c1c;
+    --ew-crimson-hover: #8b1a1a;
+    --ew-crimson-dark: #5e0b0b;
+    --ew-gold-light: #fde68a;
+    --ew-main-bg: transparent;
+    --ew-card-bg: #fffdf9;
+    --ew-text-secondary: #6b4440;
+    --ew-ink: #4a2c2a;
+    --ew-body: #4a2c2a;
+
+    color-scheme: light;
+}
+
+html,
+body {
+    background: var(--ew-bg-grad) !important;
+    color: var(--ew-text) !important;
+    font-family: 'Raleway', 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
+h1, h2, h3, h4,
+.ew-brand,
+.ew-sidebar-title,
+.ew-page-header h1 {
+    color: #8b1a1a !important;
+    font-family: 'Raleway', 'Inter', system-ui, sans-serif;
+}
+
+.ew-topbar,
+.topbar,
+header.ew-header {
+    background: var(--ew-topbar-bg) !important;
+    border-bottom: 1px solid var(--ew-border) !important;
+    box-shadow: 0 2px 12px rgba(139, 26, 26, 0.08) !important;
+    color: var(--ew-text) !important;
+}
+
+.ew-sidebar,
+.sidebar,
+aside.ew-sidebar {
+    background: var(--ew-sidebar-bg) !important;
+    border: 1px solid var(--ew-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--ew-shadow-sm) !important;
+}
+
+@media (min-width: 1025px) {
+    .ew-shell,
+    .app-layout {
+        grid-template-columns: 270px minmax(0, 1fr) !important;
+    }
+    .ew-sidebar,
+    .app-layout > .sidebar {
+        order: 0 !important;
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+    .ew-main,
+    .app-layout > .main-area {
+        order: 0 !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+    }
+}
+
+.ew-sidebar::after {
+    display: none !important;
+}
+
+.ew-nav-group-label {
+    background: #fee2e2 !important;
+    border: 1px solid rgba(185, 28, 28, 0.16) !important;
+    color: #b91c1c !important;
+}
+
+.ew-nav-item,
+.nav-item {
+    color: var(--ew-text) !important;
+    border-radius: 8px;
+    transition: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.ew-nav-item:hover,
+.nav-item:hover {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.ew-nav-item:active,
+.nav-item:active,
+.side .nav:active,
+.ew-topbar-link:active {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.ew-nav-item.active,
+.nav-item.active {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+.ew-nav-item svg,
+.ew-nav-item:hover svg,
+.ew-nav-item.active svg,
+.nav-item svg,
+.nav-item:hover svg,
+.nav-item.active svg,
+.side .nav,
+.side .nav:hover,
+.side .nav.active,
+.ew-topbar-link,
+.ew-topbar-link:hover,
+.ew-topbar-link.active,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item:active,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item:focus,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item.active,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .nav-group-toggle,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .nav-group-toggle:hover,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .nav-group-toggle:active {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item:hover {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-nav .nav-item.active {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+}
+
+.ew-panel,
+.ew-card,
+.ew-stat-card,
+.panel-card,
+.card {
+    background: #fffdf9 !important;
+    border: 1px solid var(--ew-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--ew-shadow-sm) !important;
+    color: var(--ew-text);
+}
+
+.ew-btn-primary,
+.btn-primary {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 10px 24px rgba(153, 27, 27, 0.24) !important;
+}
+
+.ew-btn-primary:hover,
+.btn-primary:hover {
+    background: #8b1a1a !important;
+}
+
+.ew-btn-gold {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+}
+
+.ew-btn-outline,
+.btn-outline {
+    background: rgba(255, 255, 255, 0.88) !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(139, 26, 26, 0.35) !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+}
+
+.ew-btn-outline:hover,
+.btn-outline:hover {
+    background: #fee2e2 !important;
+    border-color: #b91c1c !important;
+    color: #8b1a1a !important;
+}
+
+.ew-input,
+.ew-select,
+.ew-textarea,
+input.form-control,
+select.form-control,
+textarea.form-control {
+    background: #ffffff !important;
+    color: #4a2c2a !important;
+    border: 1px solid rgba(139, 26, 26, 0.28) !important;
+    border-radius: 8px !important;
+}
+
+.ew-input:focus,
+.ew-select:focus,
+.ew-textarea:focus {
+    outline: none;
+    border-color: #b91c1c !important;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.16) !important;
+}
+
+table th {
+    background: #f9ebe0;
+    color: #8b1a1a;
+    border-bottom: 1px solid var(--ew-border);
+}
+
+table td {
+    border-bottom: 1px solid var(--ew-border);
+}
+
+.bg,
+.bg .photo,
+.bg .shade,
+.bg .glo,
+.bg .spark,
+.bg .dots,
+.bg .reel,
+.bg .strip,
+.holo,
+.holo .aur,
+.holo .beam,
+.holo .floor,
+#cf {
+    display: none !important;
+}
+
+/* Brand Dashboard Alignment with Unified Cream & Crimson Theme */
+body[data-role="BRAND"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body[data-role="BRAND"],
+body[data-role="BRAND"] .wrap,
+body[data-role="BRAND"] .main {
+    background: var(--ew-bg-grad) !important;
+    color: var(--ew-text) !important;
+}
+
+body[data-role="BRAND"] .brand-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+    flex: 1 0 auto;
+}
+
+@media (min-width: 1025px) {
+    body[data-role="BRAND"] .brand-shell {
+        display: grid !important;
+        grid-template-columns: 268px minmax(0, 1fr) !important;
+        gap: 24px !important;
+        align-items: start !important;
+        padding: 24px 24px 48px !important;
+    }
+
+    body[data-role="BRAND"] .side,
+    body[data-role="BRAND"] #workspaceSide {
+        position: sticky !important;
+        top: 92px !important;
+        left: auto !important;
+        right: auto !important;
+        width: 268px !important;
+        max-height: calc(100vh - 112px) !important;
+        overflow-y: auto !important;
+        padding: 20px 14px 24px !important;
+    }
+
+    body[data-role="BRAND"] .content {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+    }
+}
+
+body[data-role="BRAND"] .side,
+body[data-role="BRAND"] #workspaceSide {
+    background: var(--ew-sidebar-bg) !important;
+    border: 1px solid var(--ew-border) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--ew-shadow-sm) !important;
+    color: var(--ew-text) !important;
+}
+
+body[data-role="BRAND"] .side .brand {
+    margin-bottom: 16px !important;
+    padding-bottom: 14px !important;
+    border-bottom: 1px solid var(--ew-border) !important;
+}
+
+body[data-role="BRAND"] .side .brand b,
+body[data-role="BRAND"] .top h1,
+body[data-role="BRAND"] .top h2 {
+    color: #8b1a1a !important;
+    text-shadow: none !important;
+}
+
+body[data-role="BRAND"] .side .muted,
+body[data-role="BRAND"] .top .muted,
+body[data-role="BRAND"] .top p {
+    color: #6b4440 !important;
+    text-shadow: none !important;
+}
+
+body[data-role="BRAND"] .side-section-label {
+    color: #b91c1c !important;
+    background: #fee2e2 !important;
+    border: 1px solid rgba(185, 28, 28, 0.16) !important;
+    border-radius: 8px !important;
+    padding: 5px 10px !important;
+    margin: 12px 0 6px !important;
+}
+
+body[data-role="BRAND"] .side .plan-summary {
+    background: #f9ebe0 !important;
+    border: 1px solid var(--ew-border) !important;
+    color: #4a2c2a !important;
+}
+
+body[data-role="BRAND"] .side .plan-summary .muted {
+    color: #6b4440 !important;
+}
+
+body[data-role="BRAND"] .top {
+    background: var(--ew-topbar-bg) !important;
+    border: 1px solid var(--ew-border) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--ew-shadow-sm) !important;
+    color: var(--ew-text) !important;
+    text-shadow: none !important;
+    padding: 22px 26px !important;
+    min-height: auto !important;
+}
+
+body[data-role="BRAND"] .campaign-industry-hero {
+    background: linear-gradient(145deg, #5e0b0b 0%, #8b1a1a 60%, #b91c1c 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(253, 230, 138, 0.28) !important;
+}
+
+body[data-role="BRAND"] .side .nav {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 9px 12px !important;
+    color: var(--ew-text) !important;
+    border-radius: 8px !important;
+}
+
+body[data-role="BRAND"] .side .nav:hover {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+}
+
+body[data-role="BRAND"] .side .nav.active {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+}
+
+body[data-role="BRAND"] .button {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+}
+
+body[data-role="BRAND"] .button.secondary {
+    background: #ffffff !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(139, 26, 26, 0.35) !important;
+}
+
+/* Event Management Dashboard Alignment with Unified Cream & Crimson Theme */
+body.vendor-shell .ew-navbar {
+    background: var(--ew-topbar-bg) !important;
+    border-bottom: 1px solid var(--ew-border) !important;
+    box-shadow: 0 2px 12px rgba(139, 26, 26, 0.08) !important;
+    color: var(--ew-text) !important;
+}
+
+body.vendor-shell .ew-navbar .ew-brand-text strong {
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell .ew-navbar .ew-brand-text span {
+    color: #6b4440 !important;
+}
+
+body.vendor-shell .ew-navbar .ew-nav-links a {
+    color: #4a2c2a !important;
+    border-radius: 8px;
+}
+
+body.vendor-shell .ew-navbar .ew-nav-links a:hover {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell .ew-user-chip {
+    background: #fffdf9 !important;
+    border: 1px solid var(--ew-border) !important;
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell .ew-btn-signout,
+body.vendor-shell .signout-btn {
+    background: #ffffff !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(139, 26, 26, 0.35) !important;
+    border-radius: 8px !important;
+}
+
+body.vendor-shell .ew-btn-signout:hover,
+body.vendor-shell .signout-btn:hover {
+    background: #fee2e2 !important;
+}
+
+body.vendor-shell .kpi-card,
+body.vendor-shell .studio-card,
+body.vendor-shell .panel-box {
+    background: #fffdf9 !important;
+    border: 1px solid var(--ew-border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--ew-shadow-sm) !important;
+    color: var(--ew-text) !important;
+}
+
+body.vendor-shell .cta-glow-btn {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 24px rgba(153, 27, 27, 0.24) !important;
+}
+
+body.vendor-shell .cta-glow-btn:hover {
+    background: #8b1a1a !important;
+}
+
+body.vendor-shell .nav-group-toggle {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+    border: 1px solid rgba(185, 28, 28, 0.16) !important;
+    border-radius: 8px !important;
+}
+
+body.vendor-shell .sidebar-brand h2 {
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell .brand-badge {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+}
+
+/* Brand & Event Dashboard Cards — Harmonized with Warm Cream & Peach Background */
+body[data-role="BRAND"] .brand-hero-card,
+body[data-role="BRAND"] .module-card,
+body[data-role="BRAND"] .profile-card,
+body[data-role="BRAND"] .plan,
+body[data-role="BRAND"] .card,
+body[data-role="BRAND"] .campaign-form,
+body[data-role="BRAND"] .talent-card,
+body[data-role="BRAND"] .stat-card,
+body[data-role="BRAND"] .summary-card,
+body[data-role="BRAND"] .dh-modal-card,
+body.vendor-shell .kpi-card,
+body.vendor-shell .studio-card,
+body.vendor-shell .panel-card,
+body.vendor-shell .panel-box,
+body.vendor-shell .card,
+body.vendor-shell .card-grid > div,
+body.vendor-shell .event-card,
+body.vendor-shell .booking-card,
+body.vendor-shell .vendor-card {
+    background: linear-gradient(180deg, rgba(255, 251, 245, 0.94) 0%, rgba(253, 243, 231, 0.90) 100%) !important;
+    border: 1px solid rgba(139, 26, 26, 0.20) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(139, 26, 26, 0.08) !important;
+    color: #4a2c2a !important;
+}
+
+body[data-role="BRAND"] .module-card:hover,
+body.vendor-shell .kpi-card:hover {
+    background: rgba(255, 253, 249, 0.98) !important;
+    border-color: rgba(185, 28, 28, 0.36) !important;
+}
+
+body[data-role="BRAND"] .brand-hero-title,
+body[data-role="BRAND"] .module-card h3,
+body[data-role="BRAND"] .profile-card h2,
+body[data-role="BRAND"] .profile-card h3,
+body[data-role="BRAND"] .plan h3,
+body[data-role="BRAND"] .price,
+body.vendor-shell .kpi-value,
+body.vendor-shell .panel-header h2,
+body.vendor-shell .panel-header h3 {
+    color: #8b1a1a !important;
+}
+
+body[data-role="BRAND"] .brand-hero-sub,
+body[data-role="BRAND"] .module-card p,
+body[data-role="BRAND"] .sub,
+body[data-role="BRAND"] .muted,
+body.vendor-shell .kpi-label,
+body.vendor-shell .panel-header p,
+body.vendor-shell .muted {
+    color: #6b4440 !important;
+}
+
+body[data-role="BRAND"] .module-count,
+body[data-role="BRAND"] .badge,
+body[data-role="BRAND"] .nav-plan-badge,
+body.vendor-shell .badge,
+body.vendor-shell .sidebar-status-chip {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(185, 28, 28, 0.18) !important;
+}
+
+body[data-role="BRAND"] .brand-hero-stat,
+body[data-role="BRAND"] .list li {
+    border-color: rgba(139, 26, 26, 0.14) !important;
+}

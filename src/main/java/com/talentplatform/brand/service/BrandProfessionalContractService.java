@@ -697,6 +697,14 @@ public class BrandProfessionalContractService {
         m.put("contractCode", c.getContractCode() != null ? c.getContractCode() : String.format("EW-CON-%04d", c.getId()));
         m.put("brandId", c.getBrandId());
         m.put("brandName", c.getBrandName());
+        String brandLogoUrl = "";
+        if (c.getBrandId() != null && brandRepo != null) {
+            brandLogoUrl = brandRepo.findById(c.getBrandId())
+                    .map(b -> b.getLogoUrl() != null ? b.getLogoUrl().trim() : "")
+                    .orElse("");
+        }
+        m.put("brandLogoUrl", brandLogoUrl);
+        m.put("companyLogoPath", brandLogoUrl);
         m.put("talentId", c.getTalentId());
         m.put("professionalUserId", c.getProfessionalUserId());
         m.put("professionalName", c.getProfessionalName());

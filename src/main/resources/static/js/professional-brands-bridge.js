@@ -1066,8 +1066,13 @@
     window.__ewReloadBrandBridgeShipments = loadShipments;
     window.__ewReloadProBrandsBridge = loadAll;
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initProBrandsBridge() {
         renderShell();
         setTimeout(loadAll, 600);
-    });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initProBrandsBridge);
+    } else {
+        initProBrandsBridge();
+    }
 })();

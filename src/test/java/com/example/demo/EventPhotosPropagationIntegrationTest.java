@@ -71,6 +71,25 @@ class EventPhotosPropagationIntegrationTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    private void createAndSignCoordinationContract(
+            MockMvc mockMvc,
+            long reqId,
+            MockHttpSession orgSession,
+            MockHttpSession castSession
+    ) throws Exception {
+        mockMvc.perform(post("/api/organizer/casting-requests/" + reqId + "/contract")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractStatus").value("SENT"));
+
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqId + "/contract/sign")
+                        .session(castSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractSigned").value(true));
+    }
+
     private void ensureSubscribed(UserAccount u) {
         if (subscriptionService.ensureActiveOrDefaultFree(u) != null) return;
         SubscriptionPlan plan = subscriptionPlanRepository
@@ -489,6 +508,8 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
+        createAndSignCoordinationContract(mockMvc, customReqId, orgSession, castSession);
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + customReqId + "/pay-advance")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -644,6 +665,8 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
+        createAndSignCoordinationContract(mockMvc, reqAId, orgSession, castASession);
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqAId + "/pay-advance")
                         .session(castASession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -704,6 +727,8 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
+        createAndSignCoordinationContract(mockMvc, reqBId, orgSession, castBSession);
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqBId + "/pay-advance")
                         .session(castBSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -757,6 +782,8 @@ class EventPhotosPropagationIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quotedAmount\":50000,\"taxAmount\":0,\"advanceAmount\":15000,\"notes\":\"Multi-range quote\"}"))
                 .andExpect(status().isOk());
+
+        createAndSignCoordinationContract(mockMvc, multiReqId, orgSession, castASession);
 
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + multiReqId + "/pay-advance")
                         .session(castASession)

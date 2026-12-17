@@ -6,9 +6,10 @@
             const emailInput = document.getElementById(opts.emailInputId);
             const form = document.getElementById(opts.formId);
             const submitBtn = opts.submitBtnId ? document.getElementById(opts.submitBtnId) : null;
-            const role = opts.role;
+            const initialRole = opts.role;
+            const getActiveRole = () => (typeof opts.getRole === 'function' ? opts.getRole() : (document.body?.dataset?.role || initialRole));
             const deferUntilSubmit = Boolean(opts.deferUntilSubmit);
-            if (!emailInput || !form || !role) return null;
+            if (!emailInput || !form || !initialRole) return null;
 
             let verifiedEmail = null;
             let cooldownTimer = null;
@@ -96,7 +97,7 @@
                         const res = await fetch('/api/auth/otp/send', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ email: activeEmail, role })
+                            body: JSON.stringify({ email: activeEmail, role: getActiveRole() })
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {
@@ -129,7 +130,7 @@
                         const res = await fetch('/api/auth/otp/verify', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ email: activeEmail, role, otp })
+                            body: JSON.stringify({ email: activeEmail, role: getActiveRole(), otp })
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {
@@ -177,7 +178,7 @@
                             const res = await fetch('/api/auth/otp/send', {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ email, role })
+                                body: JSON.stringify({ email, role: getActiveRole() })
                             });
                             const data = await res.json().catch(() => ({}));
                             if (!res.ok) {
@@ -231,7 +232,7 @@
                 <div class="ew-otp-msg" style="margin-top:6px;font-size:12px;font-weight:600;display:none;"></div>
             `;
 
-            const anchor = emailInput.closest('.field-group') || emailInput.parentElement;
+            const anchor = emailInput.closest('.field-group, .sn-field') || emailInput.parentElement;
             if (anchor && anchor.parentElement) {
                 anchor.parentElement.insertBefore(box, anchor.nextSibling);
             } else {
@@ -306,7 +307,7 @@
                     const res = await fetch('/api/auth/otp/send', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, role })
+                        body: JSON.stringify({ email, role: getActiveRole() })
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) {
@@ -338,7 +339,7 @@
                     const res = await fetch('/api/auth/otp/verify', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email, role, otp })
+                        body: JSON.stringify({ email, role: getActiveRole(), otp })
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) {

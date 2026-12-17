@@ -354,6 +354,26 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
 
+        // Payment before creating and signing the coordination contract must be rejected
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"advancePaidAmount\":50000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_blocked\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Event Manager creates coordination contract and Casting Company signs it
+        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")
+                        .session(evtSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractStatus").value("SENT"));
+
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract/sign")
+                        .session(castSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractSigned").value(true));
+
         // Casting Company pays advance -> automatically accepts the request
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
                         .session(castSession)

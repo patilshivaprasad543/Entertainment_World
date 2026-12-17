@@ -27,7 +27,7 @@ public class InfluencerMoviePromotionController {
 
     @GetMapping
     public List<Map<String, Object>> listMyMoviePromotions(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return moviePromotionService.listInfluencerRequests(user);
     }
 
@@ -37,7 +37,7 @@ public class InfluencerMoviePromotionController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return moviePromotionService.respondAsInfluencer(user, id, body.getOrDefault("action", body.getOrDefault("status", "")));
     }
 
@@ -47,7 +47,7 @@ public class InfluencerMoviePromotionController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return moviePromotionService.submitDeliverableAsInfluencer(user, id, body);
     }
 
@@ -56,7 +56,7 @@ public class InfluencerMoviePromotionController {
             @PathVariable("id") Long id,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return moviePromotionService.deletePromotionVideoAsInfluencer(user, id);
     }
 }

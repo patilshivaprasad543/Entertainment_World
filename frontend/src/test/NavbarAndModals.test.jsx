@@ -19,7 +19,7 @@ describe('Navbar, Footer, and Modals', () => {
 
     await user.click(dropdownBtn);
     expect(dropdownBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Professionals' })).toHaveAttribute('href', '/actors-login.html');
+    expect(screen.getByRole('link', { name: 'Professionals & Users' })).toHaveAttribute('href', '/unified-login.html');
     expect(screen.getByRole('link', { name: 'Brand Promotions' })).toHaveAttribute('href', '/brands-login.html');
 
     await user.click(screen.getAllByRole('button', { name: /Login \/ Sign In/i })[0]);

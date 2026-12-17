@@ -269,7 +269,19 @@ public class EventManagementService {
 
     // ==================== EVENT POSTS ====================
 
+    @Transactional
+    public int purgeExpiredPosts() {
+        List<EventPost> expired = postRepository.findByEventDateBefore(LocalDate.now());
+        if (expired.isEmpty()) {
+            return 0;
+        }
+        postRepository.deleteAll(expired);
+        return expired.size();
+    }
+
+    @Transactional
     public List<Map<String, Object>> listPosts() {
+        purgeExpiredPosts();
         return postRepository.findAllByOrderByIdDesc().stream()
                 .sorted(Comparator.comparing(EventPost::isPinned).reversed())
                 .map(this::toPostMap)
@@ -278,6 +290,7 @@ public class EventManagementService {
 
     @Transactional
     public List<Map<String, Object>> listPromotionalPostsForDashboard(UserAccount viewer, String roleOverride) {
+        purgeExpiredPosts();
         String viewerRole = isNotBlank(roleOverride)
                 ? roleOverride.trim().toUpperCase(Locale.ROOT)
                 : (viewer != null && viewer.getRole() != null ? viewer.getRole().name() : "USER");
