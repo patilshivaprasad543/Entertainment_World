@@ -810,6 +810,111 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 <link rel="stylesheet" href="/css/landing-dashboard-theme.css?v=13">
 <link rel="stylesheet" href="/css/ew-site-chrome.css?v=2">
 <script src="/js/ew-site-chrome.js?v=3" defer></script>
+<style id="ew-brand-layout-contrast-fixes">
+@media (min-width: 1025px) {
+  body[data-role="BRAND"] .brand-shell {
+    grid-template-columns: 256px minmax(0, 1fr) !important;
+  }
+  body[data-role="BRAND"] .side,
+  body[data-role="BRAND"] #workspaceSide {
+    width: 256px !important;
+    flex-shrink: 0 !important;
+    height: calc(100vh - 72px) !important;
+    max-height: calc(100vh - 72px) !important;
+    position: sticky !important;
+    top: 72px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 16px 12px 12px !important;
+  }
+}
+body[data-role="BRAND"] .side-nav-list {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  min-height: 0 !important;
+  padding-right: 4px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+body[data-role="BRAND"] .side-nav-list::-webkit-scrollbar { width: 5px; }
+body[data-role="BRAND"] .side-nav-list::-webkit-scrollbar-track { background: transparent; }
+body[data-role="BRAND"] .side-nav-list::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+body[data-role="BRAND"] .side .nav {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+body[data-role="BRAND"] .side .nav > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body[data-role="BRAND"] .side-footer-compact {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #E2E8F0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: background .15s, border-color .15s;
+}
+body[data-role="BRAND"] .side-footer-compact:hover {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+/* High-Contrast Hero Header on Light Cream Welcome Banner */
+body[data-role="BRAND"] .brand-hero-card {
+  text-shadow: none !important;
+}
+body[data-role="BRAND"] .brand-hero-title h2,
+body[data-role="BRAND"] #ovHeroBrandName {
+  color: #1E293B !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+body[data-role="BRAND"] .brand-hero-sub {
+  color: #475569 !important;
+  text-shadow: none !important;
+}
+body[data-role="BRAND"] .brand-hero-card .brand-verified-pill,
+body[data-role="BRAND"] #ovHeroRoleBadge,
+body[data-role="BRAND"] .brand-hero-stats > span {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #334155 !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 999px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}
+body[data-role="BRAND"] .brand-hero-stats strong {
+  color: #1E293B !important;
+}
+body[data-role="BRAND"] .brand-hero-actions .button.secondary {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #334155 !important;
+  border: 1px solid #E2E8F0 !important;
+}
+body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
+  background: #FFFFFF !important;
+  color: #1E293B !important;
+}
+</style>
 </head><body data-role="BRAND" data-login="/brands-login.html">
 <div class="bg" aria-hidden="true"><div class="photo"></div><div class="shade"></div><i class="glo g1"></i><i class="glo g2"></i><i class="glo g3"></i><div class="beam"></div><div class="spark"><i style="--x:8%;--y:14%;--s:22px;--d:5s;--t:-0s"></i><i style="--x:22%;--y:62%;--s:16px;--d:6s;--t:-2s"></i><i style="--x:38%;--y:22%;--s:26px;--d:7s;--t:-4s"></i><i style="--x:55%;--y:78%;--s:18px;--d:5.5s;--t:-1s"></i><i style="--x:70%;--y:12%;--s:24px;--d:6.5s;--t:-3s"></i><i style="--x:86%;--y:48%;--s:20px;--d:5s;--t:-5s"></i><i style="--x:92%;--y:84%;--s:16px;--d:7s;--t:-2.5s"></i><i style="--x:46%;--y:50%;--s:14px;--d:6s;--t:-1.5s"></i><i style="--x:14%;--y:86%;--s:18px;--d:6.5s;--t:-4.5s"></i><i style="--x:78%;--y:30%;--s:14px;--d:5.5s;--t:-0.5s"></i></div><div class="dots"><i class="dot" style="--x:58%;--s:8px;--d:28s;--t:-14s;--w:-20px;--c:#38bdf8"></i><i class="dot" style="--x:24%;--s:8px;--d:29s;--t:-20s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:13%;--s:6px;--d:23s;--t:-4s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:69%;--s:3px;--d:26s;--t:-14s;--w:-20px;--c:#7dd3fc"></i><i class="dot" style="--x:80%;--s:3px;--d:30s;--t:-2s;--w:-40px;--c:#bae6fd"></i><i class="dot" style="--x:5%;--s:4px;--d:21s;--t:-19s;--w:-40px;--c:#38bdf8"></i><i class="dot" style="--x:60%;--s:5px;--d:28s;--t:-18s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:67%;--s:4px;--d:23s;--t:-15s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:85%;--s:3px;--d:28s;--t:-20s;--w:20px;--c:#7dd3fc"></i><i class="dot" style="--x:53%;--s:8px;--d:16s;--t:-8s;--w:20px;--c:#bae6fd"></i><i class="dot" style="--x:98%;--s:4px;--d:30s;--t:-9s;--w:-40px;--c:#38bdf8"></i><i class="dot" style="--x:9%;--s:8px;--d:17s;--t:-12s;--w:-40px;--c:#0ea5e9"></i><i class="dot" style="--x:38%;--s:6px;--d:16s;--t:0s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:28%;--s:4px;--d:15s;--t:-15s;--w:40px;--c:#7dd3fc"></i><i class="dot" style="--x:91%;--s:6px;--d:27s;--t:-2s;--w:-20px;--c:#bae6fd"></i><i class="dot" style="--x:87%;--s:5px;--d:24s;--t:-2s;--w:20px;--c:#38bdf8"></i><i class="dot" style="--x:43%;--s:3px;--d:27s;--t:-24s;--w:-40px;--c:#0ea5e9"></i><i class="dot" style="--x:18%;--s:4px;--d:17s;--t:0s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:60%;--s:6px;--d:19s;--t:-17s;--w:-20px;--c:#7dd3fc"></i><i class="dot" style="--x:58%;--s:8px;--d:20s;--t:-4s;--w:40px;--c:#bae6fd"></i><i class="dot" style="--x:83%;--s:6px;--d:17s;--t:-12s;--w:40px;--c:#38bdf8"></i><i class="dot" style="--x:28%;--s:3px;--d:22s;--t:-18s;--w:20px;--c:#0ea5e9"></i><i class="dot" style="--x:3%;--s:4px;--d:19s;--t:-12s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:6%;--s:4px;--d:20s;--t:-14s;--w:20px;--c:#7dd3fc"></i></div></div>
 <div class="brand-shell">
@@ -839,13 +944,12 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
   <span id="sidebarNotificationCount">0</span>
   <span id="sidebarMessageCount">0</span>
 </div>
-<button type="button" id="sidebarProfileCard" class="side-profile-card" onclick="setPage('company')" title="Company Profile Settings">
-  <div class="side-profile-avatar" id="sidebarProfileAvatar">B</div>
-  <div class="side-profile-meta">
-    <div class="side-profile-name" id="sidebarProfileCompanyName">Your Brand</div>
-    <div class="side-profile-role" id="sidebarProfileRole">Brand Owner</div>
-  </div>
-  <span class="side-profile-gear" aria-hidden="true">⚙</span>
+<button type="button" id="sidebarProfileCard" class="side-footer-compact" onclick="setPage('company')" title="Workspace Settings">
+  <span style="overflow:hidden;text-overflow:ellipsis"><span id="sidebarFooterPlan">Select plan</span> • Settings</span>
+  <span aria-hidden="true">⚙</span>
+  <span id="sidebarProfileAvatar" hidden>B</span>
+  <span id="sidebarProfileCompanyName" hidden>Your Brand</span>
+  <span id="sidebarProfileRole" hidden>Brand Owner</span>
 </button></aside>
 <main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns')" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
 <div id="workspaceSubTabs" class="workspace-subtabs" role="tablist" aria-label="Module sections" hidden></div>
@@ -3383,7 +3487,7 @@ async function refreshWorkspaceSummary(overviewData,forceExtended=false){const a
 function buildSimplePdf(lines){const escPdf=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');let stream='BT\n/F1 11 Tf\n50 760 Td\n16 TL\n';lines.forEach((line,idx)=>{if(idx===0){stream+='/F1 15 Tf ('+escPdf(line)+') Tj T* /F1 11 Tf\n'}else{stream+='('+escPdf(line)+') Tj T*\n'}});stream+='ET';const objs=['1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n','2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n','3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n','4 0 obj << /Length '+stream.length+' >> stream\n'+stream+'\nendstream endobj\n','5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n'];let pdf='%PDF-1.4\n';const offsets=[0];objs.forEach(o=>{offsets.push(pdf.length);pdf+=o});const xrefPos=pdf.length;pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<=objs.length;i++){pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n'}pdf+='trailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
 function downloadSubscriptionPdfInvoice(tx){const f=$('#companyForm');const brandName=(f?.elements?.brandName?.value||$('#brandLabel')?.textContent||'Brand').trim();const legalName=(f?.elements?.legalEntityName?.value||brandName).trim();const gstin=(f?.elements?.gstin?.value||'Unregistered').trim();const billingAddr=(f?.elements?.billingAddress?.value||f?.elements?.permanentAddress?.value||'Address not provided').trim();const txId=tx.paymentId||tx.razorpayPaymentId||tx.id||'TXN-N/A';const planName=tx.planName||tx.description||'Brand Subscription Plan';const dateStr=(tx.date||tx.createdAt||new Date().toISOString()).replace('T',' ').slice(0,16);const total=Number(tx.amount||0);const base=Math.round((total/1.18)*100)/100;const gst=Math.round((total-base)*100)/100;const cgst=(gst/2).toFixed(2);const sgst=(gst/2).toFixed(2);const invNo='EW-SUB-'+String(txId).slice(-8).toUpperCase();const lines=['TAX INVOICE (GST) - '+invNo,'------------------------------------------------------------','Platform: Entertainment World Platform Pvt. Ltd.','Platform GSTIN: 29AABCE1234F1Z5 | Bengaluru, Karnataka, India','------------------------------------------------------------','Billed To: '+legalName+' ('+brandName+')','Brand GSTIN: '+gstin,'Billing Address: '+billingAddr,'------------------------------------------------------------','Invoice Date: '+dateStr,'Razorpay Transaction ID: '+txId,'Plan Name: '+planName,'------------------------------------------------------------','Base Plan Amount: INR '+base.toFixed(2),'CGST (9%): INR '+cgst,'SGST (9%): INR '+sgst,'Total GST (18%): INR '+gst.toFixed(2),'Total Paid (incl. 18% GST): INR '+total.toFixed(2),'------------------------------------------------------------','Status: PAID & VERIFIED VIA RAZORPAY'];const blob=buildSimplePdf(lines);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=invNo+'.pdf';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 async function renderSubBillingTable(){const tbody=$('#subBillingTableBody');if(!tbody)return;try{const res=await fetch('/api/payments/razorpay/history',{credentials:'same-origin'});const rows=res.ok?await res.json():[];const subRows=(Array.isArray(rows)?rows:[]).filter(r=>String(r.moduleType||'').toUpperCase()==='BRAND_SUBSCRIPTION'||String(r.description||'').toLowerCase().includes('brand promotion'));tbody.innerHTML=subRows.length?subRows.map((r,idx)=>'<tr style="border-bottom:1px solid #f1ece6"><td style="padding:10px 8px">'+esc((r.createdAt||'').replace('T',' ').slice(0,16))+'</td><td style="padding:10px 8px">'+esc(r.description||'Brand Subscription')+'</td><td style="padding:10px 8px"><code>'+esc(r.razorpayPaymentId||r.paymentId||('TXN-'+r.id))+'</code></td><td style="padding:10px 8px"><b>'+money(r.amount)+'</b></td><td style="padding:10px 8px"><button type="button" class="button secondary" style="padding:5px 10px;font-size:12px" data-sub-pdf="'+idx+'">Download PDF Invoice</button></td></tr>').join(''):'<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>';tbody.querySelectorAll('[data-sub-pdf]').forEach(b=>b.onclick=()=>downloadSubscriptionPdfInvoice(subRows[Number(b.dataset.subPdf)]))}catch{tbody.innerHTML='<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>'}}
-function renderPlans(){const active=catalogPlan(current);const isAdsPlan=adsPlans.some(p=>p.code===current);if($('#sidebarPlan'))$('#sidebarPlan').textContent=active.name;const cBadge=isAdsPlan?cycleBadgeText(savedBillingCycle):'';if($('#currentPlan'))$('#currentPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan selected':active.name+(cBadge?' · '+cBadge:'');if($('#ovPlanName'))$('#ovPlanName').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;$('#adsPlans').innerHTML=adsPlans.map(p=>planCard(p,true)).join('');const monthlyBtn=$('#cycleMonthly'),qBtn=$('#cycleQuarterly'),hBtn=$('#cycleHalfYearly'),annualBtn=$('#cycleAnnual');if(monthlyBtn)monthlyBtn.className='button'+(billingCycle==='MONTHLY'?' is-on':' secondary');if(qBtn)qBtn.className='button'+(billingCycle==='QUARTERLY'?' is-on':' secondary');if(hBtn)hBtn.className='button'+(billingCycle==='HALF_YEARLY'?' is-on':' secondary');if(annualBtn)annualBtn.className='button'+(billingCycle==='ANNUAL'?' is-on':' secondary');document.querySelectorAll('#adsPlans [data-plan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const planCode=b.dataset.plan;const cycle=b.dataset.ads==='1'?billingCycle:'MONTHLY';const planMeta=catalogPlan(planCode);const baseAmt=cycleAmount(planMeta,cycle);if(baseAmt>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');const totalInr=Math.round((baseAmt*1.18)*100)/100;$('#subscriptionMessage').textContent='Opening Razorpay Checkout for '+planMeta.name+' ('+money(totalInr)+' incl. 18% GST)...';const verifyRes=await window.EWRazorpay.checkout({amount:totalInr,currency:'INR',receipt:'brand_sub_'+brandId+'_'+planCode,description:'Brand Promotion '+planMeta.name+' ('+cycle+' · Incl. 18% GST)',buttonEl:b,metadata:{moduleType:'BRAND_SUBSCRIPTION',brandId,planType:planCode,subscriptionTier:planCode,billingCycle:cycle}});const fr=verifyRes?.fulfillmentResult||{};current=fr.subscriptionTier||fr.planType||planCode;rememberCycle(fr);subscriptionSelected=true;applyPlanEntitlements();renderPlans();downloadSubscriptionPdfInvoice({paymentId:verifyRes.paymentId||'RAZORPAY',planName:planMeta.name+' ('+cycle+')',amount:totalInr,date:new Date().toISOString()});try{const ov=await api('/overview');featureFlags={...featureFlags,...(ov.featureFlags||{})};rememberCycle(ov);applyPlanEntitlements();applyFeatureNavigation();refreshWorkspaceSummary(ov)}catch{}$('#subscriptionMessage').textContent='Plan activated via Razorpay: '+planMeta.name+' (Payment ID: '+(verifyRes.paymentId||'')+'). GST Tax Invoice PDF downloaded.'}else{const p=await api('/subscription',{method:'PUT',body:JSON.stringify({planType:planCode,subscriptionTier:planCode,billingCycle:cycle})});current=p.subscriptionTier||p.planType||planCode;rememberCycle(p);subscriptionSelected=true;applyPlanEntitlements();renderPlans();$('#subscriptionMessage').textContent='Plan saved: '+planMeta.name+'.'}if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to open your workspace.'}else{setPage('overview')}}catch(e){if(e&&e.cancelled){$('#subscriptionMessage').textContent='Payment cancelled. Your plan was not changed.';b.disabled=false;return}$('#subscriptionMessage').textContent=e.message;b.disabled=false}})}
+function renderPlans(){const active=catalogPlan(current);const isAdsPlan=adsPlans.some(p=>p.code===current);if($('#sidebarPlan'))$('#sidebarPlan').textContent=active.name;if($('#sidebarFooterPlan'))$('#sidebarFooterPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':(active.name+' Plan');const cBadge=isAdsPlan?cycleBadgeText(savedBillingCycle):'';if($('#currentPlan'))$('#currentPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan selected':active.name+(cBadge?' · '+cBadge:'');if($('#ovPlanName'))$('#ovPlanName').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;$('#adsPlans').innerHTML=adsPlans.map(p=>planCard(p,true)).join('');const monthlyBtn=$('#cycleMonthly'),qBtn=$('#cycleQuarterly'),hBtn=$('#cycleHalfYearly'),annualBtn=$('#cycleAnnual');if(monthlyBtn)monthlyBtn.className='button'+(billingCycle==='MONTHLY'?' is-on':' secondary');if(qBtn)qBtn.className='button'+(billingCycle==='QUARTERLY'?' is-on':' secondary');if(hBtn)hBtn.className='button'+(billingCycle==='HALF_YEARLY'?' is-on':' secondary');if(annualBtn)annualBtn.className='button'+(billingCycle==='ANNUAL'?' is-on':' secondary');document.querySelectorAll('#adsPlans [data-plan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const planCode=b.dataset.plan;const cycle=b.dataset.ads==='1'?billingCycle:'MONTHLY';const planMeta=catalogPlan(planCode);const baseAmt=cycleAmount(planMeta,cycle);if(baseAmt>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');const totalInr=Math.round((baseAmt*1.18)*100)/100;$('#subscriptionMessage').textContent='Opening Razorpay Checkout for '+planMeta.name+' ('+money(totalInr)+' incl. 18% GST)...';const verifyRes=await window.EWRazorpay.checkout({amount:totalInr,currency:'INR',receipt:'brand_sub_'+brandId+'_'+planCode,description:'Brand Promotion '+planMeta.name+' ('+cycle+' · Incl. 18% GST)',buttonEl:b,metadata:{moduleType:'BRAND_SUBSCRIPTION',brandId,planType:planCode,subscriptionTier:planCode,billingCycle:cycle}});const fr=verifyRes?.fulfillmentResult||{};current=fr.subscriptionTier||fr.planType||planCode;rememberCycle(fr);subscriptionSelected=true;applyPlanEntitlements();renderPlans();downloadSubscriptionPdfInvoice({paymentId:verifyRes.paymentId||'RAZORPAY',planName:planMeta.name+' ('+cycle+')',amount:totalInr,date:new Date().toISOString()});try{const ov=await api('/overview');featureFlags={...featureFlags,...(ov.featureFlags||{})};rememberCycle(ov);applyPlanEntitlements();applyFeatureNavigation();refreshWorkspaceSummary(ov)}catch{}$('#subscriptionMessage').textContent='Plan activated via Razorpay: '+planMeta.name+' (Payment ID: '+(verifyRes.paymentId||'')+'). GST Tax Invoice PDF downloaded.'}else{const p=await api('/subscription',{method:'PUT',body:JSON.stringify({planType:planCode,subscriptionTier:planCode,billingCycle:cycle})});current=p.subscriptionTier||p.planType||planCode;rememberCycle(p);subscriptionSelected=true;applyPlanEntitlements();renderPlans();$('#subscriptionMessage').textContent='Plan saved: '+planMeta.name+'.'}if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to open your workspace.'}else{setPage('overview')}}catch(e){if(e&&e.cancelled){$('#subscriptionMessage').textContent='Payment cancelled. Your plan was not changed.';b.disabled=false;return}$('#subscriptionMessage').textContent=e.message;b.disabled=false}})}
 function applyPlanEntitlements(){const p=catalogPlan(current);const hasTeams=Boolean(p.hasTeams);const hasReview=Boolean(p.hasCreatorReview);featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:hasTeams,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:hasTeams,MESSAGES:true,CREATOR_REVIEW:hasReview,REQUEST_ALERTS:true};applyFeatureNavigation()}
 $('#cycleMonthly').onclick=()=>{billingCycle='MONTHLY';renderPlans()};$('#cycleQuarterly').onclick=()=>{billingCycle='QUARTERLY';renderPlans()};$('#cycleHalfYearly').onclick=()=>{billingCycle='HALF_YEARLY';renderPlans()};$('#cycleAnnual').onclick=()=>{billingCycle='ANNUAL';renderPlans()};
 function setBrandIdentityUI(brandName,logoUrl){const clean=String(brandName||'Your Brand').trim()||'Your Brand';if($('#brandLabel'))$('#brandLabel').textContent=clean;if($('#sidebarBrandName'))$('#sidebarBrandName').textContent=clean;if($('#sidebarProfileCompanyName'))$('#sidebarProfileCompanyName').textContent=clean;if($('#ovHeroBrandName'))$('#ovHeroBrandName').textContent=clean;if($('#sidebarBrandMark'))$('#sidebarBrandMark').textContent=clean.slice(0,1).toUpperCase();if($('#sidebarProfileAvatar'))$('#sidebarProfileAvatar').textContent=clean.slice(0,1).toUpperCase();updateBrandAvatar(clean,logoUrl)}
