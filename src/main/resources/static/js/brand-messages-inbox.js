@@ -179,6 +179,7 @@
         try {
             const messages = await apiFetch(`/api/v1/brand/${brandId}/chat/${id}`);
             const list = Array.isArray(messages) ? messages : [];
+            const wasUnread = Boolean(state.threads.get(String(id))?.unread);
             const last = list[list.length - 1];
             state.threads.set(String(id), {
                 lastMsg: last?.message || 'No messages yet',
@@ -186,6 +187,14 @@
                 unread: false,
                 messages: list
             });
+            if (wasUnread) {
+                const msgEl = $('#sidebarMessageCount');
+                if (msgEl) {
+                    const nextVal = Math.max(0, Number(msgEl.textContent || 0) - 1);
+                    msgEl.textContent = String(nextVal);
+                }
+                window.ewBrandPortal?.syncCollabUnreadBadge?.();
+            }
             renderConversationList();
 
             box.innerHTML = list.length

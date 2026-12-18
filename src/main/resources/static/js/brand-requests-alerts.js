@@ -95,6 +95,7 @@
             $('#sidebarNotificationCount').textContent = String(unreadCount);
             $('#sidebarNotificationCount').hidden = false;
         }
+        window.ewBrandPortal?.syncCollabUnreadBadge?.();
         if ($('#raMarkAllReadBtn')) {
             $('#raMarkAllReadBtn').disabled = unreadCount === 0;
         }

@@ -57,10 +57,14 @@
         if (!lockedName) return;
         const sideName = document.getElementById('sidebarBrandName');
         const sideMark = document.getElementById('sidebarBrandMark');
+        const sideProfName = document.getElementById('sidebarProfileCompanyName');
+        const sideProfAv = document.getElementById('sidebarProfileAvatar');
         const topLabel = document.getElementById('brandLabel');
         const emailLabel = document.getElementById('accountEmailLabel');
         if (sideName && sideName.textContent.trim() !== lockedName) sideName.textContent = lockedName;
         if (sideMark) sideMark.textContent = lockedName.charAt(0).toUpperCase();
+        if (sideProfName && sideProfName.textContent.trim() !== lockedName) sideProfName.textContent = lockedName;
+        if (sideProfAv && !sideProfAv.querySelector('img')) sideProfAv.textContent = lockedName.charAt(0).toUpperCase();
         if (topLabel && topLabel.textContent.trim() !== lockedName) topLabel.textContent = lockedName;
         if (emailLabel && lockedEmail && emailLabel.textContent.trim() !== lockedEmail) emailLabel.textContent = lockedEmail;
     }

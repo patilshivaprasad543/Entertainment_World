@@ -290,7 +290,7 @@
         try {
             const rule = await api(`/api/v1/brand/${me.brandId}/sop-rules`);
             const text = String(rule.pinnedSopChecklist || '').trim();
-            const targets = ['page-campaigns', 'page-contracts'];
+            const targets = ['page-contracts'];
             targets.forEach((secId) => {
                 const sec = document.getElementById(secId);
                 if (!sec) return;
@@ -472,7 +472,7 @@
                 }
             });
             renderPinnedSopChecklist();
-            renderCampaignWorkflowPanel();
+            document.getElementById('ew-campaign-workflow-panel')?.remove();
             if (me.workspaceRole === 'ADMIN') {
                 renderAdminGovernancePanel();
             }
