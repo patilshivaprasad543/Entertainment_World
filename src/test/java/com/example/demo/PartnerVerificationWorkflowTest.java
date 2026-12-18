@@ -72,7 +72,7 @@ class PartnerVerificationWorkflowTest {
         record PartnerCase(String registerUrl, String loginUrl, UserRole role, String expectedRedirect) {}
         List<PartnerCase> cases = List.of(
                 new PartnerCase("/api/auth/events/register", "/api/auth/events/login", UserRole.EVENT_MANAGEMENT, "/dashboards/events.html"),
-                new PartnerCase("/api/auth/casting/register", "/api/auth/casting/login", UserRole.CASTING, "/passes.html"),
+                new PartnerCase("/api/auth/casting/register", "/api/auth/casting/login", UserRole.CASTING, "/dashboard.html"),
                 new PartnerCase("/api/auth/brands/register", "/api/auth/brands/login", UserRole.BRAND, "/dashboards/brands.html")
         );
 
@@ -179,5 +179,59 @@ class PartnerVerificationWorkflowTest {
 
         mockMvc.perform(get("/api/public/venues"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void castingCompanyRequiresManualAdminApprovalAndMonitoringApproveUnlocksDashboard() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(wac).build();
+        MockHttpSession adminSession = loginAdmin(mockMvc);
+        String email = "casting-sync-" + System.currentTimeMillis() + "@test-ew.com";
+        markOtpVerified(email, UserRole.CASTING);
+        MockMultipartFile logo = new MockMultipartFile(
+                "companyLogo", "logo.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1, 2, 3, 4});
+
+        mockMvc.perform(multipart("/api/auth/register")
+                        .file(logo)
+                        .param("representativeName", "Manual Check Rep")
+                        .param("companyName", "Manual Check Studio")
+                        .param("companyEmail", email)
+                        .param("contactNumber", "+91 9876543210")
+                        .param("password", "secret1234")
+                        .param("confirmPassword", "secret1234")
+                        .param("companyAddress", "123 Studio Rd")
+                        .param("city", "Bengaluru")
+                        .param("state", "Karnataka")
+                        .param("country", "India")
+                        .param("companyDescription", "Casting studio awaiting manual admin approval")
+                        .param("termsAccepted", "true"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.company.accountStatus").value("Pending"))
+                .andExpect(jsonPath("$.redirectTarget").value("/company-status.html"));
+
+        // Before Admin approval, company login routes to /company-status.html (never auto-approved)
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"secret1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.accountStatus").value("Pending"))
+                .andExpect(jsonPath("$.redirectTarget").value("/company-status.html"));
+
+        UserAccount saved = userAccountRepository.findByEmailAndRole(email, UserRole.CASTING).orElseThrow();
+
+        // Admin approves via Users & Partners Live Database Users endpoint (/api/admin/monitoring/users/{id}/status)
+        mockMvc.perform(post("/api/admin/monitoring/users/" + saved.getId() + "/status")
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("APPROVED"));
+
+        // After manual Admin approval, company login unlocks /dashboard.html
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"secret1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.accountStatus").value("Approved"))
+                .andExpect(jsonPath("$.redirectTarget").value("/dashboard.html"));
     }
 }

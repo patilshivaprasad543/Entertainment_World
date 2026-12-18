@@ -952,6 +952,7 @@
     async function renderMutualConnect(body, notifyFn) {
         const toast = notifyFn || showHubMsg;
         const net = await api('/api/platform/network');
+        const hasActivePass = net?.hasActivePass !== false;
         const isCastingPortal = String(me?.role || '').toUpperCase() === 'CASTING';
         const allowMemberRole = (p) => {
             if (!isCastingPortal) return true;
@@ -975,16 +976,24 @@
             const fOut = outgoing.filter(match);
             const fDisc = discover.filter(match);
 
-            const rowCard = (p, actionHtml) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">
-                    <div style="min-width:0;">
+            const rowCard = (p, actionHtml) => {
+                const locked = !hasActivePass || p.requiresPass;
+                const inner = `
+                    <div style="min-width:0;${locked ? 'filter:blur(6px);user-select:none;pointer-events:none;' : ''}">
                         <div style="font-weight:700;font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.organizationName || p.fullName)}</div>
                         <div style="font-size:11.5px;color:#64748b;">${esc(p.roleDisplayName || p.role)}${p.city ? ' • ' + esc(p.city) : ''}</div>
                     </div>
-                    <div style="display:flex;gap:5px;flex-shrink:0;">${actionHtml}</div>
+                    <div style="display:flex;gap:5px;flex-shrink:0;">${locked ? '<span style="font-size:11px;font-weight:700;color:#b91c1c;background:#fee2e2;padding:4px 8px;border-radius:8px;">🔒 Pass Required</span>' : actionHtml}</div>`;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">${inner}</div>`;
+            };
+
+            const passBannerHtml = hasActivePass ? '' : `
+                <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
+                    <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
                 </div>`;
 
             body.innerHTML = `
+                ${passBannerHtml}
                 <div style="display:flex;gap:6px;margin-bottom:10px;">
                     <input id="ew-mc-search" type="search" value="${esc(qVal)}" placeholder="Search people across all portals..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
                     <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">
@@ -1433,6 +1442,15 @@
         bindHubPromoPostActions(body, 'ew-hub-cp', posts, () => renderCastingPromoPosts(body), '/api/platform/casting-posts');
     }
 
+    function isPromoPostExpired(p) {
+        if (!p || typeof p !== 'object') return false;
+        const raw = String(p.eventDate || p.postDate || p.offerEndDate || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return raw < today;
+    }
+
     async function mountDashboardCastingPostsBanner() {
         ensureHubPromoCardStyles();
         const roleHint = getDashboardRoleHint();
@@ -1445,7 +1463,11 @@
         } catch (_) {
             return;
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-casting-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-casting-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1530,18 +1552,7 @@
                 -webkit-backdrop-filter: blur(12px);
             }
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="ACTOR"],
-            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"] {
-                --ew-ann-bg: rgba(24, 11, 15, 0.78);
-                --ew-ann-card-bg: rgba(38, 16, 22, 0.86);
-                --ew-ann-border: rgba(255, 214, 170, 0.24);
-                --ew-ann-accent: #dc2626;
-                --ew-ann-head: #fde68a;
-                --ew-ann-title: #fff7ed;
-                --ew-ann-text: #ead6d0;
-                --ew-ann-muted: rgba(253, 230, 138, 0.78);
-                --ew-ann-pill-bg: rgba(220, 38, 38, 0.24);
-                --ew-ann-pill-ink: #fecaca;
-            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"],
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="USER"] {
                 --ew-ann-bg: rgba(255, 250, 240, 0.84);
                 --ew-ann-card-bg: rgba(255, 255, 255, 0.90);
@@ -1774,7 +1785,11 @@
                 return;
             }
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-event-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-event-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1816,8 +1831,15 @@
             api('/api/platform/notifications?size=25'),
             isAdminPage ? Promise.resolve([]) : api('/api/platform/announcements').catch(() => [])
         ]);
-        const items = data.items || [];
-        const annList = Array.isArray(anns) ? anns : [];
+        const items = [...(data.items || [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const annList = [...(Array.isArray(anns) ? anns : [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const fmtHubTs = (raw) => {
+            if (!raw) return '';
+            const s = String(raw).trim();
+            const d = new Date(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+            if (Number.isNaN(d.getTime())) return s;
+            return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        };
         const unreadCnt = Number(data.unreadCount || 0);
         const pickIcon = (title = '') => {
             const t = title.toLowerCase();
@@ -1841,6 +1863,7 @@
                                 <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:#dbeafe;color:#1e40af;">${esc(a.audience || 'Announcement')}</span>
                             </div>
                             <div style="font-size:12px;color:#334155;margin-top:3px;line-height:1.4;">${esc(a.message)}</div>
+                            ${a.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(a.createdAt))}</div>` : ''}
                         </div>
                     `).join('')}
                 </div>
@@ -1861,6 +1884,7 @@
                             ${n.read ? '<span style="font-size:11px;color:#64748b;font-weight:600;">Read</span>' : `<button type="button" class="ew-notif-readone" data-id="${n.id}">Mark Read</button>`}
                         </div>
                         <div style="font-size:12px;color:#475569;margin-top:3px;line-height:1.4;">${esc(n.message)}</div>
+                        ${n.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(n.createdAt))}</div>` : ''}
                     </div>
                 </div>
             `).join('') : '<p style="color:#64748b;text-align:center;padding:18px 0;">No workflow notifications yet.</p>'}
@@ -2067,7 +2091,7 @@
         if (!iso) return '';
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
     }
 
     function formatTimeLabel(iso) {
@@ -2078,9 +2102,10 @@
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
-        if (diffDays === 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (diffDays === 1) return 'Yesterday';
-        return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const hm = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        if (diffDays === 0) return hm;
+        if (diffDays === 1) return `Yesterday, ${hm}`;
+        return `${d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}, ${hm}`;
     }
 
     async function renderMessages(body, isPoll) {
@@ -2528,10 +2553,10 @@
         const countEl = document.getElementById('ew-wf-thread-search-count');
         if (clearBtn) clearBtn.style.display = wfThreadSearchQuery ? 'inline-flex' : 'none';
 
-        const visibleMsgs = q
+        const visibleMsgs = (q
             ? list.filter(m => String(m.messageText || '').toLowerCase().includes(q)
                 || String(m.attachmentName || '').toLowerCase().includes(q))
-            : list;
+            : [...list]).sort((a, b) => (Date.parse(b.sentAt || '') - Date.parse(a.sentAt || '')) || (Number(b.id || 0) - Number(a.id || 0)));
 
         if (countEl) {
             if (q) {
@@ -2590,7 +2615,7 @@
             : (q
                 ? `<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages matched &ldquo;${esc(wfThreadSearchQuery)}&rdquo;.</p>`
                 : '<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages yet. Say hello! 👋</p>');
-        box.scrollTop = box.scrollHeight;
+        box.scrollTop = 0;
     }
 
     async function loadThread(isPoll) {
@@ -2618,6 +2643,22 @@
         }).catch(() => {});
     }
 
+    let supportPollTimer = null;
+    let supportSyncHandler = null;
+
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
     async function renderSupport(body) {
         const tickets = await api('/api/platform/support/tickets');
         const isAdmin = me && me.role === 'ADMIN';
@@ -2632,15 +2673,66 @@
                     <button type="submit" style="padding:7px 12px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Raise Ticket</button>
                 </div>
             </form>` : ''}
-            <div>${tickets.length ? tickets.map(t => `
-                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:6px;">
-                    <strong>${esc(t.ticketCode)}</strong>: ${esc(t.subject)} [<b>${esc(t.status)}</b>]
-                    <div style="font-size:12px;color:#475569;">${esc(t.description)}</div>
-                    ${t.adminResponse ? `<div style="font-size:12px;color:#0369a1;margin-top:3px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
-                    ${isAdmin && t.status !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:5px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
-                </div>
-            `).join('') : '<p style="color:#64748b;">No support tickets yet.</p>'}</div>
+            <div id="ew-tkt-list"></div>
         `;
+        const listEl = body.querySelector('#ew-tkt-list');
+
+        const refreshList = async () => {
+            const latest = await api('/api/platform/support/tickets');
+            renderList(Array.isArray(latest) ? latest : []);
+        };
+
+        function renderList(rows) {
+            if (!listEl) return;
+            listEl.innerHTML = rows.length ? rows.map(t => {
+                const st = String(t.status || 'OPEN').toUpperCase();
+                const badgeBg = st === 'RESOLVED' ? '#dcfce7' : (st === 'IN_PROGRESS' ? '#dbeafe' : '#fef3c7');
+                const badgeFg = st === 'RESOLVED' ? '#166534' : (st === 'IN_PROGRESS' ? '#1d4ed8' : '#92400e');
+                return `
+                <div class="ew-tkt-card" data-id="${t.id}" role="button" tabindex="0" style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;background:#fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div><strong>${esc(t.ticketCode || ('TKT-' + t.id))}</strong>: ${esc(t.subject)}</div>
+                        <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:${badgeBg};color:${badgeFg};">${esc(st)}</span>
+                    </div>
+                    <div style="font-size:12px;color:#475569;margin-top:4px;">${esc(t.description)}</div>
+                    ${t.adminResponse ? `<div style="font-size:12px;color:#166534;font-weight:600;margin-top:4px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
+                    <div style="font-size:11px;color:#64748b;margin-top:4px;">Click ticket to view full details &amp; replies</div>
+                    ${isAdmin && st !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
+                </div>`;
+            }).join('') : '<p style="color:#64748b;">No support tickets yet.</p>';
+
+            listEl.querySelectorAll('.ew-tkt-res').forEach(btn => {
+                btn.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    const id = btn.dataset.id;
+                    await api(`/api/platform/support/tickets/${id}/status`, {
+                        method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
+                    });
+                    showHubMsg('Ticket resolved!');
+                    await refreshList();
+                    window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
+                    window.EWTicketModal?.refreshIfOpen?.(id);
+                });
+            });
+
+            listEl.querySelectorAll('.ew-tkt-card').forEach(card => {
+                const openIt = () => openSupportTicketPopout(card.dataset.id, { isAdmin, onUpdated: refreshList })
+                    .catch(err => showHubMsg(err.message || 'Could not open ticket.', true));
+                card.addEventListener('click', (ev) => {
+                    if (ev.target.closest('.ew-tkt-res')) return;
+                    openIt();
+                });
+                card.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        openIt();
+                    }
+                });
+            });
+        }
+
+        renderList(Array.isArray(tickets) ? tickets : []);
+
         document.getElementById('ew-tkt-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             await api('/api/platform/support/tickets', {
@@ -2652,18 +2744,31 @@
                     priority: document.getElementById('ew-tkt-pri').value
                 })
             });
+            e.target.reset();
             showHubMsg('Support ticket created!');
-            await renderSupport(body);
+            await refreshList();
+            window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
         });
-        body.querySelectorAll('.ew-tkt-res').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                await api(`/api/platform/support/tickets/${btn.dataset.id}/status`, {
-                    method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
-                });
-                showHubMsg('Ticket resolved!');
-                await renderSupport(body);
-            });
-        });
+
+        if (supportPollTimer) clearInterval(supportPollTimer);
+        if (supportSyncHandler) window.removeEventListener('ew:ticket-updated', supportSyncHandler);
+        supportSyncHandler = () => {
+            if (listEl && document.body.contains(listEl)) {
+                refreshList().catch(() => {});
+            }
+        };
+        window.addEventListener('ew:ticket-updated', supportSyncHandler);
+        supportPollTimer = setInterval(() => {
+            if (!listEl || !document.body.contains(listEl)) {
+                clearInterval(supportPollTimer);
+                supportPollTimer = null;
+                return;
+            }
+            if (document.visibilityState === 'visible') {
+                refreshList().catch(() => {});
+                window.EWTicketModal?.refreshIfOpen?.();
+            }
+        }, 12000);
     }
 
     async function renderSubscriptions(body) {

@@ -74,7 +74,7 @@ public class CastingProductionController {
             @RequestParam(value = "projectId", required = false) Long projectId,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         authHelper.requireCompanyOwner(session);
         List<ProductionScheduleItem> rows = projectId != null
                 ? scheduleRepo.findByProjectIdOrderByScheduleDateAscIdDesc(projectId).stream()
@@ -226,7 +226,8 @@ public class CastingProductionController {
             @RequestParam(value = "projectId", required = false) Long projectId,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireCompanyOwner(session);
         List<Long> projIds = projectId != null ? List.of(projectId)
                 : projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId()).stream()
@@ -246,7 +247,7 @@ public class CastingProductionController {
                     m.put("roleName", pa.getRoleName());
                     m.put("applicationStatus", pa.getStatus());
                     m.put("projectId", pa.getProjectId());
-                    return m;
+                    return activePass ? m : authHelper.redactLockedTalentMap(m);
                 }).toList();
         return ResponseEntity.ok(out);
     }
@@ -259,7 +260,7 @@ public class CastingProductionController {
             @RequestParam(value = "projectId", required = false) Long projectId,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         authHelper.requireCompanyOwner(session);
         List<CastingProject> projects = projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId());
         List<ProjectBudgetItem> items = projectId != null
@@ -330,7 +331,7 @@ public class CastingProductionController {
     @GetMapping("/settings")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getSettings(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         authHelper.requireCompanyOwner(session);
         Map<String, Object> prefs = parsePrefs(company.getStudioPreferencesJson());
         prefs.putIfAbsent("autoNotifyApplications", true);

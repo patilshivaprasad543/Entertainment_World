@@ -40,6 +40,7 @@ window.EW_OPS = (() => {
   }
 
   let audState = { projectId: '', status: 'ALL', mode: 'ALL', professionalType: 'ALL', data: null };
+  let reqState = { projectId: '', tab: 'ALL', professionalType: 'ALL', data: null };
   let selState = { projectId: '', professionalType: 'ALL', compareIds: [] };
   let msgState = { channel: 'ALL', artistId: '' };
   let teamState = { members: [], projects: [] };
@@ -66,7 +67,10 @@ window.EW_OPS = (() => {
             <h2>Audition Management</h2>
             <p class="dash-sub">Schedule online or studio auditions, review self-tapes, record panel ratings and reschedule slots.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Schedule Audition</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('audition-requests')">📨 Track Requests &amp; Acceptance →</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Schedule Audition</button>
+          </div>
         </div>
 
         <div class="kpi-grid" style="grid-template-columns:repeat(5, 1fr); margin-bottom:18px;">
@@ -98,41 +102,44 @@ window.EW_OPS = (() => {
         ${list.length ? `
           <div style="display:grid; gap:14px;">
             ${list.map(a => `
-              <div class="card" style="padding:18px 20px; display:grid; grid-template-columns:minmax(0,1.6fr) minmax(130px,0.8fr) auto; gap:16px; align-items:center;">
-                <div style="display:flex; gap:14px; align-items:center; min-width:0;">
-                  <img src="${EW.esc(a.artistAvatar)}" style="width:62px; height:62px; border-radius:14px; object-fit:cover; flex-shrink:0;">
-                  <div style="min-width:0;">
-                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
-                      <strong style="font-size:1rem;">${EW.esc(a.artistName)}</strong>
-                      <span class="badge badge-neutral" style="background:${a.professionalType === 'INFLUENCER' ? '#EDE9FE' : '#F1F5F9'}; color:${a.professionalType === 'INFLUENCER' ? '#6D28D9' : '#334155'};">${a.professionalType === 'INFLUENCER' ? 'Influencer' : 'Actor'}</span>
-                      <span class="badge badge-neutral">${EW.esc(a.artistCategory)}</span>
-                      <span class="badge ${opBadge(a.status)}">${EW.esc(a.status)}</span>
-                      <span class="badge badge-neutral">${EW.esc(a.auditionMode)}</span>
-                      ${a.applicationStatus ? `<span class="badge ${opBadge(a.applicationStatus)}">Cast: ${EW.esc(a.applicationStatus)}</span>` : ''}
-                      ${a.offerStatus ? `<span class="badge ${opBadge(a.offerStatus)}">${EW.esc(a.offerStatus)}</span>` : ''}
+              <div class="card" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                  <div style="display:flex; gap:14px; align-items:flex-start; flex:1 1 360px; min-width:0;">
+                    <img src="${EW.safeImg(a.artistAvatar, a.artistName)}" alt="${EW.esc(a.artistName)}" style="width:62px; height:62px; border-radius:14px; object-fit:cover; object-position:center top; flex-shrink:0;">
+                    <div style="flex:1; min-width:0;">
+                      <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-bottom:5px;">
+                        <strong style="font-size:1.02rem; color:var(--head);">${EW.esc(a.artistName)}</strong>
+                        <span class="badge badge-neutral">${a.professionalType === 'INFLUENCER' ? 'Influencer' : 'Actor'}</span>
+                        <span class="badge badge-neutral">${EW.esc(a.artistCategory)}</span>
+                        <span class="badge ${opBadge(a.status)}">${EW.esc(a.status)}</span>
+                        <span class="badge badge-neutral">${EW.esc(a.auditionMode)}</span>
+                        ${a.applicationStatus ? `<span class="badge ${opBadge(a.applicationStatus)}">Cast: ${EW.esc(a.applicationStatus)}</span>` : ''}
+                        ${a.offerStatus ? `<span class="badge ${opBadge(a.offerStatus)}">${EW.esc(a.offerStatus)}</span>` : ''}
+                      </div>
+                      <div style="font-size:0.84rem; color:var(--text-muted); line-height:1.45;">
+                        Project: <strong style="color:var(--ink);">${EW.esc(a.projectTitle)}</strong> · Role: <strong>${EW.esc(a.roleName || 'Candidate')}</strong>
+                      </div>
+                      <div style="font-size:0.82rem; color:var(--text-body); margin-top:4px; line-height:1.45; overflow-wrap:break-word;">
+                        📅 <strong>${EW.esc(a.auditionDate)}</strong> at <strong>${EW.esc(a.auditionTime)}</strong> · 📍 <span style="word-break:break-all;">${EW.esc(a.locationOrLink || '—')}</span>
+                      </div>
+                      ${a.rescheduleRequestedDate || a.rescheduleReason ? `<div style="font-size:0.78rem; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.3); padding:4px 8px; border-radius:8px; margin-top:6px; display:inline-block;">🔄 Reschedule Requested: <strong>${EW.esc(a.rescheduleRequestedDate || '')} ${EW.esc(a.rescheduleRequestedTime || '')}</strong> ${a.rescheduleReason ? '— ' + EW.esc(a.rescheduleReason) : ''}</div>` : ''}
+                      ${a.feedback ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Panel note: "${EW.esc(a.feedback)}"</div>` : ''}
                     </div>
-                    <div style="font-size:0.84rem; color:var(--text-muted);">
-                      Project: <strong style="color:var(--text-dark);">${EW.esc(a.projectTitle)}</strong> · Role: <strong>${EW.esc(a.roleName || 'Candidate')}</strong>
-                    </div>
-                    <div style="font-size:0.82rem; color:var(--text-body); margin-top:4px; overflow-wrap:anywhere; word-break:break-word;">
-                      📅 <strong>${EW.esc(a.auditionDate)}</strong> at <strong>${EW.esc(a.auditionTime)}</strong> · 📍 ${EW.esc(a.locationOrLink || '—')}
-                    </div>
-                    ${a.rescheduleRequestedDate || a.rescheduleReason ? `<div style="font-size:0.78rem; color:#B45309; background:#FEF3C7; padding:4px 8px; border-radius:8px; margin-top:4px; display:inline-block;">🔄 Reschedule Requested: <strong>${EW.esc(a.rescheduleRequestedDate || '')} ${EW.esc(a.rescheduleRequestedTime || '')}</strong> ${a.rescheduleReason ? '— ' + EW.esc(a.rescheduleReason) : ''}</div>` : ''}
-                    ${a.feedback ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Panel note: "${EW.esc(a.feedback)}"</div>` : ''}
+                  </div>
+                  <div style="text-align:right; flex-shrink:0; min-width:120px;">
+                    <div style="margin-bottom:4px;">${stars(a.rating)}</div>
+                    <div style="font-size:0.78rem; color:var(--text-muted);">${a.invitationSent ? '✓ Invitation sent' : 'Pending invite'}</div>
                   </div>
                 </div>
-                <div>
-                  <div style="margin-bottom:6px;">${stars(a.rating)}</div>
-                  <div style="font-size:0.78rem; color:var(--text-muted);">${a.invitationSent ? '✓ Invitation sent' : 'Pending invite'}</div>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--border-light);">
                   ${a.auditionVideoUrl ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="playVideoModal('${EW.esc(a.auditionVideoUrl)}', '${EW.esc(a.artistName)} — Audition Reel')">▶ Video</button>` : ''}
                   ${a.status !== 'CANCELLED' && a.applicationStatus !== 'SELECTED' && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.quickAuditionDecision(${a.id}, 'SELECTED')">✓ Select Candidate</button>` : ''}
                   ${a.status !== 'CANCELLED' && a.applicationStatus !== 'SHORTLISTED' && a.applicationStatus !== 'SELECTED' && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.quickAuditionDecision(${a.id}, 'SHORTLISTED')">★ Shortlist</button>` : ''}
                   ${a.applicationId && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openSendOfferModal({applicationId:${a.applicationId}, artistName:'${EW.esc(a.artistName)}', projectTitle:'${EW.esc(a.projectTitle)}', assignedRole:'${EW.esc(a.assignedRole || a.roleName || '')}'})">🎁 Send Offer</button>` : ''}
                   <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id})">Review / Reschedule</button>
+                  ${['COMPLETED', 'DECLINED', 'RESCHEDULE_REQUESTED'].includes(String(a.status || '').toUpperCase()) && !['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED'].includes(String(a.applicationStatus || '').toUpperCase()) ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id}, 'REAUDITION')">🔁 Re-Audition</button>` : ''}
                   ${a.status !== 'CANCELLED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.quickCancelAudition(${a.id})">Cancel</button>` : ''}
-                  <button type="button" class="btn btn-outline-dark btn-sm" style="color:#9B1C1C;" onclick="EW_OPS.deleteAudition(${a.id})">🗑</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="color:#fda4af;" onclick="EW_OPS.deleteAudition(${a.id})">🗑</button>
                 </div>
               </div>`).join('')}
           </div>` : emptyState('No Auditions Found', 'Schedule an online video call or in-person audition to manage slots and record feedback.', '<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Schedule First Audition</button>')}`;
@@ -148,6 +155,10 @@ window.EW_OPS = (() => {
   }
 
   async function openScheduleAuditionModal(prefillArtistId = '', prefillProjectId = '', prefillAppId = '', prefillRole = '') {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass before scheduling auditions or sending invites.');
+      return;
+    }
     try {
       const data = audState.data || await EW.api('/api/dashboard/ops/auditions');
       audState.data = data;
@@ -257,21 +268,44 @@ window.EW_OPS = (() => {
     }
   }
 
-  function openReviewAuditionModal(id) {
-    const a = (audState.data?.auditions || []).find(x => x.id === id);
+  function openReviewAuditionModal(id, presetAction = '') {
+    const a = (audState.data?.auditions || reqState.data?.auditions || []).find(x => x.id === id);
     if (!a) return;
+    const reqInfo = classifyAuditionRequest(a);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const nextSlotDefault = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const defaultDateVal = (presetAction === 'REAUDITION' && (!a.auditionDate || String(a.auditionDate) <= todayIso))
+      ? nextSlotDefault
+      : (a.rescheduleRequestedDate || a.auditionDate || nextSlotDefault);
+    const defaultTimeVal = a.rescheduleRequestedTime || a.auditionTime || '11:00 AM';
+
+    const doneAppStatuses = ['AUDITION_COMPLETED', 'SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED', 'REJECTED'];
+    const slotDoneInitially = !['RESCHEDULED', 'REAUDITION'].includes(String(presetAction || '').toUpperCase())
+      && (['COMPLETED', 'CANCELLED'].includes(String(presetAction || a.status || '').toUpperCase())
+        || (!presetAction && doneAppStatuses.includes(String(a.applicationStatus || '').toUpperCase())));
+
     document.getElementById('am-title').textContent = `Review / Reschedule — ${a.artistName}`;
     document.getElementById('am-body').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid var(--border-light); margin-bottom:12px;">
+        <div style="font-size:0.82rem; color:var(--text-muted);">
+          Actor Status: <span class="badge ${reqInfo.badgeCls}">${reqInfo.label}</span>
+        </div>
+        ${a.applicationStatus ? `<div style="font-size:0.82rem; color:var(--text-muted);">Candidate Stage: <span class="badge ${opBadge(a.applicationStatus)}">${EW.esc(a.applicationStatus)}</span></div>` : ''}
+      </div>
       ${(a.rescheduleRequestedDate || a.rescheduleReason) ? `
-        <div style="padding:10px 12px; border-radius:10px; background:#FEF3C7; color:#92400E; font-size:0.84rem; margin-bottom:12px;">
+        <div style="padding:10px 12px; border-radius:10px; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.34); color:#fde68a; font-size:0.84rem; margin-bottom:12px;">
           <strong>Actor Reschedule Request:</strong> ${EW.esc(a.rescheduleRequestedDate || 'Flexible Date')} ${EW.esc(a.rescheduleRequestedTime || '')}
           ${a.rescheduleReason ? `<div style="margin-top:3px;">Reason: "${EW.esc(a.rescheduleReason)}"</div>` : ''}
         </div>` : ''}
       <form id="ops-aud-edit-form" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div>
-          <label class="form-label">Status</label>
+          <label class="form-label">Casting Company Action (Slot)</label>
           <select name="status" class="form-select">
-            ${['SCHEDULED', 'CONFIRMED', 'ACCEPTED', 'RESCHEDULE_REQUESTED', 'RESCHEDULED', 'COMPLETED', 'DECLINED', 'CANCELLED'].map(s => `<option ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            <option value="" ${!presetAction ? 'selected' : ''}>-- Keep Current (${EW.esc(a.status || 'SCHEDULED')}) --</option>
+            <option value="COMPLETED" ${presetAction === 'COMPLETED' ? 'selected' : ''}>Audition Completed</option>
+            <option value="RESCHEDULED" ${presetAction === 'RESCHEDULED' ? 'selected' : ''}>Reschedule This Slot (New Date/Time)</option>
+            <option value="REAUDITION" ${presetAction === 'REAUDITION' ? 'selected' : ''}>🔁 Re-Audition / 2nd Chance (New Invite)</option>
+            <option value="CANCELLED" ${presetAction === 'CANCELLED' ? 'selected' : ''}>Cancel Audition</option>
           </select>
         </div>
         <div>
@@ -282,13 +316,13 @@ window.EW_OPS = (() => {
         </div>
         <div>
           <label class="form-label">Date</label>
-          <input type="date" name="auditionDate" class="form-control" value="${EW.esc(a.auditionDate)}">
+          <input type="date" name="auditionDate" class="form-control" value="${EW.esc(defaultDateVal)}">
         </div>
         <div>
           <label class="form-label">Time</label>
-          <input name="auditionTime" class="form-control" value="${EW.esc(a.auditionTime)}">
+          <input name="auditionTime" class="form-control" value="${EW.esc(defaultTimeVal)}">
         </div>
-        <div style="grid-column:span 2;">
+        <div id="ops-aud-link-wrap" style="grid-column:span 2;${slotDoneInitially ? ' display:none;' : ''}">
           <label class="form-label">Venue / Meeting Link</label>
           <input name="locationOrLink" class="form-control" value="${EW.esc(a.locationOrLink || '')}">
         </div>
@@ -304,14 +338,14 @@ window.EW_OPS = (() => {
           <input name="auditionVideoUrl" class="form-control" value="${EW.esc(a.auditionVideoUrl || '')}">
         </div>
         <div>
-          <label class="form-label">Post-Audition Candidate Decision</label>
+          <label class="form-label">Casting Decision (Notify Candidate)</label>
           <select name="candidateDecision" class="form-select">
-            <option value="">-- Keep Current (${EW.esc(a.applicationStatus || 'Audition Completed')}) --</option>
+            <option value="">-- Keep Current (${EW.esc(a.applicationStatus || 'Pending')}) --</option>
             <option value="AUDITION_COMPLETED" ${a.applicationStatus === 'AUDITION_COMPLETED' ? 'selected' : ''}>Move to Audition Completed</option>
             <option value="SHORTLISTED" ${a.applicationStatus === 'SHORTLISTED' && !a.backupCandidate ? 'selected' : ''}>★ Shortlist Candidate</option>
-            <option value="SELECTED" ${a.applicationStatus === 'SELECTED' ? 'selected' : ''}>✓ Select Final Candidate for Role</option>
+            <option value="SELECTED" ${a.applicationStatus === 'SELECTED' ? 'selected' : ''}>✓ Select &amp; Notify Actor (Final Cast)</option>
             <option value="BACKUP" ${a.backupCandidate ? 'selected' : ''}>🛟 Mark as Backup Artist</option>
-            <option value="REJECTED" ${a.applicationStatus === 'REJECTED' ? 'selected' : ''}>✕ Reject Candidate</option>
+            <option value="REJECTED" ${a.applicationStatus === 'REJECTED' ? 'selected' : ''}>✕ Decline / Reject Candidate</option>
           </select>
         </div>
         <div>
@@ -328,23 +362,86 @@ window.EW_OPS = (() => {
           </label>
         </div>
         <div style="grid-column:span 2; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <span style="font-size:0.78rem; color:var(--text-muted);">Tip: Select candidate here or save &amp; send formal Role Offer immediately.</span>
-          <div style="display:flex; gap:8px;">
+          <span style="font-size:0.78rem; color:var(--text-muted);">Re-Audition sends a fresh 2nd-chance invite; Selecting sends a final selection notice.</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="ops-aud-reaudition-btn" class="btn btn-outline-dark btn-sm">🔁 Re-Audition (2nd Chance)</button>
+            <button type="button" id="ops-aud-select-notify-btn" class="btn btn-primary btn-sm">✓ Select &amp; Notify Actor</button>
             <button type="button" id="ops-aud-save-offer-btn" class="btn btn-dark btn-sm">Select &amp; Send Offer →</button>
-            <button type="submit" class="btn btn-primary">Save Audition &amp; Decision</button>
+            <button type="submit" class="btn btn-outline-dark btn-sm">Save Changes</button>
           </div>
         </div>
       </form>`;
     document.getElementById('artist-modal').classList.add('open');
 
-    async function saveAuditionModalForm(andOpenOffer = false) {
+    const slotSelect = document.querySelector('#ops-aud-edit-form select[name="status"]');
+    const linkWrap = document.getElementById('ops-aud-link-wrap');
+    function syncAuditionLinkVisibility() {
+      if (!linkWrap || !slotSelect) return;
+      const val = String(slotSelect.value || '').toUpperCase();
+      const effective = val || String(a.status || 'SCHEDULED').toUpperCase();
+      const appDone = !val && doneAppStatuses.includes(String(a.applicationStatus || '').toUpperCase());
+      const hideLink = !['RESCHEDULED', 'REAUDITION'].includes(val)
+        && (['COMPLETED', 'CANCELLED'].includes(effective) || appDone);
+      linkWrap.style.display = hideLink ? 'none' : '';
+    }
+    if (slotSelect) {
+      slotSelect.addEventListener('change', syncAuditionLinkVisibility);
+    }
+
+    async function saveAuditionModalForm(mode = 'save') {
       const formEl = document.getElementById('ops-aud-edit-form');
       const fd = new FormData(formEl);
       const payload = Object.fromEntries(fd.entries());
       payload.shareEvaluationWithActor = fd.has('shareEvaluationWithActor');
-      if (andOpenOffer) {
+      if (!payload.status) delete payload.status;
+      if (linkWrap && linkWrap.style.display === 'none' && mode !== 'reaudition' && payload.status !== 'REAUDITION') {
+        delete payload.locationOrLink;
+      }
+
+      if (mode === 'reaudition' || payload.status === 'REAUDITION') {
+        const roleLabel = payload.assignedRole || a.assignedRole || a.roleName || 'Role';
+        if (String(a.status || '').toUpperCase() !== 'COMPLETED' && String(a.status || '').toUpperCase() !== 'CANCELLED') {
+          await EW.api(`/api/dashboard/ops/auditions/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              status: 'COMPLETED',
+              rating: payload.rating || null,
+              feedback: payload.feedback || null,
+              shareEvaluationWithActor: payload.shareEvaluationWithActor
+            })
+          });
+        }
+        await EW.api('/api/dashboard/ops/auditions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId: a.projectId,
+            artistId: a.artistId,
+            applicationId: a.applicationId || '',
+            roleName: roleLabel,
+            auditionMode: payload.auditionMode || a.auditionMode || 'Online',
+            auditionDate: payload.auditionDate || nextSlotDefault,
+            auditionTime: payload.auditionTime || '11:00 AM',
+            locationOrLink: (linkWrap && linkWrap.style.display === 'none') ? '' : (payload.locationOrLink || ''),
+            invitationMessage: `Re-audition / Second Chance round scheduled for '${a.projectTitle || 'Project'}' (${roleLabel}) on ${payload.auditionDate || nextSlotDefault} at ${payload.auditionTime || '11:00 AM'}.${payload.feedback ? ' Note: ' + payload.feedback : ''}`,
+            shareEvaluationWithActor: payload.shareEvaluationWithActor
+          })
+        });
+        closeArtistModal();
+        EW.toast('Re-audition (2nd Chance) scheduled & notification sent to actor!');
+        if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
+        if (document.querySelector('.side-link[data-sec="audition-requests"]')?.classList.contains('active')) {
+          renderAuditionRequestsTracker();
+        } else {
+          renderAuditions();
+        }
+        return;
+      }
+
+      if (mode === 'offer' || mode === 'select_notify') {
         payload.status = 'COMPLETED';
-        if (!payload.candidateDecision) payload.candidateDecision = 'SELECTED';
+        payload.candidateDecision = 'SELECTED';
       }
       const updatedAud = await EW.api(`/api/dashboard/ops/auditions/${id}`, {
         method: 'PUT',
@@ -352,15 +449,25 @@ window.EW_OPS = (() => {
         body: JSON.stringify(payload)
       });
       closeArtistModal();
-      EW.toast(andOpenOffer ? 'Candidate selected! Configure Role Offer below.' : 'Audition details & candidate decision saved!');
+      if (mode === 'offer') {
+        EW.toast('Candidate selected & notified! Configure Role Offer below.');
+      } else if (mode === 'select_notify' || payload.candidateDecision === 'SELECTED') {
+        EW.toast('Candidate selected & notification sent to actor!');
+      } else if (payload.status === 'RESCHEDULED') {
+        EW.toast('New audition slot sent & actor notified!');
+      } else {
+        EW.toast('Audition details & candidate decision saved!');
+      }
       if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
-      if (andOpenOffer && updatedAud && updatedAud.applicationId) {
+      if (mode === 'offer' && updatedAud && updatedAud.applicationId) {
         openSendOfferModal({
           applicationId: updatedAud.applicationId,
           artistName: updatedAud.artistName,
           projectTitle: updatedAud.projectTitle,
           assignedRole: updatedAud.assignedRole || updatedAud.roleName
         });
+      } else if (document.querySelector('.side-link[data-sec="audition-requests"]')?.classList.contains('active')) {
+        renderAuditionRequestsTracker();
       } else {
         renderAuditions();
       }
@@ -369,12 +476,22 @@ window.EW_OPS = (() => {
     document.getElementById('ops-aud-edit-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       try {
-        await saveAuditionModalForm(false);
+        await saveAuditionModalForm('save');
+      } catch (err) { EW.toast(err.message, 'error'); }
+    });
+    document.getElementById('ops-aud-reaudition-btn').addEventListener('click', async () => {
+      try {
+        await saveAuditionModalForm('reaudition');
+      } catch (err) { EW.toast(err.message, 'error'); }
+    });
+    document.getElementById('ops-aud-select-notify-btn').addEventListener('click', async () => {
+      try {
+        await saveAuditionModalForm('select_notify');
       } catch (err) { EW.toast(err.message, 'error'); }
     });
     document.getElementById('ops-aud-save-offer-btn').addEventListener('click', async () => {
       try {
-        await saveAuditionModalForm(true);
+        await saveAuditionModalForm('offer');
       } catch (err) { EW.toast(err.message, 'error'); }
     });
   }
@@ -412,6 +529,326 @@ window.EW_OPS = (() => {
       EW.toast('Audition deleted');
       if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
       renderAuditions();
+    } catch (err) { EW.toast(err.message, 'error'); }
+  }
+
+  // ==================== 5B. AUDITION REQUESTS & ACCEPTANCE TRACKER ====================
+  function classifyAuditionRequest(a) {
+    const st = String(a.status || 'SCHEDULED').toUpperCase();
+    const appSt = String(a.applicationStatus || '').toUpperCase();
+    const isLocked = ['SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED'].includes(appSt);
+    if (st === 'DECLINED' || st === 'CANCELLED') {
+      return {
+        bucket: 'DECLINED',
+        label: st === 'DECLINED' ? '✕ Declined by Actor' : '✕ Cancelled',
+        badgeCls: 'badge-rejected',
+        canMarkComplete: false,
+        canShortlist: false,
+        isShortlisted: false,
+        isLocked
+      };
+    }
+    if (st === 'RESCHEDULE_REQUESTED') {
+      return {
+        bucket: 'RESCHEDULE',
+        label: '🔄 Reschedule Requested',
+        badgeCls: 'badge-pending',
+        canMarkComplete: true,
+        canShortlist: !isLocked && appSt !== 'SHORTLISTED',
+        isShortlisted: appSt === 'SHORTLISTED',
+        isLocked
+      };
+    }
+    if (st === 'COMPLETED') {
+      return {
+        bucket: 'COMPLETED',
+        label: '🎬 Audition Completed',
+        badgeCls: 'badge-approved',
+        canMarkComplete: false,
+        canShortlist: !isLocked && appSt !== 'SHORTLISTED',
+        isShortlisted: appSt === 'SHORTLISTED',
+        isLocked
+      };
+    }
+    if (st === 'ACCEPTED' || st === 'CONFIRMED') {
+      return {
+        bucket: 'ACCEPTED',
+        label: '✓ Accepted by Actor',
+        badgeCls: 'badge-approved',
+        canMarkComplete: true,
+        canShortlist: !isLocked && appSt !== 'SHORTLISTED',
+        isShortlisted: appSt === 'SHORTLISTED',
+        isLocked
+      };
+    }
+    return {
+      bucket: 'PENDING',
+      label: st === 'RESCHEDULED' ? '⏳ Rescheduled · Awaiting Accept' : '⏳ Pending Actor Response',
+      badgeCls: 'badge-pending',
+      canMarkComplete: true,
+      canShortlist: !isLocked && appSt !== 'SHORTLISTED',
+      isShortlisted: appSt === 'SHORTLISTED',
+      isLocked
+    };
+  }
+
+  async function renderAuditionRequestsTracker() {
+    showLoading('Loading audition requests & actor acceptance status...');
+    try {
+      const qs = new URLSearchParams();
+      if (reqState.projectId) qs.set('projectId', reqState.projectId);
+      qs.set('status', 'ALL');
+      qs.set('mode', 'ALL');
+      qs.set('professionalType', reqState.professionalType || 'ALL');
+
+      const data = await EW.api(`/api/dashboard/ops/auditions?${qs}`);
+      reqState.data = data;
+      audState.data = data;
+      const allReqs = data.auditions || [];
+
+      const enriched = allReqs.map(a => ({ ...a, _req: classifyAuditionRequest(a) }));
+      const countBy = (fn) => enriched.filter(fn).length;
+      const totalSent = enriched.length;
+      const pendingCount = countBy(x => x._req.bucket === 'PENDING');
+      const acceptedCount = countBy(x => x._req.bucket === 'ACCEPTED');
+      const rescheduleCount = countBy(x => x._req.bucket === 'RESCHEDULE');
+      const declinedCount = countBy(x => x._req.bucket === 'DECLINED');
+      const completedCount = countBy(x => x._req.bucket === 'COMPLETED');
+      const shortlistedCount = countBy(x => x._req.isShortlisted);
+
+      const badgeEl = document.getElementById('side-badge-aud-reqs');
+      if (badgeEl) badgeEl.textContent = String(totalSent);
+
+      const filtered = enriched.filter(x => {
+        if (reqState.tab === 'ALL') return true;
+        if (reqState.tab === 'SHORTLISTED') return x._req.isShortlisted;
+        return x._req.bucket === reqState.tab;
+      });
+
+      const tabBtn = (key, label, count) => `
+        <button type="button" onclick="EW_OPS.setReqFilter('tab', '${key}')" aria-pressed="${reqState.tab === key ? 'true' : 'false'}">${label} (${count})</button>`;
+
+      document.getElementById('dash-view').innerHTML = `
+        <div class="dash-page-head">
+          <div>
+            <h2>Audition Requests &amp; Acceptance Tracker</h2>
+            <p class="dash-sub">Track every audition invitation sent, monitor actor acceptance/decline, mark completed auditions, shortlist, and send to Shortlisted Artists for role assignment.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('selection')">★ Open Shortlisted Artists →</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Send Audition Request</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(5, 1fr); margin-bottom:18px;">
+          <div class="kpi-card"><div class="kpi-label">Requests Sent</div><div class="kpi-val mono">${totalSent}</div><div class="kpi-sub">All audition invites</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pending Response</div><div class="kpi-val mono" style="color:#fbbf24;">${pendingCount}</div><div class="kpi-sub">Awaiting actor accept</div></div>
+          <div class="kpi-card"><div class="kpi-label">Accepted</div><div class="kpi-val mono">${acceptedCount}</div><div class="kpi-sub">Confirmed by actor</div></div>
+          <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-val mono">${completedCount}</div><div class="kpi-sub">Ready to shortlist</div></div>
+          <div class="kpi-card"><div class="kpi-label">Shortlisted / Declined</div><div class="kpi-val mono">${shortlistedCount} / ${declinedCount + rescheduleCount}</div><div class="kpi-sub">Sent to shortlist / declined</div></div>
+        </div>
+
+        <div class="card" style="padding:14px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div class="tabs">
+            ${tabBtn('ALL', 'All', totalSent)}
+            ${tabBtn('PENDING', 'Pending', pendingCount)}
+            ${tabBtn('ACCEPTED', 'Accepted', acceptedCount)}
+            ${tabBtn('RESCHEDULE', 'Reschedule', rescheduleCount)}
+            ${tabBtn('DECLINED', 'Declined', declinedCount)}
+            ${tabBtn('COMPLETED', 'Completed', completedCount)}
+            ${tabBtn('SHORTLISTED', 'Shortlisted', shortlistedCount)}
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select class="form-select" style="width:210px;" onchange="EW_OPS.setReqFilter('projectId', this.value)">
+              <option value="">All Casting Projects</option>
+              ${(data.projects || []).map(p => `<option value="${p.id}" ${String(reqState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
+            </select>
+            <select class="form-select" style="width:185px;" onchange="EW_OPS.setReqFilter('professionalType', this.value)">
+              <option value="ALL" ${reqState.professionalType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
+              <option value="ACTOR" ${reqState.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
+              <option value="INFLUENCER" ${reqState.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+            </select>
+          </div>
+        </div>
+
+        ${filtered.length ? `
+          <div style="display:grid; gap:14px;">
+            ${filtered.map(a => {
+              const r = a._req;
+              const appSt = String(a.applicationStatus || '').toUpperCase();
+              const roleArgs = JSON.stringify({
+                applicationId: a.applicationId,
+                projectId: a.projectId,
+                artistId: a.artistId,
+                artistName: a.artistName,
+                projectTitle: a.projectTitle,
+                assignedRole: a.assignedRole || a.roleName,
+                status: a.applicationStatus
+              }).replace(/"/g, '&quot;');
+              return `
+                <div class="card" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:14px; align-items:flex-start; flex:1 1 360px; min-width:0;">
+                      <img src="${EW.safeImg(a.artistAvatar, a.artistName)}" alt="${EW.esc(a.artistName)}" style="width:60px; height:60px; border-radius:14px; object-fit:cover; object-position:center top; flex-shrink:0;">
+                      <div style="flex:1; min-width:0;">
+                        <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-bottom:5px;">
+                          <strong style="font-size:1.02rem; color:var(--head); cursor:pointer;" onclick="viewArtistPortfolio(${a.artistId})">${EW.esc(a.artistName)}</strong>
+                          <span class="badge ${r.badgeCls}">${r.label}</span>
+                          <span class="badge badge-neutral">${a.professionalType === 'INFLUENCER' ? 'Influencer' : 'Actor'} · ${EW.esc(a.artistCategory || 'Talent')}</span>
+                          ${r.isShortlisted ? '<span class="badge badge-approved">★ Sent to Shortlisted</span>' : ''}
+                          ${r.isLocked ? `<span class="badge badge-approved">🔒 Cast: ${EW.esc(appSt)}</span>` : ''}
+                        </div>
+                        <div style="font-size:0.84rem; color:var(--text-muted); line-height:1.45;">
+                          Project: <strong style="color:var(--ink);">${EW.esc(a.projectTitle)}</strong> · Target Role: <strong>${EW.esc(a.assignedRole || a.roleName || 'Candidate')}</strong>
+                        </div>
+                        <div style="font-size:0.82rem; color:var(--text-body); margin-top:4px; line-height:1.45;">
+                          📅 <strong>${EW.esc(a.auditionDate)}</strong> at <strong>${EW.esc(a.auditionTime)}</strong> (${EW.esc(a.auditionMode)}) · 📍 <span style="word-break:break-all;">${EW.esc(a.locationOrLink || '—')}</span>
+                        </div>
+                        ${a.rescheduleRequestedDate || a.rescheduleReason ? `<div style="font-size:0.78rem; color:#fde68a; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.3); padding:4px 8px; border-radius:8px; margin-top:6px; display:inline-block;">🔄 Actor Requested: <strong>${EW.esc(a.rescheduleRequestedDate || 'Flexible')} ${EW.esc(a.rescheduleRequestedTime || '')}</strong> ${a.rescheduleReason ? '— ' + EW.esc(a.rescheduleReason) : ''}</div>` : ''}
+                      </div>
+                    </div>
+                    <div style="text-align:right; flex-shrink:0; min-width:130px;">
+                      <div style="margin-bottom:4px;">${stars(a.rating)}</div>
+                      <div style="font-size:0.78rem; color:var(--text-muted);">${a.invitationSent ? '✓ Request sent' : 'Scheduled'}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--border-light);">
+                    ${a.auditionVideoUrl ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="playVideoModal('${EW.esc(a.auditionVideoUrl)}', '${EW.esc(a.artistName)} — Audition')">▶ Video</button>` : ''}
+                    ${r.canMarkComplete ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.markAuditionCompleted(${a.id})">✓ Mark Completed</button>` : ''}
+                    ${r.canShortlist ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.shortlistAndSendToSelection(${a.id}, ${r.bucket === 'COMPLETED'})">${r.bucket === 'COMPLETED' ? '★ Shortlist &amp; Send to Shortlisted →' : '✓ Complete &amp; Shortlist →'}</button>` : ''}
+                    ${r.isShortlisted ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openAssignRoleFromShortlist(${roleArgs})">🎭 Assign Role</button>` : ''}
+                    ${r.isShortlisted ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('selection')">View in Shortlisted →</button>` : ''}
+                    ${r.isLocked ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('cast-board', ${a.projectId})">Cast Board →</button>` : ''}
+                    <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id})">Review / Reschedule</button>
+                    ${['COMPLETED', 'DECLINED', 'RESCHEDULE_REQUESTED'].includes(String(a.status || '').toUpperCase()) && !r.isLocked ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id}, 'REAUDITION')">🔁 Re-Audition</button>` : ''}
+                    <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openMessageModal(${a.artistId}, ${a.projectId}, 'AUDITION_UPDATE')">✉ Message</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>` : emptyState('No Audition Requests in This Filter', 'Send an audition invite from Talent Applications, Hire Artists, or Schedule Audition to track actor acceptance here.', '<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Send Audition Request</button>')}
+      `;
+    } catch (err) {
+      EW.toast(err.message, 'error');
+      document.getElementById('dash-view').innerHTML = emptyState('Unable to Load Audition Requests', err.message);
+    }
+  }
+
+  function setReqFilter(key, val) {
+    reqState[key] = val;
+    renderAuditionRequestsTracker();
+  }
+
+  async function markAuditionCompleted(audId) {
+    try {
+      await EW.api(`/api/dashboard/ops/auditions/${audId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'COMPLETED', candidateDecision: 'AUDITION_COMPLETED' })
+      });
+      EW.toast('Audition marked Completed! Click "Shortlist & Send to Shortlisted" when ready.');
+      if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
+      renderAuditionRequestsTracker();
+    } catch (err) { EW.toast(err.message, 'error'); }
+  }
+
+  async function shortlistAndSendToSelection(audId, alreadyCompleted = false) {
+    try {
+      await EW.api(`/api/dashboard/ops/auditions/${audId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'COMPLETED', candidateDecision: 'SHORTLISTED' })
+      });
+      EW.toast(alreadyCompleted ? 'Actor shortlisted & sent to Shortlisted Artists!' : 'Audition completed, actor shortlisted & sent to Shortlisted Artists!');
+      if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
+      switchSection('selection');
+    } catch (err) { EW.toast(err.message, 'error'); }
+  }
+
+  async function openAssignRoleFromShortlist(item) {
+    if (!item || !item.projectId) {
+      EW.toast('Project details missing for role assignment.', 'error');
+      return;
+    }
+    try {
+      const board = await EW.api(`/api/dashboard/projects/${item.projectId}/cast-board`);
+      const roles = board.roles || [];
+      const curUpper = String(item.status || '').toUpperCase();
+      const isLocked = ['SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED'].includes(curUpper);
+
+      document.getElementById('am-title').textContent = `Assign Character Role — ${item.artistName || 'Actor'}`;
+      document.getElementById('am-body').innerHTML = `
+        <form id="ops-assign-role-form" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="font-size:0.84rem; color:var(--text-muted);">
+            Project: <strong style="color:var(--ink);">${EW.esc(item.projectTitle || '')}</strong> · Current Status: <span class="badge ${opBadge(item.status)}">${EW.esc(item.status || 'SHORTLISTED')}</span>
+          </div>
+          ${roles.length ? `
+            <div>
+              <label class="form-label">Select Character Role (Cast Board) *</label>
+              <select name="actingRequirementId" class="form-select" required>
+                ${roles.map(r => `<option value="${r.id}" ${String(item.assignedRole || '').toLowerCase() === String(r.characterName || '').toLowerCase() ? 'selected' : ''}>${EW.esc(r.characterName)}${r.actorType ? ' (' + EW.esc(r.actorType) + ')' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Role Slot Stage</label>
+              <select name="slotStatus" class="form-select">
+                ${isLocked
+                  ? `<option value="SELECTED" selected>Cast / Locked (Keep Locked)</option>`
+                  : `<option value="SHORTLISTED">Shortlisted for Role</option>
+                     <option value="INVITED">In Audition</option>
+                     <option value="SELECTED">Lock Cast (Final Selected)</option>`}
+              </select>
+            </div>
+          ` : `
+            <div>
+              <label class="form-label">Character / Role Name *</label>
+              <input name="assignedRole" class="form-control" required value="${EW.esc(item.assignedRole || '')}" placeholder="e.g. Lead Hero, Villain, Comic Sidekick">
+            </div>
+            <p style="margin:0; font-size:0.78rem; color:var(--text-muted);">No character role cards exist on Cast Board for this project yet — saving updates their assigned role name, or open Cast Board to define role slots.</p>
+          `}
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="closeArtistModal(); switchSection('cast-board', ${item.projectId})">Open Cast Board →</button>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline-dark btn-sm" onclick="closeArtistModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">Save Role Assignment</button>
+            </div>
+          </div>
+        </form>`;
+      document.getElementById('artist-modal').classList.add('open');
+
+      document.getElementById('ops-assign-role-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        try {
+          if (roles.length) {
+            await EW.api(`/api/dashboard/projects/${item.projectId}/cast-board/assign`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                applicationId: item.applicationId || null,
+                artistId: item.artistId || null,
+                actingRequirementId: Number(fd.get('actingRequirementId')),
+                slotStatus: fd.get('slotStatus') || 'SHORTLISTED'
+              })
+            });
+          } else {
+            await EW.api(`/api/dashboard/applications/${item.applicationId}/review`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                assignedRole: fd.get('assignedRole')
+              })
+            });
+          }
+          closeArtistModal();
+          EW.toast('Character role assigned!');
+          if (window.refreshDashboardOverview) await window.refreshDashboardOverview();
+          if (document.querySelector('.side-link[data-sec="audition-requests"]')?.classList.contains('active')) {
+            renderAuditionRequestsTracker();
+          } else {
+            renderSelectionPipeline();
+          }
+        } catch (err) { EW.toast(err.message, 'error'); }
+      });
     } catch (err) { EW.toast(err.message, 'error'); }
   }
 
@@ -456,6 +893,7 @@ window.EW_OPS = (() => {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${(it.auditionVideoUrl || it.artistVideoUrl) ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="playVideoModal('${EW.esc(it.auditionVideoUrl || it.artistVideoUrl)}', '${EW.esc(it.artistName)} Showreel')">▶ Reel</button>` : ''}
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.addCompareId(${it.artistId})">+ Compare</button>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openAssignRoleFromShortlist(${JSON.stringify({applicationId: it.applicationId, projectId: it.projectId, artistId: it.artistId, artistName: it.artistName, projectTitle: it.projectTitle, assignedRole: it.assignedRole, status: it.status}).replace(/"/g, '&quot;')})">🎭 Assign Role</button>
             ${actionMode !== 'selected' && actionMode !== 'confirmed' && actionMode !== 'rejected' ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.updatePipelineStatus(${it.applicationId}, 'SELECTED', false)">Select Cast</button>` : ''}
             ${actionMode !== 'confirmed' && actionMode !== 'rejected' ? `<button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openSendOfferModal(${JSON.stringify({applicationId: it.applicationId, artistName: it.artistName, projectTitle: it.projectTitle, assignedRole: it.assignedRole}).replace(/"/g, '&quot;')})">🎁 Send Offer</button>` : ''}
             ${!it.backupCandidate && actionMode !== 'confirmed' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.updatePipelineStatus(${it.applicationId}, 'SHORTLISTED', true)">Set Backup</button>` : ''}
@@ -580,6 +1018,10 @@ window.EW_OPS = (() => {
   }
 
   async function openSendOfferModal(item) {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass before sending role offers to actors.');
+      return;
+    }
     if (!item || !item.applicationId) return EW.toast('Application ID missing for role offer.', 'error');
     let ctx = { availability: [], projectShootingStartDate: '', projectShootingEndDate: '' };
     try {
@@ -927,6 +1369,10 @@ window.EW_OPS = (() => {
   function filterMessages(ch) { msgState.channel = ch; renderMessages(); }
 
   async function openMessageModal(artistId, projectId = '', defaultChannel = 'PORTAL_MESSAGE') {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass before messaging actors.');
+      return;
+    }
     try {
       const ov = await EW.api('/api/dashboard/ops/messages');
       const artist = (ov.artists || []).find(a => a.id === artistId);
@@ -2198,6 +2644,11 @@ window.EW_OPS = (() => {
     stars,
     renderAuditions,
     filterAuditions,
+    renderAuditionRequestsTracker,
+    setReqFilter,
+    markAuditionCompleted,
+    shortlistAndSendToSelection,
+    openAssignRoleFromShortlist,
     openScheduleAuditionModal,
     openReviewAuditionModal,
     quickAuditionDecision,

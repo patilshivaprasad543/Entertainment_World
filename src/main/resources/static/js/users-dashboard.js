@@ -1,5 +1,5 @@
 (() => {
-    const LOGIN_URL = '/users-login.html';
+    const LOGIN_URL = '/unified-login.html';
 
     const state = {
         activeView: 'home',
@@ -53,6 +53,35 @@
         return String(val ?? '')
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function tsMillis(raw) {
+        if (!raw) return 0;
+        const s = String(raw).trim();
+        if (!s || s === '—') return 0;
+        const parsed = Date.parse(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+        return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function formatUserTimestamp(raw) {
+        if (!raw) return '';
+        const s = String(raw).trim();
+        if (!s || s === '—') return s;
+        const hasTime = /T\d{2}:\d{2}|\s\d{2}:\d{2}/.test(s);
+        const norm = s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s;
+        const d = new Date(norm);
+        if (Number.isNaN(d.getTime())) return s;
+        if (hasTime) {
+            return d.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
     function showToast(msg) {
@@ -230,7 +259,7 @@
             loadOverview().catch(() => {});
         }
         applyFreeViewGate(resolvedView);
-        if (resolvedView === 'support' && !state.support.loaded) loadSupportData().catch(() => {});
+        if (resolvedView === 'support') loadSupportData().catch(() => {});
         if (resolvedView === 'transactions' && !state.paymentsLoaded) loadPaymentsData().catch(() => {});
         if (resolvedView === 'movie-promotions') checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
     }
@@ -453,18 +482,6 @@
                     ? state.events.slice(0, 3).map(eventCardHtml).join('')
                     : '<p class="ew-meta-note">No live events scheduled yet.</p>';
             }
-        }
-
-        const homeBrandVideosGrid = $('#home-brand-videos-grid');
-        if (homeBrandVideosGrid) {
-            const sortedBrandVids = [...state.brandVideos].sort((a, b) => {
-                const fa = window.EWBrandFollow?.isFollowing(a.brand_email) ? 1 : 0;
-                const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
-                return fb - fa;
-            });
-            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
-                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
-                : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
         const homeBrandVideosGrid = $('#home-brand-videos-grid');
@@ -1617,7 +1634,7 @@
             if (tab === 'event') return b.bookingType === 'EVENT_PASS';
             if (tab === 'enquiry') return b.bookingType === 'MANAGER_ENQUIRY';
             return true;
-        });
+        }).sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         list.innerHTML = items.length ? items.map((b) => {
             const gMatch = String(b.notes || '').match(/Guests:\s*(\d+)/i);
             const gCount = gMatch ? Math.max(1, Number(gMatch[1])) : 1;
@@ -1638,7 +1655,7 @@
             return `
             <article class="ew-panel">
                 <h3>${esc(b.title)}</h3>
-                <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}</p>
+                <p class="ew-meta-note">${esc(b.bookingCode)} • ${esc(b.venueOrHost)} ${b.scheduledSlot ? '• ' + esc(b.scheduledSlot) : ''}${b.createdAt ? ` • ${isMgrEnq ? 'Requested' : 'Booked'}: ${esc(formatUserTimestamp(b.createdAt))}` : ''}</p>
                 <p style="margin-top:8px;">Amount: <strong>₹${totalAmt.toLocaleString('en-IN')}</strong> • Status: <strong>${esc(b.status)}</strong>${gCount > 1 ? ` • Passes: <strong>${gCount}</strong>` : ''}${(!isMgrEnq && b.priorityLabel) ? ` • <span style="font-weight:700;color:${b.priorityLevel === 'VIP_PRIORITY' ? '#b45309' : (b.priorityLevel === 'EARLY_ACCESS' ? '#4338ca' : '#475569')};">${esc(b.priorityLabel)}</span>` : ''}</p>
                 ${isMgrEnq ? `
                     <div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.84rem;display:grid;gap:4px;">
@@ -1711,21 +1728,29 @@
     }
 
     function renderNotifications() {
-        const unread = state.notifications.filter((n) => !n.read);
+        const sortedNotifs = [...(state.notifications || [])].sort((a, b) => {
+            const diff = tsMillis(b.time || b.createdAt) - tsMillis(a.time || a.createdAt);
+            return diff || (Number(b.id || 0) - Number(a.id || 0));
+        });
+        const unread = sortedNotifs.filter((n) => !n.read);
         if ($('#notif-nav-badge')) $('#notif-nav-badge').textContent = unread.length;
         if ($('#notif-dot')) $('#notif-dot').style.display = unread.length > 0 ? 'block' : 'none';
         const popList = $('#notif-list');
         if (popList) {
-            popList.innerHTML = state.notifications.slice(0, 6).map((n) => `
+            popList.innerHTML = sortedNotifs.slice(0, 6).map((n) => {
+                const ts = formatUserTimestamp(n.time || n.createdAt);
+                return `
                 <div class="ew-notif-item" style="background:${n.read ? '#fff' : '#fff5f7'};cursor:pointer;" data-mark-notif="${n.id}">
                     <strong>${esc(n.title)}</strong>
                     <div class="ew-meta-note">${esc(n.body)}</div>
-                </div>`).join('') || '<p class="ew-meta-note" style="padding:10px;">No notifications yet.</p>';
+                    ${ts ? `<div class="ew-meta-note" style="font-size:11px;margin-top:3px;color:#64748b;">${esc(ts)}</div>` : ''}
+                </div>`;
+            }).join('') || '<p class="ew-meta-note" style="padding:10px;">No notifications yet.</p>';
         }
         const pageList = $('#notifications-page-list');
         if (pageList) {
             const tab = state.tabs.notif || 'all';
-            const filtered = state.notifications.filter((n) => {
+            const filtered = sortedNotifs.filter((n) => {
                 if (tab === 'all') return true;
                 const hay = `${n.type || ''} ${n.category || ''} ${n.title || ''} ${n.body || ''}`.toLowerCase();
                 if (tab === 'movie') return hay.includes('movie') || hay.includes('trailer') || hay.includes('premiere') || hay.includes('release');
@@ -1739,7 +1764,7 @@
                 <article class="ew-panel" style="border-left:4px solid ${n.read ? '#e2e8f0' : '#be123c'};cursor:pointer;" data-mark-notif="${n.id}">
                     <h3>${esc(n.title)}</h3>
                     <p>${esc(n.body)}</p>
-                    <p class="ew-meta-note">${esc(n.time)} ${n.read ? '• Read' : '• Unread'}</p>
+                    <p class="ew-meta-note">${esc(formatUserTimestamp(n.time || n.createdAt) || 'Just now')} ${n.read ? '• Read' : '• Unread'}</p>
                 </article>`).join('') || '<p class="ew-meta-note">No notifications in this category yet.</p>';
         }
     }
@@ -1941,7 +1966,7 @@
     }
 
     function updateSupportNavBadge() {
-        const tickets = state.support.tickets || [];
+        const tickets = [...(state.support.tickets || [])].sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         const openCount = tickets.filter((t) => {
             const st = String(t.status || 'OPEN').toUpperCase();
             return st !== 'RESOLVED' && st !== 'CLOSED';
@@ -1972,120 +1997,113 @@
         }
     }
 
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
     function renderSupport() {
         const root = document.getElementById('user-support-root');
         if (!root) return;
-        const tickets = state.support.tickets || [];
-        root.innerHTML = `
-            <div class="ew-panel" style="margin-bottom:16px;">
-                <h3 style="margin:0 0 10px;">Create Support &amp; Booking Help Ticket</h3>
-                <form id="user-support-form" class="ew-form-grid">
-                    <div class="ew-field">
-                        <label for="usp-subject">Subject *</label>
-                        <input id="usp-subject" class="ew-input" required placeholder="e.g. Event pass pass-code issue, refund query, or playback help">
-                    </div>
-                    <div class="ew-field">
-                        <label for="usp-category">Category</label>
-                        <select id="usp-category" class="ew-select">
-                            <option value="BOOKING_OR_PASS">Event Pass / Booking</option>
-                            <option value="BILLING_OR_REFUND">Billing / Subscription / Refund</option>
-                            <option value="STREAMING_OR_DOWNLOAD">Streaming / Offline Downloads</option>
-                            <option value="GENERAL">General Account Help</option>
-                        </select>
-                    </div>
-                    <div class="ew-field">
-                        <label for="usp-priority">Priority</label>
-                        <select id="usp-priority" class="ew-select">
-                            <option value="LOW">Low</option>
-                            <option value="MEDIUM" selected>Medium</option>
-                            <option value="HIGH">High</option>
-                            <option value="URGENT">Urgent</option>
-                        </select>
-                    </div>
-                    <div class="ew-field full">
-                        <label for="usp-desc">Details *</label>
-                        <textarea id="usp-desc" class="ew-textarea" rows="3" required placeholder="Include booking code or invoice reference if applicable..."></textarea>
-                    </div>
-                    <div class="ew-field full" style="flex-direction:row;justify-content:flex-end;">
-                        <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Support Ticket</button>
-                    </div>
-                </form>
-            </div>
-            <div class="ew-cards-grid">
-                ${tickets.length ? tickets.map((t) => {
-                    const st = String(t.status || 'OPEN').toUpperCase();
-                    return `
-                    <article class="ew-panel">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <span class="ew-media-pill">${esc(t.ticketCode || '#' + t.id)} · ${esc(t.category || 'GENERAL')}</span>
-                            <span class="ew-tx-status-pill ${st === 'RESOLVED' || st === 'CLOSED' ? 'paid' : 'pending'}">${esc(st)}</span>
+        const tickets = [...(state.support.tickets || [])].sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
+        if (!document.getElementById('user-support-form')) {
+            root.innerHTML = `
+                <div class="ew-panel" style="margin-bottom:16px;">
+                    <h3 style="margin:0 0 10px;">Create Support &amp; Booking Help Ticket</h3>
+                    <form id="user-support-form" class="ew-form-grid">
+                        <div class="ew-field">
+                            <label for="usp-subject">Subject *</label>
+                            <input id="usp-subject" class="ew-input" required placeholder="e.g. Event pass pass-code issue, refund query, or playback help">
                         </div>
-                        <h3 style="margin:10px 0 4px;">${esc(t.subject)}</h3>
-                        <p style="font-size:13px;margin:0 0 8px;">${esc(t.description)}</p>
-                        <p class="ew-meta-note" style="margin:0;">Priority: <strong>${esc(t.priority || 'MEDIUM')}</strong> • ${esc(String(t.createdAt || '').replace('T', ' ').slice(0, 16))}</p>
-                        <div class="ew-card-actions">
-                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-open-ticket="${t.id}">View Replies / Reply</button>
+                        <div class="ew-field">
+                            <label for="usp-category">Category</label>
+                            <select id="usp-category" class="ew-select">
+                                <option value="BOOKING_OR_PASS">Event Pass / Booking</option>
+                                <option value="BILLING_OR_REFUND">Billing / Subscription / Refund</option>
+                                <option value="STREAMING_OR_DOWNLOAD">Streaming / Offline Downloads</option>
+                                <option value="GENERAL">General Account Help</option>
+                            </select>
                         </div>
-                    </article>`;
-                }).join('') : '<div class="ew-panel"><p class="ew-meta-note" style="margin:0;">No support tickets created yet. Submit one above if you need assistance with a pass, booking, or subscription.</p></div>'}
-            </div>`;
+                        <div class="ew-field">
+                            <label for="usp-priority">Priority</label>
+                            <select id="usp-priority" class="ew-select">
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                                <option value="URGENT">Urgent</option>
+                            </select>
+                        </div>
+                        <div class="ew-field full">
+                            <label for="usp-desc">Details *</label>
+                            <textarea id="usp-desc" class="ew-textarea" rows="3" required placeholder="Include booking code or invoice reference if applicable..."></textarea>
+                        </div>
+                        <div class="ew-field full" style="flex-direction:row;justify-content:flex-end;">
+                            <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Support Ticket</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="user-support-cards" class="ew-cards-grid"></div>`;
 
-        document.getElementById('user-support-form')?.addEventListener('submit', async (ev) => {
-            ev.preventDefault();
-            try {
-                await api('/api/platform/support/tickets', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        subject: document.getElementById('usp-subject')?.value?.trim(),
-                        category: document.getElementById('usp-category')?.value || 'GENERAL',
-                        priority: document.getElementById('usp-priority')?.value || 'MEDIUM',
-                        description: document.getElementById('usp-desc')?.value?.trim()
-                    })
-                });
-                showToast('Support ticket submitted!');
-                await loadSupportData();
-            } catch (err) {
-                showToast(err.message || 'Could not submit support ticket.');
-            }
-        });
-
-        root.querySelectorAll('[data-open-ticket]').forEach((btn) => {
-            btn.addEventListener('click', async () => {
+            document.getElementById('user-support-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
                 try {
-                    const detail = await api(`/api/platform/support/tickets/${btn.dataset.openTicket}`);
-                    const replies = Array.isArray(detail.replies) ? detail.replies : [];
-                    openModal(`${detail.ticketCode || 'Ticket'} — ${detail.subject || 'Support'}`, `
-                        <p style="margin-top:0;">${esc(detail.description || '')}</p>
-                        <div style="display:grid;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:12px;">
-                            ${replies.length ? replies.map((r) => `
-                                <div class="ew-msg-bubble ${r.senderRole === 'USER' ? 'mine' : ''}">
-                                    <strong>${esc(r.senderName || r.senderRole || 'Support')}</strong>
-                                    <div>${esc(r.message)}</div>
-                                    <small>${esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16))}</small>
-                                </div>
-                            `).join('') : '<p class="ew-meta-note">No replies yet. Support typically responds shortly.</p>'}
-                        </div>
-                        <form id="user-ticket-reply-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <input id="utr-msg" class="ew-input" required placeholder="Write a reply..." style="flex:1;min-width:180px;">
-                            <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Send Reply</button>
-                        </form>
-                    `);
-                    document.getElementById('user-ticket-reply-form')?.addEventListener('submit', async (ev) => {
-                        ev.preventDefault();
-                        const message = document.getElementById('utr-msg')?.value?.trim();
-                        if (!message) return;
-                        await api(`/api/platform/support/tickets/${detail.id}/reply`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ message })
-                        });
-                        closeModal();
-                        showToast('Reply added to support ticket.');
-                        await loadSupportData();
+                    await api('/api/platform/support/tickets', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            subject: document.getElementById('usp-subject')?.value?.trim(),
+                            category: document.getElementById('usp-category')?.value || 'GENERAL',
+                            priority: document.getElementById('usp-priority')?.value || 'MEDIUM',
+                            description: document.getElementById('usp-desc')?.value?.trim()
+                        })
                     });
+                    ev.target.reset();
+                    showToast('Support ticket submitted!');
+                    await loadSupportData();
                 } catch (err) {
-                    showToast(err.message || 'Could not load ticket details.');
+                    showToast(err.message || 'Could not submit support ticket.');
+                }
+            });
+        }
+
+        const cardsEl = document.getElementById('user-support-cards');
+        if (!cardsEl) return;
+        cardsEl.innerHTML = tickets.length ? tickets.map((t) => {
+            const st = String(t.status || 'OPEN').toUpperCase();
+            return `
+            <article class="ew-panel" data-open-ticket="${t.id}" role="button" tabindex="0" style="cursor:pointer;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="ew-media-pill">${esc(t.ticketCode || '#' + t.id)} · ${esc(t.category || 'GENERAL')}</span>
+                    <span class="ew-tx-status-pill ${st === 'RESOLVED' || st === 'CLOSED' ? 'paid' : 'pending'}">${esc(st)}</span>
+                </div>
+                <h3 style="margin:10px 0 4px;">${esc(t.subject)}</h3>
+                <p style="font-size:13px;margin:0 0 8px;">${esc(t.description)}</p>
+                <p class="ew-meta-note" style="margin:0;">Priority: <strong>${esc(t.priority || 'MEDIUM')}</strong> • ${esc(String(t.createdAt || '').replace('T', ' ').slice(0, 16))}</p>
+                ${t.adminResponse ? `<p class="ew-meta-note" style="color:#166534;font-weight:700;margin:6px 0 0;">Admin Resolution: ${esc(t.adminResponse)}</p>` : ''}
+                <div class="ew-card-actions">
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm">View Details / Reply</button>
+                </div>
+            </article>`;
+        }).join('') : '<div class="ew-panel"><p class="ew-meta-note" style="margin:0;">No support tickets created yet. Submit one above if you need assistance with a pass, booking, or subscription.</p></div>';
+
+        cardsEl.querySelectorAll('[data-open-ticket]').forEach((el) => {
+            const openPopout = () => openSupportTicketPopout(el.dataset.openTicket, {
+                isAdmin: false,
+                onUpdated: loadSupportData
+            }).catch((err) => showToast(err.message || 'Could not load ticket details.'));
+            el.addEventListener('click', openPopout);
+            el.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    openPopout();
                 }
             });
         });
@@ -2121,7 +2139,8 @@
                 title: r.description || mod.replace(/_/g, ' '),
                 amount: Number(r.amountInr || 0),
                 status: String(r.status || 'CREATED').toUpperCase(),
-                date: String(r.createdAt || '').replace('T', ' ').slice(0, 16),
+                rawDate: r.createdAt || '',
+                date: formatUserTimestamp(r.createdAt),
                 raw: r,
                 sourceType: 'RAZORPAY'
             });
@@ -2137,7 +2156,8 @@
                 title: `${h.planName || 'Subscription'} (${h.billingCycle || 'MONTHLY'})`,
                 amount: amt,
                 status: st,
-                date: String(h.startDate || h.createdAt || '').slice(0, 16),
+                rawDate: h.createdAt || h.startDate || '',
+                date: formatUserTimestamp(h.createdAt || h.startDate),
                 subIndex: idx,
                 raw: h,
                 sourceType: 'SUBSCRIPTION'
@@ -2157,7 +2177,8 @@
                 title: `${b.title || 'Booking'}${b.venueOrHost ? ' — ' + b.venueOrHost : ''}`,
                 amount: amt,
                 status: st,
-                date: String(b.createdAt || b.scheduledSlot || '').replace('T', ' ').slice(0, 16),
+                rawDate: b.createdAt || b.scheduledSlot || '',
+                date: formatUserTimestamp(b.createdAt || b.scheduledSlot),
                 bookingId: b.id,
                 hasPass: b.bookingType === 'EVENT_PASS' || Boolean(b.ticketCode),
                 raw: b,
@@ -2189,7 +2210,7 @@
             if (stFilter === 'REFUNDED' && !row.status.includes('CANCEL') && !row.status.includes('REFUND')) return false;
             if (stFilter === 'FAILED' && !['FAILED', 'CREATED', 'PENDING', 'UNPAID'].some((k) => row.status.includes(k))) return false;
             return true;
-        });
+        }).sort((a, b) => tsMillis(b.rawDate || b.date) - tsMillis(a.rawDate || a.date));
 
         listEl.innerHTML = filtered.length ? `
             <div style="overflow-x:auto;">
@@ -3940,8 +3961,8 @@
             return m;
         };
         document.getElementById('gate-signout-btn')?.addEventListener('click', () => {
-            if (window.EWAuth?.logout) window.EWAuth.logout('/users-login.html');
-            else window.location.href = '/users-login.html';
+            if (window.EWAuth?.logout) window.EWAuth.logout('/unified-login.html');
+            else window.location.href = '/unified-login.html';
         });
 
         if (!plans.length) {
@@ -4015,6 +4036,22 @@
             checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
         }
     }, 60000);
+    setInterval(() => {
+        if (document.hidden) return;
+        if (state.activeView === 'support') {
+            const root = document.getElementById('user-support-root');
+            if (!root || !root.querySelector('input:focus, textarea:focus, select:focus')) {
+                loadSupportData().catch(() => {});
+            }
+        } else {
+            refreshSupportBadgeCount();
+        }
+        window.EWTicketModal?.refreshIfOpen?.();
+    }, 12000);
+    window.addEventListener('ew:ticket-updated', () => {
+        if (state.activeView === 'support') loadSupportData().catch(() => {});
+        else refreshSupportBadgeCount();
+    });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && state.activeView === 'movie-promotions') {
             checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});

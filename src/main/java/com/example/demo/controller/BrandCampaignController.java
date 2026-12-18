@@ -611,7 +611,7 @@ public class BrandCampaignController {
 
     @GetMapping("/api/professional/campaigns/summary")
     public Map<String, Object> getProfessionalSummary(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.getProfessionalCampaignSummary(prof);
     }
 
@@ -621,7 +621,7 @@ public class BrandCampaignController {
             @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "location", required = false) String location,
             @RequestParam(value = "q", required = false) String q) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.discoverPublishedCampaigns(prof, category, location, q);
     }
 
@@ -630,25 +630,25 @@ public class BrandCampaignController {
             HttpServletRequest request,
             @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.applyToCampaign(prof, id, body);
     }
 
     @GetMapping("/api/professional/campaigns/applications")
     public List<Map<String, Object>> listProfessionalApplications(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalApplications(prof);
     }
 
     @PostMapping("/api/professional/campaigns/applications/{id}/withdraw")
     public Map<String, Object> withdrawApplication(HttpServletRequest request, @PathVariable("id") Long id) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.withdrawApplication(prof, id);
     }
 
     @GetMapping("/api/professional/campaigns/invitations")
     public List<Map<String, Object>> listProfessionalInvitations(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalInvitations(prof);
     }
 
@@ -657,13 +657,13 @@ public class BrandCampaignController {
             HttpServletRequest request,
             @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.respondToInvitation(prof, id, body);
     }
 
     @GetMapping("/api/professional/campaigns/deliverables")
     public List<Map<String, Object>> listProfessionalDeliverables(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalDeliverables(prof);
     }
 
@@ -672,31 +672,31 @@ public class BrandCampaignController {
             HttpServletRequest request,
             @PathVariable("id") Long id,
             @RequestBody Map<String, Object> body) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.submitDeliverable(prof, id, body);
     }
 
     @GetMapping("/api/professional/campaigns/deliverables/{id}/history")
     public List<Map<String, Object>> professionalDeliverableHistory(HttpServletRequest request, @PathVariable("id") Long id) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listDeliverableHistory(prof, id);
     }
 
     @GetMapping("/api/professional/campaigns/contracts")
     public List<Map<String, Object>> listProfessionalContracts(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalCampaignContracts(prof);
     }
 
     @GetMapping("/api/professional/campaigns/payments")
     public List<Map<String, Object>> listProfessionalPayments(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalCampaignPayments(prof);
     }
 
     @GetMapping("/api/professional/campaigns/notifications")
     public List<Map<String, Object>> listProfessionalNotifications(HttpServletRequest request) {
-        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount prof = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return brandCampaignService.listProfessionalCampaignNotifications(prof);
     }
 }

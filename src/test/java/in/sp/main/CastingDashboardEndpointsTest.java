@@ -8,14 +8,17 @@ import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.EventRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.VendorNotificationRepository;
+import in.sp.main.controller.SubscriptionController;
 import in.sp.main.entity.ArtistProfile;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
 import in.sp.main.entity.ProjectApplication;
+import in.sp.main.entity.SubscriptionPass;
 import in.sp.main.repository.ArtistProfileRepository;
 import in.sp.main.repository.CastingCompanyRepository;
 import in.sp.main.repository.CastingProjectRepository;
 import in.sp.main.repository.ProjectApplicationRepository;
+import in.sp.main.repository.SubscriptionPassRepository;
 import in.sp.main.service.DataSeedService;
 import in.sp.main.service.PasswordService;
 import in.sp.main.service.SessionAuthHelper;
@@ -72,6 +75,12 @@ class CastingDashboardEndpointsTest {
 
     @Autowired
     private EventRepository eventRepo;
+
+    @Autowired
+    private SubscriptionController subscriptionController;
+
+    @Autowired
+    private SubscriptionPassRepository subscriptionPassRepo;
 
     @Test
     @Transactional
@@ -626,10 +635,16 @@ class CastingDashboardEndpointsTest {
         mockMvc.perform(get("/api/dashboard/artists/recommended").param("tier", "AI_MATCH").session(session))
                 .andExpect(status().isPaymentRequired());
 
-        // 4. Expired subscription automatically returns 402 Payment Required
+        // 4. Expired subscription flips pass to inactive on overview and returns 402 Payment Required on actions
         company.setSubscriptionExpiry(LocalDate.now().minusDays(1));
         companyRepo.save(company);
         mockMvc.perform(get("/api/dashboard/overview").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.hasActivePass").value(false))
+                .andExpect(jsonPath("$.company.subscriptionActive").value(false));
+        mockMvc.perform(get("/api/dashboard/artists/export-excel").session(session))
+                .andExpect(status().isPaymentRequired());
+        mockMvc.perform(post("/api/dashboard/projects/" + proj.getId() + "/promote").session(session))
                 .andExpect(status().isPaymentRequired());
     }
 
@@ -1085,6 +1100,127 @@ class CastingDashboardEndpointsTest {
                         .content("{\"applicationId\":" + lockedAppId + ",\"actingRequirementId\":" + role1Id + ",\"slotStatus\":\"SHORTLISTED\",\"allowUnlock\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slotStatus").value("SHORTLISTED"));
+    }
+
+    @Test
+    @Transactional
+    void approvedUnpaidCastingEntersDashboardDirectlyWithBlurredActorsAndBlockedRequestsUntilPassTaken() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        ArtistProfile actor = new ArtistProfile();
+        actor.setFullName("Aryan Kapoor " + suffix);
+        actor.setCategory("Actor");
+        actor.setGender("Male");
+        actor.setAge(27);
+        actor.setCity("Mumbai");
+        actor.setAgencyName("Independent");
+        actor.setExpertise("Professional");
+        actor.setLanguages("Hindi, English");
+        actor.setBio("Theatre and cinema actor");
+        actor.setSkills("Acting, Improvisation");
+        actor.setEmail("aryan-" + suffix + "@actor.example");
+        actor.setPhone("+91 9820011223");
+        actor.setAvatarUrl("/assets/images/cat-actor.jpg");
+        actor.setHasVideo(true);
+        actor.setVideoUrl("/uploads/videos/showreel-" + suffix + ".mp4");
+        actor.setPortfolioUrl("https://portfolio.example.org/" + suffix);
+        actor.setProfileVerified(true);
+        actor = artistRepo.save(actor);
+
+        CastingCompany unpaidCompany = new CastingCompany();
+        unpaidCompany.setRepresentativeName("Rhea Sen " + suffix);
+        unpaidCompany.setCompanyName("Prism Pictures " + suffix);
+        unpaidCompany.setCompanyLogoPath("/assets/images/hero-spotlight.jpg");
+        unpaidCompany.setCompanyEmail("unpaid-" + suffix + "@studio.example");
+        unpaidCompany.setContactNumber("+91 9820099887");
+        unpaidCompany.setPasswordHash(passwordService.hash("Test@1234"));
+        unpaidCompany.setCompanyAddress("Andheri West");
+        unpaidCompany.setCity("Mumbai");
+        unpaidCompany.setState("Maharashtra");
+        unpaidCompany.setCountry("India");
+        unpaidCompany.setCompanyDescription("Approved company without pass yet");
+        unpaidCompany.setAccountStatus("Approved");
+        unpaidCompany.setAccountSuspension("Active");
+        unpaidCompany.setVerifiedBadge(true);
+        unpaidCompany.setSubscriptionActive(false);
+        unpaidCompany = companyRepo.save(unpaidCompany);
+        seedService.createDefaultFolders(unpaidCompany.getId());
+
+        // 1. Login after approval -> enters /dashboard.html directly (NOT /passes.html)
+        MvcResult loginRes = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + unpaidCompany.getCompanyEmail() + "\",\"password\":\"Test@1234\",\"portal\":\"COMPANY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.redirectTarget").value("/dashboard.html"))
+                .andExpect(jsonPath("$.company.hasActivePass").value(false))
+                .andExpect(jsonPath("$.company.planCapabilities.tierLevel").value(0))
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
+        assertNotNull(session);
+
+        // 2. Dashboard overview & browse endpoints succeed (200 OK) with actor PII/media redacted
+        mockMvc.perform(get("/api/dashboard/overview").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.hasActivePass").value(false));
+
+        mockMvc.perform(post("/api/dashboard/artists/search").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Mumbai\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasActivePass").value(false))
+                .andExpect(jsonPath("$.artists[?(@.id==" + actor.getId() + ")].requiresPass").value(true))
+                .andExpect(jsonPath("$.artists[?(@.id==" + actor.getId() + ")].email").value("****@locked"))
+                .andExpect(jsonPath("$.artists[?(@.id==" + actor.getId() + ")].avatarUrl").value(""))
+                .andExpect(jsonPath("$.artists[?(@.id==" + actor.getId() + ")].hasVideo").value(false));
+
+        mockMvc.perform(get("/api/dashboard/ops/auditions").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasActivePass").value(false));
+
+        // 3. Watching actors & sending requests are blocked with 402 Payment Required before taking a pass
+        mockMvc.perform(post("/api/dashboard/artists/" + actor.getId() + "/view-portfolio").session(session))
+                .andExpect(status().isPaymentRequired());
+
+        mockMvc.perform(post("/api/dashboard/artists/" + actor.getId() + "/unlock-contact").session(session))
+                .andExpect(status().isPaymentRequired());
+
+        mockMvc.perform(get("/api/dashboard/artists/" + actor.getId() + "/portfolio-download").session(session))
+                .andExpect(status().isPaymentRequired());
+
+        mockMvc.perform(post("/api/dashboard/artists/bulk-action").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"INVITE\",\"artistIds\":[" + actor.getId() + "]}"))
+                .andExpect(status().isPaymentRequired());
+
+        mockMvc.perform(post("/api/dashboard/ops/auditions").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"artistId\":" + actor.getId() + ",\"auditionMode\":\"Online\"}"))
+                .andExpect(status().isPaymentRequired());
+
+        mockMvc.perform(post("/api/dashboard/investments/requests").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":1,\"investorUserId\":1,\"askAmount\":100000}"))
+                .andExpect(status().isPaymentRequired());
+
+        // 4. Take a pass from inside the dashboard -> actors unredact & actions unlock
+        SubscriptionPass pass3 = subscriptionPassRepo.findByPassCode("PASS_3_SUBSCRIPTION").orElseThrow();
+        subscriptionController.activatePassForCompany(unpaidCompany, pass3, 1, "RAZORPAY", "pay_test_" + suffix);
+
+        mockMvc.perform(get("/api/dashboard/overview").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company.hasActivePass").value(true));
+
+        mockMvc.perform(post("/api/dashboard/artists/" + actor.getId() + "/view-portfolio").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.artist.fullName").value("Aryan Kapoor " + suffix));
+
+        mockMvc.perform(post("/api/dashboard/artists/search").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Mumbai\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasActivePass").value(true))
+                .andExpect(jsonPath("$.artists[?(@.id==" + actor.getId() + ")].fullName").value("Aryan Kapoor " + suffix));
     }
 
     private long extractFirstId(String json) {

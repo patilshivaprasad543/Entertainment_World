@@ -331,17 +331,30 @@
             const card = document.createElement('article');
             card.className = 'ew-app-card';
             const display = u.organizationName ? `${u.fullName} (${u.organizationName})` : u.fullName;
+            const kycStatus = String(u.verificationStatus || 'PENDING').toUpperCase();
+            const statusLabel = !u.active
+                ? 'Suspended'
+                : (kycStatus === 'PENDING'
+                    ? 'Pending Approval'
+                    : (kycStatus === 'REJECTED' ? 'Rejected' : 'Approved • Active'));
+            const badgeClass = !u.active || kycStatus === 'REJECTED'
+                ? 'closed'
+                : (kycStatus === 'PENDING' ? 'pending' : 'shortlisted');
             card.innerHTML = `
                 <div class="ew-app-info">
                     <h3>${escapeHtml(display)} <span class="module-tag">${escapeHtml(u.roleDisplayName || u.role)}</span></h3>
-                    <div class="ew-app-meta">${escapeHtml(u.email)}${u.city ? ' • ' + escapeHtml(u.city) : ''} • KYC: ${escapeHtml(u.verificationStatus)}</div>
+                    <div class="ew-app-meta">${escapeHtml(u.email)}${u.city ? ' • ' + escapeHtml(u.city) : ''} • KYC: ${escapeHtml(kycStatus)}</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <span class="ew-badge ${u.active ? 'shortlisted' : 'closed'}">${u.active ? 'Active' : 'Suspended'}</span>
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm">${u.active ? 'Suspend' : 'Activate'}</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="ew-badge ${badgeClass}">${statusLabel}</span>
+                    ${kycStatus !== 'APPROVED' ? '<button type="button" class="action-btn btn-approve ew-usr-approve">Approve</button>' : ''}
+                    ${kycStatus === 'PENDING' ? '<button type="button" class="action-btn btn-reject ew-usr-reject">Reject</button>' : ''}
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ew-usr-suspend">${u.active ? 'Suspend' : 'Activate'}</button>
                 </div>
             `;
-            card.querySelector('button').addEventListener('click', async () => {
+            card.querySelector('.ew-usr-approve')?.addEventListener('click', () => updateDecision(u.id, 'approve'));
+            card.querySelector('.ew-usr-reject')?.addEventListener('click', () => updateDecision(u.id, 'reject'));
+            card.querySelector('.ew-usr-suspend')?.addEventListener('click', async () => {
                 try {
                     const action = u.active ? 'suspend' : 'reactivate';
                     await api(`/api/admin/users/${u.id}/${action}`, { method: 'POST' });

@@ -61,6 +61,7 @@ public class AdminMonitoringService {
     @Autowired(required = false) private InfluencerPromotionRequestRepository influencerPromotionRequestRepository;
     @Autowired(required = false) private FundraisingRequestRepository fundraisingRequestRepository;
     @Autowired(required = false) private InvestmentDealRepository investmentDealRepository;
+    @Autowired(required = false) private EmailOtpService emailOtpService;
 
     public AdminMonitoringService(
             UserAccountRepository userAccountRepository,
@@ -405,6 +406,9 @@ public class AdminMonitoringService {
         switch (action) {
             case "APPROVE" -> {
                 u.setVerificationStatus(VerificationStatus.APPROVED);
+                u.setVerifiedAt(LocalDateTime.now());
+                u.setVerifiedBy(admin.getFullName());
+                u.setRejectionReason(null);
                 u.setSuspended(false);
                 auditLogService.record(admin, "USER_APPROVED", "ADMIN_USERS", u.getId(), prevVer, "APPROVED",
                         "Admin approved " + u.getEmail() + (notBlank(reason) ? " (" + reason + ")" : ""));
@@ -413,12 +417,18 @@ public class AdminMonitoringService {
             case "REJECT" -> {
                 if (!notBlank(reason)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rejection reason is required.");
                 u.setVerificationStatus(VerificationStatus.REJECTED);
+                u.setVerifiedAt(LocalDateTime.now());
+                u.setVerifiedBy(admin.getFullName());
+                u.setRejectionReason(reason.trim());
                 auditLogService.record(admin, "USER_REJECTED", "ADMIN_USERS", u.getId(), prevVer, "REJECTED",
                         "Rejected " + u.getEmail() + ": " + reason);
                 notifyUser(u, "Verification Rejected", "Reason: " + reason, "VERIFICATION_REJECTED", u.getId());
             }
             case "RESUBMIT" -> {
                 u.setVerificationStatus(VerificationStatus.PENDING);
+                u.setVerifiedAt(null);
+                u.setVerifiedBy(null);
+                u.setRejectionReason(notBlank(reason) ? reason.trim() : null);
                 auditLogService.record(admin, "RESUBMISSION_REQUESTED", "ADMIN_USERS", u.getId(), prevVer, "PENDING",
                         "Resubmission requested for " + u.getEmail() + (notBlank(reason) ? ": " + reason : ""));
                 notifyUser(u, "Resubmission Required", notBlank(reason) ? reason : "Please resubmit verification documents.", "RESUBMISSION_REQUIRED", u.getId());
@@ -439,9 +449,20 @@ public class AdminMonitoringService {
             }
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported action: " + action);
         }
-        userAccountRepository.save(u);
-        portalBridgeService.syncInvestorVerification(u);
-        return toSafeUserMap(u);
+        UserAccount saved = userAccountRepository.save(u);
+        if (saved.getRole() == UserRole.CASTING) {
+            if ("APPROVE".equals(action) || "REJECT".equals(action) || "RESUBMIT".equals(action)) {
+                portalBridgeService.syncCastingCompanyApproval(saved, saved.getVerificationStatus(), admin.getFullName());
+            }
+            if ("APPROVE".equals(action) || "SUSPEND".equals(action) || "REACTIVATE".equals(action)) {
+                portalBridgeService.syncCastingCompanySuspension(saved, saved.isSuspended());
+            }
+        }
+        portalBridgeService.syncInvestorVerification(saved);
+        if (emailOtpService != null && ("APPROVE".equals(action) || "REJECT".equals(action))) {
+            emailOtpService.sendApprovalDecisionEmail(saved, "APPROVE".equals(action), saved.getRejectionReason());
+        }
+        return toSafeUserMap(saved);
     }
 
     public List<Map<String, Object>> listEvents(String status, String eventType, String q) {

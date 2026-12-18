@@ -7,6 +7,7 @@ import com.example.demo.model.VendorNotification;
 import com.example.demo.repository.PlatformContractRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.VendorNotificationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,12 @@ public class PlatformContractService {
     private final PlatformValidationService validationService;
     private final AuditLogService auditLogService;
     private final VendorNotificationRepository notificationRepository;
+
+    @Autowired(required = false)
+    private in.sp.main.repository.CastingCompanyRepository castingCompanyRepository;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandProfileRepository brandProfileRepository;
 
     public PlatformContractService(
             PlatformContractRepository contractRepository,
@@ -166,6 +173,9 @@ public class PlatformContractService {
         m.put("relatedRecordId", c.getRelatedRecordId());
         m.put("firstPartyId", c.getFirstParty().getId());
         m.put("firstPartyName", c.getFirstParty().getFullName());
+        String fpLogo = resolveFirstPartyLogo(c);
+        m.put("firstPartyLogoUrl", fpLogo);
+        m.put("companyLogoPath", fpLogo);
         m.put("secondPartyId", c.getSecondParty().getId());
         m.put("secondPartyName", c.getSecondParty().getFullName());
         m.put("serviceDetails", c.getServiceDetails());
@@ -179,6 +189,27 @@ public class PlatformContractService {
         m.put("acceptedAt", c.getAcceptedAt() == null ? null : c.getAcceptedAt().toString());
         m.put("createdAt", c.getCreatedAt() == null ? "" : c.getCreatedAt().toString());
         return m;
+    }
+
+    private String resolveFirstPartyLogo(PlatformContract c) {
+        UserAccount fp = c.getFirstParty();
+        if (fp == null) return "";
+        String email = fp.getEmail() != null ? fp.getEmail().trim() : "";
+        String mod = c.getRelatedModule() != null ? c.getRelatedModule().trim().toUpperCase(java.util.Locale.ROOT) : "";
+        if (!email.isEmpty()) {
+            if (mod.startsWith("BRAND") && brandProfileRepository != null) {
+                String logo = brandProfileRepository.findByAccountEmailIgnoreCase(email)
+                        .map(b -> b.getLogoUrl() != null ? b.getLogoUrl().trim() : "")
+                        .orElse("");
+                if (!logo.isEmpty()) return logo;
+            } else if (!mod.startsWith("EVENT") && castingCompanyRepository != null) {
+                String logo = castingCompanyRepository.findByCompanyEmailIgnoreCase(email)
+                        .map(co -> co.getCompanyLogoPath() != null ? co.getCompanyLogoPath().trim() : "")
+                        .orElse("");
+                if (!logo.isEmpty()) return logo;
+            }
+        }
+        return PortalBridgeService.buildPhotoUrl(fp.getProfilePhotoFileName());
     }
 
     private static String reqStr(Object o, String field) {

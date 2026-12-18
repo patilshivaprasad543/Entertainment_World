@@ -87,7 +87,7 @@ public class CastingRequirementsController {
             @RequestParam(value = "status", required = false) String status,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         List<ActingRequirement> rows = projectId != null
                 ? reqRepo.findByProjectIdOrderByIdDesc(projectId).stream()
                         .filter(r -> company.getId().equals(r.getCompanyId()))
@@ -104,7 +104,7 @@ public class CastingRequirementsController {
     @GetMapping("/projects/{projectId}/requirements")
     @Transactional(readOnly = true)
     public ResponseEntity<?> listByProject(@PathVariable Long projectId, HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         projectRepo.findByIdAndCompanyId(projectId, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
         return ResponseEntity.ok(reqRepo.findByProjectIdOrderByIdDesc(projectId).stream()
@@ -237,7 +237,8 @@ public class CastingRequirementsController {
     @GetMapping("/projects/{projectId}/cast-board")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getProjectCastBoard(@PathVariable Long projectId, HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireProjectAccess(session, projectId);
         CastingProject project = projectRepo.findByIdAndCompanyId(projectId, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
@@ -347,7 +348,18 @@ public class CastingRequirementsController {
         summary.put("poolCount", talentPool.size());
         summary.put("rejectedCount", rejectedPool.size());
 
+        if (!activePass) {
+            roleCards.forEach(card -> {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> candList = (List<Map<String, Object>>) card.get("assignedCandidates");
+                if (candList != null) candList.forEach(authHelper::redactLockedTalentMap);
+            });
+            talentPool.forEach(authHelper::redactLockedTalentMap);
+            rejectedPool.forEach(authHelper::redactLockedTalentMap);
+        }
+
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("hasActivePass", activePass);
         out.put("project", projSummary);
         out.put("roles", roleCards);
         out.put("talentPool", talentPool);

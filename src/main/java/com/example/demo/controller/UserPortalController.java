@@ -68,7 +68,7 @@ public class UserPortalController {
 
     @GetMapping("/feed")
     public Map<String, Object> getFeed(HttpServletRequest request) {
-        sessionAuthService.requireUser(request, UserRole.USER);
+        sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
 
         List<Map<String, Object>> movies = new ArrayList<>();
         for (CastingCompany company : castingCompanyRepository.findAll()) {
@@ -204,7 +204,7 @@ public class UserPortalController {
 
     @GetMapping("/bookings")
     public List<Map<String, Object>> listMyBookings(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
         List<Map<String, Object>> out = new ArrayList<>();
 
         for (UserEventBooking b : userEventBookingRepository.findByUserIdOrderByCreatedAtDesc(user.getId())) {
@@ -220,6 +220,7 @@ public class UserPortalController {
             m.put("status", b.getStatus());
             m.put("ticketCode", b.getTicketCode());
             m.put("refundNote", b.getRefundNote() != null ? b.getRefundNote() : "");
+            m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
             out.add(m);
         }
 
@@ -244,7 +245,7 @@ public class UserPortalController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
         String title = String.valueOf(body.getOrDefault("title", "")).trim();
         if (title.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Booking title is required.");
@@ -293,7 +294,7 @@ public class UserPortalController {
 
     @PostMapping("/bookings/{dbId}/cancel")
     public Map<String, Object> cancelBooking(@PathVariable("dbId") Long dbId, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
         UserEventBooking booking = userEventBookingRepository.findById(dbId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
         if (!booking.getUserId().equals(user.getId())) {

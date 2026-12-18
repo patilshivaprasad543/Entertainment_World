@@ -8,7 +8,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/ew-theme.css">
-  <link rel="stylesheet" href="/css/casting-stage-theme.css?v=20">
+  <link rel="stylesheet" href="/css/casting-stage-theme.css?v=21">
   <style>
     .dash-shell {
       display: grid;
@@ -498,6 +498,44 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .ew-pass-banner {
+      background: linear-gradient(125deg, #2A121D 0%, #441628 55%, #1F1B2E 100%);
+      color: #FFFFFF;
+      border: 1.5px solid rgba(229, 169, 60, 0.55);
+      border-radius: 16px;
+      padding: 15px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 12px 26px rgba(178, 30, 58, 0.22);
+    }
+    .ew-pass-blur-card {
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    .ew-pass-blur-inner {
+      filter: blur(7px) !important;
+      user-select: none !important;
+      pointer-events: none !important;
+    }
+    .ew-pass-lock-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      color: #FFFFFF;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -597,6 +635,16 @@
           <span>Auditions &amp; Screen Tests</span>
         </span>
         <span id="side-badge-auds" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
+      </button>
+      <button class="side-link" data-sec="audition-requests" onclick="switchSection('audition-requests')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13"></path>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span>Audition Requests</span>
+        </span>
+        <span id="side-badge-aud-reqs" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
       </button>
       <button class="side-link" data-sec="selection" onclick="switchSection('selection')">
         <span class="side-link-left">
@@ -790,6 +838,15 @@
         </span>
         <span id="side-badge-reels" class="badge badge-neutral" style="font-size:0.65rem; padding:2px 6px;">0</span>
       </button>
+      <button class="side-link" data-sec="active-plan" onclick="switchSection('active-plan')">
+        <span class="side-link-left">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+          </svg>
+          <span>Active Plan &amp; Quotas</span>
+        </span>
+        <span id="side-active-plan-tier" class="badge badge-approved" style="display:none; font-size:0.62rem; padding:2px 6px;">TIER 3</span>
+      </button>
       <button id="side-package-btn" class="side-link" onclick="window.location.href='/passes.html'">
         <span class="side-link-left">
           <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -822,10 +879,13 @@
       </button>
     </aside>
 
-    <main class="dash-main" id="dash-view">
-      <div class="card" style="padding:48px; text-align:center;">
-        <div class="ew-spinner" style="margin:0 auto 12px;"></div>
-        <div style="font-weight:700;">Loading Entertainment World Casting Dashboard...</div>
+    <main class="dash-main">
+      <div id="ew-casting-pass-banner" hidden></div>
+      <div id="dash-view">
+        <div class="card" style="padding:48px; text-align:center;">
+          <div class="ew-spinner" style="margin:0 auto 12px;"></div>
+          <div style="font-weight:700;">Loading Entertainment World Casting Dashboard...</div>
+        </div>
       </div>
     </main>
   </div>
@@ -925,14 +985,15 @@
   <script src="/js/razorpay-checkout.js?v=3"></script>
   <script src="/js/ew-availability-calendar.js?v=4"></script>
   <script src="/js/ew-invoice-pdf.js?v=2"></script>
-  <script src="/js/ew-dashboard-ops.js?v=11"></script>
+  <script src="/js/ew-dashboard-ops.js?v=16"></script>
   <script src="/js/ew-casting-modules.js?v=20"></script>
 
-  <script src="/js/ew-movie-promotions.js?v=3"></script>
+  <script src="/js/ew-movie-promotions.js?v=4"></script>
   <script src="/js/ew-casting-posts.js?v=4"></script>
   <script src="/js/ew-casting-reviews.js?v=2"></script>
-  <script src="/js/ew-cast-board.js?v=5"></script>
-  <script src="/js/ew-dashboard.js?v=55"></script>
+  <script src="/js/ew-cast-board.js?v=6"></script>
+  <script src="/js/ew-dashboard.js?v=61"></script>
+  <script src="/js/shared-platform-hub.js?v=39"></script>
   <script src="/js/ew-unified-chat-support.js?v=1"></script>
   <script src="/js/ai-chatbot.js"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>

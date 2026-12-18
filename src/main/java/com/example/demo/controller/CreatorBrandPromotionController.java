@@ -27,7 +27,7 @@ public class CreatorBrandPromotionController {
 
     @GetMapping
     public List<Map<String, Object>> listMyBrandPromotions(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return brandPromotionService.listCreatorRequests(user);
     }
 
@@ -37,7 +37,7 @@ public class CreatorBrandPromotionController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return brandPromotionService.respondAsCreator(user, id, body.getOrDefault("action", body.getOrDefault("status", "")));
     }
 
@@ -47,7 +47,7 @@ public class CreatorBrandPromotionController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return brandPromotionService.submitDeliverableAsCreator(user, id, body);
     }
 
@@ -56,7 +56,7 @@ public class CreatorBrandPromotionController {
             @PathVariable("id") Long id,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.INFLUENCER, UserRole.ACTOR, UserRole.USER);
         return brandPromotionService.deletePromotionVideoAsCreator(user, id);
     }
 }

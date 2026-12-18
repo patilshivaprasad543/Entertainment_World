@@ -30,7 +30,7 @@
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
         if (res.status === 401) {
-            window.location.href = document.body.dataset.login || '/actors-login.html';
+            window.location.href = document.body.dataset.login || '/unified-login.html';
             throw new Error('Authentication required');
         }
         const ct = res.headers.get('content-type') || '';

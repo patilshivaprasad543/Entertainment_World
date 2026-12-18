@@ -144,11 +144,20 @@ public class AdminController {
             userAccountRepository.findByEmailAndRole(saved.getCompanyEmail().toLowerCase(Locale.ROOT), UserRole.CASTING).ifPresent(user -> {
                 if ("Approved".equalsIgnoreCase(accountStatus)) {
                     user.setVerificationStatus(VerificationStatus.APPROVED);
+                    user.setVerifiedAt(java.time.LocalDateTime.now());
+                    user.setVerifiedBy(saved.getVerifiedBy());
+                    user.setRejectionReason(null);
                 } else if ("Rejected".equalsIgnoreCase(accountStatus)) {
                     user.setVerificationStatus(VerificationStatus.REJECTED);
+                    user.setVerifiedAt(java.time.LocalDateTime.now());
+                    user.setVerifiedBy(saved.getVerifiedBy());
+                    user.setRejectionReason(adminRemarks.isBlank() ? null : adminRemarks.trim());
                 } else {
                     user.setVerificationStatus(VerificationStatus.PENDING);
+                    user.setVerifiedAt(null);
+                    user.setVerifiedBy(null);
                 }
+                user.setSuspended("Suspended".equalsIgnoreCase(accountSuspension));
                 userAccountRepository.save(user);
             });
         }

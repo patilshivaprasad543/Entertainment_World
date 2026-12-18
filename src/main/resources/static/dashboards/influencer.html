@@ -2,13 +2,27 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0;url=/dashboards/actors.html">
+    <meta http-equiv="refresh" content="0;url=/dashboards/unified.html">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redirecting to Professionals &amp; Creators Workspace — Entertainment World</title>
-    <script>window.location.replace('/dashboards/actors.html');</script>
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
+    <title>Redirecting to Unified Dashboard — Entertainment World</title>
+    <link rel="stylesheet" href="/css/users-dashboard.css?v=14">
+    <script>
+        (() => {
+            const url = new URL('/dashboards/unified.html', window.location.origin);
+            const cur = new URLSearchParams(window.location.search);
+            cur.forEach((v, k) => url.searchParams.set(k, v));
+            if (!url.searchParams.has('role')) url.searchParams.set('role', 'INFLUENCER');
+            url.hash = window.location.hash || '';
+            window.location.replace(url.pathname + url.search + url.hash);
+        })();
+    </script>
 </head>
-<body>
-    <p>Redirecting to <a href="/dashboards/actors.html">Professionals &amp; Creators Workspace</a>...</p>
-    <script src="/js/ai-chatbot.js"></script>
+<body data-role="INFLUENCER" style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;">
+    <div>
+        <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img" style="width:48px;height:48px;margin:0 auto 12px;">
+        <p>Redirecting to <a href="/dashboards/unified.html">Unified Workspace</a>...</p>
+    </div>
+    <script src="/js/ew-logo-lightbox.js?v=5"></script>
 </body>
 </html>

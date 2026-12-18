@@ -164,7 +164,9 @@ public class CastingCoordinationService {
                                 return em;
                             }).toList();
                     int eventsCount = orgEvents.size();
-                    int postsCount = eventPostRepo.findByOrganizerOrderByIdDesc(u).size();
+                    int postsCount = (int) eventPostRepo.findByOrganizerOrderByIdDesc(u).stream()
+                            .filter(p -> p.getEventDate() == null || !p.getEventDate().isBefore(LocalDate.now()))
+                            .count();
                     String logoUrl = prof != null && notBlank(prof.getLogoFileName())
                             ? "/api/organizer/media/" + prof.getLogoFileName()
                             : (prof != null && notBlank(prof.getCoverImageFileName())
@@ -718,11 +720,6 @@ public class CastingCoordinationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Event Manager has not sent a quotation yet.");
         }
-        PlatformContract activeContract = findActiveCoordinationContract(req.getId());
-        if (activeContract == null || !isContractSigned(activeContract)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Contract must be created and signed before making payment. Please create and sign the contract first.");
-        }
 
         BigDecimal payNow = parseDecimal(body.get("advancePaidAmount"),
                 parseDecimal(body.get("paidAmount"), parseDecimal(body.get("amount"), BigDecimal.ZERO)));
@@ -1212,6 +1209,7 @@ public class CastingCoordinationService {
                 works.add(w);
             }
             for (EventPost p : eventPostRepo.findByOrganizerOrderByIdDesc(partner)) {
+                if (p.getEventDate() != null && p.getEventDate().isBefore(LocalDate.now())) continue;
                 String rawMedia = p.getMediaFileName();
                 String mediaUrl = notBlank(rawMedia)
                         ? (rawMedia.startsWith("/") || rawMedia.startsWith("http") ? rawMedia : "/api/organizer/media/" + rawMedia)

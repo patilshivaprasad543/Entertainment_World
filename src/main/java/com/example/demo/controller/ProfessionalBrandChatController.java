@@ -46,7 +46,7 @@ public class ProfessionalBrandChatController {
 
     @GetMapping("/threads")
     public List<Map<String, Object>> listBrandThreads(HttpServletRequest request) {
-        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         TalentProfile talent = resolveTalent(me);
 
         Map<Long, List<ChatMessage>> msgsByBrand = new LinkedHashMap<>();
@@ -83,7 +83,7 @@ public class ProfessionalBrandChatController {
 
     @GetMapping("/{brandId}")
     public List<ChatMessage> getMessages(@PathVariable("brandId") Long brandId, HttpServletRequest request) {
-        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         TalentProfile talent = resolveTalent(me);
         return brandChatRepo.findByBrandIdAndTalentIdOrderBySentAtAsc(brandId, talent.getId());
     }
@@ -93,7 +93,7 @@ public class ProfessionalBrandChatController {
     public ChatMessage sendMessage(@PathVariable("brandId") Long brandId,
                                    @RequestBody Map<String, String> body,
                                    HttpServletRequest request) {
-        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount me = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         TalentProfile talent = resolveTalent(me);
         if (!brandRepo.existsById(brandId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found.");

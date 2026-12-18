@@ -238,6 +238,28 @@ public class SessionAuthHelper {
         return company;
     }
 
+    public boolean hasActivePass(CastingCompany company) {
+        if (company == null || !company.isSubscriptionActive()) {
+            return false;
+        }
+        if (company.getSubscriptionExpiry() != null && company.getSubscriptionExpiry().isBefore(LocalDate.now())) {
+            return false;
+        }
+        return true;
+    }
+
+    public CastingCompany requireDashboardCompany(HttpSession session) {
+        getActiveSessionTeamMember(session);
+        CastingCompany company = requireApprovedActiveCompany(session);
+        if (company.isSubscriptionActive()
+                && company.getSubscriptionExpiry() != null
+                && company.getSubscriptionExpiry().isBefore(LocalDate.now())) {
+            company.setSubscriptionActive(false);
+            companyRepo.save(company);
+        }
+        return company;
+    }
+
     public CastingCompany requirePaidDashboardCompany(HttpSession session) {
         getActiveSessionTeamMember(session);
         CastingCompany company = requireApprovedActiveCompany(session);
@@ -254,6 +276,9 @@ public class SessionAuthHelper {
     }
 
     public int resolveTierLevel(CastingCompany company) {
+        if (!hasActivePass(company)) {
+            return 0;
+        }
         String code = company.getActivePassCode() == null ? "" : company.getActivePassCode().trim().toUpperCase(Locale.ROOT);
         if ("PASS_1_CONTACT".equals(code)) return 1;
         if ("PASS_2_PROMOTION".equals(code)) return 2;
@@ -283,38 +308,36 @@ public class SessionAuthHelper {
     }
 
     public Map<String, Object> resolvePlanCapabilities(CastingCompany c) {
+        boolean activePass = hasActivePass(c);
         int tier = resolveTierLevel(c);
-        int contactRemaining = Math.max(0, c.getContactViewsTotal() - c.getContactViewsUsed());
-        int portfolioRemaining = c.getPortfolioViewsTotal() < 0
+        int contactRemaining = activePass ? Math.max(0, c.getContactViewsTotal() - c.getContactViewsUsed()) : 0;
+        int portfolioRemaining = !activePass ? 0 : (c.getPortfolioViewsTotal() < 0
                 ? -1
-                : Math.max(0, c.getPortfolioViewsTotal() - c.getPortfolioViewsUsed());
-        int auditionRemaining = Math.max(0, c.getAuditionInvitesTotal() - c.getAuditionInvitesUsed());
-        boolean canPromoQuota = c.getProjectPromotionsRemaining() > 0;
+                : Math.max(0, c.getPortfolioViewsTotal() - c.getPortfolioViewsUsed()));
+        int auditionRemaining = activePass ? Math.max(0, c.getAuditionInvitesTotal() - c.getAuditionInvitesUsed()) : 0;
+        boolean canPromoQuota = activePass && c.getProjectPromotionsRemaining() > 0;
 
         Map<String, Object> caps = new LinkedHashMap<>();
-        caps.put("passCode", c.getActivePassCode());
-        caps.put("passName", c.getActivePassName());
+        caps.put("hasActivePass", activePass);
+        caps.put("passCode", activePass ? c.getActivePassCode() : null);
+        caps.put("passName", activePass ? c.getActivePassName() : "No Active Pass");
         caps.put("tierLevel", tier);
-        caps.put("canUnlockContacts", contactRemaining > 0);
-        caps.put("canViewPortfolios", portfolioRemaining < 0 || portfolioRemaining > 0);
-        caps.put("unlimitedPortfolios", c.getPortfolioViewsTotal() < 0);
-        caps.put("canInviteAudition", c.getAuditionInvitesTotal() <= 0 || auditionRemaining > 0);
+        caps.put("canUnlockContacts", activePass && contactRemaining > 0);
+        caps.put("canViewPortfolios", activePass && (portfolioRemaining < 0 || portfolioRemaining > 0));
+        caps.put("unlimitedPortfolios", activePass && c.getPortfolioViewsTotal() < 0);
+        caps.put("canInviteAudition", activePass && (c.getAuditionInvitesTotal() <= 0 || auditionRemaining > 0));
         caps.put("auditionInvitesRemaining", auditionRemaining);
-        caps.put("canPromoteProject", tier >= 2 && canPromoQuota);
-        caps.put("canExportExcel", tier >= 2);
-        caps.put("canUseRecommended", tier >= 2);
-        caps.put("canUseAiMatch", tier >= 3);
-        caps.put("priorityCallback", tier >= 3);
+        caps.put("canPromoteProject", activePass && tier >= 2 && canPromoQuota);
+        caps.put("canExportExcel", activePass && tier >= 2);
+        caps.put("canUseRecommended", activePass && tier >= 2);
+        caps.put("canUseAiMatch", activePass && tier >= 3);
+        caps.put("priorityCallback", activePass && tier >= 3);
         return caps;
     }
 
     public String computeRedirectTarget(CastingCompany c) {
         if ("Suspended".equalsIgnoreCase(c.getAccountSuspension()) || !"Approved".equalsIgnoreCase(c.getAccountStatus())) {
             return "/company-status.html";
-        }
-        boolean expired = c.getSubscriptionExpiry() != null && c.getSubscriptionExpiry().isBefore(LocalDate.now());
-        if (!c.isSubscriptionActive() || expired) {
-            return "/passes.html";
         }
         return "/dashboard.html";
     }
@@ -356,11 +379,13 @@ public class SessionAuthHelper {
         m.put("accountSuspension", c.getAccountSuspension());
 
         // Subscription & Recruiter Profile metrics
+        boolean activePass = hasActivePass(c);
         m.put("verifiedBadge", c.isVerifiedBadge());
         m.put("followersCount", c.getFollowersCount());
-        m.put("activePassCode", c.getActivePassCode());
-        m.put("activePassName", c.getActivePassName());
-        m.put("subscriptionActive", c.isSubscriptionActive());
+        m.put("activePassCode", activePass ? c.getActivePassCode() : null);
+        m.put("activePassName", activePass ? c.getActivePassName() : null);
+        m.put("hasActivePass", activePass);
+        m.put("subscriptionActive", activePass);
         m.put("subscriptionExpiry", c.getSubscriptionExpiry());
         m.put("contactViewsTotal", c.getContactViewsTotal());
         m.put("contactViewsUsed", c.getContactViewsUsed());
@@ -386,6 +411,48 @@ public class SessionAuthHelper {
         m.put("email", a.getEmail());
         m.put("roleTitle", a.getRoleTitle());
         m.put("displayIdentity", a.getFullName() + " (" + a.getAdminCode() + ")");
+        return m;
+    }
+
+    public void assertActivePass(CastingCompany company) {
+        if (!hasActivePass(company)) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "Take a subscription pass inside your dashboard to unlock actors and send requests.");
+        }
+    }
+
+    public Map<String, Object> redactLockedTalentMap(Map<String, Object> m) {
+        if (m == null) return null;
+        Object idVal = m.containsKey("artistId") ? m.get("artistId")
+                : (m.containsKey("userId") ? m.get("userId") : m.get("id"));
+        String label = idVal != null ? ("Locked Talent #" + idVal) : "Locked Talent";
+        if (m.containsKey("fullName")) m.put("fullName", label);
+        if (m.containsKey("artistName")) m.put("artistName", label);
+        if (m.containsKey("name")) m.put("name", label);
+        if (m.containsKey("avatarUrl")) m.put("avatarUrl", "");
+        if (m.containsKey("artistAvatar")) m.put("artistAvatar", "");
+        if (m.containsKey("profilePhotoUrl")) m.put("profilePhotoUrl", "");
+        if (m.containsKey("videoUrl")) m.put("videoUrl", null);
+        if (m.containsKey("artistVideoUrl")) m.put("artistVideoUrl", null);
+        if (m.containsKey("auditionVideoUrl")) m.put("auditionVideoUrl", null);
+        if (m.containsKey("portfolioUrl")) m.put("portfolioUrl", null);
+        if (m.containsKey("hasVideo")) m.put("hasVideo", false);
+        if (m.containsKey("additionalPhotos")) m.put("additionalPhotos", List.of());
+        if (m.containsKey("email")) m.put("email", "****@locked");
+        if (m.containsKey("phone")) m.put("phone", "+91 ******");
+        if (m.containsKey("contactEmail")) m.put("contactEmail", "****@locked");
+        if (m.containsKey("agencyName")) m.put("agencyName", "Locked");
+        if (m.containsKey("bio")) m.put("bio", "Take a subscription pass to view actor profile.");
+        if (m.containsKey("coverMessage")) m.put("coverMessage", "Take a subscription pass to view application details.");
+        if (m.containsKey("invitationMessage")) m.put("invitationMessage", null);
+        if (m.containsKey("locationOrLink")) m.put("locationOrLink", "Locked until pass activated");
+        if (m.containsKey("internalComment")) m.put("internalComment", null);
+        if (m.containsKey("feedback")) m.put("feedback", null);
+        if (m.containsKey("auditionFeedback")) m.put("auditionFeedback", null);
+        if (m.containsKey("documentPath")) m.put("documentPath", null);
+        if (m.containsKey("contractDocumentPath")) m.put("contractDocumentPath", null);
+        m.put("contactUnlocked", false);
+        m.put("requiresPass", true);
         return m;
     }
 }

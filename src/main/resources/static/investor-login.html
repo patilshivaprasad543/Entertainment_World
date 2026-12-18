@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -628,6 +628,9 @@
         @keyframes snapf { 0% { opacity: 0; scale: .3; } 20% { opacity: 1; } 100% { opacity: 0; scale: 2.4; } }
     </style>
     <noscript><style>.slate, .blast { display: none; } .shell { opacity: 1; }</style></noscript>
+    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
+    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
+    <script src="/js/ew-site-chrome.js?v=2" defer></script>
 </head>
 <body data-role="INVESTOR" data-endpoint="/api/auth/investors" data-mode="investor">
     <div class="bg" aria-hidden="true">
@@ -760,6 +763,10 @@
                 <div class="field-group">
                     <label for="register-referral-code">Referral Code (Optional)</label>
                     <input type="text" id="register-referral-code" placeholder="Enter referral code (e.g. EW-A1B2C3)" autocomplete="off">
+                </div>
+                <div class="terms-row">
+                    <input type="checkbox" id="register-terms" required>
+                    <label for="register-terms">I have read and agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button> <span class="ew-req">*</span></label>
                 </div>
                 <button type="submit" class="submit-btn" id="register-submit">Create Investor Account</button>
                 <p class="terms-note">By registering, you agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button>.</p>
@@ -963,8 +970,10 @@
             var slate = $('slate'), cv = $('blast'), shell = document.querySelector('.shell'), bag = $('vault');
             var ctx = cv.getContext('2d');
             function reveal() { document.body.classList.add('ready'); try { shell.inert = false; } catch (e) { } }
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ctx) { slate.hidden = true; reveal(); return; }
-            try { shell.inert = true; } catch (e) { }
+            if (slate) slate.hidden = true;
+            if (cv) cv.hidden = true;
+            reveal();
+            return;
 
             function mk(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
             function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -1167,7 +1176,7 @@
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/forgot-password.js?v=1"></script>
-    <script src="/js/ew-terms.js?v=1"></script>
+    <script src="/js/ew-terms.js?v=2"></script>
 <script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

@@ -970,7 +970,7 @@
               const hasContract = cStatus !== 'NONE' && Boolean(r.contractId);
               const canCreateContract = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && !hasContract;
               const canSignContract = !['REJECTED', 'CANCELLED'].includes(st) && hasContract && !contractSigned;
-              const canPay = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && balAmt > 0 && contractSigned && (st === 'QUOTED' || ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(st));
+              const canPay = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && balAmt > 0 && (st === 'QUOTED' || ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(st));
               const canMarkComplete = ['ACCEPTED', 'IN_PROGRESS'].includes(st) && (grandAmt <= 0 || balAmt <= 0);
               const datesText = r.shootingDatesSummary || ((r.shootingStartDate || 'TBD') + ' → ' + (r.shootingEndDate || 'TBD'));
               return `
@@ -1005,7 +1005,7 @@
                   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     ${canCreateContract ? `<button type="button" class="btn btn-dark btn-sm ev-create-contract-btn" data-id="${r.id}">📄 Create Contract</button>` : ''}
                     ${canSignContract ? `<button type="button" class="btn btn-primary btn-sm ev-sign-contract-btn" data-id="${r.id}">✍️ Sign Contract</button>` : ''}
-                    ${canPay ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? 'Pay Advance &amp; Accept' : 'Pay Balance'}</button>` : ''}
+                    ${canPay ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? 'Pay Advance / Full &amp; Accept' : 'Pay Balance / Full'}</button>` : ''}
                     <button type="button" class="btn btn-dark btn-sm ev-chat-btn" data-id="${r.id}" data-code="${esc(r.requestCode)}">Chat &amp; Docs (${(r.sharedDocuments || []).length})</button>
                     ${canMarkComplete ? `<button type="button" class="btn btn-outline-dark btn-sm ev-done-btn" data-id="${r.id}">Mark Complete</button>` : ''}
                   </div>
@@ -1021,8 +1021,11 @@
                       ${r.quoteNotes ? ` · <em>${esc(r.quoteNotes)}</em>` : ''}
                     </div>
                     ${canPay
-                      ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}">${st === 'QUOTED' ? `Pay ${money(advAmt)} Advance &amp; Accept →` : `Pay ${money(balAmt)} Balance →`}</button>`
-                      : (!contractSigned && balAmt > 0 ? `<span style="font-size:0.78rem;font-weight:700;color:#b45309;">🔒 Create &amp; sign the contract first to unlock payment</span>` : '')}
+                      ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">
+                           ${st === 'QUOTED' && advAmt > 0 && advAmt < balAmt ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}" data-mode="ADVANCE">Pay Advance (${money(advAmt)}) &amp; Accept →</button>` : ''}
+                           <button type="button" class="btn ${st === 'QUOTED' && advAmt > 0 && advAmt < balAmt ? 'btn-outline-dark' : 'btn-primary'} btn-sm ev-pay-btn" data-id="${r.id}" data-mode="FULL">${st === 'QUOTED' ? `Pay Full (${money(balAmt)}) &amp; Accept →` : `Pay Full Balance (${money(balAmt)}) →`}</button>
+                         </div>`
+                      : ''}
                   </div>` : `<div style="margin-top:6px; font-size:0.78rem; color:var(--text-muted);">⏳ Awaiting quote &amp; advance payment terms from Event Manager.</div>`}
               </div>`;
             }).join('')}
@@ -1186,18 +1189,22 @@
 
     document.querySelectorAll('.ev-chat-btn').forEach(b => b.addEventListener('click', () => openCoordChat(b.dataset.id, b.dataset.code)));
 
-    const openEventQuotePayModal = (r) => {
+    const openEventQuotePayModal = (r, preferredMode = '') => {
       if (!r) return;
       const grandTotal = Number(r.grandTotal || 0);
       const alreadyPaid = Number(r.paidAmount || 0);
       const balance = Math.max(0, grandTotal - alreadyPaid);
       const advReq = Number(r.advanceAmount || 0);
       const isInitialAdvance = String(r.status || '').toUpperCase() === 'QUOTED' && alreadyPaid < advReq;
+      const hasAdvanceOption = advReq > 0 && advReq < balance && alreadyPaid === 0;
+      const initialMode = preferredMode === 'FULL'
+        ? 'FULL'
+        : (preferredMode === 'ADVANCE' && hasAdvanceOption ? 'ADVANCE' : (alreadyPaid > 0 || !hasAdvanceOption ? 'FULL' : 'ADVANCE'));
       const minPay = isInitialAdvance ? Math.min(balance, advReq) : 1;
-      const defaultPay = alreadyPaid > 0 ? balance : Math.min(balance, advReq > 0 ? advReq : balance);
+      const defaultPay = initialMode === 'FULL' ? balance : Math.min(balance, advReq > 0 ? advReq : balance);
       const mgrName = `${r.eventManagerOrg || r.eventManagerName || 'Event Manager'} — ${r.hostedEventName || r.projectTitle || ''}`;
 
-      document.getElementById('am-title').textContent = `${isInitialAdvance ? 'Pay Advance & Accept' : 'Pay Balance'} — ${r.requestCode}`;
+      document.getElementById('am-title').textContent = `${isInitialAdvance ? 'Pay Advance / Full & Accept' : 'Pay Balance / Full'} — ${r.requestCode}`;
       document.getElementById('am-body').innerHTML = `
         <form id="ev-quote-pay-form" style="display:grid; gap:12px;">
           <div style="padding:12px; border:1px solid var(--border-light); border-radius:12px; background:#faf8f5; font-size:0.86rem;">
@@ -1210,10 +1217,18 @@
             </div>
             ${r.quoteNotes ? `<div style="margin-top:4px; font-size:0.8rem; color:#475569;">Event Manager Terms: ${esc(r.quoteNotes)}</div>` : ''}
           </div>
+          <div>
+            <label class="form-label">Payment Option *</label>
+            <select id="evqp-type" class="form-select">
+              ${hasAdvanceOption ? `<option value="ADVANCE" ${initialMode === 'ADVANCE' ? 'selected' : ''}>Advance Payment (${money(advReq)} — Accept Request)</option>` : ''}
+              <option value="FULL" ${initialMode === 'FULL' ? 'selected' : ''}>Full Amount (${money(balance)} — Settle Complete Quote)</option>
+              <option value="CUSTOM">Custom Amount (Min ${money(minPay)})</option>
+            </select>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${advReq > 0 && advReq <= balance && alreadyPaid === 0 ? `<button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-val="${advReq}">Required Advance (${money(advReq)})</button>` : ''}
-            ${Math.round(balance * 0.5) >= minPay && Math.round(balance * 0.5) < balance ? `<button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-val="${Math.round(balance * 0.5)}">50% (${money(Math.round(balance * 0.5))})</button>` : ''}
-            <button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-val="${balance}">Full Balance (${money(balance)})</button>
+            ${hasAdvanceOption ? `<button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-mode="ADVANCE" data-val="${advReq}">Pay Advance (${money(advReq)})</button>` : ''}
+            ${Math.round(balance * 0.5) >= minPay && Math.round(balance * 0.5) < balance ? `<button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-mode="CUSTOM" data-val="${Math.round(balance * 0.5)}">50% (${money(Math.round(balance * 0.5))})</button>` : ''}
+            <button type="button" class="btn btn-outline-dark btn-sm evqp-preset" data-mode="FULL" data-val="${balance}">Pay Full Amount (${money(balance)})</button>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div>
@@ -1235,7 +1250,7 @@
           </div>
           <div>
             <label class="form-label">Payment Note (visible to Event Manager)</label>
-            <input type="text" id="evqp-note" class="form-control" value="Advance payment sent by Casting Studio">
+            <input type="text" id="evqp-note" class="form-control" value="${initialMode === 'FULL' ? 'Full payment sent by Casting Studio' : 'Advance payment sent by Casting Studio'}">
           </div>
           <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;background:#faf8f5;font-size:0.84rem;">
             <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="evqp-gst-base">${money(defaultPay)}</strong></div>
@@ -1250,7 +1265,9 @@
       `;
       document.getElementById('artist-modal').classList.add('open');
 
+      const typeSelect = document.getElementById('evqp-type');
       const amtInput = document.getElementById('evqp-amount');
+      const noteInput = document.getElementById('evqp-note');
       const methodSelect = document.getElementById('evqp-method');
       const submitBtn = document.getElementById('evqp-submit-btn');
       const rzpHint = document.getElementById('evqp-rzp-hint');
@@ -1273,10 +1290,26 @@
         }
       };
       syncBtn();
-      amtInput?.addEventListener('input', syncBtn);
+      typeSelect?.addEventListener('change', () => {
+        if (typeSelect.value === 'ADVANCE' && hasAdvanceOption) {
+          amtInput.value = advReq;
+          if (noteInput) noteInput.value = 'Advance payment sent by Casting Studio';
+        } else if (typeSelect.value === 'FULL') {
+          amtInput.value = balance;
+          if (noteInput) noteInput.value = 'Full payment sent by Casting Studio';
+        }
+        syncBtn();
+      });
+      amtInput?.addEventListener('input', () => {
+        if (typeSelect) typeSelect.value = Number(amtInput.value) >= balance ? 'FULL' : (hasAdvanceOption && Number(amtInput.value) === advReq ? 'ADVANCE' : 'CUSTOM');
+        syncBtn();
+      });
       methodSelect?.addEventListener('change', syncBtn);
       document.querySelectorAll('.evqp-preset').forEach(pBtn => pBtn.addEventListener('click', () => {
         amtInput.value = pBtn.dataset.val;
+        if (typeSelect && pBtn.dataset.mode) typeSelect.value = pBtn.dataset.mode;
+        if (noteInput && pBtn.dataset.mode === 'FULL') noteInput.value = 'Full payment sent by Casting Studio';
+        if (noteInput && pBtn.dataset.mode === 'ADVANCE') noteInput.value = 'Advance payment sent by Casting Studio';
         syncBtn();
       }));
 
@@ -1294,8 +1327,8 @@
         });
         closeArtistModal();
         EW.toast(isInitialAdvance
-          ? `Advance ${money(payAmt)} paid! Coordination request is now ACCEPTED.`
-          : `Payment ${money(payAmt)} recorded!`);
+          ? `${payAmt >= balance ? 'Full amount' : 'Advance'} ${money(payAmt)} paid via ${method}! Coordination request is now ACCEPTED.`
+          : `Payment ${money(payAmt)} recorded via ${method}!`);
         await renderEventCoordination();
       };
 
@@ -1373,7 +1406,7 @@
 
     document.querySelectorAll('.ev-pay-btn').forEach(b => b.addEventListener('click', () => {
       const r = requests.find(x => Number(x.id) === Number(b.dataset.id));
-      openEventQuotePayModal(r);
+      openEventQuotePayModal(r, b.dataset.mode || '');
     }));
   }
 

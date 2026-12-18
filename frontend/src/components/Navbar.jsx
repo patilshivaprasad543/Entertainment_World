@@ -9,7 +9,7 @@ const NAV_LINKS = [
 ];
 
 const INDUSTRY_CATEGORIES = [
-  { label: 'Professionals', href: '/actors-login.html' },
+  { label: 'Professionals & Users', href: '/unified-login.html' },
   { label: 'Casting & Production', href: '/login.html' },
   { label: 'Vendors', href: '/vendors-login.html' },
   { label: 'Events', href: '/events-login.html' },
