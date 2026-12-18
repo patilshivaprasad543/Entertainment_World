@@ -7,6 +7,9 @@
     var STYLE_ID = 'ew-logo-lightbox-styles';
     var OVERLAY_ID = 'ew-logo-lightbox-overlay';
     var DEFAULT_LOGO_SRC = '/images/ew-logo.png';
+    var DEFAULT_TITLE = 'Entertainment World';
+    var DEFAULT_SUBTITLE = 'Official Brand Emblem \u2022 Talent \u2022 Production \u2022 Events \u2022 Brands';
+    var COMPANY_WRAPPER_SELECTOR = '.ew-opp-logo-wrap, .ew-contract-logo-wrap, .ew-pay-logo-wrap, .ew-cs-logo, .ew-net-avatar, .ew-person-modal-avatar';
     var WRAPPER_SELECTOR = [
         '.ew-brand-logo',
         '.ew-brand-icon',
@@ -41,12 +44,24 @@
             '.ew-book-crest:has(img[src*="ew-logo.png"]),',
             '.ew-ev-brand-badge:has(img[src*="ew-logo.png"]),',
             '.brand .logo:has(img[src*="ew-logo.png"]),',
-            '.inv-logo:has(img[src*="ew-logo.png"]) {',
+            '.inv-logo:has(img[src*="ew-logo.png"]),',
+            '.ew-opp-logo-wrap,',
+            '.ew-contract-logo-wrap,',
+            '.ew-pay-logo-wrap,',
+            '.ew-cs-logo,',
+            '.ew-net-avatar,',
+            '.ew-person-modal-avatar {',
             '  cursor: zoom-in !important;',
             '  pointer-events: auto !important;',
             '}',
             '.ew-ev-logo-ring { pointer-events: none !important; }',
-            'img[src*="ew-logo.png"] {',
+            'img[src*="ew-logo.png"],',
+            '.ew-opp-logo-wrap,',
+            '.ew-contract-logo-wrap,',
+            '.ew-pay-logo-wrap,',
+            '.ew-cs-logo,',
+            '.ew-net-avatar,',
+            '.ew-person-modal-avatar {',
             '  transition: transform 0.22s ease, filter 0.22s ease;',
             '}',
             'img[src*="ew-logo.png"]:hover,',
@@ -58,7 +73,13 @@
             '.sn-logo:has(img[src*="ew-logo.png"]):hover img[src*="ew-logo.png"],',
             '.ew-closed-apple-star:has(img[src*="ew-logo.png"]):hover img[src*="ew-logo.png"],',
             '.ew-book-crest:has(img[src*="ew-logo.png"]):hover img[src*="ew-logo.png"],',
-            '.ew-ev-brand-badge:has(img[src*="ew-logo.png"]):hover img[src*="ew-logo.png"] {',
+            '.ew-ev-brand-badge:has(img[src*="ew-logo.png"]):hover img[src*="ew-logo.png"],',
+            '.ew-opp-logo-wrap:hover,',
+            '.ew-contract-logo-wrap:hover,',
+            '.ew-pay-logo-wrap:hover,',
+            '.ew-cs-logo:hover,',
+            '.ew-net-avatar:hover,',
+            '.ew-person-modal-avatar:hover {',
             '  transform: scale(1.07);',
             '  filter: drop-shadow(0 4px 12px rgba(99, 102, 241, 0.42));',
             '}',
@@ -141,6 +162,25 @@
             '  cursor: default !important;',
             '  pointer-events: auto;',
             '}',
+            '#' + OVERLAY_ID + ' .ew-lb-img.is-cover {',
+            '  object-fit: cover;',
+            '}',
+            '#' + OVERLAY_ID + ' .ew-lb-img[hidden],',
+            '#' + OVERLAY_ID + ' .ew-lb-fallback[hidden] {',
+            '  display: none !important;',
+            '}',
+            '#' + OVERLAY_ID + ' .ew-lb-fallback {',
+            '  width: 100%;',
+            '  height: 100%;',
+            '  border-radius: 50%;',
+            '  display: grid;',
+            '  place-items: center;',
+            '  font-size: 64px;',
+            '  font-weight: 800;',
+            '  letter-spacing: 0.04em;',
+            '  color: #ffffff;',
+            '  background: linear-gradient(135deg, #dc2626, #991b1b);',
+            '}',
             '#' + OVERLAY_ID + ' .ew-lb-img:hover {',
             '  transform: none !important;',
             '  filter: none !important;',
@@ -176,11 +216,23 @@
             '  <button type="button" class="ew-lb-close" aria-label="Close logo preview">&times;</button>',
             '  <div class="ew-lb-stage">',
             '    <img id="ew-lb-preview-img" class="ew-lb-img" src="' + DEFAULT_LOGO_SRC + '" alt="Entertainment World Official Logo">',
+            '    <span id="ew-lb-fallback" class="ew-lb-fallback" hidden>EW</span>',
             '  </div>',
-            '  <h2 id="ew-lb-heading" class="ew-lb-title">Entertainment World</h2>',
-            '  <p class="ew-lb-sub">Official Brand Emblem &bull; Talent &bull; Production &bull; Events &bull; Brands</p>',
+            '  <h2 id="ew-lb-heading" class="ew-lb-title">' + DEFAULT_TITLE + '</h2>',
+            '  <p id="ew-lb-sub" class="ew-lb-sub">' + DEFAULT_SUBTITLE + '</p>',
             '</div>'
         ].join('');
+
+        var previewImg = overlay.querySelector('#ew-lb-preview-img');
+        var fallbackEl = overlay.querySelector('#ew-lb-fallback');
+        if (previewImg && fallbackEl) {
+            previewImg.addEventListener('error', function () {
+                if (fallbackEl.textContent) {
+                    previewImg.hidden = true;
+                    fallbackEl.hidden = false;
+                }
+            });
+        }
 
         overlay.addEventListener('click', function (e) {
             if (e.target === overlay || e.target.closest('.ew-lb-close')) {
@@ -194,16 +246,41 @@
         return overlay;
     }
 
-    function openLightbox(src, alt) {
+    function openLightbox(src, alt, opts) {
         if (!document.body) return;
         injectStyles();
         var overlay = ensureOverlay();
         var previewImg = document.getElementById('ew-lb-preview-img');
-        var resolvedSrc = src || DEFAULT_LOGO_SRC;
+        var fallbackEl = document.getElementById('ew-lb-fallback');
+        var headingEl = document.getElementById('ew-lb-heading');
+        var subEl = document.getElementById('ew-lb-sub');
+        var cfg = opts || {};
+        var resolvedSrc = src ? String(src).trim() : (cfg.fallbackText ? '' : DEFAULT_LOGO_SRC);
 
-        if (previewImg) {
-            previewImg.src = resolvedSrc;
-            previewImg.alt = alt || 'Entertainment World Official Logo';
+        if (headingEl) {
+            headingEl.textContent = cfg.title || DEFAULT_TITLE;
+        }
+        if (subEl) {
+            subEl.textContent = cfg.subtitle || DEFAULT_SUBTITLE;
+        }
+
+        if (fallbackEl) {
+            fallbackEl.textContent = cfg.fallbackText || '';
+        }
+
+        if (previewImg && fallbackEl) {
+            if (resolvedSrc) {
+                previewImg.src = resolvedSrc;
+                previewImg.alt = alt || (cfg.title ? cfg.title + ' Logo' : 'Entertainment World Official Logo');
+                previewImg.classList.toggle('is-cover', Boolean(cfg.isCompanyLogo));
+                previewImg.hidden = false;
+                fallbackEl.hidden = true;
+            } else {
+                previewImg.removeAttribute('src');
+                previewImg.classList.remove('is-cover');
+                previewImg.hidden = true;
+                fallbackEl.hidden = false;
+            }
         }
 
         lastFocusedEl = document.activeElement;
@@ -228,18 +305,62 @@
         lastFocusedEl = null;
     }
 
-    function findClickedLogoImage(target) {
+    function findClickedLogoTarget(target) {
         if (!target || target.nodeType !== 1) return null;
         if (target.closest && target.closest('#' + OVERLAY_ID)) return null;
 
         if (target.matches && target.matches('img[src*="ew-logo.png"]')) {
-            return target;
+            return {
+                src: target.getAttribute('src') || target.currentSrc || DEFAULT_LOGO_SRC,
+                alt: target.getAttribute('alt') || '',
+                opts: { title: DEFAULT_TITLE, subtitle: DEFAULT_SUBTITLE, isCompanyLogo: false }
+            };
         }
-        var wrapper = target.closest ? target.closest(WRAPPER_SELECTOR) : null;
-        if (wrapper) {
-            var nested = wrapper.querySelector('img[src*="ew-logo.png"]');
-            if (nested) return nested;
+
+        var siteWrapper = target.closest ? target.closest(WRAPPER_SELECTOR) : null;
+        if (siteWrapper) {
+            var nested = siteWrapper.querySelector('img[src*="ew-logo.png"]');
+            if (nested) {
+                return {
+                    src: nested.getAttribute('src') || nested.currentSrc || DEFAULT_LOGO_SRC,
+                    alt: nested.getAttribute('alt') || '',
+                    opts: { title: DEFAULT_TITLE, subtitle: DEFAULT_SUBTITLE, isCompanyLogo: false }
+                };
+            }
         }
+
+        var companyEl = target.closest ? target.closest(COMPANY_WRAPPER_SELECTOR) : null;
+        if (companyEl) {
+            var isAvatar = companyEl.classList.contains('ew-net-avatar') || companyEl.classList.contains('ew-person-modal-avatar');
+            var img = companyEl.matches('img') ? companyEl : companyEl.querySelector('img:not([hidden])');
+            var fb = companyEl.classList.contains('ew-net-avatar-fallback')
+                ? companyEl
+                : companyEl.querySelector('.ew-opp-logo-fallback, .ew-contract-logo-fallback, .ew-pay-logo-fallback');
+            var rawAlt = (img && img.getAttribute('alt')) || '';
+            var cleanedAltTitle = rawAlt.replace(/\s*logo\s*$/i, '').trim();
+            var modalNameEl = isAvatar && companyEl.id === 'ew-person-modal-avatar' ? document.getElementById('ew-person-modal-name') : null;
+            var modalRoleEl = isAvatar && companyEl.id === 'ew-person-modal-avatar' ? document.getElementById('ew-person-modal-role') : null;
+            var title = companyEl.getAttribute('data-logo-title')
+                || (modalNameEl && modalNameEl.textContent ? modalNameEl.textContent.trim() : '')
+                || cleanedAltTitle
+                || (isAvatar ? 'Network Member' : 'Company Logo');
+            var subtitle = companyEl.getAttribute('data-logo-sub')
+                || (modalRoleEl && modalRoleEl.textContent ? modalRoleEl.textContent.trim() : '')
+                || (isAvatar ? 'Network Profile Photo' : 'Official Company Emblem');
+            var fallbackText = (fb && fb.textContent ? fb.textContent.trim() : '') || title.slice(0, 2).toUpperCase();
+            var imgSrc = img && !img.hidden ? (img.getAttribute('src') || img.currentSrc || '') : '';
+            return {
+                src: imgSrc,
+                alt: rawAlt || (title + (isAvatar ? ' Profile Photo' : ' Logo')),
+                opts: {
+                    title: title,
+                    subtitle: subtitle,
+                    fallbackText: fallbackText,
+                    isCompanyLogo: true
+                }
+            };
+        }
+
         return null;
     }
 
@@ -247,15 +368,14 @@
         injectStyles();
 
         document.addEventListener('click', function (e) {
-            var logoImg = findClickedLogoImage(e.target);
-            if (!logoImg) return;
+            var match = findClickedLogoTarget(e.target);
+            if (!match) return;
             e.preventDefault();
             e.stopPropagation();
             if (typeof e.stopImmediatePropagation === 'function') {
                 e.stopImmediatePropagation();
             }
-            var src = logoImg.getAttribute('src') || logoImg.currentSrc || DEFAULT_LOGO_SRC;
-            openLightbox(src, logoImg.getAttribute('alt'));
+            openLightbox(match.src, match.alt, match.opts);
         }, true);
 
         document.addEventListener('keydown', function (e) {

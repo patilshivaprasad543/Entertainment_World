@@ -891,6 +891,14 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .mobile-menu-btn {
     display: none;
 }
 
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-site-footer {
+    margin-left: 264px !important;
+    width: calc(100% - 264px) !important;
+    padding-left: 26px !important;
+    padding-right: 26px !important;
+    box-sizing: border-box !important;
+}
+
 @media (max-width: 960px) {
     body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-navbar {
         position: sticky !important;
@@ -930,6 +938,13 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .mobile-menu-btn {
         display: inline-flex !important;
         align-items: center;
         gap: 6px;
+    }
+
+    body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-site-footer {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
     }
 }
 

@@ -1,5 +1,6 @@
 (() => {
-    const role = (document.body?.dataset?.role || '').trim().toUpperCase() || (window.location.pathname.endsWith('/login.html') ? 'CASTING' : '');
+    const getRole = () => (document.body?.dataset?.role || '').trim().toUpperCase() || (window.location.pathname.endsWith('/login.html') ? 'CASTING' : '');
+    const role = getRole();
     if (!role || role === 'ADMIN') return;
 
     const loginForm = document.getElementById('panel-login') || document.getElementById('login-form');
@@ -130,7 +131,7 @@
         sendBtn.textContent = 'Sending...';
         setMsg('', true);
         try {
-            const data = await postJson('/api/auth/otp/forgot/send', { email, role });
+            const data = await postJson('/api/auth/otp/forgot/send', { email, role: getRole() });
             otpStep.hidden = false;
             setMsg(data.message || 'OTP sent to your email.', true);
             otpEl.focus();
@@ -150,7 +151,7 @@
         verifyBtn.textContent = 'Verifying...';
         setMsg('', true);
         try {
-            const data = await postJson('/api/auth/otp/forgot/verify', { email, role, otp });
+            const data = await postJson('/api/auth/otp/forgot/verify', { email, role: getRole(), otp });
             emailEl.disabled = true;
             otpStep.hidden = true;
             resetStep.hidden = false;
@@ -176,7 +177,7 @@
         fpSubmitBtn.textContent = 'Updating...';
         setMsg('', true);
         try {
-            const data = await postJson('/api/auth/otp/forgot/reset', { email, role, newPassword, confirmPassword });
+            const data = await postJson('/api/auth/otp/forgot/reset', { email, role: getRole(), newPassword, confirmPassword });
             closeModal();
             const loginEmailEl = document.getElementById('login-email');
             const loginPassEl = document.getElementById('login-password');

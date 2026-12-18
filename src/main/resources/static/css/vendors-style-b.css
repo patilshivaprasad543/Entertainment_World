@@ -666,6 +666,14 @@ body[data-role="VENDOR"] .qa-btn {
   }
 }
 
+body[data-role="VENDOR"] .ew-site-footer {
+  margin-left: var(--ew-sidebar-w) !important;
+  width: calc(100% - var(--ew-sidebar-w)) !important;
+  padding-left: 28px !important;
+  padding-right: 28px !important;
+  box-sizing: border-box !important;
+}
+
 /* --------------------------------------------------------------------------
    Responsive Mobile Drawer
    -------------------------------------------------------------------------- */
@@ -686,5 +694,12 @@ body[data-role="VENDOR"] .qa-btn {
 
   body[data-role="VENDOR"] .ew-main {
     padding: 16px 14px 56px !important;
+  }
+
+  body[data-role="VENDOR"] .ew-site-footer {
+    margin-left: 0 !important;
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
   }
 }
