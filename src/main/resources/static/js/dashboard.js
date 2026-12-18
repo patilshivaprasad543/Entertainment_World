@@ -42,7 +42,8 @@
 
     async function verifyServerSession() {
         try {
-            const res = await fetch('/api/auth/session', { credentials: 'same-origin' });
+            const sessionUrl = role ? `/api/auth/session?role=${encodeURIComponent(role)}` : '/api/auth/session';
+            const res = await fetch(sessionUrl, { credentials: 'same-origin' });
             if (!res.ok) {
                 redirectToLogin();
                 return null;
@@ -64,6 +65,33 @@
         } catch {
             return null;
         }
+    }
+
+    if (role && typeof window.fetch === 'function' && !window.__ewPortalFetchInstalled) {
+        window.__ewPortalFetchInstalled = true;
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = function ewPortalScopedFetch(input, init) {
+            try {
+                const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+                const parsed = new URL(rawUrl, window.location.origin);
+                const isSameApi = parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/');
+                const isPublicAuth = /^\/api\/auth\/(login|register|send-otp|verify-otp)\b/.test(parsed.pathname);
+                if (isSameApi && !isPublicAuth) {
+                    const headers = new Headers(
+                        (init && init.headers) || (typeof input !== 'string' && input && input.headers) || undefined
+                    );
+                    if (!headers.has('X-EW-Portal-Role')) {
+                        headers.set('X-EW-Portal-Role', role);
+                    }
+                    const nextInit = Object.assign({}, init || {}, { headers });
+                    if (nextInit.credentials === undefined) nextInit.credentials = 'same-origin';
+                    return nativeFetch(input, nextInit);
+                }
+            } catch (_) {
+                // ignore malformed URLs and fall back to native fetch
+            }
+            return nativeFetch(input, init);
+        };
     }
 
     const sessionPromise = verifyServerSession();

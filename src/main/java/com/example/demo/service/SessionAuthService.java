@@ -47,12 +47,53 @@ public class SessionAuthService {
     }
 
     public java.util.Optional<UserAccount> getCurrentUser(HttpServletRequest request) {
+        String portalHint = request != null ? request.getHeader("X-EW-Portal-Role") : null;
+        return getCurrentUserForPortal(request, portalHint);
+    }
+
+    public java.util.Optional<UserAccount> getCurrentUserForPortal(HttpServletRequest request, String requestedRole) {
+        UserRole targetRole = parsePortalRole(requestedRole);
         HttpSession session = request.getSession(false);
+        if (targetRole != null) {
+            if (session != null) {
+                Object roleIdObj = session.getAttribute(SESSION_ROLE_PREFIX + targetRole.name());
+                if (roleIdObj instanceof Long roleUserId) {
+                    java.util.Optional<UserAccount> hit = userAccountRepository.findById(roleUserId)
+                            .filter(u -> !u.isSuspended() && u.getRole() == targetRole);
+                    if (hit.isPresent()) return hit;
+                }
+                if (targetRole == UserRole.ACTOR) {
+                    Object infIdObj = session.getAttribute(SESSION_ROLE_PREFIX + UserRole.INFLUENCER.name());
+                    if (infIdObj instanceof Long infUserId) {
+                        java.util.Optional<UserAccount> infHit = userAccountRepository.findById(infUserId)
+                                .filter(u -> !u.isSuspended() && u.getRole() == UserRole.INFLUENCER);
+                        if (infHit.isPresent()) return infHit;
+                    }
+                }
+                if (session.getAttribute(SESSION_USER_ID) instanceof Long activeId) {
+                    java.util.Optional<UserAccount> active = userAccountRepository.findById(activeId)
+                            .filter(u -> !u.isSuspended() && (u.getRole() == targetRole || (targetRole == UserRole.ACTOR && u.getRole() == UserRole.INFLUENCER)));
+                    if (active.isPresent()) return active;
+                }
+            }
+            return resolveBearerUser(request)
+                    .filter(u -> u.getRole() == targetRole || (targetRole == UserRole.ACTOR && u.getRole() == UserRole.INFLUENCER));
+        }
+
         if (session != null && session.getAttribute(SESSION_USER_ID) != null) {
             Long userId = (Long) session.getAttribute(SESSION_USER_ID);
             return userAccountRepository.findById(userId).filter(u -> !u.isSuspended());
         }
         return resolveBearerUser(request);
+    }
+
+    private UserRole parsePortalRole(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UserRole.valueOf(raw.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private java.util.Optional<UserAccount> resolveBearerUser(HttpServletRequest request) {
@@ -99,6 +140,14 @@ public class SessionAuthService {
             }
             validateUserStatus(activeUser);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied for role: " + activeUser.getRole().getDisplayName());
+        }
+
+        String portalHint = request.getHeader("X-EW-Portal-Role");
+        UserRole hintedRole = parsePortalRole(portalHint);
+        if (hintedRole != null) {
+            UserAccount portalUser = getCurrentUserForPortal(request, hintedRole.name())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in first."));
+            return validateUserStatus(portalUser);
         }
 
         if (activeUser == null) {

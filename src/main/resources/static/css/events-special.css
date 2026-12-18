@@ -139,8 +139,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
 
 /* Keep interactive layout above .holo */
 .ew-navbar,
-.app-layout,
-.ew-modal-backdrop {
+.app-layout {
     position: relative;
     z-index: 1;
 }
@@ -150,7 +149,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
 }
 
 .ew-modal-backdrop {
-    z-index: 100;
+    z-index: 999;
 }
 
 /* Light White & Blue Glass Navbar */
@@ -759,7 +758,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CANCELLED {
 
 /* ==================== FIXED LEFT SIDEBAR & FULL-WIDTH RIGHT WORKSPACE (Matches Vendor UI) ==================== */
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-navbar {
@@ -876,12 +875,16 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .main-area {
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .view-section[hidden],
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .status-banner[hidden],
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-backdrop[hidden],
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count[hidden] {
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count[hidden],
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] [hidden] {
     display: none !important;
 }
 
-body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-backdrop {
-    z-index: 200 !important;
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-backdrop,
+body.vendor-shell[data-role="EVENT_MANAGEMENT"] .vp-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 999 !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .mobile-menu-btn {

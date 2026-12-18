@@ -59,8 +59,12 @@ public class AuthController {
     }
 
     @GetMapping("/session")
-    public ResponseEntity<Map<String, Object>> currentSession(HttpServletRequest request) {
-        java.util.Optional<UserAccount> current = sessionAuthService.getCurrentUser(request);
+    public ResponseEntity<Map<String, Object>> currentSession(
+            HttpServletRequest request,
+            @org.springframework.web.bind.annotation.RequestParam(value = "role", required = false) String requestedRole) {
+        java.util.Optional<UserAccount> current = (requestedRole != null && !requestedRole.isBlank())
+                ? sessionAuthService.getCurrentUserForPortal(request, requestedRole)
+                : sessionAuthService.getCurrentUser(request);
         if (current.isPresent()) {
             return ResponseEntity.ok(portalBridgeService.toSessionUserMap(current.get()));
         }

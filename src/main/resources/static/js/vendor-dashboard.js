@@ -1768,13 +1768,13 @@
     // ==================== 17. VENDOR CATEGORIES ====================
     const VENDOR_CATEGORY_SCHEMAS = {
         'Venue & Studio Services': [
-            { key: 'venueSpecialization', label: 'Venue / Space Specialization', placeholder: 'Banquet Halls, Resorts, Film Studios, Auditoriums' },
+            { key: 'venueSpecialization', label: 'Venue / Space Specialization', placeholder: 'Film Studios, Soundstages, Auditoriums, Arenas, Resorts' },
             { key: 'maxGuestCapacity', label: 'Typical Capacity (Guests)', type: 'number', placeholder: '500' },
             { key: 'baseRentalPrice', label: 'Starting Rental Price (₹/day)', placeholder: '50000' },
             { key: 'amenitiesSummary', label: 'Key Amenities', placeholder: 'AC, Parking, Green Rooms, Power Backup' }
         ],
         'Production & Camera Services': [
-            { key: 'productionServiceType', label: 'Production Service Type', placeholder: 'Feature Film, Ad Shoot, Wedding Cinema' },
+            { key: 'productionServiceType', label: 'Production Service Type', placeholder: 'Feature Film, OTT Series, Ad Shoot, Live Concert' },
             { key: 'cinematographyServices', label: 'Cinematography Services', placeholder: 'DOP, Multi-cam setup, Steadicam' },
             { key: 'cameraTypes', label: 'Camera Types and Equipment', placeholder: 'ARRI Alexa, RED V-Raptor, Sony FX6' },
             { key: 'droneAvailability', label: 'Drone Shooting Availability', type: 'select', options: ['Yes', 'No'] },
@@ -1815,10 +1815,10 @@
         ],
         'Art, Set, Costume & Makeup': [
             { key: 'serviceCategories', label: 'Service Categories', placeholder: 'Set Design, Art Direction, Costume, Makeup' },
-            { key: 'setDesign', label: 'Set Design', placeholder: 'Film Sets, Wedding Mandap, Stage Backdrops' },
+            { key: 'setDesign', label: 'Set Design', placeholder: 'Film Sets, Red-Carpet Walls, Concert Stage Backdrops' },
             { key: 'artDirection', label: 'Art Direction', placeholder: 'Concept Art, Period Props' },
-            { key: 'propsCostume', label: 'Props and Costume Services', placeholder: 'Period Costumes, Bridal & Show Wardrobe' },
-            { key: 'makeupStyling', label: 'Makeup and Styling Services', placeholder: 'Prosthetics, Bridal, Editorial Makeup' },
+            { key: 'propsCostume', label: 'Props and Costume Services', placeholder: 'Period Costumes, Performance & Show Wardrobe' },
+            { key: 'makeupStyling', label: 'Makeup and Styling Services', placeholder: 'Film HD, Prosthetics SFX, Editorial Makeup' },
             { key: 'teamSize', label: 'Team Size', type: 'number', placeholder: '10' },
             { key: 'servicePackages', label: 'Service Packages (₹)', placeholder: '30000' },
             { key: 'portfolioImages', label: 'Portfolio Images URL', placeholder: 'https://...' }
@@ -2062,7 +2062,7 @@
     });
 
     // Expose section navigation for multi-category workspace script
-    window.EWVendorDashboard = { openSection, loadVenues, loadOverview, loadVendorInvoicesList };
+    window.EWVendorDashboard = { openSection, loadVenues, loadOverview, loadVendorInvoicesList, loadEnquiries, loadBookings };
 
     // Initial boot
     loadOverview();

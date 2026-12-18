@@ -26,17 +26,17 @@ public class MultiCategoryVendorService {
     public record CategoryMeta(String key, String displayName, String shortDesc, boolean supportsInventory) {}
 
     public static final List<CategoryMeta> ALL_CATEGORIES = List.of(
-            new CategoryMeta("VENUE", "Venue & Marriage Hall", "Banquet halls, marriage halls, resorts, lawns, auditoriums", false),
-            new CategoryMeta("STUDIO", "Studio & Shooting Location", "Photography, video, recording, podcast & rehearsal studios", false),
-            new CategoryMeta("PHOTOGRAPHY", "Photography & Videography", "Wedding, candid, cinematic video, drone & album services", true),
-            new CategoryMeta("MAKEUP", "Makeup & Beauty Services", "Bridal, groom, party, film makeup & hairstyling teams", false),
-            new CategoryMeta("CATERING", "Catering Services", "Veg/Non-veg menus, per-plate packages & serving staff", false),
-            new CategoryMeta("DECORATION", "Decoration Services", "Wedding, stage, floral, theme & corporate decorations", true),
-            new CategoryMeta("SOUND_LIGHTING", "DJ / Sound & Lighting", "DJ systems, speakers, LED walls, stage lighting & trusses", true),
-            new CategoryMeta("FURNITURE_RENTAL", "Furniture & Equipment Rental", "Chairs, tables, sofas, tents, generators & accessories", true),
-            new CategoryMeta("TRANSPORTATION", "Transportation Services", "Luxury cars, buses, tempo travellers, vans & fleet", true),
-            new CategoryMeta("EVENT_PRODUCTION", "Event Production", "Stage fabrication, exhibition stalls, trusses & technical crew", true),
-            new CategoryMeta("PRINTING_INVITATIONS", "Printing & Invitations", "Wedding/digital cards, flex banners, custom gifts & proofs", true)
+            new CategoryMeta("VENUE", "Auditoriums, Arenas & Event Venues", "Auditoriums, convention centers, amphitheaters, resorts & event venues", false),
+            new CategoryMeta("STUDIO", "Film Studios & Shooting Locations", "Soundstages, chroma floors, dubbing, recording & podcast studios", false),
+            new CategoryMeta("PHOTOGRAPHY", "Camera, Drone & Cinematography", "Feature film, promo shoots, multi-cam, drone & aftermovie coverage", true),
+            new CategoryMeta("MAKEUP", "Makeup, SFX & Wardrobe", "Film HD, prosthetic SFX, costume/wardrobe & artist styling teams", false),
+            new CategoryMeta("CATERING", "Craft Services & Crew Catering", "On-set unit meals, VIP green-room hospitality & festival food stalls", false),
+            new CategoryMeta("DECORATION", "Art Direction, Set & Stage Design", "Film sets, red-carpet walls, concert stages, props & event themes", true),
+            new CategoryMeta("SOUND_LIGHTING", "Sound, Lighting & LED / AV", "Concert line arrays, stage trusses, P3 LED walls & broadcast lighting", true),
+            new CategoryMeta("FURNITURE_RENTAL", "Rigging, Tent & Equipment Rental", "Generators, seating, barricades, tents & production accessories", true),
+            new CategoryMeta("TRANSPORTATION", "Vanity Vans & Crew Transport", "Artist vanity vans, silent DG vans, crew buses & equipment trucks", true),
+            new CategoryMeta("EVENT_PRODUCTION", "Event Production & Security", "Stage fabrication, crowd control, bouncers, expo booths & technical crew", true),
+            new CategoryMeta("PRINTING_INVITATIONS", "Print, Branding & Event Passes", "Posters, sponsor banners, VIP wristbands, lanyards & digital passes", true)
     );
 
     public static final Map<String, CategoryMeta> CATEGORY_MAP;
@@ -704,7 +704,7 @@ public class MultiCategoryVendorService {
             row.put("source", "VENUE_BOOKING");
             row.put("bookingCode", vb.getBookingCode());
             row.put("categoryKey", "VENUE");
-            row.put("categoryName", "Venue & Marriage Hall");
+            row.put("categoryName", "Auditoriums, Arenas & Event Venues");
             row.put("serviceTitle", vb.getVenue() != null ? vb.getVenue().getVenueName() : "Venue");
             row.put("customerName", vb.getCustomerName());
             row.put("customerEmail", vb.getCustomerEmail());
@@ -972,7 +972,7 @@ public class MultiCategoryVendorService {
             row.put("source", "VENUE_QUOTATION");
             row.put("quotationCode", vq.getQuotationCode());
             row.put("categoryKey", "VENUE");
-            row.put("categoryName", "Venue & Marriage Hall");
+            row.put("categoryName", "Auditoriums, Arenas & Event Venues");
             row.put("serviceName", vq.getVenue() != null ? vq.getVenue().getVenueName() : "Venue");
             row.put("customerName", vq.getCustomerName());
             row.put("customerEmail", vq.getCustomerEmail());

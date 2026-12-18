@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/css/auth.css?v=4">
     <link rel="stylesheet" href="/css/vendor-portal.css?v=6">
     <link rel="stylesheet" href="/css/events-dashboard.css?v=6">
-    <link rel="stylesheet" href="/css/events-special.css?v=7">
+    <link rel="stylesheet" href="/css/events-special.css?v=8">
 </head>
 <body class="vendor-shell" data-role="EVENT_MANAGEMENT" data-login="/events-login.html">
     <div class="holo" aria-hidden="true"><div class="aur a1"></div><div class="aur a2"></div><div class="beam" style="--x:18%;--c:59 130 246;--d:7s;--t:0s"></div><div class="beam" style="--x:50%;--c:251 191 36;--d:9s;--t:-3s"></div><div class="beam" style="--x:82%;--c:56 189 248;--d:8s;--t:-5s"></div><div class="floor"></div><div id="cf"></div></div>
@@ -344,7 +344,7 @@
                     </span>
                     <div>
                         <button type="button" id="org-mobile-menu-btn" class="mobile-menu-btn">&#9776; Menu</button>
-                        <span class="module-tag">Weddings, Concerts, Corporate &amp; Live Events</span>
+                        <span class="module-tag">Film Launches, Concerts, Shows &amp; Live Productions</span>
                         <h1>Event Management Dashboard</h1>
                     </div>
                 </div>
@@ -392,7 +392,7 @@
                     </div>
                     <form id="org-profile-form" class="form-grid">
                         <div class="field-group"><label for="op-company">Organizer / Company Name *</label><input type="text" id="op-company" required></div>
-                        <div class="field-group"><label for="op-spec">Event Specialization</label><input type="text" id="op-spec" placeholder="Weddings, Corporate, Concerts"></div>
+                        <div class="field-group"><label for="op-spec">Event Specialization</label><input type="text" id="op-spec" placeholder="Movie Launches, Concerts, Award Shows, Brand Events"></div>
                         <div class="field-group"><label for="op-email">Email</label><input type="email" id="op-email"></div>
                         <div class="field-group"><label for="op-phone">Contact Number</label><input type="text" id="op-phone"></div>
                         <div class="field-group"><label for="op-country">Country</label><input type="text" id="op-country" value="India"></div>
@@ -486,16 +486,27 @@
                     <div class="panel-header"><h2 id="ev-form-title">Create Event</h2><span class="brand-subtitle" id="ev-limit-msg"></span></div>
                     <form id="event-form" class="form-grid">
                         <input type="hidden" id="ev-id">
-                        <div class="field-group"><label for="ev-name">Event Name *</label><input type="text" id="ev-name" placeholder="Grand Wedding Celebration" required></div>
+                        <div class="field-group"><label for="ev-name">Event Name *</label><input type="text" id="ev-name" placeholder="Grand Movie Pre-Release &amp; Trailer Launch" required></div>
                         <div class="field-group">
                             <label for="ev-type">Event Type *</label>
                             <select id="ev-type" required>
-                                <option value="Wedding">Wedding</option><option value="Birthday">Birthday</option>
-                                <option value="Corporate Event">Corporate Event</option><option value="Concert">Concert</option>
-                                <option value="College Event">College Event</option><option value="Exhibition">Exhibition</option>
-                                <option value="Award Function">Award Function</option><option value="Fashion Show">Fashion Show</option>
-                                <option value="Music Event">Music Event</option><option value="Product Launch">Product Launch</option>
-                                <option value="Private Party">Private Party</option><option value="Other">Other</option>
+                                <option value="Movie Pre-Release">Movie Pre-Release</option>
+                                <option value="Audio / Trailer Launch">Audio / Trailer Launch</option>
+                                <option value="Film Premiere">Film Premiere / Red Carpet</option>
+                                <option value="Concert">Live Concert / Music Fest</option>
+                                <option value="Award Function">Award Show / Gala Night</option>
+                                <option value="Product Launch">Brand / Product Launch</option>
+                                <option value="Audition / Talent Hunt">Audition / Talent Hunt</option>
+                                <option value="Fashion Show">Fashion Show</option>
+                                <option value="Creator Meet-up">Creator Meet-up / Fan Fest</option>
+                                <option value="Exhibition">Film Festival / Media Expo</option>
+                                <option value="Music Event">Live Music / DJ Night</option>
+                                <option value="Corporate Event">Corporate Event</option>
+                                <option value="College Event">College Event</option>
+                                <option value="Private Party">Private Party</option>
+                                <option value="Wedding">Wedding</option>
+                                <option value="Birthday">Birthday</option>
+                                <option value="Other">Other</option>
                             </select>
                         </div>
                         <div class="field-group"><label for="ev-date">Event Date *</label><input type="date" id="ev-date" required></div>
@@ -655,7 +666,7 @@
                     <div class="panel-header"><h2>Search Approved Venues</h2></div>
                     <div class="form-grid" style="margin-bottom:1rem;">
                         <div class="field-group"><label for="vs-city">City</label><input type="text" id="vs-city" placeholder="Bengaluru / Hyderabad"></div>
-                        <div class="field-group"><label for="vs-type">Venue Type</label><select id="vs-type"><option value="">All Types</option><option>Banquet Hall</option><option>Marriage Hall</option><option>Function Hall</option><option>Auditorium</option><option>Convention Center</option><option>Resort</option><option>Outdoor Lawn</option><option>Party Hall</option><option>Shooting Location</option><option>Recording Studio</option><option>Photography Studio</option><option>Other</option></select></div>
+                        <div class="field-group"><label for="vs-type">Venue Type</label><select id="vs-type"><option value="">All Types</option><option>Shooting Location</option><option>Recording Studio</option><option>Photography Studio</option><option>Auditorium</option><option>Convention Center</option><option>Outdoor Lawn</option><option>Resort</option><option>Banquet Hall</option><option>Marriage Hall</option><option>Function Hall</option><option>Party Hall</option><option>Other</option></select></div>
                         <div class="field-group"><label for="vs-cat">Indoor / Outdoor</label><select id="vs-cat"><option value="">All</option><option value="Indoor">Indoor</option><option value="Outdoor">Outdoor</option></select></div>
                         <div class="field-group"><label for="vs-cap">Min Capacity</label><input type="number" id="vs-cap" placeholder="400"></div>
                         <div class="field-group"><label for="vs-max">Max Price/Day (₹)</label><input type="number" id="vs-max" placeholder="100000"></div>
@@ -686,16 +697,16 @@
                             <label for="sv-cat">Vendor Category</label>
                             <select id="sv-cat">
                                 <option value="">All Categories</option>
-                                <option value="Studio">Studio &amp; Shooting Location</option>
-                                <option value="Photography">Photography &amp; Videography</option>
-                                <option value="Makeup">Makeup &amp; Beauty Services</option>
-                                <option value="Catering">Catering Services</option>
-                                <option value="Decoration">Decoration Services</option>
-                                <option value="Sound">DJ / Sound &amp; Lighting</option>
-                                <option value="Furniture">Furniture &amp; Equipment Rental</option>
-                                <option value="Transportation">Transportation Services</option>
-                                <option value="Event Production">Event Production</option>
-                                <option value="Printing">Printing &amp; Invitations</option>
+                                <option value="Studio">Film Studios &amp; Shooting Locations</option>
+                                <option value="Photography">Camera, Drone &amp; Cinematography</option>
+                                <option value="Makeup">Makeup, SFX &amp; Wardrobe</option>
+                                <option value="Catering">Craft Services &amp; Crew Catering</option>
+                                <option value="Decoration">Art Direction, Set &amp; Stage Design</option>
+                                <option value="Sound">Sound, Lighting &amp; LED / AV</option>
+                                <option value="Furniture">Rigging, Tent &amp; Equipment Rental</option>
+                                <option value="Transportation">Vanity Vans &amp; Crew Transport</option>
+                                <option value="Event Production">Event Production &amp; Security</option>
+                                <option value="Printing">Print, Branding &amp; Event Passes</option>
                             </select>
                         </div>
                         <div class="field-group"><label for="sv-city">City</label><input type="text" id="sv-city" placeholder="Hyderabad"></div>
@@ -758,10 +769,6 @@
                 <div id="org-sponsorship-root"></div>
             </section>
 
-            <section id="view-sponsorship-opportunities" class="view-section" hidden>
-                <div id="org-sponsorship-root"></div>
-            </section>
-
             <!-- 11. EVENT TEAM BUILDER -->
             <section id="view-team-builder" class="view-section" hidden>
                 <div class="panel-card">
@@ -770,7 +777,7 @@
                         <div class="field-group"><label for="tb-event">Select Event *</label><select id="tb-event" required></select></div>
                         <div class="field-group"><label for="tb-type">Member Type</label><select id="tb-type"><option value="PROFESSIONAL">Professional</option><option value="VENUE">Venue</option></select></div>
                         <div class="field-group"><label for="tb-name">Member / Venue Name *</label><input type="text" id="tb-name" required></div>
-                        <div class="field-group"><label for="tb-role">Assigned Role *</label><input type="text" id="tb-role" placeholder="Anchor / Singer / Banquet Hall" required></div>
+                        <div class="field-group"><label for="tb-role">Assigned Role *</label><input type="text" id="tb-role" placeholder="Stage Director / Anchor / Sound Engineer / Venue" required></div>
                         <div class="field-group"><label for="tb-charges">Charges (₹)</label><input type="number" id="tb-charges" value="25000"></div>
                         <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn-sm btn-primary">Add to Event Team</button></div>
                     </form>
@@ -796,6 +803,22 @@
                         <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn-sm btn-primary">Add Expense</button></div>
                     </form>
                     <div class="table-wrap"><table class="data-table"><thead><tr><th>Category</th><th>Title</th><th>Estimated</th><th>Actual</th><th>Action</th></tr></thead><tbody id="bg-tbody"></tbody></table></div>
+                </div>
+            </section>
+
+            <!-- 13. EVENT SCHEDULE -->
+            <section id="view-schedule" class="view-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-header"><h2>Event Schedule &amp; Timeline</h2><select id="sc-event"></select></div>
+                    <form id="sc-form" class="form-grid" style="margin-bottom:1rem;">
+                        <div class="field-group"><label for="sc-title">Session / Slot Title *</label><input type="text" id="sc-title" placeholder="Stage Soundcheck / Red Carpet Entry" required></div>
+                        <div class="field-group"><label for="sc-date">Date *</label><input type="date" id="sc-date" required></div>
+                        <div class="field-group"><label for="sc-start">Start Time *</label><input type="time" id="sc-start" value="09:00" required></div>
+                        <div class="field-group"><label for="sc-end">End Time *</label><input type="time" id="sc-end" value="12:00" required></div>
+                        <div class="field-group"><label for="sc-prof">Assigned Crew / Lead</label><input type="text" id="sc-prof" placeholder="Stage Director / MC"></div>
+                        <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn-sm btn-primary">Add Schedule Slot</button></div>
+                    </form>
+                    <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>Lead / Crew</th><th>Status</th><th>Action</th></tr></thead><tbody id="sc-tbody"></tbody></table></div>
                 </div>
             </section>
 
@@ -864,14 +887,14 @@
         </div>
     </div>
 
-    <script src="/js/dashboard.js?v=5"></script>
+    <script src="/js/dashboard.js?v=6"></script>
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/ew-availability-calendar.js?v=3"></script>
     <script src="/js/subscription-widget.js?v=5"></script>
     <script src="/js/casting-showcase-widget.js?v=3"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/events-dashboard.js?v=45"></script>
+    <script src="/js/events-dashboard.js?v=47"></script>
     <script src="/js/events-sponsorships.js?v=1"></script>
     <script src="/js/brand-pitch-bridge.js?v=7"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>

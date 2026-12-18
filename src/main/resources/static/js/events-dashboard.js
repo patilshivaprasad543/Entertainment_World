@@ -78,17 +78,28 @@
         if (view === 'wishlist') loadWishlist();
         if (view === 'team-builder') loadTeamBuilder();
         if (view === 'budget') loadBudgetView();
+        if (view === 'schedule') loadScheduleView();
         if (view === 'reviews') loadReviews();
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
         if (view === 'settings') loadSettings();
     }
-    navItems.forEach((b) => b.addEventListener('click', () => openSection(b.dataset.view)));
-    document.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); openSection(el.dataset.jump); }));
+    document.addEventListener('click', (e) => {
+        const jumpEl = e.target.closest('[data-jump]');
+        if (jumpEl && jumpEl.dataset.jump) {
+            e.preventDefault();
+            openSection(jumpEl.dataset.jump);
+            return;
+        }
+        const navEl = e.target.closest('.nav-item[data-view]');
+        if (navEl && navEl.dataset.view) {
+            openSection(navEl.dataset.view);
+        }
+    });
 
     async function refreshEventsCache() {
         eventsCache = await api('/api/events');
-        ['tb-event', 'bg-event'].forEach((id) => {
+        ['tb-event', 'bg-event', 'sc-event'].forEach((id) => {
             const sel = document.getElementById(id);
             if (!sel) return;
             const cur = sel.value;
@@ -896,6 +907,66 @@
 
     // 4 & 5. CREATE & MANAGE EVENTS (DYNAMIC TYPE CONFIG + MULTI-PHOTO + VIDEO GALLERY)
     const EVENT_TYPE_CONFIG = {
+        'Movie Pre-Release': {
+            namePlaceholder: 'Grand Movie Pre-Release & Trailer Launch',
+            guestsLabel: 'Expected Audience & Press *',
+            guestsDefault: 1500, budgetMin: 500000, budgetMax: 2000000,
+            descPlaceholder: 'Describe film title, cast appearances, trailer reveal moment, and press flow...',
+            reqPlaceholder: 'P3 LED stage wall, red carpet press wall, line array audio, bouncers, vanity vans...',
+            fields: [
+                { id: 'filmTitle', label: 'Film / Project Title', type: 'text', placeholder: 'e.g., Horizon Rising (2026)' },
+                { id: 'releaseFormat', label: 'Launch Segment', type: 'select', options: ['Pre-Release Event', 'Trailer + Song Reveal', 'Fan & Media Night'] },
+                { id: 'mediaZone', label: 'Press & Red Carpet Setup', type: 'select', options: ['Full Press Wall + Interviews', 'VIP Photo Op Only', 'Digital Live Stream'] }
+            ]
+        },
+        'Audio / Trailer Launch': {
+            namePlaceholder: 'Official Audio & Teaser Launch Night',
+            guestsLabel: 'Expected Attendees *',
+            guestsDefault: 800, budgetMin: 300000, budgetMax: 1200000,
+            descPlaceholder: 'Outline music director live set, teaser playback, and celebrity stage talk...',
+            reqPlaceholder: 'Concert PA rig, LED backdrop, stage lighting, live stream switcher, VIP seating...',
+            fields: [
+                { id: 'projectTitle', label: 'Movie / Album Name', type: 'text', placeholder: 'e.g., Deccan Beats OST' },
+                { id: 'livePerf', label: 'Live Musical Performance', type: 'select', options: ['Yes — Live Band & Singers', 'DJ + Playback', 'Screening Only'] },
+                { id: 'streaming', label: 'Broadcast / YouTube Live', type: 'select', options: ['Multi-Cam Live Stream', 'Recorded Aftermovie Only'] }
+            ]
+        },
+        'Film Premiere': {
+            namePlaceholder: 'Red Carpet Film Premiere & Screening',
+            guestsLabel: 'Expected VIPs & Invitees *',
+            guestsDefault: 400, budgetMin: 300000, budgetMax: 1000000,
+            descPlaceholder: 'Describe screening theatre details, red carpet arrivals, cast Q&A, and afterparty...',
+            reqPlaceholder: 'Red carpet runner, step-and-repeat media wall, velvet ropes, security, catering...',
+            fields: [
+                { id: 'screeningType', label: 'Screening Format', type: 'select', options: ['World Premiere', 'Celebrity Special Screening', 'OTT Red Carpet Premiere'] },
+                { id: 'qaPanel', label: 'Cast & Crew Q&A Panel', type: 'select', options: ['Yes — Stage Mics & Seating', 'No'] },
+                { id: 'afterparty', label: 'VIP Lounge / Afterparty', type: 'select', options: ['Included', 'Screening Only'] }
+            ]
+        },
+        'Audition / Talent Hunt': {
+            namePlaceholder: 'Open Casting Call & Talent Showcase',
+            guestsLabel: 'Expected Participants *',
+            guestsDefault: 500, budgetMin: 100000, budgetMax: 450000,
+            descPlaceholder: 'Describe casting categories, audition rounds, jury setup, and registration flow...',
+            reqPlaceholder: 'Audition booths, DSLR/cinema self-tape kits, waiting hall seating, numbering passes...',
+            fields: [
+                { id: 'talentCats', label: 'Talent Categories', type: 'text', placeholder: 'e.g., Actors, Singers, Dancers, Models' },
+                { id: 'juryCount', label: 'Jury / Casting Directors Count', type: 'number', placeholder: 'e.g., 4' },
+                { id: 'rounds', label: 'Audition Format', type: 'select', options: ['Single-Day Screening', 'Multi-Round Finals', 'Live Stage Finale'] }
+            ]
+        },
+        'Creator Meet-up': {
+            namePlaceholder: 'Creator Meet-up & Fan Fest Live',
+            guestsLabel: 'Expected Fans & Creators *',
+            guestsDefault: 600, budgetMin: 150000, budgetMax: 600000,
+            descPlaceholder: 'Describe participating influencers, meet-and-greet zones, brand booths, and merch...',
+            reqPlaceholder: 'Photo booths, ring/stage lights, barricades, QR pass scanners, sound system...',
+            fields: [
+                { id: 'creators', label: 'Featured Creators / Guests', type: 'text', placeholder: 'e.g., 8 Digital Creators' },
+                { id: 'ticketing', label: 'Pass / Entry Mode', type: 'select', options: ['Paid Passes (Meet & Greet + GA)', 'Paid General Entry', 'Invite / RSVP Only'] },
+                { id: 'brandZone', label: 'Sponsor Activation Stalls', type: 'select', options: ['Yes — Demo Booths', 'Stage Branding Only'] }
+            ]
+        },
         'Wedding': {
             namePlaceholder: 'Grand Royal Wedding Celebration',
             guestsLabel: 'Expected Guests *',
@@ -2566,12 +2637,16 @@
         if (c) params.set('city', c); if (t) params.set('venueType', t); if (cat) params.set('venueCategory', cat);
         if (cap) params.set('guests', cap); if (max) params.set('maxBudget', max);
 
-        const [venues, enquiries, quotations, bookings] = await Promise.all([
+        const [venuesRaw, enquiriesRaw, quotationsRaw, bookingsRaw] = await Promise.all([
             api(`/api/organizer/venues/search?${params.toString()}`),
             api('/api/organizer/venues/enquiries'),
             api('/api/organizer/venues/quotations'),
             api('/api/organizer/venues/bookings')
         ]);
+        const venues = Array.isArray(venuesRaw) ? venuesRaw : [];
+        const enquiries = Array.isArray(enquiriesRaw) ? enquiriesRaw : [];
+        const quotations = Array.isArray(quotationsRaw) ? quotationsRaw : [];
+        const bookings = Array.isArray(bookingsRaw) ? bookingsRaw : [];
 
         const terminalStatuses = new Set(['CANCELLED', 'REJECTED', 'DECLINED']);
         const grid = document.getElementById('org-venues-grid');
@@ -2654,7 +2729,7 @@
                             body: JSON.stringify({
                                 eventId: selectedEv?.id || null,
                                 eventName: selectedEv?.eventName || 'Event',
-                                eventType: selectedEv?.eventType || 'Wedding',
+                                eventType: selectedEv?.eventType || 'Live Event',
                                 eventDate: venRanges.length ? venRanges.map(r => r.startDate).sort()[0] : venStartEl?.value,
                                 eventEndDate: venRanges.length ? venRanges.map(r => r.endDate).sort().slice(-1)[0] : (venEndEl?.value || null),
                                 dateRanges: venRanges,
@@ -2664,10 +2739,18 @@
                             })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Enquiry ${res.enquiryCode} sent to ${v.venueName}!`);
-                        loadVenuesWorkflow();
+                        await loadVenuesWorkflow();
+                        notify(`Enquiry ${res.enquiryCode} sent to ${v.venueName}! Check "My Venue Enquiries" below and your Vendor Dashboard -> Booking Requests.`);
                     } catch (err) {
                         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Venue Enquiry'; }
+                        let errBox = document.getElementById('org-modal-err');
+                        if (!errBox) {
+                            errBox = document.createElement('div');
+                            errBox.id = 'org-modal-err';
+                            errBox.style.cssText = 'grid-column:1/-1;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;font-size:0.84rem;font-weight:600;';
+                            e.target.prepend(errBox);
+                        }
+                        errBox.textContent = err.message || 'Unable to send venue enquiry.';
                         notify(err.message, 'error');
                     }
                 });
@@ -2992,9 +3075,10 @@
         document.getElementById('bg-est').textContent = `₹${Number(d.totalEstimated || 0).toLocaleString('en-IN')}`;
         document.getElementById('bg-act').textContent = `₹${Number(d.totalActual || 0).toLocaleString('en-IN')}`;
         document.getElementById('bg-rem').textContent = `₹${Number(d.remainingBudget || 0).toLocaleString('en-IN')}`;
+        const expenses = Array.isArray(d.expenses) ? d.expenses : [];
         const tbody = document.getElementById('bg-tbody');
-        tbody.innerHTML = d.expenses.length ? '' : '<tr><td colspan="5">No expenses recorded yet.</td></tr>';
-        d.expenses.forEach((x) => {
+        tbody.innerHTML = expenses.length ? '' : '<tr><td colspan="5">No expenses recorded yet.</td></tr>';
+        expenses.forEach((x) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `<td>${esc(x.category)}</td><td>${esc(x.title)}</td><td>₹${x.estimatedAmount}</td><td>₹${x.actualAmount}</td><td><button type="button" class="btn-sm btn-danger bg-del">Delete</button></td>`;
             tr.querySelector('.bg-del').addEventListener('click', async () => { await api(`/api/organizer/budget/expense/${x.id}`, { method: 'DELETE' }); loadBudgetView(); });
@@ -3043,6 +3127,52 @@
             });
             document.getElementById('bg-form').reset();
             loadBudgetView();
+        } catch (err) { notify(err.message, 'error'); }
+    });
+
+    // 13. SCHEDULE
+    async function loadScheduleView() {
+        await refreshEventsCache();
+        const evId = document.getElementById('sc-event')?.value;
+        const tbody = document.getElementById('sc-tbody');
+        if (!evId || !tbody) {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="6">Create or select an event to manage its schedule.</td></tr>';
+            return;
+        }
+        try {
+            const rows = await api(`/api/organizer/schedule/${evId}`);
+            const list = Array.isArray(rows) ? rows : [];
+            tbody.innerHTML = list.length ? '' : '<tr><td colspan="6">No schedule slots yet.</td></tr>';
+            list.forEach((s) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${esc(s.scheduleDate)}</td><td>${esc(s.startTime)} - ${esc(s.endTime)}</td><td><strong>${esc(s.title)}</strong></td><td>${esc(s.assignedProfessionalName || '-')}</td><td>${esc(s.status)}</td><td><button type="button" class="btn-sm btn-danger sc-del">Delete</button></td>`;
+                tr.querySelector('.sc-del')?.addEventListener('click', async () => {
+                    await api(`/api/organizer/schedule/item/${s.id}`, { method: 'DELETE' });
+                    loadScheduleView();
+                });
+                tbody.appendChild(tr);
+            });
+        } catch (err) { notify(err.message, 'error'); }
+    }
+    document.getElementById('sc-event')?.addEventListener('change', loadScheduleView);
+    document.getElementById('sc-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const evId = document.getElementById('sc-event')?.value;
+        if (!evId) return notify('Select an event first.', 'error');
+        try {
+            await api(`/api/organizer/schedule/${evId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('sc-title').value,
+                    scheduleDate: document.getElementById('sc-date').value,
+                    startTime: document.getElementById('sc-start').value,
+                    endTime: document.getElementById('sc-end').value,
+                    assignedProfessionalName: document.getElementById('sc-prof').value
+                })
+            });
+            document.getElementById('sc-form').reset();
+            loadScheduleView();
         } catch (err) { notify(err.message, 'error'); }
     });
 
@@ -3414,11 +3544,14 @@
         if (max) params.set('maxPrice', max);
         if (q) params.set('q', q);
 
-        const [vendors, quotations, bookings] = await Promise.all([
+        const [vendorsRaw, quotationsRaw, bookingsRaw] = await Promise.all([
             api(`/api/organizer/service-vendors/search?${params.toString()}`),
             api('/api/organizer/service-vendors/quotations'),
             api('/api/organizer/service-vendors/bookings')
         ]);
+        const vendors = Array.isArray(vendorsRaw) ? vendorsRaw : [];
+        const quotations = Array.isArray(quotationsRaw) ? quotationsRaw : [];
+        const bookings = Array.isArray(bookingsRaw) ? bookingsRaw : [];
 
         const terminalStatuses = new Set(['CANCELLED', 'REJECTED', 'DECLINED']);
         const grid = document.getElementById('org-sv-grid');
@@ -3589,10 +3722,21 @@
                             })
                         });
                         document.getElementById('org-modal').hidden = true;
-                        notify(`Enquiry ${res.bookingCode} sent to ${v.businessName}!`);
-                        loadServiceVendorsWorkflow();
+                        await loadServiceVendorsWorkflow();
+                        notify(`Enquiry ${res.bookingCode} sent to ${v.businessName}! Check "My Service Vendor Enquiries & Bookings" below and your Vendor Dashboard -> Booking Requests.`);
                     } catch (err) {
                         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Enquiry'; }
+                        const formEl = document.getElementById('sv-enq-modal-form');
+                        if (formEl) {
+                            let errBox = document.getElementById('org-modal-err');
+                            if (!errBox) {
+                                errBox = document.createElement('div');
+                                errBox.id = 'org-modal-err';
+                                errBox.style.cssText = 'grid-column:1/-1;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;font-size:0.84rem;font-weight:600;';
+                                formEl.prepend(errBox);
+                            }
+                            errBox.textContent = err.message || 'Unable to send enquiry.';
+                        }
                         notify(err.message, 'error');
                     }
                 });
@@ -3878,6 +4022,7 @@
             else if (active === 'client-enquiries') loadClientEnquiries();
             else if (active === 'venues') loadVenuesWorkflow();
             else if (active === 'service-vendors') loadServiceVendorsWorkflow();
+            else if (active === 'schedule') loadScheduleView();
             else if (active === 'reviews') loadReviews();
             else if (active === 'payments') loadPayments();
             else if (active === 'reports') loadReports();

@@ -1,16 +1,16 @@
 (() => {
     const ALL_META = {
-        VENUE: { icon: '🏛️', label: 'Venue & Marriage Hall', theme: '', unitLabel: 'Halls' },
-        STUDIO: { icon: '🎬', label: 'Studio & Shooting Location', theme: 'theme-blue', unitLabel: 'Studios' },
-        PHOTOGRAPHY: { icon: '📷', label: 'Photography & Videography', theme: 'theme-pink', unitLabel: 'Packages' },
-        MAKEUP: { icon: '💄', label: 'Makeup & Beauty Services', theme: 'theme-pink', unitLabel: 'Packages' },
-        CATERING: { icon: '🍽️', label: 'Catering Services', theme: 'theme-amber', unitLabel: 'Menus' },
-        DECORATION: { icon: '🌸', label: 'Decoration Services', theme: '', unitLabel: 'Themes' },
-        SOUND_LIGHTING: { icon: '🔊', label: 'DJ / Sound & Lighting', theme: 'theme-blue', unitLabel: 'Setups' },
-        FURNITURE_RENTAL: { icon: '🪑', label: 'Furniture & Equipment Rental', theme: 'theme-amber', unitLabel: 'Items' },
-        TRANSPORTATION: { icon: '🚘', label: 'Transportation Services', theme: 'theme-emerald', unitLabel: 'Vehicles' },
-        EVENT_PRODUCTION: { icon: '🏗️', label: 'Event Production', theme: '', unitLabel: 'Packages' },
-        PRINTING_INVITATIONS: { icon: '🖨️', label: 'Printing & Invitations', theme: 'theme-blue', unitLabel: 'Designs' }
+        VENUE: { icon: '🏛️', label: 'Auditoriums, Arenas & Event Venues', theme: '', unitLabel: 'Venues' },
+        STUDIO: { icon: '🎬', label: 'Film Studios & Shooting Locations', theme: 'theme-blue', unitLabel: 'Studios' },
+        PHOTOGRAPHY: { icon: '📷', label: 'Camera, Drone & Cinematography', theme: 'theme-pink', unitLabel: 'Packages' },
+        MAKEUP: { icon: '💄', label: 'Makeup, SFX & Wardrobe', theme: 'theme-pink', unitLabel: 'Packages' },
+        CATERING: { icon: '🍽️', label: 'Craft Services & Crew Catering', theme: 'theme-amber', unitLabel: 'Menus' },
+        DECORATION: { icon: '🎭', label: 'Art Direction, Set & Stage Design', theme: '', unitLabel: 'Setups' },
+        SOUND_LIGHTING: { icon: '🔊', label: 'Sound, Lighting & LED / AV', theme: 'theme-blue', unitLabel: 'Rigs' },
+        FURNITURE_RENTAL: { icon: '🔧', label: 'Rigging, Tent & Equipment Rental', theme: 'theme-amber', unitLabel: 'Items' },
+        TRANSPORTATION: { icon: '🚐', label: 'Vanity Vans & Crew Transport', theme: 'theme-emerald', unitLabel: 'Vehicles' },
+        EVENT_PRODUCTION: { icon: '🏗️', label: 'Event Production & Security', theme: '', unitLabel: 'Packages' },
+        PRINTING_INVITATIONS: { icon: '🖨️', label: 'Print, Branding & Event Passes', theme: 'theme-blue', unitLabel: 'Items' }
     };
 
     const CAT_SPEC_FIELDS = {
@@ -45,7 +45,7 @@
             { key: 'overtimeRate', label: 'Extra Hour / Km Rate (₹)', placeholder: 'e.g. ₹650/hr after 12h' }
         ],
         MAKEUP_STYLING: [
-            { key: 'makeupStyle', label: 'Styling Specialty (HD / SFX / Bridal)', placeholder: 'e.g. Film HD, Prosthetic SFX, Period Styling' },
+            { key: 'makeupStyle', label: 'Styling Specialty (Film HD / SFX / Wardrobe)', placeholder: 'e.g. Film HD, Prosthetic SFX, Period Styling' },
             { key: 'artistsCount', label: 'Artists & Hair Assistants', type: 'number', placeholder: 'e.g. 4' },
             { key: 'kitBrands', label: 'Pro Kit Brands', placeholder: 'e.g. MAC, Kryolan, Temptu Airbrush' },
             { key: 'touchupShifts', label: 'Shift / Touch-up Policy', placeholder: 'e.g. Full 12-hr On-Set Continuity Support' }
@@ -75,7 +75,7 @@
             { key: 'transportIncluded', label: 'Delivery & Pickup Included', placeholder: 'e.g. Yes within city limits' }
         ],
         PRINTING_DESIGN: [
-            { key: 'printType', label: 'Print / Invitation Type', placeholder: 'e.g. Laser-cut Cards, Flex Banners, VIP Badges' },
+            { key: 'printType', label: 'Print / Branding / Pass Type', placeholder: 'e.g. Film Posters, Sponsor Banners, VIP Wristbands, Lanyards' },
             { key: 'minOrderQty', label: 'Minimum Order Quantity', type: 'number', placeholder: 'e.g. 100' },
             { key: 'paperGsm', label: 'Paper GSM / Finish', placeholder: 'e.g. 350 GSM Matte Gold Foil' },
             { key: 'turnaroundDays', label: 'Delivery Turnaround (Days)', type: 'number', placeholder: 'e.g. 4' }
@@ -213,6 +213,9 @@
         if ($('mc-l-vendor-category')) $('mc-l-vendor-category').value = defaultVendorCat;
         renderDynamicListingSpecFields(defaultVendorCat, {});
         switchToView('category-manager');
+        document.querySelectorAll('#vendor-sidebar .mc-dyn-cat-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.catKey === categoryKey);
+        });
         loadCategoryListings(categoryKey);
     }
 
@@ -1496,7 +1499,7 @@
                 source: 'VENUE_ENQUIRY',
                 bookingCode: e.enquiryCode || `ENQ-${e.id}`,
                 categoryKey: 'VENUE',
-                categoryName: 'Venue & Marriage Hall',
+                categoryName: 'Auditoriums, Arenas & Event Venues',
                 serviceTitle: e.venueName || 'Venue Enquiry',
                 venueId: e.venueId,
                 customerName: e.customerName,
@@ -1845,8 +1848,37 @@
         });
     }
 
+    function refreshActiveVendorViews() {
+        if (document.hidden) return;
+        fetchCombinedBookingRequests().catch(() => {});
+        const modalOpen = $('ew-modal')?.hidden === false || $('mc-add-category-modal')?.hidden === false;
+        const activeEl = document.activeElement;
+        const isTyping = activeEl && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName)
+            && !activeEl.closest('header, nav, #vendor-sidebar');
+        if (modalOpen || isTyping) return;
+        if ($('view-booking-requests') && !$('view-booking-requests').hidden) {
+            loadBookingRequests();
+        } else if ($('view-unified-bookings') && !$('view-unified-bookings').hidden) {
+            loadUnifiedBookings();
+        } else if ($('view-unified-quotations') && !$('view-unified-quotations').hidden) {
+            loadUnifiedQuotations();
+        } else if ($('view-enquiries') && !$('view-enquiries').hidden) {
+            window.EWVendorDashboard?.loadEnquiries?.();
+        } else if ($('view-bookings') && !$('view-bookings').hidden) {
+            window.EWVendorDashboard?.loadBookings?.();
+        } else if ($('view-overview') && !$('view-overview').hidden) {
+            loadOverview();
+            window.EWVendorDashboard?.loadOverview?.();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         bindEvents();
         loadOverview();
+        setInterval(() => refreshActiveVendorViews(), 8000);
+        window.addEventListener('focus', () => refreshActiveVendorViews());
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshActiveVendorViews();
+        });
     });
 })();
