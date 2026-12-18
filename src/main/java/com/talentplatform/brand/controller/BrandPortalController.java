@@ -571,6 +571,16 @@ public class BrandPortalController {
         campaign.setUsageRightsDuration(incoming.getUsageRightsDuration());
         campaign.setProductShippingRequired(incoming.isProductShippingRequired());
         campaign.setBrief(incoming.getBrief());
+        campaign.setBackgroundImageUrl(incoming.getBackgroundImageUrl());
+        campaign.setBackgroundAttachment(incoming.getBackgroundAttachment());
+        campaign.setOverlayDarkness(incoming.getOverlayDarkness());
+        campaign.setBackgroundType(incoming.getBackgroundType());
+        campaign.setBackgroundValue(incoming.getBackgroundValue());
+        campaign.setOverlayOpacity(incoming.getOverlayOpacity());
+        campaign.setLayoutTemplate(incoming.getLayoutTemplate());
+        campaign.setTextTheme(incoming.getTextTheme());
+        campaign.setBackgroundPosition(incoming.getBackgroundPosition());
+        campaign.setBackgroundZoom(incoming.getBackgroundZoom());
         Campaign saved = campaigns.save(campaign);
         syncProfessionalsForCampaign(brandId, saved.getId());
         return saved;

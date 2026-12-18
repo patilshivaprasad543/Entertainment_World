@@ -55,39 +55,150 @@
         return 'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.88) 100%)';
     }
 
-    function renderLayeredCardHtml(c, isPreview = false) {
-        const bgUrl = c.backgroundImageUrl || '';
-        const scrim = getScrimGradient(c.overlayDarkness || 'dark85');
-        const bgStyle = bgUrl
-            ? `background-image:${scrim}, url('${esc(bgUrl)}');background-size:cover;background-position:center;background-attachment:${esc(c.backgroundAttachment || 'scroll')};`
-            : `background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#881337 100%);`;
-        const execLabel = c.executionMode === 'Others' && c.executionModeCustom ? c.executionModeCustom : (c.executionMode || 'Creator Sends Video (Remote / UGC)');
-        const badgeStyle = 'padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);';
+    function isLightHexOrBg(bgType, bgVal, overlayOpacity) {
+        const val = String(bgVal || '').trim().toLowerCase();
+        if (bgType === 'image') {
+            return Number(overlayOpacity ?? 55) < 30;
+        }
+        if (/^#[0-9a-f]{6}$/i.test(val)) {
+            const r = parseInt(val.slice(1, 3), 16);
+            const g = parseInt(val.slice(3, 5), 16);
+            const b = parseInt(val.slice(5, 7), 16);
+            return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+        }
+        if (val.includes('#faf6f0') || val.includes('#f1f5f9') || val.includes('#eef2ff') || val.includes('#ecfdf5') || val.includes('#fef3c7') || val.includes('#e0e7ff') || val.includes('#d1fae5')) {
+            return true;
+        }
+        return false;
+    }
 
-        return `
-            <article style="${bgStyle}border-radius:18px;padding:20px;color:#ffffff;min-height:245px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;box-shadow:0 14px 34px rgba(15,23,42,0.22);position:relative;overflow:hidden;">
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                    <span style="${badgeStyle}">${esc(execLabel)}</span>
-                    <span style="${badgeStyle}">${esc(c.shootType || 'Brand Ad')}</span>
-                    <span style="${badgeStyle}background:rgba(190,18,60,0.72);border-color:rgba(253,164,175,0.5);">${inr(c.budgetPerTalent)} / talent</span>
-                </div>
-                <div>
-                    <h3 style="margin:0 0 6px;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.4);">${esc(c.title || 'Untitled Campaign')}</h3>
-                    <div style="font-size:13px;color:rgba(255,255,255,0.9);line-height:1.5;"><strong>Deliverables:</strong> ${esc(c.deliverables || '1 Reel + 2 Stories')}</div>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.2);">
-                    <div style="font-size:12px;color:rgba(255,255,255,0.88);">
-                        📍 ${esc(c.location || 'Remote')} &nbsp;&bull;&nbsp; 📅 ${esc(c.startDate || 'TBD')}${c.endDate ? ' → ' + esc(c.endDate) : ''}
+    function resolveTextTheme(c) {
+        const explicit = String(c.textTheme || 'auto').toLowerCase();
+        if (explicit === 'dark') return 'dark';
+        if (explicit === 'light') return 'light';
+        if (String(c.layoutTemplate || '').toLowerCase() === 'spotlight') return 'light';
+        const bgType = c.backgroundType || (c.backgroundImageUrl ? 'image' : 'gradient');
+        const bgVal = c.backgroundValue || c.backgroundImageUrl || '';
+        return isLightHexOrBg(bgType, bgVal, c.overlayOpacity ?? 55) ? 'dark' : 'light';
+    }
+
+    function buildCardBackgroundStyle(c) {
+        const bgType = String(c.backgroundType || (c.backgroundImageUrl ? 'image' : 'gradient')).toLowerCase();
+        const bgVal = String(c.backgroundValue || c.backgroundImageUrl || '').trim();
+        const opacityPct = Math.max(0, Math.min(80, Number(c.overlayOpacity ?? (c.overlayDarkness === 'medium70' ? 45 : 58))));
+        const alpha = (opacityPct / 100).toFixed(2);
+        const template = String(c.layoutTemplate || 'editorial').toLowerCase();
+        if (bgType === 'image' && (bgVal || c.backgroundImageUrl)) {
+            const url = bgVal || c.backgroundImageUrl;
+            const pos = esc(c.backgroundPosition || 'center');
+            const zoom = Math.max(100, Math.min(160, Number(c.backgroundZoom || 100)));
+            const size = zoom > 100 ? `${zoom}%` : 'cover';
+            const scrim = template === 'spotlight'
+                ? `linear-gradient(180deg, rgba(10,10,18,${Math.max(0.45, Number(alpha))}) 0%, rgba(15,12,24,0.88) 100%)`
+                : `linear-gradient(180deg, rgba(15,23,42,${(Number(alpha) * 0.72).toFixed(2)}) 0%, rgba(15,23,42,${alpha}) 100%)`;
+            return `background-image:${scrim}, url('${esc(url)}');background-size:${size};background-position:${pos};background-attachment:${esc(c.backgroundAttachment || 'scroll')};`;
+        }
+        if ((bgType === 'color' || bgType === 'gradient') && bgVal) {
+            return `background:${bgVal};`;
+        }
+        if (template === 'spotlight') {
+            return `background:linear-gradient(135deg,#0B0F19 0%,#1E1B4B 60%,#31102F 100%);`;
+        }
+        return `background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#881337 100%);`;
+    }
+
+    function renderLayeredCardHtml(c, isPreview = false, opts = {}) {
+        const bgStyle = buildCardBackgroundStyle(c);
+        const theme = resolveTextTheme(c);
+        const isDarkText = theme === 'dark';
+        const template = String(c.layoutTemplate || 'editorial').toLowerCase();
+        const execLabel = c.executionMode === 'Others' && c.executionModeCustom ? c.executionModeCustom : (c.executionMode || 'Creator Sends Video (Remote / UGC)');
+        const loc = c.shootCity || c.location || c.locationCity || 'Remote';
+        const fee = c.budgetPerTalent ?? c.budgetAmount ?? 0;
+
+        const fg = isDarkText ? '#0F172A' : '#FFFFFF';
+        const subFg = isDarkText ? '#334155' : 'rgba(255,255,255,0.88)';
+        const borderCol = isDarkText ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.22)';
+        const pillBg = isDarkText ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.16)';
+        const pillBorder = isDarkText ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.28)';
+        const badgeStyle = `padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;color:${fg};background:${pillBg};border:1px solid ${pillBorder};backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);`;
+        const goldAccent = template === 'spotlight' ? '#FBBF24' : (isDarkText ? '#635BFF' : '#FFFFFF');
+
+        const footerActions = isPreview
+            ? `<span style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;background:${isDarkText ? '#0F172A' : '#FFFFFF'};color:${isDarkText ? '#FFFFFF' : '#0F172A'};">${template === 'casting' ? 'Apply Now' : 'View Brief →'}</span>`
+            : (opts.actionsHtml || `
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:1px solid rgba(15,23,42,0.12);">✎ Edit</button>
+                    <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" style="padding:7px 12px;font-size:12px;background:#635BFF;color:#fff;">View Applicants</button>
+                </div>`);
+
+        if (template === 'casting') {
+            const bullets = String(c.deliverables || '1 Reel, 3 Stories').split(/[,•\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 3);
+            return `
+                <article style="${bgStyle}border-radius:18px;padding:20px;color:${fg};min-height:255px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;border:1.5px solid ${borderCol};box-shadow:0 12px 30px rgba(15,23,42,0.12);position:relative;overflow:hidden;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px dashed ${borderCol};">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${goldAccent};">CASTING &amp; REQUIREMENTS</span>
+                        <span style="${badgeStyle}">${inr(fee)} / talent</span>
                     </div>
-                    ${isPreview ? '<span style="font-size:11.5px;opacity:.85;">Live Preview</span>' : `
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:none;">✎ Edit Campaign</button>
-                        <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" style="padding:7px 12px;font-size:12px;background:#be123c;color:#fff;">View Applicants</button>
-                    </div>`}
+                    <div>
+                        <h3 style="margin:0 0 8px;font-size:19px;font-weight:800;color:${fg};">${esc(c.title || 'Untitled Campaign')}</h3>
+                        <ul style="margin:0;padding-left:18px;font-size:12.5px;color:${subFg};line-height:1.6;">
+                            <li><strong>Talent:</strong> ${esc(c.professionalTypes || 'Creators & Actors')}</li>
+                            ${bullets.map(b => `<li>${esc(b)}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid ${borderCol};">
+                        <div style="font-size:12px;color:${subFg};">📍 ${esc(loc)} &bull; ${esc(execLabel)}</div>
+                        ${footerActions}
+                    </div>
+                </article>`;
+        }
+
+        if (template === 'spotlight') {
+            return `
+                <article style="${bgStyle}border-radius:18px;padding:22px;color:${fg};min-height:255px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;border:1px solid rgba(251,191,36,0.32);box-shadow:0 16px 36px rgba(15,23,42,0.28);position:relative;overflow:hidden;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span style="font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#FBBF24;">★ SPOTLIGHT CAMPAIGN</span>
+                        <span style="padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(251,191,36,0.18);color:#FDE68A;border:1px solid rgba(251,191,36,0.45);">${inr(fee)} / talent</span>
+                    </div>
+                    <div>
+                        <h3 style="margin:0 0 6px;font-size:21px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">${esc(c.title || 'Untitled Campaign')}</h3>
+                        <div style="font-size:13px;color:rgba(255,255,255,0.86);line-height:1.5;">${esc(c.deliverables || '1 Reel, 3 Stories, 5 photos')}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.18);">
+                        <div style="font-size:12px;color:rgba(253,230,138,0.9);">📍 ${esc(loc)} &bull; 📅 ${esc(c.startDate || 'TBD')}</div>
+                        ${footerActions}
+                    </div>
+                </article>`;
+        }
+
+        // Default: Editorial Poster
+        return `
+            <article style="${bgStyle}border-radius:18px;padding:22px;color:${fg};min-height:255px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;border:1px solid ${borderCol};box-shadow:0 12px 30px rgba(15,23,42,0.12);position:relative;overflow:hidden;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <span style="${badgeStyle}">${esc(c.shootType || 'Brand Ad')}</span>
+                    <span style="${badgeStyle}">${esc(execLabel)}</span>
+                    <span style="${badgeStyle}margin-left:auto;">${inr(fee)} / talent</span>
+                </div>
+                <div style="margin:auto 0;">
+                    <h3 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.18;font-weight:700;color:${fg};">${esc(c.title || 'We Are Hiring Brand Faces')}</h3>
+                    <div style="font-size:13px;color:${subFg};line-height:1.5;"><strong>Deliverables:</strong> ${esc(c.deliverables || '1 Reel + 2 Stories')}</div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid ${borderCol};">
+                    <div style="font-size:12px;color:${subFg};">
+                        📍 ${esc(loc)} &nbsp;&bull;&nbsp; 📅 ${esc(c.startDate || 'TBD')}${c.endDate ? ' → ' + esc(c.endDate) : ''}
+                    </div>
+                    ${footerActions}
                 </div>
             </article>
         `;
     }
+
+    window.EWCampaignCardRenderer = {
+        render: renderLayeredCardHtml,
+        resolveTextTheme,
+        buildCardBackgroundStyle
+    };
 
     function injectStudioContainers() {
         if (document.getElementById('bcs-studio-grid')) return;
@@ -558,13 +669,21 @@
         const preview = document.getElementById('cp-live-preview');
         if (preview) {
             preview.innerHTML = renderLayeredCardHtml({
-                title: document.getElementById('cp-title')?.value || 'Summer launch creator campaign',
+                title: document.getElementById('cp-title')?.value || 'We Are Hiring Brand Faces',
                 backgroundImageUrl: document.getElementById('cp-bg-url')?.value || '',
+                backgroundType: document.getElementById('cp-bg-type')?.value || 'gradient',
+                backgroundValue: document.getElementById('cp-bg-value')?.value || '',
+                overlayOpacity: Number(document.getElementById('cp-overlay-slider')?.value ?? 55),
+                layoutTemplate: document.getElementById('cp-layout-template')?.value || 'editorial',
+                textTheme: document.getElementById('cp-text-theme')?.value || 'auto',
+                backgroundPosition: document.getElementById('cp-bg-pos')?.value || 'center',
+                backgroundZoom: Number(document.getElementById('cp-bg-zoom')?.value ?? 100),
                 backgroundAttachment: document.getElementById('cp-bg-attach')?.value || 'scroll',
                 overlayDarkness: document.getElementById('cp-overlay')?.value || 'dark85',
                 executionMode: mode,
                 executionModeCustom: document.getElementById('cp-exec-custom')?.value || '',
                 shootType: projType === 'Others' ? (document.getElementById('cp-proj-custom')?.value || 'Others') : projType,
+                professionalTypes: proType === 'Others' ? (document.getElementById('cp-pro-custom')?.value || 'Creators') : (proType || 'Creators & Actors'),
                 deliverables: delivInput?.value || delivSel || '1 Reel, 3 Stories, 5 photos',
                 budgetPerTalent: Number(document.getElementById('cp-budget')?.value || 25000),
                 location: showLoc ? (locInput?.value || 'Bengaluru') : 'Remote',
@@ -588,14 +707,74 @@
             const res = await api('/api/v1/brand/campaigns/upload-bg', { method: 'POST', body: fd });
             const urlInput = document.getElementById('cp-bg-url');
             if (urlInput) urlInput.value = res.imageUrl || '';
+            const tInp = document.getElementById('cp-bg-type');
+            const vInp = document.getElementById('cp-bg-value');
+            if (tInp) tInp.value = 'image';
+            if (vInp) vInp.value = res.imageUrl || '';
             syncMainCampaignFormPreview();
             showToast('Background image uploaded!');
         } catch (err) { showToast(err.message, true); }
     });
 
+    // Visual & Poster Builder tabs, swatches, custom color, slider, and templates
+    document.querySelectorAll('#cpBuilderTabs [data-cp-btab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.cpBtab;
+            document.querySelectorAll('#cpBuilderTabs [data-cp-btab]').forEach(b => b.classList.toggle('is-active', b === btn));
+            document.querySelectorAll('#cpVisualBuilder [data-cp-bpanel]').forEach(p => {
+                p.hidden = p.dataset.cpBpanel !== tab;
+            });
+        });
+    });
+
+    document.querySelectorAll('#cpSwatches [data-swatch-val]').forEach(sw => {
+        sw.addEventListener('click', () => {
+            document.querySelectorAll('#cpSwatches [data-swatch-val]').forEach(x => x.classList.remove('is-selected'));
+            sw.classList.add('is-selected');
+            const tInp = document.getElementById('cp-bg-type');
+            const vInp = document.getElementById('cp-bg-value');
+            if (tInp) tInp.value = sw.dataset.swatchType || 'color';
+            if (vInp) vInp.value = sw.dataset.swatchVal || '';
+            syncMainCampaignFormPreview();
+        });
+    });
+
+    document.getElementById('cp-custom-color')?.addEventListener('input', (e) => {
+        const tInp = document.getElementById('cp-bg-type');
+        const vInp = document.getElementById('cp-bg-value');
+        if (tInp) tInp.value = 'color';
+        if (vInp) vInp.value = e.target.value;
+        syncMainCampaignFormPreview();
+    });
+
+    document.querySelectorAll('#cpTemplates [data-tpl]').forEach(card => {
+        card.addEventListener('click', () => {
+            document.querySelectorAll('#cpTemplates [data-tpl]').forEach(x => x.classList.remove('is-selected'));
+            card.classList.add('is-selected');
+            const tplInp = document.getElementById('cp-layout-template');
+            if (tplInp) tplInp.value = card.dataset.tpl || 'editorial';
+            syncMainCampaignFormPreview();
+        });
+    });
+
+    document.getElementById('cp-overlay-slider')?.addEventListener('input', (e) => {
+        const lbl = document.getElementById('cp-overlay-val');
+        if (lbl) lbl.textContent = e.target.value + '%';
+        syncMainCampaignFormPreview();
+    });
+
+    document.getElementById('cp-bg-zoom')?.addEventListener('input', (e) => {
+        const lbl = document.getElementById('cp-bg-zoom-val');
+        if (lbl) lbl.textContent = e.target.value + '%';
+        syncMainCampaignFormPreview();
+    });
+
+    window.syncMainCampaignFormPreview = syncMainCampaignFormPreview;
+
     ['cp-title', 'cp-proj-type', 'cp-proj-custom', 'cp-exec-mode', 'cp-exec-custom',
      'cp-inc-loc', 'cp-req-vid', 'cp-bg-attach', 'cp-overlay', 'cp-pro-type', 'cp-pro-custom',
-     'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables'].forEach(id => {
+     'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables',
+     'cp-text-theme', 'cp-bg-pos'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', syncMainCampaignFormPreview);
         document.getElementById(id)?.addEventListener('change', syncMainCampaignFormPreview);
     });

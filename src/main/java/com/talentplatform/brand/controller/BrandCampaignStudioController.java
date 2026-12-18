@@ -118,6 +118,13 @@ public class BrandCampaignStudioController {
         c.setBackgroundImageUrl(trimToNull(str(body.get("backgroundImageUrl"))));
         c.setBackgroundAttachment(firstNonBlank(str(body.get("backgroundAttachment")), "scroll"));
         c.setOverlayDarkness(firstNonBlank(str(body.get("overlayDarkness")), "dark85"));
+        c.setBackgroundType(firstNonBlank(str(body.get("backgroundType")), "gradient"));
+        c.setBackgroundValue(trimToNull(str(body.get("backgroundValue"))));
+        c.setOverlayOpacity(parseBoundedInt(body.get("overlayOpacity"), 55, 0, 80));
+        c.setLayoutTemplate(firstNonBlank(str(body.get("layoutTemplate")), "editorial"));
+        c.setTextTheme(firstNonBlank(str(body.get("textTheme")), "auto"));
+        c.setBackgroundPosition(firstNonBlank(str(body.get("backgroundPosition")), "center"));
+        c.setBackgroundZoom(parseBoundedInt(body.get("backgroundZoom"), 100, 100, 160));
         c.setExecutionMode(firstNonBlank(str(body.get("executionMode")), "Creator Sends Video (Remote / UGC)"));
         c.setExecutionModeCustom(trimToNull(str(body.get("executionModeCustom"))));
         c.setIncludeLocationPin(Boolean.parseBoolean(String.valueOf(body.getOrDefault("includeLocationPin", false))));
@@ -269,6 +276,13 @@ public class BrandCampaignStudioController {
         m.put("backgroundImageUrl", c.getBackgroundImageUrl() != null ? c.getBackgroundImageUrl() : "");
         m.put("backgroundAttachment", c.getBackgroundAttachment() != null ? c.getBackgroundAttachment() : "scroll");
         m.put("overlayDarkness", c.getOverlayDarkness() != null ? c.getOverlayDarkness() : "dark85");
+        m.put("backgroundType", c.getBackgroundType() != null ? c.getBackgroundType() : "gradient");
+        m.put("backgroundValue", c.getBackgroundValue() != null ? c.getBackgroundValue() : "");
+        m.put("overlayOpacity", c.getOverlayOpacity() != null ? c.getOverlayOpacity() : 55);
+        m.put("layoutTemplate", c.getLayoutTemplate() != null ? c.getLayoutTemplate() : "editorial");
+        m.put("textTheme", c.getTextTheme() != null ? c.getTextTheme() : "auto");
+        m.put("backgroundPosition", c.getBackgroundPosition() != null ? c.getBackgroundPosition() : "center");
+        m.put("backgroundZoom", c.getBackgroundZoom() != null ? c.getBackgroundZoom() : 100);
         m.put("executionMode", c.getExecutionMode() != null ? c.getExecutionMode() : "Creator Sends Video (Remote / UGC)");
         m.put("executionModeCustom", c.getExecutionModeCustom() != null ? c.getExecutionModeCustom() : "");
         m.put("productShippingRequired", c.isProductShippingRequired());
@@ -311,5 +325,12 @@ public class BrandCampaignStudioController {
             String s = String.valueOf(v).replace(",", "").trim();
             return s.isEmpty() ? BigDecimal.ZERO : new BigDecimal(s);
         } catch (Exception e) { return BigDecimal.ZERO; }
+    }
+    private static int parseBoundedInt(Object v, int def, int min, int max) {
+        if (v == null) return def;
+        try {
+            int n = Integer.parseInt(String.valueOf(v).trim());
+            return Math.max(min, Math.min(max, n));
+        } catch (Exception e) { return def; }
     }
 }

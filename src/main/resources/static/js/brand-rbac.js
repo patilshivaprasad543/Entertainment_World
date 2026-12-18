@@ -210,8 +210,12 @@
         }
 
         const header = document.querySelector('header.top');
-        const c = roleColor(role);
-        if (header && !document.getElementById('ew-rbac-badge')) {
+        const isTeamSeatsPage = document.getElementById('page-team-seats') && !document.getElementById('page-team-seats').hidden;
+        const existingRbacBadge = document.getElementById('ew-rbac-badge');
+        if (!isTeamSeatsPage) {
+            if (existingRbacBadge) existingRbacBadge.remove();
+        } else if (header && !existingRbacBadge) {
+            const c = roleColor(role);
             const badge = document.createElement('span');
             badge.id = 'ew-rbac-badge';
             badge.style.cssText = `display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:${c.bg};color:${c.fg};border:1px solid ${c.border};margin-left:10px;`;
@@ -467,7 +471,7 @@
             me = await api('/api/v1/brand/me');
             applyUiGuardrails(me.workspaceRole || 'VIEWER');
             document.addEventListener('click', (e) => {
-                if (e.target.closest('.nav[data-page], .module-card[data-page]')) {
+                if (e.target.closest('.nav[data-nav-group], .nav[data-page], .subtab-pill[data-page], .module-card[data-page], [data-page]')) {
                     setTimeout(() => applyUiGuardrails(me?.workspaceRole || 'VIEWER'), 80);
                 }
             });

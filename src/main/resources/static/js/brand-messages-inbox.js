@@ -78,6 +78,8 @@
     }
 
     function setComposerEnabled(enabled) {
+        const form = $('#chatForm');
+        if (form) form.hidden = !enabled;
         const ta = $('#chatText');
         const attachBtn = $('#msgAttachBtn');
         const viewCt = $('#msgViewContractBtn');
@@ -119,26 +121,37 @@
             return mb - ma;
         });
 
-        box.innerHTML = items.map((t) => {
+        const pastelThemes = [
+            'background:linear-gradient(135deg,#EDE9FE 0%,#DDD6FE 100%);color:#5B21B6;',
+            'background:linear-gradient(135deg,#E0E7FF 0%,#C7D2FE 100%);color:#3730A3;',
+            'background:linear-gradient(135deg,#FCE7F3 0%,#FBCFE8 100%);color:#9D174D;'
+        ];
+
+        box.innerHTML = items.map((t, idx) => {
             const id = String(t.id);
             const active = id === String(state.activeId);
             const ct = state.contractsByCreator.get(id) || state.contractsByCreator.get(String(t.fullName || '').toLowerCase());
-            const tag = ct?.contractCode || t.category || 'Creator';
+            const roleSub = [t.category || 'Creator', t.specialty || t.city || ct?.contractCode].filter(Boolean).join(' • ');
             const thread = state.threads.get(id);
-            const snip = thread?.lastMsg || 'Start a conversation…';
+            const secondLine = thread?.lastMsg || roleSub || 'Start a conversation…';
             const time = fmtShortTime(thread?.lastTime);
             const unread = Boolean(thread?.unread);
+            const photoUrl = t.profilePhotoUrl || t.photoUrl || t.avatarUrl || '';
+            const avStyle = photoUrl ? '' : pastelThemes[idx % pastelThemes.length];
+            const initText = esc(initials(t.fullName));
+            const avInner = photoUrl
+                ? `<img src="${esc(photoUrl)}" alt="${esc(t.fullName || 'Creator')}" onerror="this.remove()">`
+                : initText;
 
             return `
                 <button type="button" class="msg-conv-item ${active ? 'active' : ''}" data-msg-creator="${esc(id)}">
-                    <div class="msg-avatar">${esc(initials(t.fullName))}</div>
+                    <div class="msg-avatar" style="${avStyle}">${avInner}<span class="msg-online-dot" aria-hidden="true"></span></div>
                     <div class="msg-conv-body">
                         <div class="msg-conv-top">
                             <span class="msg-conv-name">${esc(t.fullName || 'Creator')}</span>
                             <span class="msg-conv-time">${esc(time)}</span>
                         </div>
-                        <span class="msg-conv-tag">${esc(tag)}</span>
-                        <div class="msg-conv-snip">${esc(snip)}</div>
+                        <div class="msg-conv-snip">${esc(secondLine)}</div>
                     </div>
                     ${unread ? '<span class="msg-unread-dot" title="Unread message"></span>' : ''}
                 </button>
@@ -264,7 +277,9 @@
 
             if (preferredId && state.talents.some((t) => String(t.id) === String(preferredId))) {
                 state.activeId = String(preferredId);
-            } else if (state.activeId && !state.talents.some((t) => String(t.id) === String(state.activeId))) {
+            } else if ((!state.activeId || !state.talents.some((t) => String(t.id) === String(state.activeId))) && state.talents.length > 0) {
+                state.activeId = String(state.talents[0].id);
+            } else if (!state.talents.length) {
                 state.activeId = '';
             }
 
