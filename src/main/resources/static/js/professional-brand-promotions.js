@@ -119,14 +119,18 @@
             .ibp-card-body{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
             .ibp-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.10);color:#fff7ed;border:1px solid rgba(255,214,170,0.24)}
             .ibp-surface-box{background:rgba(24,9,12,0.60);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,214,170,0.22);border-top:3px solid #dc2626;border-radius:14px;padding:16px;color:#f3e6e0;box-shadow:0 14px 32px rgba(0,0,0,0.40)}
-            .ibp-plat-subbox{padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.20);border-radius:10px}
-            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(10,3,5,0.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
+            .ibp-plat-subbox{padding:12px;background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-radius:10px}
+            .ibp-plat-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#fffdf9;border:1px solid rgba(139,26,26,0.24);font-weight:700;font-size:12.5px;color:#4a2c2a;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+            .ibp-plat-pill input[type="checkbox"]{margin:0;accent-color:#b91c1c;cursor:pointer}
+            .ibp-plat-pill:hover{border-color:#b91c1c;color:#8b1a1a}
+            .ibp-plat-pill:has(input:checked){background:#fee2e2;border-color:#b91c1c;color:#8b1a1a}
+            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(45,24,22,0.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
             .ibp-modal-overlay[hidden]{display:none}
-            .ibp-modal{background:rgba(24,9,12,0.96);border:1px solid rgba(255,214,170,0.28);border-top:3px solid #dc2626;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#f3e6e0;box-shadow:0 28px 70px rgba(0,0,0,0.68)}
+            .ibp-modal{background:#fffdf9;border:1px solid rgba(139,26,26,0.22);border-top:4px solid #b91c1c;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#4a2c2a;box-shadow:0 24px 60px rgba(94,11,11,0.26)}
             .ibp-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
             .ibp-form-grid .full{grid-column:1 / -1}
-            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#fde68a}
-            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(255,214,170,0.26);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#fff7ed;background:rgba(12,4,6,0.72)}
+            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#8b1a1a}
+            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(139,26,26,0.24);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#4a2c2a;background:#ffffff}
             .ibp-cal-shell{padding:18px}
             .ibp-cal-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,214,170,0.16)}
             .ibp-cal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -245,15 +249,15 @@
                                 <input id="ibp-media-file" type="file" accept=".mp4,.mov,.jpg,.jpeg,.png,.webp">
                                 <input name="mediaUrl" placeholder="Or paste media URL (https://... or /uploads/...)" style="margin-top:4px">
                                 <input type="hidden" name="mediaType" value="VIDEO">
-                                <span id="ibp-media-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-media-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
                             <div class="ibp-field">
                                 <span>Custom Thumbnail (JPG, PNG)</span>
                                 <input id="ibp-thumb-file" type="file" accept=".jpg,.jpeg,.png,.webp">
                                 <input name="thumbnailUrl" placeholder="Or paste thumbnail URL" style="margin-top:4px">
-                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
-                            <div id="ibp-media-preview-box" class="full" hidden style="background:rgba(10,3,5,0.85);border:1px solid rgba(255,214,170,0.22);border-radius:10px;padding:10px;text-align:center"></div>
+                            <div id="ibp-media-preview-box" class="full" hidden style="background:#f9ebe0;border:1px solid rgba(139,26,26,0.20);border-radius:10px;padding:10px;text-align:center"></div>
 
                             <label class="ibp-field full">Caption
                                 <textarea name="caption" rows="2" placeholder="Write post caption..."></textarea>
@@ -265,14 +269,14 @@
                                 <input name="scheduledAt" type="datetime-local">
                             </label>
 
-                            <div class="ibp-field full" style="border:1px solid rgba(255,214,170,0.22);border-radius:12px;padding:12px;background:rgba(255,255,255,0.04)">
-                                <span style="margin-bottom:6px">Multi-Platform Distribution</span>
-                                <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;color:#f3e6e0">
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
+                            <div class="ibp-field full" style="border:1px solid rgba(139,26,26,0.20);border-radius:12px;padding:14px;background:#f9ebe0">
+                                <span style="margin-bottom:8px;color:#8b1a1a">Multi-Platform Distribution</span>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
                                 </div>
                                 <div id="ibp-plat-fields" style="display:grid;gap:10px"></div>
                             </div>
@@ -793,7 +797,7 @@
             const cur = existing[pl] || {};
             if (pl === 'instagram') {
                 return `<div data-plat-box="instagram" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fda4af">Instagram</strong>
+                    <strong style="font-size:12.5px;color:#be185d">Instagram</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Handle<input data-pf="handle" value="${esc(cur.handle || '')}" placeholder="@yourhandle"></label>
                         <label class="ibp-field">Post Type<select data-pf="postType">${['Reel', 'Story', 'Feed Post'].map(t => `<option ${cur.postType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -805,7 +809,7 @@
             }
             if (pl === 'youtube') {
                 return `<div data-plat-box="youtube" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fca5a5">YouTube</strong>
+                    <strong style="font-size:12.5px;color:#b91c1c">YouTube</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Channel Name<input data-pf="channelName" value="${esc(cur.channelName || '')}" placeholder="Channel name"></label>
                         <label class="ibp-field">Video Title<input data-pf="videoTitle" value="${esc(cur.videoTitle || '')}" placeholder="YouTube video title"></label>
@@ -816,7 +820,7 @@
             }
             const label = pl.charAt(0).toUpperCase() + pl.slice(1);
             return `<div data-plat-box="${pl}" class="ibp-plat-subbox">
-                <strong style="font-size:12px;color:#93c5fd">${label}</strong>
+                <strong style="font-size:12.5px;color:#1d4ed8">${label}</strong>
                 <div class="ibp-form-grid" style="margin-top:6px">
                     <label class="ibp-field">Page / Profile Name<input data-pf="pageName" value="${esc(cur.pageName || '')}" placeholder="Page or profile name"></label>
                     <label class="ibp-field">Post Type<input data-pf="postType" value="${esc(cur.postType || '')}" placeholder="Video / Post / Article"></label>

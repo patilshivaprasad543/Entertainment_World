@@ -133,7 +133,7 @@ class VendorRegistrationIntegrationTest {
 
             mockMvc.perform(get("/api/vendor/dashboard").session(session))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.currentPlan").value("Vendors Free"));
+                    .andExpect(jsonPath("$.currentPlan").value("Vendors Basic"));
 
             mockMvc.perform(get("/api/vendors/profile").session(session))
                     .andExpect(status().isOk())

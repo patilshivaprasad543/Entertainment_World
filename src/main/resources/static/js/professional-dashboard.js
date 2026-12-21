@@ -113,7 +113,7 @@
         const active = state.subData?.activeSubscription;
         const pu = state.overview?.planUsage || {};
         const tier = String(pu.tier || active?.tier || 'FREE').toUpperCase();
-        const planName = pu.planName || active?.planName || 'Professional Free';
+        const planName = pu.planName || active?.planName || 'Professional Basic';
         const isPro = tier === 'PRO';
         const isPremiumOrPro = isPro || tier === 'PREMIUM';
 
@@ -278,6 +278,15 @@
         }
         if (viewName === 'my-payments') {
             loadAllMyPayments().catch(() => {});
+        }
+        if (viewName === 'career') {
+            renderCareerTools();
+        }
+        if (viewName === 'buy-event-passes') {
+            window.EWProEventPasses?.load?.();
+        }
+        if (viewName === 'promo-videos-hub') {
+            window.EWProPromoVideos?.load?.();
         }
         window.EW_PRO_MODULES?.onViewChange?.(viewName);
         if (viewName === 'brand-promotions') {
@@ -2317,7 +2326,7 @@
                 updatedAt: formatEventTimestamp(b.updatedAt || b.appliedAt) || '—',
                 notes: b.notes || '',
                 primaryActionLabel: b.nextAction,
-                onPrimaryAction: () => switchView('brand-campaigns')
+                onPrimaryAction: () => switchView('brand-promotions')
             };
             return {
                 uid,
@@ -2820,7 +2829,7 @@
                     ${b.notes ? `<p class="ew-app-note ew-aud-note">${escapeHtml(b.notes)}</p>` : ''}
                     <div class="ew-aud-actions">
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm view-brand-app-detail" data-brand-uid="${escapeHtml(item.uid)}">Inspect Details</button>
-                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="brand-campaigns">${escapeHtml(b.nextAction)}</button>
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="brand-promotions">${escapeHtml(b.nextAction)}</button>
                     </div>
                 </article>`;
             }).join('') : '<div class="ew-panel ew-aud-empty"><p>No Brand Campaign or Direct Hire applications match this filter. Explore open brand collaborations in Brand Campaigns.</p></div>';
@@ -6080,6 +6089,12 @@
                     <p>Downloadable verified industry ID card &amp; printable comp card/resume sheet included in Premium &amp; Pro.</p>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ct-upgrade-lock-btn" data-goto-view="plans">Unlock with Premium →</button>
                 </article>
+                <article class="ew-panel ew-opp-card ew-tool-locked">
+                    <span class="module-tag">🔒 EXECUTIVE RESUME &amp; COMP CARD</span>
+                    <h3>Studio Industry Resume</h3>
+                    <p>Interactive 3-template Casting Resume &amp; Comp Card with physical stats, skills, verified credits &amp; A4 PDF export.</p>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ct-upgrade-lock-btn" data-goto-view="plans">Unlock with Premium →</button>
+                </article>
             `;
             if (ws) {
                 delete ws.dataset.activeTool;
@@ -6249,11 +6264,11 @@
                 const h = m.count > 0 ? Math.max(18, Math.round((m.count / maxBar) * 100)) : 8;
                 return `
                     <div style="flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:6px;">
-                        <span style="font-size:0.75rem;color:#f3e8d2;font-weight:600;">${m.count}</span>
-                        <div style="width:100%;max-width:42px;height:110px;display:flex;align-items:flex-end;justify-content:center;background:rgba(255,255,255,0.04);border-radius:8px;padding:4px;">
-                            <div style="width:100%;height:${h}%;border-radius:6px;background:linear-gradient(180deg,var(--ew-gold,#e2b15a),var(--ew-crimson,#b91c1c));opacity:${m.count ? 1 : 0.28};"></div>
+                        <span style="font-size:0.75rem;color:#8b1a1a;font-weight:700;">${m.count}</span>
+                        <div style="width:100%;max-width:42px;height:110px;display:flex;align-items:flex-end;justify-content:center;background:#f9ebe0;border:1px solid rgba(139,26,26,0.14);border-radius:8px;padding:4px;">
+                            <div style="width:100%;height:${h}%;border-radius:6px;background:linear-gradient(180deg,#dc2626,#8b1a1a);opacity:${m.count ? 1 : 0.25};"></div>
                         </div>
-                        <span style="font-size:0.74rem;color:#cbbba8;">${escapeHtml(m.label)}</span>
+                        <span style="font-size:0.74rem;color:#6b4440;font-weight:600;">${escapeHtml(m.label)}</span>
                     </div>
                 `;
             }).join('');
@@ -6267,9 +6282,9 @@
                 const paid = Number(s.paidInr || 0);
                 const pend = Number(s.pendingInr || 0);
                 return `
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;background:rgba(255,255,255,0.02);">
-                        <span>${escapeHtml(label)} <small style="color:#b8a795;">(${Number(s.count || 0)} deals)</small></span>
-                        <strong style="color:#f5d58d;">₹${paid.toLocaleString('en-IN')} <small style="color:#b8a795;font-weight:400;">/ ₹${pend.toLocaleString('en-IN')} pending</small></strong>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(139,26,26,0.16);border-radius:10px;background:#fffdf9;color:#4a2c2a;">
+                        <span style="font-weight:600;">${escapeHtml(label)} <small style="color:#6b4440;font-weight:500;">(${Number(s.count || 0)} deals)</small></span>
+                        <strong style="color:#8b1a1a;white-space:nowrap;">₹${paid.toLocaleString('en-IN')} <small style="color:#6b4440;font-weight:500;">/ ₹${pend.toLocaleString('en-IN')} pending</small></strong>
                     </div>
                 `;
             }).join('');
@@ -6286,17 +6301,17 @@
                     <div class="ew-inv-stat"><div class="ew-inv-stat-val">₹${totalPaidInr.toLocaleString('en-IN')}</div><div class="ew-inv-stat-lbl">Earnings Paid (${reviews.length ? `${avgRating}★` : `${storagePct}% Reels`})</div></div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px;">
-                    <div class="ew-panel" style="padding:14px;background:rgba(255,255,255,0.02);">
-                        <strong style="display:block;margin-bottom:8px;">6-Month Application &amp; Invite Velocity</strong>
+                    <div class="ew-panel" style="padding:16px;background:rgba(255,250,242,0.92);border:1px solid rgba(139,26,26,0.18);border-radius:14px;">
+                        <strong style="display:block;margin-bottom:10px;color:#8b1a1a;">6-Month Application &amp; Invite Velocity</strong>
                         <div style="display:flex;gap:8px;align-items:flex-end;padding-top:6px;">${barsHtml}</div>
                     </div>
-                    <div class="ew-panel" style="padding:14px;background:rgba(255,255,255,0.02);">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                            <strong>Earnings by Workstream</strong>
+                    <div class="ew-panel" style="padding:16px;background:rgba(255,250,242,0.92);border:1px solid rgba(139,26,26,0.18);border-radius:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                            <strong style="color:#8b1a1a;">Earnings by Workstream</strong>
                             <span class="ew-badge neutral">Contracted: ₹${totalContractedInr.toLocaleString('en-IN')}</span>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:8px;">${srcRows}</div>
-                        <p class="ew-app-meta" style="margin-top:10px;">Pending escrow/balance: <strong>₹${pendingInr.toLocaleString('en-IN')}</strong> • Avg review rating: <strong>${avgRating}${reviews.length ? ` (${reviews.length})` : ''}</strong></p>
+                        <p class="ew-app-meta" style="margin-top:10px;color:#6b4440;">Pending escrow/balance: <strong style="color:#8b1a1a;">₹${pendingInr.toLocaleString('en-IN')}</strong> • Avg review rating: <strong style="color:#8b1a1a;">${avgRating}${reviews.length ? ` (${reviews.length})` : ''}</strong></p>
                     </div>
                 </div>
                 <p class="ew-app-meta" style="margin-top:10px;">Tip: ${pct < 100 ? 'Complete all 6 core profile sections (photo, phone, city, bio, category, name) to boost casting shortlist ranking.' : 'Your profile is 100% complete! Keep uploading fresh audition clips to stay top-ranked.'}</p>
@@ -6354,7 +6369,7 @@
                     <button type="button" id="aipr-start" class="ew-btn ew-btn-primary ew-btn-sm">Start 60s Rehearsal / Record</button>
                     <button type="button" id="aipr-stop" class="ew-btn ew-btn-outline ew-btn-sm" hidden>Stop &amp; Analyze</button>
                 </div>
-                <div id="aipr-script" class="ew-panel" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.22);color:#fff7ed;margin-top:10px;padding:14px;">${escapeHtml(prompts.drama)}</div>
+                <div id="aipr-script" class="ew-panel" style="background:#f9ebe0;border:1px solid rgba(139,26,26,0.22);border-left:4px solid #b91c1c;color:#4a2c2a;margin-top:10px;padding:14px;font-weight:500;">${escapeHtml(prompts.drama)}</div>
                 <div id="aipr-video-wrap" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
                     <div class="ew-panel" style="padding:10px;background:#0f1014;color:#fff;">
                         <small id="aipr-cam-status" style="display:block;margin-bottom:6px;color:#cbd5e1;">Opening live camera preview...</small>
@@ -6474,7 +6489,7 @@
                 if (!rep) return;
                 rep.hidden = false;
                 rep.innerHTML = `
-                    <div class="ew-panel" style="background:rgba(24,9,12,0.64);border:1px solid rgba(255,214,170,0.24);border-left:4px solid #dc2626;padding:16px;">
+                    <div class="ew-panel" style="background:rgba(255,250,242,0.95);border:1px solid rgba(139,26,26,0.22);border-left:4px solid #b91c1c;color:#4a2c2a;padding:16px;">
                         <div class="ew-bridge-head">
                             <div><h3>AI Self-Tape Analysis</h3><span class="ew-bridge-sub">Analyzed ${dur}s take (${escapeHtml(genre.toUpperCase())})</span></div>
                             <span class="ew-badge shortlisted">Overall Score: ${overall} / 100</span>

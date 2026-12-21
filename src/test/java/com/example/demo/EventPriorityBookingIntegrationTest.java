@@ -111,7 +111,7 @@ class EventPriorityBookingIntegrationTest {
         mvc.perform(get("/dashboards/unified.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/css/users-dashboard.css")))
-                .andExpect(content().string(containsString("users-dashboard.js?v=46")))
+                .andExpect(content().string(containsString("users-dashboard.js?v=48")))
                 .andExpect(content().string(containsString("ew-invoice-pdf.js?v=7")));
 
         mvc.perform(get("/js/users-dashboard.js"))

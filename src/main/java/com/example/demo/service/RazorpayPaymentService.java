@@ -477,13 +477,22 @@ public class RazorpayPaymentService {
                 String cycle = plan.isAdsPlan()
                         ? SubscriptionService.normalizeBillingCycle(str(metadata.get("billingCycle")))
                         : "MONTHLY";
+                SubscriptionPlan dbBrandPlan = subscriptionPlanRepository
+                        .findByDashboardRoleAndTier(UserRole.BRAND, plan.name())
+                        .orElse(null);
+                BigDecimal monthlyBase = (dbBrandPlan != null && dbBrandPlan.getMonthlyPrice() != null && dbBrandPlan.getMonthlyPrice().compareTo(BigDecimal.ZERO) > 0)
+                        ? dbBrandPlan.getMonthlyPrice().setScale(2, RoundingMode.HALF_UP)
+                        : BigDecimal.valueOf(plan.getMonthlyPriceInr());
+                BigDecimal annualBase = (dbBrandPlan != null && dbBrandPlan.getAnnualPrice() != null && dbBrandPlan.getAnnualPrice().compareTo(BigDecimal.ZERO) > 0)
+                        ? dbBrandPlan.getAnnualPrice().setScale(2, RoundingMode.HALF_UP)
+                        : BigDecimal.valueOf(plan.getAnnualPriceInr());
                 BigDecimal base;
-                if ("ANNUAL".equals(cycle) && plan.getAnnualPriceInr() > 0) {
-                    base = BigDecimal.valueOf(plan.getAnnualPriceInr());
+                if ("ANNUAL".equals(cycle) && annualBase.compareTo(BigDecimal.ZERO) > 0) {
+                    base = annualBase;
                 } else if ("QUARTERLY".equals(cycle) || "HALF_YEARLY".equals(cycle)) {
-                    base = SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), cycle);
+                    base = SubscriptionService.computeCyclePrice(monthlyBase, cycle);
                 } else {
-                    base = BigDecimal.valueOf(plan.getMonthlyPriceInr());
+                    base = monthlyBase;
                 }
                 BigDecimal tax = base.multiply(new BigDecimal("0.18")).setScale(2, RoundingMode.HALF_UP);
                 yield base.add(tax).setScale(2, RoundingMode.HALF_UP);

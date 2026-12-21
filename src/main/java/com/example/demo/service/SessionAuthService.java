@@ -119,7 +119,7 @@ public class SessionAuthService {
         if (!skipPendingApproval && user.getVerificationStatus() == VerificationStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration is waiting for Admin approval.");
         }
-        if (role != UserRole.ADMIN && user.getVerificationStatus() == VerificationStatus.REJECTED) {
+        if (!skipPendingApproval && user.getVerificationStatus() == VerificationStatus.REJECTED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration was rejected by Admin. Please contact support.");
         }
         return user;

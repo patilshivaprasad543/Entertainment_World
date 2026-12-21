@@ -201,8 +201,10 @@ public class PlatformPaymentService {
         m.put("relatedRecordId", p.getRelatedRecordId());
         m.put("payerId", p.getPayer().getId());
         m.put("payerName", p.getPayer().getFullName());
+        m.put("payerRole", p.getPayer().getRole() != null ? p.getPayer().getRole().name() : "");
         m.put("receiverId", p.getReceiver().getId());
         m.put("receiverName", p.getReceiver().getFullName());
+        m.put("receiverRole", p.getReceiver().getRole() != null ? p.getReceiver().getRole().name() : "");
         m.put("totalAmount", p.getTotalAmount());
         m.put("advanceAmount", p.getAdvanceAmount());
         m.put("paidAmount", p.getPaidAmount());

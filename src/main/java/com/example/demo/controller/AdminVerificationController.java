@@ -33,7 +33,7 @@ import java.util.Map;
 public class AdminVerificationController {
 
     private static final List<UserRole> VERIFIABLE_ROLES =
-            List.of(UserRole.ACTOR, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT, UserRole.CASTING, UserRole.BRAND, UserRole.INVESTOR);
+            List.of(UserRole.VENDOR, UserRole.EVENT_MANAGEMENT, UserRole.CASTING, UserRole.BRAND, UserRole.INVESTOR);
 
     private final SessionAuthService sessionAuthService;
     private final UserAccountRepository userAccountRepository;
