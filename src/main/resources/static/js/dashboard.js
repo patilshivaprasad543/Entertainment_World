@@ -50,7 +50,8 @@
             }
             const user = await res.json();
             if (role && user.role !== role) {
-                const allowed = role === 'ACTOR' && user.role === 'INFLUENCER';
+                const unifiedRoles = ['USER', 'ACTOR', 'INFLUENCER'];
+                const allowed = unifiedRoles.includes(role) && unifiedRoles.includes(user.role);
                 if (!allowed) {
                     redirectToLogin();
                     return null;

@@ -199,6 +199,7 @@
             href: '/passes.html',
             pageLabel: 'Get Package →',
             extraPages: [
+                { sec: 'active-plan', label: 'Active Plan & Quotas →' },
                 { sec: 'transactions', label: 'Transaction History →' },
                 { sec: 'settings', label: 'Settings →' },
                 { sec: 'dashboard', label: 'Overview Dashboard →' }

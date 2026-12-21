@@ -34,7 +34,7 @@ public class CastingCompanyReviewController {
 
     @GetMapping("/dashboard/company-reviews")
     public Map<String, Object> getStudioWorkspace(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         return reviewService.getStudioWebsiteReviewWorkspace(company);
     }
 

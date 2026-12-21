@@ -990,6 +990,22 @@
         bindHubPromoPostActions(panel, 'ew-gep', posts, mountDashboardEventPostsBanner);
     }
 
+    let supportPollTimer = null;
+    let supportSyncHandler = null;
+
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
     async function renderSupport(body) {
         const tickets = await api('/api/platform/support/tickets');
         const isAdmin = me && me.role === 'ADMIN';
@@ -1004,15 +1020,66 @@
                     <button type="submit" style="padding:7px 12px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;">Raise Ticket</button>
                 </div>
             </form>` : ''}
-            <div>${tickets.length ? tickets.map(t => `
-                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:6px;">
-                    <strong>${esc(t.ticketCode)}</strong>: ${esc(t.subject)} [<b>${esc(t.status)}</b>]
-                    <div style="font-size:12px;color:#475569;">${esc(t.description)}</div>
-                    ${t.adminResponse ? `<div style="font-size:12px;color:#0369a1;margin-top:3px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
-                    ${isAdmin && t.status !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:5px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
-                </div>
-            `).join('') : '<p style="color:#64748b;">No support tickets yet.</p>'}</div>
+            <div id="ew-tkt-list"></div>
         `;
+        const listEl = body.querySelector('#ew-tkt-list');
+
+        const refreshList = async () => {
+            const latest = await api('/api/platform/support/tickets');
+            renderList(Array.isArray(latest) ? latest : []);
+        };
+
+        function renderList(rows) {
+            if (!listEl) return;
+            listEl.innerHTML = rows.length ? rows.map(t => {
+                const st = String(t.status || 'OPEN').toUpperCase();
+                const badgeBg = st === 'RESOLVED' ? '#dcfce7' : (st === 'IN_PROGRESS' ? '#dbeafe' : '#fef3c7');
+                const badgeFg = st === 'RESOLVED' ? '#166534' : (st === 'IN_PROGRESS' ? '#1d4ed8' : '#92400e');
+                return `
+                <div class="ew-tkt-card" data-id="${t.id}" role="button" tabindex="0" style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;background:#fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div><strong>${esc(t.ticketCode || ('TKT-' + t.id))}</strong>: ${esc(t.subject)}</div>
+                        <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:${badgeBg};color:${badgeFg};">${esc(st)}</span>
+                    </div>
+                    <div style="font-size:12px;color:#475569;margin-top:4px;">${esc(t.description)}</div>
+                    ${t.adminResponse ? `<div style="font-size:12px;color:#166534;font-weight:600;margin-top:4px;">Admin: ${esc(t.adminResponse)}</div>` : ''}
+                    <div style="font-size:11px;color:#64748b;margin-top:4px;">Click ticket to view full details &amp; replies</div>
+                    ${isAdmin && st !== 'RESOLVED' ? `<button type="button" class="ew-tkt-res" data-id="${t.id}" style="margin-top:6px;padding:4px 8px;border-radius:6px;border:none;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Mark Resolved</button>` : ''}
+                </div>`;
+            }).join('') : '<p style="color:#64748b;">No support tickets yet.</p>';
+
+            listEl.querySelectorAll('.ew-tkt-res').forEach(btn => {
+                btn.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    const id = btn.dataset.id;
+                    await api(`/api/platform/support/tickets/${id}/status`, {
+                        method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
+                    });
+                    showHubMsg('Ticket resolved!');
+                    await refreshList();
+                    window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
+                    window.EWTicketModal?.refreshIfOpen?.(id);
+                });
+            });
+
+            listEl.querySelectorAll('.ew-tkt-card').forEach(card => {
+                const openIt = () => openSupportTicketPopout(card.dataset.id, { isAdmin, onUpdated: refreshList })
+                    .catch(err => showHubMsg(err.message || 'Could not open ticket.', true));
+                card.addEventListener('click', (ev) => {
+                    if (ev.target.closest('.ew-tkt-res')) return;
+                    openIt();
+                });
+                card.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        openIt();
+                    }
+                });
+            });
+        }
+
+        renderList(Array.isArray(tickets) ? tickets : []);
+
         document.getElementById('ew-tkt-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             await api('/api/platform/support/tickets', {
@@ -1024,18 +1091,31 @@
                     priority: document.getElementById('ew-tkt-pri').value
                 })
             });
+            e.target.reset();
             showHubMsg('Support ticket created!');
-            await renderSupport(body);
+            await refreshList();
+            window.dispatchEvent(new CustomEvent('ew:ticket-updated'));
         });
-        body.querySelectorAll('.ew-tkt-res').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                await api(`/api/platform/support/tickets/${btn.dataset.id}/status`, {
-                    method: 'PATCH', body: JSON.stringify({ status: 'RESOLVED', adminResponse: 'Resolved by Admin.' })
-                });
-                showHubMsg('Ticket resolved!');
-                await renderSupport(body);
-            });
-        });
+
+        if (supportPollTimer) clearInterval(supportPollTimer);
+        if (supportSyncHandler) window.removeEventListener('ew:ticket-updated', supportSyncHandler);
+        supportSyncHandler = () => {
+            if (listEl && document.body.contains(listEl)) {
+                refreshList().catch(() => {});
+            }
+        };
+        window.addEventListener('ew:ticket-updated', supportSyncHandler);
+        supportPollTimer = setInterval(() => {
+            if (!listEl || !document.body.contains(listEl)) {
+                clearInterval(supportPollTimer);
+                supportPollTimer = null;
+                return;
+            }
+            if (document.visibilityState === 'visible') {
+                refreshList().catch(() => {});
+                window.EWTicketModal?.refreshIfOpen?.();
+            }
+        }, 12000);
     }
 
     async function renderSubscriptions(body) {
@@ -1632,11 +1712,304 @@
         setTimeout(() => { el.style.display = 'none'; }, 3500);
     }
 
+    let cachedAdminAnnouncements = null;
+
+    function getDashboardRoleHint() {
+        if (me?.role) return String(me.role).trim().toUpperCase();
+        const bodyRole = document.body?.dataset?.role;
+        if (bodyRole) return String(bodyRole).trim().toUpperCase();
+        const p = String(window.location.pathname || '').toLowerCase();
+        if (p.includes('actors')) return 'ACTOR';
+        if (p.includes('users')) return 'USER';
+        if (p.includes('brands')) return 'BRAND';
+        if (p.includes('vendors')) return 'VENDOR';
+        if (p.includes('casting')) return 'CASTING';
+        if (p.includes('investor')) return 'INVESTOR';
+        if (p.includes('influencer')) return 'INFLUENCER';
+        if (p.includes('admin')) return 'ADMIN';
+        if (p.includes('events')) return 'EVENT_MANAGEMENT';
+        return '';
+    }
+
+    function getDismissedAnnouncementIds() {
+        const key = `ew_dismissed_admin_ann_${me?.id || getDashboardRoleHint() || 'user'}`;
+        try {
+            const arr = JSON.parse(localStorage.getItem(key) || '[]');
+            return new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (_) {
+            return new Set();
+        }
+    }
+
+    function dismissAnnouncementId(id) {
+        const key = `ew_dismissed_admin_ann_${me?.id || getDashboardRoleHint() || 'user'}`;
+        const set = getDismissedAnnouncementIds();
+        set.add(String(id));
+        try { localStorage.setItem(key, JSON.stringify(Array.from(set))); } catch (_) {}
+    }
+
+    function ensureAnnouncementThemeStyles() {
+        if (document.getElementById('ew-ann-adaptive-style')) return;
+        const st = document.createElement('style');
+        st.id = 'ew-ann-adaptive-style';
+        st.textContent = `
+            #ew-admin-announcements-strip.ew-ann-strip {
+                --ew-ann-bg: var(--ew-card-bg, rgba(255, 255, 255, 0.88));
+                --ew-ann-card-bg: var(--bg-surface, rgba(255, 255, 255, 0.94));
+                --ew-ann-border: var(--ew-border, #e2e8f0);
+                --ew-ann-accent: var(--accent, #5b21b6);
+                --ew-ann-head: var(--ew-ink, #0f172a);
+                --ew-ann-title: var(--ew-ink, #0f172a);
+                --ew-ann-text: var(--ew-text-secondary, #334155);
+                --ew-ann-muted: var(--ew-muted-ink, #64748b);
+                --ew-ann-pill-bg: rgba(91, 33, 182, 0.12);
+                --ew-ann-pill-ink: var(--accent, #5b21b6);
+                margin: 0 0 16px;
+                padding: 14px 16px;
+                border-radius: 16px;
+                border: 1px solid var(--ew-ann-border);
+                border-left: 5px solid var(--ew-ann-accent);
+                background: var(--ew-ann-bg);
+                color: var(--ew-ann-text);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="ACTOR"],
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"] {
+                --ew-ann-bg: rgba(24, 11, 15, 0.84);
+                --ew-ann-card-bg: rgba(38, 16, 22, 0.92);
+                --ew-ann-border: rgba(255, 214, 170, 0.28);
+                --ew-ann-accent: #dc2626;
+                --ew-ann-head: #fde68a;
+                --ew-ann-title: #fff7ed;
+                --ew-ann-text: #f3e6e0;
+                --ew-ann-muted: rgba(253, 230, 138, 0.82);
+                --ew-ann-pill-bg: rgba(220, 38, 38, 0.28);
+                --ew-ann-pill-ink: #fecaca;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="USER"] {
+                --ew-ann-bg: rgba(255, 250, 240, 0.88);
+                --ew-ann-card-bg: rgba(255, 255, 255, 0.94);
+                --ew-ann-border: rgba(185, 28, 28, 0.22);
+                --ew-ann-accent: var(--a1, #b91c1c);
+                --ew-ann-head: var(--head, #660d0d);
+                --ew-ann-title: var(--ink, #160a0a);
+                --ew-ann-text: var(--text, #271b1b);
+                --ew-ann-muted: var(--muted, #3f2e2e);
+                --ew-ann-pill-bg: rgba(226, 59, 59, 0.12);
+                --ew-ann-pill-ink: #991b1b;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="BRAND"] {
+                --ew-ann-bg: rgba(239, 246, 255, 0.90);
+                --ew-ann-card-bg: rgba(255, 255, 255, 0.95);
+                --ew-ann-border: rgba(14, 165, 233, 0.28);
+                --ew-ann-accent: var(--a1, #0ea5e9);
+                --ew-ann-head: var(--head, #081542);
+                --ew-ann-title: var(--ink, #020617);
+                --ew-ann-text: var(--text, #0f172a);
+                --ew-ann-muted: var(--muted, #1e293b);
+                --ew-ann-pill-bg: rgba(14, 165, 233, 0.14);
+                --ew-ann-pill-ink: #0369a1;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="EVENT_MANAGEMENT"] {
+                --ew-ann-bg: rgba(240, 246, 255, 0.90);
+                --ew-ann-card-bg: rgba(255, 255, 255, 0.95);
+                --ew-ann-border: rgba(59, 130, 246, 0.24);
+                --ew-ann-accent: var(--accent, #3b82f6);
+                --ew-ann-head: var(--deep, #172554);
+                --ew-ann-title: var(--ink, #060d1f);
+                --ew-ann-text: var(--mut, #24324a);
+                --ew-ann-muted: var(--mut, #475569);
+                --ew-ann-pill-bg: rgba(59, 130, 246, 0.14);
+                --ew-ann-pill-ink: #1d4ed8;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="VENDOR"] {
+                --ew-ann-bg: rgba(236, 253, 245, 0.90);
+                --ew-ann-card-bg: rgba(255, 255, 255, 0.95);
+                --ew-ann-border: rgba(2, 132, 199, 0.24);
+                --ew-ann-accent: #0284c7;
+                --ew-ann-head: #0c4a6e;
+                --ew-ann-title: #0f172a;
+                --ew-ann-text: #334155;
+                --ew-ann-muted: #475569;
+                --ew-ann-pill-bg: rgba(16, 185, 129, 0.14);
+                --ew-ann-pill-ink: #047857;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="CASTING"] {
+                --ew-ann-bg: rgba(250, 247, 242, 0.94);
+                --ew-ann-card-bg: #ffffff;
+                --ew-ann-border: rgba(217, 43, 75, 0.24);
+                --ew-ann-accent: var(--crimson, #d92b4b);
+                --ew-ann-head: var(--text-dark, #16151e);
+                --ew-ann-title: var(--text-dark, #16151e);
+                --ew-ann-text: var(--text-body, #484656);
+                --ew-ann-muted: var(--text-muted, #797689);
+                --ew-ann-pill-bg: var(--gold-soft, #fbf3e1);
+                --ew-ann-pill-ink: #92400e;
+            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INVESTOR"] {
+                --ew-ann-bg: rgba(236, 253, 245, 0.90);
+                --ew-ann-card-bg: rgba(255, 255, 255, 0.95);
+                --ew-ann-border: rgba(16, 185, 129, 0.26);
+                --ew-ann-accent: #059669;
+                --ew-ann-head: #064e3b;
+                --ew-ann-title: #0f172a;
+                --ew-ann-text: #334155;
+                --ew-ann-muted: #475569;
+                --ew-ann-pill-bg: rgba(16, 185, 129, 0.14);
+                --ew-ann-pill-ink: #065f46;
+            }
+            #ew-admin-announcements-strip .ew-ann-strip-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                margin-bottom: 10px;
+            }
+            #ew-admin-announcements-strip .ew-ann-strip-title {
+                font-size: 14.5px;
+                font-weight: 800;
+                color: var(--ew-ann-head) !important;
+            }
+            #ew-admin-announcements-strip .ew-ann-list {
+                display: grid;
+                gap: 10px;
+            }
+            #ew-admin-announcements-strip .ew-ann-card {
+                background: var(--ew-ann-card-bg);
+                border: 1px solid var(--ew-ann-border);
+                border-radius: 12px;
+                padding: 12px 14px;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            #ew-admin-announcements-strip .ew-ann-card-title {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--ew-ann-title) !important;
+            }
+            #ew-admin-announcements-strip .ew-ann-pill {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 9px;
+                border-radius: 999px;
+                background: var(--ew-ann-pill-bg);
+                color: var(--ew-ann-pill-ink) !important;
+            }
+            #ew-admin-announcements-strip .ew-ann-card-msg {
+                font-size: 12.5px;
+                color: var(--ew-ann-text) !important;
+                margin-top: 4px;
+                line-height: 1.45;
+            }
+            #ew-admin-announcements-strip .ew-ann-card-time {
+                font-size: 11px;
+                color: var(--ew-ann-muted) !important;
+                margin-top: 4px;
+            }
+            #ew-admin-announcements-strip .ew-ann-dismiss-btn {
+                background: transparent;
+                border: 1px solid var(--ew-ann-border);
+                border-radius: 8px;
+                color: var(--ew-ann-muted) !important;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 700;
+                padding: 4px 10px;
+                flex-shrink: 0;
+            }
+            #ew-admin-announcements-strip .ew-ann-dismiss-btn:hover {
+                border-color: var(--ew-ann-accent);
+                color: var(--ew-ann-head) !important;
+            }
+        `;
+        document.head.appendChild(st);
+    }
+
+    function resolveAnnouncementHost() {
+        const main = document.querySelector('main, .ew-main, .dashboard-page');
+        if (main) return main;
+        const containers = Array.from(document.querySelectorAll('.container'));
+        return containers.find((el) => !el.closest('header, nav')) || null;
+    }
+
+    async function mountDashboardAdminAnnouncementsBanner(useCache) {
+        ensureAnnouncementThemeStyles();
+        const roleHint = getDashboardRoleHint();
+        const path = String(window.location.pathname || '').toLowerCase();
+        if (roleHint === 'ADMIN' || path.includes('/dashboards/admin.html') || path.includes('/admin/dashboard.html')) {
+            document.getElementById('ew-admin-announcements-strip')?.remove();
+            return;
+        }
+        const mainEl = resolveAnnouncementHost();
+        if (!mainEl) return;
+        let items = Array.isArray(cachedAdminAnnouncements) && useCache ? cachedAdminAnnouncements : null;
+        if (!items || !useCache) {
+            try {
+                items = await api('/api/platform/announcements');
+                cachedAdminAnnouncements = Array.isArray(items) ? items : [];
+            } catch (_) {
+                return;
+            }
+        }
+        const dismissed = getDismissedAnnouncementIds();
+        const visible = (Array.isArray(items) ? items : []).filter((a) => !dismissed.has(String(a.id)));
+        const existingPanel = document.getElementById('ew-admin-announcements-strip');
+        if (!visible.length) {
+            existingPanel?.remove();
+            return;
+        }
+        const themeRole = roleHint || String(visible[0]?.targetRole || 'USER').toUpperCase();
+        let panel = existingPanel;
+        if (!panel) {
+            panel = document.createElement('section');
+            panel.id = 'ew-admin-announcements-strip';
+            const headerEl = mainEl.querySelector(':scope > header, :scope > .top, :scope > .ew-topbar, :scope > .dash-topbar, :scope > .profile-hero');
+            if (headerEl && headerEl.nextSibling) {
+                mainEl.insertBefore(panel, headerEl.nextSibling);
+            } else {
+                mainEl.prepend(panel);
+            }
+        }
+        panel.className = 'ew-ann-strip';
+        panel.dataset.ewAnnTheme = themeRole;
+        panel.innerHTML = `
+            <div class="ew-ann-strip-head">
+                <strong class="ew-ann-strip-title">📣 Admin Announcements (${visible.length})</strong>
+            </div>
+            <div class="ew-ann-list">
+                ${visible.map((a) => `
+                    <div class="ew-ann-card">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <strong class="ew-ann-card-title">${esc(a.title)}</strong>
+                                <span class="ew-ann-pill">${esc(a.audience || a.targetRole || 'Portal')}</span>
+                            </div>
+                            <div class="ew-ann-card-msg">${esc(a.message)}</div>
+                            ${a.createdAt ? `<div class="ew-ann-card-time">${esc(String(a.createdAt).replace('T', ' ').slice(0, 16))}</div>` : ''}
+                        </div>
+                        <button type="button" class="ew-ann-dismiss-btn" data-ew-ann-dismiss="${esc(a.id)}" title="Dismiss announcement">Dismiss</button>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+        panel.querySelectorAll('[data-ew-ann-dismiss]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                dismissAnnouncementId(btn.dataset.ewAnnDismiss);
+                mountDashboardAdminAnnouncementsBanner(true);
+            });
+        });
+    }
+
     async function refreshBadge() {
         try {
             me = await api('/api/platform/profile');
             await refreshWorkflowChatWidget();
             refreshDisputeBadge().catch(() => {});
+            mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
         } catch (_) {}
     }
 
@@ -1651,18 +2024,35 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
+    const initUnifiedSupportAndAnnouncements = () => {
         ensureWorkflowChatWidgets();
         setTimeout(() => {
             refreshBadge();
             if (typeof syncConnectButtons === 'function') syncConnectButtons();
+            mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
         }, 500);
-        if (document.body && typeof syncConnectButtons === 'function') {
+        if (!window.__ewAdminAnnPoll) {
+            window.__ewAdminAnnPoll = setInterval(() => {
+                if (!document.hidden) mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
+            }, 20000);
+        }
+        if (document.body) {
             const obs = new MutationObserver(() => {
                 clearTimeout(syncConnectTimer);
-                syncConnectTimer = setTimeout(() => { syncConnectButtons(); }, 180);
+                syncConnectTimer = setTimeout(() => {
+                    if (typeof syncConnectButtons === 'function') syncConnectButtons();
+                    if (cachedAdminAnnouncements && cachedAdminAnnouncements.length && !document.getElementById('ew-admin-announcements-strip')) {
+                        mountDashboardAdminAnnouncementsBanner(true).catch(() => {});
+                    }
+                }, 180);
             });
             obs.observe(document.body, { childList: true, subtree: true });
         }
-    });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUnifiedSupportAndAnnouncements);
+    } else {
+        initUnifiedSupportAndAnnouncements();
+    }
 })();

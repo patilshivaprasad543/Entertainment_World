@@ -119,7 +119,7 @@ public class UserAudienceController {
     }
 
     private UserAccount requireSubscribedUser(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
         subscriptionService.requireActiveSubscription(user);
         return user;
     }
@@ -917,6 +917,7 @@ public class UserAudienceController {
         m.put("targetId", s.getTargetId());
         m.put("title", s.getTitle());
         m.put("subtitle", nonBlank(s.getSubtitle(), ""));
+        m.put("createdAt", s.getCreatedAt() != null ? s.getCreatedAt().toString() : "");
         return m;
     }
 
@@ -937,6 +938,7 @@ public class UserAudienceController {
         m.put("priorityLabel", subscriptionService.resolveEventBookingPriorityLabel(priorityLevel));
         m.put("notes", nonBlank(b.getNotes(), ""));
         m.put("refundNote", nonBlank(b.getRefundNote(), ""));
+        m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
         if ("EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && b.getTargetId() != null && b.getTargetId() > 0) {
             String mapLink = eventRepo.findById(b.getTargetId())
                     .map(ev -> com.example.demo.service.EventManagementService.normalizeGpsMapUrl(ev.getMapLink()))

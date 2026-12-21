@@ -124,7 +124,8 @@ public class CastingOperationsController {
             @RequestParam(value = "professionalType", required = false, defaultValue = "ALL") String professionalType,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "SCHEDULE_AUDITIONS", "VIEW_APPLICATIONS", "SHORTLIST_ARTISTS");
         if (projectId != null) {
             authHelper.requireProjectAccess(session, projectId);
@@ -162,11 +163,19 @@ public class CastingOperationsController {
         stats.put("online", onlineCount);
         stats.put("offline", all.size() - onlineCount);
 
+        List<Map<String, Object>> compactArtists = artistRepo.findAll().stream()
+                .map(this::toCompactArtist)
+                .toList();
+        if (!activePass) {
+            filtered = filtered.stream().map(authHelper::redactLockedTalentMap).toList();
+            compactArtists = compactArtists.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "auditions", filtered,
                 "stats", stats,
                 "projects", projects.stream().map(this::toCompactProject).toList(),
-                "artists", artistRepo.findAll().stream().map(this::toCompactArtist).toList()
+                "artists", compactArtists
         ));
     }
 
@@ -473,7 +482,8 @@ public class CastingOperationsController {
             @RequestParam(value = "professionalType", required = false, defaultValue = "ALL") String professionalType,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
         Set<Long> unlockedIds = getUnlockedContactIds(company.getId());
         Set<Long> savedIds = getSavedArtistIds(company.getId());
@@ -553,12 +563,18 @@ public class CastingOperationsController {
             return m;
         }).toList();
 
+        List<Map<String, Object>> availableArtists = artistRepo.findAll().stream()
+                .filter(a -> profTypeHelper.matchesFilter(a, roleByEmail, professionalType))
+                .map(a -> toCompactArtist(a, roleByEmail))
+                .toList();
+        if (!activePass) {
+            comparisonCards = comparisonCards.stream().map(authHelper::redactLockedTalentMap).toList();
+            availableArtists = availableArtists.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "compared", comparisonCards,
-                "availableArtists", artistRepo.findAll().stream()
-                        .filter(a -> profTypeHelper.matchesFilter(a, roleByEmail, professionalType))
-                        .map(a -> toCompactArtist(a, roleByEmail))
-                        .toList()
+                "availableArtists", availableArtists
         ));
     }
 
@@ -568,7 +584,8 @@ public class CastingOperationsController {
             @RequestParam(value = "professionalType", required = false, defaultValue = "ALL") String professionalType,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
         if (projectId != null) {
             authHelper.requireProjectAccess(session, projectId);
@@ -671,7 +688,17 @@ public class CastingOperationsController {
             }
         }
 
+        if (!activePass) {
+            shortlisted.forEach(authHelper::redactLockedTalentMap);
+            auditionCompleted.forEach(authHelper::redactLockedTalentMap);
+            selected.forEach(authHelper::redactLockedTalentMap);
+            confirmed.forEach(authHelper::redactLockedTalentMap);
+            backups.forEach(authHelper::redactLockedTalentMap);
+            invited.forEach(authHelper::redactLockedTalentMap);
+            rejected.forEach(authHelper::redactLockedTalentMap);
+        }
         Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("hasActivePass", activePass);
         summary.put("projects", projects.stream().map(this::toCompactProject).toList());
         summary.put("shortlisted", shortlisted);
         summary.put("auditionCompleted", auditionCompleted);
@@ -691,7 +718,8 @@ public class CastingOperationsController {
             @RequestParam(value = "artistId", required = false) Long artistId,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         Map<Long, ArtistProfile> artistById = artistRepo.findAll().stream()
                 .collect(Collectors.toMap(ArtistProfile::getId, a -> a));
         Map<Long, CastingProject> projectById = projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId())
@@ -727,11 +755,22 @@ public class CastingOperationsController {
                 }).toList();
 
         long unreadNotifs = notificationRepo.countByCompanyIdAndReadFlagFalse(company.getId());
+        List<Map<String, Object>> msgArtists = artistRepo.findAll().stream().map(this::toCompactArtist).toList();
+        if (!activePass) {
+            messages = messages.stream().map(m -> {
+                authHelper.redactLockedTalentMap(m);
+                m.put("messageBody", "Take a subscription pass to view message content.");
+                m.put("attachmentUrl", null);
+                return m;
+            }).toList();
+            msgArtists = msgArtists.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "messages", messages,
                 "unreadNotifications", unreadNotifs,
                 "notifications", notificationRepo.findByCompanyIdOrderByCreatedAtDesc(company.getId()).stream().limit(20).toList(),
-                "artists", artistRepo.findAll().stream().map(this::toCompactArtist).toList(),
+                "artists", msgArtists,
                 "projects", projectById.values().stream().map(this::toCompactProject).toList()
         ));
     }
@@ -802,9 +841,19 @@ public class CastingOperationsController {
 
     @GetMapping("/reports")
     public ResponseEntity<?> getReportsAnalytics(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         authHelper.requireCompanyOwner(session);
-        return ResponseEntity.ok(buildAnalyticsPayload(company));
+        Map<String, Object> payload = buildAnalyticsPayload(company);
+        if (!authHelper.hasActivePass(company) && payload.get("selectionReport") instanceof List<?> selList) {
+            selList.forEach(item -> {
+                if (item instanceof Map<?, ?>) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> map = (Map<String, Object>) item;
+                    authHelper.redactLockedTalentMap(map);
+                }
+            });
+        }
+        return ResponseEntity.ok(payload);
     }
 
     @GetMapping("/reports/export-excel")
@@ -963,7 +1012,7 @@ public class CastingOperationsController {
 
     @GetMapping("/team")
     public ResponseEntity<?> listTeam(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
         authHelper.requireCompanyOwner(session);
         List<CastingTeamMember> members = teamRepo.findByCompanyIdOrderByIdDesc(company.getId());
         List<CastingProject> projects = projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId());
@@ -1078,7 +1127,8 @@ public class CastingOperationsController {
 
     @GetMapping("/contracts")
     public ResponseEntity<?> listContracts(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "MANAGE_CONTRACTS");
         Map<Long, CastingProject> projectById = authHelper.filterProjectsForSession(
                         projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId()), session)
@@ -1092,10 +1142,17 @@ public class CastingOperationsController {
                 .map(c -> toContractMap(c, projectById.get(c.getProjectId()), artistById.get(c.getArtistId())))
                 .toList();
 
+        List<Map<String, Object>> contractArtists = artistById.values().stream().map(this::toCompactArtist).toList();
+        if (!activePass) {
+            list = list.stream().map(authHelper::redactLockedTalentMap).toList();
+            contractArtists = contractArtists.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
+
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "contracts", list,
                 "projects", projectById.values().stream().map(this::toCompactProject).toList(),
-                "artists", artistById.values().stream().map(this::toCompactArtist).toList()
+                "artists", contractArtists
         ));
     }
 
@@ -1230,7 +1287,8 @@ public class CastingOperationsController {
             @RequestParam(value = "q", required = false, defaultValue = "") String q,
             HttpSession session
     ) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "MANAGE_CONTRACTS", "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
         if (projectId != null) {
             authHelper.requireProjectAccess(session, projectId);
@@ -1442,7 +1500,11 @@ public class CastingOperationsController {
         summary.put("totalPaidInr", totalPaid);
         summary.put("totalPendingInr", totalPending);
 
+        if (!activePass) {
+            dossiers.forEach(authHelper::redactLockedTalentMap);
+        }
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "summary", summary,
                 "actors", dossiers,
                 "projects", projects.stream().map(this::toCompactProject).toList()
@@ -1503,7 +1565,8 @@ public class CastingOperationsController {
 
     @GetMapping("/offers")
     public ResponseEntity<?> listActorOffers(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireTeamPermission(session, "MANAGE_CONTRACTS", "SHORTLIST_ARTISTS");
         Map<Long, CastingProject> projMap = authHelper.filterProjectsForSession(
                         projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId()), session)
@@ -1518,7 +1581,10 @@ public class CastingOperationsController {
                 .filter(o -> projMap.containsKey(o.getProjectId()))
                 .map(o -> toOfferMap(o, projMap.get(o.getProjectId()), artistMap.get(o.getArtistId()), contractByOfferId.get(o.getId())))
                 .toList();
-        return ResponseEntity.ok(Map.of("offers", list));
+        if (!activePass) {
+            list = list.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
+        return ResponseEntity.ok(Map.of("hasActivePass", activePass, "offers", list));
     }
 
     @PostMapping("/offers")
@@ -1688,7 +1754,8 @@ public class CastingOperationsController {
 
     @GetMapping("/expenses")
     public ResponseEntity<?> listExpenses(HttpSession session) {
-        CastingCompany company = authHelper.requirePaidDashboardCompany(session);
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        boolean activePass = authHelper.hasActivePass(company);
         authHelper.requireCompanyOwner(session);
         Map<Long, CastingProject> projectById = projectRepo.findByCompanyIdOrderByPostedDateDescIdDesc(company.getId())
                 .stream().collect(Collectors.toMap(CastingProject::getId, p -> p));
@@ -1711,7 +1778,13 @@ public class CastingOperationsController {
         BigDecimal subscriptionPaid = paymentRepo.findByCompanyIdOrderByPaidAtDesc(company.getId()).stream()
                 .map(SubscriptionPayment::getTotalPaidInr).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        List<Map<String, Object>> expenseArtists = artistById.values().stream().map(this::toCompactArtist).toList();
+        if (!activePass) {
+            expenses = expenses.stream().map(authHelper::redactLockedTalentMap).toList();
+            expenseArtists = expenseArtists.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
         return ResponseEntity.ok(Map.of(
+                "hasActivePass", activePass,
                 "expenses", expenses,
                 "summary", Map.of(
                         "totalEntries", raw.size(),
@@ -1721,7 +1794,7 @@ public class CastingOperationsController {
                         "subscriptionPaidInr", subscriptionPaid
                 ),
                 "projects", projectById.values().stream().map(this::toCompactProject).toList(),
-                "artists", artistById.values().stream().map(this::toCompactArtist).toList()
+                "artists", expenseArtists
         ));
     }
 

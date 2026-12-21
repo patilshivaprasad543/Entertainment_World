@@ -3,10 +3,12 @@ package com.example.demo.controller;
 import com.example.demo.model.PlatformCommission;
 import com.example.demo.model.SupportTicket;
 import com.example.demo.model.UserRole;
+import com.example.demo.model.UserAccount;
 import com.example.demo.repository.SupportTicketRepository;
 import com.example.demo.service.SessionAuthService;
 import com.example.demo.service.SubscriptionService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -20,6 +22,9 @@ public class AdminSubscriptionController {
     private final SessionAuthService sessionAuthService;
     private final SubscriptionService subscriptionService;
     private final SupportTicketRepository supportTicketRepository;
+
+    @Autowired(required = false)
+    private com.example.demo.service.SharedPlatformService sharedPlatformService;
 
     public AdminSubscriptionController(
             SessionAuthService sessionAuthService,
@@ -83,10 +88,14 @@ public class AdminSubscriptionController {
 
     @GetMapping("/support-tickets")
     public List<Map<String, Object>> listSupportTickets(HttpServletRequest request) {
-        sessionAuthService.requireUser(request, UserRole.ADMIN);
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        if (sharedPlatformService != null) {
+            return sharedPlatformService.listSupportTickets(admin, null, null);
+        }
         return supportTicketRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(t -> Map.<String, Object>of(
                         "id", t.getId(),
+                        "ticketCode", t.getTicketCode() != null ? t.getTicketCode() : ("TKT-" + t.getId()),
                         "userName", t.getUser().getFullName(),
                         "userRole", t.getUser().getRole().getDisplayName(),
                         "subject", t.getSubject(),
@@ -99,11 +108,20 @@ public class AdminSubscriptionController {
     }
 
     @PostMapping("/support-tickets/{id}/resolve")
-    public SupportTicket resolveTicket(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body, HttpServletRequest request) {
-        sessionAuthService.requireUser(request, UserRole.ADMIN);
+    public Object resolveTicket(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, String> body, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        String resp = body == null ? "Resolved by Super Admin"
+                : body.getOrDefault("response", body.getOrDefault("adminResponse", "Resolved by Super Admin"));
+        if (sharedPlatformService != null) {
+            Map<String, Object> payload = new java.util.LinkedHashMap<>();
+            payload.put("status", "RESOLVED");
+            payload.put("adminResponse", resp);
+            return sharedPlatformService.updateTicketStatus(admin, id, payload);
+        }
         SupportTicket ticket = supportTicketRepository.findById(id).orElseThrow();
         ticket.setStatus("RESOLVED");
-        ticket.setAdminResponse(body == null ? "Resolved by Super Admin" : body.getOrDefault("response", "Resolved by Super Admin"));
+        ticket.setAdminResponse(resp);
+        ticket.setUpdatedAt(java.time.LocalDateTime.now());
         return supportTicketRepository.save(ticket);
     }
-}
+            }

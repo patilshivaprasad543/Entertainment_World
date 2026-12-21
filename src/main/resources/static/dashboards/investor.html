@@ -593,6 +593,43 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
+        .ew-inv-pass-banner {
+            background: linear-gradient(125deg, rgba(6, 78, 59, 0.92) 0%, rgba(15, 25, 32, 0.96) 65%, rgba(6, 95, 70, 0.88) 100%);
+            border: 1.5px solid rgba(52, 211, 153, 0.58);
+            border-radius: 16px;
+            padding: 15px 20px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+        .ew-pass-blur-card {
+            position: relative !important;
+            overflow: hidden !important;
+        }
+        .ew-pass-blur-inner {
+            filter: blur(7px) !important;
+            user-select: none !important;
+            pointer-events: none !important;
+        }
+        .ew-pass-lock-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            background: rgba(5, 10, 13, 0.56);
+            backdrop-filter: blur(2px);
+            color: #f8fafc;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body data-role="INVESTOR" data-login="/investor-login.html">
@@ -726,6 +763,7 @@
             <div id="investor-kpi-strip" class="ew-stats-grid" style="margin-bottom: 22px;"></div>
 
             </div>
+            <div id="investor-pass-gate-banner" hidden></div>
             <!-- Tab 1: Direct Requests Inbox -->
             <section class="ew-view active" data-view-panel="requests">
                 <div class="ew-page-header">
@@ -1021,7 +1059,8 @@
     <script src="/js/dashboard.js?v=5"></script>
     <script src="/js/ew-invoice-pdf.js?v=5"></script>
     <script src="/js/razorpay-checkout.js?v=3"></script>
-    <script src="/js/investor-dashboard.js?v=13"></script>
+    <script src="/js/investor-dashboard.js?v=14"></script>
+    <script src="/js/shared-platform-hub.js?v=39"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>
     <script src="/js/ai-chatbot.js"></script>
     <script src="/js/ew-logo-lightbox.js?v=3"></script>

@@ -33,25 +33,26 @@ body { margin: 0; background: #dbeafe; color: #0f172a; }
 .signin-brand { display: flex; align-items: center; gap: 12px; }
 .signin-message { min-height: 20px; margin-top: 12px; color: #be123c; font-size: 13px; font-weight: 600; }
 
-/* Right Floating Dark Navigation Card */
+/* Right Floating Dark Navigation Card (~24% width) */
 .side {
     position: fixed;
     top: 24px;
     right: 24px;
     left: auto;
     bottom: auto;
-    width: 268px;
-    max-height: calc(100vh - 90px);
+    width: clamp(260px, 24vw, 315px);
+    max-height: calc(100vh - 48px);
     background: linear-gradient(180deg, #16151F 0%, #201C2B 100%);
     color: #F4EFE7;
     border: 1px solid rgba(229, 169, 60, 0.22);
     border-radius: 20px;
-    padding: 20px 14px 96px;
+    padding: 20px 14px 88px;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
     box-shadow: 0 18px 40px rgba(17, 15, 24, 0.22);
+    box-sizing: border-box;
 }
 .side-section-label { font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #e5a93c; padding: 14px 12px 6px; margin-top: 4px; opacity: .88; flex-shrink: 0; }
 .side-section-label:first-of-type { padding-top: 2px; margin-top: 0; }
@@ -75,20 +76,26 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 }
 .muted { color: #6b7280; }
 .nav {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
     padding: 10px 12px;
     border-radius: 12px;
     border: 1px solid transparent;
     background: transparent;
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.84);
     font-family: inherit;
     font-size: 13.5px;
     font-weight: 600;
     text-align: left;
-    margin: 3px 0;
+    margin: 2px 0;
     cursor: pointer;
     transition: all 0.15s ease;
 }
+.nav > svg { flex-shrink: 0; }
+.nav > span:first-of-type { flex: 1; min-width: 0; line-height: 1.3; }
 .nav:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
 .nav.active {
     background: linear-gradient(90deg, #b21e3a, #c92a47);
@@ -107,7 +114,7 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 }
 .plan-summary .muted { color: rgba(244, 239, 231, 0.72); }
 
-/* Main Workspace (Left / Center Column) */
+/* Main Workspace (~76% width, aligned at top with right sidebar) */
 .content {
     margin-left: auto;
     margin-right: 308px;
@@ -120,17 +127,17 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 16px;
     flex-wrap: wrap;
     background: var(--industry-header-bg, linear-gradient(90deg, #16151F 0%, #201C2B 100%));
     background-size: cover;
     background-position: center;
     color: #ffffff;
     border: 1px solid rgba(229, 169, 60, 0.22);
-    padding: 34px 28px;
-    min-height: 120px;
+    padding: 22px 26px;
+    min-height: 92px;
     border-radius: 16px;
-    margin-bottom: 26px;
+    margin-bottom: 22px;
     box-shadow: 0 10px 26px rgba(20, 18, 25, 0.16);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
@@ -371,6 +378,15 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .nav-plan-badge { padding:3px 8px; border-radius:999px; background:rgba(225,29,72,0.28); color:#fecdd3; border:1px solid rgba(251,113,133,0.35); font-size:10px; font-weight:800; letter-spacing:.03em; max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .nav-sub-action { margin:0 0 6px 22px; padding:6px 10px; font-size:11.5px; color:rgba(255,255,255,0.65); }
 .nav-sub-action:hover { color:#ffffff; }
+
+/* Sent Invitations Page Symmetry */
+#invitationFilterPills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; align-items: center; }
+#invitationFilterPills [data-inv-filter] { height: 36px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; border-radius: 999px; white-space: nowrap; }
+#invitationResults { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.inv-card { width: 100%; box-sizing: border-box; padding: 20px 22px; border-radius: 16px; border: 1px solid #e5ddd3; background: #ffffff; box-shadow: 0 4px 14px rgba(20, 18, 25, 0.05); display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.inv-card .card-actions { margin-top: 2px; padding-top: 14px; border-top: 1px solid #f1ece6; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inv-card .card-actions .button { min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 700; border-radius: 10px; }
+.inv-card .inv-more-btn { min-height: 36px; width: 38px; padding: 0 !important; justify-content: center; }
 
 /* Executive Polish & Micro-Interactions */
 @keyframes ewPopIn {
@@ -677,13 +693,14 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 </style>  <link rel="stylesheet" href="/css/brands-special.css?v=10">
 </head><body data-role="BRAND" data-login="/brands-login.html">
 <div class="bg" aria-hidden="true"><div class="photo"></div><div class="shade"></div><i class="glo g1"></i><i class="glo g2"></i><i class="glo g3"></i><div class="beam"></div><div class="spark"><i style="--x:8%;--y:14%;--s:22px;--d:5s;--t:-0s"></i><i style="--x:22%;--y:62%;--s:16px;--d:6s;--t:-2s"></i><i style="--x:38%;--y:22%;--s:26px;--d:7s;--t:-4s"></i><i style="--x:55%;--y:78%;--s:18px;--d:5.5s;--t:-1s"></i><i style="--x:70%;--y:12%;--s:24px;--d:6.5s;--t:-3s"></i><i style="--x:86%;--y:48%;--s:20px;--d:5s;--t:-5s"></i><i style="--x:92%;--y:84%;--s:16px;--d:7s;--t:-2.5s"></i><i style="--x:46%;--y:50%;--s:14px;--d:6s;--t:-1.5s"></i><i style="--x:14%;--y:86%;--s:18px;--d:6.5s;--t:-4.5s"></i><i style="--x:78%;--y:30%;--s:14px;--d:5.5s;--t:-0.5s"></i></div><div class="dots"><i class="dot" style="--x:58%;--s:8px;--d:28s;--t:-14s;--w:-20px;--c:#38bdf8"></i><i class="dot" style="--x:24%;--s:8px;--d:29s;--t:-20s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:13%;--s:6px;--d:23s;--t:-4s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:69%;--s:3px;--d:26s;--t:-14s;--w:-20px;--c:#7dd3fc"></i><i class="dot" style="--x:80%;--s:3px;--d:30s;--t:-2s;--w:-40px;--c:#bae6fd"></i><i class="dot" style="--x:5%;--s:4px;--d:21s;--t:-19s;--w:-40px;--c:#38bdf8"></i><i class="dot" style="--x:60%;--s:5px;--d:28s;--t:-18s;--w:-20px;--c:#0ea5e9"></i><i class="dot" style="--x:67%;--s:4px;--d:23s;--t:-15s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:85%;--s:3px;--d:28s;--t:-20s;--w:20px;--c:#7dd3fc"></i><i class="dot" style="--x:53%;--s:8px;--d:16s;--t:-8s;--w:20px;--c:#bae6fd"></i><i class="dot" style="--x:98%;--s:4px;--d:30s;--t:-9s;--w:-40px;--c:#38bdf8"></i><i class="dot" style="--x:9%;--s:8px;--d:17s;--t:-12s;--w:-40px;--c:#0ea5e9"></i><i class="dot" style="--x:38%;--s:6px;--d:16s;--t:0s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:28%;--s:4px;--d:15s;--t:-15s;--w:40px;--c:#7dd3fc"></i><i class="dot" style="--x:91%;--s:6px;--d:27s;--t:-2s;--w:-20px;--c:#bae6fd"></i><i class="dot" style="--x:87%;--s:5px;--d:24s;--t:-2s;--w:20px;--c:#38bdf8"></i><i class="dot" style="--x:43%;--s:3px;--d:27s;--t:-24s;--w:-40px;--c:#0ea5e9"></i><i class="dot" style="--x:18%;--s:4px;--d:17s;--t:0s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:60%;--s:6px;--d:19s;--t:-17s;--w:-20px;--c:#7dd3fc"></i><i class="dot" style="--x:58%;--s:8px;--d:20s;--t:-4s;--w:40px;--c:#bae6fd"></i><i class="dot" style="--x:83%;--s:6px;--d:17s;--t:-12s;--w:40px;--c:#38bdf8"></i><i class="dot" style="--x:28%;--s:3px;--d:22s;--t:-18s;--w:20px;--c:#0ea5e9"></i><i class="dot" style="--x:3%;--s:4px;--d:19s;--t:-12s;--w:-40px;--c:#ffffff"></i><i class="dot" style="--x:6%;--s:4px;--d:20s;--t:-14s;--w:20px;--c:#7dd3fc"></i></div></div>
+<div class="brand-shell">
 <aside id="workspaceSide" class="side"><div class="brand"><div class="mark" id="sidebarBrandMark">B</div><div><b id="sidebarBrandName">Your Brand</b><div class="muted" style="font-size:10px;letter-spacing:.14em">CREATOR MARKETPLACE</div></div></div>
 <div class="muted" style="font-size:10px;font-weight:800;letter-spacing:.18em;padding:0 12px;margin-bottom:8px">WORKSPACE</div>
 <div class="nav" data-page="overview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect></svg><span>Dashboard</span></div>
 <div class="nav" data-page="company"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle><path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path></svg><span>My Profile / Company</span></div><button id="editCompanyNav" class="nav nav-sub-action" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" fill="#f59e0b" stroke="#0369a1" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>Edit company details</span></button>
 <div class="nav" data-page="promo-videos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg><span>Promotional Videos</span> <span id="sidebarPromoVideoCount" class="nav-plan-badge">0</span></div>
 <div class="nav" data-page="subscription"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" fill="#facc15" stroke="#d97706" stroke-width="1.4"></polygon></svg><span>Subscription Plan</span> <span id="sidebarPlan" class="nav-plan-badge">Select plan</span></div>
-<div class="nav" data-page="talents" data-feature="FIND_CREATORS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.28" stroke="#059669" stroke-width="2.2"></circle><line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"></line></svg><span>Find Creators</span></div><div class="nav" data-page="events-venues"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg><span>Events &amp; Venues</span> <span id="sidebarEventVenueCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="sponsor-events"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#f59e0b"></path><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path><rect x="9" y="17" width="6" height="3" rx="1" fill="#1e3a8a"></rect></svg><span>Sponsor Events</span> <span id="sidebarSponsorEventsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="direct-hire" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#b45309" stroke-width="2"></path><rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect><rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect></svg><span>Brand Direct Hire &amp; Campaigns</span></div><div class="nav" data-page="brand-promotions" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></path><path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path></svg><span>Brand Promotions</span></div><div class="nav" data-page="contracts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#f59e0b"></path><polygon points="14 2 14 8 20 8" fill="#fde68a"></polygon><path d="M9 15l2 2 4-4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Contracts</span> <span id="sidebarContractCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="logistics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#0ea5e9"></path><path d="M12 12l9-5M12 12v10M12 12L3 7" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></path><path d="M7.5 4.5l9 5" stroke="#ffffff" stroke-width="1.8"></path></svg><span>Logistics &amp; Seeding</span> <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#8b5cf6"></rect><path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18" cy="17" r="3" fill="#ec4899"></circle></svg><span>Sent Invitations</span> <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="wishlist" data-feature="WISHLISTED"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg><span>Wishlisted</span></div><div class="nav" data-page="requests" data-feature="REQUEST_ALERTS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9z" fill="#f59e0b"></path><path d="M13.73 20a2 2 0 0 1-3.46 0" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"></path><circle cx="18" cy="5.5" r="3" fill="#ef4444"></circle></svg><span>Requests &amp; Alerts</span> <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="messages" data-feature="MESSAGES"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 14a3 3 0 0 1-3 3H7l-4 4V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z" fill="#14b8a6"></path><line x1="7" y1="8" x2="17" y2="8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line><line x1="7" y1="12" x2="13" y2="12" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line></svg><span>Messages</span> <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg><span>Creator Review</span></div><div class="nav" data-page="past-collaborators"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle><path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path><circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle><path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path></svg><span>Past Collaborators</span> <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="analytics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="9" rx="1.5" fill="#0ea5e9"></rect><rect x="10" y="6" width="4" height="15" rx="1.5" fill="#8b5cf6"></rect><rect x="17" y="3" width="4" height="18" rx="1.5" fill="#10b981"></rect></svg><span>Analytics &amp; Insights</span></div><div class="nav" data-page="billing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg><span>Billing &amp; GST Invoices</span></div><div class="nav" data-page="team-seats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#475569"></path><circle cx="12" cy="12" r="3.5" fill="#fbbf24"></circle></svg><span>Team Seats &amp; Management</span></div>
+<div class="nav" data-page="talents" data-feature="FIND_CREATORS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.28" stroke="#059669" stroke-width="2.2"></circle><line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"></line></svg><span>Find Creators</span></div><div class="nav" data-page="events-venues"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg><span>Events &amp; Venues</span> <span id="sidebarEventVenueCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="sponsor-events"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#f59e0b"></path><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path><rect x="9" y="17" width="6" height="3" rx="1" fill="#1e3a8a"></rect></svg><span>Sponsor Events</span> <span id="sidebarSponsorEventsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="direct-hire" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#b45309" stroke-width="2"></path><rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect><rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect></svg><span>Brand Direct Hire &amp; Campaigns</span></div><div class="nav" data-page="brand-promotions" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></path><path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path></svg><span>Brand Promotions</span> <span id="sidebarBrandPromoCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="contracts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#f59e0b"></path><polygon points="14 2 14 8 20 8" fill="#fde68a"></polygon><path d="M9 15l2 2 4-4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Contracts</span> <span id="sidebarContractCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="logistics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#0ea5e9"></path><path d="M12 12l9-5M12 12v10M12 12L3 7" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></path><path d="M7.5 4.5l9 5" stroke="#ffffff" stroke-width="1.8"></path></svg><span>Logistics &amp; Seeding</span> <span id="sidebarLogisticsCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="invitations" data-feature="REQUEST_ALERTS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#8b5cf6"></rect><path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18" cy="17" r="3" fill="#ec4899"></circle></svg><span>Sent Invitations</span> <span id="sidebarInvitationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="wishlist" data-feature="WISHLISTED"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg><span>Wishlisted</span></div><div class="nav" data-page="requests" data-feature="REQUEST_ALERTS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9z" fill="#f59e0b"></path><path d="M13.73 20a2 2 0 0 1-3.46 0" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"></path><circle cx="18" cy="5.5" r="3" fill="#ef4444"></circle></svg><span>Requests &amp; Alerts</span> <span id="sidebarNotificationCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="messages" data-feature="MESSAGES"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 14a3 3 0 0 1-3 3H7l-4 4V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z" fill="#14b8a6"></path><line x1="7" y1="8" x2="17" y2="8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line><line x1="7" y1="12" x2="13" y2="12" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line></svg><span>Messages</span> <span id="sidebarMessageCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="reviews" data-feature="CREATOR_REVIEW"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg><span>Creator Review</span></div><div class="nav" data-page="past-collaborators"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle><path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path><circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle><path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path></svg><span>Past Collaborators</span> <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div><div class="nav" data-page="analytics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="9" rx="1.5" fill="#0ea5e9"></rect><rect x="10" y="6" width="4" height="15" rx="1.5" fill="#8b5cf6"></rect><rect x="17" y="3" width="4" height="18" rx="1.5" fill="#10b981"></rect></svg><span>Analytics &amp; Insights</span></div><div class="nav" data-page="billing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg><span>Billing &amp; GST Invoices</span></div><div class="nav" data-page="team-seats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#475569"></path><circle cx="12" cy="12" r="3.5" fill="#fbbf24"></circle></svg><span>Team Seats &amp; Management</span></div>
 <div class="plan-summary"><div class="muted" style="font-size:11px;font-weight:700">YOUR CURRENT PLAN</div><div id="currentPlan" style="font-weight:750;margin-top:5px">No plan selected</div><div class="muted" style="font-size:12px;margin-top:3px">Manage your plan below</div></div></aside>
 <main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns')" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
 <section id="page-overview">
@@ -1273,22 +1290,22 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
   </div>
 </section>
 <section id="page-invitations" hidden>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px">
     <div>
       <div class="eyebrow">INVITED CREATORS</div>
-      <h1 class="title">Sent Invitations</h1>
-      <p class="sub" style="margin-bottom:0">Track invited creators, review negotiated prices, view creator profiles, and accept collaboration offers.</p>
+      <h1 class="title" style="margin:4px 0 4px">Sent Invitations</h1>
+      <p class="sub" style="margin:0">Track invited creators, review negotiated prices, view creator profiles, and accept collaboration offers.</p>
     </div>
-    <button type="button" class="button" id="invInviteCreatorBtn" onclick="setPage('talents')">+ Invite Creator</button>
+    <button type="button" class="button" id="invInviteCreatorBtn" onclick="setPage('talents')" style="min-height:40px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px">+ Invite Creator</button>
   </div>
-  <div id="invitationFilterPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px" role="tablist" aria-label="Filter invitations by status">
-    <button type="button" class="button" data-inv-filter="ALL" style="padding:7px 14px;font-size:12.5px;border-radius:999px">All</button>
-    <button type="button" class="button secondary" data-inv-filter="PENDING" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Pending</button>
-    <button type="button" class="button secondary" data-inv-filter="ACCEPTED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Accepted</button>
-    <button type="button" class="button secondary" data-inv-filter="NEGOTIATING" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Negotiating</button>
-    <button type="button" class="button secondary" data-inv-filter="DECLINED" style="padding:7px 14px;font-size:12.5px;border-radius:999px">Declined</button>
+  <div id="invitationFilterPills" role="tablist" aria-label="Filter invitations by status">
+    <button type="button" class="button" data-inv-filter="ALL">All</button>
+    <button type="button" class="button secondary" data-inv-filter="REQUEST_SENT">REQUEST_SENT</button>
+    <button type="button" class="button secondary" data-inv-filter="NEGOTIATED">NEGOTIATED</button>
+    <button type="button" class="button secondary" data-inv-filter="ACCEPTED">ACCEPTED</button>
+    <button type="button" class="button secondary" data-inv-filter="REJECTED">REJECTED</button>
   </div>
-  <div id="invitationResults" class="campaign-list"></div>
+  <div id="invitationResults"></div>
 </section>
 <div id="creatorProfileModal" class="modal" hidden><div class="modal-card"><div class="card-top"><h2 id="cpModalName" style="margin:0">Creator Profile</h2><button id="cpModalClose" class="button secondary" type="button">Close</button></div><p id="cpModalSub" class="muted" style="margin-top:4px"></p><div id="cpModalBody" style="margin-top:12px;line-height:1.6"></div><div id="cpModalActions" class="card-actions" style="margin-top:16px"></div></div></div>
 <div id="brandActionModal" class="modal" hidden><div class="modal-card" style="max-width:560px;"><div class="card-top"><h2 id="baModalTitle" style="margin:0">Details</h2><button id="baModalClose" class="button secondary" type="button">Close</button></div><p id="baModalSub" class="muted" style="margin-top:4px"></p><div id="baModalBody" style="margin-top:12px;"></div></div></div>
@@ -1563,6 +1580,7 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 </section>
 
 <section id="page-direct-hire" hidden>
+    <div id="dh-brand-campaigns-marketplace-root" style="margin-bottom:24px;"></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:20px">
         <div>
             <div class="eyebrow">TALENT ACQUISITION WORKFLOW</div>
@@ -2240,6 +2258,7 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
   </div>
 </section>
 </main>
+</div>
 
 <!-- MODALS -->
 <div id="spnNegotiateModal" class="dh-modal-overlay" hidden>
@@ -2749,7 +2768,7 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 async function api(path,options={}){const jwt=sessionStorage.getItem('ew_brand_jwt');const hdrs={'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{}),...(options.headers||{})};const r=await fetch(API_ROOT+'/'+brandId+path,{credentials:'same-origin',...options,headers:hdrs});if(r.status===401){window.location.href='/brands-login.html';throw new Error('Authentication required')}if(!r.ok){let reason='Request failed ('+r.status+')';try{const d=await r.json();reason=d.detail||d.message||d.error||reason}catch{}throw new Error(reason)}if(r.status===204)return null;return r.json()}
 function openUpgrade(feature){const modal=$('#upgradeModal');$('#upgradeFeature').textContent=feature||'This feature';modal.hidden=false}
 function applyFeatureNavigation(){document.querySelectorAll('.nav[data-feature],.module-card[data-feature]').forEach(n=>{const unlocked=featureFlags[n.dataset.feature]!==false;n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — upgrade required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire','brand-promotions':'Brand Promotions',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Sent Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators','events-venues':'Events & Venues',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Requests & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire')loadDirectHire();if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns')loadCampaigns();if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){const nav=document.querySelector('.nav[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=(page==='direct-hire'&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);document.querySelectorAll('.nav[data-page]').forEach(n=>n.classList.toggle('active',n.dataset.page===page));const labels={overview:'Your workspace',subscription:'Subscription Plan','direct-hire':'Brand Direct Hire','brand-promotions':'Brand Promotions',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Sent Invitations',company:'My Profile / Company','promo-videos':'Promotional Videos',talents:'Find Creators','events-venues':'Events & Venues',wishlist:'Wishlisted',campaigns:'Campaign Post',messages:'Messages',reviews:'Creator Review','past-collaborators':'Past Collaborators',requests:'Requests & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Billing & GST Invoices','team-builder':'Creator Squads','team-seats':'Team Seats & Roles'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
 function rememberCycle(source){const cycle=String(source&&source.billingCycle||'').toUpperCase();if(['ANNUAL','HALF_YEARLY','QUARTERLY','MONTHLY'].includes(cycle)){savedBillingCycle=cycle;billingCycle=cycle}if(source&&source.subscriptionLockedUntil!==undefined)subscriptionLockedUntil=source.subscriptionLockedUntil}
@@ -2777,7 +2796,7 @@ const industryBackgrounds={
 'Other':'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80'
 };
 function applyIndustryTheme(industry){const url=industryBackgrounds[industry]||'';const root=document.documentElement;if(url){root.style.setProperty('--industry-header-bg','linear-gradient(120deg, rgba(22,21,31,0.52), rgba(32,28,43,0.38)), url("'+url+'")');root.style.setProperty('--industry-campaign-bg','linear-gradient(120deg, rgba(22,21,31,0.58), rgba(76,17,48,0.44)), url("'+url+'")')}else{root.style.removeProperty('--industry-header-bg');root.style.removeProperty('--industry-campaign-bg')}}
-async function refreshWorkspaceSummary(overviewData){const active=catalogPlan(current);const planText=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;if($('#ovPlanName'))$('#ovPlanName').textContent=planText;if($('#ovHeroPlanBadge'))$('#ovHeroPlanBadge').textContent=planText;if($('#ovProfileStatus'))$('#ovProfileStatus').textContent=profileComplete?'Complete':'Setup';const isAdvanced=['BRAND_GROWTH','BRAND_AGENCY','PRO','ENTERPRISE','PRO_3999'].includes(current);const isDedicated=['BRAND_AGENCY','ENTERPRISE'].includes(current);if($('#ovAnalyticsTier'))$('#ovAnalyticsTier').textContent=isAdvanced?'Advanced':'Basic';if($('#ovSupportTier'))$('#ovSupportTier').textContent=isDedicated?'Priority 2h':'Standard';try{const [ov,campaigns]=await Promise.all([overviewData?Promise.resolve(overviewData):api('/overview'),api('/campaigns').catch(()=>[])]);const campTotal=Array.isArray(campaigns)?campaigns.length:0;if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(campTotal);if($('#ovHeroCampaigns'))$('#ovHeroCampaigns').textContent=String(campTotal);if($('#ovWishlistCount')&&ov.wishlistedTalent!=null)$('#ovWishlistCount').textContent=String(ov.wishlistedTalent);if($('#ovHeroWishlist')&&ov.wishlistedTalent!=null)$('#ovHeroWishlist').textContent=String(ov.wishlistedTalent);const notifTotal=Number(ov.unreadNotifications||0);if($('#ovNotificationCount'))$('#ovNotificationCount').textContent=String(notifTotal);if($('#sidebarNotificationCount')){$('#sidebarNotificationCount').textContent=String(notifTotal);$('#sidebarNotificationCount').hidden=false}const msgTotal=Number(ov.messageCount||0);if($('#ovMessageCount'))$('#ovMessageCount').textContent=String(msgTotal);if($('#ovMessageCardCount'))$('#ovMessageCardCount').textContent=String(msgTotal);if($('#ovHeroMessages'))$('#ovHeroMessages').textContent=String(msgTotal);if($('#sidebarMessageCount')){$('#sidebarMessageCount').textContent=String(msgTotal);$('#sidebarMessageCount').hidden=false}if($('#ovPitchCount')&&ov.pendingPitches!=null)$('#ovPitchCount').textContent=String(ov.pendingPitches);if($('#ovHeroPitches')&&ov.pendingPitches!=null)$('#ovHeroPitches').textContent=String(ov.pendingPitches);api('/videos').then(vids=>{const vCnt=Array.isArray(vids)?vids.length:0;if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(vCnt);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(vCnt)}).catch(()=>{});api('/contracts').then(res=>{const cCnt=Array.isArray(res?.contracts)?res.contracts.length:0;if($('#ovContractCount'))$('#ovContractCount').textContent=String(cCnt);if($('#sidebarContractCount'))$('#sidebarContractCount').textContent=String(cCnt)}).catch(()=>{});api('/shipments').then(list=>{const sCnt=Array.isArray(list)?list.length:0;if($('#ovLogisticsCount'))$('#ovLogisticsCount').textContent=String(sCnt);if($('#sidebarLogisticsCount'))$('#sidebarLogisticsCount').textContent=String(sCnt)}).catch(()=>{});api('/requests').then(reqs=>{const cnt=Array.isArray(reqs)?reqs.length:0;if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(cnt);if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(cnt);$('#sidebarInvitationCount').hidden=false}}).catch(()=>{})}catch{}}
+async function refreshWorkspaceSummary(overviewData){const active=catalogPlan(current);const planText=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;if($('#ovPlanName'))$('#ovPlanName').textContent=planText;if($('#ovHeroPlanBadge'))$('#ovHeroPlanBadge').textContent=planText;if($('#ovProfileStatus'))$('#ovProfileStatus').textContent=profileComplete?'Complete':'Setup';const isAdvanced=['BRAND_GROWTH','BRAND_AGENCY','PRO','ENTERPRISE','PRO_3999'].includes(current);const isDedicated=['BRAND_AGENCY','ENTERPRISE'].includes(current);if($('#ovAnalyticsTier'))$('#ovAnalyticsTier').textContent=isAdvanced?'Advanced':'Basic';if($('#ovSupportTier'))$('#ovSupportTier').textContent=isDedicated?'Priority 2h':'Standard';try{const [ov,campaigns]=await Promise.all([overviewData?Promise.resolve(overviewData):api('/overview'),api('/campaigns').catch(()=>[])]);const campTotal=Array.isArray(campaigns)?campaigns.length:0;if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(campTotal);if($('#ovHeroCampaigns'))$('#ovHeroCampaigns').textContent=String(campTotal);if($('#ovWishlistCount')&&ov.wishlistedTalent!=null)$('#ovWishlistCount').textContent=String(ov.wishlistedTalent);if($('#ovHeroWishlist')&&ov.wishlistedTalent!=null)$('#ovHeroWishlist').textContent=String(ov.wishlistedTalent);const notifTotal=Number(ov.unreadNotifications||0);if($('#ovNotificationCount'))$('#ovNotificationCount').textContent=String(notifTotal);if($('#sidebarNotificationCount')){$('#sidebarNotificationCount').textContent=String(notifTotal);$('#sidebarNotificationCount').hidden=false}const msgTotal=Number(ov.messageCount||0);if($('#ovMessageCount'))$('#ovMessageCount').textContent=String(msgTotal);if($('#ovMessageCardCount'))$('#ovMessageCardCount').textContent=String(msgTotal);if($('#ovHeroMessages'))$('#ovHeroMessages').textContent=String(msgTotal);if($('#sidebarMessageCount')){$('#sidebarMessageCount').textContent=String(msgTotal);$('#sidebarMessageCount').hidden=false}if($('#ovPitchCount')&&ov.pendingPitches!=null)$('#ovPitchCount').textContent=String(ov.pendingPitches);if($('#ovHeroPitches')&&ov.pendingPitches!=null)$('#ovHeroPitches').textContent=String(ov.pendingPitches);api('/videos').then(vids=>{const vCnt=Array.isArray(vids)?vids.length:0;if($('#ovPromoVideoCount'))$('#ovPromoVideoCount').textContent=String(vCnt);if($('#sidebarPromoVideoCount'))$('#sidebarPromoVideoCount').textContent=String(vCnt)}).catch(()=>{});api('/contracts').then(res=>{const cCnt=Array.isArray(res?.contracts)?res.contracts.length:0;if($('#ovContractCount'))$('#ovContractCount').textContent=String(cCnt);if($('#sidebarContractCount'))$('#sidebarContractCount').textContent=String(cCnt)}).catch(()=>{});api('/shipments').then(list=>{const sCnt=Array.isArray(list)?list.length:0;if($('#ovLogisticsCount'))$('#ovLogisticsCount').textContent=String(sCnt);if($('#sidebarLogisticsCount'))$('#sidebarLogisticsCount').textContent=String(sCnt)}).catch(()=>{});Promise.all([api('/requests').catch(()=>[]),api('/promotions/content?status=ALL').catch(()=>[])]).then(([reqs,promos])=>{const reqArr=Array.isArray(reqs)?reqs:[];const promoArr=Array.isArray(promos)?promos:[];const preAcceptCnt=reqArr.filter(r=>{const norm=normalizeInvitationStatus(r.status);return norm==='REQUEST_SENT'||norm==='NEGOTIATED';}).length;const acceptedCnt=reqArr.filter(r=>normalizeInvitationStatus(r.status)==='ACCEPTED').length;const activePromoCnt=promoArr.length+acceptedCnt;if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(preAcceptCnt);if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(preAcceptCnt);$('#sidebarInvitationCount').hidden=false}if($('#sidebarBrandPromoCount')){$('#sidebarBrandPromoCount').textContent=String(activePromoCnt);$('#sidebarBrandPromoCount').hidden=false}}).catch(()=>{})}catch{}}
 function buildSimplePdf(lines){const escPdf=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');let stream='BT\n/F1 11 Tf\n50 760 Td\n16 TL\n';lines.forEach((line,idx)=>{if(idx===0){stream+='/F1 15 Tf ('+escPdf(line)+') Tj T* /F1 11 Tf\n'}else{stream+='('+escPdf(line)+') Tj T*\n'}});stream+='ET';const objs=['1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n','2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n','3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n','4 0 obj << /Length '+stream.length+' >> stream\n'+stream+'\nendstream endobj\n','5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n'];let pdf='%PDF-1.4\n';const offsets=[0];objs.forEach(o=>{offsets.push(pdf.length);pdf+=o});const xrefPos=pdf.length;pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<=objs.length;i++){pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n'}pdf+='trailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
 function downloadSubscriptionPdfInvoice(tx){const f=$('#companyForm');const brandName=(f?.elements?.brandName?.value||$('#brandLabel')?.textContent||'Brand').trim();const legalName=(f?.elements?.legalEntityName?.value||brandName).trim();const gstin=(f?.elements?.gstin?.value||'Unregistered').trim();const billingAddr=(f?.elements?.billingAddress?.value||f?.elements?.permanentAddress?.value||'Address not provided').trim();const txId=tx.paymentId||tx.razorpayPaymentId||tx.id||'TXN-N/A';const planName=tx.planName||tx.description||'Brand Subscription Plan';const dateStr=(tx.date||tx.createdAt||new Date().toISOString()).replace('T',' ').slice(0,16);const total=Number(tx.amount||0);const base=Math.round((total/1.18)*100)/100;const gst=Math.round((total-base)*100)/100;const cgst=(gst/2).toFixed(2);const sgst=(gst/2).toFixed(2);const invNo='EW-SUB-'+String(txId).slice(-8).toUpperCase();const lines=['TAX INVOICE (GST) - '+invNo,'------------------------------------------------------------','Platform: Entertainment World Platform Pvt. Ltd.','Platform GSTIN: 29AABCE1234F1Z5 | Bengaluru, Karnataka, India','------------------------------------------------------------','Billed To: '+legalName+' ('+brandName+')','Brand GSTIN: '+gstin,'Billing Address: '+billingAddr,'------------------------------------------------------------','Invoice Date: '+dateStr,'Razorpay Transaction ID: '+txId,'Plan Name: '+planName,'------------------------------------------------------------','Base Plan Amount: INR '+base.toFixed(2),'CGST (9%): INR '+cgst,'SGST (9%): INR '+sgst,'Total GST (18%): INR '+gst.toFixed(2),'Total Paid (incl. 18% GST): INR '+total.toFixed(2),'------------------------------------------------------------','Status: PAID & VERIFIED VIA RAZORPAY'];const blob=buildSimplePdf(lines);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=invNo+'.pdf';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 async function renderSubBillingTable(){const tbody=$('#subBillingTableBody');if(!tbody)return;try{const res=await fetch('/api/payments/my',{credentials:'same-origin'});const rows=res.ok?await res.json():[];const subRows=(Array.isArray(rows)?rows:[]).filter(r=>String(r.moduleType||'').toUpperCase()==='BRAND_SUBSCRIPTION'||String(r.description||'').toLowerCase().includes('brand promotion'));tbody.innerHTML=subRows.length?subRows.map((r,idx)=>'<tr style="border-bottom:1px solid #f1ece6"><td style="padding:10px 8px">'+esc((r.createdAt||'').replace('T',' ').slice(0,16))+'</td><td style="padding:10px 8px">'+esc(r.description||'Brand Subscription')+'</td><td style="padding:10px 8px"><code>'+esc(r.razorpayPaymentId||r.paymentId||('TXN-'+r.id))+'</code></td><td style="padding:10px 8px"><b>'+money(r.amount)+'</b></td><td style="padding:10px 8px"><button type="button" class="button secondary" style="padding:5px 10px;font-size:12px" data-sub-pdf="'+idx+'">Download PDF Invoice</button></td></tr>').join(''):'<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>';tbody.querySelectorAll('[data-sub-pdf]').forEach(b=>b.onclick=()=>downloadSubscriptionPdfInvoice(subRows[Number(b.dataset.subPdf)]))}catch{tbody.innerHTML='<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>'}}
@@ -3038,22 +3057,29 @@ function fmtInvitationDate(raw){
     if(Number.isNaN(d.getTime()))return String(raw).slice(0,10);
     return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
+function normalizeInvitationStatus(statusRaw){
+    const st=String(statusRaw||'PENDING_RESPONSE').toUpperCase();
+    if(st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED')return 'ACCEPTED';
+    if(st==='NEGOTIATING'||st==='NEGOTIATED')return 'NEGOTIATED';
+    if(st==='DECLINED'||st==='REJECTED'||st==='CANCELLED'||st==='AUTO_WITHDRAWN')return 'REJECTED';
+    return 'REQUEST_SENT';
+}
 function matchesInvitationFilter(statusRaw,filter){
-    const st=String(statusRaw||'').toUpperCase();
     if(filter==='ALL')return true;
-    if(filter==='PENDING')return st==='PENDING'||st==='PENDING_RESPONSE';
-    if(filter==='ACCEPTED')return st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED';
-    if(filter==='NEGOTIATING')return st==='NEGOTIATING';
-    if(filter==='DECLINED')return st==='DECLINED'||st==='REJECTED'||st==='CANCELLED'||st==='AUTO_WITHDRAWN';
+    const norm=normalizeInvitationStatus(statusRaw);
+    if(filter==='REQUEST_SENT'||filter==='PENDING')return norm==='REQUEST_SENT';
+    if(filter==='NEGOTIATED'||filter==='NEGOTIATING')return norm==='NEGOTIATED';
+    if(filter==='ACCEPTED')return norm==='ACCEPTED';
+    if(filter==='REJECTED'||filter==='DECLINED')return norm==='REJECTED';
     return true;
 }
 function invStatusBadgeStyle(statusRaw,isBlocked){
     if(isBlocked)return 'background:#ffe4e6;color:#be123c;';
-    const st=String(statusRaw||'').toUpperCase();
-    if(st==='PENDING_RESPONSE'||st==='PENDING')return 'background:#fef3c7;color:#92400e;';
-    if(st==='NEGOTIATING')return 'background:#e0e7ff;color:#3730a3;';
-    if(st==='ACCEPTED'||st==='HIRED_IN_ESCROW'||st==='COMPLETED')return 'background:#dcfce7;color:#166534;';
-    if(st==='DECLINED'||st==='REJECTED'||st==='CANCELLED'||st==='AUTO_WITHDRAWN')return 'background:#ffe4e6;color:#be123c;';
+    const st=normalizeInvitationStatus(statusRaw);
+    if(st==='REQUEST_SENT')return 'background:#fef3c7;color:#92400e;';
+    if(st==='NEGOTIATED')return 'background:#e0e7ff;color:#3730a3;';
+    if(st==='ACCEPTED')return 'background:#dcfce7;color:#166534;';
+    if(st==='REJECTED')return 'background:#ffe4e6;color:#be123c;';
     return '';
 }
 function invWorkModeBadgeHtml(workMode){
@@ -3698,16 +3724,14 @@ async function loadMyInvitations(opts){
         box.innerHTML='<div class="empty">Loading invited creators…</div>';
     }
     try{
-        const [reqs,talents,campaigns,blockedMap,contractsList,shipmentsList]=await Promise.all([
-            api('/requests'),api('/talents'),api('/campaigns').catch(()=>[]),refreshBlockedTalents(),
-            api('/contracts').catch(()=>[]),api('/shipments').catch(()=>[])
+        const [reqs,talents,campaigns,blockedMap]=await Promise.all([
+            api('/requests'),api('/talents'),api('/campaigns').catch(()=>[]),refreshBlockedTalents()
         ]);
         const talentMap=new Map(talents.map(t=>[String(t.id),t]));
         const campMap=new Map(campaigns.map(c=>[String(c.id),c]));
-        const allContracts=Array.isArray(contractsList)?contractsList:(Array.isArray(contractsList?.contracts)?contractsList.contracts:[]);
-        const allShipments=Array.isArray(shipmentsList)?shipmentsList:[];
-        if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(reqs.length);
-        if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(reqs.length);$('#sidebarInvitationCount').hidden=false}
+        const preAcceptCount=reqs.filter(r=>{const norm=normalizeInvitationStatus(r.status);return norm==='REQUEST_SENT'||norm==='NEGOTIATED';}).length;
+        if($('#ovInvitationCount'))$('#ovInvitationCount').textContent=String(preAcceptCount);
+        if($('#sidebarInvitationCount')){$('#sidebarInvitationCount').textContent=String(preAcceptCount);$('#sidebarInvitationCount').hidden=false}
         if(!reqs.length){
             box.innerHTML='<div class="empty">No creators invited yet. Go to Find Creators and click Invite to Project to invite creators.</div>';
             return;
@@ -3741,75 +3765,57 @@ async function loadMyInvitations(opts){
             const hasNeg=Number(r.negotiatedPrice||0)>0;
             const blk=blockedMap[String(r.talentId)]||{};
             const isBlocked=Boolean(blk.blocked);
-            const statusCode=String(r.status||'PENDING_RESPONSE').toUpperCase();
-            const canAct=!isBlocked&&(statusCode==='PENDING_RESPONSE'||statusCode==='NEGOTIATING');
-            const isNegotiating=statusCode==='NEGOTIATING'||(hasNeg&&canAct);
-            const isPostAccepted=!isBlocked&&(statusCode==='ACCEPTED'||statusCode==='HIRED_IN_ESCROW'||statusCode==='COMPLETED');
+            const rawStatus=String(r.status||'PENDING_RESPONSE').toUpperCase();
+            const statusCode=normalizeInvitationStatus(rawStatus);
+            const canAct=!isBlocked&&(statusCode==='REQUEST_SENT'||statusCode==='NEGOTIATED');
+            const isNegotiating=statusCode==='NEGOTIATED'||(hasNeg&&canAct);
             const wfState=parseJsonSafe(r.workflowStateJson);
-            const matchedCtr=allContracts.find(ct=>r.contractId?String(ct.id)===String(r.contractId):(String(ct.talentId)===String(r.talentId)&&String(ct.title||'').includes(campTitle)));
-            const matchedShip=allShipments.find(sh=>String(sh.invitationId)===String(r.id)||String(sh.hireRequestId)===String(r.id))||allShipments.find(sh=>String(sh.talentId)===String(r.talentId));
-            const isCtrSigned=wfState.contractStatus==='SIGNED'||Boolean(wfState.contractSigned)||Boolean(matchedCtr&&(matchedCtr.professionalSignedAt||['SIGNED','PROFESSIONAL_SIGNED','COUNTERSIGNED','ACTIVE','COMPLETED'].includes(String(matchedCtr.status||'').toUpperCase())));
-            const hasRealCtr=Boolean(r.contractId||matchedCtr);
-            const ctrStage=isCtrSigned?'SIGNED':((hasRealCtr&&(wfState.contractStatus==='PENDING_SIGNATURE'||matchedCtr))?'PENDING_SIGNATURE':'AWAITING_BRAND_CONTRACT');
-            const seedingStat=matchedShip?String(matchedShip.status||'PENDING').toUpperCase():'PENDING';
-            const draftStat=String(wfState.draftStatus||(r.draftUrl?'SUBMITTED':'NONE')).toUpperCase();
-            const isBarterCard=isBarter||baseBudget<=0;
-            const wfMonthsCard=Array.isArray(wfState.months)?wfState.months:[];
-            const paidMonthsCard=wfMonthsCard.filter(m=>m&&m.payoutReleased).length;
-            const allMonthsPaidCard=wfMonthsCard.length>0&&paidMonthsCard===wfMonthsCard.length;
-            const payStat=isBarterCard?'BARTER_DEAL':((statusCode==='COMPLETED'||wfState.payoutReleased||allMonthsPaidCard)?'RELEASED':(paidMonthsCard>0?'PARTIALLY_PAID':((statusCode==='HIRED_IN_ESCROW'||wfState.paymentStatus==='ESCROW_FUNDED')?'ESCROW_FUNDED':'PENDING_RELEASE')));
-            const payCardLabel=payStat==='BARTER_DEAL'?'Payment: BARTER_DEAL':(payStat==='RELEASED'?'Payment: PAID / RELEASED':(payStat==='PARTIALLY_PAID'?`Payment: ${paidMonthsCard}/${wfMonthsCard.length} PAID`:(payStat==='ESCROW_FUNDED'?'Payment: ESCROW_FUNDED':'Payment: PENDING_RELEASE')));
-            const payCardCss=payStat==='BARTER_DEAL'?'background:#e0e7ff;color:#3730a3':((payStat==='RELEASED'||payStat==='PARTIALLY_PAID')?'background:#16a34a;color:#ffffff':(payStat==='ESCROW_FUNDED'?'background:#2563eb;color:#ffffff':'background:#fef3c7;color:#92400e'));
-            const canQuickFundEscrow=isPostAccepted&&!isBarterCard&&payStat==='PENDING_RELEASE';
-            const creatorGstPill=(!isBarter&&wfState.creatorGstRegistered!==undefined)
-                ?('<span class="tag" style="'+(wfState.creatorGstRegistered?'background:#16a34a;color:#ffffff':'background:#475569;color:#ffffff')+'">'+(wfState.creatorGstRegistered?'Creator GST: Verified (18%)':'Creator GST: Unregistered (0%)')+'</span>')
-                :'';
-            const liveStatusPillsHtml=isPostAccepted?(
-                '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'
-                +((r.contractRequired||r.contractId||matchedCtr)?'<span class="tag" style="'+(ctrStage==='SIGNED'?'background:#16a34a;color:#ffffff':'background:#fef3c7;color:#92400e')+'">Contract: '+esc(ctrStage)+'</span>':'')
-                +(r.requiresPhysicalShipment&&r.collaborationCategory!=='EVENT_APPEARANCE'&&r.collaborationCategory!=='BRAND_COMMERCIAL'?'<span class="tag" style="'+(seedingStat==='DELIVERED'||seedingStat==='RECEIVED'?'background:#16a34a;color:#ffffff':'background:#dbeafe;color:#1e40af')+'">Seeding: '+esc(seedingStat)+'</span>':'')
-                +'<span class="tag" style="'+(draftStat==='APPROVED'?'background:#16a34a;color:#ffffff':(draftStat==='SUBMITTED'?'background:#e0e7ff;color:#3730a3':(draftStat==='CHANGES_REQUESTED'?'background:#fee2e2;color:#991b1b':'background:#f1f5f9;color:#475569')))+'">Draft: '+esc(draftStat)+'</span>'
-                +creatorGstPill
-                +'<span class="tag" style="'+payCardCss+'">'+esc(payCardLabel)+'</span>'
-                +'</div>'
-            ):'';
+            const finalAgreedBudget=isBarter?0:(hasNeg?Number(r.negotiatedPrice):baseBudget);
+            const acceptedDateStr=fmtInvitationDate(r.respondedAt||r.acceptedAt||wfState.acceptedAt||r.updatedAt||r.sentAt);
             const sentDateStr=fmtInvitationDate(r.sentAt);
             const msgPreview=r.message?(String(r.message).length>140?String(r.message).slice(0,140)+'…':String(r.message)):'';
-            const contractBadge=r.contractRequired||r.contractId?'<span class="tag" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0">'+(r.contractId?'📜 Contract #'+r.contractId:'📜 Contract Required')+'</span>':'';
             const menuItemsHtml=(!isBlocked?'<button type="button" data-inv-block="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#be123c;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Block</button>':'')
                 +(blk.blockedByMe?'<button type="button" data-inv-unblock="'+r.talentId+'" style="display:block;width:100%;text-align:left;padding:8px 12px;border:none;background:transparent;color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:6px">Unblock</button>':'');
-            return '<article class="card">'
+            if(statusCode==='ACCEPTED'&&!isBlocked){
+                const acceptedBudgetHtml=isBarter?'<strong>₹0 (Product Barter)</strong>':(finalAgreedBudget>0?'<strong>'+money(finalAgreedBudget)+'</strong>':'<strong>Negotiable</strong>');
+                return '<article class="card inv-card">'
+                    +'<div class="card-top"><div style="display:flex;align-items:center;gap:12px;min-width:0">'+avatarHtml+'<div style="min-width:0"><h3 style="margin:0">'+esc(name)+'</h3><div class="muted">'+esc(subLine)+'</div></div></div>'
+                    +'<span class="badge" style="'+invStatusBadgeStyle('ACCEPTED',false)+'">ACCEPTED</span></div>'
+                    +'<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13.5px;color:#334155;">'
+                    +'<span><strong>Project:</strong> '+esc(campTitle)+'</span>'
+                    +'<span><strong>Final Agreed Budget:</strong> '+acceptedBudgetHtml+'</span>'
+                    +(acceptedDateStr?'<span><strong>Accepted Date:</strong> '+esc(acceptedDateStr)+'</span>':'')
+                    +'</div>'
+                    +'<div class="card-actions">'
+                    +'<button type="button" class="button" data-inv-manage-promos="'+r.id+'">Manage in Brand Promotions &rarr;</button>'
+                    +'</div></article>';
+            }
+            return '<article class="card inv-card">'
                 +'<div class="card-top"><div style="display:flex;align-items:center;gap:12px;min-width:0">'+avatarHtml+'<div style="min-width:0"><h3 style="margin:0">'+esc(name)+'</h3><div class="muted">'+esc(subLine)+'</div></div></div>'
                 +'<span class="badge" style="'+invStatusBadgeStyle(statusCode,isBlocked)+'">'+(isBlocked?'🚫 BLOCKED':esc(statusCode))+'</span></div>'
-                +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 4px">'
-                +'<strong style="font-size:14px">📁 '+esc(campTitle)+'</strong>'
+                +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">'
+                +'<strong style="font-size:14.5px">📁 '+esc(campTitle)+'</strong>'
                 +invCategoryBadgeHtml(r.collaborationCategory)
                 +(payLabel?'<span class="tag" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700">💳 '+esc(payLabel)+'</span>':'')
                 +invWorkModeBadgeHtml(workMode)
-                +contractBadge
-                +(r.requiresPhysicalShipment?'<span class="tag" style="background:#eff6ff;color:#1d4ed8">📦 Physical Shipment</span>':'')
                 +'</div>'
-                +liveStatusPillsHtml
                 +invCategorySummaryHtml(r.collaborationCategory,catDetails)
-                +(isBlocked?'<p class="muted" style="color:#b91c1c;font-weight:700;font-size:13px">'+(blk.blockedByMe?'Blocked by you':'Blocked by creator')+'</p>':'')
-                +'<p class="sub" style="margin:6px 0">'+budgetHtml
-                +(hasNeg?' · <span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:999px;font-weight:800;font-size:12.5px">Counter-Offer: '+money(r.negotiatedPrice)+'</span>':'')
-                +(sentDateStr?' · Sent '+esc(sentDateStr):'')+'</p>'
-                +(deliverables?'<p class="muted" style="font-size:13px;margin:4px 0"><strong>Deliverables:</strong> '+esc(deliverables)+'</p>':'')
-                +(r.negotiationNote?'<p class="muted" style="font-size:13px;margin:4px 0;color:#92400e"><strong>Creator Counter-Offer Note:</strong> '+esc(r.negotiationNote)+'</p>':'')
-                +(msgPreview?'<p class="muted" style="font-size:13px;margin:4px 0"><strong>Initial Message:</strong> '+esc(msgPreview)+'</p>':'')
-                +'<div class="card-actions" style="align-items:center">'
-                +(isPostAccepted?'<button class="button" data-inv-workspace="'+r.id+'">🎬 Review Deliverables</button>':'')
-                +(isPostAccepted&&(r.contractRequired||r.contractId||matchedCtr)&&ctrStage==='AWAITING_BRAND_CONTRACT'?'<button class="button" data-inv-workspace="'+r.id+'">📜 Create &amp; Share Contract</button>':'')
-                +(canQuickFundEscrow?'<button class="button secondary" data-inv-fund-escrow="'+r.id+'" style="border-color:#bfdbfe;color:#1d4ed8;background:#eff6ff">🔒 Fund Escrow</button>':'')
-                +(!isBlocked && (statusCode==='ACCEPTED'||statusCode==='HIRED_IN_ESCROW') && !r.contractRequired && !r.contractId?'<button class="button secondary" data-inv-contract="'+r.id+'">📜 Make Contract</button>':'')
+                +(isBlocked?'<p class="muted" style="color:#b91c1c;font-weight:700;font-size:13px;margin:0">'+(blk.blockedByMe?'Blocked by you':'Blocked by creator')+'</p>':'')
+                +'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13.5px;color:#334155;">'
+                +'<span>'+budgetHtml+'</span>'
+                +(hasNeg?'<span style="background:#fef3c7;color:#b45309;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12.5px">Counter-Offer: '+money(r.negotiatedPrice)+'</span>':'')
+                +(sentDateStr?'<span class="muted">Sent '+esc(sentDateStr)+'</span>':'')
+                +'</div>'
+                +(deliverables?'<p class="muted" style="font-size:13px;margin:0"><strong>Deliverables:</strong> '+esc(deliverables)+'</p>':'')
+                +(r.negotiationNote?'<p class="muted" style="font-size:13px;margin:0;color:#92400e"><strong>Creator Counter-Offer Note:</strong> '+esc(r.negotiationNote)+'</p>':'')
+                +(msgPreview?'<p class="muted" style="font-size:13px;margin:0"><strong>Initial Message:</strong> '+esc(msgPreview)+'</p>':'')
+                +'<div class="card-actions">'
                 +(isNegotiating?'<button class="button" data-inv-review-counter="'+r.id+'">Review Counter-Offer</button>':'')
                 +(canAct&&!isNegotiating?'<button class="button" data-inv-accept="'+r.id+'">Accept</button>':'')
                 +(canAct?'<button class="button secondary" data-inv-withdraw="'+r.id+'">Withdraw Invite</button>':'')
                 +'<button class="button secondary" data-inv-profile="'+r.id+'">View Profile</button>'
                 +(!isBlocked?'<button class="button secondary" data-inv-message="'+r.talentId+'">💬 Message</button>':'')
-                +(r.requiresPhysicalShipment && isPostAccepted?'<button class="button secondary" onclick="setPage(\'logistics\')">📦 Manage Shipment</button>':'')
-                +(menuItemsHtml?'<div class="inv-more-wrap" style="position:relative;margin-left:auto"><button type="button" class="button secondary inv-more-btn" aria-label="More actions" style="padding:8px 11px;min-width:auto">⋮</button><div class="inv-more-menu" hidden style="position:absolute;right:0;top:calc(100% + 4px);min-width:130px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:4px;z-index:30">'+menuItemsHtml+'</div></div>':'')
+                +(menuItemsHtml?'<div class="inv-more-wrap" style="position:relative;margin-left:auto"><button type="button" class="button secondary inv-more-btn" aria-label="More actions">⋮</button><div class="inv-more-menu" hidden style="position:absolute;right:0;top:calc(100% + 4px);min-width:130px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:4px;z-index:30">'+menuItemsHtml+'</div></div>':'')
                 +'</div></article>';
         }).join('');
         if(silent&&box.dataset.lastInvHtml===nextHtml){
@@ -3831,25 +3837,10 @@ async function loadMyInvitations(opts){
             document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
             menu.hidden=!wasHidden;
         });
-        box.querySelectorAll('[data-inv-workspace]').forEach(b=>b.onclick=()=>{
-            const req=reqs.find(x=>String(x.id)===String(b.dataset.invWorkspace));
-            if(!req)return;
-            const t=talentMap.get(String(req.talentId));
-            const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
-            openInvitationWorkspaceModal(req,t,c);
-        });
-        box.querySelectorAll('[data-inv-fund-escrow]').forEach(b=>b.onclick=async()=>{
-            const req=reqs.find(x=>String(x.id)===String(b.dataset.invFundEscrow));
-            if(!req)return;
-            b.disabled=true;
-            b.textContent='Funding…';
-            try{
-                const wf=parseJsonSafe(req.workflowStateJson);
-                wf.paymentStatus='ESCROW_FUNDED';
-                await api('/requests/'+req.id+'/workflow',{method:'PATCH',body:JSON.stringify({status:'HIRED_IN_ESCROW',workflowStateJson:JSON.stringify(wf)})});
-                await loadMyInvitations();
-                refreshWorkspaceSummary();
-            }catch(err){b.disabled=false;b.textContent='🔒 Fund Escrow';alert(err.message||'Could not fund escrow');}
+        box.querySelectorAll('[data-inv-manage-promos]').forEach(b=>b.onclick=()=>{
+            const invId=b.dataset.invManagePromos;
+            setPage('brand-promotions');
+            setTimeout(()=>window.EW_BRAND_PROMOS?.focusInvitation?.(invId),80);
         });
         box.querySelectorAll('[data-inv-review-counter]').forEach(b=>b.onclick=()=>{
             const req=reqs.find(x=>String(x.id)===String(b.dataset.invReviewCounter));
@@ -3885,23 +3876,6 @@ async function loadMyInvitations(opts){
             openCreatorProfileModal(t,req);
         });
         box.querySelectorAll('[data-inv-message]').forEach(b=>b.onclick=()=>openChat(b.dataset.invMessage));
-        box.querySelectorAll('[data-inv-contract]').forEach(b=>b.onclick=async()=>{
-            const req=reqs.find(x=>String(x.id)===String(b.dataset.invContract));
-            if(!req)return;
-            const t=talentMap.get(String(req.talentId));
-            const c=req.campaignId!=null?campMap.get(String(req.campaignId)):null;
-            const name=t?t.fullName:('Creator #'+req.talentId);
-            const campTitle=req.campaignTitle||(c?c.title:'Direct Brand Collaboration');
-            const baseBudget=Number(req.budget||0)>0?Number(req.budget):(c&&c.budgetPerTalent!=null?c.budgetPerTalent:(t?t.baseRate:0));
-            const agreedAmt=Number(req.negotiatedPrice||0)>0?Number(req.negotiatedPrice):Number(baseBudget||0);
-            setPage('contracts');
-            await openContractModal(null,{
-                talentId:req.talentId,
-                title:campTitle+' — '+name,
-                paymentAmount:agreedAmt,
-                requiresPhysicalShipment:Boolean(req.requiresPhysicalShipment)
-            });
-        });
     }catch(e){
         box.innerHTML='<div class="empty">Could not load invitations: '+esc(e.message)+'</div>';
     }
@@ -5245,7 +5219,7 @@ async function loadTeamSeats(){
   const limit=seatLimits[current]||1;
   const merged=getStoredTeamMembers();
   const used=merged.length+1,available=Math.max(0,limit-used);
-  if($('#seatUsage'))$('#seatUsage').textContent=used+' of '+limit+' seats used'+(available?' · '+available+' available':' · plan limit reached');
+  if($('#seatUsage')&&!$('#seatUsage').textContent.includes('Teams Created:'))$('#seatUsage').textContent=used+' of '+limit+' seats used'+(available?' · '+available+' available':' · plan limit reached');
   const submitBtn=$('#tmSubmitBtn');
   if(submitBtn&&!tmEditingId){
     submitBtn.disabled=used>=limit;
@@ -7592,7 +7566,9 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
 <script src="/js/razorpay-checkout.js?v=3"></script>
 <script src="/js/ew-unified-chat-support.js?v=1"></script>
-<script src="/js/ew-brand-promotions.js?v=3"></script>
+<script src="/js/shared-platform-hub.js?v=38"></script>
+<script src="/js/ew-brand-promotions.js?v=4"></script>
+<script src="/js/brand-campaigns-marketplace.js?v=1"></script>
   <script src="/js/brand-rbac.js?v=8"></script>
   <script src="/js/brand-events-venues.js?v=7"></script>
   <script src="/js/brand-sponsorships.js?v=5"></script>

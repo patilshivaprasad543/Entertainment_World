@@ -159,6 +159,7 @@
                     showToast(`User ${u.email} updated (${action}).`);
                     loadLiveUsers();
                     loadLiveOverview();
+                    document.getElementById('refresh-verifications')?.click();
                 } catch (err) { showToast(err.message); }
             };
             tr.querySelector('.au-app').addEventListener('click', () => act('APPROVE', false));

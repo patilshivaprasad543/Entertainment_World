@@ -153,6 +153,7 @@
                 title: c.contractNumber || `Event Contract #${c.id}`,
                 subtitle: `${c.firstPartyName || 'Event Organizer'} — ${c.serviceDetails || 'Event Attendance Agreement'}`,
                 companyName: c.firstPartyName || 'Event Organizer',
+                companyLogoPath: c.companyLogoPath || c.firstPartyLogoUrl || '',
                 projectTitle: c.serviceDetails || 'Event Attendance Agreement',
                 roleName: 'Event Professional',
                 paymentTerms: c.contractType || 'Event Performance / Attendance',
@@ -194,9 +195,14 @@
 
     window.__ewReloadEventContracts = loadAssignmentsAndContracts;
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initProEventsBridge() {
         renderPanelShell();
         loadAssignmentsAndContracts();
         setTimeout(loadAll, 500);
-    });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initProEventsBridge);
+    } else {
+        initProEventsBridge();
+    }
 })();

@@ -85,6 +85,41 @@
       </optgroup>`).join('');
   }
 
+  function renderTopCategoryOptions(filters = {}) {
+    const curCat = String(filters.category || 'All').trim();
+    const curType = String(filters.professionalType || 'ALL').trim().toUpperCase();
+    const selectedToken = (curCat && curCat !== 'All')
+      ? `CAT:${curCat}`
+      : (curType && curType !== 'ALL' ? `TYPE:${curType}` : '');
+
+    const roleGroup = PROFESSIONAL_TYPE_GROUPS.find(g => g.label === 'Actor Types & Roles')?.options || [];
+    const generalExtras = ['Singer', 'Photographer', 'Musician', 'Writer', 'Stand-up Comedian', 'Filmmaker'];
+
+    return `
+      <option value="" ${selectedToken === '' ? 'selected' : ''}>All Categories (Hero, Villain, Lead...)</option>
+      <optgroup label="Actor Role Categories">
+        ${roleGroup.map(opt => {
+          const tok = `TYPE:${opt.value}`;
+          return `<option value="${EW.esc(tok)}" ${selectedToken === tok ? 'selected' : ''}>${EW.esc(opt.label)}</option>`;
+        }).join('')}
+      </optgroup>
+      <optgroup label="General &amp; Creative">
+        <option value="TYPE:ACTOR" ${selectedToken === 'TYPE:ACTOR' ? 'selected' : ''}>All Actors</option>
+        <option value="TYPE:INFLUENCER" ${selectedToken === 'TYPE:INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+        ${generalExtras.map(c => {
+          const tok = `CAT:${c}`;
+          return `<option value="${EW.esc(tok)}" ${selectedToken === tok ? 'selected' : ''}>${EW.esc(c)}</option>`;
+        }).join('')}
+      </optgroup>`;
+  }
+
+  function parseTopCategoryToken(token) {
+    const raw = String(token || '').trim();
+    if (raw.startsWith('CAT:')) return { professionalType: 'ALL', category: raw.slice(4) || 'All' };
+    if (raw.startsWith('TYPE:')) return { professionalType: raw.slice(5) || 'ALL', category: 'All' };
+    return { professionalType: 'ALL', category: 'All' };
+  }
+
   function renderGenreOptions(selectedVal = '', includeOther = false) {
     const list = selectedVal && !MOVIE_GENRES.includes(selectedVal) && selectedVal !== 'Other'
       ? [...MOVIE_GENRES, selectedVal]
@@ -130,7 +165,11 @@
     if (has('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS')) allowed.add('applications');
     if (has('SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS')) allowed.add('selection');
     if (has('MANAGE_PROJECTS', 'SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS')) allowed.add('cast-board');
-    if (has('SCHEDULE_AUDITIONS')) allowed.add('auditions');
+    if (has('SCHEDULE_AUDITIONS')) {
+      allowed.add('auditions');
+      allowed.add('audition-requests');
+    }
+    if (has('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS')) allowed.add('audition-requests');
     if (has('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'VERIFY_ACTORS', 'MANAGE_PROJECTS')) {
       allowed.add('search');
       allowed.add('my-artists');
@@ -197,10 +236,12 @@
       const bp = document.getElementById('side-badge-projects');
       const ba = document.getElementById('side-badge-apps');
       const bau = document.getElementById('side-badge-auds');
+      const baur = document.getElementById('side-badge-aud-reqs');
       const br = document.getElementById('side-badge-reels');
       if (bp) bp.textContent = ov.activeProjectsCount ?? 0;
       if (ba) ba.textContent = ov.totalApplicationsCount ?? 0;
       if (bau) bau.textContent = ov.upcomingAuditionsCount ?? 0;
+      if (baur) baur.textContent = ov.upcomingAuditionsCount ?? 0;
       if (br) {
         let reelsCount = 0;
         try { reelsCount = (JSON.parse(c.showreelVideosJson || '[]') || []).length; } catch (_) {}
@@ -208,6 +249,7 @@
       }
       const pkgLabel = document.getElementById('side-package-label');
       const pkgBadge = document.getElementById('side-package-badge');
+      const activePlanTierBadge = document.getElementById('side-active-plan-tier');
       if (pkgLabel && pkgBadge) {
         if (c.subscriptionActive) {
           pkgLabel.textContent = c.activePassName || 'Manage Active Pass';
@@ -218,17 +260,155 @@
           pkgBadge.style.display = 'none';
         }
       }
+      if (activePlanTierBadge) {
+        if (c.subscriptionActive) {
+          activePlanTierBadge.textContent = `TIER ${c.planCapabilities?.tierLevel || 3}`;
+          activePlanTierBadge.style.display = 'inline-block';
+        } else {
+          activePlanTierBadge.style.display = 'none';
+        }
+      }
       renderNotificationsDropdown();
+      renderPassGateBanner();
       return ov;
     } catch (err) {
       if (err.status === 401) window.location.href = '/login.html';
       else if (err.status === 403) window.location.href = '/company-status.html';
-      else if (err.status === 402) window.location.href = '/passes.html';
+      else if (err.status === 402) window.openPassRequiredModal?.(err.message);
       else EW.toast(err.message, 'error');
       throw err;
     }
   }
   window.refreshDashboardOverview = refreshOverview;
+
+  window.EW_HAS_ACTIVE_PASS = () => {
+    const c = state.overview && state.overview.company;
+    return Boolean(c && c.subscriptionActive && c.hasActivePass !== false);
+  };
+
+  window.openPassRequiredModal = (customMsg) => {
+    const msg = customMsg || 'Take a subscription pass inside your dashboard to unblur actors, watch actor reels/portfolios, and send requests.';
+    const titleEl = document.getElementById('am-title');
+    const bodyEl = document.getElementById('am-body');
+    const modalEl = document.getElementById('artist-modal');
+    if (!titleEl || !bodyEl || !modalEl) {
+      window.location.href = '/passes.html';
+      return;
+    }
+    titleEl.textContent = 'Subscription Pass Required';
+    bodyEl.innerHTML = `
+      <div style="text-align:center; padding:18px 10px;">
+        <div style="font-size:2.4rem; margin-bottom:10px;">🔒</div>
+        <h3 style="margin-bottom:8px;">Unlock Actors &amp; Send Requests</h3>
+        <p style="color:var(--text-muted); max-width:480px; margin:0 auto 18px; font-size:0.92rem;">${EW.esc(msg)}</p>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <a href="/passes.html" class="btn btn-primary">Take Subscription Pass →</a>
+          <button type="button" onclick="closeArtistModal()" class="btn btn-outline-dark">Continue Previewing Dashboard</button>
+        </div>
+      </div>`;
+    modalEl.classList.add('open');
+  };
+
+  function guardPassAction(msg) {
+    if (window.EW_HAS_ACTIVE_PASS()) return true;
+    window.openPassRequiredModal(msg);
+    return false;
+  }
+
+  function renderPassGateBanner() {
+    const banner = document.getElementById('ew-casting-pass-banner');
+    if (!banner) return;
+    if (!state.overview || window.EW_HAS_ACTIVE_PASS()) {
+      banner.innerHTML = '';
+      banner.setAttribute('hidden', 'hidden');
+      return;
+    }
+    banner.removeAttribute('hidden');
+    banner.innerHTML = `
+      <div class="ew-pass-banner">
+        <div style="max-width:740px;">
+          <div style="font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold); font-weight:800;">🔒 SUBSCRIPTION PASS REQUIRED TO UNLOCK TALENT &amp; REQUESTS</div>
+          <div style="font-size:1rem; font-weight:800; margin-top:3px;">Take a Subscription Pass to View Actors, Watch Reels &amp; Send Requests</div>
+          <div style="font-size:0.84rem; color:rgba(255,255,255,0.82); margin-top:2px;">You can explore your Casting Dashboard freely. Actors remain blurred and watching actors or sending requests is locked until you take a pass.</div>
+        </div>
+        <a href="/passes.html" class="btn btn-primary btn-sm" style="white-space:nowrap;">Take Subscription Pass →</a>
+      </div>`;
+  }
+
+  function applyCastingPassGates() {
+    renderPassGateBanner();
+    if (!state.overview || window.EW_HAS_ACTIVE_PASS()) return;
+    const view = document.getElementById('dash-view');
+    if (!view) return;
+    const sec = state.activeSection || '';
+
+    const blurBox = (el, label = 'Actor Locked · Take Pass', compact = false) => {
+      if (!el || el.dataset.ewPassGated === '1') return;
+      el.dataset.ewPassGated = '1';
+      el.classList.add('ew-pass-blur-card');
+      const wrap = document.createElement('div');
+      wrap.className = 'ew-pass-blur-inner';
+      while (el.firstChild) wrap.appendChild(el.firstChild);
+      el.appendChild(wrap);
+      const ov = document.createElement('div');
+      ov.className = 'ew-pass-lock-overlay';
+      ov.style.padding = compact ? '6px 10px' : '14px';
+      ov.innerHTML = compact
+        ? `<span style="font-size:0.78rem; font-weight:800;">🔒 ${EW.esc(label)}</span>`
+        : `<span style="font-size:1.35rem;">🔒</span><strong style="margin-top:4px; font-size:0.9rem;">${EW.esc(label)}</strong><span style="font-size:0.76rem; opacity:0.9; margin:4px 0 8px;">Take a pass to watch actors or send requests</span><a href="/passes.html" class="btn btn-primary btn-sm" onclick="event.stopPropagation()">Take Pass →</a>`;
+      ov.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.openPassRequiredModal();
+      });
+      el.appendChild(ov);
+    };
+
+    view.querySelectorAll('.artist-card:not([data-ew-pass-gated])').forEach(el => blurBox(el, 'Actor Locked · Take Pass'));
+    view.querySelectorAll('.cb-actor-chip:not([data-ew-pass-gated]), .cb-cand-card:not([data-ew-pass-gated])')
+      .forEach(el => blurBox(el, 'Take Pass to Assign', true));
+
+    if (['auditions', 'audition-requests', 'selection', 'my-cast-actors', 'messages', 'contracts', 'movie-promotions', 'event-coordination', 'vendor-coordination', 'investors'].includes(sec)) {
+      view.querySelectorAll('table tbody tr:not([data-ew-pass-gated])').forEach(tr => {
+        if (tr.querySelector('td[colspan]')) return;
+        tr.dataset.ewPassGated = '1';
+        tr.querySelectorAll('td').forEach(td => td.classList.add('ew-pass-blur-inner'));
+        tr.style.cursor = 'pointer';
+        tr.title = 'Take a subscription pass to unlock';
+        tr.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.openPassRequiredModal();
+        }, true);
+      });
+    }
+    if (sec === 'auditions') {
+      view.querySelectorAll('#dash-view > div > .card:not([data-ew-pass-gated])').forEach(el => {
+        if (el.querySelector('img')) blurBox(el, 'Audition Locked · Take Pass');
+      });
+    }
+    if (sec === 'investors') {
+      view.querySelectorAll('#inv-dir-grid > .card:not([data-ew-pass-gated]), #inv-dir-grid > div:not([data-ew-pass-gated])').forEach(el => {
+        if (el.querySelector('button[onclick*="openPitchInvestorModal"]')) blurBox(el, 'Investor Locked · Take Pass');
+      });
+    }
+  }
+
+  let _ewBlurScheduled = false;
+  if (typeof MutationObserver !== 'undefined') {
+    const dv = document.getElementById('dash-view');
+    if (dv) {
+      new MutationObserver(() => {
+        if (_ewBlurScheduled) return;
+        _ewBlurScheduled = true;
+        requestAnimationFrame(() => {
+          _ewBlurScheduled = false;
+          applyCastingPassGates();
+        });
+      }).observe(dv, { childList: true, subtree: true });
+    }
+  }
 
   function renderNotificationsDropdown() {
     const notifs = (state.overview && state.overview.notifications) || [];
@@ -326,6 +506,7 @@
       else if (sec === 'applications') await renderApplications();
       else if (sec === 'movies-reels') await renderMoviesReels();
       else if (sec === 'auditions') await EW_OPS.renderAuditions();
+      else if (sec === 'audition-requests') await EW_OPS.renderAuditionRequestsTracker();
       else if (sec === 'selection') await EW_OPS.renderSelectionPipeline();
       else if (sec === 'cast-board') await window.EW_CAST_BOARD.render(param);
       else if (sec === 'my-artists') await renderMyArtists();
@@ -347,10 +528,12 @@
       else if (sec === 'settings') await window.EW_CASTING_MODULES.renderSettingsSection();
       else if (sec === 'contracts') await EW_OPS.renderContractsAndExpenses();
       else if (sec === 'my-cast-actors') await EW_OPS.renderMyCastActorsHub();
+      else if (sec === 'active-plan') await renderActivePlanSection();
       else if (sec === 'transactions') await renderTransactions();
     } catch (err) {
       showDashError('Unable to Load Section', err);
     }
+    applyCastingPassGates();
     scrollRightPaneTop();
   };
 
@@ -377,58 +560,46 @@
       ['Authorization Letter', c.authorizationLetterPath, null]
     ];
 
-    const caps = c.planCapabilities || {};
-    const contactLeft = Number(c.contactViewsRemaining ?? Math.max(0, (c.contactViewsTotal || 0) - (c.contactViewsUsed || 0)));
-    const portUnlimited = Number(c.portfolioViewsTotal ?? 0) < 0;
-    const portLeftLabel = portUnlimited ? 'Unlimited' : `${Math.max(0, (c.portfolioViewsTotal || 0) - (c.portfolioViewsUsed || 0))} / ${c.portfolioViewsTotal || 0}`;
-    const audLeft = Number(caps.auditionInvitesRemaining ?? Math.max(0, (c.auditionInvitesTotal || 0) - (c.auditionInvitesUsed || 0)));
+    const latestUpdateText = ov.notifications.length
+      ? `${ov.notifications[0].title || ''} — ${ov.notifications[0].message || ''}`
+      : 'Welcome to your Entertainment World Casting Dashboard!';
+    let isLatestHidden = false;
+    try { isLatestHidden = sessionStorage.getItem('ew_hidden_latest_update') === latestUpdateText; } catch (_) {}
+    window.hideLatestUpdateBanner = () => {
+      const banner = document.getElementById('ew-latest-update-banner');
+      const restore = document.getElementById('ew-show-latest-update-wrap');
+      if (banner) {
+        try { sessionStorage.setItem('ew_hidden_latest_update', banner.dataset.updateKey || latestUpdateText); } catch (_) {}
+        banner.setAttribute('hidden', 'hidden');
+      }
+      if (restore) restore.removeAttribute('hidden');
+    };
+    window.showLatestUpdateBanner = () => {
+      const banner = document.getElementById('ew-latest-update-banner');
+      const restore = document.getElementById('ew-show-latest-update-wrap');
+      try { sessionStorage.removeItem('ew_hidden_latest_update'); } catch (_) {}
+      if (banner) banner.removeAttribute('hidden');
+      if (restore) restore.setAttribute('hidden', 'hidden');
+    };
 
     const root = document.getElementById('dash-view');
     root.innerHTML = `
-      <div class="card" style="padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--gold-soft);">
+      <div id="ew-latest-update-banner" data-update-key="${EW.esc(latestUpdateText)}" class="card" style="padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--gold-soft);" ${isLatestHidden ? 'hidden' : ''}>
         <div>
           <strong>🔔 Latest Update:</strong>
-          ${ov.notifications.length ? EW.esc(ov.notifications[0].title + ' — ' + ov.notifications[0].message) : 'Welcome to your Entertainment World Casting Dashboard!'}
+          ${EW.esc(latestUpdateText)}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="badge badge-paid">${EW.esc(c.activePassName || 'Active Pass')} · Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>
-          <a href="/passes.html" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">Change / Upgrade Pass →</a>
+          ${c.subscriptionActive
+            ? `<span class="badge badge-paid" style="cursor:pointer;" onclick="switchSection('active-plan')" title="View Active Plan &amp; Quotas">${EW.esc(c.activePassName || 'Active Pass')} · Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>
+               <a href="/passes.html" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">Change / Upgrade Pass →</a>`
+            : `<span class="badge badge-rejected" style="cursor:pointer;" onclick="switchSection('active-plan')">No Active Pass · Preview Mode</span>
+               <a href="/passes.html" class="btn btn-primary btn-sm" style="padding:4px 10px; font-size:0.74rem;">Take Subscription Pass →</a>`}
+          <button type="button" onclick="hideLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;" title="Hide this update banner">Hide &times;</button>
         </div>
       </div>
-
-      <div class="card" style="padding:14px 18px; margin-bottom:18px; border-left:4px solid var(--crimson);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="font-size:0.95rem;">Active Plan Entitlements: ${EW.esc(c.activePassName || 'Subscription Pass')}</strong>
-            <span class="badge badge-approved">Tier ${caps.tierLevel || 3} Active</span>
-            ${caps.priorityCallback ? '<span class="badge badge-showcase">✓ Priority Callback Desk</span>' : ''}
-          </div>
-          <span style="font-size:0.78rem; color:var(--text-muted);">Dashboard features &amp; monthly quotas scale automatically with your active pass</span>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px;">
-          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
-            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">CONTACT VIEWS</div>
-            <div class="mono" style="font-size:1rem; font-weight:800; color:var(--crimson);">${contactLeft} / ${c.contactViewsTotal || 0}</div>
-          </div>
-          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
-            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PORTFOLIO VIEWS</div>
-            <div class="mono" style="font-size:1rem; font-weight:800;">${EW.esc(portLeftLabel)}</div>
-          </div>
-          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
-            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AUDITION INVITES</div>
-            <div class="mono" style="font-size:1rem; font-weight:800;">${c.auditionInvitesTotal > 0 ? audLeft + ' / ' + c.auditionInvitesTotal : 'Active'}</div>
-          </div>
-          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
-            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PROJECT PROMOTIONS</div>
-            <div class="mono" style="font-size:1rem; font-weight:800; color:${caps.canPromoteProject ? '#0D7F44' : 'var(--text-muted)'};">${c.projectPromotionsRemaining ?? 0} left ${(caps.tierLevel || 3) < 2 ? '· 🔒 Pass 2+' : ''}</div>
-          </div>
-          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
-            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AI MATCH &amp; EXCEL</div>
-            <div style="font-size:0.84rem; font-weight:800; color:${caps.canUseAiMatch ? '#0D7F44' : '#B45309'};">
-              ${caps.canUseAiMatch ? '✓ Full AI + Excel' : caps.canUseRecommended ? '✓ Excel · AI Pass 3' : '🔒 Upgrade Pass 2+'}
-            </div>
-          </div>
-        </div>
+      <div id="ew-show-latest-update-wrap" style="display:flex; justify-content:flex-end; margin-bottom:10px;" ${isLatestHidden ? '' : 'hidden'}>
+        <button type="button" onclick="showLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 12px; font-size:0.74rem;" title="Show Latest Update banner">🔔 Show Latest Update</button>
       </div>
 
       <div class="profile-hero">
@@ -907,6 +1078,7 @@
   };
 
   window.playVideoModal = (url, title, thumb = '', description = '') => {
+    if (!guardPassAction('Take a subscription pass to watch actor showreels or audition videos.')) return;
     document.getElementById('am-title').textContent = title || 'Movie / Reel Preview';
     const body = document.getElementById('am-body');
     const safeUrl = String(url || '').trim();
@@ -2190,6 +2362,7 @@
   };
 
   window.quickAppStatus = async (appId, status) => {
+    if (!guardPassAction('Take a subscription pass before shortlisting, selecting, or responding to applicants.')) return;
     try {
       await EW.api(`/api/dashboard/applications/${appId}/review`, {
         method: 'POST',
@@ -2204,6 +2377,7 @@
   };
 
   window.openAppReviewModal = (appId) => {
+    if (!guardPassAction('Take a subscription pass before reviewing or messaging applicants.')) return;
     const item = (state.cachedApplications || []).find(x => x.applicationId === appId);
     if (!item) return;
     document.getElementById('am-title').textContent = `Review Application — ${item.artist.fullName}`;
@@ -2291,8 +2465,8 @@
     const fd = new FormData(formEl);
     return {
       sortBy: fd.get('sortBy') || 'Relevant',
-      professionalType: fd.get('professionalType') || 'ALL',
-      category: fd.get('category') || 'All',
+      professionalType: (overrides.professionalType !== undefined ? overrides.professionalType : fd.get('professionalType')) || 'ALL',
+      category: (overrides.category !== undefined ? overrides.category : fd.get('category')) || 'All',
       gender: fd.get('gender') || 'All',
       agency: fd.get('agency') || 'All',
       ageMin: Number(fd.get('ageMin') || 0),
@@ -2311,8 +2485,6 @@
   function countActiveAdvancedFilters(f) {
     let n = 0;
     if (f.sortBy && f.sortBy !== 'Relevant') n++;
-    if (f.professionalType && f.professionalType !== 'ALL') n++;
-    if (f.category && f.category !== 'All') n++;
     if (f.gender && f.gender !== 'All') n++;
     if (f.agency && f.agency !== 'All') n++;
     if (Number(f.ageMin || 0) > 0 || Number(f.ageMax ?? 75) < 75) n++;
@@ -2347,7 +2519,8 @@
     state.knownArtistCities = Array.from(mergedCityMap.values()).sort((a, b) => a.localeCompare(b));
 
     const advCount = countActiveAdvancedFilters(filters);
-    const hasAnyFilter = advCount > 0 || Boolean(String(filters.keyword || '').trim()) || Boolean(String(filters.city || '').trim());
+    const hasTopCategory = Boolean((filters.professionalType && filters.professionalType !== 'ALL') || (filters.category && filters.category !== 'All'));
+    const hasAnyFilter = advCount > 0 || hasTopCategory || Boolean(String(filters.keyword || '').trim()) || Boolean(String(filters.city || '').trim());
     const currentCityLc = String(filters.city || '').trim().toLowerCase();
 
     document.getElementById('dash-view').innerHTML = `
@@ -2359,6 +2532,15 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input id="top-artist-keyword" type="search" class="form-control ew-top-input" value="${EW.esc(filters.keyword || '')}" placeholder="Search actors by name, role, skills, keyword...">
+          </div>
+
+          <div class="ew-cat-combo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h10M4 18h6"></path>
+            </svg>
+            <select id="top-artist-category" class="form-select ew-cat-select" title="Filter by Actor Category / Role Type">
+              ${renderTopCategoryOptions(filters)}
+            </select>
           </div>
 
           <div class="ew-loc-combo">
@@ -2386,10 +2568,12 @@
         </div>
 
         <form id="artist-search-form" class="card ew-filter-drawer" style="${state.searchFiltersOpen ? '' : 'display:none;'}">
+          <input type="hidden" name="professionalType" value="${EW.esc(filters.professionalType || 'ALL')}">
+          <input type="hidden" name="category" value="${EW.esc(filters.category || 'All')}">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
             <div>
               <h3 style="margin:0; font-size:0.98rem;">All Actor Filter Options</h3>
-              <span style="font-size:0.78rem; color:var(--text-muted);">Refine talent directory by role type, category, age range, location, language, skills &amp; verification.</span>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Refine talent directory by gender, age range, agency, language, skills &amp; verification.</span>
             </div>
             <button id="close-artist-filters-btn" type="button" class="btn btn-outline-dark btn-sm">Hide Filters</button>
           </div>
@@ -2401,19 +2585,6 @@
                 <option ${filters.sortBy === 'Relevant' ? 'selected' : ''}>Relevant</option>
                 <option ${filters.sortBy === 'Most Viewed' ? 'selected' : ''}>Most Viewed</option>
                 <option ${filters.sortBy === 'Newest' ? 'selected' : ''}>Newest</option>
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Actor / Professional Type</label>
-              <select name="professionalType" class="form-select">
-                ${renderProfessionalTypeOptions(filters.professionalType || 'ALL')}
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Category</label>
-              <select name="category" class="form-select">
-                ${['All', 'Actor', 'Influencer', 'Model', 'Singer', 'Dancer', 'Voice-over Artist', 'Photographer', 'Musician', 'Writer', 'Stand-up Comedian', 'Filmmaker'].map(c =>
-                  `<option ${filters.category === c ? 'selected' : ''}>${c}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -2495,6 +2666,7 @@
     const toggleBtn = document.getElementById('toggle-artist-filters-btn');
     const closeDrawerBtn = document.getElementById('close-artist-filters-btn');
     const topKwInput = document.getElementById('top-artist-keyword');
+    const topCategorySelect = document.getElementById('top-artist-category');
     const topCityInput = document.getElementById('top-artist-city');
     const topCitySelect = document.getElementById('top-artist-city-pick');
     const topSearchBtn = document.getElementById('top-artist-search-btn');
@@ -2502,13 +2674,21 @@
     const syncTopIntoForm = () => {
       if (formEl && topKwInput && formEl.elements.keyword) formEl.elements.keyword.value = topKwInput.value;
       if (formEl && topCityInput && formEl.elements.city) formEl.elements.city.value = topCityInput.value;
+      if (formEl && topCategorySelect) {
+        const parsed = parseTopCategoryToken(topCategorySelect.value);
+        if (formEl.elements.professionalType) formEl.elements.professionalType.value = parsed.professionalType;
+        if (formEl.elements.category) formEl.elements.category.value = parsed.category;
+      }
     };
 
     const runTopSearch = () => {
       syncTopIntoForm();
+      const parsedCat = parseTopCategoryToken(topCategorySelect ? topCategorySelect.value : '');
       renderSearchArtists(collectSearchFormFilters(formEl, {
         keyword: topKwInput ? topKwInput.value : '',
         city: topCityInput ? topCityInput.value : '',
+        professionalType: parsedCat.professionalType,
+        category: parsedCat.category,
         recordHistory: true
       }));
     };
@@ -2528,6 +2708,9 @@
       });
     }
     if (topSearchBtn) topSearchBtn.addEventListener('click', runTopSearch);
+    if (topCategorySelect) {
+      topCategorySelect.addEventListener('change', runTopSearch);
+    }
     if (topKwInput) {
       topKwInput.addEventListener('input', () => {
         if (formEl?.elements?.keyword) formEl.elements.keyword.value = topKwInput.value;
@@ -2791,7 +2974,7 @@
       </div>
 
       <div class="split-2">
-        ${r.id ? `
+        ${r.id ? (window.EW_HAS_ACTIVE_PASS() ? `
         <div class="card" style="overflow:hidden;">
           <div style="background:var(--bg-obsidian); color:var(--gold); padding:10px 14px; font-weight:800; font-size:0.8rem; letter-spacing:0.08em;">★ RISING ARTIST</div>
           <img src="${EW.safeImg(r.avatarUrl, r.fullName)}" style="width:100%; aspect-ratio:1/1; object-fit:cover;">
@@ -2801,7 +2984,19 @@
             <p style="font-size:0.85rem; color:var(--text-body);">${EW.esc(r.bio || '')}</p>
             <button type="button" onclick="viewArtistPortfolio(${r.id})" class="btn btn-primary btn-sm" style="width:100%;">Inspect Portfolio</button>
           </div>
-        </div>` : '<div class="card" style="padding:20px;"><p class="text-muted">Recommended talent appears here once professionals register.</p></div>'}
+        </div>` : `
+        <div class="card ew-pass-blur-card" data-ew-pass-gated="1" style="overflow:hidden;">
+          <div class="ew-pass-blur-inner">
+            <div style="background:var(--bg-obsidian); color:var(--gold); padding:10px 14px; font-weight:800; font-size:0.8rem; letter-spacing:0.08em;">★ RISING ARTIST</div>
+            <img src="${EW.safeImg(r.avatarUrl, r.fullName)}" style="width:100%; aspect-ratio:1/1; object-fit:cover;">
+            <div style="padding:16px;"><h3>Locked Talent</h3></div>
+          </div>
+          <div class="ew-pass-lock-overlay" onclick="openPassRequiredModal('Take a subscription pass to view recommended actors.')">
+            <span style="font-size:1.5rem;">🔒</span>
+            <strong style="margin-top:6px;">Actor Locked · Take Pass</strong>
+            <a href="/passes.html" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="event.stopPropagation()">Take Pass →</a>
+          </div>
+        </div>`) : '<div class="card" style="padding:20px;"><p class="text-muted">Recommended talent appears here once professionals register.</p></div>'}
 
         <div class="artists-grid">
           ${data.artists.length ? data.artists.map(a => renderArtistCard(a)).join('') : '<div class="card" style="padding:20px; grid-column:1 / -1;"><p class="text-muted">No registered professionals available yet.</p></div>'}
@@ -2814,6 +3009,122 @@
   window.setRecTier = (t) => { state.recTier = t; renderRecommended(); };
   window.setRecProject = (pid) => { state.recProjectId = pid; renderRecommended(); };
   window.setRecProfType = (pt) => { state.recProfType = pt; renderRecommended(); };
+
+  // ================= 8B. ACTIVE PLAN & ENTITLEMENTS =================
+  async function renderActivePlanSection() {
+    showDashLoading('Loading active plan & entitlements...');
+    const ov = await refreshOverview();
+    const c = ov.company || {};
+    const caps = c.planCapabilities || {};
+    const contactLeft = Number(c.contactViewsRemaining ?? Math.max(0, (c.contactViewsTotal || 0) - (c.contactViewsUsed || 0)));
+    const portUnlimited = Number(c.portfolioViewsTotal ?? 0) < 0;
+    const portLeftLabel = portUnlimited ? 'Unlimited' : `${Math.max(0, (c.portfolioViewsTotal || 0) - (c.portfolioViewsUsed || 0))} / ${c.portfolioViewsTotal || 0}`;
+    const audLeft = Number(caps.auditionInvitesRemaining ?? Math.max(0, (c.auditionInvitesTotal || 0) - (c.auditionInvitesUsed || 0)));
+
+    const featureRows = [
+      ['Artist Contact Unlocks', !!caps.canUnlockContacts, `${contactLeft} remaining of ${c.contactViewsTotal || 0}`],
+      ['Portfolio Views', !!caps.canViewPortfolios, portUnlimited ? 'Unlimited views' : portLeftLabel],
+      ['Audition Invites', !!caps.canInviteAudition, c.auditionInvitesTotal > 0 ? `${audLeft} remaining of ${c.auditionInvitesTotal}` : 'Unlimited / Active'],
+      ['Project Promotion & Spotlight', !!caps.canPromoteProject, `${c.projectPromotionsRemaining ?? 0} remaining${(caps.tierLevel || 3) < 2 ? ' (Pass 2+)' : ''}`],
+      ['Excel Candidate Export', !!caps.canExportExcel, (caps.tierLevel || 3) >= 2 ? 'Unlocked' : 'Requires Pass 2+'],
+      ['Recommended Platinum Talent', !!caps.canUseRecommended, (caps.tierLevel || 3) >= 2 ? 'Unlocked' : 'Requires Pass 2+'],
+      ['AI Talent Match Scoring', !!caps.canUseAiMatch, (caps.tierLevel || 3) >= 3 ? 'Full AI Match' : 'Requires Pass 3'],
+      ['Priority Callback Desk', !!caps.priorityCallback, (caps.tierLevel || 3) >= 3 ? 'Priority Support Active' : 'Requires Pass 3']
+    ];
+
+    document.getElementById('dash-view').innerHTML = `
+      <div class="dash-page-head">
+        <div>
+          <h2>Active Plan &amp; Entitlements</h2>
+          <p class="dash-sub">Track your active subscription pass, monthly quota balances, and unlocked studio capabilities.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="switchSection('transactions')" class="btn btn-outline-dark btn-sm">Transaction History</button>
+          <a href="/passes.html" class="btn btn-primary btn-sm">Change / Upgrade Pass →</a>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px 18px; margin-bottom:18px; border-left:4px solid var(--crimson);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:0.95rem;">Active Plan Entitlements: ${EW.esc(c.activePassName || 'Subscription Pass')}</strong>
+            <span class="badge badge-approved">Tier ${caps.tierLevel || 3} Active</span>
+            <span class="badge badge-paid">Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>
+            ${caps.priorityCallback ? '<span class="badge badge-showcase">✓ Priority Callback Desk</span>' : ''}
+          </div>
+          <span style="font-size:0.78rem; color:var(--text-muted);">Dashboard features &amp; monthly quotas scale automatically with your active pass</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px;">
+          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">CONTACT VIEWS</div>
+            <div class="mono" style="font-size:1rem; font-weight:800; color:var(--crimson);">${contactLeft} / ${c.contactViewsTotal || 0}</div>
+          </div>
+          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PORTFOLIO VIEWS</div>
+            <div class="mono" style="font-size:1rem; font-weight:800;">${EW.esc(portLeftLabel)}</div>
+          </div>
+          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AUDITION INVITES</div>
+            <div class="mono" style="font-size:1rem; font-weight:800;">${c.auditionInvitesTotal > 0 ? audLeft + ' / ' + c.auditionInvitesTotal : 'Active'}</div>
+          </div>
+          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PROJECT PROMOTIONS</div>
+            <div class="mono" style="font-size:1rem; font-weight:800; color:${caps.canPromoteProject ? '#0D7F44' : 'var(--text-muted)'};">${c.projectPromotionsRemaining ?? 0} left ${(caps.tierLevel || 3) < 2 ? '· 🔒 Pass 2+' : ''}</div>
+          </div>
+          <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
+            <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AI MATCH &amp; EXCEL</div>
+            <div style="font-size:0.84rem; font-weight:800; color:${caps.canUseAiMatch ? '#0D7F44' : '#B45309'};">
+              ${caps.canUseAiMatch ? '✓ Full AI + Excel' : caps.canUseRecommended ? '✓ Excel · AI Pass 3' : '🔒 Upgrade Pass 2+'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:18px; align-items:start;">
+        <div class="card" style="padding:20px;">
+          <h3 style="margin-bottom:12px;">Pass Summary</h3>
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
+            <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
+              <span style="color:var(--text-muted);">Active Pass</span>
+              <strong>${EW.esc(c.activePassName || 'Subscription Pass')}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
+              <span style="color:var(--text-muted);">Plan Code</span>
+              <span class="mono">${EW.esc(c.activePassCode || 'PASS_3_SUBSCRIPTION')}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
+              <span style="color:var(--text-muted);">Status</span>
+              <span class="badge ${c.subscriptionActive ? 'badge-approved' : 'badge-rejected'}">${c.subscriptionActive ? 'Active' : 'Inactive'}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
+              <span style="color:var(--text-muted);">Tier Level</span>
+              <strong>Tier ${caps.tierLevel || 3}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Valid Until</span>
+              <strong class="mono">${EW.esc(c.subscriptionExpiry || '—')}</strong>
+            </div>
+          </div>
+          <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/passes.html" class="btn btn-primary btn-sm" style="flex:1; text-align:center;">Manage / Upgrade Pass →</a>
+          </div>
+        </div>
+
+        <div class="card" style="padding:20px;">
+          <h3 style="margin-bottom:12px;">Unlocked Features &amp; Capabilities</h3>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;">
+            ${featureRows.map(([label, enabled, detail]) => `
+              <div style="padding:11px 13px; border-radius:12px; background:var(--bg-ivory); border:1px solid var(--border-light); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                  <div style="font-weight:700; font-size:0.86rem;">${EW.esc(label)}</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${EW.esc(detail)}</div>
+                </div>
+                <span class="badge ${enabled ? 'badge-approved' : 'badge-pending'}" style="flex-shrink:0;">${enabled ? '✓ Active' : '🔒 Locked'}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
 
   // ================= 9. TRANSACTION HISTORY =================
   async function renderTransactions() {
@@ -3126,8 +3437,7 @@
     const shownSkills = skillChips.slice(0, 4);
     const extraSkillCount = Math.max(0, skillChips.length - shownSkills.length);
 
-    return `
-      <div class="artist-card">
+    const innerCard = `
         <div class="artist-cover-strip">
           <label class="artist-check-wrap" title="Select candidate">
             <input type="checkbox" class="artist-check" data-id="${a.id}" ${checked} onchange="onArtistCheck(this)">
@@ -3194,11 +3504,27 @@
             <button type="button" class="icon-btn" onclick="viewArtistPortfolio(${a.id})">View Portfolio</button>
             <button type="button" class="icon-btn ${a.contactUnlocked ? 'active' : ''}" onclick="unlockArtistContact(${a.id})">${a.contactUnlocked ? '✓ Unlocked' : '📞 Contact'}</button>
           </div>
+        </div>`;
+    if (!window.EW_HAS_ACTIVE_PASS() || a.requiresPass) {
+      return `
+      <div class="artist-card ew-pass-blur-card" data-ew-pass-gated="1">
+        <div class="ew-pass-blur-inner">${innerCard}</div>
+        <div class="ew-pass-lock-overlay" onclick="openPassRequiredModal('Take a subscription pass to view actor profiles, watch reels, or send requests.')">
+          <span style="font-size:1.5rem;">🔒</span>
+          <strong style="margin-top:6px;">Actor Locked · Take Pass</strong>
+          <span style="font-size:0.78rem; opacity:0.92; margin:4px 0 10px;">Subscribe to watch actors &amp; send requests</span>
+          <a href="/passes.html" class="btn btn-primary btn-sm" onclick="event.stopPropagation()">Take Pass →</a>
         </div>
+      </div>`;
+    }
+    return `
+      <div class="artist-card">
+        ${innerCard}
       </div>`;
   }
 
   window.toggleSaveArtist = async (artistId, btn) => {
+    if (!guardPassAction('Take a subscription pass to save or shortlist actors.')) return;
     try {
       const res = await EW.api(`/api/dashboard/folders/toggle/${artistId}`, { method: 'POST' });
       btn.classList.toggle('active', res.saved);
@@ -3207,21 +3533,30 @@
   };
 
   window.viewArtistPortfolio = async (artistId) => {
+    if (!guardPassAction('Take a subscription pass to inspect actor portfolios or watch showreels.')) return;
     try {
       const res = await EW.api(`/api/dashboard/artists/${artistId}/view-portfolio`, { method: 'POST' });
       showArtistDetailModal(res.artist);
-    } catch (err) { EW.toast(err.message, 'error'); }
+    } catch (err) {
+      if (err.status === 402) window.openPassRequiredModal(err.message);
+      else EW.toast(err.message, 'error');
+    }
   };
 
   window.unlockArtistContact = async (artistId) => {
+    if (!guardPassAction('Take a subscription pass to unlock actor contacts.')) return;
     try {
       const res = await EW.api(`/api/dashboard/artists/${artistId}/unlock-contact`, { method: 'POST' });
       EW.toast(`Contact unlocked! ${res.company.contactViewsRemaining} views remaining.`);
       showArtistDetailModal(res.artist);
-    } catch (err) { EW.toast(err.message, 'error'); }
+    } catch (err) {
+      if (err.status === 402) window.openPassRequiredModal(err.message);
+      else EW.toast(err.message, 'error');
+    }
   };
 
   window.verifyArtistProfile = async (artistId, status, notes = null) => {
+    if (!guardPassAction('Take a subscription pass before verifying actor profiles.')) return;
     try {
       const noteInput = document.getElementById('artist-verify-notes');
       const finalNotes = notes !== null ? notes : (noteInput ? noteInput.value : '');
@@ -3366,6 +3701,7 @@
   }
 
   window.openPitchInvestorModal = async (investorUserId, investorLabel) => {
+    if (!guardPassAction('Take a subscription pass before pitching or sending requests to investors.')) return;
     const [allProjects, existingReqs, existingDeals, pitchProfile] = await Promise.all([
       EW.api('/api/dashboard/projects?filter=ALL'),
       EW.api('/api/dashboard/investments/requests').catch(() => []),

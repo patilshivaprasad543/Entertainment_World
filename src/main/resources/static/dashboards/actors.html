@@ -485,6 +485,19 @@
                     <div id="avail-day-inspector" class="ew-cal-day-inspector" aria-live="polite">
                         <span class="ew-app-meta">Click any date in the calendar above to inspect booking details or mark Available / Blocked.</span>
                     </div>
+
+                    <div id="avail-day-popout" class="ew-cal-popout-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="avail-popout-title">
+                        <div class="ew-cal-popout-card">
+                            <div class="ew-cal-popout-head">
+                                <div>
+                                    <span class="ew-cal-popout-eyebrow">Schedule &amp; Availability Details</span>
+                                    <h4 id="avail-popout-title">Selected Date</h4>
+                                </div>
+                                <button type="button" id="avail-popout-close" class="ew-cal-popout-close" aria-label="Close date details">&times;</button>
+                            </div>
+                            <div id="avail-popout-body" class="ew-cal-popout-body"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="ew-panel ew-video-section">
@@ -1765,18 +1778,18 @@
 
     <script src="/js/dashboard.js?v=7"></script>
     <script src="/js/ew-invoice-pdf.js?v=7"></script>
-    <script src="/js/razorpay-checkout.js?v=2"></script>
+    <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/casting-showcase-widget.js?v=2"></script>
-    <script src="/js/professional-dashboard.js?v=60"></script>
-    <script src="/js/professional-casting-bridge.js?v=15"></script>
-    <script src="/js/professional-events-bridge.js?v=5"></script>
-    <script src="/js/professional-brands-bridge.js?v=12"></script>
-    <script src="/js/professional-brand-promotions.js?v=4"></script>
-    <script src="/js/professional-brand-contracts.js?v=11"></script>
-    <script src="/js/professional-modules.js?v=3"></script>
+    <script src="/js/professional-dashboard.js?v=71"></script>
+    <script src="/js/professional-casting-bridge.js?v=19"></script>
+    <script src="/js/professional-events-bridge.js?v=7"></script>
+    <script src="/js/professional-brands-bridge.js?v=13"></script>
+    <script src="/js/professional-brand-promotions.js?v=5"></script>
+    <script src="/js/professional-brand-contracts.js?v=13"></script>
+    <script src="/js/professional-modules.js?v=4"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
-  <script src="/js/ai-chatbot.js?v=2"></script>
+  <script src="/js/ai-chatbot.js?v=4"></script>
 <script id="ew-actors-btn-ripple-js">
 (() => {
   document.addEventListener('pointerdown', (e) => {
@@ -1810,6 +1823,6 @@
   }
 })();
 </script>
-<script src="/js/ew-logo-lightbox.js?v=3"></script>
+<script src="/js/ew-logo-lightbox.js?v=5"></script>
 </body>
 </html>

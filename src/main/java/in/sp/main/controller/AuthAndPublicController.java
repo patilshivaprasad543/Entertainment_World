@@ -230,6 +230,7 @@ public class AuthAndPublicController {
         seedService.createDefaultFolders(saved.getId());
         com.example.demo.model.UserAccount castingAccount = portalBridgeService.syncUserAccountFromCastingCompany(saved, password);
         portalBridgeService.applyValidatedReferral(castingAccount, referrer);
+        emailOtpService.notifyAdminsOfNewRegistration(castingAccount);
         notificationService.notifyCompany(saved.getId(), saved.getCompanyEmail(),
                 "Registration Submitted for Verification",
                 "Welcome to Entertainment World! Your casting company request has been submitted for verification.");

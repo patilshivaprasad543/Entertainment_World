@@ -51,7 +51,7 @@
         activeView: 'requests',
         kpis: { directRequestsReceived: 0, outgoingRequestsSent: 0, openProjectsAvailable: 0, activeDeals: 0, totalCommittedCapital: 0 },
         profile: null,
-        subscription: { subscriptionTier: 'FREE', monthlyRequestsUsed: 0, monthlyRequestLimit: 3, quotaReached: false },
+        subscription: { subscriptionTier: 'FREE', monthlyRequestsUsed: 0, monthlyRequestLimit: 0, quotaReached: true },
         analytics: { unlocked: false },
         teamMembers: [],
         requests: [],
@@ -80,8 +80,41 @@
         return effectiveTier() === 'ENTERPRISE';
     }
     function isQuotaBlocked() {
-        const sub = state.subscription || {};
-        return effectiveTier() === 'FREE' && (Boolean(sub.quotaReached) || Number(sub.monthlyRequestsUsed || 0) >= 3);
+        return effectiveTier() === 'FREE';
+    }
+
+    function renderInvestorPassGateBanner() {
+        const banner = document.getElementById('investor-pass-gate-banner');
+        if (!banner) return;
+        if (!state.profile || isProOrAbove()) {
+            banner.innerHTML = '';
+            banner.hidden = true;
+            return;
+        }
+        banner.hidden = false;
+        banner.innerHTML = `
+            <div class="ew-inv-pass-banner">
+                <div style="max-width:740px;">
+                    <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6ee7b7;font-weight:800;">🔒 SUBSCRIPTION PASS REQUIRED TO UNLOCK PROJECTS &amp; REQUESTS</div>
+                    <div style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">Take a Subscription Pass to View Projects, Cast Details &amp; Send Requests</div>
+                    <div style="font-size:12.5px;color:#cbd5e1;margin-top:2px;">You can explore your Investor Dashboard freely. Listings and pitches remain blurred and sending/accepting requests is locked until you take a PRO or ENTERPRISE pass.</div>
+                </div>
+                <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-open-upgrade-modal="PRO" style="white-space:nowrap;">Take Subscription Pass →</button>
+            </div>`;
+    }
+
+    function wrapBlurPanelIfFree(articleHtml, label = 'Locked · Take Pass') {
+        if (isProOrAbove()) return articleHtml;
+        return `
+            <article class="ew-panel ew-pass-blur-card">
+                <div class="ew-pass-blur-inner">${articleHtml}</div>
+                <div class="ew-pass-lock-overlay" data-open-upgrade-modal="PRO">
+                    <span style="font-size:1.45rem;">🔒</span>
+                    <strong style="margin-top:6px;font-size:14px;">${esc(label)}</strong>
+                    <span style="font-size:12px;color:#cbd5e1;margin:4px 0 10px;">Subscribe to view project pitches, cast &amp; send requests</span>
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-open-upgrade-modal="PRO">Take Pass →</button>
+                </div>
+            </article>`;
     }
 
     function showToast(msg) {
@@ -232,10 +265,10 @@
                     <span class="ew-tier-badge ew-tier-FREE">FREE</span>
                     <strong style="font-size:1.35rem;">₹0 <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Max 3 outgoing funding requests / month</li>
-                        <li>Basic Investor Profile</li>
-                        <li>View public project summaries only</li>
-                        <li>Basic request status list</li>
+                        <li>Preview-only Dashboard access</li>
+                        <li>Projects &amp; pitches remain blurred</li>
+                        <li>0 outgoing requests before taking a pass</li>
+                        <li>Take PRO or ENTERPRISE pass anytime</li>
                     </ul>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">
                         ${curTier === 'FREE' ? 'Current Plan' : 'Included Base Tier'}
@@ -567,6 +600,7 @@
     }
 
     function renderPlanQuotaWidget(sub) {
+        renderInvestorPassGateBanner();
         const box = $('#investor-plan-quota-widget');
         if (!box) return;
         const tier = effectiveTier();
@@ -595,11 +629,11 @@
                     ${isFree ? `
                         <div style="margin-top:8px;">
                             <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;">
-                                <span>Monthly Outgoing Funding Requests</span>
-                                <span style="color:${used >= limit ? '#b91c1c' : '#334155'};">${used}/${limit} Requests Used</span>
+                                <span>Subscription Pass Required</span>
+                                <span style="color:#f87171;">Preview Only · Requests Locked</span>
                             </div>
-                            <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${pct}%;"></div></div>
-                            ${used >= limit ? '<div style="font-size:12px;color:#b91c1c;font-weight:700;">Monthly limit reached — Upgrade to PRO for unlimited outgoing requests!</div>' : ''}
+                            <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:0%;"></div></div>
+                            <div style="font-size:12px;color:#fca5a5;font-weight:700;">Take a PRO or ENTERPRISE pass inside your dashboard to unblur projects, inspect pitch decks, and send requests.</div>
                         </div>` : `
                         <div style="margin-top:8px;font-size:13px;color:#065f46;font-weight:600;">
                             ✓ Unlimited Outgoing Requests • Priority Placement: <strong>${esc(sub.priorityLevel || 'HIGH')}</strong> • Verified Syndicate Active
@@ -607,7 +641,7 @@
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-open-promote-modal>★ ${sub.isPromoted ? 'Spotlight Active' : 'Promote Brand'}</button>
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-open-upgrade-modal="PRO">${isFree ? 'Upgrade to PRO / ENTERPRISE' : 'Manage Plan'}</button>
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-open-upgrade-modal="PRO">${isFree ? 'Take Subscription Pass →' : 'Manage Plan'}</button>
                 </div>
             </div>
         `;
@@ -648,8 +682,8 @@
             el.innerHTML = '<article class="ew-panel"><p class="ew-meta-note">No direct investment requests yet. Casting Studios can discover and pitch you from your Investor Profile, or send funding requests in the Live Project Marketplace.</p></article>';
             return;
         }
-        el.innerHTML = state.requests.map((r) => `
-            <article class="ew-panel">
+        el.innerHTML = state.requests.map((r) => {
+            const inner = `
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
                     <div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -680,15 +714,16 @@
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-view-pitch="${r.projectId}">
                         ${isProOrAbove() ? (r.ndaSigned ? 'View Pitch Deck & Financials' : '🔒 Sign NDA & View Financials') : '🔒 Upgrade to Unlock Pitch Deck'}
                     </button>
-                </div>
-            </article>`).join('');
+                </div>`;
+            return isProOrAbove() ? `<article class="ew-panel">${inner}</article>` : wrapBlurPanelIfFree(inner, 'Pitch Request Locked · Take Pass');
+        }).join('');
     }
 
     function renderMarketplace(items = state.marketplace) {
         const banner = $('#inv-featured-spotlight-banner');
         const promotedItems = (items || []).filter((p) => p.isPromoted || p.promoted);
         if (banner) {
-            banner.innerHTML = promotedItems.length ? `
+            banner.innerHTML = promotedItems.length ? (isProOrAbove() ? `
                 <div class="ew-featured-banner">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
                         <div>
@@ -698,7 +733,11 @@
                         </div>
                         <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-express-proj="${promotedItems[0].projectId}">Inspect Spotlight Deal</button>
                     </div>
-                </div>` : '';
+                </div>` : wrapBlurPanelIfFree(`
+                    <span class="ew-badge-promoted">★ FEATURED / SPONSORED SPOTLIGHT (${promotedItems.length})</span>
+                    <h3 style="margin:6px 0 2px;color:#fff;">${esc(promotedItems[0].projectTitle)} — ${esc(promotedItems[0].companyName)}</h3>
+                    <p style="margin:0;font-size:13px;color:#e2e8f0;">Goal: <strong>${inr(promotedItems[0].fundingGoal)}</strong></p>
+                `, 'Spotlight Deal Locked · Take Pass')) : '';
         }
 
         const savedOnly = Boolean($('#mp-saved-only')?.checked);
@@ -719,8 +758,7 @@
             const smartReasons = Array.isArray(p.smartMatchReasons) ? p.smartMatchReasons : [];
             const isSaved = Boolean(state.wishlistByProjectId[String(p.projectId)]);
             const isCmp = state.compareProjectIds.includes(Number(p.projectId));
-            return `
-                <article class="ew-panel" style="${promo ? 'border:2px solid var(--gold, #d97706);background:transparent;' : (p.isSmartMatch ? 'border:2px solid var(--accent, #10b981);' : '')}">
+            const cardInner = `
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                         <div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -751,13 +789,19 @@
                     <p class="ew-meta-note"><strong>Returns / ROI:</strong> ${esc(p.expectedReturns || 'Public Summary Only')}${smartReasons.length ? ` • <span style="color:var(--accent, #10b981);font-weight:700;">Match: ${esc(smartReasons.join(', '))}</span>` : ''}</p>
                     <div class="ew-card-actions" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-express-proj="${p.projectId}" ${quotaBlocked ? 'data-quota-blocked="true" style="opacity:0.75;"' : ''}>
-                            ${quotaBlocked ? '🔒 Limit Reached (Upgrade to Send Request)' : 'Send Request / Commit Funds'}
+                            ${quotaBlocked ? '🔒 Take Pass to Send Request' : 'Send Request / Commit Funds'}
                         </button>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-view-pitch="${p.projectId}">
                             ${isProOrAbove() ? (p.ndaSigned ? 'Pitch Deck & Financials ↗' : '🔒 View Pitch Deck (Sign NDA)') : '🔒 Unlock Pitch Deck (PRO)'}
                         </button>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save-proj="${p.projectId}">${isSaved ? '★ Saved' : '☆ Save Deal'}</button>
-                    </div>
+                    </div>`;
+            if (!isProOrAbove() || p.requiresPass) {
+                return wrapBlurPanelIfFree(cardInner, 'Project Locked · Take Pass');
+            }
+            return `
+                <article class="ew-panel" style="${promo ? 'border:2px solid var(--gold, #d97706);background:transparent;' : (p.isSmartMatch ? 'border:2px solid var(--accent, #10b981);' : '')}">
+                    ${cardInner}
                 </article>`;
         }).join('');
     }
@@ -895,6 +939,23 @@
                 </article>`;
         }).join('');
 
+        if (!isProOrAbove()) {
+            el.querySelectorAll('#inv-deals-grid > article.ew-panel').forEach((card) => {
+                if (card.dataset.ewPassGated) return;
+                card.dataset.ewPassGated = '1';
+                card.classList.add('ew-pass-blur-card');
+                const innerWrap = document.createElement('div');
+                innerWrap.className = 'ew-pass-blur-inner';
+                while (card.firstChild) innerWrap.appendChild(card.firstChild);
+                card.appendChild(innerWrap);
+                const ov = document.createElement('div');
+                ov.className = 'ew-pass-lock-overlay';
+                ov.dataset.openUpgradeModal = 'PRO';
+                ov.innerHTML = `<span style="font-size:1.45rem;">🔒</span><strong style="margin-top:6px;">Deal Room Locked · Take Pass</strong><button type="button" class="ew-btn ew-btn-primary ew-btn-sm" style="margin-top:8px;" data-open-upgrade-modal="PRO">Take Pass →</button>`;
+                card.appendChild(ov);
+            });
+            return;
+        }
         state.deals.forEach((d) => loadDealThread(d.dealId).catch(() => {}));
     }
 
@@ -1200,6 +1261,10 @@
 
         const reqBtn = e.target.closest('[data-req-act]');
         if (reqBtn) {
+            if (!isProOrAbove()) {
+                openSubscriptionUpgradeModal('PRO', 'Take a PRO or ENTERPRISE subscription pass inside your dashboard to respond to investment requests.');
+                return;
+            }
             const action = reqBtn.dataset.reqAct;
             const id = reqBtn.dataset.id;
             const note = action === 'ACCEPT'
@@ -1222,7 +1287,7 @@
         const expBtn = e.target.closest('[data-express-proj]');
         if (expBtn) {
             if (isQuotaBlocked()) {
-                openSubscriptionUpgradeModal('PRO', 'You have reached the FREE tier limit of 3 outgoing funding requests/month. Upgrade to PRO via Razorpay to unlock unlimited requests.');
+                openSubscriptionUpgradeModal('PRO', 'Take a PRO or ENTERPRISE subscription pass inside your dashboard to send funding requests and view full projects.');
                 return;
             }
             const pid = Number(expBtn.dataset.expressProj);
@@ -1303,6 +1368,10 @@
 
         const stageBtn = e.target.closest('[data-stage-deal]');
         if (stageBtn) {
+            if (!isProOrAbove()) {
+                openSubscriptionUpgradeModal('PRO', 'Take a subscription pass to manage deals or send requests.');
+                return;
+            }
             const dealId = stageBtn.dataset.stageDeal;
             const stage = stageBtn.dataset.stageVal;
             const amtEl = document.getElementById(`commit-amt-${dealId}`);

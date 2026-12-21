@@ -37,6 +37,9 @@ public class FundraisingComplianceController {
     private final SessionAuthHelper authHelper;
     private final FileStorageService fileStorageService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.InvestorWorkspaceService investorWorkspaceService;
+
     public FundraisingComplianceController(
             FundraisingComplianceService complianceService,
             SessionAuthService sessionAuthService,
@@ -122,7 +125,7 @@ public class FundraisingComplianceController {
 
     @GetMapping("/api/dashboard/investments/pitch-profile")
     public Map<String, Object> getCompanyPitchProfile(HttpServletRequest request, HttpSession session) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return complianceService.getCompanyPitchProfileSummary(company);
     }
 
@@ -153,7 +156,7 @@ public class FundraisingComplianceController {
             HttpSession session,
             @PathVariable Long dealOrReqId
     ) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return complianceService.listAuditLogsForCompany(company, dealOrReqId);
     }
 
@@ -163,7 +166,7 @@ public class FundraisingComplianceController {
             HttpSession session,
             @PathVariable Long dealOrReqId
     ) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return complianceService.listQaMessages(null, company, dealOrReqId);
     }
 
@@ -214,24 +217,40 @@ public class FundraisingComplianceController {
 
     @GetMapping("/api/dashboard/investments/escrow-transactions")
     public List<Map<String, Object>> listCompanyEscrowTransactions(HttpServletRequest request, HttpSession session) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return complianceService.listCompanyEscrowTransactions(company);
     }
 
     @GetMapping("/api/dashboard/investments/cap-table")
     public Map<String, Object> getCompanyCapTable(HttpServletRequest request, HttpSession session) {
-        CastingCompany company = requireCastingCompany(request, session);
+        CastingCompany company = requireCastingCompany(request, session, false);
         return complianceService.getCompanyCapTable(company);
     }
 
     private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session) {
+        return requireCastingCompany(request, session, true);
+    }
+
+    private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session, boolean requirePaidPass) {
+        CastingCompany c;
         if (session != null && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
-            CastingCompany c = authHelper.requirePaidDashboardCompany(session);
+            c = requirePaidPass ? authHelper.requirePaidDashboardCompany(session) : authHelper.requireDashboardCompany(session);
             authHelper.requireTeamPermission(session, "INVESTOR_MODULE");
             return c;
         }
         UserAccount castingUser = sessionAuthService.requireUser(request, UserRole.CASTING);
-        return castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser);
+        c = castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser);
+        if (requirePaidPass) {
+            authHelper.assertActivePass(c);
+        }
+        return c;
+    }
+
+    private void requirePaidInvestorIfPresent(UserAccount investorUser) {
+        if (investorWorkspaceService != null) {
+            investorWorkspaceService.requirePaidInvestorPass(investorUser,
+                    "Take a subscription pass inside your dashboard to send requests or access deal room actions.");
+        }
     }
 
     // ==================== INVESTOR DEAL ROOM, AUDIT, Q&A, ESCROW & CERTIFICATE ====================
@@ -263,6 +282,7 @@ public class FundraisingComplianceController {
             @RequestBody Map<String, Object> body
     ) {
         UserAccount investorUser = sessionAuthService.requireUser(request, UserRole.INVESTOR);
+        requirePaidInvestorIfPresent(investorUser);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(complianceService.recordAuditEvent(investorUser, dealOrReqId, request, body));
     }
@@ -283,6 +303,7 @@ public class FundraisingComplianceController {
             @RequestBody Map<String, Object> body
     ) {
         UserAccount investorUser = sessionAuthService.requireUser(request, UserRole.INVESTOR);
+        requirePaidInvestorIfPresent(investorUser);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(complianceService.postQaOrScheduleCall(investorUser, null, dealOrReqId, body));
     }
@@ -294,6 +315,7 @@ public class FundraisingComplianceController {
             @RequestBody Map<String, Object> body
     ) {
         UserAccount investorUser = sessionAuthService.requireUser(request, UserRole.INVESTOR);
+        requirePaidInvestorIfPresent(investorUser);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(complianceService.submitEscrowPayment(investorUser, dealOrReqId, request, body));
     }
@@ -305,6 +327,7 @@ public class FundraisingComplianceController {
             @RequestBody(required = false) Map<String, Object> body
     ) {
         UserAccount investorUser = sessionAuthService.requireUser(request, UserRole.INVESTOR);
+        requirePaidInvestorIfPresent(investorUser);
         Map<String, Object> payload = new LinkedHashMap<>(body != null ? body : Map.of());
         payload.put("action", "WITHDRAW");
         return complianceService.withdrawOrRefundDeal(investorUser, null, dealOrReqId, payload);

@@ -198,6 +198,75 @@
         });
     }
 
+    function resolveNotificationRoute(n) {
+        const typeStr = String(n?.type || '').toUpperCase();
+        const msgStr = String(n?.message || '');
+        const combined = `${typeStr} ${msgStr.toUpperCase()}`;
+
+        // Extract invitation ID from referenceId or message (#123) or match by creator name in accepted requests
+        let invId = n?.referenceId || n?.invitationId || n?.entityId || null;
+        if (!invId) {
+            const m = msgStr.match(/#(\d+)/);
+            if (m) invId = m[1];
+        }
+        if (!invId && Array.isArray(state.requests)) {
+            const lowerMsg = msgStr.toLowerCase();
+            const matched = state.requests.find((r) => {
+                const t = (state.talents || []).find((x) => String(x.id) === String(r.talentId));
+                const tName = (t?.fullName || r.talentName || '').toLowerCase();
+                return tName && lowerMsg.includes(tName);
+            });
+            if (matched) invId = matched.id;
+        }
+
+        if (typeStr.includes('INVITATION_ACCEPTED') || (combined.includes('ACCEPTED') && (combined.includes('INVIT') || combined.includes('COLLAB')))) {
+            return { page: 'brand-promotions', invitationId: invId, label: 'Open in Brand Promotions →' };
+        }
+        if (typeStr.includes('INVITATION_NEGOTIATED') || typeStr.includes('COUNTER_OFFER') || combined.includes('NEGOTIAT') || combined.includes('COUNTER-OFFER') || combined.includes('COUNTER OFFER')) {
+            return { page: 'invitations', invitationFilter: 'NEGOTIATED', label: 'Review Negotiation →' };
+        }
+        if (typeStr.includes('PRODUCT_RECEIVED') || typeStr.includes('SHIPMENT_UPDATE') || combined.includes('SHIPMENT') || combined.includes('PRODUCT RECEIVED') || combined.includes('SEEDING') || combined.includes('DELIVERED')) {
+            return { page: 'logistics', label: 'Open Logistics & Seeding →' };
+        }
+        if (typeStr.includes('SPONSORSHIP_UPDATE') || combined.includes('SPONSORSHIP')) {
+            return { page: 'sponsor-events', label: 'Open Sponsor Events →' };
+        }
+        if (typeStr.includes('CONTRACT_SIGNED') || combined.includes('CONTRACT') || combined.includes('EW-CON-')) {
+            return { page: 'contracts', label: 'Open Contracts →' };
+        }
+        if (combined.includes('DRAFT') || combined.includes('PROMO')) {
+            return { page: 'brand-promotions', invitationId: invId, label: 'Open Brand Promotions →' };
+        }
+        if (combined.includes('MESSAGE') || combined.includes('CHAT')) {
+            return { page: 'messages', label: 'Open Messages →' };
+        }
+        return null;
+    }
+
+    function markNotificationRead(nid) {
+        const notif = state.notifications.find((x) => String(x.id) === String(nid));
+        if (!notif || isNotifRead(notif)) return;
+        state.localUnreadOverrides.delete(String(nid));
+        notif.read = true;
+        syncUnreadBadges();
+        apiFetch(`/api/v1/brand/${getBrandId()}/notifications/${nid}/read`, { method: 'PATCH' }).catch(() => {});
+    }
+
+    function navigateByNotification(n) {
+        const route = resolveNotificationRoute(n);
+        if (!route || !route.page) return;
+        const setPageFn = window.ewBrandPortal?.setPage || window.setPage;
+        if (typeof setPageFn !== 'function') return;
+        setPageFn(route.page);
+        if (route.page === 'brand-promotions' && route.invitationId) {
+            setTimeout(() => window.EW_BRAND_PROMOS?.focusInvitation?.(route.invitationId), 120);
+        } else if (route.page === 'invitations' && route.invitationFilter) {
+            setTimeout(() => {
+                document.querySelector(`#invitationFilterPills [data-inv-filter="${route.invitationFilter}"]`)?.click();
+            }, 60);
+        }
+    }
+
     function renderNotifications() {
         const box = $('#notificationResults');
         const wrap = $('#raNotificationsWrap');
@@ -228,13 +297,15 @@
             const typeUpper = `${n.type || ''} ${n.message || ''}`.toUpperCase();
             const isContractSigned = typeUpper.includes('CONTRACT') && (typeUpper.includes('SIGNED') || typeUpper.includes('COUNTERSIGN'));
             const isSponsorshipAccepted = typeUpper.includes('SPONSORSHIP') && (typeUpper.includes('ACCEPTED') || typeUpper.includes('APPROVED'));
+            const route = resolveNotificationRoute(n);
 
             let quickActions = '';
             if (isContractSigned) {
                 quickActions += `<button type="button" class="button" data-ra-go="contracts" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Countersign Contract →</button>`;
-            }
-            if (isSponsorshipAccepted) {
+            } else if (isSponsorshipAccepted) {
                 quickActions += `<button type="button" class="button" data-ra-go="sponsor-events" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">Proceed to Payment / Dispatch →</button>`;
+            } else if (route) {
+                quickActions += `<button type="button" class="button secondary" data-ra-go="${esc(route.page)}" data-ra-nid="${esc(n.id)}" style="padding:7px 12px;font-size:12.5px">${esc(route.label)}</button>`;
             }
 
             const unreadDot = read
@@ -242,7 +313,7 @@
                 : '<span style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block;flex-shrink:0" aria-hidden="true"></span>';
 
             return `
-                <article class="card" style="${read ? '' : 'border:1px solid #bfdbfe;border-left:4px solid #2563eb;background:#f8fbff'}">
+                <article class="card ra-notif-card" data-ra-card-id="${esc(n.id)}" style="cursor:pointer;${read ? '' : 'border:1px solid #bfdbfe;border-left:4px solid #2563eb;background:#f8fbff'}">
                     <div class="card-top" style="gap:12px;align-items:flex-start">
                         <div style="min-width:0">
                             <h3 style="display:flex;align-items:center;gap:8px;margin:0">${unreadDot}<span>${esc(typeRaw)}</span></h3>
@@ -258,8 +329,21 @@
             `;
         }).join('');
 
+        box.querySelectorAll('.ra-notif-card').forEach((card) => {
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('[data-ra-toggle-read]') || e.target.closest('[data-ra-go]')) return;
+                const nid = String(card.dataset.raCardId || '');
+                const notif = state.notifications.find((x) => String(x.id) === nid);
+                if (!notif) return;
+                markNotificationRead(nid);
+                renderNotifications();
+                navigateByNotification(notif);
+            });
+        });
+
         box.querySelectorAll('[data-ra-toggle-read]').forEach((btn) => {
-            btn.onclick = async () => {
+            btn.onclick = async (e) => {
+                e.stopPropagation();
                 const nid = String(btn.dataset.raToggleRead);
                 const notif = state.notifications.find((x) => String(x.id) === nid);
                 if (!notif) return;
@@ -282,17 +366,18 @@
         });
 
         box.querySelectorAll('[data-ra-go]').forEach((btn) => {
-            btn.onclick = async () => {
-                const targetPage = btn.dataset.raGo;
+            btn.onclick = (e) => {
+                e.stopPropagation();
                 const nid = String(btn.dataset.raNid || '');
                 const notif = state.notifications.find((x) => String(x.id) === nid);
-                if (notif && !isNotifRead(notif)) {
-                    state.localUnreadOverrides.delete(nid);
-                    notif.read = true;
-                    apiFetch(`/api/v1/brand/${getBrandId()}/notifications/${nid}/read`, { method: 'PATCH' }).catch(() => {});
-                    syncUnreadBadges();
+                if (notif) {
+                    markNotificationRead(nid);
+                    renderNotifications();
+                    navigateByNotification(notif);
+                } else {
+                    const targetPage = btn.dataset.raGo;
+                    if (window.ewBrandPortal?.setPage) window.ewBrandPortal.setPage(targetPage);
                 }
-                if (window.ewBrandPortal?.setPage) window.ewBrandPortal.setPage(targetPage);
             };
         });
     }

@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 @Service
 public class InvestorWorkspaceService {
 
-    public static final int FREE_MONTHLY_REQUEST_LIMIT = 3;
+    public static final int FREE_MONTHLY_REQUEST_LIMIT = 0;
     public static final List<String> VALID_MODELS = List.of("Equity", "Revenue Share", "Co-Production", "Debt");
     public static final List<String> DEAL_STAGES = List.of(
             "REQUEST_SENT", "UNDER_REVIEW", "NDA_SIGNED", "INTEREST_EXPRESSED",
@@ -274,12 +274,19 @@ public class InvestorWorkspaceService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listInvestorRequests(UserAccount investorUser) {
+        InvestorProfile profile = portalBridgeService.ensureInvestorProfileForUser(investorUser);
+        String tier = refreshAndGetEffectiveTier(profile);
         List<InvestmentRequest> rows = requestRepo.findByInvestorUserIdOrderByIdDesc(investorUser.getId());
-        return enrichRequests(rows);
+        List<Map<String, Object>> enriched = enrichRequests(rows);
+        if ("FREE".equals(tier)) {
+            enriched.forEach(this::redactLockedInvestorItem);
+        }
+        return enriched;
     }
 
     @Transactional
     public Map<String, Object> respondToRequest(UserAccount investorUser, Long requestId, String actionRaw, String note) {
+        requirePaidInvestorPass(investorUser, "Take a subscription pass inside your dashboard to respond to investment requests.");
         InvestmentRequest req = requestRepo.findByIdAndInvestorUserId(requestId, investorUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Investment request not found."));
         String action = str(actionRaw).toUpperCase(Locale.ROOT);
@@ -455,9 +462,9 @@ public class InvestorWorkspaceService {
         Optional<InvestmentDeal> existingOpt = dealRepo.findByProjectIdAndInvestorUserId(projectId, investorUser.getId());
         boolean isNewOutgoing = existingOpt.isEmpty();
 
-        if (isNewOutgoing && "FREE".equals(tier) && invProfile.getMonthlyRequestsUsed() >= FREE_MONTHLY_REQUEST_LIMIT) {
+        if ("FREE".equals(tier)) {
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
-                    "Monthly limit of " + FREE_MONTHLY_REQUEST_LIMIT + " outgoing funding requests reached on FREE plan. Upgrade to PRO via Razorpay.");
+                    "Take a PRO or ENTERPRISE subscription pass inside your dashboard to send investment requests or inspect deals.");
         }
 
         String rawStage = str(body.get("dealStage")).toUpperCase(Locale.ROOT);
@@ -551,11 +558,18 @@ public class InvestorWorkspaceService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listInvestorDeals(UserAccount investorUser) {
-        return enrichDeals(dealRepo.findByInvestorUserIdOrderByUpdatedAtDescIdDesc(investorUser.getId()));
+        InvestorProfile profile = portalBridgeService.ensureInvestorProfileForUser(investorUser);
+        String tier = refreshAndGetEffectiveTier(profile);
+        List<Map<String, Object>> enriched = enrichDeals(dealRepo.findByInvestorUserIdOrderByUpdatedAtDescIdDesc(investorUser.getId()));
+        if ("FREE".equals(tier)) {
+            enriched.forEach(this::redactLockedInvestorItem);
+        }
+        return enriched;
     }
 
     @Transactional
     public Map<String, Object> updateDealStage(UserAccount investorUser, Long dealId, Map<String, Object> body) {
+        requirePaidInvestorPass(investorUser, "Take a subscription pass inside your dashboard to manage deals or send requests.");
         InvestmentDeal deal = dealRepo.findByIdAndInvestorUserId(dealId, investorUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
 
@@ -1428,17 +1442,17 @@ public class InvestorWorkspaceService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("projectId", p.getId());
         m.put("companyId", p.getCompanyId());
-        m.put("companyName", c != null ? c.getCompanyName() : nonBlank(p.getCastingCompanyName(), "Studio"));
-        m.put("companyCity", c != null ? nonBlank(c.getCity(), "") : nonBlank(p.getLocation(), ""));
+        m.put("companyName", hasPaidNdaTier ? (c != null ? c.getCompanyName() : nonBlank(p.getCastingCompanyName(), "Studio")) : ("Locked Studio #" + p.getCompanyId()));
+        m.put("companyCity", hasPaidNdaTier ? (c != null ? nonBlank(c.getCity(), "") : nonBlank(p.getLocation(), "")) : "Locked");
         m.put("companyVerified", c != null && c.isVerifiedBadge());
-        m.put("projectTitle", p.getProjectTitle());
+        m.put("projectTitle", hasPaidNdaTier ? p.getProjectTitle() : ("Locked Project #" + p.getId()));
         m.put("projectType", nonBlank(p.getProjectType(), ""));
         m.put("genre", nonBlank(p.getGenre(), nonBlank(p.getProjectType(), "")));
-        m.put("directorName", nonBlank(p.getDirectorName(), ""));
-        m.put("producerName", nonBlank(p.getProducerName(), ""));
+        m.put("directorName", hasPaidNdaTier ? nonBlank(p.getDirectorName(), "") : "Locked");
+        m.put("producerName", hasPaidNdaTier ? nonBlank(p.getProducerName(), "") : "Locked");
         m.put("projectLanguage", nonBlank(p.getProjectLanguage(), ""));
         m.put("storyline", unlocked ? nonBlank(p.getStoryline(), nonBlank(p.getProjectDetails(), "")) : "");
-        m.put("logline", nonBlank(p.getLogline(), nonBlank(p.getProjectDetails(), "")));
+        m.put("logline", hasPaidNdaTier ? nonBlank(p.getLogline(), nonBlank(p.getProjectDetails(), "")) : "Take a subscription pass inside your dashboard to view full pitch & cast details.");
         m.put("productionStage", nonBlank(p.getProductionStage(), nonBlank(p.getProjectStage(), "")));
         m.put("expectedTimeline", nonBlank(p.getExpectedTimeline(), ""));
         m.put("totalEstimatedBudget", unlocked && p.getTotalEstimatedBudget() != null ? p.getTotalEstimatedBudget() : BigDecimal.ZERO);
@@ -1465,11 +1479,12 @@ public class InvestorWorkspaceService {
         m.put("equityOrRevShareTerms", unlocked ? nonBlank(p.getEquityOrRevShareTerms(), "") : "Confidential — NDA Protected");
         m.put("hasPitchDeck", notBlank(p.getPitchDeckUrl()));
         m.put("pitchDeckUrl", unlocked ? nonBlank(p.getPitchDeckUrl(), "") : "");
-        m.put("projectPosterPath", nonBlank(p.getProjectPosterPath(), ""));
+        m.put("projectPosterPath", hasPaidNdaTier ? nonBlank(p.getProjectPosterPath(), "") : "");
         m.put("tags", nonBlank(p.getTags(), ""));
         m.put("postedDate", p.getPostedDate() != null ? p.getPostedDate().toString() : "");
         m.put("budgetBreakdown", unlocked ? getProjectBudgetBreakdown(p.getId()) : List.of());
         m.put("ndaRequired", true);
+        m.put("requiresPass", !hasPaidNdaTier);
         m.put("requiresUpgradeForNda", !hasPaidNdaTier);
         m.put("ndaSigned", ndaSigned);
         m.put("financialsUnlocked", unlocked);
@@ -1514,6 +1529,8 @@ public class InvestorWorkspaceService {
         m.put("planExpiryDate", p.getPlanExpiryDate() != null ? p.getPlanExpiryDate().toString() : "");
         m.put("monthlyRequestsUsed", p.getMonthlyRequestsUsed());
         m.put("monthlyRequestLimit", "FREE".equals(effectiveTier) ? FREE_MONTHLY_REQUEST_LIMIT : -1);
+        m.put("hasActivePass", !"FREE".equals(effectiveTier));
+        m.put("requiresPass", "FREE".equals(effectiveTier));
         m.put("priorityLevel", resolvePriorityLevel(effectiveTier));
         m.put("isPromoted", promoActive);
         m.put("promoted", promoActive);
@@ -1751,7 +1768,8 @@ public class InvestorWorkspaceService {
 
     @Transactional
     public Map<String, Object> getProjectPitchAndFinancials(UserAccount investorUser, Long projectId) {
-        InvestorProfile profile = portalBridgeService.ensureInvestorProfileForUser(investorUser);
+        InvestorProfile profile = requirePaidInvestorPass(investorUser,
+                "Take a subscription pass inside your dashboard to view full project pitch decks and financials.");
         CastingProject project = projectRepo.findById(projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
         CastingCompany company = companyRepo.findById(project.getCompanyId()).orElse(null);
@@ -1909,6 +1927,7 @@ public class InvestorWorkspaceService {
 
     @Transactional
     public Map<String, Object> signTermSheetAsInvestor(UserAccount investorUser, Long dealId, Map<String, Object> body) {
+        requirePaidInvestorPass(investorUser, "Take a subscription pass inside your dashboard to sign term sheets.");
         InvestmentDeal deal = dealRepo.findByIdAndInvestorUserId(dealId, investorUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
         boolean accepted = !body.containsKey("accepted")
@@ -2223,7 +2242,9 @@ public class InvestorWorkspaceService {
         m.put("monthlyRequestsUsed", used);
         m.put("monthlyRequestLimit", limit);
         m.put("monthlyRequestsRemaining", remaining);
-        m.put("quotaReached", limit > 0 && used >= limit);
+        m.put("hasActivePass", !"FREE".equals(tier));
+        m.put("requiresPass", "FREE".equals(tier));
+        m.put("quotaReached", "FREE".equals(tier) || (limit > 0 && used >= limit));
         m.put("isVerified", profile.isVerified());
         m.put("priorityLevel", resolvePriorityLevel(tier));
         m.put("canViewNdaPitchDecks", !"FREE".equals(tier));
@@ -2236,6 +2257,31 @@ public class InvestorWorkspaceService {
         m.put("promotionExpiryDate", profile.getPromotionExpiryDate() != null ? profile.getPromotionExpiryDate().toString() : "");
         m.put("promotionPackageCode", nonBlank(profile.getPromotionPackageCode(), ""));
         return m;
+    }
+
+    public InvestorProfile requirePaidInvestorPass(UserAccount investorUser, String message) {
+        InvestorProfile profile = portalBridgeService.ensureInvestorProfileForUser(investorUser);
+        if ("FREE".equals(refreshAndGetEffectiveTier(profile))) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    message != null ? message : "Take a subscription pass inside your dashboard to unlock projects and send requests.");
+        }
+        return profile;
+    }
+
+    private void redactLockedInvestorItem(Map<String, Object> m) {
+        if (m == null) return;
+        Object pid = m.get("projectId");
+        Object cid = m.get("castingCompanyId");
+        m.put("companyName", cid != null ? ("Locked Studio #" + cid) : "Locked Studio");
+        m.put("companyCity", "Locked");
+        m.put("companyLogoPath", "");
+        m.put("projectTitle", pid != null ? ("Locked Project #" + pid) : "Locked Project");
+        m.put("logline", "Take a subscription pass inside your dashboard to view full project pitch and details.");
+        if (m.containsKey("pitchMessage")) m.put("pitchMessage", "Take a subscription pass to view pitch message.");
+        if (m.containsKey("proposedTerms")) m.put("proposedTerms", "Confidential — Pass Required");
+        if (m.containsKey("expectedReturns")) m.put("expectedReturns", "Pass Required");
+        m.put("pitchDeckUrl", "");
+        m.put("requiresPass", true);
     }
 
     private Map<String, Object> buildPortfolioAnalytics(

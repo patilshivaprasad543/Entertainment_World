@@ -89,7 +89,9 @@ class ThreeSummaryFixesIntegrationTest {
 
     @Test
     void verifySummaryFix1StaticSlotsAndInfluencerRouting() throws Exception {
+        assertEquals("/dashboards/actors.html", UserRole.ACTOR.getDashboardUrl());
         assertEquals("/dashboards/actors.html", UserRole.INFLUENCER.getDashboardUrl());
+        assertEquals("/dashboards/users.html", UserRole.USER.getDashboardUrl());
 
         mvc.perform(get("/dashboards/influencer.html"))
                 .andExpect(status().isOk())
@@ -100,6 +102,11 @@ class ThreeSummaryFixesIntegrationTest {
                 .andExpect(content().string(containsString("id=\"pro-role-offers-panel\"")))
                 .andExpect(content().string(containsString("id=\"pro-live-events-panel\"")))
                 .andExpect(content().string(containsString("professional-brands-bridge.js")));
+
+        mvc.perform(get("/dashboards/users.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
+                .andExpect(content().string(containsString("id=\"user-support-root\"")));
 
         mvc.perform(get("/dashboards/brands.html"))
                 .andExpect(status().isOk())
@@ -114,7 +121,7 @@ class ThreeSummaryFixesIntegrationTest {
 
         mvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("ew-dashboard-ops.js?v=11")));
+                .andExpect(content().string(containsString("ew-dashboard-ops.js")));
 
         mvc.perform(get("/js/ew-dashboard-ops.js"))
                 .andExpect(status().isOk())

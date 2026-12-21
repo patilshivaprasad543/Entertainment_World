@@ -12,6 +12,23 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
+    const monogram = (name) => {
+        const words = String(name || 'BR').trim().split(/\s+/).filter(Boolean);
+        if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+        return String(name || 'BR').trim().slice(0, 2).toUpperCase() || 'BR';
+    };
+
+    const bindLogoFallbacks = (root) => {
+        if (!root) return;
+        root.querySelectorAll('.ew-contract-logo-img').forEach((img) => {
+            img.addEventListener('error', () => {
+                img.hidden = true;
+                const fb = img.parentElement?.querySelector('.ew-contract-logo-fallback');
+                if (fb) fb.hidden = false;
+            });
+        });
+    };
+
     const money = (v) => '₹' + Number(v || 0).toLocaleString('en-IN');
 
     async function api(url, opts = {}) {
@@ -94,13 +111,21 @@
             return;
         }
         listEl.classList.add('ew-bc-list-grid');
-        listEl.innerHTML = filtered.map((c) => `
+        listEl.innerHTML = filtered.map((c) => {
+            const logoUrl = String(c.companyLogoPath || c.brandLogoUrl || '').trim();
+            return `
             <article class="ew-bc-card ${selectedId === c.id ? 'is-selected' : ''}" data-bc-id="${c.id}">
                 <div class="ew-bc-card-head">
-                    <div style="min-width:0;">
-                        <span class="ew-bc-card-code">${esc(c.contractCode || ('#' + c.id))}</span>
-                        <h3 class="ew-bc-card-title">${esc(c.title)}</h3>
-                        <div class="ew-bc-card-brand">${esc(c.brandName)} · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+                    <div class="ew-bc-head-left">
+                        <div class="ew-contract-logo-wrap" data-logo-title="${esc(c.brandName || 'Brand Partner')}" data-logo-sub="Brand Contract Emblem" title="Click to view logo">
+                            ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(c.brandName || 'Brand')} logo" class="ew-contract-logo-img" loading="lazy">` : ''}
+                            <span class="ew-contract-logo-fallback"${logoUrl ? ' hidden' : ''}>${esc(monogram(c.brandName))}</span>
+                        </div>
+                        <div style="min-width:0;">
+                            <span class="ew-bc-card-code">${esc(c.contractCode || ('#' + c.id))}</span>
+                            <h3 class="ew-bc-card-title">${esc(c.title)}</h3>
+                            <div class="ew-bc-card-brand">${esc(c.brandName)} · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+                        </div>
                     </div>
                     <div class="ew-bc-badges">${statusBadge(c)}</div>
                 </div>
@@ -108,8 +133,9 @@
                     <span>Term: ${esc(c.startDate || 'TBD')} → ${esc(c.endDate || 'TBD')}</span>
                     <span class="ew-bc-card-amount">${money(c.paymentAmount)}</span>
                 </div>
-            </article>
-        `).join('');
+            </article>`;
+        }).join('');
+        bindLogoFallbacks(listEl);
         listEl.querySelectorAll('[data-bc-id]').forEach((el) => {
             el.addEventListener('click', () => {
                 const c = contracts.find((item) => String(item.id) === el.dataset.bcId);
@@ -199,14 +225,21 @@
               </div>`
             : '';
 
+        const heroLogoUrl = String(c.companyLogoPath || c.brandLogoUrl || '').trim();
         viewer.innerHTML = `
             <div class="ew-bc-detail-grid">
                 <div class="ew-bc-main-card">
                     <div class="ew-bc-hero">
-                        <div>
-                            <div class="ew-bc-hero-eyebrow">Contract ID: ${esc(c.contractCode || ('#' + c.id))}</div>
-                            <h2 class="ew-bc-hero-title">${esc(c.title)}</h2>
-                            <div class="ew-bc-hero-sub">Brand: <strong>${esc(c.brandName)}</strong> · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+                        <div class="ew-bc-head-left">
+                            <div class="ew-contract-logo-wrap ew-contract-logo-wrap--lg" data-logo-title="${esc(c.brandName || 'Brand Partner')}" data-logo-sub="Brand Contract Emblem" title="Click to view logo">
+                                ${heroLogoUrl ? `<img src="${esc(heroLogoUrl)}" alt="${esc(c.brandName || 'Brand')} logo" class="ew-contract-logo-img" loading="lazy">` : ''}
+                                <span class="ew-contract-logo-fallback"${heroLogoUrl ? ' hidden' : ''}>${esc(monogram(c.brandName))}</span>
+                            </div>
+                            <div>
+                                <div class="ew-bc-hero-eyebrow">Contract ID: ${esc(c.contractCode || ('#' + c.id))}</div>
+                                <h2 class="ew-bc-hero-title">${esc(c.title)}</h2>
+                                <div class="ew-bc-hero-sub">Brand: <strong>${esc(c.brandName)}</strong> · ${esc((c.templateType || '').replace(/_/g, ' '))}</div>
+                            </div>
                         </div>
                         <div class="ew-bc-hero-actions">
                             ${statusBadge(c)}
@@ -294,6 +327,7 @@
             </div>
         `;
 
+        bindLogoFallbacks(viewer);
         bindViewerEvents(c);
         loadProDeliverables(c.id);
     }

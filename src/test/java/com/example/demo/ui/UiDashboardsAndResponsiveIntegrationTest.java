@@ -35,6 +35,7 @@ class UiDashboardsAndResponsiveIntegrationTest {
     @Test
     void allWorkspaceDashboardsServeFormsNavigationResponsiveControlsAndLogoLightbox() throws Exception {
         List<String> dashboards = List.of(
+                "/dashboards/unified.html",
                 "/dashboards/actors.html",
                 "/dashboards/users.html",
                 "/dashboards/admin.html",
@@ -69,9 +70,10 @@ class UiDashboardsAndResponsiveIntegrationTest {
                     .andExpect(content().string(not(containsString("ew-site-chrome.css"))));
         }
 
-        // Responsive viewport & hamburger drawer toggles on primary portal dashboards
+        // Responsive viewport & hamburger drawer toggles on separate primary portal dashboards
         mvc.perform(get("/dashboards/actors.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/css/actors-special.css")))
                 .andExpect(content().string(containsString("name=\"viewport\"")))
                 .andExpect(content().string(containsString("id=\"ew-menu-toggle\"")))
                 .andExpect(content().string(containsString("id=\"ew-sidebar-backdrop\"")))
@@ -80,8 +82,12 @@ class UiDashboardsAndResponsiveIntegrationTest {
 
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
                 .andExpect(content().string(containsString("name=\"viewport\"")))
                 .andExpect(content().string(containsString("id=\"ew-menu-toggle\"")))
+                .andExpect(content().string(containsString("id=\"ew-sidebar-backdrop\"")))
+                .andExpect(content().string(containsString("id=\"complaint-form\"")))
+                .andExpect(content().string(containsString("data-view=\"support\"")))
                 .andExpect(content().string(containsString("id=\"user-profile-form\"")))
                 .andExpect(content().string(containsString("id=\"user-support-root\"")))
                 .andExpect(content().string(containsString("data-view=\"downloaded-movies\"")));
@@ -94,6 +100,7 @@ class UiDashboardsAndResponsiveIntegrationTest {
                 .andExpect(forwardedUrl("/WEB-INF/jsp/index.jsp"));
 
         List<String> loginPages = List.of(
+                "/unified-login.html",
                 "/actors-login.html",
                 "/admin-login.html",
                 "/investor-login.html",

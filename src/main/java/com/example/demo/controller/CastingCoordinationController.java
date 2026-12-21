@@ -54,7 +54,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "EVENT_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
         return coordService.searchEventManagers(q, city);
     }
 
@@ -67,7 +67,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "EVENT_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
         return coordService.listHostedEvents(q, city, eventType, companyUserId);
     }
 
@@ -79,7 +79,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "EVENT_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
         return coordService.getHostedEventAvailability(eventId, start, end);
     }
 
@@ -90,7 +90,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.listCompanyEventRequests(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), projectId, status);
+        return coordService.listCompanyEventRequests(requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE"), projectId, status);
     }
 
     @PostMapping("/event-coordination/requests")
@@ -158,7 +158,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.listCoordinationMessages(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), null, id);
+        return coordService.listCoordinationMessages(requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE"), null, id);
     }
 
     @PostMapping("/event-coordination/requests/{id}/messages")
@@ -182,7 +182,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
         return coordService.searchVendors(category, city, maxPrice, q);
     }
 
@@ -194,7 +194,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
         return coordService.getServiceVendorAvailability(vendorId, start, end);
     }
 
@@ -208,7 +208,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
         return coordService.listVendorServices(category, city, maxPrice, companyUserId, q);
     }
 
@@ -225,12 +225,12 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/bookings")
     public List<Map<String, Object>> listVendorBookings(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorBookings(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVendorBookings(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @GetMapping("/vendor-coordination/quotations")
     public List<Map<String, Object>> listVendorQuotations(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorQuotations(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVendorQuotations(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @PostMapping("/vendor-coordination/quotations/{id}/respond")
@@ -245,7 +245,7 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/payments")
     public List<Map<String, Object>> listVendorPayments(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorPayments(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVendorPayments(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @PostMapping("/vendor-coordination/payments/{id}/pay")
@@ -270,7 +270,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
         return coordService.searchVenues(city, venueType, guests, maxBudget, query);
     }
 
@@ -287,12 +287,12 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/venues/enquiries")
     public List<Map<String, Object>> listVenueEnquiries(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueEnquiries(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVenueEnquiries(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @GetMapping("/vendor-coordination/venues/quotations")
     public List<Map<String, Object>> listVenueQuotations(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueQuotations(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVenueQuotations(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @PostMapping("/vendor-coordination/venues/quotations/{id}/respond")
@@ -315,7 +315,7 @@ public class CastingCoordinationController {
 
     @GetMapping("/vendor-coordination/venues/bookings")
     public List<Map<String, Object>> listVenueBookings(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueBookings(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"));
+        return coordService.listVenueBookings(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
     }
 
     @PostMapping("/vendor-coordination/venues/bookings/{id}/confirm")
@@ -336,7 +336,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, "EVENT_MODULE", "VENDOR_MODULE");
+        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE", "VENDOR_MODULE");
         return coordService.getPartnerProfileAndWorks(partnerUserId, partnerType);
     }
 
@@ -360,12 +360,17 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.listUnifiedContacts(requireCastingMemberOrCompany(request, session), role, q);
+        CastingCompany c = requireCastingMemberOrCompany(request, session, false);
+        List<Map<String, Object>> list = coordService.listUnifiedContacts(c, role, q);
+        if (!authHelper.hasActivePass(c)) {
+            return list.stream().map(authHelper::redactLockedTalentMap).toList();
+        }
+        return list;
     }
 
     @GetMapping("/comms/conversations")
     public List<Map<String, Object>> listCommsConversations(HttpServletRequest request, HttpSession session) {
-        return coordService.listUnifiedConversations(requireCastingMemberOrCompany(request, session));
+        return coordService.listUnifiedConversations(requireCastingMemberOrCompany(request, session, false));
     }
 
     @GetMapping("/comms/threads/{partnerId}")
@@ -374,7 +379,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.getUnifiedConversation(requireCastingMemberOrCompany(request, session), partnerId);
+        return coordService.getUnifiedConversation(requireCastingMemberOrCompany(request, session, false), partnerId);
     }
 
     @PostMapping("/comms/threads/{partnerId}")
@@ -402,15 +407,29 @@ public class CastingCoordinationController {
     }
 
     private CastingCompany requireCastingMemberOrCompany(HttpServletRequest request, HttpSession session) {
+        return requireCastingMemberOrCompany(request, session, true);
+    }
+
+    private CastingCompany requireCastingMemberOrCompany(HttpServletRequest request, HttpSession session, boolean requirePaidPass) {
+        CastingCompany c;
         if (session != null && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
-            return authHelper.requirePaidDashboardCompany(session);
+            c = requirePaidPass ? authHelper.requirePaidDashboardCompany(session) : authHelper.requireDashboardCompany(session);
+            return c;
         }
         UserAccount castingUser = sessionAuthService.requireUser(request, UserRole.CASTING);
-        return bridgeService.resolveOrCreateCastingCompany(castingUser);
+        c = bridgeService.resolveOrCreateCastingCompany(castingUser);
+        if (requirePaidPass) {
+            authHelper.assertActivePass(c);
+        }
+        return c;
     }
 
     private CastingCompany requireCastingCompanyWithPerm(HttpServletRequest request, HttpSession session, String... anyPermissions) {
-        CastingCompany c = requireCastingMemberOrCompany(request, session);
+        return requireCastingCompanyWithPerm(request, session, true, anyPermissions);
+    }
+
+    private CastingCompany requireCastingCompanyWithPerm(HttpServletRequest request, HttpSession session, boolean requirePaidPass, String... anyPermissions) {
+        CastingCompany c = requireCastingMemberOrCompany(request, session, requirePaidPass);
         authHelper.requireTeamPermission(session, anyPermissions);
         return c;
     }

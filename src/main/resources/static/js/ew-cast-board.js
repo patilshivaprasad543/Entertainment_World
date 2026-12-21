@@ -778,6 +778,10 @@
   }
 
   async function assignActor({ applicationId = null, artistId = null, actingRequirementId = null, slotStatus = null, allowUnlock = false }) {
+    if (window.EW_HAS_ACTIVE_PASS && !window.EW_HAS_ACTIVE_PASS()) {
+      window.openPassRequiredModal?.('Take a subscription pass to assign actors or invite them to auditions.');
+      return;
+    }
     try {
       const res = await EW.api(`/api/dashboard/projects/${cbState.selectedProjectId}/cast-board/assign`, {
         method: 'POST',

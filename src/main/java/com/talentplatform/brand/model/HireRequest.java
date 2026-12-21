@@ -87,4 +87,32 @@ public class HireRequest {
     public void setStatus(HireRequestStatus status) { this.status = status; }
     public boolean isRequiresPhysicalShipment() { return requiresPhysicalShipment; }
     public void setRequiresPhysicalShipment(boolean requiresPhysicalShipment) { this.requiresPhysicalShipment = requiresPhysicalShipment; }
+
+    @Transient
+    public Long getInvitationId() { return id; }
+
+    @Transient
+    public Long getCreatorId() { return talentId; }
+
+    @Transient
+    public String getProjectName() { return campaignTitle != null && !campaignTitle.isBlank() ? campaignTitle : "Brand Collaboration"; }
+
+    @Transient
+    public BigDecimal getAgreedBudget() {
+        if ("PRODUCT_BARTER".equalsIgnoreCase(paymentStructure)) return BigDecimal.ZERO;
+        if (negotiatedPrice != null && negotiatedPrice.compareTo(BigDecimal.ZERO) > 0) return negotiatedPrice;
+        return budget != null ? budget : BigDecimal.ZERO;
+    }
+
+    @Transient
+    public String getPaymentTerms() { return paymentStructure; }
+
+    @Transient
+    public java.util.List<String> getDeliverablesList() {
+        if (deliverables == null || deliverables.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(deliverables.split("[,\\n]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
 }

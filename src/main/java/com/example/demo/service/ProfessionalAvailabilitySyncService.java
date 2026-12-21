@@ -223,10 +223,13 @@ public class ProfessionalAvailabilitySyncService {
                 out.put("bookingSource", "");
                 out.put("note", note);
                 out.put("manualOverride", pa.isManualOverride());
+                out.put("movieShootBooked", false);
+                out.put("promotionAvailable", true);
                 out.put("reason", prof.getFullName() + " is available on " + targetDate + (note.isEmpty() ? "." : " (" + note + ")."));
                 return out;
             }
             boolean isBooked = isBookingManaged(pa);
+            boolean movieShootBooked = isBooked && "MOVIE".equalsIgnoreCase(pa.getBookingSource());
             String note = pa.getNote() == null ? "" : pa.getNote().trim();
             String notePart = note.isEmpty() ? "" : " (" + note + ")";
             out.put("available", false);
@@ -236,7 +239,10 @@ public class ProfessionalAvailabilitySyncService {
             out.put("bookingSource", pa.getBookingSource() == null ? "" : pa.getBookingSource());
             out.put("note", note);
             out.put("manualOverride", pa.isManualOverride());
-            out.put("reason", prof.getFullName() + " is not available on " + targetDate + (isBooked ? " — booked" : " — marked " + st) + notePart + ".");
+            out.put("movieShootBooked", movieShootBooked);
+            out.put("promotionAvailable", movieShootBooked);
+            out.put("reason", prof.getFullName() + " is not available on " + targetDate + (isBooked ? " — booked" : " — marked " + st) + notePart
+                    + (movieShootBooked ? " (Promotions available on this date)." : "."));
             return out;
         }
 
@@ -245,8 +251,26 @@ public class ProfessionalAvailabilitySyncService {
         out.put("bookingSource", "");
         out.put("note", "");
         out.put("manualOverride", false);
+        out.put("movieShootBooked", false);
+        out.put("promotionAvailable", true);
         out.put("reason", prof.getFullName() + " is available on " + targetDate + ".");
         return out;
+    }
+
+    @Transactional
+    public Map<String, Object> checkAvailabilityForPurpose(UserAccount prof, LocalDate targetDate, String purpose) {
+        Map<String, Object> check = checkAvailabilityOnDate(prof, targetDate);
+        String p = purpose == null ? "" : purpose.trim().toUpperCase(Locale.ROOT);
+        boolean isPromotion = "PROMOTION".equals(p) || "PROMOTIONS".equals(p) || "BRAND".equals(p);
+        if (isPromotion && Boolean.TRUE.equals(check.get("promotionAvailable")) && !Boolean.TRUE.equals(check.get("available"))) {
+            Map<String, Object> out = new LinkedHashMap<>(check);
+            out.put("available", true);
+            out.put("status", "AVAILABLE");
+            out.put("purpose", "PROMOTION");
+            out.put("reason", prof.getFullName() + " has a Movie Shoot on " + targetDate + ", so promotions are available on this date.");
+            return out;
+        }
+        return check;
     }
 
     @Transactional
@@ -272,6 +296,8 @@ public class ProfessionalAvailabilitySyncService {
         String rawSt = a.getStatus() == null ? "AVAILABLE" : a.getStatus().trim().toUpperCase(Locale.ROOT);
         boolean isAvail = "AVAILABLE".equals(rawSt);
         boolean booked = !isAvail && isBookingManaged(a);
+        boolean movieShootBooked = booked && "MOVIE".equalsIgnoreCase(a.getBookingSource());
+        boolean promotionAvailable = isAvail || movieShootBooked;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", a.getId());
         m.put("date", a.getAvailableDate().toString());
@@ -279,6 +305,8 @@ public class ProfessionalAvailabilitySyncService {
         m.put("effectiveStatus", isAvail ? "AVAILABLE" : (booked ? "BOOKED" : "BLOCKED"));
         m.put("booked", booked);
         m.put("bookingSource", a.getBookingSource() == null ? "" : a.getBookingSource());
+        m.put("movieShootBooked", movieShootBooked);
+        m.put("promotionAvailable", promotionAvailable);
         m.put("manualOverride", a.isManualOverride());
         m.put("note", a.getNote() == null ? "" : a.getNote());
         return m;

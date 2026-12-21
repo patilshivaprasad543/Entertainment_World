@@ -331,17 +331,30 @@
             const card = document.createElement('article');
             card.className = 'ew-app-card';
             const display = u.organizationName ? `${u.fullName} (${u.organizationName})` : u.fullName;
+            const kycStatus = String(u.verificationStatus || 'PENDING').toUpperCase();
+            const statusLabel = !u.active
+                ? 'Suspended'
+                : (kycStatus === 'PENDING'
+                    ? 'Pending Approval'
+                    : (kycStatus === 'REJECTED' ? 'Rejected' : 'Approved • Active'));
+            const badgeClass = !u.active || kycStatus === 'REJECTED'
+                ? 'closed'
+                : (kycStatus === 'PENDING' ? 'pending' : 'shortlisted');
             card.innerHTML = `
                 <div class="ew-app-info">
                     <h3>${escapeHtml(display)} <span class="module-tag">${escapeHtml(u.roleDisplayName || u.role)}</span></h3>
-                    <div class="ew-app-meta">${escapeHtml(u.email)}${u.city ? ' • ' + escapeHtml(u.city) : ''} • KYC: ${escapeHtml(u.verificationStatus)}</div>
+                    <div class="ew-app-meta">${escapeHtml(u.email)}${u.city ? ' • ' + escapeHtml(u.city) : ''} • KYC: ${escapeHtml(kycStatus)}</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <span class="ew-badge ${u.active ? 'shortlisted' : 'closed'}">${u.active ? 'Active' : 'Suspended'}</span>
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm">${u.active ? 'Suspend' : 'Activate'}</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="ew-badge ${badgeClass}">${statusLabel}</span>
+                    ${kycStatus !== 'APPROVED' ? '<button type="button" class="action-btn btn-approve ew-usr-approve">Approve</button>' : ''}
+                    ${kycStatus === 'PENDING' ? '<button type="button" class="action-btn btn-reject ew-usr-reject">Reject</button>' : ''}
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ew-usr-suspend">${u.active ? 'Suspend' : 'Activate'}</button>
                 </div>
             `;
-            card.querySelector('button').addEventListener('click', async () => {
+            card.querySelector('.ew-usr-approve')?.addEventListener('click', () => updateDecision(u.id, 'approve'));
+            card.querySelector('.ew-usr-reject')?.addEventListener('click', () => updateDecision(u.id, 'reject'));
+            card.querySelector('.ew-usr-suspend')?.addEventListener('click', async () => {
                 try {
                     const action = u.active ? 'suspend' : 'reactivate';
                     await api(`/api/admin/users/${u.id}/${action}`, { method: 'POST' });
@@ -672,6 +685,19 @@
         });
     }
 
+    async function openSupportTicketPopout(ticketId, opts) {
+        if (!window.EWTicketModal) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = '/js/ew-ticket-modal.js?v=1';
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Failed to load ticket modal.'));
+                document.head.appendChild(s);
+            });
+        }
+        return window.EWTicketModal.open(ticketId, opts);
+    }
+
     async function loadComplaints() {
         try {
             cachedComplaints = await api('/api/admin/support-tickets');
@@ -697,20 +723,33 @@
             const isResolved = String(t.status || '').toUpperCase() === 'RESOLVED';
             const card = document.createElement('article');
             card.className = 'ew-app-card';
+            card.style.cursor = 'pointer';
+            card.setAttribute('role', 'button');
+            card.tabIndex = 0;
             card.innerHTML = `
                 <div class="ew-app-info">
                     <h3>${escapeHtml(t.subject)} <span class="module-tag">${escapeHtml(t.userRole || 'User')}</span></h3>
-                    <div class="ew-app-meta">From ${escapeHtml(t.userName)} • ${escapeHtml((t.createdAt || '').slice(0, 16))}</div>
+                    <div class="ew-app-meta">${escapeHtml(t.ticketCode || ('TKT-' + t.id))} • ${escapeHtml(t.category || 'GENERAL')} • ${escapeHtml(t.priority || 'MEDIUM')} • From ${escapeHtml(t.userName)} • ${escapeHtml((t.createdAt || '').slice(0, 16))}</div>
                     ${t.description ? `<p class="ew-app-note">${escapeHtml(t.description)}</p>` : ''}
                     ${t.adminResponse ? `<div class="ew-app-meta">Resolution: ${escapeHtml(t.adminResponse)}</div>` : ''}
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
                     <span class="ew-badge ${isResolved ? 'shortlisted' : 'audition'}">${escapeHtml(t.status)}</span>
-                    ${isResolved ? '' : '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm">Resolve</button>'}
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm admin-tkt-view-btn">View Details</button>
+                    ${isResolved ? '' : '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm admin-tkt-res-btn">Resolve</button>'}
                 </div>
             `;
-            const btn = card.querySelector('button');
-            btn?.addEventListener('click', async () => {
+            const openModal = () => openSupportTicketPopout(t.id, {
+                isAdmin: true,
+                onUpdated: () => Promise.all([loadComplaints(), loadOverviewMetrics()])
+            }).catch((err) => showToast(err.message));
+            card.querySelector('.admin-tkt-view-btn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openModal();
+            });
+            const btn = card.querySelector('.admin-tkt-res-btn');
+            btn?.addEventListener('click', async (e) => {
+                e.stopPropagation();
                 try {
                     await api(`/api/admin/support-tickets/${t.id}/resolve`, {
                         method: 'POST',
@@ -719,13 +758,36 @@
                     });
                     showToast('Support ticket marked resolved');
                     await Promise.all([loadComplaints(), loadOverviewMetrics()]);
+                    window.EWTicketModal?.refreshIfOpen?.(t.id);
                 } catch (err) {
                     showToast(err.message);
+                }
+            });
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.admin-tkt-res-btn')) return;
+                openModal();
+            });
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openModal();
                 }
             });
             container.appendChild(card);
         });
     }
+
+    window.addEventListener('ew:ticket-updated', () => {
+        loadComplaints();
+        loadOverviewMetrics();
+    });
+
+    setInterval(() => {
+        if (document.visibilityState === 'visible' && document.querySelector('[data-view-panel="complaints"].active')) {
+            loadComplaints();
+            window.EWTicketModal?.refreshIfOpen?.();
+        }
+    }, 15000);
 
     // ==================== ANNOUNCEMENTS ====================
     async function loadAnnouncements() {
