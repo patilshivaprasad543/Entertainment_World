@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Investor Dashboard — Entertainment World</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=14">
     <style>
         /* Entertainment World Investors · Cyber-Emerald (#10b981 / #34d399) & Dark Carbon Brushed Chrome Glass */
         :root {
@@ -131,7 +131,11 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.58), 0 2px 16px rgba(16, 185, 129, 0.09);
             backdrop-filter: blur(20px) saturate(140%);
             -webkit-backdrop-filter: blur(20px) saturate(140%);
+            padding: 0 16px;
+            gap: 10px;
         }
+        .ew-topbar-nav { gap: 4px; flex: 1 1 auto; min-width: 0; justify-content: center; }
+        .ew-topbar-right { gap: 8px; flex-shrink: 0; }
         .ew-brand-logo {
             width: 42px;
             height: 42px;
@@ -147,14 +151,16 @@
         .ew-topbar-link {
             color: #94a3b8;
             border-radius: 9px;
-            font-size: 0.77rem;
+            padding: 6px 8px;
+            font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
+            white-space: nowrap;
             transition: color .18s, background .18s, box-shadow .18s;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
         .ew-topbar-link svg { flex-shrink: 0; }
         .ew-topbar-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
@@ -168,10 +174,12 @@
             border: 1px solid rgba(248, 113, 113, 0.62) !important;
             color: #ffffff !important;
             border-radius: 10px !important;
-            font-size: 0.77rem !important;
+            padding: 7px 14px !important;
+            font-size: 0.76rem !important;
             font-weight: 800 !important;
             text-transform: uppercase !important;
             letter-spacing: 0.05em !important;
+            white-space: nowrap !important;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 18px rgba(239, 68, 68, 0.28) !important;
         }
         .ew-topbar-signout:hover {

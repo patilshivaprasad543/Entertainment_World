@@ -106,7 +106,7 @@ class EventPriorityBookingIntegrationTest {
     void enforcesSubscriptionTierPassQuotaPriorityReserveWindowAndUiBadges() throws Exception {
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("users-dashboard.js?v=45")))
+                .andExpect(content().string(containsString("users-dashboard.js?v=46")))
                 .andExpect(content().string(containsString("ew-invoice-pdf.js?v=6")));
 
         mvc.perform(get("/js/users-dashboard.js"))

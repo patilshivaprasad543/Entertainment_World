@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -48,6 +49,24 @@ class UiDashboardsAndResponsiveIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("ew-logo-lightbox.js")))
                     .andExpect(content().string(containsString("ew-logo.png")));
+        }
+
+        // Logged-in workspace dashboards must not embed the public index footer/chrome script
+        List<String> loggedInWorkspaces = List.of(
+                "/dashboards/actors.html",
+                "/dashboards/users.html",
+                "/dashboards/admin.html",
+                "/dashboards/brands.html",
+                "/dashboards/events.html",
+                "/dashboards/investor.html",
+                "/dashboards/vendors.html",
+                "/dashboard.html"
+        );
+        for (String workspace : loggedInWorkspaces) {
+            mvc.perform(get(workspace))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("ew-site-chrome.js"))))
+                    .andExpect(content().string(not(containsString("ew-site-chrome.css"))));
         }
 
         // Responsive viewport & hamburger drawer toggles on primary portal dashboards

@@ -1156,6 +1156,68 @@ public class VenueManagementService {
         return toQuotationMap(saved);
     }
 
+    @Transactional
+    public Map<String, Object> respondToCounterOffer(UserAccount vendor, Long quotationId, String decisionRaw) {
+        VenueQuotation q = quotationRepository.findByIdAndVendor(quotationId, vendor)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found."));
+        BigDecimal counter = q.getCounterOfferAmount();
+        if (counter == null || counter.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No active counteroffer on this quotation.");
+        }
+        String decision = decisionRaw == null ? "" : decisionRaw.trim().toUpperCase();
+        if (!Set.of("ACCEPT", "ACCEPTED", "REJECT", "REJECTED", "DECLINE").contains(decision)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Decision must be ACCEPT or REJECT.");
+        }
+
+        if ("ACCEPT".equals(decision) || "ACCEPTED".equals(decision)) {
+            BigDecimal agreedTotal = counter.max(BigDecimal.ZERO);
+            BigDecimal currentAdv = q.getAdvanceAmount() == null ? BigDecimal.ZERO : q.getAdvanceAmount();
+            BigDecimal updatedAdv = currentAdv.min(agreedTotal).max(BigDecimal.ZERO);
+            q.setVenueRentalPrice(agreedTotal);
+            q.setAdditionalCharges(BigDecimal.ZERO);
+            q.setDecorationCharges(BigDecimal.ZERO);
+            q.setCateringCharges(BigDecimal.ZERO);
+            q.setDiscount(BigDecimal.ZERO);
+            q.setTaxAmount(BigDecimal.ZERO);
+            q.setTotalAmount(agreedTotal);
+            q.setAdvanceAmount(updatedAdv);
+            q.setRemainingAmount(agreedTotal.subtract(updatedAdv).max(BigDecimal.ZERO));
+            q.setCounterOfferAmount(null);
+            q.setStatus("SENT");
+            q.setUpdatedAt(LocalDateTime.now());
+            VenueQuotation saved = quotationRepository.save(q);
+            if (saved.getEnquiry() != null && saved.getEnquiry().getRequester() != null) {
+                notificationRepository.save(new VendorNotification(
+                        saved.getEnquiry().getRequester(),
+                        "Counteroffer Accepted (" + saved.getQuotationCode() + ")",
+                        vendor.getFullName() + " accepted your counteroffer of INR " + agreedTotal
+                                + " for " + saved.getVenue().getVenueName() + ". You can now confirm & pay.",
+                        "QUOTATION_COUNTEROFFER_ACCEPTED",
+                        saved.getId()
+                ));
+            }
+            return toQuotationMap(saved);
+        }
+
+        q.setCounterOfferAmount(null);
+        if (q.getStatus() == null || q.getStatus().isBlank()) {
+            q.setStatus("SENT");
+        }
+        q.setUpdatedAt(LocalDateTime.now());
+        VenueQuotation saved = quotationRepository.save(q);
+        if (saved.getEnquiry() != null && saved.getEnquiry().getRequester() != null) {
+            notificationRepository.save(new VendorNotification(
+                    saved.getEnquiry().getRequester(),
+                    "Counteroffer Declined (" + saved.getQuotationCode() + ")",
+                    vendor.getFullName() + " declined the counteroffer of INR " + counter
+                            + ". Original quotation INR " + saved.getTotalAmount() + " remains open.",
+                    "QUOTATION_COUNTEROFFER_DECLINED",
+                    saved.getId()
+            ));
+        }
+        return toQuotationMap(saved);
+    }
+
     @Transactional(readOnly = true)
     public byte[] generateQuotationPdf(UserAccount vendor, Long quotationId) {
         VenueQuotation q = quotationRepository.findByIdAndVendor(quotationId, vendor)
@@ -2012,6 +2074,8 @@ public class VenueManagementService {
         m.put("remainingAmount", q.getRemainingAmount());
         m.put("validUntil", q.getValidUntil() != null ? q.getValidUntil().toString() : null);
         m.put("termsAndConditions", q.getTermsAndConditions());
+        m.put("counterOfferAmount", q.getCounterOfferAmount());
+        m.put("organizerNote", q.getOrganizerNote());
         m.put("status", q.getStatus());
         VenueBooking linkedVb = q.getVendor() != null ? bookingRepository.findByVendorOrderByIdDesc(q.getVendor()).stream()
                 .filter(b -> b.getQuotation() != null && Objects.equals(b.getQuotation().getId(), q.getId()))

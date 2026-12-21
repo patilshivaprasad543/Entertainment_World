@@ -558,4 +558,106 @@ class VendorDashboardAllButtonsTest {
         assertTrue(notifBody.contains("ACCOUNT_REACTIVATED") || notifBody.contains("Account Reactivated"),
                 "Expected Admin reactivation notification in vendor notifications: " + notifBody);
     }
+
+    @Test
+    void vendorCounterofferRespondAcceptsAndDeclinesQuotations() throws Exception {
+        MockMvc mvc = mockMvc();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        MockHttpSession vendorSession = registerAndLoginVendor(mvc, "vendor.co." + suffix + "@example.com");
+        UserAccount vendorAcc = userAccountRepository.findByEmailAndRole("vendor.co." + suffix + "@example.com", UserRole.VENDOR).orElseThrow();
+        MockHttpSession orgSession = createAndLoginRole(mvc, UserRole.EVENT_MANAGEMENT, "/api/auth/events/login",
+                "org.co." + suffix + "@example.com", "Organizer Counteroffer", vendorAcc.getPassword());
+
+        MvcResult venueRes = mvc.perform(post("/api/vendor/venues").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.ofEntries(
+                                Map.entry("venueName", "Counteroffer Arena " + suffix),
+                                Map.entry("venueType", "BANQUET_HALL"),
+                                Map.entry("description", "Counteroffer test venue"),
+                                Map.entry("country", "India"),
+                                Map.entry("state", "Telangana"),
+                                Map.entry("city", "Hyderabad"),
+                                Map.entry("areaLocality", "Madhapur"),
+                                Map.entry("address", "Plot 9"),
+                                Map.entry("pincode", "500081"),
+                                Map.entry("mapLink", "https://maps.google.com/?q=17.44,78.39"),
+                                Map.entry("contactCountryCode", "+91"),
+                                Map.entry("contactNumber", "9876543299"),
+                                Map.entry("venueCategory", "Indoor"),
+                                Map.entry("pricePerDay", 50000),
+                                Map.entry("seatingCapacity", 200)
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long venueId = mapper.readTree(venueRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult enqRes = mvc.perform(post("/api/organizer/venues/" + venueId + "/enquiries").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "eventDate", LocalDate.now().plusDays(15).toString(),
+                                "guestCount", 120,
+                                "message", "Counteroffer enquiry"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long enquiryId = mapper.readTree(enqRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult qtRes = mvc.perform(post("/api/vendor/quotations").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "venueId", venueId,
+                                "enquiryId", enquiryId,
+                                "venueRentalPrice", 50000,
+                                "advanceAmount", 10000,
+                                "status", "SENT"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long quotationId = mapper.readTree(qtRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Organizer sends counteroffer, Vendor declines -> original amount preserved & counteroffer cleared
+        mvc.perform(post("/api/organizer/venues/quotations/" + quotationId + "/respond").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "action", "COUNTEROFFER",
+                                "counterOfferAmount", 35000,
+                                "note", "Can you do 35k?"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quotation.counterOfferAmount").value(35000));
+
+        mvc.perform(post("/api/vendor/quotations/" + quotationId + "/counteroffer-respond").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("decision", "REJECT"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAmount").value(50000))
+                .andExpect(jsonPath("$.status").value("SENT"))
+                .andExpect(jsonPath("$.counterOfferAmount").value(org.hamcrest.Matchers.nullValue()));
+
+        // Organizer sends new counteroffer, Vendor accepts -> agreed amount updates total & remaining
+        mvc.perform(post("/api/organizer/venues/quotations/" + quotationId + "/respond").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "action", "COUNTEROFFER",
+                                "counterOfferAmount", 42000,
+                                "note", "How about 42k?"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quotation.counterOfferAmount").value(42000));
+
+        mvc.perform(get("/api/vendor/multi/quotations").session(vendorSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].counterOfferAmount").value(42000));
+
+        mvc.perform(post("/api/vendor/quotations/" + quotationId + "/counteroffer-respond").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("decision", "ACCEPT"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAmount").value(42000))
+                .andExpect(jsonPath("$.advanceAmount").value(10000))
+                .andExpect(jsonPath("$.remainingAmount").value(32000))
+                .andExpect(jsonPath("$.status").value("SENT"))
+                .andExpect(jsonPath("$.counterOfferAmount").value(org.hamcrest.Matchers.nullValue()));
+    }
 }

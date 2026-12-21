@@ -242,6 +242,16 @@ public class VendorVenueController {
         return venueService.updateQuotationStatus(vendor, id, body.get("status"));
     }
 
+    @PostMapping("/quotations/{id}/counteroffer-respond")
+    public Map<String, Object> respondToCounterOffer(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
+        return venueService.respondToCounterOffer(vendor, id, body != null ? body.get("decision") : null);
+    }
+
     @GetMapping("/quotations/{id}/pdf")
     public ResponseEntity<byte[]> downloadQuotationPdf(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);

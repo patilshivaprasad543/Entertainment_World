@@ -35,7 +35,7 @@
     function redirectToLogin() {
         if (sessionKey) sessionStorage.removeItem(sessionKey);
         const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
-            ? '/influencer-login.html'
+            ? '/actors-login.html'
             : loginUrl;
         window.location.href = targetLogin;
     }
@@ -104,7 +104,7 @@
         }
         if (sessionKey) sessionStorage.removeItem(sessionKey);
         const targetLogin = (activeSessionRole === 'INFLUENCER' && loginUrl === '/actors-login.html')
-            ? '/influencer-login.html'
+            ? '/actors-login.html'
             : loginUrl;
         window.location.href = targetLogin;
     }

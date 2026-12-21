@@ -153,6 +153,7 @@ body {
     font-weight: 500;
     cursor: pointer;
     padding: 6px 2px;
+    white-space: nowrap;
     transition: color 0.16s ease;
 }
 
@@ -168,6 +169,7 @@ body {
     padding: 7px 15px;
     font-size: 0.82rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: background 0.16s ease;
 }
@@ -399,7 +401,7 @@ body {
     max-width: 1280px;
     margin: 0 auto;
     min-height: 100vh;
-    padding: calc(var(--ew-topbar-h) + 22px) 24px 48px;
+    padding: calc(var(--ew-topbar-h) + 22px) 24px 84px;
 }
 
 /* Right Floating Card Navigation */

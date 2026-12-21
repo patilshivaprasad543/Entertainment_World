@@ -1,7 +1,16 @@
 (() => {
     'use strict';
 
+    function isDashboardPage() {
+        const path = (window.location.pathname || '').toLowerCase();
+        if (path.startsWith('/dashboards/') || path === '/dashboard.html') return true;
+        return Boolean(document.querySelector(
+            '.ew-topbar, .topbar, .ew-navbar, .studio-topbar, header.ew-header, header.ew-navbar, .ew-shell, .app-layout, .dash-shell, #vendor-sidebar, #org-sidebar, #workspaceSide'
+        ));
+    }
+
     function injectSiteHeader() {
+        if (isDashboardPage()) return;
         if (document.querySelector('.ew-site-header')) return;
         const hasDashboardTopbar = Boolean(document.querySelector('.ew-topbar, .topbar, .ew-navbar, .studio-topbar, header.ew-header, header.ew-navbar'));
         if (hasDashboardTopbar) return;
@@ -35,6 +44,10 @@
     }
 
     function injectSiteFooter() {
+        if (isDashboardPage()) {
+            document.getElementById('ew-site-footer')?.remove();
+            return;
+        }
         if (document.querySelector('.ew-site-footer, footer.ew-footer')) return;
         const footer = document.createElement('footer');
         footer.className = 'ew-site-footer';

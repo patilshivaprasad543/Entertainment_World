@@ -985,6 +985,8 @@ public class MultiCategoryVendorService {
             row.put("paidAmount", linkedVb != null && linkedVb.getAdvancePaid() != null ? linkedVb.getAdvancePaid() : BigDecimal.ZERO);
             row.put("paymentStatus", linkedVb != null ? nonBlankOr(linkedVb.getPaymentStatus(), "PENDING") : "PENDING");
             row.put("validUntil", vq.getValidUntil() != null ? vq.getValidUntil().toString() : null);
+            row.put("counterOfferAmount", vq.getCounterOfferAmount());
+            row.put("organizerNote", vq.getOrganizerNote());
             row.put("status", normalizeStatus(vq.getStatus()));
             row.put("createdAt", vq.getCreatedAt() != null ? vq.getCreatedAt().toString() : null);
             all.add(row);

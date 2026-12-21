@@ -146,7 +146,7 @@
     </div>
 
     <script src="${pageContext.request.contextPath}/js/ew-unified-rope-bg.js"></script>
-    <script src="${pageContext.request.contextPath}/js/home-jsp.js"></script>
+    <script src="${pageContext.request.contextPath}/js/home-jsp.js?v=2"></script>
 <script src="${pageContext.request.contextPath}/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>
