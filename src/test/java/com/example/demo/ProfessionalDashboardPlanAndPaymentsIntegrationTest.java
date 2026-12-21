@@ -487,7 +487,7 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/images/ew-logo.png")))
                 .andExpect(content().string(containsString("/js/ew-logo-lightbox.js")))
-                .andExpect(content().string(containsString("Sign In to Unified Dashboard")));
+                .andExpect(content().string(containsString("Sign In to Professional Dashboard")));
 
         mvc.perform(get("/actors-login.html"))
                 .andExpect(status().isOk())

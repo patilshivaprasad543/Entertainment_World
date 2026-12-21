@@ -915,7 +915,7 @@ public class RoleAuthService {
             return error(HttpStatus.FORBIDDEN,
                     "Your registration is waiting for Admin approval.");
         }
-        if (effectiveRole != UserRole.ADMIN && status == VerificationStatus.REJECTED) {
+        if (!skipPendingApproval && status == VerificationStatus.REJECTED) {
             String reason = user.getRejectionReason();
             return error(HttpStatus.FORBIDDEN,
                     "Your registration was rejected by Admin"

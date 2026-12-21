@@ -1692,17 +1692,6 @@
                 <div id="movie-promotions-list" class="ew-card-stack"></div>
             </section>
 
-            <!-- 4e. Brand Campaigns, Direct Hire & Product Seeding -->
-            <section class="ew-view" data-view-panel="brand-campaigns">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Brand Campaigns, Direct Hire &amp; Seeding</h1>
-                        <p class="ew-page-subtitle">Apply to Brand Direct Hire roles &amp; campaigns, submit deliverables, track product seeding logistics &amp; promotional videos</p>
-                    </div>
-                </div>
-                <div id="pro-live-brands-panel"></div>
-            </section>
-
             <!-- 4f. Influencer Brand Promotions Studio -->
             <section class="ew-view" data-view-panel="brand-promotions">
                 <div id="influencer-brand-promotions-root"></div>
@@ -1819,6 +1808,49 @@
                     </div>
                 </div>
                 <div id="categories-grid" class="ew-card-stack"></div>
+            </section>
+
+            <!-- Promotional Videos Hub (Movies & Brands) -->
+            <section class="ew-view" data-view-panel="promo-videos-hub">
+                <div class="ew-page-header">
+                    <div>
+                        <span class="ew-pay-eyebrow">Movie Trailers &bull; Brand Campaigns</span>
+                        <h1>Promotional Videos</h1>
+                        <p class="ew-page-subtitle">Watch and download uploaded promotional videos from approved Movie Studios and Brand Partners</p>
+                    </div>
+                    <button type="button" id="ppv-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Videos</button>
+                </div>
+                <div class="ew-subtabs" id="ppv-subtabs">
+                    <button type="button" class="ew-subtab active" data-ppv-tab="all">All Videos (<span id="ppv-count-all">0</span>)</button>
+                    <button type="button" class="ew-subtab" data-ppv-tab="movie">Movie Promotions (<span id="ppv-count-movie">0</span>)</button>
+                    <button type="button" class="ew-subtab" data-ppv-tab="brand">Brand Promotions (<span id="ppv-count-brand">0</span>)</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="ppv-search-input" class="ew-input ew-search-input" type="search" placeholder="Search movie trailers, brand videos, studios, or offer codes...">
+                </div>
+                <div id="ppv-videos-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- Events & Passes (Professional Ticket Booking) -->
+            <section class="ew-view" data-view-panel="buy-event-passes">
+                <div class="ew-page-header">
+                    <div>
+                        <span class="ew-pay-eyebrow">Live Shows &bull; Premieres &bull; Award Nights</span>
+                        <h1>Events &amp; Passes</h1>
+                        <p class="ew-page-subtitle">Discover upcoming premieres &amp; live shows, book passes, and download your digital event tickets</p>
+                    </div>
+                    <button type="button" id="pep-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Events</button>
+                </div>
+                <div id="pep-quota-banner"></div>
+                <div class="ew-subtabs" id="pep-subtabs">
+                    <button type="button" class="ew-subtab active" data-pep-tab="explore">Explore Events</button>
+                    <button type="button" class="ew-subtab" data-pep-tab="upcoming">Upcoming Events</button>
+                    <button type="button" class="ew-subtab" data-pep-tab="tickets">My Event Tickets (<span id="pep-tickets-count">0</span>)</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="pep-search-input" class="ew-input ew-search-input" type="search" placeholder="Search events, venues, cities, or organizers...">
+                </div>
+                <div id="pep-events-grid" class="ew-cards-grid"></div>
             </section>
 
             <!-- 7. My Career -->
@@ -2284,12 +2316,23 @@
                     <span id="event-inv-nav-badge" class="ew-nav-badge">0</span>
                 </button>
 
-                <button type="button" class="ew-nav-item" data-view="brand-campaigns">
+                <button type="button" class="ew-nav-item" data-view="buy-event-passes">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
-                        <circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle>
+                        <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4V8z" fill="#b91c1c"></path>
+                        <line x1="9" y1="6.5" x2="9" y2="17.5" stroke="#fde68a" stroke-width="1.8" stroke-dasharray="2 2"></line>
+                        <circle cx="15" cy="12" r="2" fill="#fde68a"></circle>
                     </svg>
-                    <span>Brand Campaigns &amp; Seeding</span>
+                    <span>Buy Event Passes</span>
+                    <span id="pep-nav-badge" class="ew-nav-badge" hidden>0</span>
+                </button>
+
+                <button type="button" class="ew-nav-item" data-view="promo-videos-hub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#b91c1c"></rect>
+                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fde68a"></rect>
+                        <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                    </svg>
+                    <span>Promotional Videos</span>
                 </button>
 
                 <button type="button" class="ew-nav-item" data-view="brand-promotions">
@@ -2668,8 +2711,8 @@
     <script src="/js/brand-follow-network.js?v=1"></script>
     <script id="ew-unified-boot" src="/js/unified-dashboard-boot.js?v=6"
         data-common-before="/js/dashboard.js?v=7"
-        data-user-scripts="/js/users-dashboard.js?v=47"
-        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=71,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=13,/js/professional-brand-promotions.js?v=5,/js/professional-brand-contracts.js?v=13,/js/professional-modules.js?v=4"
+        data-user-scripts="/js/users-dashboard.js?v=48"
+        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=77,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=14,/js/professional-brand-promotions.js?v=6,/js/professional-brand-contracts.js?v=14,/js/professional-modules.js?v=4,/js/professional-event-passes.js?v=1,/js/professional-promo-videos.js?v=1"
         data-common-after="/js/shared-platform-hub.js?v=40,/js/ai-chatbot.js?v=4"></script>
     <script>
         (() => {

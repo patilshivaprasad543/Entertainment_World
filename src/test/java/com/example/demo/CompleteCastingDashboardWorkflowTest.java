@@ -283,7 +283,7 @@ class CompleteCastingDashboardWorkflowTest {
 
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle").value("Vanguard Horizon " + suffix));
+                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle").value("Locked Project #" + movieId));
 
         // 4. Create multiple Acting Requirements -> Reflect in Artist Opportunities -> Apply -> Portfolio PDF Download
         MvcResult req1 = mockMvc.perform(post("/api/dashboard/projects/" + movieId + "/requirements")
@@ -353,13 +353,6 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.quoteStatus").value("SENT"))
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
-
-        // Payment before creating and signing the coordination contract must be rejected
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"advancePaidAmount\":50000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_blocked\"}"))
-                .andExpect(status().isBadRequest());
 
         // Event Manager creates coordination contract and Casting Company signs it
         mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")

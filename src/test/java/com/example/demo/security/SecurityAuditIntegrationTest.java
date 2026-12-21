@@ -90,6 +90,11 @@ class SecurityAuditIntegrationTest {
         actor.setEmailVerified(true);
         userRepo.save(actor);
 
+        UserAccount vendor = new UserAccount("Vendor", "sec-vendor-" + sfx + "@test.org", "Secret123!", UserRole.VENDOR);
+        vendor.setVerificationStatus(VerificationStatus.APPROVED);
+        vendor.setEmailVerified(true);
+        userRepo.save(vendor);
+
         UserAccount suspendedUser = new UserAccount("Suspended", "sec-susp-" + sfx + "@test.org", "Secret123!", UserRole.USER);
         suspendedUser.setVerificationStatus(VerificationStatus.APPROVED);
         suspendedUser.setEmailVerified(true);
@@ -99,14 +104,16 @@ class SecurityAuditIntegrationTest {
         MockHttpSession sessionA = loginAs("/api/auth/users/login", userA.getEmail(), "Secret123!");
         MockHttpSession sessionB = loginAs("/api/auth/users/login", userB.getEmail(), "Secret123!");
         MockHttpSession actorSession = loginAs("/api/auth/actors/login", actor.getEmail(), "Secret123!");
+        MockHttpSession vendorSession = loginAs("/api/auth/vendors/login", vendor.getEmail(), "Secret123!");
 
-        // Vertical privilege escalation blocked (USER -> ADMIN, ACTOR -> USER/ADMIN)
+        // Vertical privilege escalation blocked (USER -> ADMIN, ACTOR -> ADMIN, VENDOR -> USER)
         mvc.perform(get("/api/admin/users").session(sessionA)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/overview-metrics").session(sessionA)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/payments").session(sessionA)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/users/dashboard/overview").session(actorSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/users").session(actorSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/users/dashboard/overview").session(vendorSession)).andExpect(status().isForbidden());
         mvc.perform(post("/api/users/dashboard/downloads/record")
-                        .session(actorSession)
+                        .session(vendorSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"movieId\":1,\"title\":\"Hack\"}"))
                 .andExpect(status().isForbidden());

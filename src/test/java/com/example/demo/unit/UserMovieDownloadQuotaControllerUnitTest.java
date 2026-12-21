@@ -81,7 +81,7 @@ class UserMovieDownloadQuotaControllerUnitTest {
         activeSub.setUser(user);
         activeSub.setPlan(standardPlan);
 
-        when(sessionAuthService.requireUser(request, UserRole.USER)).thenReturn(user);
+        when(sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER)).thenReturn(user);
     }
 
     @Test

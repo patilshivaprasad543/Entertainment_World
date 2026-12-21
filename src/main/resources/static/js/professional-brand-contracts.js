@@ -535,33 +535,33 @@
         const s = c.shipment;
         if (!c.requiresPhysicalShipment && !s) return '';
         if (!s) {
-            return `<div style="padding:12px;border-radius:12px;background:rgba(59,130,246,0.14);border:1px solid rgba(147,197,253,0.35);color:#f3e6e0;margin-bottom:14px;font-size:13px">
+            return `<div style="padding:12px 14px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;margin-bottom:14px;font-size:13px">
                 <strong>📦 Physical Product Seeding Required</strong>
-                <div class="ew-meta-note" style="margin-top:4px">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
+                <div style="margin-top:4px;color:#4a2c2a">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
             </div>`;
         }
         const stLabel = String(s.status || 'PENDING_DISPATCH').replace(/_/g, ' ');
         const isDelivered = s.status === 'DELIVERED';
         const confirmed = Boolean(s.confirmedReceivedAt);
-        return `<div style="padding:13px;border-radius:12px;background:${confirmed ? 'rgba(16,185,129,0.14)' : (isDelivered ? 'rgba(245,158,11,0.16)' : 'rgba(59,130,246,0.14)')};border:1px solid ${confirmed ? 'rgba(110,231,183,0.38)' : (isDelivered ? 'rgba(253,230,138,0.40)' : 'rgba(147,197,253,0.38)')};color:#f3e6e0;margin-bottom:16px">
+        return `<div style="padding:14px 16px;border-radius:14px;background:#fffdf9;border:1px solid rgba(139,26,26,0.18);border-top:3px solid ${confirmed ? '#15803d' : (isDelivered ? '#d97706' : '#2563eb')};color:#4a2c2a;margin-bottom:16px;box-shadow:0 4px 14px rgba(139,26,26,0.06)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <strong>📦 Product Seeding &amp; Delivery Tracker</strong>
+                <strong style="color:#8b1a1a">📦 Product Seeding &amp; Delivery Tracker</strong>
                 <span class="ew-badge">${esc(stLabel)}</span>
             </div>
-            <div style="font-size:12.5px;margin-top:6px;line-height:1.5;color:#f3dcd4">
-                <b>Product / SKU:</b> ${esc(s.productNameSku || 'Pending Brand entry')} &bull;
-                <b>Courier:</b> ${esc(s.courierPartner || 'TBD')} &bull;
-                <b>Tracking ID:</b> ${esc(s.trackingId || 'TBD')}
-                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700">Track Package ↗</a>` : ''}
+            <div style="font-size:12.5px;margin-top:6px;line-height:1.5;color:#6b4440">
+                <b style="color:#4a2c2a">Product / SKU:</b> ${esc(s.productNameSku || 'Pending Brand entry')} &bull;
+                <b style="color:#4a2c2a">Courier:</b> ${esc(s.courierPartner || 'TBD')} &bull;
+                <b style="color:#4a2c2a">Tracking ID:</b> ${esc(s.trackingId || 'TBD')}
+                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline">Track Package ↗</a>` : ''}
             </div>
             ${confirmed
-                ? `<div style="margin-top:8px;font-size:12.5px;color:#6ee7b7;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
+                ? `<div style="margin-top:8px;font-size:12.5px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:7px 10px;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
                 : (isDelivered
-                    ? `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                        <span style="font-size:12.5px;color:#fde68a;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
+                    ? `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px">
+                        <span style="font-size:12.5px;color:#92400e;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
                         <button type="button" id="bcConfirmProductBtn" data-ship-id="${s.id}" class="ew-btn ew-btn-primary ew-btn-sm">✓ Confirm Product Received</button>
                        </div>`
-                    : `<div style="margin-top:8px;font-size:12.5px;color:#93c5fd;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
+                    : `<div style="margin-top:8px;font-size:12.5px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
         </div>`;
     }
 

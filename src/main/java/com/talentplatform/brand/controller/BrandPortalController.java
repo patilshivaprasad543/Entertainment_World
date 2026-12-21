@@ -301,12 +301,27 @@ public class BrandPortalController {
         return Arrays.stream(PlanType.values())
                 .filter(p -> p != PlanType.PREMIUM_1499 && p != PlanType.PRO_3999)
                 .map(p -> {
+                    var dbOpt = guard.resolveDbPlan(p);
+                    int monthlyPrice = dbOpt.map(d -> d.getMonthlyPrice() != null ? d.getMonthlyPrice().intValue() : p.getMonthlyPriceInr())
+                            .orElse(p.getMonthlyPriceInr());
+                    int annualPrice = dbOpt.map(d -> d.getAnnualPrice() != null ? d.getAnnualPrice().intValue() : p.getAnnualPriceInr())
+                            .orElse(p.getAnnualPriceInr());
+                    int activeCampaigns = dbOpt.map(d -> d.getUsageLimit() == null ? p.getActiveCampaignLimit()
+                                    : (d.getUsageLimit() < 0 || d.getUsageLimit() >= 999999 ? Integer.MAX_VALUE : d.getUsageLimit()))
+                            .orElse(p.getActiveCampaignLimit());
+                    int teamSeats = dbOpt.map(d -> d.getTeamAccountsLimit() == null ? p.getTeamSeatsLimit()
+                                    : (d.getTeamAccountsLimit() < 0 || d.getTeamAccountsLimit() >= 999999 ? Integer.MAX_VALUE : d.getTeamAccountsLimit()))
+                            .orElse(p.getTeamSeatsLimit());
+                    boolean active = dbOpt.map(com.example.demo.model.SubscriptionPlan::isActive).orElse(true);
+
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("code", p.name());
-                    row.put("monthlyPriceInr", p.getMonthlyPriceInr());
-                    row.put("annualPriceInr", p.getAnnualPriceInr());
-                    row.put("activeCampaigns", limitValue(p.getActiveCampaignLimit()));
-                    row.put("teamSeats", limitValue(p.getTeamSeatsLimit()));
+                    row.put("planName", dbOpt.map(com.example.demo.model.SubscriptionPlan::getPlanName).orElse(p.name()));
+                    row.put("active", active);
+                    row.put("monthlyPriceInr", monthlyPrice);
+                    row.put("annualPriceInr", annualPrice);
+                    row.put("activeCampaigns", limitValue(activeCampaigns));
+                    row.put("teamSeats", limitValue(teamSeats));
                     row.put("contactUnlocksPerMonth", limitValue(p.getContactUnlocksPerMonth()));
                     row.put("bookingCommissionPercent", p.getBookingCommissionPercent());
                     row.put("metrics", p.getMetricsLabel());
@@ -317,7 +332,9 @@ public class BrandPortalController {
                     row.put("reportExport", p.canExportReports());
                     row.put("aiMatches", limitValue(p.getAiMatchesPerCampaign()));
                     return row;
-                }).toList();
+                })
+                .filter(row -> Boolean.TRUE.equals(row.get("active")))
+                .toList();
     }
 
     private static Object limitValue(int value) {
@@ -1431,7 +1448,7 @@ public class BrandPortalController {
         BrandProfile profile = membership.brand();
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("activeCampaigns", campaigns.countByBrandIdAndStatus(brandId, "ACTIVE"));
-        map.put("campaignLimit", profile.getActiveCampaignLimit());
+        map.put("campaignLimit", guard.resolveCampaignLimit(profile));
         map.put("pendingRequests", requests.countByBrandIdAndStatus(brandId, HireRequestStatus.PENDING_RESPONSE));
         map.put("wishlistedTalent", wishlists.findByBrandId(brandId).size());
         if (accessService.hasModulePermission(membership, "BILLING_GST", "view")) {

@@ -20,19 +20,19 @@
     --ew-gold-dark: #92400e;
     --ew-bg-white: #fffdf9;
     --ew-bg-light: #fdf3e7;
-    --ew-text: #4a2c2a;
-    --ew-muted: #6b4440;
-    --ew-border: rgba(139, 26, 26, 0.20);
+    --ew-text: #1c100f;
+    --ew-muted: #3d2422;
+    --ew-border: rgba(139, 26, 26, 0.22);
     --ew-shadow-sm: 0 6px 20px rgba(139, 26, 26, 0.08);
     --ew-shadow-md: 0 14px 34px rgba(139, 26, 26, 0.12);
     --ew-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Unified Dashboard Tokens */
     --bg: #fdf3e7;
-    --ink: #4a2c2a;
-    --head: #8b1a1a;
-    --text: #4a2c2a;
-    --muted: #6b4440;
+    --ink: #1c100f;
+    --head: #6e1111;
+    --text: #1c100f;
+    --muted: #3d2422;
     --line: rgba(139, 26, 26, 0.20);
     --fill: #fffdf9;
     --page: linear-gradient(135deg, #f6e2cc 0%, #fdf3e7 52%, #eed4b8 100%);

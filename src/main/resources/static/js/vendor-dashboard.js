@@ -1470,7 +1470,7 @@
         currentLimits = sub.limits;
         document.getElementById('tour360-gate-msg').textContent = currentLimits.allow360Tour
             ? '360° Venue Tour unlocked on your plan! Click any photo or tour below for 3D View.'
-            : 'Locked on Vendors Free: Upgrade to Vendors Premium or Vendors Pro to upload & view 360° Venue Tours.';
+            : 'Locked on Vendors Basic: Upgrade to Vendors Premium or Vendors Pro to upload & view 360° Venue Tours.';
         const t360Form = document.getElementById('tour360-form');
         if (t360Form) {
             t360Form.querySelectorAll('input, select, button').forEach((el) => { el.disabled = !currentLimits.allow360Tour; });
@@ -1569,7 +1569,7 @@
         currentLimits = sub.limits;
         document.getElementById('loc-gate-msg').textContent = currentLimits.allowMultipleLocations
             ? `Locations used: ${locs.length} / ${currentLimits.maxLocations} (${currentLimits.planName})`
-            : 'Locked on Vendors Free: Upgrade to Vendors Premium (3 locations) or Vendors Pro (10 locations).';
+            : 'Locked on Vendors Basic: Upgrade to Vendors Premium (3 locations) or Vendors Pro (10 locations).';
         const locForm = document.getElementById('location-form');
         if (locForm) {
             const canAddLoc = currentLimits.allowMultipleLocations && locs.length < currentLimits.maxLocations;
@@ -1632,7 +1632,7 @@
             if (gateEl) {
                 gateEl.textContent = detailed
                     ? `Detailed Analytics unlocked${a.allowReportExport ? ' • Report Export enabled (Pro)' : ' • Upgrade to Vendors Pro for CSV Report Export'}`
-                    : 'Basic Analytics (Vendors Free) — Upgrade to Vendors Premium or Vendors Pro for Detailed Analytics & Charts.';
+                    : 'Basic Analytics (Vendors Basic) — Upgrade to Vendors Premium or Vendors Pro for Detailed Analytics & Charts.';
             }
             const exportBtn = document.getElementById('an-export-btn');
             if (exportBtn) {
