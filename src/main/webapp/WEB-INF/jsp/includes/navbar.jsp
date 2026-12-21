@@ -43,7 +43,6 @@
                         <a href="${pageContext.request.contextPath}/vendors-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Vendors</a>
                         <a href="${pageContext.request.contextPath}/events-login" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Events</a>
                         <a href="${pageContext.request.contextPath}/brands-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Brand Promotions</a>
-                        <a href="${pageContext.request.contextPath}/users-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Users</a>
                         <a href="${pageContext.request.contextPath}/investor-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Investors</a>
                     </div>
                 </div>
