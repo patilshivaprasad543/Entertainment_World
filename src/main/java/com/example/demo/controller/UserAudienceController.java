@@ -119,7 +119,7 @@ public class UserAudienceController {
     }
 
     private UserAccount requireSubscribedUser(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.USER);
         subscriptionService.requireActiveSubscription(user);
         return user;
     }

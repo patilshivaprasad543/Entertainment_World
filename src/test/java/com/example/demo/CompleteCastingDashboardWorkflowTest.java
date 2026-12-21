@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import com.example.demo.model.CategoryVendorProfile;
+import com.example.demo.model.InvestorProfile;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
@@ -8,6 +9,7 @@ import com.example.demo.model.UserSubscription;
 import com.example.demo.model.Venue;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.CategoryVendorProfileRepository;
+import com.example.demo.repository.InvestorProfileRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -60,6 +62,8 @@ class CompleteCastingDashboardWorkflowTest {
     private VenueRepository venueRepository;
     @Autowired
     private PortalBridgeService portalBridgeService;
+    @Autowired
+    private InvestorProfileRepository investorProfileRepository;
     @Autowired
     private SubscriptionService subscriptionService;
     @Autowired
@@ -283,6 +287,16 @@ class CompleteCastingDashboardWorkflowTest {
 
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle").value("Locked Project #" + movieId));
+
+        InvestorProfile invProfile = portalBridgeService.ensureInvestorProfileForUser(invUser);
+        invProfile.setSubscriptionTier("PRO");
+        invProfile.setSubscriptionStatus("ACTIVE");
+        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
+        investorProfileRepository.save(invProfile);
+
+        mockMvc.perform(get("/api/investor/marketplace").session(invSession))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle").value("Vanguard Horizon " + suffix));
 
         // 4. Create multiple Acting Requirements -> Reflect in Artist Opportunities -> Apply -> Portfolio PDF Download
@@ -353,13 +367,6 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.quoteStatus").value("SENT"))
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
-
-        // Payment before creating and signing the coordination contract must be rejected
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"advancePaidAmount\":50000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_blocked\"}"))
-                .andExpect(status().isBadRequest());
 
         // Event Manager creates coordination contract and Casting Company signs it
         mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")

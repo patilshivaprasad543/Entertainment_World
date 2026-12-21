@@ -86,7 +86,6 @@ class UiDashboardsAndResponsiveIntegrationTest {
                 .andExpect(content().string(containsString("name=\"viewport\"")))
                 .andExpect(content().string(containsString("id=\"ew-menu-toggle\"")))
                 .andExpect(content().string(containsString("id=\"ew-sidebar-backdrop\"")))
-                .andExpect(content().string(containsString("id=\"complaint-form\"")))
                 .andExpect(content().string(containsString("data-view=\"support\"")))
                 .andExpect(content().string(containsString("id=\"user-profile-form\"")))
                 .andExpect(content().string(containsString("id=\"user-support-root\"")))

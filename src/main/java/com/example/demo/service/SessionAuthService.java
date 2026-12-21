@@ -161,15 +161,13 @@ public class SessionAuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is currently suspended by Admin.");
         }
         UserRole role = user.getRole();
-        boolean skipPendingApproval = role == UserRole.ADMIN
-                || role == UserRole.ACTOR
-                || role == UserRole.INFLUENCER
-                || role == UserRole.USER;
-        if (!skipPendingApproval && user.getVerificationStatus() == VerificationStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration is waiting for Admin approval.");
-        }
-        if (role != UserRole.ADMIN && user.getVerificationStatus() == VerificationStatus.REJECTED) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration was rejected by Admin. Please contact support.");
+        if (role != UserRole.ADMIN) {
+            if (user.getVerificationStatus() == VerificationStatus.PENDING) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration is waiting for Admin approval.");
+            }
+            if (user.getVerificationStatus() == VerificationStatus.REJECTED) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration was rejected by Admin. Please contact support.");
+            }
         }
         return user;
     }
