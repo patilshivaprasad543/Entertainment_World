@@ -685,40 +685,64 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 
 /* ── Collaboration Inbox (Messages) Split-Pane Upgrade ── */
 #page-messages{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-.msg-shell{display:grid;grid-template-columns:300px minmax(0,1fr);background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.05);height:calc(100vh - 230px);min-height:440px;max-height:620px}
+.msg-shell{display:grid;grid-template-columns:310px minmax(0,1fr);background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.05);height:calc(100vh - 205px);min-height:480px;max-height:680px}
 .msg-sidebar{border-right:1px solid #e2e8f0;background:#f8fafc;display:flex;flex-direction:column;min-width:0;min-height:0}
-.msg-sidebar-top{padding:14px;border-bottom:1px solid #e2e8f0;background:#ffffff}
-.msg-search-wrap{position:relative}
+.msg-sidebar-top{padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#ffffff;display:flex;align-items:center;gap:8px;position:relative}
+.msg-search-wrap{position:relative;flex:1;min-width:0}
 .msg-search-wrap input{width:100%;padding:9px 12px 9px 32px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;color:#0f172a;outline:none;box-sizing:border-box}
 .msg-search-wrap input:focus{border-color:#e11d48;background:#ffffff;box-shadow:0 0 0 3px rgba(225,29,72,.1)}
 .msg-search-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#64748b;pointer-events:none}
+.msg-filter-btn{height:36px;padding:0 11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;transition:all .14s}
+.msg-filter-btn:hover,.msg-filter-btn.is-active{background:#FDF2F4;border-color:#991B1B;color:#991B1B}
+.msg-filter-menu{position:absolute;top:calc(100% + 4px);right:14px;z-index:25;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 26px rgba(15,23,42,.12);padding:6px;min-width:165px;display:flex;flex-direction:column;gap:2px}
+.msg-filter-menu[hidden]{display:none}
+.msg-filter-opt{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:#0f172a;cursor:pointer}
+.msg-filter-opt:hover{background:#f8fafc}
+.msg-filter-opt.is-selected{background:#FDF2F4;color:#991B1B;font-weight:700}
 .msg-conv-list{flex:1;overflow-y:auto;padding:0;display:flex;flex-direction:column;gap:0;scrollbar-width:thin;scrollbar-color:rgba(100,116,139,.35) transparent}
 .msg-conv-list::-webkit-scrollbar{width:5px}
 .msg-conv-list::-webkit-scrollbar-thumb{background:rgba(100,116,139,.35);border-radius:999px}
-.msg-conv-item{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:68px;border:0;border-bottom:1px solid #F1F5F9;border-left:3px solid transparent;border-radius:0;background:transparent;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;flex-shrink:0;overflow:visible;transition:background .14s;position:relative}
+.msg-conv-item{display:flex;align-items:center;gap:12px;padding:13px 16px;min-height:70px;border:0;border-bottom:1px solid #F1F5F9;border-left:3px solid transparent;border-radius:0;background:transparent;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;flex-shrink:0;overflow:visible;transition:background .14s;position:relative}
 .msg-conv-item:hover{background:#FFFFFF}
-.msg-conv-item.active{background:#FDF2F4;border-left:3px solid #991B1B;padding:12px 16px}
+.msg-conv-item.active{background:#FDF2F4;border-left:3px solid #991B1B;padding:13px 16px}
 .msg-avatar{flex-shrink:0;width:42px;height:42px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;position:relative;background:linear-gradient(135deg,#EDE9FE 0%,#FCE7F3 100%);color:#6B21A8}
 .msg-avatar img{width:100%;height:100%;object-fit:cover;border-radius:9999px;display:block}
 .msg-online-dot{position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:9999px;background:#10B981;border:2px solid #FFFFFF}
+.msg-online-dot.is-offline{background:#94A3B8}
 .msg-conv-body{flex:1;min-width:0}
 .msg-conv-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.msg-conv-name{color:#0F172A;font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-conv-name{color:#0F172A;font-weight:700;font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg-conv-time{color:#94A3B8;font-size:11px;flex-shrink:0;white-space:nowrap}
 .msg-conv-snip{color:#64748B;font-size:12px;line-height:1.4;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg-unread-dot{width:8px;height:8px;border-radius:999px;background:#991B1B;flex-shrink:0;box-shadow:0 0 0 2px #FDF2F4}
 .msg-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:#ffffff}
-.msg-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #e2e8f0;background:#ffffff;flex-wrap:wrap}
-.msg-header-left{display:flex;align-items:center;gap:10px;min-width:0}
-.msg-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.msg-qbtn{padding:6px 11px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .14s}
-.msg-qbtn:hover{background:#f1f5f9;border-color:#94a3b8}
+.msg-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid #e2e8f0;background:#ffffff;flex-wrap:nowrap}
+.msg-header-left{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.msg-mobile-back{display:none;align-items:center;justify-content:center;padding:6px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+.msg-header-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#64748b;margin-top:2px}
+.msg-status-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#047857}
+.msg-status-pill.is-offline{color:#64748b}
+.msg-header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;position:relative}
+.msg-qbtn{padding:7px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .14s}
+.msg-qbtn:hover:not(:disabled){background:#f1f5f9;border-color:#94a3b8}
 .msg-qbtn:disabled{opacity:.45;cursor:not-allowed}
-.msg-thread{flex:1;overflow-y:auto;padding:16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;min-height:120px}
-.msg-thread .bubble{max-width:74%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.45;word-break:break-word;background:#ffffff;border:1px solid #e2e8f0;color:#0f172a;align-self:flex-start}
+.msg-more-btn{width:34px;height:32px;padding:0;display:grid;place-items:center;font-size:16px;line-height:1}
+.msg-more-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:25;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 26px rgba(15,23,42,.12);padding:6px;min-width:175px;display:flex;flex-direction:column;gap:2px}
+.msg-more-menu[hidden]{display:none}
+.msg-more-item{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:600;color:#0f172a;cursor:pointer;width:100%}
+.msg-more-item:hover{background:#f8fafc}
+.msg-more-item.is-danger{color:#be123c}
+.msg-thread{flex:1;overflow-y:auto;padding:16px 20px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.msg-date-sep{display:flex;align-items:center;justify-content:center;margin:6px 0}
+.msg-date-sep span{padding:3px 10px;border-radius:999px;background:#ffffff;border:1px solid #e2e8f0;color:#64748b;font-size:11px;font-weight:700}
+.msg-thread .bubble{max-width:72%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.45;word-break:break-word;background:#ffffff;border:1px solid #e2e8f0;color:#0f172a;align-self:flex-start;box-shadow:0 1px 3px rgba(15,23,42,.04)}
 .msg-thread .bubble.brand-msg{background:#be123c;border-color:#be123c;color:#ffffff;align-self:flex-end}
-.msg-thread .bubble small{display:block;font-size:10.5px;opacity:.75;margin-top:4px}
-.msg-composer{flex-shrink:0;border-top:1px solid #e2e8f0;padding:10px 96px 12px 16px;background:#ffffff;display:flex;flex-direction:column;gap:8px}
+.msg-thread .bubble small{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:10.5px;opacity:.78;margin-top:5px}
+.msg-thread .bubble:not(.brand-msg) small{justify-content:flex-start}
+.msg-doc-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.05);border:1px solid rgba(15,23,42,.1);margin-top:6px;font-size:12px}
+.msg-thread .bubble.brand-msg .msg-doc-card{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28)}
+.msg-doc-ico{width:30px;height:30px;border-radius:8px;background:#ffffff;color:#991B1B;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.msg-composer{flex-shrink:0;border-top:1px solid #e2e8f0;padding:10px 16px 12px;background:#ffffff;display:flex;flex-direction:column;gap:8px;position:relative}
 .msg-chips{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .msg-chips::-webkit-scrollbar{display:none}
 .msg-chip{padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .14s;white-space:nowrap;flex-shrink:0}
@@ -729,9 +753,14 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .msg-attach-btn{width:40px;height:40px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:17px;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:all .14s}
 .msg-attach-btn:hover:not(:disabled){background:#f1f5f9;border-color:#94a3b8}
 .msg-attach-btn:disabled{opacity:.45;cursor:not-allowed}
+.msg-emoji-picker{position:absolute;bottom:calc(100% + 6px);left:16px;z-index:25;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 26px rgba(15,23,42,.12);padding:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:240px}
+.msg-emoji-picker[hidden]{display:none}
+.msg-emoji-opt{width:32px;height:32px;border:0;background:transparent;border-radius:8px;font-size:17px;cursor:pointer;display:grid;place-items:center}
+.msg-emoji-opt:hover{background:#FDF2F4}
 .msg-input-row textarea{flex:1;min-height:42px;max-height:120px;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font:inherit;font-size:13.5px;resize:none;outline:none;line-height:1.4}
 .msg-input-row textarea:focus{border-color:#e11d48;box-shadow:0 0 0 3px rgba(225,29,72,.1)}
-@media(max-width:768px){.msg-shell{grid-template-columns:1fr;max-height:none}.msg-sidebar{border-right:0;border-bottom:1px solid #e2e8f0;max-height:240px}}
+@media(max-width:1024px){.msg-shell{grid-template-columns:250px minmax(0,1fr)}.msg-header{flex-wrap:wrap}}
+@media(max-width:768px){.msg-shell{grid-template-columns:1fr;height:calc(100vh - 190px);min-height:440px;max-height:none}.msg-sidebar{border-right:0}.msg-shell .msg-main{display:none}.msg-shell.has-mobile-chat .msg-sidebar{display:none}.msg-shell.has-mobile-chat .msg-main{display:flex}.msg-mobile-back{display:inline-flex}}
 
 /* ── Requests & Alerts Upgrade ── */
 #page-requests{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
@@ -2009,17 +2038,19 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   </div>
 </div>
 <section id="page-messages" hidden>
-  <div class="eyebrow">COMMUNICATION HUB</div>
-  <h1 class="title" style="margin:4px 0">Collaborations &amp; Inbox</h1>
-  <p class="sub" style="margin:0 0 16px">Manage direct messages, sent collaboration invites, and incoming talent requests.</p>
-
-  <div class="msg-shell">
-    <!-- Left Sidebar -->
+  <div id="msgShell" class="msg-shell">
+    <!-- Conversation List -->
     <aside class="msg-sidebar" aria-label="Creator conversations">
       <div class="msg-sidebar-top">
         <div class="msg-search-wrap">
           <span class="msg-search-ico">⌕</span>
           <input id="msgCreatorSearch" type="search" placeholder="Search creators..." autocomplete="off">
+        </div>
+        <button id="msgFilterBtn" type="button" class="msg-filter-btn" title="Filter conversations" aria-expanded="false">Filter</button>
+        <div id="msgFilterMenu" class="msg-filter-menu" hidden>
+          <button type="button" class="msg-filter-opt is-selected" data-msg-filter="ALL">All Conversations</button>
+          <button type="button" class="msg-filter-opt" data-msg-filter="UNREAD">Unread Messages</button>
+          <button type="button" class="msg-filter-opt" data-msg-filter="CONTRACTED">Active Contract</button>
         </div>
       </div>
       <div id="msgConvList" class="msg-conv-list">
@@ -2027,20 +2058,28 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
       </div>
     </aside>
 
-    <!-- Right Chat Window -->
+    <!-- Active Chat Window -->
     <div class="msg-main">
       <div class="msg-header">
         <div class="msg-header-left">
+          <button id="msgMobileBackBtn" type="button" class="msg-mobile-back" aria-label="Back to conversations">&larr; Back</button>
           <div class="msg-avatar" id="msgActiveAvatar">C</div>
           <div style="min-width:0">
-            <div id="msgActiveName" style="font-size:14.5px;font-weight:800;color:#0f172a">Select a creator</div>
-            <div id="msgActiveStatus" style="font-size:11.5px;color:#64748b">Choose a conversation on the left to start chatting</div>
+            <div id="msgActiveName" style="font-size:14.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Select a creator</div>
+            <div class="msg-header-meta">
+              <span id="msgActiveStatus">Choose a conversation on the left to start chatting</span>
+              <span id="msgActiveOnlinePill" class="msg-status-pill" hidden>● Online</span>
+            </div>
           </div>
         </div>
         <div class="msg-header-actions">
           <button id="msgViewContractBtn" type="button" class="msg-qbtn" disabled>View Contract</button>
           <button id="msgCreateMilestoneBtn" type="button" class="msg-qbtn" disabled>Create Milestone</button>
-          <button id="blockChatBtn" class="msg-qbtn" type="button" hidden>Block</button>
+          <button id="msgMoreBtn" type="button" class="msg-qbtn msg-more-btn" title="More options" aria-expanded="false" disabled>⋯</button>
+          <div id="msgMoreMenu" class="msg-more-menu" hidden>
+            <button type="button" id="msgMoreRefresh" class="msg-more-item">↻ Refresh Thread</button>
+            <button type="button" id="blockChatBtn" class="msg-more-item is-danger" hidden>Block Creator</button>
+          </div>
         </div>
       </div>
 
@@ -2061,9 +2100,21 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
           <button type="button" id="msgAttachClear" style="border:0;background:transparent;color:#3730a3;font-weight:800;cursor:pointer;padding:0">✕</button>
         </div>
 
+        <div id="msgEmojiPicker" class="msg-emoji-picker" hidden>
+          <button type="button" class="msg-emoji-opt" data-emoji="👍">👍</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="🙏">🙏</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="🎉">🎉</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="🔥">🔥</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="🎬">🎬</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="📋">📋</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="✨">✨</button>
+          <button type="button" class="msg-emoji-opt" data-emoji="🤝">🤝</button>
+        </div>
+
         <div class="msg-input-row">
           <input id="msgAttachInput" type="file" hidden>
           <button id="msgAttachBtn" type="button" class="msg-attach-btn" title="Attach brief or file" disabled>📎</button>
+          <button id="msgEmojiBtn" type="button" class="msg-attach-btn" title="Insert emoji" disabled>😊</button>
           <textarea id="chatText" maxlength="4000" placeholder="Write a message (Enter to send, Shift+Enter for newline)…" disabled></textarea>
           <button id="sendChat" class="button" type="submit" disabled style="height:42px;white-space:nowrap">Send message</button>
         </div>
@@ -8653,7 +8704,7 @@ if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{
   <script src="/js/brand-unified-contracts.js?v=2"></script>
 <script src="/js/brand-billing-redesign.js?v=1"></script>
 <script src="/js/brand-analytics-redesign.js?v=1"></script>
-<script src="/js/brand-messages-inbox.js?v=1"></script>
+<script src="/js/brand-messages-inbox.js?v=2"></script>
 <script src="/js/brand-requests-alerts.js?v=1"></script>
 <script>
 (() => {

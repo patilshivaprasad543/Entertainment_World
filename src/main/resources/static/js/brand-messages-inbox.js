@@ -62,11 +62,51 @@
     const state = {
         activeId: '',
         searchQuery: '',
+        filterMode: 'ALL',
         talents: [],
         contractsByCreator: new Map(),
         threads: new Map(), // talentId -> { lastMsg, lastTime, unread, messages }
         attachedFile: null
     };
+
+    function isCreatorOnline(t) {
+        if (!t) return false;
+        if (typeof t.isOnline === 'boolean') return t.isOnline;
+        if (typeof t.online === 'boolean') return t.online;
+        return String(t.availabilityStatus || 'AVAILABLE').toUpperCase() !== 'UNAVAILABLE';
+    }
+
+    function fmtDateSeparator(raw) {
+        if (!raw) return '';
+        const d = new Date(String(raw).replace(' ', 'T'));
+        if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+        const now = new Date();
+        const yest = new Date(now);
+        yest.setDate(now.getDate() - 1);
+        if (d.toDateString() === now.toDateString()) return 'Today';
+        if (d.toDateString() === yest.toDateString()) return 'Yesterday';
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function renderMessageContent(rawText) {
+        const text = String(rawText || '');
+        const attachMatch = text.match(/📎\s*\[Attachment:\s*([^\]]+)\]/);
+        if (!attachMatch) {
+            return `<div style="white-space:pre-wrap">${esc(text)}</div>`;
+        }
+        const cleaned = text.replace(attachMatch[0], '').trim();
+        const fileLabel = attachMatch[1].trim();
+        return `
+            ${cleaned ? `<div style="white-space:pre-wrap">${esc(cleaned)}</div>` : ''}
+            <div class="msg-doc-card">
+                <div class="msg-doc-ico">📄</div>
+                <div style="min-width:0;flex:1">
+                    <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fileLabel)}</div>
+                    <div style="font-size:10.5px;opacity:.75">Campaign brief / document</div>
+                </div>
+            </div>
+        `;
+    }
 
     function syncSendButton() {
         const btn = $('#sendChat');
@@ -82,12 +122,16 @@
         if (form) form.hidden = !enabled;
         const ta = $('#chatText');
         const attachBtn = $('#msgAttachBtn');
+        const emojiBtn = $('#msgEmojiBtn');
         const viewCt = $('#msgViewContractBtn');
         const createMs = $('#msgCreateMilestoneBtn');
+        const moreBtn = $('#msgMoreBtn');
         if (ta) ta.disabled = !enabled;
         if (attachBtn) attachBtn.disabled = !enabled;
+        if (emojiBtn) emojiBtn.disabled = !enabled;
         if (viewCt) viewCt.disabled = !enabled;
         if (createMs) createMs.disabled = !enabled;
+        if (moreBtn) moreBtn.disabled = !enabled;
         $$('.msg-chip').forEach((c) => { c.disabled = !enabled; });
         syncSendButton();
     }
@@ -98,10 +142,14 @@
         const q = (state.searchQuery || '').trim().toLowerCase();
 
         const items = (state.talents || []).filter((t) => {
+            const id = String(t.id);
+            const ct = state.contractsByCreator.get(id) || state.contractsByCreator.get(String(t.fullName || '').toLowerCase());
+            const thread = state.threads.get(id);
+            if (state.filterMode === 'UNREAD' && !thread?.unread) return false;
+            if (state.filterMode === 'CONTRACTED' && !ct) return false;
             if (!q) return true;
-            const ct = state.contractsByCreator.get(String(t.id)) || state.contractsByCreator.get(String(t.fullName || '').toLowerCase());
             const tag = ct?.contractCode || '';
-            return `${t.fullName || ''} ${t.category || ''} ${tag}`.toLowerCase().includes(q);
+            return `${t.fullName || ''} ${t.category || ''} ${t.city || ''} ${tag}`.toLowerCase().includes(q);
         });
 
         if (!items.length) {
@@ -139,13 +187,14 @@
             const photoUrl = t.profilePhotoUrl || t.photoUrl || t.avatarUrl || '';
             const avStyle = photoUrl ? '' : pastelThemes[idx % pastelThemes.length];
             const initText = esc(initials(t.fullName));
+            const online = isCreatorOnline(t);
             const avInner = photoUrl
                 ? `<img src="${esc(photoUrl)}" alt="${esc(t.fullName || 'Creator')}" onerror="this.remove()">`
                 : initText;
 
             return `
                 <button type="button" class="msg-conv-item ${active ? 'active' : ''}" data-msg-creator="${esc(id)}">
-                    <div class="msg-avatar" style="${avStyle}">${avInner}<span class="msg-online-dot" aria-hidden="true"></span></div>
+                    <div class="msg-avatar" style="${avStyle}">${avInner}<span class="msg-online-dot ${online ? '' : 'is-offline'}" aria-hidden="true"></span></div>
                     <div class="msg-conv-body">
                         <div class="msg-conv-top">
                             <span class="msg-conv-name">${esc(t.fullName || 'Creator')}</span>
@@ -159,7 +208,7 @@
         }).join('');
 
         box.querySelectorAll('[data-msg-creator]').forEach((btn) => {
-            btn.onclick = () => selectCreator(btn.dataset.msgCreator);
+            btn.onclick = () => selectCreator(btn.dataset.msgCreator, true);
         });
     }
 
@@ -167,20 +216,34 @@
         const av = $('#msgActiveAvatar');
         const nameEl = $('#msgActiveName');
         const statusEl = $('#msgActiveStatus');
+        const onlinePill = $('#msgActiveOnlinePill');
         if (!talent) {
             if (av) av.textContent = 'C';
             if (nameEl) nameEl.textContent = 'Select a creator';
             if (statusEl) statusEl.textContent = 'Choose a conversation on the left to start chatting';
+            if (onlinePill) onlinePill.hidden = true;
             return;
         }
         const ct = state.contractsByCreator.get(String(talent.id)) || state.contractsByCreator.get(String(talent.fullName || '').toLowerCase());
-        if (av) av.textContent = initials(talent.fullName);
+        const photoUrl = talent.profilePhotoUrl || talent.photoUrl || talent.avatarUrl || '';
+        const online = isCreatorOnline(talent);
+        if (av) {
+            av.innerHTML = (photoUrl
+                ? `<img src="${esc(photoUrl)}" alt="${esc(talent.fullName || 'Creator')}" onerror="this.textContent='${esc(initials(talent.fullName))}'">`
+                : esc(initials(talent.fullName)))
+                + `<span class="msg-online-dot ${online ? '' : 'is-offline'}" aria-hidden="true"></span>`;
+        }
         if (nameEl) nameEl.textContent = talent.fullName || 'Creator';
         if (statusEl) {
             const parts = [talent.category || 'Creator'];
             if (talent.city) parts.push(talent.city);
             if (ct?.contractCode) parts.push(`Contract: ${ct.contractCode}`);
             statusEl.textContent = parts.join(' · ');
+        }
+        if (onlinePill) {
+            onlinePill.hidden = false;
+            onlinePill.className = `msg-status-pill${online ? '' : ' is-offline'}`;
+            onlinePill.textContent = online ? '● Online' : '● Offline';
         }
     }
 
@@ -210,14 +273,28 @@
             }
             renderConversationList();
 
-            box.innerHTML = list.length
-                ? list.map((m) => `
-                    <div class="bubble ${m.senderType === 'BRAND' ? 'brand-msg' : ''}">
-                        <div style="white-space:pre-wrap">${esc(m.message)}</div>
-                        <small>${m.senderType === 'BRAND' ? 'You' : 'Creator'} · ${esc((m.sentAt || '').replace('T', ' ').slice(0, 16))}</small>
-                    </div>
-                `).join('')
-                : '<div class="empty" style="margin:auto">No messages yet. Use a quick-reply chip below or type a message to start!</div>';
+            if (list.length) {
+                let lastDateLabel = '';
+                box.innerHTML = list.map((m) => {
+                    const dateLabel = fmtDateSeparator(m.sentAt);
+                    const sepHtml = dateLabel && dateLabel !== lastDateLabel
+                        ? `<div class="msg-date-sep"><span>${esc(dateLabel)}</span></div>`
+                        : '';
+                    lastDateLabel = dateLabel || lastDateLabel;
+                    const isBrand = m.senderType === 'BRAND';
+                    const timeStr = m.sentAt
+                        ? new Date(String(m.sentAt).replace(' ', 'T')).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                        : '';
+                    const readTick = isBrand ? `<span>${m.isRead ? '✓✓ Read' : '✓✓ Delivered'}</span>` : '';
+                    return `${sepHtml}
+                        <div class="bubble ${isBrand ? 'brand-msg' : ''}">
+                            ${renderMessageContent(m.message)}
+                            <small><span>${isBrand ? 'You' : 'Creator'} · ${esc(timeStr)}</span>${readTick}</small>
+                        </div>`;
+                }).join('');
+            } else {
+                box.innerHTML = '<div class="empty" style="margin:auto">No messages yet. Use a quick-reply chip below or type a message to start!</div>';
+            }
             box.scrollTop = box.scrollHeight;
             if (statusEl) statusEl.textContent = '';
         } catch (err) {
@@ -225,9 +302,12 @@
         }
     }
 
-    async function selectCreator(id) {
+    async function selectCreator(id, openMobileChat = false) {
         state.activeId = String(id || '');
         const talent = state.talents.find((t) => String(t.id) === state.activeId) || null;
+        if (openMobileChat && $('#msgShell')) {
+            $('#msgShell').classList.add('has-mobile-chat');
+        }
         updateActiveHeader(talent);
         setComposerEnabled(Boolean(talent));
         renderConversationList();
@@ -285,7 +365,7 @@
 
             renderConversationList();
             if (state.activeId) {
-                await selectCreator(state.activeId);
+                await selectCreator(state.activeId, Boolean(preferredId));
             } else {
                 updateActiveHeader(null);
                 setComposerEnabled(false);
@@ -389,6 +469,71 @@
         $('#msgCreateMilestoneBtn')?.addEventListener('click', () => {
             if (window.ewBrandPortal?.setPage) window.ewBrandPortal.setPage('billing');
             setTimeout(() => { window.ewBrandBilling?.openPayModal?.(); }, 180);
+        });
+
+        $('#msgMobileBackBtn')?.addEventListener('click', () => {
+            $('#msgShell')?.classList.remove('has-mobile-chat');
+        });
+
+        $('#msgFilterBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = $('#msgFilterMenu');
+            if (!menu) return;
+            menu.hidden = !menu.hidden;
+            $('#msgFilterBtn')?.setAttribute('aria-expanded', String(!menu.hidden));
+            if ($('#msgMoreMenu')) $('#msgMoreMenu').hidden = true;
+            if ($('#msgEmojiPicker')) $('#msgEmojiPicker').hidden = true;
+        });
+
+        $$('[data-msg-filter]').forEach((opt) => {
+            opt.addEventListener('click', () => {
+                state.filterMode = opt.dataset.msgFilter || 'ALL';
+                $$('[data-msg-filter]').forEach((o) => o.classList.toggle('is-selected', o === opt));
+                $('#msgFilterBtn')?.classList.toggle('is-active', state.filterMode !== 'ALL');
+                if ($('#msgFilterMenu')) $('#msgFilterMenu').hidden = true;
+                renderConversationList();
+            });
+        });
+
+        $('#msgMoreBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = $('#msgMoreMenu');
+            if (!menu) return;
+            menu.hidden = !menu.hidden;
+            $('#msgMoreBtn')?.setAttribute('aria-expanded', String(!menu.hidden));
+            if ($('#msgFilterMenu')) $('#msgFilterMenu').hidden = true;
+            if ($('#msgEmojiPicker')) $('#msgEmojiPicker').hidden = true;
+        });
+
+        $('#msgMoreRefresh')?.addEventListener('click', () => {
+            if ($('#msgMoreMenu')) $('#msgMoreMenu').hidden = true;
+            if (state.activeId) loadChatThread(state.activeId);
+        });
+
+        $('#msgEmojiBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const picker = $('#msgEmojiPicker');
+            if (!picker || $('#msgEmojiBtn')?.disabled) return;
+            picker.hidden = !picker.hidden;
+            if ($('#msgFilterMenu')) $('#msgFilterMenu').hidden = true;
+            if ($('#msgMoreMenu')) $('#msgMoreMenu').hidden = true;
+        });
+
+        $$('.msg-emoji-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const ta = $('#chatText');
+                if (!ta || ta.disabled) return;
+                ta.value += btn.dataset.emoji || '';
+                syncSendButton();
+                ta.focus();
+                if ($('#msgEmojiPicker')) $('#msgEmojiPicker').hidden = true;
+            });
+        });
+
+        document.addEventListener('click', () => {
+            if ($('#msgFilterMenu')) $('#msgFilterMenu').hidden = true;
+            if ($('#msgMoreMenu')) $('#msgMoreMenu').hidden = true;
+            if ($('#msgEmojiPicker')) $('#msgEmojiPicker').hidden = true;
         });
     }
 
