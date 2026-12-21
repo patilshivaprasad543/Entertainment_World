@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=20">
-    <link rel="stylesheet" href="/css/users-dashboard.css?v=25">
+    <link rel="stylesheet" href="/css/users-dashboard.css?v=26">
     <link rel="stylesheet" href="/css/ew-site-chrome.css?v=2">
     <script src="/js/ew-site-chrome.js?v=3" defer></script>
 </head>
@@ -895,7 +895,7 @@
                                 <line x1="8" y1="2" x2="8" y2="6"></line>
                                 <line x1="3" y1="10" x2="21" y2="10"></line>
                             </svg>
-                            <span>Event &amp; Brand Invitations</span>
+                            <span>Event Invitations</span>
                             <span class="ew-action-arrow">&rarr;</span>
                         </button>
                         <button type="button" class="ew-action-tile" data-goto-view="my-schedule">
@@ -1114,6 +1114,25 @@
                         <div class="ew-field">
                             <label for="profile-showreel">Portfolio / Showreel URL</label>
                             <input id="profile-showreel" class="ew-input" type="url" placeholder="https://vimeo.com/...">
+                        </div>
+                        <div id="profile-influencer-fields" class="ew-field full" hidden style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:12px 14px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;">
+                            <div class="ew-field" style="margin:0;">
+                                <label for="profile-influencer-followers">Number of Followers</label>
+                                <input id="profile-influencer-followers" class="ew-input" type="number" min="0" step="1" placeholder="e.g., 50000">
+                            </div>
+                            <div class="ew-field" style="margin:0;">
+                                <label for="profile-influencer-platform">Influencer Platform</label>
+                                <select id="profile-influencer-platform" class="ew-select">
+                                    <option value="">-- Select Platform --</option>
+                                    <option value="Instagram">Instagram</option>
+                                    <option value="YouTube">YouTube</option>
+                                    <option value="TikTok / Shorts">TikTok / Shorts</option>
+                                    <option value="Facebook">Facebook</option>
+                                    <option value="X / Twitter">X / Twitter</option>
+                                    <option value="LinkedIn">LinkedIn</option>
+                                    <option value="Multiple Platforms">Multiple Platforms</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="ew-field">
                             <label for="profile-resume-upload">Resume / Portfolio Document</label>
@@ -1339,12 +1358,12 @@
                 <div id="audition-casting-calls-list" class="ew-grid-2"></div>
             </section>
 
-            <!-- 3. Event & Brand Invitations (Unified Dashboard) -->
+            <!-- 3. Event Invitations (Unified Dashboard) -->
             <section class="ew-view" data-view-panel="event-invitations">
                 <div class="ew-page-header">
                     <div>
-                        <h1>Event &amp; Brand Invitations</h1>
-                        <p class="ew-page-subtitle">Manage event organizer bookings and brand sponsorship collaborations from one unified inbox</p>
+                        <h1>Event Invitations</h1>
+                        <p class="ew-page-subtitle">Manage event organizer bookings and invitations</p>
                     </div>
                     <span id="event-inv-header-meta" class="ew-meta-note">0 Pending</span>
                 </div>
@@ -1352,18 +1371,7 @@
                 <div id="merged-inv-summary" class="ew-inv-summary-strip"></div>
 
                 <div class="ew-toolbar">
-                    <input id="merged-inv-search" class="ew-input ew-search-input" type="search" placeholder="Search event, brand, campaign, organizer, city, or deliverables...">
-                    <select id="merged-inv-scope-select" class="ew-select" aria-label="Invitation type">
-                        <option value="all">All Invitations (Event &amp; Brand)</option>
-                        <option value="event">Event Invitations Only</option>
-                        <option value="brand">Brand Invitations Only</option>
-                    </select>
-                </div>
-
-                <div class="ew-chip-row" style="margin-bottom:10px;">
-                    <button type="button" class="ew-chip active" data-inv-scope="all">All</button>
-                    <button type="button" class="ew-chip" data-inv-scope="event">Event Invitations</button>
-                    <button type="button" class="ew-chip" data-inv-scope="brand">Brand Invitations</button>
+                    <input id="merged-inv-search" class="ew-input ew-search-input" type="search" placeholder="Search event, organizer, city, or requirements...">
                 </div>
 
                 <div class="ew-chip-row" style="align-items:center;">
@@ -1373,15 +1381,6 @@
                     <button type="button" class="ew-chip" data-merged-inv-filter="Accepted">Accepted</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Completed">Completed</button>
                     <button type="button" class="ew-chip" data-merged-inv-filter="Declined">Declined</button>
-                    <select id="merged-inv-category-filter" class="ew-select" aria-label="Filter by collaboration category" style="margin-left:auto;min-width:210px;">
-                        <option value="ALL">All Categories</option>
-                        <option value="PRODUCT_LAUNCH">Product Launch</option>
-                        <option value="PRODUCT_REVIEW">Product Review / Unboxing</option>
-                        <option value="EVENT_APPEARANCE">Event Appearance</option>
-                        <option value="BRAND_COMMERCIAL">Brand Commercial / Ad Shoot</option>
-                        <option value="GIVEAWAY_FESTIVE">Giveaway / Festive Campaign</option>
-                        <option value="BRAND_AMBASSADORSHIP">Brand Ambassadorship</option>
-                    </select>
                 </div>
 
                 <div id="merged-invitations-list" class="ew-grid-2"></div>
@@ -1696,8 +1695,8 @@
             <section class="ew-view" data-view-panel="brand-campaigns">
                 <div class="ew-page-header">
                     <div>
-                        <h1>Brand Campaigns, Direct Hire &amp; Seeding</h1>
-                        <p class="ew-page-subtitle">Apply to Brand Direct Hire roles &amp; campaigns, submit deliverables, track product seeding logistics &amp; promotional videos</p>
+                        <h1>Brand Campaigns &amp; Direct Hire</h1>
+                        <p class="ew-page-subtitle">Apply to Brand Direct Hire roles &amp; campaigns, submit deliverables &amp; promotional videos</p>
                     </div>
                 </div>
                 <div id="pro-live-brands-panel"></div>
@@ -2280,7 +2279,7 @@
                         <circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle>
                         <circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle>
                     </svg>
-                    <span>Event &amp; Brand Invitations</span>
+                    <span>Event Invitations</span>
                     <span id="event-inv-nav-badge" class="ew-nav-badge">0</span>
                 </button>
 
@@ -2289,7 +2288,7 @@
                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
                         <circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle>
                     </svg>
-                    <span>Brand Campaigns &amp; Seeding</span>
+                    <span>Brand Campaigns &amp; Direct Hire</span>
                 </button>
 
                 <button type="button" class="ew-nav-item" data-view="brand-promotions">
@@ -2580,7 +2579,7 @@
 
     <!-- Deliverables & Execution Modal (Accepted Brand Collaborations) -->
     <div id="ew-deliverables-modal" class="ew-photo-modal" role="dialog" aria-modal="true" aria-label="Deliverables and Execution" hidden>
-        <div class="ew-person-modal-card" style="max-width:740px;width:95%;max-height:90vh;overflow-y:auto;background:#120d0f;color:#f5f5f5;border:1px solid rgba(255,255,255,0.14);">
+        <div class="ew-person-modal-card" style="max-width:740px;width:95%;max-height:90vh;overflow-y:auto;background:#FAF9F6;color:#1c1917;border:1px solid #e7e5e4;box-shadow:0 24px 60px rgba(15,23,42,0.22);">
             <div id="ew-deliv-modal-header" style="margin-bottom:14px;"></div>
             <div id="ew-deliv-modal-body" style="display:grid;gap:12px;"></div>
         </div>
@@ -2669,7 +2668,7 @@
     <script id="ew-unified-boot" src="/js/unified-dashboard-boot.js?v=6"
         data-common-before="/js/dashboard.js?v=7"
         data-user-scripts="/js/users-dashboard.js?v=47"
-        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=71,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=13,/js/professional-brand-promotions.js?v=5,/js/professional-brand-contracts.js?v=13,/js/professional-modules.js?v=4"
+        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=71,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=18,/js/professional-brand-promotions.js?v=5,/js/professional-brand-contracts.js?v=13,/js/professional-modules.js?v=4"
         data-common-after="/js/shared-platform-hub.js?v=40,/js/ai-chatbot.js?v=4"></script>
     <script>
         (() => {

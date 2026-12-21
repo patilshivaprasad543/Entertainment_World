@@ -88,21 +88,31 @@
         return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
+    function linkifyEscaped(str) {
+        return esc(str).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">$1</a>');
+    }
+
     function renderMessageContent(rawText) {
         const text = String(rawText || '');
         const attachMatch = text.match(/📎\s*\[Attachment:\s*([^\]]+)\]/);
         if (!attachMatch) {
-            return `<div style="white-space:pre-wrap">${esc(text)}</div>`;
+            return `<div style="white-space:pre-wrap">${linkifyEscaped(text)}</div>`;
         }
         const cleaned = text.replace(attachMatch[0], '').trim();
         const fileLabel = attachMatch[1].trim();
+        const urlMatch = text.match(/(https?:\/\/[^\s\]]+|\/api\/[^\s\]]+|data:image\/[^\s\]]+)/i);
+        const isImage = /\.(png|jpe?g|webp|gif)(\b|\?|$)/i.test(fileLabel) || (urlMatch && /^data:image\//i.test(urlMatch[0]));
+        const previewImg = isImage && urlMatch
+            ? `<img src="${esc(urlMatch[0])}" alt="${esc(fileLabel)}" style="max-width:220px;max-height:160px;border-radius:8px;margin-top:6px;display:block;object-fit:cover">`
+            : '';
         return `
-            ${cleaned ? `<div style="white-space:pre-wrap">${esc(cleaned)}</div>` : ''}
+            ${cleaned ? `<div style="white-space:pre-wrap">${linkifyEscaped(cleaned)}</div>` : ''}
+            ${previewImg}
             <div class="msg-doc-card">
-                <div class="msg-doc-ico">📄</div>
+                <div class="msg-doc-ico">${isImage ? '🖼' : '📄'}</div>
                 <div style="min-width:0;flex:1">
                     <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fileLabel)}</div>
-                    <div style="font-size:10.5px;opacity:.75">Campaign brief / document</div>
+                    <div style="font-size:10.5px;opacity:.75">${isImage ? 'Image attachment' : 'Campaign brief / document'}</div>
                 </div>
             </div>
         `;
@@ -153,7 +163,13 @@
         });
 
         if (!items.length) {
-            box.innerHTML = `<div class="muted" style="font-size:12.5px;padding:16px;text-align:center">No creators match "${esc(state.searchQuery)}".</div>`;
+            const emptyMsg = state.searchQuery
+                ? `No creators match "${esc(state.searchQuery)}".`
+                : 'No conversations yet — start by inviting a creator to collaborate';
+            box.innerHTML = `<div class="muted" style="font-size:12.5px;padding:20px 14px;text-align:center;display:grid;gap:10px;justify-items:center">
+                <span>${emptyMsg}</span>
+                ${!state.searchQuery ? '<button type="button" class="button" style="padding:7px 14px;font-size:12px" onclick="window.ewBrandPortal?.setPage?.(\'talents\')">Invite Creator</button>' : ''}
+            </div>`;
             return;
         }
 
@@ -183,7 +199,8 @@
             const thread = state.threads.get(id);
             const secondLine = thread?.lastMsg || roleSub || 'Start a conversation…';
             const time = fmtShortTime(thread?.lastTime);
-            const unread = Boolean(thread?.unread);
+            const unreadCount = Number(thread?.unreadCount || (thread?.unread ? 1 : 0));
+            const unread = unreadCount > 0;
             const photoUrl = t.profilePhotoUrl || t.photoUrl || t.avatarUrl || '';
             const avStyle = photoUrl ? '' : pastelThemes[idx % pastelThemes.length];
             const initText = esc(initials(t.fullName));
@@ -202,7 +219,7 @@
                         </div>
                         <div class="msg-conv-snip">${esc(secondLine)}</div>
                     </div>
-                    ${unread ? '<span class="msg-unread-dot" title="Unread message"></span>' : ''}
+                    ${unread ? `<span class="msg-unread-badge" title="${unreadCount} unread">${unreadCount}</span>` : ''}
                 </button>
             `;
         }).join('');
@@ -243,7 +260,8 @@
         if (onlinePill) {
             onlinePill.hidden = false;
             onlinePill.className = `msg-status-pill${online ? '' : ' is-offline'}`;
-            onlinePill.textContent = online ? '● Online' : '● Offline';
+            const lastSeenStr = talent.lastSeenAt ? `Last seen ${fmtShortTime(talent.lastSeenAt)}` : 'Offline';
+            onlinePill.textContent = online ? '● Online' : `● ${lastSeenStr}`;
         }
     }
 
@@ -327,18 +345,34 @@
                 const list = Array.isArray(msgs) ? msgs : [];
                 const last = list[list.length - 1];
                 const isCreatorLast = last && last.senderType !== 'BRAND';
+                const unreadCnt = list.filter((m) => m.senderType !== 'BRAND' && !m.isRead).length || ((isCreatorLast && id !== state.activeId) || (badgeCount > 0 && idx === 0 && !state.activeId && Boolean(last)) ? 1 : 0);
                 state.threads.set(id, {
                     lastMsg: last?.message || '',
                     lastTime: last?.sentAt || '',
-                    unread: Boolean(isCreatorLast && id !== state.activeId) || (badgeCount > 0 && idx === 0 && !state.activeId && Boolean(last)),
+                    unread: unreadCnt > 0,
+                    unreadCount: unreadCnt,
                     messages: list
                 });
             } catch (_) {}
         }));
     }
 
+    function renderConvSkeletons() {
+        const box = $('#msgConvList');
+        if (!box) return;
+        box.innerHTML = Array.from({ length: 5 }, () => `
+            <div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #f1f5f9">
+                <div class="ew-skeleton-line" style="width:42px;height:42px;border-radius:999px;flex-shrink:0"></div>
+                <div style="flex:1;display:grid;gap:6px">
+                    <div class="ew-skeleton-line" style="width:65%"></div>
+                    <div class="ew-skeleton-line" style="width:90%;height:10px"></div>
+                </div>
+            </div>`).join('');
+    }
+
     async function loadInbox(preferredId) {
         const brandId = getBrandId();
+        renderConvSkeletons();
         try {
             const [talents, contractsRes] = await Promise.all([
                 apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => []),
@@ -372,7 +406,11 @@
             }
         } catch (err) {
             const box = $('#msgConvList');
-            if (box) box.innerHTML = `<div class="muted" style="padding:14px;font-size:12.5px">${esc(err.message)}</div>`;
+            if (box) box.innerHTML = `<div class="muted" style="padding:18px 14px;font-size:12.5px;text-align:center;display:grid;gap:8px;justify-items:center">
+                <span>Could not load conversations: ${esc(err.message)}</span>
+                <button type="button" class="button secondary" style="padding:6px 12px;font-size:12px" id="msgRetryBtn">Retry</button>
+            </div>`;
+            $('#msgRetryBtn')?.addEventListener('click', () => loadInbox(preferredId));
         }
     }
 
@@ -535,6 +573,36 @@
             if ($('#msgMoreMenu')) $('#msgMoreMenu').hidden = true;
             if ($('#msgEmojiPicker')) $('#msgEmojiPicker').hidden = true;
         });
+
+        const renderNewChatList = () => {
+            const listEl = $('#msgNewChatList');
+            if (!listEl) return;
+            const q = ($('#msgNewChatSearch')?.value || '').trim().toLowerCase();
+            const matched = (state.talents || []).filter((t) => !q || `${t.fullName || ''} ${t.category || ''} ${t.city || ''}`.toLowerCase().includes(q));
+            listEl.innerHTML = matched.length ? matched.map((t) => `
+                <button type="button" class="msg-conv-item" style="border:1px solid #e2e8f0;border-radius:10px;min-height:56px;padding:10px 12px" data-new-chat-id="${esc(t.id)}">
+                    <div class="msg-avatar" style="width:36px;height:36px;font-size:12px">${esc(initials(t.fullName))}</div>
+                    <div class="msg-conv-body">
+                        <div class="msg-conv-name">${esc(t.fullName || 'Creator')}</div>
+                        <div class="msg-conv-snip">${esc([t.category || 'Creator', t.city].filter(Boolean).join(' · '))}</div>
+                    </div>
+                </button>`).join('') : '<div class="muted" style="text-align:center;padding:12px">No matching creators found.</div>';
+            listEl.querySelectorAll('[data-new-chat-id]').forEach((b) => {
+                b.onclick = () => {
+                    if ($('#msgNewChatModal')) $('#msgNewChatModal').hidden = true;
+                    selectCreator(b.dataset.newChatId, true);
+                };
+            });
+        };
+        $('#msgNewChatBtn')?.addEventListener('click', () => {
+            if ($('#msgNewChatModal')) $('#msgNewChatModal').hidden = false;
+            if ($('#msgNewChatSearch')) $('#msgNewChatSearch').value = '';
+            renderNewChatList();
+            $('#msgNewChatSearch')?.focus();
+        });
+        $('#msgNewChatClose')?.addEventListener('click', () => { if ($('#msgNewChatModal')) $('#msgNewChatModal').hidden = true; });
+        $('#msgNewChatModal')?.addEventListener('click', (e) => { if (e.target.id === 'msgNewChatModal') e.currentTarget.hidden = true; });
+        $('#msgNewChatSearch')?.addEventListener('input', renderNewChatList);
     }
 
     if (document.readyState === 'loading') {

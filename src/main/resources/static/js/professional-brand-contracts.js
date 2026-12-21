@@ -56,10 +56,7 @@
         };
         const [bg, fg, bd] = colors[s] || ['rgba(148, 163, 184, 0.18)', '#e2e8f0', 'rgba(203, 213, 225, 0.30)'];
         const label = s === 'ACTIVE' && c.expiringSoon ? 'ACTIVE · EXPIRING SOON' : s.replace(/_/g, ' ');
-        const shipTag = c.requiresPhysicalShipment
-            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#bfdbfe;border:1px solid rgba(147,197,253,0.42);">📦 Physical Shipment</span>'
-            : '';
-        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>${shipTag}`;
+        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>`;
     }
 
     async function loadContracts() {
@@ -496,11 +493,7 @@
     }
 
     function renderContractShipmentBox(c) {
-        const s = c.shipment;
-        if (!c.requiresPhysicalShipment && !s) return '';
-        if (!s) {
-            return `<div style="padding:12px;border-radius:12px;background:rgba(59,130,246,0.14);border:1px solid rgba(147,197,253,0.35);color:#f3e6e0;margin-bottom:14px;font-size:13px">
-                <strong>📦 Physical Product Seeding Required</strong>
+        return '';
                 <div class="ew-meta-note" style="margin-top:4px">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
             </div>`;
         }

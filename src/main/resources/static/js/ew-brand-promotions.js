@@ -364,6 +364,32 @@
                 </div>
             </div>
 
+            <div id="bp-contract-drawer" style="display:none;position:fixed;inset:0;z-index:9997;background:rgba(15,23,42,0.58);justify-content:flex-end;">
+                <div style="background:#fff;width:min(560px,100%);height:100%;overflow-y:auto;padding:24px;box-sizing:border-box;box-shadow:-12px 0 40px rgba(15,23,42,.22);display:flex;flex-direction:column;gap:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+                        <div>
+                            <div class="eyebrow">BRAND PROMOTION CONTRACT</div>
+                            <h3 id="bp-cd-title" style="margin:2px 0 0;">Contract Draft</h3>
+                        </div>
+                        <button type="button" id="bp-cd-close" class="button secondary" style="padding:6px 12px;">✕ Close</button>
+                    </div>
+                    <div id="bp-cd-body" style="display:grid;gap:12px;flex:1;align-content:start;"></div>
+                </div>
+            </div>
+
+            <div id="bp-delivery-modal" class="modal-backdrop" style="display:none;">
+                <div class="modal-container" style="max-width:660px;display:grid;gap:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
+                        <div>
+                            <div class="eyebrow">DELIVERY REVIEW</div>
+                            <h3 id="bp-dm-title" style="margin:2px 0 0;">Submitted Deliverables</h3>
+                        </div>
+                        <button type="button" id="bp-dm-close" class="button secondary" style="padding:6px 12px;">✕ Close</button>
+                    </div>
+                    <div id="bp-dm-body" style="display:grid;gap:12px;"></div>
+                </div>
+            </div>
+
             <div class="card" style="margin-bottom:16px;">
                 <h3 style="margin-top:0;">1. Discover Influencers &amp; Professionals</h3>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;">
@@ -703,6 +729,7 @@
                                 ` : ''}
                                 ${historyHtml}
                                 <div class="card-actions" style="margin-top:10px;">
+                                    <button type="button" class="button secondary bp-ct-view-deliveries" data-id="${p.id}">📦 View Deliveries</button>
                                     ${isPending ? `
                                         <button type="button" class="button bp-ct-approve" data-id="${p.id}">✓ Approve</button>
                                         <button type="button" class="button secondary bp-ct-changes" data-id="${p.id}">✎ Request Changes</button>
@@ -725,6 +752,53 @@
     }
 
     function bindContentReviewActions(box) {
+            box.querySelectorAll('.bp-ct-view-deliveries').forEach((b) => b.onclick = () => {
+                const p = cachedContent.find(x => String(x.id) === String(b.dataset.id));
+                if (!p) return;
+                const modal = document.getElementById('bp-delivery-modal');
+                const titleEl = document.getElementById('bp-dm-title');
+                const bodyEl = document.getElementById('bp-dm-body');
+                if (!modal || !bodyEl) return;
+                const stUpper = String(p.status || 'PENDING_APPROVAL').toUpperCase();
+                const mediaUrl = p.mediaUrl || p.videoUrl || '';
+                const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl) || String(p.mediaType || '').toUpperCase() === 'VIDEO';
+                if (titleEl) titleEl.textContent = `${p.title || p.campaignName || 'Promotion'} — ${p.creatorName || p.influencerName || 'Creator'}`;
+                bodyEl.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="bp-pill" style="${stUpper === 'APPROVED' ? 'background:#16a34a;color:#fff;' : (stUpper === 'CHANGES_REQUESTED' ? 'background:#fee2e2;color:#991b1b;' : 'background:#e0f2fe;color:#0369a1;')}">Status: ${esc(stUpper.replaceAll('_', ' '))}</span>
+                    </div>
+                    ${mediaUrl ? (isVideo
+                        ? `<video controls src="${esc(mediaUrl)}" style="width:100%;max-height:280px;border-radius:10px;background:#000;"></video>`
+                        : `<div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;"><strong>Submitted Deliverable:</strong> <a href="${esc(mediaUrl)}" target="_blank" rel="noopener noreferrer">${esc(mediaUrl)} ↗</a></div>`)
+                        : '<div style="padding:14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;font-size:13px;">No deliverable file or link submitted yet.</div>'}
+                    ${p.caption ? `<div style="padding:10px 12px;border-radius:10px;background:#fafaf9;border:1px solid #e7e5e4;font-size:13px;"><strong>Caption:</strong><br>${esc(p.caption)}</div>` : ''}
+                    ${stUpper === 'PENDING_APPROVAL' || stUpper === 'SUBMITTED' ? `
+                        <label class="bp-field">Revision Feedback (Required for Request Changes)
+                            <textarea id="bp-dm-feedback" rows="3" placeholder="Describe any edits needed...">${esc(p.brandFeedback || '')}</textarea>
+                        </label>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="button" id="bp-dm-ct-changes" class="button secondary">✎ Request Changes</button>
+                            <button type="button" id="bp-dm-ct-approve" class="button">✓ Approve Draft</button>
+                        </div>
+                    ` : ''}
+                `;
+                modal.style.display = 'flex';
+                document.getElementById('bp-dm-close').onclick = () => { modal.style.display = 'none'; };
+                modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+                document.getElementById('bp-dm-ct-changes')?.addEventListener('click', async (e) => {
+                    const fb = (document.getElementById('bp-dm-feedback')?.value || '').trim();
+                    if (!fb) { alert('Please enter feedback explaining the requested changes.'); return; }
+                    e.currentTarget.disabled = true;
+                    await api(`/api/v1/brand/${currentBrandId}/promotions/content/${p.id}/request-changes`, { method: 'POST', body: JSON.stringify({ feedback: fb }) });
+                    modal.style.display = 'none';
+                    await loadContentReviews();
+                    await loadContentSummary();
+                });
+                document.getElementById('bp-dm-ct-approve')?.addEventListener('click', async () => {
+                    modal.style.display = 'none';
+                    box.querySelector(`.bp-ct-approve[data-id="${p.id}"]`)?.click();
+                });
+            });
             box.querySelectorAll('.bp-ct-approve').forEach((b) => b.onclick = async () => {
                 b.disabled = true;
                 try {
@@ -871,6 +945,7 @@
                     ${r.livePostUrl ? `<p style="font-size:12.5px;margin:4px 0 0;"><strong>Live Post:</strong> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a> (Reach: ${Number(r.postReachViews || 0).toLocaleString('en-IN')})</p>` : ''}
                     ${r.razorpayPaymentId ? `<p class="muted" style="font-size:12px;margin:4px 0 0;">Razorpay Payment ID: ${esc(r.razorpayPaymentId)}</p>` : ''}
                     <div class="card-actions" style="margin-top:10px;">
+                        <button type="button" class="button secondary bp-req-view-deliveries" data-id="${r.id}">📦 View Deliveries</button>
                         ${(rawPay === 'UNPAID' || rawPay === 'PENDING_RELEASE') && Number(r.offerAmount || 0) > 0 && r.offerType !== 'BARTER_PREMIERE'
                             ? `<button type="button" class="button bp-escrow-btn" data-id="${r.id}" data-amt="${r.offerAmount}" data-title="${esc(r.campaignTitle)}">Fund Escrow (₹${Number(r.offerAmount).toLocaleString('en-IN')})</button>` : ''}
                         ${!r.isBoosted ? `<button type="button" class="button secondary bp-boost-btn" data-id="${r.id}" data-title="${esc(r.campaignTitle)}">★ Boost Urgent (₹999)</button>` : ''}
@@ -881,6 +956,48 @@
                 </article>
             `;
             }).join('') : '<div class="empty">No brand promotion requests sent yet.</div>';
+
+            box.querySelectorAll('.bp-req-view-deliveries').forEach((b) => b.addEventListener('click', () => {
+                const r = cachedRequests.find(x => String(x.id) === String(b.dataset.id));
+                if (!r) return;
+                const modal = document.getElementById('bp-delivery-modal');
+                const titleEl = document.getElementById('bp-dm-title');
+                const bodyEl = document.getElementById('bp-dm-body');
+                if (!modal || !bodyEl) return;
+                const stUpper = String(r.status || '').toUpperCase();
+                if (titleEl) titleEl.textContent = `${r.campaignTitle || 'Brand Promotion'} — ${r.influencerName || 'Creator'}`;
+                bodyEl.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="bp-pill" style="background:#e0f2fe;color:#0369a1;">Status: ${esc(stUpper.replaceAll('_', ' '))}</span>
+                    </div>
+                    ${r.draftUrl ? `<div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;"><strong>Draft Link:</strong> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></div>` : '<div style="padding:14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;font-size:13px;">No draft link submitted by the creator yet.</div>'}
+                    ${r.livePostUrl ? `<div style="padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;"><strong>Live Post:</strong> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a></div>` : ''}
+                    ${['DRAFT_SUBMITTED', 'ACCEPTED', 'CHANGES_REQUESTED'].includes(stUpper) && r.draftUrl ? `
+                        <label class="bp-field">Revision Feedback (Required for Request Changes)
+                            <textarea id="bp-dm-feedback" rows="3" placeholder="Describe any edits needed...">${esc(r.revisionNotes || '')}</textarea>
+                        </label>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="button" id="bp-dm-req-rev" class="button secondary">✎ Request Changes</button>
+                            <button type="button" id="bp-dm-req-rel" class="button">✓ Approve &amp; Release</button>
+                        </div>
+                    ` : ''}
+                `;
+                modal.style.display = 'flex';
+                document.getElementById('bp-dm-close').onclick = () => { modal.style.display = 'none'; };
+                modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+                document.getElementById('bp-dm-req-rev')?.addEventListener('click', async (e) => {
+                    const fb = (document.getElementById('bp-dm-feedback')?.value || '').trim();
+                    if (!fb) { alert('Please enter revision feedback.'); return; }
+                    e.currentTarget.disabled = true;
+                    await api(`/api/v1/brand/${currentBrandId}/promotions/requests/${r.id}/request-revision`, { method: 'POST', body: JSON.stringify({ revisionNotes: fb }) });
+                    modal.style.display = 'none';
+                    await loadRequests();
+                });
+                document.getElementById('bp-dm-req-rel')?.addEventListener('click', () => {
+                    modal.style.display = 'none';
+                    box.querySelector(`.bp-rel-btn[data-id="${r.id}"]`)?.click();
+                });
+            }));
 
             box.querySelectorAll('.bp-escrow-btn').forEach((b) => b.addEventListener('click', async () => {
                 if (!window.EWRazorpay) { alert('Razorpay Checkout is not loaded.'); return; }
@@ -1024,15 +1141,22 @@
                 const creatorName = t?.fullName || ('Creator #' + creatorId);
                 const wf = parseJsonSafe(r.workflowStateJson);
                 const matchedCtr = allContracts.find(ct => r.contractId ? String(ct.id) === String(r.contractId) : (String(ct.talentId) === String(creatorId) && String(ct.title || '').includes(projectName)));
-                const isCtrSigned = wf.contractStatus === 'SIGNED' || Boolean(wf.contractSigned) || Boolean(matchedCtr && (matchedCtr.professionalSignedAt || ['SIGNED', 'PROFESSIONAL_SIGNED', 'COUNTERSIGNED', 'ACTIVE', 'COMPLETED'].includes(String(matchedCtr.status || '').toUpperCase())));
+                const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
+                const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned) || Boolean(matchedCtr && (matchedCtr.professionalSignedAt || ['SIGNED', 'PROFESSIONAL_SIGNED', 'COUNTERSIGNED', 'ACTIVE', 'COMPLETED'].includes(String(matchedCtr.status || '').toUpperCase())));
+                const isBrandSigned = !isActiveSigned && wfCtrSt === 'BRAND_SIGNED';
+                const isCtrSigned = isActiveSigned;
                 const draftUrl = r.draftUrl || wf.draftUrl || '';
                 const execStatus = resolveInviteExecutionStatus(r);
                 const draftStatus = String(wf.draftStatus || (draftUrl ? 'SUBMITTED' : 'AWAITING_DRAFT')).toUpperCase();
                 const statusCode = String(r.status || 'ACCEPTED').toUpperCase();
                 const isCompleted = execStatus === 'COMPLETED' || statusCode === 'COMPLETED';
-                const ctrLabel = !contractRequired && !matchedCtr && !r.contractId
-                    ? 'Not Required'
-                    : (isCtrSigned ? 'SIGNED' : (isCompleted ? 'Not Signed (Closed)' : (matchedCtr || r.contractId ? 'PENDING_SIGNATURE' : 'AWAITING_CONTRACT')));
+                const ctrLabel = isActiveSigned
+                    ? 'ACTIVE_SIGNED'
+                    : (isBrandSigned
+                        ? 'BRAND_SIGNED'
+                        : (!contractRequired && !matchedCtr && !r.contractId
+                            ? 'Draft Available'
+                            : (isCompleted ? 'Not Signed (Closed)' : 'DRAFT')));
                 const termsUpper = String(paymentTerms || '').toUpperCase();
                 const isBarterDeal = agreedBudget <= 0 || termsUpper === 'PRODUCT_BARTER';
                 const isPaid = Boolean(wf.payoutReleased) || wf.paymentStatus === 'PAID_VIA_RAZORPAY' || wf.paymentStatus === 'PAID';
@@ -1064,12 +1188,10 @@
                         : (cfg.isBarter || isCompleted ? '' : `<div style="font-size:12.5px;margin-top:6px;color:#64748b;">No ${esc(cfg.draftLabel.toLowerCase())} uploaded by creator yet.</div>`))
                     : '';
 
-                const canApproveOrChange = !isCompleted && !cfg.isEvent && (!cfg.isBarter || Boolean(draftUrl)) && draftStatus !== 'APPROVED';
-                const contractBtnHtml = isCompleted
-                    ? ''
-                    : ((!matchedCtr && !r.contractId)
-                        ? `<button type="button" class="button secondary bp-inv-make-contract" data-id="${invId}">📜 Create Contract</button>`
-                        : (!isCtrSigned ? `<button type="button" class="button secondary" onclick="setPage('contracts')">📜 Review / Sign Contract</button>` : ''));
+                const hasSubmittedDraft = Boolean(draftUrl || wf.draftVideoUrl || wf.draftLink || wf.draftUrl || draftStatus === 'SUBMITTED' || draftStatus === 'DRAFT_SUBMITTED');
+                const canApproveOrChange = !isCompleted && !cfg.isEvent && hasSubmittedDraft && draftStatus !== 'APPROVED';
+                const contractBtnHtml = `<button type="button" class="button secondary bp-inv-contract-drawer" data-id="${invId}">📜 ${isActiveSigned ? 'View Contract' : 'Contract'}</button>`;
+                const viewDeliveriesBtnHtml = (!cfg.isEvent) ? `<button type="button" class="button secondary bp-inv-view-deliveries" data-id="${invId}">📦 View Deliveries</button>` : '';
                 const lifecycleBadgeStyle = isCompleted
                     ? 'background:#ede9fe;color:#5b21b6;'
                     : (execStatus === 'APPROVED' || execStatus === 'PUBLISHED'
@@ -1113,6 +1235,7 @@
                                 <button type="button" class="button bp-inv-rehire" data-creator-id="${creatorId}">🔁 Re-Hire Creator</button>
                             ` : `
                                 ${contractBtnHtml}
+                                ${viewDeliveriesBtnHtml}
                                 ${cfg.isEvent ? `<button type="button" class="button bp-inv-complete-event" data-id="${invId}">${esc(cfg.completeLabel)}</button>` : ''}
                                 ${canApproveOrChange ? `<button type="button" class="button bp-inv-approve-draft" data-id="${invId}">${esc(cfg.approveLabel)}</button>` : ''}
                                 ${!cfg.isEvent && (!cfg.isBarter || Boolean(draftUrl)) ? `<button type="button" class="button secondary bp-inv-req-changes" data-id="${invId}">${esc(cfg.changeLabel)}</button>` : ''}
@@ -1134,6 +1257,173 @@
                 } else if (typeof window.setPage === 'function') {
                     window.setPage('talents');
                 }
+            }));
+
+            const openContractDrawer = (inv) => {
+                const drawer = document.getElementById('bp-contract-drawer');
+                const titleEl = document.getElementById('bp-cd-title');
+                const bodyEl = document.getElementById('bp-cd-body');
+                if (!drawer || !bodyEl) return;
+                const invId = inv.invitationId || inv.id;
+                const creatorId = inv.creatorId || inv.talentId;
+                const t = tMap.get(String(creatorId));
+                const creatorName = t?.fullName || ('Creator #' + creatorId);
+                const brandName = document.getElementById('brandLabel')?.textContent?.trim() || 'Your Brand';
+                const brandEmail = document.getElementById('accountEmailLabel')?.textContent?.trim() || '';
+                const projectName = inv.projectName || inv.campaignTitle || 'Brand Collaboration';
+                const agreedBudget = Number(inv.agreedBudget != null ? inv.agreedBudget : (Number(inv.negotiatedPrice || 0) > 0 ? inv.negotiatedPrice : (inv.budget || 0)));
+                const paymentTerms = inv.paymentTerms || inv.paymentStructure || 'ESCROW_MILESTONE';
+                const isBarter = agreedBudget <= 0 || String(paymentTerms).toUpperCase() === 'PRODUCT_BARTER';
+                const wf = parseJsonSafe(inv.workflowStateJson);
+                const details = parseJsonSafe(inv.categoryDetailsJson);
+                const gstApplicable = wf.creatorGstApplicable !== undefined ? Boolean(wf.creatorGstApplicable) : (details.gstApplicable !== false);
+                const totalWithGst = isBarter ? 0 : (gstApplicable ? Number((agreedBudget * 1.18).toFixed(2)) : agreedBudget);
+                const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
+                const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
+                const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
+                const isLocked = isActiveSigned;
+                const defaultScope = wf.contractScope || inv.deliverables || 'Deliver promotional content as specified in campaign brief.';
+                const defaultPayText = wf.contractPaymentTerms || (isBarter ? 'Product Barter Collaboration (No cash payout)' : `Agreed Fee: ${money(agreedBudget)} (${gstApplicable ? 'incl. 18% GST = ' + money(totalWithGst) : '0% GST'}) via ${paymentTerms}`);
+                const defaultDeadline = wf.contractDeadline || details.goLiveDateTime || inv.contractExpiryDate || 'As per campaign schedule';
+                const defaultClauses = wf.contractClauses || '1. Creator agrees to submit draft content for Brand review prior to publishing.\n2. Brand retains promotional usage rights for approved campaign assets.\n3. Both parties agree to adhere to agreed deliverables and timelines.';
+
+                if (titleEl) titleEl.textContent = `${projectName} — Contract`;
+                bodyEl.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="bp-pill" style="${isActiveSigned ? 'background:#16a34a;color:#fff;' : (isBrandSigned ? 'background:#2563eb;color:#fff;' : 'background:#fef3c7;color:#92400e;')}">Status: ${esc(isActiveSigned ? 'ACTIVE_SIGNED' : (isBrandSigned ? 'BRAND_SIGNED' : 'DRAFT'))}</span>
+                        ${isActiveSigned ? '<button type="button" id="bp-cd-print" class="button secondary" style="padding:6px 12px;font-size:12px;">🖨 View / Print PDF</button>' : ''}
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">
+                        <div><strong>Brand:</strong><br>${esc(brandName)}${brandEmail ? `<br><span class="muted">${esc(brandEmail)}</span>` : ''}</div>
+                        <div><strong>Creator:</strong><br>${esc(creatorName)}<br><span class="muted">${esc(t?.category || 'Creator')} · ${esc(t?.city || 'Remote')}</span></div>
+                        <div><strong>Budget / Terms:</strong><br>${isBarter ? 'Product Barter' : `${money(agreedBudget)}${gstApplicable ? ` (+18% GST = ${money(totalWithGst)})` : ''}`}</div>
+                        <div><strong>Deadline:</strong><br>${esc(defaultDeadline)}</div>
+                    </div>
+                    <label class="bp-field">Deliverables &amp; Scope
+                        <textarea id="bp-cd-scope" rows="2" ${isLocked ? 'disabled' : ''}>${esc(defaultScope)}</textarea>
+                    </label>
+                    <label class="bp-field">Payment / Barter Terms
+                        <input id="bp-cd-payment" type="text" value="${esc(defaultPayText)}" ${isLocked ? 'disabled' : ''}>
+                    </label>
+                    <label class="bp-field">Contract Clauses
+                        <textarea id="bp-cd-clauses" rows="4" ${isLocked ? 'disabled' : ''}>${esc(defaultClauses)}</textarea>
+                    </label>
+                    ${wf.brandSignedBy ? `<div style="padding:10px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;"><strong>Brand Signature:</strong> ${esc(wf.brandSignedBy)} &bull; <span class="muted">${esc(String(wf.brandSignedAt || '').replace('T', ' ').slice(0, 16))}</span></div>` : ''}
+                    ${wf.creatorSignedBy ? `<div style="padding:10px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;"><strong>Creator Signature:</strong> ${esc(wf.creatorSignedBy)} &bull; <span class="muted">${esc(String(wf.contractSignedAt || '').replace('T', ' ').slice(0, 16))}</span></div>` : ''}
+                    ${!isLocked ? `
+                        <label class="bp-field">Digital Brand Signature (Type Full Name) *
+                            <input id="bp-cd-sig" type="text" value="${esc(wf.brandSignedBy || brandName)}" placeholder="Type your full name to sign">
+                        </label>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+                            <button type="button" id="bp-cd-sign-btn" class="button">${isBrandSigned ? '↻ Update & Re-Sign (BRAND_SIGNED)' : '✍ Sign & Send to Creator (BRAND_SIGNED)'}</button>
+                        </div>
+                    ` : '<div style="padding:10px;border-radius:8px;background:#dcfce7;color:#166534;font-size:12.5px;font-weight:700;">✓ Contract is mutually signed (ACTIVE_SIGNED) and locked as read-only.</div>'}
+                `;
+                drawer.style.display = 'flex';
+                document.getElementById('bp-cd-close').onclick = () => { drawer.style.display = 'none'; };
+                drawer.onclick = (e) => { if (e.target === drawer) drawer.style.display = 'none'; };
+                document.getElementById('bp-cd-print')?.addEventListener('click', () => window.print());
+                document.getElementById('bp-cd-sign-btn')?.addEventListener('click', async (e) => {
+                    const sig = (document.getElementById('bp-cd-sig')?.value || '').trim();
+                    if (!sig) { alert('Please enter your digital signature name.'); return; }
+                    const b = e.currentTarget;
+                    b.disabled = true;
+                    b.textContent = 'Signing...';
+                    try {
+                        wf.contractStatus = 'BRAND_SIGNED';
+                        wf.brandSignedBy = sig;
+                        wf.brandSignedAt = new Date().toISOString();
+                        wf.contractScope = document.getElementById('bp-cd-scope')?.value.trim() || defaultScope;
+                        wf.contractPaymentTerms = document.getElementById('bp-cd-payment')?.value.trim() || defaultPayText;
+                        wf.contractDeadline = defaultDeadline;
+                        wf.contractClauses = document.getElementById('bp-cd-clauses')?.value.trim() || defaultClauses;
+                        await api(`/api/v1/brand/${currentBrandId}/requests/${invId}/workflow`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+                        });
+                        drawer.style.display = 'none';
+                        await loadAcceptedInvitations();
+                        if (typeof window.loadMyInvitations === 'function') window.loadMyInvitations({ silent: true });
+                    } catch (err) {
+                        alert(err.message || 'Could not sign contract.');
+                        b.disabled = false;
+                        b.textContent = '✍ Sign & Send to Creator (BRAND_SIGNED)';
+                    }
+                });
+            };
+
+            const openDeliveryModal = (inv) => {
+                const modal = document.getElementById('bp-delivery-modal');
+                const titleEl = document.getElementById('bp-dm-title');
+                const bodyEl = document.getElementById('bp-dm-body');
+                if (!modal || !bodyEl) return;
+                const invId = inv.invitationId || inv.id;
+                const creatorId = inv.creatorId || inv.talentId;
+                const t = tMap.get(String(creatorId));
+                const creatorName = t?.fullName || ('Creator #' + creatorId);
+                const projectName = inv.projectName || inv.campaignTitle || 'Brand Collaboration';
+                const wf = parseJsonSafe(inv.workflowStateJson);
+                const rawDraftUrl = inv.draftUrl || wf.draftUrl || '';
+                const draftVideoUrl = wf.draftVideoUrl || (/^\/api\/professional\/videos\/file\//i.test(String(rawDraftUrl)) ? rawDraftUrl : '');
+                const draftExtLink = wf.draftLink || (!draftVideoUrl && rawDraftUrl ? rawDraftUrl : '');
+                const draftStatus = String(wf.draftStatus || (rawDraftUrl ? 'SUBMITTED' : 'AWAITING_DRAFT')).toUpperCase();
+                const hasDraft = Boolean(draftVideoUrl || draftExtLink || rawDraftUrl);
+                const caption = wf.draftCaption || wf.submissionNotes || '';
+                const versions = Array.isArray(wf.draftVersions) && wf.draftVersions.length
+                    ? wf.draftVersions
+                    : (hasDraft ? [{ version: 1, url: draftVideoUrl || draftExtLink || rawDraftUrl, submittedAt: wf.draftSubmittedAt || inv.updatedAt || '', caption }] : []);
+
+                if (titleEl) titleEl.textContent = `${projectName} — ${creatorName}`;
+                bodyEl.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="bp-pill" style="${draftStatus === 'APPROVED' ? 'background:#16a34a;color:#fff;' : (draftStatus === 'CHANGES_REQUESTED' ? 'background:#fee2e2;color:#991b1b;' : 'background:#e0f2fe;color:#0369a1;')}">Draft Status: ${esc(draftStatus)}</span>
+                    </div>
+                    ${draftVideoUrl ? `<video controls src="${esc(draftVideoUrl)}" style="width:100%;max-height:280px;border-radius:10px;background:#000;"></video>` : ''}
+                    ${draftExtLink ? `<div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;"><strong>Submitted Link:</strong> <a href="${esc(draftExtLink)}" target="_blank" rel="noopener noreferrer">${esc(draftExtLink)} ↗</a></div>` : ''}
+                    ${!hasDraft ? `<div style="padding:14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;font-size:13px;">No draft video or link submitted by the creator yet.</div>` : ''}
+                    ${caption ? `<div style="padding:10px 12px;border-radius:10px;background:#fafaf9;border:1px solid #e7e5e4;font-size:13px;"><strong>Creator Caption / Notes:</strong><br>${esc(caption)}</div>` : ''}
+                    ${versions.length ? `<div><strong style="font-size:12.5px;">Version History</strong><div style="display:grid;gap:6px;margin-top:6px;">${versions.map((v, idx) => `<div style="font-size:12px;padding:7px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;"><b>v${esc(v.version || (idx + 1))}</b> ${v.submittedAt ? `· ${esc(String(v.submittedAt).replace('T', ' ').slice(0, 16))}` : ''} ${v.url ? `· <a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open</a>` : ''}</div>`).join('')}</div></div>` : ''}
+                    ${hasDraft && draftStatus !== 'APPROVED' ? `
+                        <label class="bp-field">Revision Feedback (Required for Request Changes)
+                            <textarea id="bp-dm-feedback" rows="3" placeholder="Describe any edits needed...">${esc(wf.brandRevisionNote || wf.draftFeedback || '')}</textarea>
+                        </label>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="button" id="bp-dm-req-changes" class="button secondary">✎ Request Changes</button>
+                            <button type="button" id="bp-dm-approve" class="button">✓ Approve Draft</button>
+                        </div>
+                    ` : ''}
+                `;
+                modal.style.display = 'flex';
+                document.getElementById('bp-dm-close').onclick = () => { modal.style.display = 'none'; };
+                modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+                document.getElementById('bp-dm-req-changes')?.addEventListener('click', async (e) => {
+                    const fb = (document.getElementById('bp-dm-feedback')?.value || '').trim();
+                    if (!fb) { alert('Please enter feedback explaining the requested changes.'); document.getElementById('bp-dm-feedback')?.focus(); return; }
+                    e.currentTarget.disabled = true;
+                    wf.draftStatus = 'CHANGES_REQUESTED';
+                    wf.brandRevisionNote = fb;
+                    wf.draftFeedback = fb;
+                    await api(`/api/v1/brand/${currentBrandId}/requests/${invId}/workflow`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ workflowStateJson: JSON.stringify(wf) })
+                    });
+                    modal.style.display = 'none';
+                    await loadAcceptedInvitations();
+                    await loadContentSummary();
+                });
+                document.getElementById('bp-dm-approve')?.addEventListener('click', async () => {
+                    modal.style.display = 'none';
+                    box.querySelector(`.bp-inv-approve-draft[data-id="${invId}"]`)?.click();
+                });
+            };
+
+            box.querySelectorAll('.bp-inv-contract-drawer').forEach(btn => btn.addEventListener('click', () => {
+                const inv = findInv(btn.dataset.id);
+                if (inv) openContractDrawer(inv);
+            }));
+            box.querySelectorAll('.bp-inv-view-deliveries').forEach(btn => btn.addEventListener('click', () => {
+                const inv = findInv(btn.dataset.id);
+                if (inv) openDeliveryModal(inv);
             }));
 
             box.querySelectorAll('.bp-inv-make-contract').forEach(btn => btn.addEventListener('click', async () => {

@@ -539,7 +539,9 @@ public class BrandPortalController {
         var membership = accessService.requireModulePermission(httpRequest, brandId, "CAMPAIGN_POST", "edit");
         guard.requireCampaignSlot(brandId);
         campaign.setBrandId(brandId);
-        campaign.setStatus("DRAFT");
+        if (campaign.getStatus() == null || campaign.getStatus().isBlank() || "DRAFT".equalsIgnoreCase(campaign.getStatus())) {
+            campaign.setStatus("ACTIVE");
+        }
         Campaign saved = campaigns.save(campaign);
         auditService.record(brandId, membership.user(), membership.role(), "BRIEF_CREATED", "CAMPAIGN", saved.getId(),
                 "Created campaign draft '" + saved.getTitle() + "'.");

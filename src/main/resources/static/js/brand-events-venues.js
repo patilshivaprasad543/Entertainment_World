@@ -265,6 +265,8 @@
 
         form.reset();
         $('#evFormStatus').textContent = '';
+        if ($('#evCustomEventTypeWrap')) $('#evCustomEventTypeWrap').hidden = true;
+        if ($('#evCustomEventTypeInput')) $('#evCustomEventTypeInput').value = '';
 
         const now = new Date();
         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -573,7 +575,7 @@
                             <div><strong>Place / Locality:</strong> ${esc(e.placeLocality || 'TBD')}</div>
                             <div><strong>Dates &amp; Timing:</strong> ${esc(dates)} · ${esc(timing)}${e.setupBufferHours ? ` (Buffer: ${esc(e.setupBufferHours)})` : ''}</div>
                             <div><strong>Target Budget:</strong> ${e.budgetAmount ? `${esc(e.currency || 'INR')} ${Number(e.budgetAmount).toLocaleString('en-IN')} (${esc(e.rateUnit || 'Full Event')})` : 'On Enquiry'}${e.expectedGuests ? ` · ${esc(e.expectedGuests)} Guests` : ''}</div>
-                            ${(e.eventTypes || []).length ? `<div><strong>Event Types:</strong> ${e.eventTypes.map(esc).join(', ')}</div>` : ''}
+                            ${(e.eventTypes || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px"><strong>Event Type:</strong> ${e.eventTypes.map((t) => `<span class="badge" style="background:#fff1f2;color:#991b1b;border:1px solid #fecdd3;font-size:11.5px;padding:3px 9px">${esc(t)}</span>`).join('')}</div>` : ''}
                             ${(e.supportNeeded || []).length ? `<div><strong>Support Needed:</strong> ${e.supportNeeded.map(esc).join(', ')}</div>` : ''}
                             ${videosHtml}
                             ${e.additionalNotes ? `<div class="muted" style="font-size:12px;margin-top:4px"><strong>Notes:</strong> ${esc(e.additionalNotes)}</div>` : ''}
@@ -839,6 +841,17 @@
             clearTimeout(searchTimer);
             searchTimer = setTimeout(loadCompanies, 280);
         });
+        $('#evSearchInput')?.addEventListener('search', () => {
+            clearTimeout(searchTimer);
+            loadCompanies();
+        });
+        $('#evSearchInput')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                clearTimeout(searchTimer);
+                loadCompanies();
+            }
+        });
         $('#evResetFiltersBtn')?.addEventListener('click', () => {
             if ($('#evSearchInput')) $('#evSearchInput').value = '';
             state.cityFilter = '';
@@ -915,6 +928,14 @@
             r.addEventListener('change', syncVenueDropdownVisibility);
         });
 
+        $('#evEventTypeOtherChk')?.addEventListener('change', (e) => {
+            const wrap = $('#evCustomEventTypeWrap');
+            const inp = $('#evCustomEventTypeInput');
+            if (wrap) wrap.hidden = !e.target.checked;
+            if (!e.target.checked && inp) inp.value = '';
+            if (e.target.checked && inp) inp.focus();
+        });
+
         $('#evEnquiryForm')?.elements?.startDate?.addEventListener('change', (e) => {
             const endEl = $('#evEnquiryForm')?.elements?.endDate;
             if (!endEl) return;
@@ -954,7 +975,19 @@
                 return;
             }
 
-            const eventTypes = [...form.querySelectorAll('input[name="eventTypes"]:checked')].map((i) => i.value);
+            const checkedTypes = [...form.querySelectorAll('input[name="eventTypes"]:checked')].map((i) => i.value);
+            if (!checkedTypes.length) {
+                statusEl.textContent = 'Please select at least one Event type.';
+                $('#evEventTypesPills')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const customOther = ($('#evCustomEventTypeInput')?.value || '').trim();
+            if (checkedTypes.includes('Other') && !customOther) {
+                statusEl.textContent = 'Please specify your custom event type.';
+                $('#evCustomEventTypeInput')?.focus();
+                return;
+            }
+            const eventTypes = checkedTypes.map((t) => (t === 'Other' ? customOther : t));
             const supportNeeded = [...form.querySelectorAll('input[name="supportNeeded"]:checked')].map((i) => i.value);
             const attachedPromoVideos = [...form.querySelectorAll('input[name="attachedPromoVideoIdx"]:checked')]
                 .map((i) => state.promoVideos[Number(i.value)])
