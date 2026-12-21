@@ -3,7 +3,6 @@
     window.__ewProBrandContractsInit = true;
 
     let contracts = [];
-    let disputes = [];
     let selectedId = null;
     let sigMode = 'TYPED';
     let statusFilter = 'ALL';
@@ -43,7 +42,8 @@
     }
 
     function statusBadge(c) {
-        const s = String(c.status || 'PENDING_SIGNATURE');
+        const raw = String(c.status || 'PENDING_SIGNATURE').toUpperCase();
+        const s = raw === 'DISPUTED' ? 'ACTIVE' : raw;
         const colors = {
             PENDING_SIGNATURE: ['rgba(245, 158, 11, 0.22)', '#fde68a', 'rgba(253, 230, 138, 0.42)'],
             CHANGES_REQUESTED: ['rgba(220, 38, 38, 0.26)', '#fecaca', 'rgba(252, 165, 165, 0.45)'],
@@ -56,17 +56,10 @@
         };
         const [bg, fg, bd] = colors[s] || ['rgba(148, 163, 184, 0.18)', '#e2e8f0', 'rgba(203, 213, 225, 0.30)'];
         const label = s === 'ACTIVE' && c.expiringSoon ? 'ACTIVE · EXPIRING SOON' : s.replace(/_/g, ' ');
-        const freezeTag = c.disputeFrozen
-            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(220,38,38,0.28);color:#fecaca;border:1px solid rgba(252,165,165,0.45);">🔒 DISPUTE FROZEN</span>'
-            : '';
         const shipTag = c.requiresPhysicalShipment
             ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#bfdbfe;border:1px solid rgba(147,197,253,0.42);">📦 Physical Shipment</span>'
             : '';
-        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>${freezeTag}${shipTag}`;
-    }
-
-    function activeDisputeForContract(contractId) {
-        return disputes.find((d) => String(d.contractId) === String(contractId) && (d.status === 'OPEN' || d.status === 'UNDER_REVIEW'));
+        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>${shipTag}`;
     }
 
     async function loadContracts() {
@@ -74,12 +67,8 @@
         if (!listEl) return;
         listEl.innerHTML = '<div class="ew-empty-state">Loading contracts...</div>';
         try {
-            const [cList, dList] = await Promise.all([
-                api('/api/professional/brand-contracts'),
-                api('/api/professional/disputes').catch(() => [])
-            ]);
+            const cList = await api('/api/professional/brand-contracts');
             contracts = Array.isArray(cList) ? cList : [];
-            disputes = Array.isArray(dList) ? dList : [];
             const badge = document.getElementById('brand-contracts-nav-badge');
             const pendingCount = contracts.filter((c) => c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED').length;
             if (badge) badge.textContent = String(pendingCount);
@@ -216,15 +205,6 @@
             'Brand Signature'
         );
 
-        const activeDsp = activeDisputeForContract(c.id);
-        const canDispute = !activeDsp && (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED');
-        const disputeBanner = activeDsp
-            ? `<div class="ew-bc-dispute-banner">
-                <div><strong>🔒 Dispute Frozen (${esc(activeDsp.caseCode)} · ${esc(activeDsp.status.replace('_', ' '))}):</strong> Active payout releases &amp; cancellations are locked pending Admin mediation.</div>
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">Inspect Case File</button>
-              </div>`
-            : '';
-
         const heroLogoUrl = String(c.companyLogoPath || c.brandLogoUrl || '').trim();
         viewer.innerHTML = `
             <div class="ew-bc-detail-grid">
@@ -243,13 +223,10 @@
                         </div>
                         <div class="ew-bc-hero-actions">
                             ${statusBadge(c)}
-                            ${canDispute ? `<button type="button" id="bcRaiseDisputeBtn" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fda4af;color:#ffe4e6">⚖ Raise Dispute</button>` : ''}
-                            ${activeDsp ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">⚖ View Dispute (${esc(activeDsp.caseCode)})</button>` : ''}
                             <a class="ew-btn ew-btn-outline ew-btn-sm" href="/api/professional/brand-contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">⬇ Download PDF</a>
                         </div>
                     </div>
                     <div class="ew-bc-body">
-                        ${disputeBanner}
                         <div class="ew-bc-kpi-strip">
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Start Date</div><div class="ew-bc-kpi-val">${esc(c.startDate || 'TBD')}</div></div>
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">End Date</div><div class="ew-bc-kpi-val">${esc(c.endDate || 'TBD')}</div></div>
@@ -491,19 +468,6 @@
             }
         });
 
-        document.getElementById('bcRaiseDisputeBtn')?.addEventListener('click', () => {
-            window.EWDisputeCenter?.openRaiseModal({
-                role: 'PROFESSIONAL',
-                contractId: c.id,
-                title: `${c.contractCode || ('#' + c.id)} · ${c.title} (${c.brandName})`,
-                onSuccess: loadContracts
-            });
-        });
-        document.querySelectorAll('[data-bc-view-dispute]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                window.EWDisputeCenter?.openCaseModal(btn.dataset.bcViewDispute);
-            });
-        });
         document.getElementById('bcConfirmProductBtn')?.addEventListener('click', async (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;

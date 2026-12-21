@@ -54,6 +54,7 @@
     function ensureWorkspaceSidebarLocked() {
         const lockedName = state.brandAssets?.brand_company_name;
         const lockedEmail = state.brandAssets?.brand_email;
+        const sharedLogo = window.__ewBrandProfileState?.companyLogo || state.brandAssets?.brand_logo_url || '';
         if (!lockedName) return;
         const sideName = document.getElementById('sidebarBrandName');
         const sideMark = document.getElementById('sidebarBrandMark');
@@ -62,12 +63,28 @@
         const topLabel = document.getElementById('brandLabel');
         const emailLabel = document.getElementById('accountEmailLabel');
         if (sideName && sideName.textContent.trim() !== lockedName) sideName.textContent = lockedName;
-        if (sideMark) sideMark.textContent = lockedName.charAt(0).toUpperCase();
+        if (sideMark) {
+            if (sharedLogo && typeof window.updateBrandAvatar === 'function') {
+                const existingImg = sideMark.querySelector('img');
+                if (!existingImg || existingImg.getAttribute('src') !== sharedLogo) {
+                    window.updateBrandAvatar(lockedName, sharedLogo);
+                }
+            } else if (!sideMark.querySelector('img')) {
+                sideMark.textContent = lockedName.charAt(0).toUpperCase();
+            }
+        }
         if (sideProfName && sideProfName.textContent.trim() !== lockedName) sideProfName.textContent = lockedName;
         if (sideProfAv && !sideProfAv.querySelector('img')) sideProfAv.textContent = lockedName.charAt(0).toUpperCase();
         if (topLabel && topLabel.textContent.trim() !== lockedName) topLabel.textContent = lockedName;
         if (emailLabel && lockedEmail && emailLabel.textContent.trim() !== lockedEmail) emailLabel.textContent = lockedEmail;
     }
+
+    document.addEventListener('ew:brand-logo-updated', (e) => {
+        if (e?.detail && state.brandAssets) {
+            state.brandAssets.brand_logo_url = e.detail.logoUrl || '';
+            if (e.detail.brandName) state.brandAssets.brand_company_name = e.detail.brandName;
+        }
+    });
 
     async function loadBrandAssets() {
         try {

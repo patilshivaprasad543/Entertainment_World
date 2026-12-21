@@ -410,23 +410,11 @@
                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         ${(d.submissionStatus === 'PENDING' || d.submissionStatus === 'IN_PROGRESS' || d.submissionStatus === 'REVISION_REQUESTED' || d.submissionStatus === 'REJECTED')
                             ? `<button type="button" class="btn-sm btn-primary pro-br-sub" data-id="${d.id}">Submit Content URL</button>` : ''}
-                        ${d.campaignId ? `<button type="button" class="btn-sm btn-secondary pro-br-dispute" data-camp-id="${d.campaignId}" data-title="${esc(d.campaignTitle || d.title)}" style="color:#fda4af;border-color:rgba(252,165,165,0.45);">⚖ Raise Dispute</button>` : ''}
                     </div>
                 </div>
                 ${d.reviewComments ? `<div style="font-size:0.82rem;color:#fde68a;margin-top:0.3rem;">Review: ${esc(d.reviewComments)}</div>` : ''}
             </div>
         `).join('');
-
-        box.querySelectorAll('.pro-br-dispute').forEach(btn => {
-            btn.addEventListener('click', () => {
-                window.EWDisputeCenter?.openRaiseModal({
-                    role: 'PROFESSIONAL',
-                    campaignId: Number(btn.dataset.campId),
-                    title: btn.dataset.title || 'Brand Campaign',
-                    onSuccess: loadAll
-                });
-            });
-        });
 
         box.querySelectorAll('.pro-br-sub').forEach(btn => {
             btn.addEventListener('click', async () => {
@@ -445,31 +433,18 @@
 
     async function loadContractsAndPayments() {
         const box = document.getElementById('pro-br-contracts-list');
-        const [contracts, disputes] = await Promise.all([
-            api('/api/professional/campaigns/contracts').catch(() => []),
-            box ? api('/api/professional/disputes').catch(() => []) : Promise.resolve([])
-        ]);
+        const contracts = await api('/api/professional/campaigns/contracts').catch(() => []);
         syncBrandContractsToUnifiedStore(contracts);
         if (!box) return;
 
-        const disputeCards = disputes.map(d => `
-            <div style="border:1px solid rgba(252,165,165,0.38);border-radius:10px;padding:0.75rem;margin-top:0.5rem;background:rgba(220,38,38,0.18);color:#fee2e2;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div><strong>${esc(d.caseCode)}</strong> · ${esc(d.contextTitle || 'Dispute')} [<b>${esc(d.status)}</b>] — ${esc(d.reason)}</div>
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-dsp-open" data-id="${d.id}">View Mediation Case</button>
-            </div>
-        `).join('');
         box.innerHTML = `
             <div class="ew-panel" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span>Campaign Contracts: <b>${contracts.length}</b> &bull; Open/Tracked Disputes: <b>${disputes.length}</b></span>
+                <span>Campaign Contracts: <b>${contracts.length}</b></span>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="brand-contracts">Review Brand Contracts &rarr;</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="my-payments">View Brand Payments &rarr;</button>
                 </div>
-            </div>
-            ${disputeCards}`;
-        box.querySelectorAll('.pro-dsp-open').forEach(btn => {
-            btn.addEventListener('click', () => window.EWDisputeCenter?.openCaseModal(btn.dataset.id));
-        });
+            </div>`;
     }
 
     async function loadShipments() {

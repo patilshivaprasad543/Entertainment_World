@@ -64,8 +64,8 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .brand b { color: #FFFFFF; font-size: 16px; }
 .side .muted { color: #e5a93c; }
 .mark {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
     background: linear-gradient(135deg, #e11d48, #be123c);
     color: #fbbf24;
@@ -175,6 +175,7 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
     width: 38px;
     height: 38px;
     border-radius: 50%;
+    overflow: hidden;
     display: grid;
     place-items: center;
     background: linear-gradient(135deg, #e11d48, #be123c);
@@ -1134,21 +1135,6 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 </div><div class="form-actions"><button id="editCompany" class="button light" type="button" hidden>Edit company details</button><button id="saveCompany" class="button" type="submit" hidden>Save company details</button><button id="goDiscover" class="button light" type="button" hidden>Find creators</button><span id="companyMessage" class="status" role="status"></span></div></form>
 </section>
 <section id="page-promo-videos" hidden style="padding-top:12px">
-<div class="brand-hero-card" style="margin-bottom:20px">
-  <div class="brand-hero-left">
-    <div class="brand-hero-avatar">🎬</div>
-    <div style="min-width:0">
-      <div class="brand-hero-title">
-        <h2 style="margin:0">Brand Workspace · Promotional Videos</h2>
-        <span class="brand-verified-pill">Public Showcase</span>
-      </div>
-      <p class="brand-hero-sub">Publish brand films, product launches, and campaign teasers to End User and Professional dashboards.</p>
-    </div>
-  </div>
-  <div class="brand-hero-actions">
-    <button type="button" class="button secondary" onclick="setPage('overview')" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">&larr; Dashboard</button>
-  </div>
-</div>
 <div id="brandPromoVideosSection" class="profile-card">
     <form id="brandVideoForm" class="form-grid">
         <label class="field"><span>Video Title <span class="required-star">*</span></span><input name="title" required maxlength="180" placeholder="Summer Collection Brand Film"></label>
@@ -2599,16 +2585,9 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   <div id="logisticsShipmentsList" class="campaign-list"></div>
 </section>
 <section id="page-events-venues" hidden>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px">
-    <div>
-      <div class="eyebrow">EVENT MANAGEMENT &amp; VENUE PARTNER NETWORK</div>
-      <h1 class="title" style="margin-bottom:4px">Events &amp; Venues</h1>
-      <p class="sub" style="margin-bottom:0">Search verified Event Management Companies by name or city, submit structured venue &amp; event enquiries, and track quotes &amp; approvals.</p>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap" role="tablist" aria-label="Events and Venues views">
-      <button type="button" id="evTabDiscoverBtn" class="button" data-ev-tab="discover">Discover Companies</button>
-      <button type="button" id="evTabEnquiriesBtn" class="button secondary" data-ev-tab="enquiries">My Enquiries &amp; Quotes <span id="evTabEnqCount" style="margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(225,29,72,.14);color:#be123c;font-size:11px;font-weight:800">0</span></button>
-    </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" role="tablist" aria-label="Events and Venues views">
+    <button type="button" id="evTabDiscoverBtn" class="button" data-ev-tab="discover">Discover Companies</button>
+    <button type="button" id="evTabEnquiriesBtn" class="button secondary" data-ev-tab="enquiries">My Enquiries &amp; Quotes <span id="evTabEnqCount" style="margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(225,29,72,.14);color:#be123c;font-size:11px;font-weight:800">0</span></button>
   </div>
 
   <div id="evDiscoverPanel">
@@ -2685,10 +2664,6 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   </div>
 </section>
 <section id="page-sponsor-events" hidden>
-  <div class="eyebrow">4-TIER EVENT SPONSORSHIP</div>
-  <h1 class="title">Sponsor Events</h1>
-  <p class="sub">Post your Event Sponsorship Offer for Event Companies to pitch, or browse published events to apply for Title Sponsor, Gold Sponsor, Booth Partner, or Product Barter.</p>
-
   <details id="spnPostOfferCard" class="profile-card" style="margin-bottom:18px;" open>
     <summary style="cursor:pointer;font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center;">
       <span>+ Post Event Sponsorship Offer</span>
@@ -3309,7 +3284,7 @@ const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','dir
 function syncCollabUnreadBadge(){const msgCnt=Math.max(0,Number($('#sidebarMessageCount')?.textContent||0));const notifCnt=Math.max(0,Number($('#sidebarNotificationCount')?.textContent||0));const total=msgCnt+notifCnt;const badge=$('#sidebarCollabUnreadBadge');if(badge){badge.textContent=String(total);badge.hidden=total<=0}const msgTabBadge=$('#workspaceSubTabs [data-page="messages"] .subtab-badge');if(msgTabBadge)msgTabBadge.textContent=String(msgCnt);const reqTabBadge=$('#workspaceSubTabs [data-page="requests"] .subtab-badge');if(reqTabBadge)reqTabBadge.textContent=String(notifCnt);const invTabBadge=$('#workspaceSubTabs [data-page="invitations"] .subtab-badge');if(invTabBadge)invTabBadge.textContent=String(Number($('#sidebarInvitationCount')?.textContent||0))}
 function renderWorkspaceSubTabs(activePage){const bar=$('#workspaceSubTabs');if(!bar)return;const group=PAGE_TO_GROUP[activePage];const cfg=group?NAV_GROUPS[group]:null;if(!cfg||!cfg.tabs||!cfg.tabs.length){bar.hidden=true;bar.innerHTML='';return}bar.hidden=false;bar.innerHTML=cfg.tabs.map(t=>{const isActive=t.page===activePage;const cnt=t.badgeId?Number($('#'+t.badgeId)?.textContent||0):null;const badgeHtml=cnt!==null?'<span class="subtab-badge">'+cnt+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(isActive?'true':'false')+'" class="subtab-pill'+(isActive?' is-active':'')+'" data-page="'+t.page+'"'+(t.feature?' data-feature="'+t.feature+'"':'')+'><span>'+t.label+'</span>'+badgeHtml+'</button>'}).join('');bar.querySelectorAll('.subtab-pill[data-page]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)))}
 function applyFeatureNavigation(){const subOk=Boolean(subscriptionSelected||window.__ewActiveTeamMember);document.querySelectorAll('.nav[data-nav-group],.nav[data-page],.module-card[data-page],.bd-action-card[data-page]').forEach(n=>{const pg=n.dataset.page||n.dataset.navTarget;const grp=n.dataset.navGroup;const feat=n.dataset.feature;const featOk=!feat||featureFlags[feat]!==false;const unlocked=(pg==='subscription'||grp==='billing')||(subOk&&featOk);n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — subscription required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','brand-promotions':'Promotion Posts',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Sent Invitations',company:'Company Profile Settings','promo-videos':'Videos','offers-deals':'Offers & Deals',talents:'Browse Creators & Actors','events-venues':'Events & Venues (Search & Approve)','sponsor-events':'Sponsorships (Search & Approve)',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Messages',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Requests & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Sent Invitations',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Messages',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Requests & Alerts',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.navTarget||'overview')));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
@@ -3594,8 +3569,8 @@ async function renderSubBillingTable(){const tbody=$('#subBillingTableBody');if(
 function renderPlans(){const active=catalogPlan(current);const isAdsPlan=adsPlans.some(p=>p.code===current);if($('#sidebarPlan'))$('#sidebarPlan').textContent=active.name;if($('#sidebarFooterPlan'))$('#sidebarFooterPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':(active.name+' Plan');const cBadge=isAdsPlan?cycleBadgeText(savedBillingCycle):'';if($('#currentPlan'))$('#currentPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan selected':active.name+(cBadge?' · '+cBadge:'');if($('#ovPlanName'))$('#ovPlanName').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;$('#adsPlans').innerHTML=adsPlans.map(p=>planCard(p,true)).join('');const monthlyBtn=$('#cycleMonthly'),qBtn=$('#cycleQuarterly'),hBtn=$('#cycleHalfYearly'),annualBtn=$('#cycleAnnual');if(monthlyBtn)monthlyBtn.className='button'+(billingCycle==='MONTHLY'?' is-on':' secondary');if(qBtn)qBtn.className='button'+(billingCycle==='QUARTERLY'?' is-on':' secondary');if(hBtn)hBtn.className='button'+(billingCycle==='HALF_YEARLY'?' is-on':' secondary');if(annualBtn)annualBtn.className='button'+(billingCycle==='ANNUAL'?' is-on':' secondary');document.querySelectorAll('#adsPlans [data-plan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const planCode=b.dataset.plan;const cycle=b.dataset.ads==='1'?billingCycle:'MONTHLY';const planMeta=catalogPlan(planCode);const baseAmt=cycleAmount(planMeta,cycle);if(baseAmt>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');const totalInr=Math.round((baseAmt*1.18)*100)/100;$('#subscriptionMessage').textContent='Opening Razorpay Checkout for '+planMeta.name+' ('+money(totalInr)+' incl. 18% GST)...';const verifyRes=await window.EWRazorpay.checkout({amount:totalInr,currency:'INR',receipt:'brand_sub_'+brandId+'_'+planCode,description:'Brand Promotion '+planMeta.name+' ('+cycle+' · Incl. 18% GST)',buttonEl:b,metadata:{moduleType:'BRAND_SUBSCRIPTION',brandId,planType:planCode,subscriptionTier:planCode,billingCycle:cycle}});const fr=verifyRes?.fulfillmentResult||{};current=fr.subscriptionTier||fr.planType||planCode;rememberCycle(fr);subscriptionSelected=true;applyPlanEntitlements();renderPlans();downloadSubscriptionPdfInvoice({paymentId:verifyRes.paymentId||'RAZORPAY',planName:planMeta.name+' ('+cycle+')',amount:totalInr,date:new Date().toISOString()});try{const ov=await api('/overview');featureFlags={...featureFlags,...(ov.featureFlags||{})};rememberCycle(ov);applyPlanEntitlements();applyFeatureNavigation();refreshWorkspaceSummary(ov)}catch{}$('#subscriptionMessage').textContent='Plan activated via Razorpay: '+planMeta.name+' (Payment ID: '+(verifyRes.paymentId||'')+'). GST Tax Invoice PDF downloaded.'}else{const p=await api('/subscription',{method:'PUT',body:JSON.stringify({planType:planCode,subscriptionTier:planCode,billingCycle:cycle})});current=p.subscriptionTier||p.planType||planCode;rememberCycle(p);subscriptionSelected=true;applyPlanEntitlements();renderPlans();$('#subscriptionMessage').textContent='Plan saved: '+planMeta.name+'.'}if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to open your workspace.'}else{setPage('overview')}}catch(e){if(e&&e.cancelled){$('#subscriptionMessage').textContent='Payment cancelled. Your plan was not changed.';b.disabled=false;return}$('#subscriptionMessage').textContent=e.message;b.disabled=false}})}
 function applyPlanEntitlements(){const p=catalogPlan(current);const hasTeams=Boolean(p.hasTeams);const hasReview=Boolean(p.hasCreatorReview);featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:hasTeams,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:hasTeams,MESSAGES:true,CREATOR_REVIEW:hasReview,REQUEST_ALERTS:true};applyFeatureNavigation()}
 $('#cycleMonthly').onclick=()=>{billingCycle='MONTHLY';renderPlans()};$('#cycleQuarterly').onclick=()=>{billingCycle='QUARTERLY';renderPlans()};$('#cycleHalfYearly').onclick=()=>{billingCycle='HALF_YEARLY';renderPlans()};$('#cycleAnnual').onclick=()=>{billingCycle='ANNUAL';renderPlans()};
-function setBrandIdentityUI(brandName,logoUrl){const clean=String(brandName||'Your Brand').trim()||'Your Brand';if($('#brandLabel'))$('#brandLabel').textContent=clean;if($('#sidebarBrandName'))$('#sidebarBrandName').textContent=clean;if($('#sidebarProfileCompanyName'))$('#sidebarProfileCompanyName').textContent=clean;if($('#ovHeroBrandName'))$('#ovHeroBrandName').textContent=clean;if($('#sidebarBrandMark'))$('#sidebarBrandMark').textContent=clean.slice(0,1).toUpperCase();if($('#sidebarProfileAvatar'))$('#sidebarProfileAvatar').textContent=clean.slice(0,1).toUpperCase();updateBrandAvatar(clean,logoUrl)}
-function updateBrandAvatar(brandName,logoUrl){const initials=(brandName||'Your Brand').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'B';const url=String(logoUrl||'').trim();['#brandAvatar','#ovHeroAvatar','#sidebarBrandMark','#sidebarProfileAvatar'].forEach(sel=>{const av=$(sel);if(!av)return;if(url){av.innerHTML='<img src="'+esc(url)+'" alt="'+esc(brandName||'Brand logo')+'" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">';const img=av.querySelector('img');if(img)img.onerror=()=>{av.textContent=(sel==='#sidebarBrandMark'||sel==='#sidebarProfileAvatar')?initials.slice(0,1):initials}}else{av.textContent=(sel==='#sidebarBrandMark'||sel==='#sidebarProfileAvatar')?initials.slice(0,1):initials}})}
+function setBrandIdentityUI(brandName,logoUrl){const clean=String(brandName||'Your Brand').trim()||'Your Brand';if($('#brandLabel'))$('#brandLabel').textContent=clean;if($('#sidebarBrandName'))$('#sidebarBrandName').textContent=clean;if($('#sidebarProfileCompanyName'))$('#sidebarProfileCompanyName').textContent=clean;if($('#ovHeroBrandName'))$('#ovHeroBrandName').textContent=clean;updateBrandAvatar(clean,logoUrl)}
+function updateBrandAvatar(brandName,logoUrl){const cleanName=String(brandName||'Your Brand').trim()||'Your Brand';const initials=cleanName.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'B';const url=String(logoUrl||'').trim();window.__ewBrandProfileState={brandName:cleanName,companyLogo:url,profileImage:url};document.dispatchEvent(new CustomEvent('ew:brand-logo-updated',{detail:{brandName:cleanName,logoUrl:url}}));['#brandAvatar','#ovHeroAvatar','#sidebarBrandMark','#sidebarProfileAvatar'].forEach(sel=>{const av=$(sel);if(!av)return;const fallbackText=(sel==='#sidebarBrandMark'||sel==='#sidebarProfileAvatar')?initials.slice(0,1):initials;if(url){av.innerHTML='<img src="'+esc(url)+'" alt="'+esc(cleanName+' logo')+'" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">';const img=av.querySelector('img');if(img)img.onerror=()=>{av.textContent=fallbackText}}else{av.textContent=fallbackText}})}
 $('#bdChecklistToggle')?.addEventListener('click',()=>{const body=$('#bdSetupChecklistBody');const head=$('#bdChecklistToggle');const chev=$('#bdChecklistChevron');if(!body||!head)return;const nextHidden=!body.hidden;body.hidden=nextHidden;head.setAttribute('aria-expanded',String(!nextHidden));if(chev)chev.textContent=nextHidden?'Show ▼':'Hide ▲'});
 $('#bdChecklistToggle')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#bdChecklistToggle').click()}});
 $('#bdTalentPrevBtn')?.addEventListener('click',()=>{$('#bdTopTalentCarousel')?.scrollBy({left:-280,behavior:'smooth'})});
@@ -4000,9 +3975,9 @@ async function loadChat(){
   }
 }
 let allCampaignPosts=[];
-function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const activeDsp=findActiveDispute({campaignId:c.id});const frozen=Boolean(c.disputeFrozen||activeDsp);const canDispute=!frozen&&!['DRAFT','CANCELLED','COMPLETED','COMPLETED_PAID'].includes(String(c.status||'').toUpperCase());const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="button secondary" style="padding:6px 11px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(canDispute?'<button type="button" class="button secondary" style="padding:6px 11px;font-size:12px;border-color:#fecdd3;color:#be123c" data-camp-dispute="'+c.id+'">⚖ Raise Dispute</button>':'')+(activeDsp?'<button type="button" class="button light" style="padding:6px 11px;font-size:12px" data-view-dispute="'+activeDsp.id+'">⚖ View Dispute</button>':'')+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:6px 11px;font-size:12px" '+(frozen?'disabled':'')+' data-camp-cancel="'+c.id+'">'+(frozen?'🔒 Frozen':'Cancel')+'</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form above to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-dispute]').forEach(b=>b.onclick=()=>{const c=byId.get(String(b.dataset.campDispute));window.EWDisputeCenter?.openRaiseModal({role:'BRAND',brandId,campaignId:Number(b.dataset.campDispute),title:c?c.title:'Brand Campaign',onSuccess:()=>{loadBrandDisputes().then(loadCampaigns)}});});box.querySelectorAll('[data-view-dispute]').forEach(b=>b.onclick=()=>window.EWDisputeCenter?.openCaseModal(b.dataset.viewDispute));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
+function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="button secondary" style="padding:6px 11px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:6px 11px;font-size:12px" data-camp-cancel="'+c.id+'">Cancel</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form above to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
 }
-async function loadCampaigns(){try{await loadBrandDisputes();allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);renderCampaignPosts()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function loadCampaigns(){try{allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);renderCampaignPosts()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#campaignProfFilter')?.addEventListener('change',renderCampaignPosts);
 function beginCampaignEdit(c){if(!c)return;if(typeof currentPage!=='undefined'&&currentPage!=='campaigns')setPage('campaigns');const f=$('#campaignForm');editingCampaignId=c.id;['title','shootType','professionalTypes','contractDuration','startDate','endDate','shootCity','budgetPerTalent','deliverables','locationPinUrl','callSheetNotes','brief','applicationInstructions','backgroundType','backgroundValue','layoutTemplate','textTheme','backgroundImageUrl','backgroundAttachment','backgroundPosition','backgroundZoom','overlayOpacity'].forEach(k=>{const el=f.elements[k];if(!el)return;let val=c[k]??'';if(!val&&k==='shootCity')val=c.location??'';if(!val&&k==='brief')val=c.description??c.videoScriptBrief??'';if(el.tagName==='SELECT'&&val&&![...el.options].some(o=>o.value===String(val))){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.add(opt)}el.value=val});f.elements.productShippingRequired.checked=Boolean(c.productShippingRequired);if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Save project changes';$('#cancelCampaignEdit').hidden=false;$('#campaignMessage').textContent='Editing '+c.title+'.';f.scrollIntoView({behavior:'smooth',block:'center'})}window.beginCampaignEdit=beginCampaignEdit;function resetCampaignEdit(){editingCampaignId=null;$('#campaignForm').reset();if($('#cp-bg-type'))$('#cp-bg-type').value='gradient';if($('#cp-bg-value'))$('#cp-bg-value').value='linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%)';if($('#cp-layout-template'))$('#cp-layout-template').value='editorial';if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Post upcoming project';$('#cancelCampaignEdit').hidden=true}$('#cancelCampaignEdit').onclick=()=>{resetCampaignEdit();$('#campaignMessage').textContent='Edit cancelled.'};$('#campaignForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#postCampaign'),f=e.currentTarget,wasEditing=editingCampaignId!==null;b.disabled=true;b.textContent=wasEditing?'Saving…':'Posting…';const data=Object.fromEntries(new FormData(f).entries());data.budgetPerTalent=Number(data.budgetPerTalent||0);data.overlayOpacity=Number(data.overlayOpacity??55);data.backgroundZoom=Number(data.backgroundZoom??100);data.productShippingRequired=f.elements.productShippingRequired.checked;try{await api(wasEditing?'/campaigns/'+editingCampaignId:'/campaigns',{method:wasEditing?'PUT':'POST',body:JSON.stringify(data)});resetCampaignEdit();$('#campaignMessage').textContent=wasEditing?'Project post updated.':'Your upcoming project was posted.';await loadCampaigns()}catch(err){$('#campaignMessage').textContent='Could not '+(wasEditing?'save changes: ':'post the project: ')+err.message}finally{b.disabled=false;b.textContent=editingCampaignId!==null?'Save project changes':'Post upcoming project'}});
 $('#cpModalClose')?.addEventListener('click',()=>{if($('#creatorProfileModal'))$('#creatorProfileModal').hidden=true});
@@ -6784,7 +6759,6 @@ $('#dhCampaignSelect').addEventListener('change', async (e) => {
 async function loadDirectHireOverview(campaignId) {
     if (!campaignId) return;
     try {
-        await loadBrandDisputes();
         currentDhOverview = await dhFetch('/campaigns/' + campaignId + '/overview');
         renderDirectHireUI(currentDhOverview);
     } catch (err) {
@@ -6809,22 +6783,11 @@ function renderDirectHireUI(overview) {
         'DRAFT': { label: 'Draft', cls: 'dh-badge-partial' }
     };
     const st = statusMap[c.status] || { label: c.status || 'Active', cls: 'dh-badge-open' };
-    const campDsp = findActiveDispute({ campaignId: c.id });
-    const campFrozen = Boolean(c.disputeFrozen || campDsp);
     $('#dhCampaignStatusBadge').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span class="dh-status-badge ${st.cls}">${st.label}</span>
-        ${campFrozen ? `<span class="dh-status-badge" style="background:#ffe4e6;color:#be123c;border:1px solid #fecdd3">🔒 Dispute Frozen</span>` : ''}
-        ${campDsp ? `<button id="dhViewCampDisputeBtn" class="button light" type="button" style="padding:7px 12px;font-size:12px">⚖ View Dispute (${esc(campDsp.caseCode)})</button>` : `<button id="dhRaiseCampDisputeBtn" class="button secondary" type="button" style="padding:7px 12px;font-size:12px;border-color:#fecdd3;color:#be123c">⚖ Raise Dispute</button>`}
         <button id="dhEditActiveCampaignBtn" class="button secondary" type="button" style="padding:7px 12px;font-size:12px">✎ Edit Campaign Post</button>
     </div>`;
     $('#dhEditActiveCampaignBtn')?.addEventListener('click', () => { setPage('campaigns'); setTimeout(() => beginCampaignEdit(c), 120); });
-    $('#dhRaiseCampDisputeBtn')?.addEventListener('click', () => {
-        window.EWDisputeCenter?.openRaiseModal({
-            role: 'BRAND', brandId, campaignId: c.id, title: c.title || 'Active Campaign',
-            onSuccess: () => loadDirectHireOverview(c.id)
-        });
-    });
-    $('#dhViewCampDisputeBtn')?.addEventListener('click', () => window.EWDisputeCenter?.openCaseModal(campDsp.id));
 
     const slotCats = [...new Set(slots.map(s => s.skillCategory).filter(Boolean))].join(', ');
     $('#dhCampaignBanner').innerHTML = `
@@ -7001,8 +6964,6 @@ function renderWorkspaceSection(campaign, contracts, deliverables) {
                 'COMPLETED': { label: 'Completed', cls: 'dh-badge-done' }
             };
             const st = stMap[k.contractStatus] || { label: k.contractStatus, cls: 'dh-badge-open' };
-            const dcDsp = findActiveDispute({ directContractId: k.id, campaignId: campaign.id });
-            const dcFrozen = Boolean(k.disputeFrozen || campaign.disputeFrozen || dcDsp);
             return `
             <article class="card">
                 <div class="card-top">
@@ -7012,18 +6973,10 @@ function renderWorkspaceSection(campaign, contracts, deliverables) {
                     </div>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                         <span class="dh-status-badge ${st.cls}">${st.label}</span>
-                        ${dcFrozen ? '<span class="dh-status-badge" style="background:#ffe4e6;color:#be123c;border:1px solid #fecdd3">🔒 Frozen</span>' : ''}
                     </div>
                 </div>
                 <div style="font-size:12px;color:#6b7280;margin-top:8px">
                     <b>Usage:</b> ${esc(k.usageRights || 'Standard')}
-                </div>
-                <div class="card-actions" style="margin-top:10px">
-                    ${dcDsp
-                        ? `<button class="button light" type="button" onclick="window.EWDisputeCenter?.openCaseModal(${dcDsp.id})">⚖ View Dispute (${esc(dcDsp.caseCode)})</button>`
-                        : ((k.contractStatus === 'LOCKED_IN_ESCROW' || k.contractStatus === 'SIGNED_BY_PROFESSIONAL')
-                            ? `<button class="button secondary" type="button" style="border-color:#fecdd3;color:#be123c" onclick="window.EWDisputeCenter?.openRaiseModal({role:'BRAND',brandId:${brandId},directContractId:${k.id},campaignId:${campaign.id},title:'${esc(k.contractNumber)} · ${esc(k.professionalName)}',onSuccess:()=>loadDirectHireOverview(${campaign.id})})">⚖ Raise Dispute</button>`
-                            : '')}
                 </div>
             </article>`;
         }).join('');
@@ -7063,8 +7016,8 @@ function renderWorkspaceSection(campaign, contracts, deliverables) {
                     </div>
                 ` : `
                     <div class="card-actions" style="margin-top:14px">
-                        <button class="button" type="button" style="background:${campaign.disputeFrozen ? '#94a3b8' : '#15803d'}" ${campaign.disputeFrozen ? 'disabled title="Payout release frozen while dispute is active"' : ''} onclick="approveDeliverableAction(${d.id})">
-                            ${campaign.disputeFrozen ? '🔒 Payout Frozen (Dispute Active)' : '✓ Approve & Release Payout'}
+                        <button class="button" type="button" style="background:#15803d" onclick="approveDeliverableAction(${d.id})">
+                            ✓ Approve & Release Payout
                         </button>
                         <button class="button secondary" type="button" onclick="openRevisionModal(${d.id})">
                             ↺ Request Revision
@@ -7611,33 +7564,12 @@ const CONTRACT_TEMPLATES = {
   }
 };
 let cachedBrandContracts = [];
-let cachedBrandDisputes = [];
 let brandSigMode = 'TYPED';
 let brandSigHasDrawn = false;
 
-async function loadBrandDisputes() {
-  try {
-    const res = await api('/disputes');
-    cachedBrandDisputes = Array.isArray(res) ? res : [];
-  } catch {
-    cachedBrandDisputes = [];
-  }
-  return cachedBrandDisputes;
-}
-
-function findActiveDispute({ contractId, campaignId, directContractId } = {}) {
-  return cachedBrandDisputes.find(d => {
-    if (d.status !== 'OPEN' && d.status !== 'UNDER_REVIEW') return false;
-    if (contractId && String(d.contractId) === String(contractId)) return true;
-    if (directContractId && String(d.directContractId) === String(directContractId)) return true;
-    if (campaignId && !d.contractId && !d.directContractId && String(d.campaignId) === String(campaignId)) return true;
-    if (campaignId && String(d.campaignId) === String(campaignId) && !contractId && !directContractId) return true;
-    return false;
-  });
-}
-
 function contractStatusBadge(c) {
-  const s = String(c.status || 'DRAFT');
+  const rawStatus = String(c.status || 'DRAFT').toUpperCase();
+  const s = rawStatus === 'DISPUTED' ? 'ACTIVE' : rawStatus;
   const map = {
     DRAFT: ['#f5f5f4', '#57534e'],
     PENDING_SIGNATURE: ['#fef3c7', '#b45309'],
@@ -7649,13 +7581,10 @@ function contractStatusBadge(c) {
   };
   const [bg, fg] = map[s] || ['#f5f5f4', '#57534e'];
   const label = s === 'ACTIVE' && c.expiringSoon ? 'ACTIVE · EXPIRING SOON' : s.replace(/_/g, ' ');
-  const freezeBadge = c.disputeFrozen
-    ? ' <span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#ffe4e6;color:#be123c">🔒 DISPUTE FROZEN</span>'
-    : '';
   const shipBadge = c.requiresPhysicalShipment
     ? ' <span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8">📦 Shipment</span>'
     : '';
-  return `<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${bg};color:${fg}">${esc(label)}</span>${freezeBadge}${shipBadge}`;
+  return `<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${bg};color:${fg}">${esc(label)}</span>${shipBadge}`;
 }
 
 async function ensureContractTalentsLoaded() {
@@ -7680,8 +7609,7 @@ async function loadContracts() {
   try {
     const [res, payOv] = await Promise.all([
       api(`/contracts?status=${st}&q=${q}`),
-      bpApi('/api/v1/brand/payments/overview').catch(() => ({})),
-      loadBrandDisputes()
+      bpApi('/api/v1/brand/payments/overview').catch(() => ({}))
     ]);
     const payRows = Array.isArray(payOv?.payments) ? payOv.payments : [];
     const paidByCode = new Map();
@@ -7772,14 +7700,7 @@ async function loadContracts() {
       if (isEvent && (c.status === 'ACTIVE' || c.status === 'EXPIRED')) {
         actions.push(`<button class="button secondary uc-proof-btn" type="button" style="padding:5px 9px;font-size:11.5px" data-cid="${c.id}">${c.executionProofApproved ? '✓ Proof Approved' : 'Milestones & Proof'}</button>`);
       } else if (c.status === 'EXPIRED' || c.status === 'ACTIVE') {
-        actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" ${c.disputeFrozen ? 'disabled title="Frozen while dispute is active"' : ''} data-ct-renew="${c.id}">Renew Contract</button>`);
-      }
-      const activeDsp = findActiveDispute({ contractId: c.id });
-      const frozen = Boolean(c.disputeFrozen || activeDsp);
-      if (activeDsp) {
-        actions.push(`<button class="button light" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-view-dispute="${activeDsp.id}">⚖ View Dispute (${esc(activeDsp.caseCode)})</button>`);
-      } else if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED') {
-        actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px;border-color:#fecdd3;color:#be123c" data-ct-dispute="${c.id}">⚖ Raise Dispute</button>`);
+        actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-renew="${c.id}">Renew Contract</button>`);
       }
       const pidKey = c.professionalUserId ? String(c.professionalUserId) : '';
       const pnameKey = String(c.professionalName || '').trim().toLowerCase();
@@ -7798,7 +7719,7 @@ async function loadContracts() {
         ? Math.max(0, Number(openRec.pendingAmount))
         : (ctTotal > 0 ? Math.max(0, ctTotal - ctPaid) : 0);
       const hasRzpFullPaid = codeKey ? Boolean(rzpFullPaidByCode.get(codeKey)) : false;
-      if ((c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'COMPLETED') && !frozen) {
+      if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'COMPLETED' || c.status === 'DISPUTED') {
         if (ctPaid > 0 && ctRemaining === 0 && (hasRzpFullPaid || (!codeKey && ctTotal > 0))) {
           actions.push(`<span class="badge" style="background:#dcfce7;color:#166534;">✓ Full Paid</span>`);
         } else if (ctPaid > 0 && ctRemaining > 0) {
@@ -7811,11 +7732,11 @@ async function loadContracts() {
           actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctTotal}" data-ct-paid="0" data-ct-rec="">💳 Pay via Razorpay</button>`);
         }
       }
-      if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'PENDING_SIGNATURE') {
-        if (isEvent && !frozen) {
+      if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'PENDING_SIGNATURE' || c.status === 'DISPUTED') {
+        if (isEvent) {
           actions.push(`<button class="button secondary uc-refund-cancel-btn" type="button" style="padding:5px 9px;font-size:11.5px" data-cid="${c.id}">Cancel (Refund Calc)</button>`);
         } else {
-          actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" ${frozen ? 'disabled title="Cancellation frozen while dispute is active"' : ''} data-ct-cancel="${c.id}">${frozen ? '🔒 Cancel Frozen' : 'Cancel'}</button>`);
+          actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-cancel="${c.id}">Cancel</button>`);
         }
       }
       actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-view="${c.id}">View</button>`);
@@ -7862,19 +7783,6 @@ async function loadContracts() {
       const ctTotal = Number(c.paymentAmount || 0) > 0 ? Number(c.paymentAmount) : (Number(openRec?.totalAmount || 0) || (codeKey ? (totalByCode.get(codeKey) || 0) : 0));
       const ctPaid = (codeKey && paidByCode.has(codeKey)) ? paidByCode.get(codeKey) : (openRec ? Number(openRec.paidAmount || 0) : (pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0)));
       openRenewContractModal(c, ctTotal, ctPaid);
-    });
-    tbody.querySelectorAll('[data-ct-dispute]').forEach(b => b.onclick = () => {
-      const c = byId.get(b.dataset.ctDispute);
-      window.EWDisputeCenter?.openRaiseModal({
-        role: 'BRAND',
-        brandId,
-        contractId: c.id,
-        title: `${c.contractCode || ('#' + c.id)} · ${c.title} (${c.professionalName})`,
-        onSuccess: loadContracts
-      });
-    });
-    tbody.querySelectorAll('[data-ct-view-dispute]').forEach(b => b.onclick = () => {
-      window.EWDisputeCenter?.openCaseModal(b.dataset.ctViewDispute);
     });
     tbody.querySelectorAll('[data-ct-cancel]').forEach(b => b.onclick = async () => {
       if (!confirm('Cancel this contract?')) return;
@@ -8328,8 +8236,8 @@ async function loadContractDeliverables(contractId, isFrozen = false) {
         ${canReview ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
           <input type="text" placeholder="Timestamp (e.g. 0:14)" data-deliv-ts="${d.id}" style="width:130px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">
           <input type="text" placeholder="Feedback comment..." data-deliv-msg="${d.id}" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">
-          <button type="button" class="button secondary" style="padding:6px 10px;font-size:12px" ${maxReached || isFrozen ? 'disabled' : ''} data-deliv-rev="${d.id}">Request Revision</button>
-          <button type="button" class="button" style="padding:6px 10px;font-size:12px" ${isFrozen ? 'disabled title="Payout & approval frozen during dispute"' : ''} data-deliv-app="${d.id}">${isFrozen ? '🔒 Frozen' : 'Approve Deliverable'}</button>
+          <button type="button" class="button secondary" style="padding:6px 10px;font-size:12px" ${maxReached ? 'disabled' : ''} data-deliv-rev="${d.id}">Request Revision</button>
+          <button type="button" class="button" style="padding:6px 10px;font-size:12px" data-deliv-app="${d.id}">Approve Deliverable</button>
         </div>` : ''}
       </div>`;
     }).join('');
@@ -8368,8 +8276,6 @@ async function loadContractDeliverables(contractId, isFrozen = false) {
 
 function openContractDetail(c) {
   if (!c) return;
-  const activeDsp = findActiveDispute({ contractId: c.id });
-  const frozen = Boolean(c.disputeFrozen || activeDsp);
   $('#cdModalTitle').textContent = `${c.contractCode || ('#' + c.id)} · ${c.title || 'Contract Details'}`;
   const comments = (c.revisionComments || []).map(cm =>
     `<div style="padding:8px 10px;border-radius:8px;background:#fef2f2;margin-top:6px"><strong>${esc(cm.authorName)}</strong> <span class="muted">(${esc(String(cm.createdAt || '').slice(0, 16))})</span><div>${esc(cm.comment)}</div></div>`
@@ -8380,17 +8286,10 @@ function openContractDetail(c) {
   const brandSigPreview = c.brandSignatureType === 'DRAWN' && c.brandSignatureData
     ? `<img src="${esc(c.brandSignatureData)}" alt="Brand Signature" style="max-height:48px;border:1px solid #e7e5e4;border-radius:6px;background:#fff;padding:2px">`
     : esc(c.brandSignatureData || c.brandSignatureName || 'Pending');
-  const disputeBanner = frozen
-    ? `<div style="padding:10px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12.5px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div><strong>🔒 Dispute Frozen${activeDsp ? ' (' + esc(activeDsp.caseCode) + ')' : ''}:</strong> Payout releases &amp; contract cancellations are frozen until resolved.</div>
-        ${activeDsp ? `<button type="button" class="button light" style="padding:5px 10px;font-size:12px" id="cdViewDisputeBtn">Inspect Case File</button>` : ''}
-      </div>`
-    : '';
   $('#cdModalBody').innerHTML = `
-    ${disputeBanner}
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <div><strong>Contract ID:</strong> ${esc(c.contractCode || ('#' + c.id))} &nbsp;·&nbsp; <strong>Parties:</strong> ${esc(c.brandName)} ↔ ${esc(c.professionalName)}</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${contractStatusBadge(c)} ${!activeDsp && (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED') ? '<button type="button" id="cdRaiseDisputeBtn" class="button secondary" style="padding:5px 10px;font-size:12px;border-color:#fecdd3;color:#be123c">⚖ Raise Dispute</button>' : ''} <a class="button secondary" style="padding:5px 10px;font-size:12px;text-decoration:none" href="${API_ROOT}/${brandId}/contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${contractStatusBadge(c)} <a class="button secondary" style="padding:5px 10px;font-size:12px;text-decoration:none" href="${API_ROOT}/${brandId}/contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a></div>
     </div>
     <p><strong>Term:</strong> ${esc(c.startDate || 'TBD')} to ${esc(c.endDate || 'TBD')} &nbsp;·&nbsp; <strong>Amount:</strong> ${money(c.paymentAmount)}<br>
     <strong>Renewal Option:</strong> ${esc((c.renewalOption || 'OPTIONAL').replace(/_/g, ' '))}${c.renewalUpToDate ? ' &nbsp;·&nbsp; <strong>Renewal Valid Upto:</strong> ' + esc(c.renewalUpToDate) : ''}</p>
@@ -8406,19 +8305,7 @@ function openContractDetail(c) {
     <h4 style="margin:14px 0 6px">Activity History</h4>${history}
   `;
   $('#contractDetailModal').hidden = false;
-  $('#cdRaiseDisputeBtn')?.addEventListener('click', () => {
-    $('#contractDetailModal').hidden = true;
-    window.EWDisputeCenter?.openRaiseModal({
-      role: 'BRAND', brandId, contractId: c.id,
-      title: `${c.contractCode || ('#' + c.id)} · ${c.title} (${c.professionalName})`,
-      onSuccess: loadContracts
-    });
-  });
-  $('#cdViewDisputeBtn')?.addEventListener('click', () => {
-    $('#contractDetailModal').hidden = true;
-    window.EWDisputeCenter?.openCaseModal(activeDsp.id);
-  });
-  loadContractDeliverables(c.id, frozen);
+  loadContractDeliverables(c.id, false);
 }
 
 async function submitContractForm(sendNow) {
@@ -8751,7 +8638,6 @@ $('#newShipmentForm')?.addEventListener('submit', async e => {
 
 (async()=>{try{const jwt=sessionStorage.getItem('ew_brand_jwt');const res=await fetch(API_ROOT+'/me',{credentials:'same-origin',headers:jwt?{Authorization:'Bearer '+jwt}:{}});if(res.ok){await initPortal(await res.json());return}window.location.href='/brands-login.html'}catch{window.location.href='/brands-login.html'}})();
 if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{if(document.hidden||!brandId)return;if(currentPage==='invitations'){loadMyInvitations({silent:true}).catch(()=>{})}refreshWorkspaceSummary().catch(()=>{})},4000)}
-window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==='contracts')loadContracts();if(currentPage==='direct-hire')loadDirectHire();if(currentPage==='campaigns')loadCampaigns();refreshWorkspaceSummary()})};
 </script>
 <script src="/js/ew-availability-calendar.js?v=4"></script>
 <script src="/js/ew-invoice-pdf.js?v=5"></script>
@@ -8762,7 +8648,7 @@ window.__ewOnDisputeResolved=()=>{loadBrandDisputes().then(()=>{if(currentPage==
 <script src="/js/brand-campaigns-marketplace.js?v=1"></script>
   <script src="/js/brand-rbac.js?v=10"></script>
   <script src="/js/brand-events-venues.js?v=7"></script>
-  <script src="/js/brand-sponsorships.js?v=5"></script>
+  <script src="/js/brand-sponsorships.js?v=6"></script>
   <script src="/js/brand-campaign-studio.js?v=2"></script>
   <script src="/js/brand-unified-contracts.js?v=2"></script>
 <script src="/js/brand-billing-redesign.js?v=1"></script>

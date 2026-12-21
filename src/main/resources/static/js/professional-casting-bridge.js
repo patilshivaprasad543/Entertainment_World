@@ -428,7 +428,6 @@
                     ${c.isSigned ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-pdf-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⬇ Download Signed PDF</button>` : ''}
                     ${!c.isSigned && !closed && c.kind !== 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-sign-btn" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">Sign &amp; Accept →</button>` : ''}
                     ${!c.isSigned && !closed && c.kind === 'CASTING' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm uc-accept-casting" data-id="${c.id}">Accept Contract</button>` : ''}
-                    ${!closed ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm uc-dispute-btn" style="border-color:rgba(252,165,165,0.45);color:#fda4af;" data-source="${c.source}" data-kind="${c.kind}" data-id="${c.id}">⚖ Raise Dispute</button>` : ''}
                 </div>
             </article>`;
         }).join('');
@@ -463,77 +462,6 @@
             });
             await refreshAllContracts();
             window.dispatchEvent(new CustomEvent('ew:workflow-updated', { detail: { source: 'contracts' } }));
-        }));
-
-        listEl.querySelectorAll('.uc-dispute-btn').forEach((b) => b.addEventListener('click', () => {
-            const contract = items.find((x) => x.source === b.dataset.source && x.kind === b.dataset.kind && String(x.id) === String(b.dataset.id));
-            if (!contract) return;
-            if (contract.source === 'BRAND' && window.EWDisputeCenter?.openRaiseModal) {
-                window.EWDisputeCenter.openRaiseModal({
-                    role: 'PROFESSIONAL',
-                    contractId: contract.kind === 'DIRECT' ? null : contract.id,
-                    directContractId: contract.kind === 'DIRECT' ? contract.id : null,
-                    title: `${contract.title || 'Brand Contract'} (${contract.subtitle || ''})`,
-                    onSuccess: refreshAllContracts
-                });
-                return;
-            }
-            document.getElementById('uc-support-dispute-modal')?.remove();
-            const m = document.createElement('div');
-            m.id = 'uc-support-dispute-modal';
-            m.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(10,3,5,0.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;';
-            m.innerHTML = `
-                <div style="background:rgba(24,9,12,0.96);color:#f3e6e0;border:1px solid rgba(255,214,170,0.28);border-top:3px solid #dc2626;border-radius:16px;width:min(480px,100%);padding:22px;box-shadow:0 28px 70px rgba(0,0,0,0.68);">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                        <h3 style="margin:0;font-size:18px;color:#ffffff;">⚖ Raise Contract Dispute</h3>
-                        <button type="button" id="uc-sd-close" style="border:1px solid rgba(255,214,170,0.35);background:rgba(220,38,38,0.85);color:#ffffff;border-radius:8px;width:28px;height:28px;cursor:pointer;">&times;</button>
-                    </div>
-                    <div style="font-size:12.5px;background:rgba(220,38,38,0.20);border:1px solid rgba(252,165,165,0.40);color:#fee2e2;padding:9px 11px;border-radius:8px;margin-bottom:12px;">
-                        <strong style="color:#ffffff;">Contract:</strong> ${esc(contract.title)} (${esc(contract.sourceLabel || contract.source)})
-                    </div>
-                    <form id="uc-sd-form" style="display:grid;gap:10px;">
-                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;color:#fde68a;">Reason *
-                            <select id="uc-sd-reason" required style="padding:8px;border:1px solid rgba(255,214,170,0.26);border-radius:8px;background:rgba(12,4,6,0.72);color:#fff7ed;">
-                                <option value="Payment Hold / Delay">Payment Hold / Delay</option>
-                                <option value="Missed Deadline / Schedule Breach">Missed Deadline / Schedule Breach</option>
-                                <option value="Terms / Scope Mismatch">Terms / Scope Mismatch</option>
-                                <option value="Unresponsive Party">Unresponsive Party</option>
-                            </select>
-                        </label>
-                        <label style="display:grid;gap:4px;font-size:13px;font-weight:600;color:#fde68a;">Details *
-                            <textarea id="uc-sd-desc" rows="4" required placeholder="Describe the contract issue clearly..." style="padding:8px;border:1px solid rgba(255,214,170,0.26);border-radius:8px;background:rgba(12,4,6,0.72);color:#fff7ed;"></textarea>
-                        </label>
-                        <div style="display:flex;justify-content:flex-end;gap:8px;">
-                            <button type="button" id="uc-sd-cancel" class="ew-btn ew-btn-outline ew-btn-sm">Cancel</button>
-                            <button type="submit" id="uc-sd-submit" class="ew-btn ew-btn-primary ew-btn-sm">Submit Dispute</button>
-                        </div>
-                    </form>
-                </div>`;
-            document.body.appendChild(m);
-            const closeM = () => m.remove();
-            m.querySelector('#uc-sd-close').onclick = closeM;
-            m.querySelector('#uc-sd-cancel').onclick = closeM;
-            m.querySelector('#uc-sd-form').addEventListener('submit', async (ev) => {
-                ev.preventDefault();
-                const btn = m.querySelector('#uc-sd-submit');
-                btn.disabled = true;
-                try {
-                    await api('/api/platform/support', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            category: 'CONTRACT_DISPUTE',
-                            subject: `Contract Dispute: ${contract.title} (${contract.source} #${contract.id})`,
-                            message: `Reason: ${m.querySelector('#uc-sd-reason').value}\n\n${m.querySelector('#uc-sd-desc').value.trim()}`
-                        })
-                    });
-                    closeM();
-                    alert('Contract dispute submitted to Admin Mediation & Support.');
-                } catch (err) {
-                    alert(err.message);
-                    btn.disabled = false;
-                }
-            });
         }));
     }
 
