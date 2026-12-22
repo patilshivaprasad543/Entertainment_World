@@ -6,12 +6,11 @@
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
 <title>Super Admin Panel  Entertainment World</title>
 
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=20">
-    <link rel="stylesheet" href="/css/landing-dashboard-theme.css?v=22">
-    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
-    <script src="/js/ew-site-chrome.js?v=3" defer></script>
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body data-role="ADMIN" data-login="/admin-login.html">
+<body data-ew-dashboard data-role="ADMIN" data-login="/admin-login.html">
     <!-- Top Header -->
     <header class="ew-topbar">
         <div class="ew-topbar-left">
@@ -372,7 +371,6 @@
                             <select id="broadcast-audience" class="ew-select">
                                 <option value="ALL">All Portals (Everyone)</option>
                                 <option value="ACTOR,USER">Professionals &amp; Users Portal</option>
-                                <option value="INFLUENCER">Influencers &amp; Creators Portal</option>
                                 <option value="CASTING">Casting &amp; Productions Portal</option>
                                 <option value="BRAND">Brand Promotions Portal</option>
                                 <option value="EVENT_MANAGEMENT">Event Management Portal</option>
@@ -706,6 +704,18 @@
                     <input id="sub-plan-price" class="ew-input" type="number" min="0" step="1" placeholder="e.g., 1499" required>
                 </div>
                 <div class="ew-field">
+                    <label for="sub-plan-renewal">Renewal Rule</label>
+                    <select id="sub-plan-renewal" class="ew-select">
+                        <option value="MANUAL">Manual Renewal</option>
+                        <option value="AUTO">Auto-Renew</option>
+                    </select>
+                </div>
+                <div class="ew-field full">
+                    <div id="sub-plan-cycle-preview" style="padding:8px 10px;border-radius:8px;background:rgba(127,29,29,0.06);font-size:0.78rem;color:#4a1d1f;font-weight:600;">
+                        Renewal Pricing — 3 Months (5% off): ₹0 &bull; 6 Months (10% off): ₹0 &bull; 12 Months (20% off): ₹0
+                    </div>
+                </div>
+                <div class="ew-field">
                     <label for="sub-plan-cycle">Tier Key</label>
                     <select id="sub-plan-cycle" class="ew-select">
                         <option value="FREE">FREE (Basic)</option>
@@ -760,6 +770,16 @@
         </div>
     </div>
 
+    <div id="adm-agreement-modal" class="ew-modal-backdrop" hidden>
+        <div class="ew-modal ew-verif-modal" role="dialog" aria-modal="true" aria-labelledby="adm-agr-modal-title" style="max-width:780px;">
+            <div class="ew-modal-head">
+                <h2 id="adm-agr-modal-title">Contract Agreement Details</h2>
+                <button type="button" id="adm-agr-modal-close" class="ew-modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <div id="adm-agr-modal-body" class="ew-verif-modal-body"></div>
+        </div>
+    </div>
+
     <div id="adm-account-activity-modal" class="ew-modal-backdrop" hidden>
         <div class="ew-modal ew-verif-modal" role="dialog" aria-modal="true" aria-labelledby="adm-acct-modal-title">
             <div class="ew-modal-head">
@@ -776,14 +796,15 @@
         <div id="admin-ph-modal-body" style="width:100%;max-width:860px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:22px;color:#0f172a;box-shadow:0 24px 60px rgba(0,0,0,0.4);"></div>
     </div>
 
+    <script src="/js/ew-portal-session.js?v=1"></script>
     <script src="/js/dashboard.js?v=5"></script>
-    <script src="/js/ew-invoice-pdf.js?v=5"></script>
+    <script src="/js/ew-invoice-pdf.js?v=8"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
-    <script src="/js/admin-dashboard.js?v=14"></script>
+    <script src="/js/admin-dashboard.js?v=16"></script>
     <script src="/js/admin-production-houses.js?v=2"></script>
     <script src="/js/admin-face-request-finance.js?v=1"></script>
-    <script src="/js/admin-monitoring.js?v=13"></script>
-    <script src="/js/shared-platform-hub.js?v=40"></script>
+    <script src="/js/admin-monitoring.js?v=16"></script>
+    <script src="/js/shared-platform-hub.js?v=41"></script>
 
   <script src="/js/ai-chatbot.js"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>

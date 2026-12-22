@@ -1467,7 +1467,8 @@ public class BrandPortalController {
         map.put("unreadNotifications", notifications.findByBrandIdOrderByCreatedAtDesc(brandId).stream().filter(n -> !n.isRead()).count());
         map.put("messageCount", messages.countByBrandId(brandId));
         map.put("pendingPitches", pitches.countByBrandIdAndStatus(brandId, "PENDING"));
-        map.put("featureFlags", featureFlagsFor(effective));
+        map.put("featureFlags", featureFlagsFor(effective, guard.allowsTeams(profile)));
+        map.put("teamSeatsLimit", guard.resolveTeamSeatsLimit(profile));
         return map;
     }
 
@@ -1477,15 +1478,20 @@ public class BrandPortalController {
 
     private static Map<String, Boolean> featureFlagsFor(PlanType plan) {
         PlanType effective = plan != null ? plan : PlanType.FREE;
+        return featureFlagsFor(effective, effective.allowsFeature("TEAMS"));
+    }
+
+    private static Map<String, Boolean> featureFlagsFor(PlanType plan, boolean allowTeams) {
+        PlanType effective = plan != null ? plan : PlanType.FREE;
         Map<String, Boolean> flags = new LinkedHashMap<>();
         flags.put("FIND_CREATORS", true);
         flags.put("WISHLISTED", true);
         flags.put("PROJECT_POST", true);
         flags.put("MESSAGES", true);
         flags.put("REQUEST_ALERTS", true);
-        flags.put("TEAMS", effective.allowsFeature("TEAMS"));
+        flags.put("TEAMS", allowTeams);
         flags.put("CREATOR_REVIEW", effective.canBuildTeams());
-        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams());
+        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams() || allowTeams);
         return flags;
     }
 

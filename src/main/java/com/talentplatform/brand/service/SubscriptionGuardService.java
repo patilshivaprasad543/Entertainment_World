@@ -69,16 +69,39 @@ public class SubscriptionGuardService {
         return profile.getTeamSeatsLimit();
     }
 
+    public boolean allowsTeams(BrandProfile profile) {
+        if (profile == null) return false;
+        Optional<SubscriptionPlan> dbPlan = resolveDbPlan(profile);
+        if (dbPlan.isPresent() && dbPlan.get().getTeamAccountsLimit() != null) {
+            int val = dbPlan.get().getTeamAccountsLimit();
+            return val < 0 || val > 1;
+        }
+        PlanType pt = profile.getSubscriptionTier();
+        return pt != null && pt.allowsFeature("TEAMS");
+    }
+
+    public boolean allowsFeature(BrandProfile profile, String featureKey) {
+        if (profile == null) return false;
+        if ("TEAMS".equalsIgnoreCase(featureKey)) {
+            return allowsTeams(profile);
+        }
+        PlanType pt = profile.getSubscriptionTier();
+        return pt != null && pt.allowsFeature(featureKey);
+    }
+
     public void requireFeature(Long brandId, String featureKey) {
-        if (!plan(brandId).allowsFeature(featureKey))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, featureKey.replace('_', ' ') + " is available on Pro and Enterprise plans.");
+        if (!allowsFeature(profile(brandId), featureKey))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, featureKey.replace('_', ' ') + " is locked on your current plan. Upgrade or contact Admin.");
     }
     public void checkSubscriptionFeature(Long brandId, String featureKey) { requireFeature(brandId, featureKey); }
     public void requireAdvancedSearch(Long brandId) {
         if (!plan(brandId).hasAdvancedSearch()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Advanced search is available on Starter, Pro and Enterprise.");
     }
     public void requireTeamBuilder(Long brandId) {
-        if (!plan(brandId).canBuildTeams()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Team Builder is unlocked on the Pro plan.");
+        BrandProfile p = profile(brandId);
+        if (!plan(brandId).canBuildTeams() && !allowsTeams(p)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Team Builder is locked on your current plan.");
+        }
     }
     public void requireCampaignSlot(Long brandId) {
         BrandProfile profile = profile(brandId);

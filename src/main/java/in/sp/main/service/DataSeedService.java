@@ -105,7 +105,11 @@ public class DataSeedService implements CommandLineRunner {
             String projectPromotionLabel,
             String callbackSupport,
             int displayOrder) {
-        SubscriptionPass pass = passRepo.findByPassCode(passCode).orElseGet(SubscriptionPass::new);
+        var existingOpt = passRepo.findByPassCode(passCode);
+        if (existingOpt.isPresent()) {
+            return existingOpt.get();
+        }
+        SubscriptionPass pass = new SubscriptionPass();
         pass.setPassCode(passCode);
         pass.setPassName(passName);
         pass.setSubtitle(subtitle);

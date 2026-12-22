@@ -23,19 +23,47 @@
         const el = document.getElementById('ew-toast');
         if (el) {
             el.textContent = msg;
+            el.hidden = false;
             el.classList.add('show');
             clearTimeout(window.__pepToastTimer);
-            window.__pepToastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+            window.__pepToastTimer = setTimeout(() => {
+                el.classList.remove('show');
+                el.hidden = true;
+            }, 3600);
         } else {
             window.alert(msg);
         }
     }
 
+    async function assertPassSessionRole() {
+        const res = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Your login session expired. Please sign in as Professional again.');
+        }
+        const sessionUser = await res.json().catch(() => null);
+        const role = String(sessionUser?.role || '').trim().toUpperCase();
+        if (role && role !== 'USER' && role !== 'ACTOR' && role !== 'INFLUENCER') {
+            throw new Error(`Your browser session switched to ${sessionUser?.displayName || role} in another tab. Sign in as Professional again to book event passes (or use an Incognito window for multiple portals).`);
+        }
+        return sessionUser;
+    }
+
     async function api(url, opts) {
-        const res = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts));
+        const res = await fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts));
+        if (res.status === 401) {
+            window.location.href = document.body?.dataset?.login || '/unified-login.html';
+            throw new Error('Authentication required');
+        }
         const text = await res.text();
         let data = {};
         try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text }; }
+        if (res.status === 403) {
+            const msg = String(data.message || data.error || '');
+            if (/access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg)) {
+                throw new Error(`${msg}. If another tab signed into another portal (e.g. Event Management), sign in here as Professional again or use an Incognito window.`);
+            }
+            throw new Error(msg || 'Action restricted by your current plan.');
+        }
         if (!res.ok) {
             throw new Error(data.message || data.error || `Request failed (${res.status})`);
         }
@@ -73,13 +101,21 @@
     }
 
     function openBookingModal(ev, triggerBtn) {
+        const remPasses = Number(ev.passesRemaining ?? 0);
+        const planRemaining = Math.max(0, Number(state.eventPassLimit || 0) - Number(state.eventPassUsed || 0));
+        if (planRemaining <= 0) {
+            showToast(`Your plan event pass quota is full (${state.eventPassUsed}/${state.eventPassLimit}). Upgrade to Pro or cancel an unused pass.`);
+            return;
+        }
+        if (remPasses <= 0) {
+            showToast('All passes for this event are currently sold out.');
+            return;
+        }
         const modal = ensureModalRoot();
         const titleEl = modal.querySelector('#pep-modal-title');
         const bodyEl = modal.querySelector('#pep-modal-body');
         const unitPrice = Number(ev.price || 0);
-        const remPasses = Number(ev.passesRemaining ?? 0);
-        const planRemaining = Math.max(0, Number(state.eventPassLimit || 0) - Number(state.eventPassUsed || 0));
-        const maxGuests = Math.max(1, Math.min(remPasses || 1, planRemaining || 1, 10));
+        const maxGuests = Math.max(1, Math.min(remPasses, planRemaining, 10));
         const p = state.profile || {};
 
         titleEl.textContent = `Book Pass — ${ev.title}`;
@@ -165,6 +201,7 @@
             const totalAmount = unitPrice > 0 ? unitPrice * guestCount : 0;
             modal.hidden = true;
             try {
+                await assertPassSessionRole();
                 if (totalAmount > 0) {
                     if (!window.EWRazorpay) {
                         throw new Error('Razorpay checkout script is not loaded.');
@@ -361,7 +398,7 @@
             } else if (priorityOnly && !hasPriority) {
                 actionBtn = '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-upgrade="1">Priority Window — Upgrade</button>';
             } else {
-                actionBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-book="${e.id}">${hasPriority ? 'Priority Book Pass' : 'Book Event Pass'}</button>`;
+                actionBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-book="${e.id}">${hasPriority ? 'Buy Pass' : 'Book Event Pass'}</button>`;
             }
             return `
                 <article class="ew-panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column;">
@@ -459,6 +496,7 @@
     }
 
     window.EWProEventPasses = { load, render };
+    window.addEventListener('ew:subscription-changed', () => { load().catch(() => {}); });
 
     function init() {
         bindEvents();

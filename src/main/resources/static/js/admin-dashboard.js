@@ -525,7 +525,7 @@
     // ==================== MANAGE SUBSCRIPTIONS (DB-BACKED) ====================
     async function loadPlansCatalog() {
         try {
-            cachedPlans = await api('/api/admin/subscriptions/plans');
+            cachedPlans = await api('/api/admin/subscriptions/plans', { cache: 'no-store' });
             renderSubscriptionManager();
         } catch (err) {
             const grid = document.getElementById('admin-subscriptions-grid');
@@ -623,13 +623,27 @@
                 if (p.aiPracticeLimit !== null && p.aiPracticeLimit !== undefined) extraLimits.push(`AI Match: ${formatLimit(p.aiPracticeLimit)}`);
             }
             const extraHtml = extraLimits.length ? `<div class="ew-app-meta" style="margin-top:-4px;margin-bottom:8px;">${extraLimits.join(' &bull; ')}</div>` : '';
+            const fmtMoney = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+            const mPrice = Number(p.monthlyPrice || 0);
+            const qPrice = Number(p.quarterlyPrice ?? (mPrice * 3 * 0.95));
+            const hPrice = Number(p.halfYearlyPrice ?? (mPrice * 6 * 0.90));
+            const yPrice = Number(p.annualPrice ?? (mPrice * 12 * 0.80));
+            const renewalLabel = String(p.renewalRule || 'MANUAL').toUpperCase() === 'AUTO' ? 'Auto-Renew' : 'Manual Renewal';
             card.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="module-tag">${escapeHtml(p.dashboardRole === 'ACTOR' ? 'Professionals' : (p.dashboardName || p.dashboardRole))}</span>
-                    <span class="ew-badge ${p.active ? 'shortlisted' : 'closed'}">${p.active ? 'Active' : 'Paused'}</span>
+                    <div style="display:flex;gap:5px;align-items:center;">
+                        <span class="ew-badge" style="font-size:0.68rem;">${escapeHtml(renewalLabel)}</span>
+                        <span class="ew-badge ${p.active ? 'shortlisted' : 'closed'}">${p.active ? 'Active' : 'Paused'}</span>
+                    </div>
                 </div>
                 <h3>${escapeHtml(p.planName)} <small style="font-size:0.75rem;color:#6b7280;">(${escapeHtml(displayTierLabel(p.dashboardRole, p.tier))})</small></h3>
-                <div class="ew-plan-price">₹${Number(p.monthlyPrice || 0).toLocaleString('en-IN')} <span>/ month · ₹${Number(p.annualPrice || 0).toLocaleString('en-IN')}/yr</span></div>
+                <div class="ew-plan-price">${fmtMoney(mPrice)} <span>/ month</span></div>
+                <div class="ew-app-meta" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 8px;padding:7px 8px;border-radius:8px;background:rgba(127,29,29,0.06);font-size:0.74rem;line-height:1.3;">
+                    <div><span style="display:block;color:#6b7280;font-weight:600;">3 Months</span><strong>${fmtMoney(qPrice)}</strong></div>
+                    <div><span style="display:block;color:#6b7280;font-weight:600;">6 Months</span><strong>${fmtMoney(hPrice)}</strong></div>
+                    <div><span style="display:block;color:#6b7280;font-weight:600;">12 Months</span><strong>${fmtMoney(yPrice)}</strong></div>
+                </div>
                 <div class="ew-app-meta" style="margin-bottom:8px;">${quotaLabelByRole(p.dashboardRole)}: ${formatLimit(p.usageLimit)} &bull; Team Seats: ${formatLimit(p.teamAccountsLimit)}</div>
                 ${extraHtml}
                 <ul class="ew-plan-features">${feats}</ul>
@@ -693,6 +707,73 @@
         return n >= 999999 ? -1 : n;
     }
 
+    function syncFeatureLinesFromLimits() {
+        const ta = document.getElementById('sub-plan-features');
+        const role = document.getElementById('sub-plan-portal')?.value || '';
+        if (!ta || !ta.value.trim()) return;
+        const num = (id) => {
+            const raw = document.getElementById(id)?.value;
+            if (raw === undefined || raw === null || raw === '') return null;
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : null;
+        };
+        const u = num('sub-plan-quota');
+        const t = num('sub-plan-badge');
+        const proj = num('sub-plan-project-limit');
+        const promo = num('sub-plan-promo-limit');
+        const wish = num('sub-plan-wishlist-limit');
+        const ai = num('sub-plan-ai-limit');
+        const lines = ta.value.split('\n').map((orig) => {
+            const line = orig.trim();
+            if (!line) return line;
+            const low = line.toLowerCase();
+            if (role === 'ACTOR' || role === 'INFLUENCER') {
+                if (u !== null && low.includes('portfolio video upload')) return `${u < 0 ? 'Unlimited' : u} Portfolio Video Uploads`;
+                if (proj !== null && low.includes('project application')) return proj < 0 ? 'Unlimited Project Applications' : `${proj} Project Applications / mo`;
+                if (promo !== null && low.includes('promotion') && !low.includes('listing')) return promo < 0 ? 'Unlimited Promotions' : `${promo} Promotions / mo`;
+                if (wish !== null && low.includes('wishlist item')) return `${wish < 0 ? 'Unlimited' : wish} Wishlist Items`;
+                if (ai !== null && low.includes('ai audition practice')) return ai < 0 ? 'AI Audition Practice (Unlimited)' : `AI Audition Practice (${ai}/mo)`;
+            } else if (role === 'VENDOR') {
+                if (u !== null && /^\s*(unlimited|\d+)\s+listings?\s*$/i.test(line)) return `${u < 0 ? 'Unlimited' : u} ${u === 1 ? 'Listing' : 'Listings'}`;
+                if (t !== null && low.includes('team account')) return `${t < 0 ? 'Unlimited' : t} ${t === 1 ? 'Team Account' : 'Team Accounts'}`;
+            } else if (role === 'CASTING') {
+                if (u !== null && low.includes('active audition post')) return `${u < 0 ? 'Unlimited' : u} ${u === 1 ? 'Active Audition Post' : 'Active Audition Posts'}`;
+                if (t !== null && low.includes('team account')) return `${t < 0 ? 'Unlimited' : t} ${t === 1 ? 'Team Account' : 'Team Accounts'}`;
+            } else if (role === 'EVENT_MANAGEMENT') {
+                if (u !== null && low.includes('active event')) return `${u < 0 ? 'Unlimited' : u} ${u === 1 ? 'Active Event' : 'Active Events'}`;
+                if (ai !== null && low.includes('ai professional matching')) return ai < 0 ? 'AI Professional Matching (Unlimited)' : `AI Professional Matching (${ai}/mo)`;
+                if (t !== null && low.includes('team account')) return `${t < 0 ? 'Unlimited' : t} ${t === 1 ? 'Team Account' : 'Team Accounts'}`;
+            } else if (role === 'BRAND') {
+                if (u !== null && low.includes('campaign') && (low.includes('/mo') || low.includes('unlimited campaign') || low.includes('month'))) {
+                    const suffix = line.includes('(') ? (' ' + line.slice(line.indexOf('('))) : '';
+                    return (u < 0 || u >= 999999) ? 'Unlimited campaigns' : `${u} campaigns/mo${suffix}`;
+                }
+                if (t !== null && low.includes('team seat')) return `${t < 0 ? 'Unlimited' : t} ${t === 1 ? 'Team Seat' : 'Team Seats'}`;
+            } else if (role === 'INVESTOR') {
+                if (u !== null && (low.includes('outgoing request') || low.includes('outgoing funding request'))) {
+                    return (u < 0 || u >= 999999) ? 'Unlimited Outgoing Funding Requests' : `Max ${u} Outgoing Requests/Month`;
+                }
+                if (t !== null && low.includes('team access')) {
+                    return (t < 0 || t >= 999999) ? 'Multi-Member Team Access (Unlimited Seats)' : `Multi-Member Team Access (${t} Seats)`;
+                }
+            }
+            return line;
+        });
+        ta.value = lines.join('\n');
+    }
+    ['sub-plan-quota', 'sub-plan-badge', 'sub-plan-project-limit', 'sub-plan-promo-limit', 'sub-plan-wishlist-limit', 'sub-plan-ai-limit'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', syncFeatureLinesFromLimits);
+    });
+
+    function updatePlanCyclePreview() {
+        const preview = document.getElementById('sub-plan-cycle-preview');
+        if (!preview) return;
+        const m = Number(document.getElementById('sub-plan-price')?.value || 0);
+        const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        preview.textContent = `Renewal Pricing — 3 Months (5% off): ${fmt(m * 3 * 0.95)}  •  6 Months (10% off): ${fmt(m * 6 * 0.90)}  •  12 Months (20% off): ${fmt(m * 12 * 0.80)}`;
+    }
+    document.getElementById('sub-plan-price')?.addEventListener('input', updatePlanCyclePreview);
+
     function openPlanModal(plan = null) {
         if (!planModal) return;
         const role = (!plan || plan.dashboardRole === 'USER') ? 'ACTOR' : (plan.dashboardRole || 'ACTOR');
@@ -701,6 +782,9 @@
         document.getElementById('sub-plan-portal').value = role;
         document.getElementById('sub-plan-name').value = plan?.planName || '';
         document.getElementById('sub-plan-price').value = plan?.monthlyPrice ?? '';
+        const renewalEl = document.getElementById('sub-plan-renewal');
+        if (renewalEl) renewalEl.value = String(plan?.renewalRule || 'MANUAL').toUpperCase();
+        updatePlanCyclePreview();
         const tierSel = document.getElementById('sub-plan-cycle');
         const tierVal = plan?.tier || 'PREMIUM';
         if (tierSel && ![...tierSel.options].some((o) => o.value === tierVal)) {
@@ -749,6 +833,7 @@
             planName: document.getElementById('sub-plan-name').value.trim(),
             monthlyPrice: Number(document.getElementById('sub-plan-price').value || 0),
             tier: document.getElementById('sub-plan-cycle').value,
+            renewalRule: document.getElementById('sub-plan-renewal')?.value || 'MANUAL',
             active: document.getElementById('sub-plan-status').value !== 'Paused',
             teamAccountsLimit: rawBadge === '' ? 1 : Number(rawBadge),
             usageLimit: rawQuota === '' ? 5 : Number(rawQuota),

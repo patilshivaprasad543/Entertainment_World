@@ -310,10 +310,10 @@
 
             const unreadDot = read
                 ? ''
-                : '<span style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block;flex-shrink:0" aria-hidden="true"></span>';
+                : '<span class="ra-unread-dot" aria-hidden="true"></span>';
 
             return `
-                <article class="card ra-notif-card" data-ra-card-id="${esc(n.id)}" style="cursor:pointer;${read ? '' : 'border:1px solid #bfdbfe;border-left:4px solid #2563eb;background:#f8fbff'}">
+                <article class="card ra-notif-card ${read ? '' : 'is-unread'}" data-ra-card-id="${esc(n.id)}" style="cursor:pointer;">
                     <div class="card-top" style="gap:12px;align-items:flex-start">
                         <div style="min-width:0">
                             <h3 style="display:flex;align-items:center;gap:8px;margin:0">${unreadDot}<span>${esc(typeRaw)}</span></h3>

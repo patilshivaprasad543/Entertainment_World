@@ -6,18 +6,18 @@
   <link rel="icon" type="image/png" href="/images/ew-logo.png">
 <title>Casting Company Dashboard — Entertainment World</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Raleway:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/ew-theme.css">
   <link rel="stylesheet" href="/css/casting-stage-theme.css?v=21">
   <style>
     .dash-shell {
       display: grid;
       grid-template-columns: 268px 1fr;
-      gap: 24px;
-      max-width: 1440px;
-      height: calc(100vh - 73px);
+      gap: 20px;
+      max-width: 100%;
+      height: calc(100vh - 64px);
       margin: 0 auto;
-      padding: 18px 22px 18px;
+      padding: 14px 20px;
       align-items: stretch;
       overflow: hidden;
     }
@@ -465,12 +465,57 @@
     @media (max-width: 1240px) {
       .kpi-grid { grid-template-columns: repeat(3, 1fr) !important; }
     }
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .dash-sidebar-backdrop { display: none; }
     @media (max-width: 980px) {
-      .dash-shell { grid-template-columns: 1fr; height: auto; overflow: visible; padding: 14px 16px 48px; }
-      .dash-main { height: auto; overflow-y: visible; padding: 0; }
-      .dash-sidebar { position: static; height: auto; max-height: none; overflow-y: visible; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; }
-      .side-group-label { width: 100%; padding: 4px 6px 2px; }
-      .side-link { width: auto; }
+      .mobile-menu-btn { display: inline-flex; }
+      .ew-nav-top-row { padding: 10px 12px !important; gap: 8px !important; }
+      .ew-nav-top-row > div:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+      .ew-brand { min-width: 0; overflow: hidden; gap: 8px !important; }
+      .ew-brand > div { min-width: 0; overflow: hidden; }
+      .ew-brand-icon { width: 32px !important; height: 32px !important; flex-shrink: 0 !important; }
+      .ew-brand-sub { display: none !important; }
+      .ew-brand-title { font-size: 0.9rem !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ew-nav-actions { gap: 6px !important; flex-shrink: 0; }
+      #hdr-studio-badge { display: none !important; }
+      .dash-shell { grid-template-columns: 1fr; height: auto; overflow: visible; padding: 14px 14px 88px; }
+      .dash-main { height: auto; overflow-y: visible; padding: 0 0 84px; }
+      .dash-sidebar {
+        position: fixed;
+        top: 64px;
+        left: 0;
+        bottom: 0;
+        width: 270px;
+        max-height: calc(100vh - 64px);
+        overflow-y: auto;
+        z-index: 140;
+        border-radius: 0 16px 16px 0;
+        padding: 14px;
+        transform: translateX(-108%);
+        transition: transform 0.22s ease;
+      }
+      .dash-sidebar.open { transform: translateX(0); }
+      .dash-sidebar-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        top: 64px;
+        background: rgba(4, 8, 11, 0.65);
+        z-index: 135;
+      }
       .split-2 { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
     }
@@ -537,13 +582,17 @@
       cursor: pointer;
     }
   </style>
+  <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body>
+<body data-ew-dashboard data-ew-portal="casting">
   <div class="bg" aria-hidden="true"></div>
   <header class="ew-navbar">
     <div class="container ew-navbar-inner" style="max-width:1440px;">
       <div class="ew-nav-top-row">
-        <a href="/" class="ew-brand">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <button type="button" id="ew-casting-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation">&#9776;</button>
+          <a href="/" class="ew-brand">
           <div class="ew-brand-icon" style="width:42px;height:42px;padding:0;background:transparent !important;border:none !important;border-radius:50% !important;overflow:hidden;box-shadow:0 8px 20px -8px rgb(0 0 0 / .7) !important;">
             <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
           </div>
@@ -552,6 +601,7 @@
             <div class="ew-brand-sub">Casting Company Workspace</div>
           </div>
         </a>
+        </div>
 
         <div class="ew-nav-actions">
           <div class="notif-wrap">
@@ -581,6 +631,7 @@
   </header>
 
   <div class="dash-shell">
+      <div id="dash-sidebar-backdrop" class="dash-sidebar-backdrop"></div>
       <aside class="dash-sidebar">
       <div class="side-group-label">Casting Workflow</div>
       <button class="side-link active" data-sec="dashboard" onclick="switchSection('dashboard')">
@@ -904,39 +955,46 @@
     </div>
   </div>
 
+  <script src="/js/ew-portal-session.js?v=1"></script>
   <script src="/js/ew-core.js"></script>
   <script src="/js/razorpay-checkout.js?v=3"></script>
   <script src="/js/ew-availability-calendar.js?v=4"></script>
   <script src="/js/ew-invoice-pdf.js?v=2"></script>
-  <script src="/js/ew-dashboard-ops.js?v=16"></script>
+  <script src="/js/ew-dashboard-ops.js?v=17"></script>
   <script src="/js/ew-casting-modules.js?v=20"></script>
 
   <script src="/js/ew-movie-promotions.js?v=4"></script>
   <script src="/js/ew-casting-posts.js?v=4"></script>
   <script src="/js/ew-casting-reviews.js?v=2"></script>
   <script src="/js/ew-cast-board.js?v=6"></script>
-  <script src="/js/ew-face-requests.js?v=5"></script>
+  <script src="/js/ew-face-requests.js?v=6"></script>
   <script src="/js/ew-face-requests-finance.js?v=3"></script>
-  <script src="/js/ew-dashboard.js?v=64"></script>
-  <script src="/js/shared-platform-hub.js?v=39"></script>
+  <script src="/js/ew-dashboard.js?v=65"></script>
+  <script src="/js/shared-platform-hub.js?v=41"></script>
   <script src="/js/ew-unified-chat-support.js?v=1"></script>
   <script src="/js/ai-chatbot.js"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>
       <script>
         (function () {
-          function syncTopNav() {
-            var activeBtn = document.querySelector('.dash-sidebar .side-link.active');
-            var activeSec = activeBtn ? activeBtn.getAttribute('data-sec') : 'dashboard';
-            document.querySelectorAll('.ew-nav-links a[data-nav-sec]').forEach(function (a) {
-              a.classList.toggle('active', a.getAttribute('data-nav-sec') === activeSec);
+          var menuBtn = document.getElementById('ew-casting-menu-btn');
+          var sb = document.querySelector('.dash-sidebar');
+          var bd = document.getElementById('dash-sidebar-backdrop');
+          function closeDrawer() {
+            if (sb) sb.classList.remove('open');
+            if (bd) bd.classList.remove('open');
+          }
+          if (menuBtn && sb) {
+            menuBtn.addEventListener('click', function () {
+              var open = sb.classList.toggle('open');
+              if (bd) bd.classList.toggle('open', open);
             });
           }
-          var sb = document.querySelector('.dash-sidebar');
-          if (sb && window.MutationObserver) {
-            new MutationObserver(syncTopNav).observe(sb, { subtree: true, attributes: true, attributeFilter: ['class'] });
+          if (bd) bd.addEventListener('click', closeDrawer);
+          if (sb) {
+            sb.addEventListener('click', function (e) {
+              if (e.target.closest('.side-link')) closeDrawer();
+            });
           }
-          document.addEventListener('DOMContentLoaded', syncTopNav);
-          syncTopNav();
         })();
       </script>
 </body>

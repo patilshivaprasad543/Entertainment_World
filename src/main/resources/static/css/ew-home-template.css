@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Entertainment World — Home Page Root CSS Template (v1)
+   --------------------------------------------------------------------------
+   Canonical stylesheet for the Home Page (index.html) and future marketing /
+   landing pages. Inherits all brand colors, fonts, borders, and shadows from
+   ew-root-tokens.css while preserving the landing page hero, carousel & layout.
+   ========================================================================== */
+
+@import url('/css/ew-root-tokens.css?v=2');
+
+/* Harmonize landing hero & section surfaces with root Cream & Crimson tokens */
+body.ew-tk-body,
+body[data-ew-page="home"] {
+  font-family: var(--ew-font-body);
+  color: var(--ew-text-body);
+}
+
+body.ew-tk-body .ew-ivory-hero,
+[data-ew-page="home"] .ew-ivory-hero {
+  background: var(--ew-bg-page) !important;
+  border-bottom: 1px solid var(--ew-border-subtle);
+}
+
+body.ew-tk-body .ew-ivory-pill,
+[data-ew-page="home"] .ew-ivory-pill {
+  background: var(--ew-primary-soft);
+  border-color: var(--ew-border-default);
+  color: var(--ew-primary);
+}
+
+body.ew-tk-body .ew-ivory-title,
+body.ew-tk-body .ew-ivory-title-lead,
+body.ew-tk-body .ew-ivory-title-accent,
+[data-ew-page="home"] .ew-ivory-title {
+  color: var(--ew-primary-hover);
+  font-family: var(--ew-font-heading);
+}
+
+body.ew-tk-body .ew-ivory-desc,
+[data-ew-page="home"] .ew-ivory-desc {
+  color: var(--ew-text-muted);
+}
+
+body.ew-tk-body .ew-btn-primary,
+body.ew-tk-body .ew-ivory-cta-primary,
+[data-ew-page="home"] .ew-btn-primary {
+  background: var(--ew-primary-grad);
+  border-color: var(--ew-primary-hover);
+  color: #ffffff;
+  box-shadow: var(--ew-shadow-btn);
+}
+
+body.ew-tk-body .ew-btn-primary:hover,
+body.ew-tk-body .ew-ivory-cta-primary:hover,
+[data-ew-page="home"] .ew-btn-primary:hover {
+  background: var(--ew-primary-hover);
+  border-color: var(--ew-primary-deep);
+}

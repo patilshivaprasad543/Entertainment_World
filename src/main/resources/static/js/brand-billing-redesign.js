@@ -527,6 +527,8 @@
 
         if (!rows.length) {
             tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">No matching records found.</td></tr>`;
+            const wrap = tbody.closest('.bf-table-wrap');
+            if (wrap) { wrap.style.maxHeight = ''; wrap.style.overflowY = ''; }
             return;
         }
 
@@ -535,8 +537,8 @@
             return `
                 <tr>
                     <td>
-                        <div style="font-weight:800;color:#0f172a">${esc(r.id)}</div>
-                        <div style="font-size:11px;color:#64748b">${esc(r.subtitle)}</div>
+                        <div style="font-weight:800;color:#6e1111">${esc(r.id)}</div>
+                        <div style="font-size:11px;color:#5c3a36">${esc(r.subtitle)}</div>
                     </td>
                     <td><strong>${esc(r.counterparty)}</strong></td>
                     <td>${taxTypePillHtml(r.isGst)}</td>
@@ -550,6 +552,23 @@
                 </tr>
             `;
         }).join('');
+
+        // Show vertical scrollbar after 10 rows with exact measured height
+        const wrap = tbody.closest('.bf-table-wrap');
+        if (wrap) {
+            if (rows.length > 10) {
+                requestAnimationFrame(() => {
+                    const theadH = wrap.querySelector('thead')?.getBoundingClientRect().height || 40;
+                    const trs = Array.from(tbody.querySelectorAll('tr')).slice(0, 10);
+                    const rowsH = trs.reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0);
+                    wrap.style.maxHeight = `${Math.ceil(theadH + rowsH + 2)}px`;
+                    wrap.style.overflowY = 'auto';
+                });
+            } else {
+                wrap.style.maxHeight = '';
+                wrap.style.overflowY = '';
+            }
+        }
 
         tbody.querySelectorAll('[data-bf-dl]').forEach((btn) => {
             btn.onclick = () => downloadRowPdf(rows[Number(btn.dataset.bfDl)]);

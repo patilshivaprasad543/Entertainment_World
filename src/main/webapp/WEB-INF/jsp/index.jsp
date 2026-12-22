@@ -8,6 +8,8 @@
     <title>Entertainment World™ — The Complete Entertainment Business Platform</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/tailwind-bundle.css" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/home-light.css" />
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/ew-home-template.css?v=2" />
+    <script src="${pageContext.request.contextPath}/js/ew-site-chrome.js?v=7" defer></script>
     <style>
         html { scroll-behavior: smooth; }
         #ew-rope-stars-canvas {
@@ -129,7 +131,7 @@
         }
     </style>
 </head>
-<body class="bg-white text-slate-900 antialiased">
+<body data-ew-page="home" class="bg-white text-slate-900 antialiased">
     <div id="top" class="relative min-h-screen text-slate-900">
         <div class="relative z-10">
             <jsp:include page="/WEB-INF/jsp/includes/navbar.jsp" />

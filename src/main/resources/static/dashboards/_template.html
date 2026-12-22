@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
+    <title>New Dashboard — Entertainment World</title>
+
+    <!-- Single canonical root CSS template (Cream & Crimson design system) -->
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
+</head>
+<body data-ew-dashboard data-role="NEW_ROLE" data-login="/index.html">
+    <!-- Top Header -->
+    <header class="ew-topbar">
+        <div class="ew-topbar-left">
+            <div class="ew-brand-lockup">
+                <span class="ew-brand-logo" aria-hidden="true">
+                    <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
+                </span>
+                <div class="ew-brand-stack">
+                    <span class="ew-brand">Entertainment World</span>
+                    <span class="ew-brand-sub">PORTAL WORKSPACE</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="ew-topbar-nav" aria-label="Portal navigation">
+            <button type="button" class="ew-topbar-link active">Overview</button>
+            <button type="button" class="ew-topbar-link">Modules</button>
+            <button type="button" class="ew-topbar-link">Plans &amp; Billing</button>
+        </nav>
+
+        <div class="ew-topbar-right">
+            <button type="button" class="ew-topbar-signout" onclick="window.location.href='/index.html'">Sign Out</button>
+        </div>
+    </header>
+
+    <div class="ew-shell">
+        <aside class="ew-sidebar" aria-label="Sidebar navigation">
+            <div class="ew-sidebar-title">Navigation</div>
+            <button type="button" class="ew-nav-item active">Overview</button>
+            <button type="button" class="ew-nav-item">Items</button>
+            <button type="button" class="ew-nav-item">Subscriptions</button>
+            <button type="button" class="ew-nav-item">Settings</button>
+        </aside>
+
+        <main class="ew-main">
+            <section class="ew-view active">
+                <div class="ew-hero-card">
+                    <div class="ew-hero-info">
+                        <h1>Dashboard Title</h1>
+                        <p class="ew-hero-sub">Built automatically from the Entertainment World root CSS template.</p>
+                    </div>
+                    <div class="ew-hero-actions">
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm">Secondary Action</button>
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm">Primary Action</button>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0;">
+                    <div class="ew-inv-stat"><div class="ew-inv-stat-val">0</div><div class="ew-inv-stat-lbl">Metric One</div></div>
+                    <div class="ew-inv-stat"><div class="ew-inv-stat-val">0</div><div class="ew-inv-stat-lbl">Metric Two</div></div>
+                    <div class="ew-inv-stat"><div class="ew-inv-stat-val">₹0</div><div class="ew-inv-stat-lbl">Metric Three</div></div>
+                </div>
+
+                <div class="ew-panel">
+                    <h2 class="ew-section-title">Section Table</h2>
+                    <div class="ew-table-wrap">
+                        <table class="ew-table">
+                            <thead>
+                                <tr><th>Item</th><th>Details</th><th>Status</th><th>Action</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Sample Row</strong></td>
+                                    <td>Uses shared Cream &amp; Crimson typography and borders</td>
+                                    <td><span class="ew-pill-ok">Active</span></td>
+                                    <td><button type="button" class="ew-btn ew-btn-outline ew-btn-sm">View</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="ew-toast" class="ew-toast" hidden></div>
+</body>
+</html>

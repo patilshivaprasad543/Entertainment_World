@@ -1324,37 +1324,37 @@ window.EW_OPS = (() => {
           <label class="form-label">Contract Payment Terms</label>
           <input name="paymentTerms" class="form-control" value="50% advance, 50% on wrap">
         </div>
-        <div style="grid-column:span 2; padding:12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div class="ops-shoot-cal-card">
+          <div class="ops-cal-head">
             <div>
-              <strong style="font-size:0.9rem;">Select Shooting Dates Calendar *</strong>
-              <div style="font-size:0.75rem; color:var(--text-muted);">Click dates on the calendar or pick a range. Accepted dates automatically block the artist's calendar.</div>
+              <strong class="ops-cal-title">Select Shooting Dates Calendar *</strong>
+              <div class="ops-cal-sub">Click dates on the calendar or pick a range. Accepted dates automatically block the artist's calendar.</div>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" id="ops-cal-prev" class="btn btn-outline-dark btn-sm">◀</button>
-              <strong id="ops-cal-month" style="min-width:125px; text-align:center; font-size:0.84rem;"></strong>
-              <button type="button" id="ops-cal-next" class="btn btn-outline-dark btn-sm">▶</button>
+            <div class="ops-cal-nav">
+              <button type="button" id="ops-cal-prev" class="btn btn-outline-dark btn-sm ops-cal-nav-btn">◀</button>
+              <strong id="ops-cal-month" class="ops-cal-month"></strong>
+              <button type="button" id="ops-cal-next" class="btn btn-outline-dark btn-sm ops-cal-nav-btn">▶</button>
             </div>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:8px; font-size:0.74rem;">
-            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#be123c;display:inline-block;"></span>Selected Shoot</span>
-            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#dcfce7;border:1px solid #86efac;display:inline-block;"></span>Artist Available</span>
-            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#fee2e2;border:1px solid #fca5a5;display:inline-block;"></span>Already Blocked</span>
+          <div class="ops-cal-legend">
+            <span class="ops-legend-pill"><i class="ops-dot is-selected"></i>Selected Shoot</span>
+            <span class="ops-legend-pill"><i class="ops-dot is-available"></i>Artist Available</span>
+            <span class="ops-legend-pill"><i class="ops-dot is-blocked"></i>Already Blocked</span>
           </div>
-          <div id="ops-offer-cal-grid" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; margin-bottom:10px;"></div>
-          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+          <div id="ops-offer-cal-grid" class="ops-cal-grid"></div>
+          <div class="ops-cal-range">
             <div>
-              <label class="form-label" style="font-size:0.74rem;">Quick Range Start</label>
+              <label class="form-label" style="font-size:0.74rem; margin-bottom:4px;">Quick Range Start</label>
               <input type="date" id="ops-offer-shoot-start" name="shootingStartDate" class="form-control" value="${EW.esc(defStart)}">
             </div>
             <div>
-              <label class="form-label" style="font-size:0.74rem;">Quick Range End</label>
+              <label class="form-label" style="font-size:0.74rem; margin-bottom:4px;">Quick Range End</label>
               <input type="date" id="ops-offer-shoot-end" name="shootingEndDate" class="form-control" value="${EW.esc(defEnd)}">
             </div>
-            <button type="button" id="ops-apply-range-btn" class="btn btn-outline-dark btn-sm">Apply Range</button>
+            <button type="button" id="ops-apply-range-btn" class="btn btn-outline-dark btn-sm ops-cal-apply-btn">Apply Range</button>
           </div>
           <input type="hidden" id="ops-offer-selected-dates" name="selectedShootingDates">
-          <div id="ops-offer-selected-summary" style="margin-top:8px; font-size:0.78rem; color:#0f172a; font-weight:600;"></div>
+          <div id="ops-offer-selected-summary" class="ops-cal-summary"></div>
           <input id="ops-offer-shoot-summary" name="shootingDates" type="hidden">
         </div>
         <div style="grid-column:span 2;">
@@ -1409,6 +1409,9 @@ window.EW_OPS = (() => {
         if (summaryInput) summaryInput.value = '';
         if (summaryLabel) summaryLabel.textContent = 'No shooting dates selected yet — click dates on the calendar above.';
       }
+      if (summaryLabel) {
+        summaryLabel.classList.toggle('has-dates', sorted.length > 0);
+      }
     }
 
     function renderOfferCalendar() {
@@ -1426,8 +1429,8 @@ window.EW_OPS = (() => {
       const firstDay = new Date(y, m, 1).getDay();
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       let html = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-        .map((w) => `<div style="text-align:center;font-size:0.7rem;font-weight:700;color:#64748b;padding:2px 0;">${w}</div>`).join('');
-      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+        .map((w) => `<div class="ops-cal-dow">${w}</div>`).join('');
+      for (let i = 0; i < firstDay; i++) html += '<div class="ops-cal-empty"></div>';
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const av = availMap.get(iso);
@@ -1435,16 +1438,13 @@ window.EW_OPS = (() => {
         const isAvail = av && av.status === 'AVAILABLE';
         const isSel = selectedSet.has(iso);
         const isPast = iso < todayIso;
-        let bg = '#ffffff';
-        let color = '#0f172a';
-        let border = '#cbd5e1';
-        let cursor = 'pointer';
-        if (isBlocked) { bg = '#fee2e2'; color = '#991b1b'; border = '#fca5a5'; cursor = 'not-allowed'; }
-        else if (isSel) { bg = '#be123c'; color = '#ffffff'; border = '#9f1239'; }
-        else if (isAvail) { bg = '#dcfce7'; color = '#166534'; border = '#86efac'; }
-        else if (isPast) { bg = '#f1f5f9'; color = '#94a3b8'; border = '#e2e8f0'; cursor = 'not-allowed'; }
+        const cls = ['ops-cal-day'];
+        if (isBlocked) cls.push('is-blocked');
+        else if (isSel) cls.push('is-selected');
+        else if (isAvail) cls.push('is-available');
+        else if (isPast) cls.push('is-past');
         const tip = isBlocked ? `Blocked: ${av.note || 'Busy'}` : (isAvail ? 'Artist marked Available' : 'Click to select');
-        html += `<button type="button" class="ops-cal-day" data-iso="${iso}" ${isBlocked || isPast ? 'disabled' : ''} title="${EW.esc(tip)}" style="padding:6px 2px;border-radius:7px;border:1px solid ${border};background:${bg};color:${color};font-size:0.78rem;font-weight:700;cursor:${cursor};">${d}</button>`;
+        html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}" ${isBlocked || isPast ? 'disabled' : ''} title="${EW.esc(tip)}">${d}</button>`;
       }
       grid.innerHTML = html;
       grid.querySelectorAll('.ops-cal-day:not([disabled])').forEach((btn) => {

@@ -1913,10 +1913,29 @@
             await renderNotifications(body);
         });
         body.querySelectorAll('.ew-notif-readone').forEach(b => {
-            b.addEventListener('click', async () => {
+            b.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
                 await api(`/api/platform/notifications/${b.dataset.id}/read`, { method: 'POST' });
                 await refreshBadge();
                 await renderNotifications(body);
+            });
+        });
+        body.querySelectorAll('.ew-notif-card').forEach((card, idx) => {
+            const item = items[idx];
+            if (!item) return;
+            card.style.cursor = 'pointer';
+            card.title = 'Click to open related section';
+            card.addEventListener('click', async () => {
+                if (!item.read && item.id) {
+                    try {
+                        await api(`/api/platform/notifications/${item.id}/read`, { method: 'POST' });
+                        await refreshBadge();
+                    } catch (_) {}
+                }
+                if (window.EWPlatformHub && typeof window.EWPlatformHub.minimize === 'function') {
+                    window.EWPlatformHub.minimize();
+                }
+                if (window.EWNotifNavigate) window.EWNotifNavigate(item);
             });
         });
     }
@@ -2835,6 +2854,7 @@
                         });
                     }
                     showHubMsg('Subscription updated!');
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId: Number(btn.dataset.id) } }));
                     await renderSubscriptions(body);
                 } catch (err) {
                     if (err && err.cancelled) return;

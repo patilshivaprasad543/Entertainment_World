@@ -28,12 +28,21 @@
 
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
-        if (res.status === 401 || res.status === 403) {
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/vendors-login.html';
             throw new Error('Authentication required');
         }
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 403) {
+            const msg = String(data?.message || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/vendors-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            throw new Error(msg || 'Action restricted by current plan or permissions');
+        }
         if (!res.ok) {
             throw new Error(data?.message || `Request failed (${res.status})`);
         }

@@ -152,9 +152,9 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'actor-face-request-payments-box';
-      box.style.marginBottom = '18px';
+      box.style.marginTop = '14px';
       const listEl = document.getElementById('my-payments-list');
-      if (listEl && listEl.parentElement) listEl.parentElement.insertBefore(box, listEl);
+      if (listEl && listEl.parentElement) listEl.parentElement.appendChild(box);
       else hostPanel.appendChild(box);
     }
 
@@ -169,44 +169,17 @@
       const pays = data.payments || [];
 
       box.innerHTML = `
-        <div class="ew-panel" style="padding:18px;margin-bottom:14px;border:1px solid rgba(52,211,153,0.3);">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-            <div>
-              <h3 style="margin:0;">Face Request Bookings, Advances &amp; Payout Account (AES-256 Encrypted)</h3>
-              <p class="ew-app-meta" style="margin:3px 0 0;">Zero fee for actors · View booking fee, advance amounts, TDS deducted, Payment Advice PDFs, and confirm receipt.</p>
-            </div>
-            <span class="ew-badge ${pp.verified ? 'accepted' : 'neutral'}">${pp.verified ? '✓ Payout Profile Verified' : 'Setup Payout Details'}</span>
-          </div>
-
-          <form id="actor-payout-profile-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);margin-bottom:12px;">
-            <div>
-              <label style="font-size:0.75rem;display:block;margin-bottom:4px;">Preferred Mode</label>
-              <select name="preferredMode" class="ew-select">
-                <option value="BANK" ${pp.preferredMode === 'BANK' ? 'selected' : ''}>Bank Account (NEFT/IMPS)</option>
-                <option value="UPI" ${pp.preferredMode === 'UPI' ? 'selected' : ''}>UPI ID</option>
-              </select>
-            </div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Account Holder Name</label><input name="accountHolderName" class="ew-input" value="${esc(pp.accountHolderName || pp.actorName || '')}"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Bank Name</label><input name="bankName" class="ew-input" value="${esc(pp.bankName || '')}" placeholder="e.g., HDFC Bank"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Bank Account (${esc(pp.maskedAccount || 'Not set')})</label><input name="accountNumber" class="ew-input" placeholder="Enter to set/update"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">IFSC Code</label><input name="ifscCode" class="ew-input" value="${esc(pp.ifscCode || '')}" placeholder="HDFC0001234"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">UPI ID (${esc(pp.maskedUpi || 'Optional')})</label><input name="upiId" class="ew-input" placeholder="name@upi"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">PAN for TDS (${esc(pp.maskedPan || 'Optional')})</label><input name="panNumber" class="ew-input" placeholder="ABCDE1234F" maxlength="10"></div>
-            <div style="display:flex;align-items:flex-end;">
-              <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm" style="width:100%;">🔒 Save &amp; Verify</button>
-            </div>
-          </form>
-
+        <div class="ew-pay-payout-card">
           ${fullOffers.length ? `
-            <h4 style="margin:8px 0;">Booking Offers (${fullOffers.length})</h4>
-            <div style="display:grid;gap:8px;margin-bottom:12px;">
+            <h4 class="ew-pay-sub-head">Booking Offers (${fullOffers.length})</h4>
+            <div class="ew-pay-offer-list">
               ${fullOffers.map(o => `
-                <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div class="ew-pay-offer-row">
                   <div>
                     <strong>${esc(o.projectName)}</strong> (${esc(o.requestCode)}) — Role: <strong>${esc(o.roleName)}</strong>
                     <div class="ew-app-meta">Studio: ${esc(o.castingCompanyName)} · Total Fee: <strong>${inr(o.totalFeeAmount)}</strong> · Advance: <strong>${inr(o.advanceAmount)}</strong> · Shoot: ${esc(o.shootStartDate || '—')} to ${esc(o.shootEndDate || '—')}</div>
                   </div>
-                  <div style="display:flex;gap:6px;align-items:center;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     ${o.status === 'OFFER_SENT' ? `
                       <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondNewOffer(${o.id}, 'ACCEPT')">✓ Accept Booking</button>
                       <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondNewOffer(${o.id}, 'DECLINE')">✕ Decline</button>
@@ -216,10 +189,10 @@
                 </div>
               `).join('')}
             </div>` : (legacyOffers.length ? `
-            <h4 style="margin:8px 0;">Booking Offers from Face Requests (${legacyOffers.length})</h4>
-            <div style="display:grid;gap:8px;margin-bottom:12px;">
+            <h4 class="ew-pay-sub-head">Booking Offers (${legacyOffers.length})</h4>
+            <div class="ew-pay-offer-list">
               ${legacyOffers.map(o => `
-                <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div class="ew-pay-offer-row">
                   <div>
                     <strong>${esc(o.projectName)}</strong> (${esc(o.requestCode)}) — Role: <strong>${esc(o.characterName)}</strong>
                     <div class="ew-app-meta">Studio: ${esc(o.castingCompanyName)} · Advance: <strong>${inr(o.agreedAdvanceAmount)}</strong> · Booking Status: <strong>${esc(o.bookingStatus)}</strong></div>
@@ -234,27 +207,55 @@
               `).join('')}
             </div>` : '')}
 
-          <h4 style="margin:8px 0;">Face Request Advance Payments (${pays.length})</h4>
-          ${pays.length ? pays.map(p => `
-            <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-              <div>
-                <strong>${esc(p.projectName || p.paymentCode)}</strong> (${esc(p.characterName)}) · ${esc(p.castingCompanyName || '')}
-                <div class="ew-app-meta">
-                  Gross: <strong>${inr(p.grossAmount)}</strong> · TDS (${esc(p.tdsRatePercent)}%): <strong>${inr(p.tdsAmount)}</strong> · Net Paid: <strong>${inr(p.paidAmount || p.netPayableAmount)}</strong>
-                  ${p.referenceId ? ' · Ref: ' + esc(p.referenceId) + ' (' + esc(p.paymentMethod) + ')' : ''}
+          ${pays.length ? `
+            <h4 class="ew-pay-sub-head">Face Request Advance Payments (${pays.length})</h4>
+            <div class="ew-pay-offer-list">
+              ${pays.map(p => `
+                <div class="ew-pay-offer-row">
+                  <div>
+                    <strong>${esc(p.projectName || p.paymentCode)}</strong> (${esc(p.characterName)}) · ${esc(p.castingCompanyName || '')}
+                    <div class="ew-app-meta">
+                      Gross: <strong>${inr(p.grossAmount)}</strong> · TDS (${esc(p.tdsRatePercent)}%): <strong>${inr(p.tdsAmount)}</strong> · Net Paid: <strong>${inr(p.paidAmount || p.netPayableAmount)}</strong>
+                      ${p.referenceId ? ' · Ref: ' + esc(p.referenceId) + ' (' + esc(p.paymentMethod) + ')' : ''}
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="ew-badge ${p.status === 'RECEIVED_BY_ACTOR' || p.status === 'PAID' ? 'accepted' : 'neutral'}">${esc(p.status)}</span>
+                    ${p.adviceId ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" href="/api/professionals/workspace/face-request-payments/advice/${p.adviceId}/pdf">⬇ Advice PDF</a>` : ''}
+                    ${p.receiptFile ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" target="_blank" href="/api/professionals/workspace/face-request-payments/receipt/${encodeURIComponent(p.receiptFile)}">📎 Receipt</a>` : ''}
+                    ${p.status === 'PAID' && p.actorConfirmationStatus === 'PENDING' ? `
+                      <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, true)">✓ Received</button>
+                      <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, false)">⚠ Not Received</button>
+                    ` : ''}
+                  </div>
                 </div>
+              `).join('')}
+            </div>` : ''}
+
+          <details class="ew-pay-payout-details">
+            <summary>
+              <span>Payout Account &amp; Bank Details</span>
+              <span class="ew-badge ${pp.verified ? 'accepted' : 'neutral'}">${pp.verified ? '✓ Verified' : 'Setup Details'}</span>
+            </summary>
+            <form id="actor-payout-profile-form" class="ew-pay-payout-form">
+              <div>
+                <label>Preferred Mode</label>
+                <select name="preferredMode" class="ew-select">
+                  <option value="BANK" ${pp.preferredMode === 'BANK' ? 'selected' : ''}>Bank Account (NEFT/IMPS)</option>
+                  <option value="UPI" ${pp.preferredMode === 'UPI' ? 'selected' : ''}>UPI ID</option>
+                </select>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span class="ew-badge ${p.status === 'RECEIVED_BY_ACTOR' || p.status === 'PAID' ? 'accepted' : 'neutral'}">${esc(p.status)}</span>
-                ${p.adviceId ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" href="/api/professionals/workspace/face-request-payments/advice/${p.adviceId}/pdf">⬇ Advice PDF</a>` : ''}
-                ${p.receiptFile ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" target="_blank" href="/api/professionals/workspace/face-request-payments/receipt/${encodeURIComponent(p.receiptFile)}">📎 Receipt</a>` : ''}
-                ${p.status === 'PAID' && p.actorConfirmationStatus === 'PENDING' ? `
-                  <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, true)">✓ Received</button>
-                  <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, false)">⚠ Not Received</button>
-                ` : ''}
+              <div><label>Account Holder Name</label><input name="accountHolderName" class="ew-input" value="${esc(pp.accountHolderName || pp.actorName || '')}"></div>
+              <div><label>Bank Name</label><input name="bankName" class="ew-input" value="${esc(pp.bankName || '')}" placeholder="e.g., HDFC Bank"></div>
+              <div><label>Bank Account (${esc(pp.maskedAccount || 'Not set')})</label><input name="accountNumber" class="ew-input" placeholder="Enter to set/update"></div>
+              <div><label>IFSC Code</label><input name="ifscCode" class="ew-input" value="${esc(pp.ifscCode || '')}" placeholder="HDFC0001234"></div>
+              <div><label>UPI ID (${esc(pp.maskedUpi || 'Optional')})</label><input name="upiId" class="ew-input" placeholder="name@upi"></div>
+              <div><label>PAN for TDS (${esc(pp.maskedPan || 'Optional')})</label><input name="panNumber" class="ew-input" placeholder="ABCDE1234F" maxlength="10"></div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm" style="width:100%;">Save &amp; Verify</button>
               </div>
-            </div>
-          `).join('') : '<p class="ew-app-meta" style="margin:0;">No Face Request actor advances scheduled yet.</p>'}
+            </form>
+          </details>
         </div>`;
 
       document.getElementById('actor-payout-profile-form')?.addEventListener('submit', async (ev) => {
