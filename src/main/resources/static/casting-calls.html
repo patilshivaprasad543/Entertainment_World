@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Casting Calls — Entertainment World</title>
+  <link rel="icon" type="image/png" href="/images/ew-logo.png">
+  <style>
+    :root { --bg: #070b16; --card: #0f172a; --line: rgba(255,255,255,0.1); --emerald: #10b981; --muted: #94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 52%); color: #f8fafc; min-height: 100vh; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:rgba(7,11,22,0.92); position:sticky; top:0; z-index:40; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; font-size:1rem; }
+    .brand img { width:36px; height:36px; border-radius:50%; object-fit:cover; }
+    .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 64px; }
+    .zero-fee { background:rgba(16,185,129,0.14); border:1px solid rgba(52,211,153,0.4); border-radius:14px; padding:12px 16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.88rem; }
+    .filters { display:grid; grid-template-columns:1.5fr 1fr 1fr auto; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:20px; }
+    .inp, .sel { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.16); background:#0b1222; color:#f8fafc; font-size:0.88rem; }
+    .btn { border:0; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:0.86rem; background:linear-gradient(90deg,#10b981,#059669); color:#042f2e; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .btn-out { border:1px solid rgba(255,255,255,0.2); background:transparent; color:#e2e8f0; border-radius:10px; padding:9px 14px; font-weight:700; cursor:pointer; font-size:0.84rem; text-decoration:none; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+    .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.72rem; font-weight:700; background:rgba(52,211,153,0.18); color:#6ee7b7; }
+    .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.78); display:none; align-items:center; justify-content:center; padding:16px; z-index:90; }
+    .modal-bg.open { display:flex; }
+    .modal { width:100%; max-width:520px; background:#0f172a; border:1px solid var(--line); border-radius:16px; padding:20px; }
+    @media (max-width:780px) { .filters { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } }
+  </style>
+  <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
+</head>
+<body data-ew-dashboard data-ew-portal="casting-calls">
+  <header class="topbar">
+    <a href="/" class="brand"><img src="/images/ew-logo.png" alt="EW"><span>Entertainment World · Public Casting Calls</span></a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="/dashboards/casting.html" class="btn-out">For Casting Companies</a>
+      <a href="/actors-login.html" class="btn">Actor / Professional Login</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="zero-fee">
+      <div><strong>🛡 Zero-Fee Guarantee:</strong> No fee is charged to actors. Report anyone asking for money.</div>
+      <span style="color:#6ee7b7;font-weight:700;font-size:0.8rem;">Admin-Approved Professionals Only</span>
+    </div>
+
+    <div class="filters">
+      <input id="cc-q" class="inp" placeholder="Search movie title, role, city, or Casting Studio...">
+      <select id="cc-type" class="sel">
+        <option value="">All Project Types</option>
+        <option value="Film">Feature Film</option>
+        <option value="Web Series">Web Series</option>
+        <option value="Ad">Ad / Commercial</option>
+      </select>
+      <input id="cc-lang" class="inp" placeholder="Language (e.g., Hindi)">
+      <button type="button" class="btn" id="cc-search-btn">Filter Calls</button>
+    </div>
+
+    <div id="cc-calls-grid" class="grid">
+      <div class="card">Loading live public Casting Calls...</div>
+    </div>
+  </main>
+
+  <div id="apply-modal-bg" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="am-heading" style="margin:0;">Apply to Casting Call</h3>
+        <button type="button" class="btn-out" onclick="closeApply()">✕</button>
+      </div>
+      <form id="cc-apply-form" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="hidden" id="am-post-id">
+        <div>
+          <label style="font-size:0.78rem;color:#94a3b8;display:block;margin-bottom:4px;">Character / Role</label>
+          <select id="am-char-id" class="sel"></select>
+        </div>
+        <div>
+          <label style="font-size:0.78rem;color:#94a3b8;display:block;margin-bottom:4px;">Intro Note &amp; Audition Availability *</label>
+          <textarea id="am-cover" rows="3" class="inp" required placeholder="Share why you fit this character, experience, and showreel highlights..."></textarea>
+        </div>
+        <div style="font-size:0.76rem;color:#6ee7b7;">Your verified profile, photos, and showreel link will be attached automatically. No fee is charged.</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-out" onclick="closeApply()">Cancel</button>
+          <button type="submit" class="btn">Submit Application</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const companyIdFilter = params.get('companyId') || '';
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    let cachedCalls = [];
+
+    async function loadCalls() {
+      const qs = new URLSearchParams();
+      if (companyIdFilter) qs.set('companyId', companyIdFilter);
+      const q = document.getElementById('cc-q').value.trim();
+      const wt = document.getElementById('cc-type').value;
+      const lang = document.getElementById('cc-lang').value.trim();
+      if (q) qs.set('q', q);
+      if (wt) qs.set('workType', wt);
+      if (lang) qs.set('language', lang);
+
+      const res = await fetch('/api/public/casting-calls?' + qs.toString());
+      cachedCalls = await res.json();
+      const grid = document.getElementById('cc-calls-grid');
+      if (!cachedCalls.length) {
+        grid.innerHTML = '<div class="card">No live public Casting Calls right now. Check back soon!</div>';
+        return;
+      }
+      grid.innerHTML = cachedCalls.map(c => `
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <h3 style="margin:0;font-size:1.12rem;">${esc(c.title)}</h3>
+              <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">
+                Casting Studio: <strong>${esc(c.castingCompanyName)}</strong> ${c.castingCompanyVerified ? '✓' : ''}
+              </div>
+              <div style="font-size:0.78rem;color:var(--muted);">
+                Production: <strong>${esc(c.productionHouseName)}</strong> ${c.productionHouseVerified ? '<span style="color:#34d399;font-weight:700;">✓ Verified</span>' : ''}
+              </div>
+            </div>
+            <span class="pill">${esc(c.projectType)}</span>
+          </div>
+          ${c.synopsis ? `<p style="margin:0;font-size:0.84rem;color:#cbd5e1;line-height:1.45;">${esc(c.synopsis)}</p>` : ''}
+          <div style="font-size:0.78rem;color:#94a3b8;">
+            📍 ${esc(c.auditionLocation || c.shootLocation || 'Online / Studio')} · 📅 ${esc(c.auditionStartDate || 'Open')} – ${esc(c.auditionEndDate || 'Ongoing')} ${c.language ? ' · 🗣 ' + esc(c.language) : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${(c.characters || []).map(ch => `
+              <div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);font-size:0.78rem;">
+                <strong>${esc(ch.name)}</strong> (${esc(ch.gender)}, ${ch.ageMin}-${ch.ageMax} yrs${ch.language ? ' · ' + esc(ch.language) : ''})
+                ${ch.lookOrSkills ? `<div style="color:#94a3b8;">Skills: ${esc(ch.lookOrSkills)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:6px;">
+            <small style="color:#6ee7b7;font-size:0.72rem;">No fee charged</small>
+            <button type="button" class="btn" onclick="openApply(${c.id})">Apply Now &rarr;</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openApply(postId) {
+      const c = cachedCalls.find(x => x.id === postId);
+      if (!c) return;
+      document.getElementById('am-post-id').value = postId;
+      document.getElementById('am-heading').textContent = 'Apply: ' + c.title;
+      document.getElementById('am-char-id').innerHTML = (c.characters || []).map(ch =>
+        `<option value="${ch.id}">${esc(ch.name)} (${esc(ch.gender)}, ${ch.ageMin}-${ch.ageMax})</option>`
+      ).join('') || '<option value="">General Role</option>';
+      document.getElementById('apply-modal-bg').classList.add('open');
+    }
+    function closeApply() { document.getElementById('apply-modal-bg').classList.remove('open'); }
+
+    document.getElementById('cc-apply-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const postId = document.getElementById('am-post-id').value;
+      const res = await fetch(`/api/professionals/workspace/casting-calls/${postId}/apply`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          characterId: document.getElementById('am-char-id').value || null,
+          coverMessage: document.getElementById('am-cover').value.trim()
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        alert((data.message || 'Please login as an Admin-approved Professional to apply.') + '\n\nRedirecting to Professional Login...');
+        if (res.status === 401) window.location.href = '/actors-login.html';
+        return;
+      }
+      if (!res.ok) { alert(data.message || 'Unable to submit application.'); return; }
+      closeApply();
+      alert('Application submitted cleanly to the Casting Company!');
+    });
+
+    document.getElementById('cc-search-btn').addEventListener('click', loadCalls);
+    loadCalls();
+  </script>
+</body>
+</html>

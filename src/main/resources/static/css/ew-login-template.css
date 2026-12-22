@@ -1,11 +1,12 @@
+/* Entertainment World — Login Portal Root CSS Template (v2) */
+@import url('/css/ew-root-tokens.css?v=2');
+
 /* ==========================================================================
    Entertainment World — Unified Login & Signup Stylesheet (Nockree Style)
    Clean #f7f9fc Backdrop, #ffffff Centered Card, #0b8260 Emerald Accents,
    Raleway + Inter Typography
    ========================================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
-
+500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
 :root {
     /* Exact Cream & Crimson colors from index.html (.ew-ivory-hero) */
     --nk-primary: #b91c1c;
@@ -387,7 +388,7 @@ body[data-role] .pro-auth-card,
     margin-bottom: 12px;
 }
 
-/* Tabs & Role Switchers */
+/* Tabs & Role Switchers (Sign In / Create Account) */
 .sn-tabs,
 .tabs,
 .tab-bar,
@@ -397,41 +398,103 @@ body[data-role] .pro-auth-card,
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
-    background: var(--nk-surface-alt) !important;
-    border: 1px solid rgba(139, 26, 26, 0.16) !important;
-    border-radius: 10px !important;
+    background: #f3d8c4 !important;
+    border: 1px solid rgba(139, 26, 26, 0.28) !important;
+    border-radius: 12px !important;
     padding: 5px !important;
     margin-bottom: 20px;
 }
 
 .tab-btn,
+.sn-tabs label.tab-btn,
 .ew-unified-role-btn,
 .role-tab {
-    border: 0 !important;
+    border: 1px solid rgba(139, 26, 26, 0.16) !important;
     padding: 10px 14px !important;
     text-align: center;
     cursor: pointer;
-    color: #6b4440 !important;
-    background: transparent !important;
-    border-radius: 7px !important;
+    color: #6e1111 !important;
+    background: #fffdf9 !important;
+    border-radius: 8px !important;
     font-size: 0.86rem !important;
     font-weight: 700 !important;
 }
 
 .tab-btn:hover,
+.sn-tabs label.tab-btn:hover,
 .ew-unified-role-btn:hover,
 .role-tab:hover {
-    background: rgba(185, 28, 28, 0.06) !important;
-    color: var(--nk-ink) !important;
+    background: #fee2e2 !important;
+    border-color: rgba(185, 28, 28, 0.34) !important;
+    color: #5e0b0b !important;
 }
 
 body[data-role] .pro-auth-card .tab-btn.active,
+body[data-ew-login] .tab-btn.active,
+body[data-ew-login] .sn-tabs label.tab-btn.active,
+#sn-m-in:checked ~ .sn-tabs label[for="sn-m-in"],
+#sn-m-up:checked ~ .sn-tabs label[for="sn-m-up"],
 .tab-btn.active,
 .ew-unified-role-btn.active,
 .role-tab.active {
-    background: var(--nk-primary) !important;
+    background: #b91c1c !important;
+    border-color: #8b1a1a !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(139, 26, 26, 0.22) !important;
+    box-shadow: 0 3px 10px rgba(139, 26, 26, 0.26) !important;
+}
+
+/* Login Card Footer: Terms & Conditions, Registration & Back to Home Links */
+body[data-ew-login] .foot,
+body[data-ew-login] .auth-footer,
+body[data-ew-login] .login-foot,
+body[data-ew-login] .sn-foot,
+.panel .foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(139, 26, 26, 0.18) !important;
+    color: #3d2422 !important;
+    font-size: 0.84rem;
+    text-align: center;
+    display: grid;
+    gap: 8px;
+}
+
+body[data-ew-login] .foot p,
+body[data-ew-login] .auth-footer p,
+body[data-ew-login] .login-foot p,
+body[data-ew-login] .sn-foot p,
+.panel .foot p {
+    margin: 0;
+    color: #3d2422 !important;
+    font-weight: 500;
+}
+
+body[data-ew-login] .foot a,
+body[data-ew-login] .foot .link,
+body[data-ew-login] .foot .terms-link,
+body[data-ew-login] .auth-footer a,
+body[data-ew-login] .login-foot a,
+body[data-ew-login] .sn-foot a,
+.panel .foot a.link,
+.panel .foot button.link,
+.panel .foot .terms-link {
+    all: unset;
+    cursor: pointer;
+    color: #b91c1c !important;
+    font-weight: 700 !important;
+    font-size: 0.84rem;
+    text-decoration: none;
+}
+
+body[data-ew-login] .foot a:hover,
+body[data-ew-login] .foot .link:hover,
+body[data-ew-login] .foot .terms-link:hover,
+.panel .foot a.link:hover,
+.panel .foot button.link:hover,
+.panel .foot .terms-link:hover {
+    color: #6e1111 !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
 }
 
 /* Forms & Inputs */
@@ -717,33 +780,39 @@ textarea:focus,
 body[data-role] .pro-auth-card .submit-btn,
 body[data-role] .submit-btn,
 button[type="submit"],
+.sn-submit,
 .sn-ticket-btn,
 .btn-primary,
 .ew-btn-primary,
 .submit-btn,
-.vendor-auth-button {
+.vendor-auth-button,
+.ew-login-submit {
     width: 100%;
     padding: 12px 18px !important;
-    background: var(--nk-primary) !important;
+    background: #b91c1c !important;
     color: #ffffff !important;
-    border: 1px solid transparent !important;
+    border: 1px solid #8b1a1a !important;
     border-radius: 10px !important;
     font-size: 0.94rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.01em;
-    box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22) !important;
+    box-shadow: 0 6px 16px rgba(139, 26, 26, 0.22) !important;
     margin-top: 4px;
     cursor: pointer;
 }
 
 body[data-role] .pro-auth-card .submit-btn:hover,
+body[data-role] .submit-btn:hover,
 button[type="submit"]:hover,
+.sn-submit:hover,
 .sn-ticket-btn:hover,
 .btn-primary:hover,
 .ew-btn-primary:hover,
 .submit-btn:hover,
-.vendor-auth-button:hover {
-    background: var(--nk-primary-hover) !important;
+.vendor-auth-button:hover,
+.ew-login-submit:hover {
+    background: #8b1a1a !important;
+    border-color: #6e1111 !important;
     box-shadow: 0 8px 20px rgba(139, 26, 26, 0.28) !important;
 }
 
@@ -871,4 +940,261 @@ button[type="submit"]:hover,
     width: auto !important;
     min-width: 240px;
     margin-top: 0 !important;
+}
+
+/* ---- Future-Proof Generic Login Portal Shell ---- */
+/* ---- Generic Future-Proof Login Portal Shell ---- */
+body[data-ew-login],
+body[data-ew-page="login"] {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ew-bg-page) !important;
+  color: var(--ew-text-body) !important;
+  font-family: var(--ew-font-body) !important;
+}
+
+.ew-login-main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.ew-login-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--ew-bg-surface);
+  border: 1px solid var(--ew-border-default);
+  border-radius: var(--ew-radius-xl);
+  box-shadow: var(--ew-shadow-elevated);
+  padding: 32px 28px;
+  color: var(--ew-text-body);
+}
+
+.ew-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ew-login-brand img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ew-login-title {
+  margin: 0 0 6px;
+  font-family: var(--ew-font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--ew-text-heading);
+}
+
+.ew-login-subtitle {
+  margin: 0 0 22px;
+  font-size: 0.9rem;
+  color: var(--ew-text-muted);
+}
+
+.ew-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.ew-login-field label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ew-text-muted);
+}
+
+.ew-login-field input,
+.ew-login-field select {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--ew-radius-md);
+  border: 1px solid var(--ew-border-default);
+  background: var(--ew-bg-white);
+  color: var(--ew-text-body);
+  font-family: var(--ew-font-body);
+  font-size: 0.92rem;
+}
+
+.ew-login-field input:focus,
+.ew-login-field select:focus {
+  border-color: var(--ew-primary);
+  box-shadow: 0 0 0 3px var(--ew-primary-ring);
+  outline: none;
+}
+
+.ew-login-submit {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--ew-radius-md);
+  border: 1px solid var(--ew-primary-hover);
+  background: #b91c1c;
+  color: #ffffff;
+  font-family: var(--ew-font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--ew-shadow-btn);
+  margin-top: 6px;
+}
+
+.ew-login-submit:hover {
+  background: #8b1a1a;
+  border-color: #6e1111;
+}
+
+.ew-login-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 0.84rem;
+}
+
+.ew-login-links a {
+  color: var(--ew-primary-hover);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ew-login-links a:hover {
+  color: var(--ew-primary);
+  text-decoration: underline;
+}
+
+/* ---- Production House Login & Register (Complete Cream & Crimson) ---- */
+body[data-ew-login] .ph-auth-shell,
+body[data-ew-login] .ph-topbar,
+body[data-ew-login] .ph-card,
+body[data-ew-login] .ph-section-card {
+  background: #fffdf9 !important;
+  border: 1px solid rgba(139, 26, 26, 0.22) !important;
+  border-top: 4px solid #b91c1c !important;
+  color: #1c100f !important;
+  box-shadow: 0 14px 34px rgba(139, 26, 26, 0.12) !important;
+}
+body[data-ew-login] .ph-brand-logo {
+  background: #fffdf9 !important;
+  border-color: rgba(139, 26, 26, 0.30) !important;
+}
+body[data-ew-login] .ph-brand-row div,
+body[data-ew-login] .ph-topbar-left div {
+  color: #6e1111 !important;
+}
+body[data-ew-login] .ph-brand-row [style*="color:#94a3b8"],
+body[data-ew-login] .ph-topbar-left [style*="color:#94a3b8"],
+body[data-ew-login] .ph-doc-hint,
+body[data-ew-login] .ph-sub {
+  color: #3d2422 !important;
+}
+body[data-ew-login] .ph-eyebrow {
+  color: #b91c1c !important;
+  background: #fee2e2 !important;
+  border: 1px solid rgba(185, 28, 28, 0.22) !important;
+}
+body[data-ew-login] .ph-auth-shell h1,
+body[data-ew-login] .ph-sec-title {
+  color: #6e1111 !important;
+  border-bottom-color: rgba(139, 26, 26, 0.20) !important;
+}
+body[data-ew-login] .ph-field label {
+  color: #3d2422 !important;
+}
+body[data-ew-login] .ph-input,
+body[data-ew-login] .ph-select,
+body[data-ew-login] .ph-textarea {
+  background: #ffffff !important;
+  color: #1c100f !important;
+  border: 1px solid rgba(139, 26, 26, 0.26) !important;
+}
+body[data-ew-login] .ph-input::placeholder,
+body[data-ew-login] .ph-textarea::placeholder {
+  color: #7c5652 !important;
+}
+body[data-ew-login] .ph-input:focus,
+body[data-ew-login] .ph-select:focus,
+body[data-ew-login] .ph-textarea:focus {
+  border-color: #b91c1c !important;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14) !important;
+}
+body[data-ew-login] .ph-btn {
+  background: #b91c1c !important;
+  border: 1px solid #8b1a1a !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(139, 26, 26, 0.22) !important;
+}
+body[data-ew-login] .ph-btn:hover {
+  background: #8b1a1a !important;
+  border-color: #6e1111 !important;
+  box-shadow: 0 8px 20px rgba(139, 26, 26, 0.28) !important;
+}
+body[data-ew-login] .ph-btn-ghost,
+body[data-ew-login] .ph-link-pill {
+  background: #fffdf9 !important;
+  border: 1px solid rgba(139, 26, 26, 0.28) !important;
+  color: #6e1111 !important;
+}
+body[data-ew-login] .ph-btn-ghost:hover,
+body[data-ew-login] .ph-link-pill:hover {
+  background: #fee2e2 !important;
+  border-color: #b91c1c !important;
+  color: #5e0b0b !important;
+}
+body[data-ew-login] .ph-doc-box,
+body[data-ew-login] .ph-proof-row {
+  background: #fdf3e7 !important;
+  border-color: rgba(139, 26, 26, 0.26) !important;
+  color: #1c100f !important;
+}
+body[data-ew-login] .ph-check-card {
+  background: #fef3c7 !important;
+  border: 1px solid #f59e0b !important;
+  color: #3d2422 !important;
+}
+body[data-ew-login] .ph-check-card input {
+  accent-color: #b91c1c !important;
+}
+body[data-ew-login] .ph-alert {
+  background: #fee2e2 !important;
+  border: 1px solid #fca5a5 !important;
+  color: #991b1b !important;
+}
+body[data-ew-login] .ph-alert.ok {
+  background: #dcfce7 !important;
+  border: 1px solid #86efac !important;
+  color: #166534 !important;
+}
+body[data-ew-login] .ph-links {
+  border-top: 1px solid rgba(139, 26, 26, 0.18) !important;
+  color: #3d2422 !important;
+}
+body[data-ew-login] .ph-links div {
+  color: #3d2422 !important;
+}
+body[data-ew-login] .ph-links a {
+  color: #b91c1c !important;
+  font-weight: 700 !important;
+  text-decoration: none;
+}
+body[data-ew-login] .ph-links a:hover {
+  color: #6e1111 !important;
+  text-decoration: underline !important;
+}
+body[data-ew-login] .ph-reg-wrap {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
 }

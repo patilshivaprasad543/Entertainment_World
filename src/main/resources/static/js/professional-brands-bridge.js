@@ -655,7 +655,7 @@
         if (!box) return;
         const rows = await api('/api/professional/shipments').catch(() => []);
         if (!rows.length) {
-            box.innerHTML = '<p style="color:#f3dcd4;">No physical product shipments assigned yet.</p>';
+            box.innerHTML = '<p style="color:#6b4440;">No physical product shipments assigned yet.</p>';
             return;
         }
         box.innerHTML = rows.map(s => {
@@ -663,27 +663,31 @@
             const canReceive = !s.confirmedReceivedAt;
             const confirmed = Boolean(s.confirmedReceivedAt);
             const hasOpenComplaint = String(s.complaintStatus || '').toUpperCase() === 'OPEN';
-            return `<div class="ew-ship-card" style="border:1px solid rgba(255,214,170,0.22);border-top:3px solid ${hasOpenComplaint ? '#f43f5e' : (confirmed ? '#10b981' : (isDelivered ? '#f59e0b' : '#3b82f6'))};border-radius:14px;padding:0.85rem 1rem;margin-bottom:0.55rem;background:rgba(24,9,12,0.58);color:#f3e6e0;">
+            const accent = hasOpenComplaint ? '#dc2626' : (confirmed ? '#15803d' : (isDelivered ? '#d97706' : '#2563eb'));
+            const pillBg = confirmed ? '#dcfce7' : (isDelivered ? '#fef3c7' : '#f9ebe0');
+            const pillColor = confirmed ? '#166534' : (isDelivered ? '#92400e' : '#8b1a1a');
+            const pillBorder = confirmed ? '#86efac' : (isDelivered ? '#fcd34d' : 'rgba(139,26,26,0.2)');
+            return `<div class="ew-ship-card" style="border:1px solid rgba(139,26,26,0.18);border-top:3px solid ${accent};border-radius:14px;padding:14px 16px;margin-bottom:10px;background:#fffdf9;color:#4a2c2a;box-shadow:0 4px 14px rgba(139,26,26,0.06);">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong>📦 ${esc(s.productNameSku || 'Product Seeding Package')} (${esc(s.brandName || 'Brand')})</strong>
+                    <strong style="color:#8b1a1a;font-size:0.96rem;">📦 ${esc(s.productNameSku || 'Product Seeding Package')} (${esc(s.brandName || 'Brand')})</strong>
                     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                        ${hasOpenComplaint ? '<span style="font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(220,38,38,0.88);color:#fff;border:1px solid rgba(252,165,165,0.45);">⚠ Complaint Open</span>' : ''}
-                        <span style="font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.10);color:#fff7ed;border:1px solid rgba(255,214,170,0.32);">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
+                        ${hasOpenComplaint ? '<span style="font-size:0.74rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#fee2e2;color:#991b1b;border:1px solid #fecaca;">⚠ Complaint Open</span>' : ''}
+                        <span style="font-size:0.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:${pillBg};color:${pillColor};border:1px solid ${pillBorder};">${esc(String(s.status || '').replace(/_/g, ' '))}</span>
                     </div>
                 </div>
-                <div style="font-size:0.83rem;color:#f3dcd4;margin-top:4px;">
-                    Courier: <b>${esc(s.courierPartner || 'TBD')}</b> &bull; Tracking ID: <b>${esc(s.trackingId || 'Pending')}</b>
-                    ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700;">Track ↗</a>` : ''}
+                <div style="font-size:0.84rem;color:#6b4440;margin-top:6px;">
+                    Courier: <b style="color:#4a2c2a;">${esc(s.courierPartner || 'TBD')}</b> &bull; Tracking ID: <b style="color:#4a2c2a;">${esc(s.trackingId || 'Pending')}</b>
+                    ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline;">Track ↗</a>` : ''}
                 </div>
-                ${hasOpenComplaint ? `<div style="font-size:0.82rem;color:#fda4af;font-weight:600;margin-top:5px;">⚠ Complaint: ${esc(s.complaintReason || 'Issue reported')}</div>` : ''}
+                ${hasOpenComplaint ? `<div style="font-size:0.82rem;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;font-weight:600;margin-top:8px;">⚠ Complaint: ${esc(s.complaintReason || 'Issue reported')}</div>` : ''}
                 ${confirmed
-                    ? `<div style="font-size:0.82rem;color:#6ee7b7;font-weight:700;margin-top:5px;">▶ Confirmed Received · Content creation countdown started (Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))})</div>`
+                    ? `<div style="font-size:0.82rem;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:7px 10px;font-weight:700;margin-top:8px;">▶ Confirmed Received · Content creation countdown started (Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))})</div>`
                     : (isDelivered
-                        ? `<div style="font-size:0.82rem;color:#fde68a;font-weight:700;margin-top:5px;">Delivered! Confirm receipt to start your deliverable countdown.</div>`
-                        : `<div style="font-size:0.82rem;color:#93c5fd;font-weight:700;margin-top:5px;">⏸ Deliverable deadline paused while package is in transit.</div>`)}
-                <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                        ? `<div style="font-size:0.82rem;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:7px 10px;font-weight:700;margin-top:8px;">Delivered! Confirm receipt to start your deliverable countdown.</div>`
+                        : `<div style="font-size:0.82rem;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;font-weight:700;margin-top:8px;">⏸ Deliverable deadline paused while package is in transit.</div>`)}
+                <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
                     ${canReceive ? `<button type="button" class="btn-sm btn-primary pro-ship-confirm" data-id="${s.id}">✓ Receive</button>` : ''}
-                    <button type="button" class="btn-sm btn-secondary pro-ship-complaint" data-id="${s.id}" data-brand-id="${esc(s.brandId || '')}" data-brand-name="${esc(s.brandName || 'Brand')}" data-sku="${esc(s.productNameSku || 'Product Package')}" style="border-color:rgba(252,165,165,0.45);color:#fda4af;">⚠ Complaint</button>
+                    <button type="button" class="btn-sm btn-secondary pro-ship-complaint" data-id="${s.id}" data-brand-id="${esc(s.brandId || '')}" data-brand-name="${esc(s.brandName || 'Brand')}" data-sku="${esc(s.productNameSku || 'Product Package')}" style="background:#fffdf9;border:1px solid rgba(185,28,28,0.38);color:#b91c1c;border-radius:8px;font-weight:700;">⚠ Complaint</button>
                 </div>
             </div>`;
         }).join('');

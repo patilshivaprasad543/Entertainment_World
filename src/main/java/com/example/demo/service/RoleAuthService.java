@@ -908,6 +908,7 @@ public class RoleAuthService {
         UserRole effectiveRole = user.getRole() != null ? user.getRole() : role;
         VerificationStatus status = user.getVerificationStatus();
         boolean skipPendingApproval = effectiveRole == UserRole.ADMIN
+                || effectiveRole == UserRole.PRODUCTION_HOUSE
                 || effectiveRole == UserRole.ACTOR
                 || effectiveRole == UserRole.INFLUENCER
                 || effectiveRole == UserRole.USER;
@@ -915,7 +916,7 @@ public class RoleAuthService {
             return error(HttpStatus.FORBIDDEN,
                     "Your registration is waiting for Admin approval.");
         }
-        if (effectiveRole != UserRole.ADMIN && status == VerificationStatus.REJECTED) {
+        if (!skipPendingApproval && status == VerificationStatus.REJECTED) {
             String reason = user.getRejectionReason();
             return error(HttpStatus.FORBIDDEN,
                     "Your registration was rejected by Admin"

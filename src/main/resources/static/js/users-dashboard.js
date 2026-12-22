@@ -261,7 +261,7 @@
         applyFreeViewGate(resolvedView);
         if (resolvedView === 'support') loadSupportData().catch(() => {});
         if (resolvedView === 'transactions' && !state.paymentsLoaded) loadPaymentsData().catch(() => {});
-        if (resolvedView === 'movie-promotions') checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});
+
     }
 
     document.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
@@ -733,7 +733,6 @@
                            <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-remove-download="${m.id}">Remove</button>`
                         : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-movie="${m.id}">⬇ Download</button>`)}
                     ${m.companyId && m.movieId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-movie="${m.id}">★ Rate &amp; Comment</button>` : ''}
-                    ${opts.showBookMyShow && moviePromoKind(m) === 'trailers' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bms-check="1" data-bms-title="${esc(m.title)}" data-bms-city="${esc(state.profile?.city || '')}" data-bms-url="${esc(m.bookMyShowUrl || '')}" style="border-color:#fda4af;color:#be123c;font-weight:700;">🎟️ BookMyShow</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_MOVIE" data-id="${m.id}" data-title="${esc(m.title)}" data-sub="${esc(m.studio)}">${wishBtnLabel}</button>
                 </div>
             </article>`;
@@ -1008,9 +1007,8 @@
         const grid = $('#movie-promotions-grid');
         if (grid) {
             grid.innerHTML = filtered.length
-                ? filtered.map((m) => movieCardHtml(m, { showBookMyShow: true })).join('')
+                ? filtered.map((m) => movieCardHtml(m)).join('')
                 : '<p class="ew-meta-note">No trailers or promotional videos uploaded by casting production companies match your filter yet.</p>';
-            checkTrailerBookMyShowButtons();
         }
     }
 
@@ -1858,6 +1856,14 @@
                 const totalInclGst = Number(btn.dataset.total || 0);
                 const planName = btn.dataset.planName || 'Subscription';
                 try {
+                    const sRes = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+                    if (sRes.ok) {
+                        const sUser = await sRes.json().catch(() => null);
+                        const sRole = String(sUser?.role || '').toUpperCase();
+                        if (sRole && sRole !== 'USER') {
+                            throw new Error(`Your browser session switched to ${sUser?.displayName || sRole} in another tab. Sign in as User again before upgrading.`);
+                        }
+                    }
                     if (totalInclGst > 0) {
                         if (!window.EWRazorpay) throw new Error('Razorpay checkout script is not loaded.');
                         await window.EWRazorpay.checkout({
@@ -1877,6 +1883,7 @@
                     }
                     showToast(`Upgraded to ${planName}!`);
                     await loadOverview();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId, planName } }));
                 } catch (err) {
                     if (!err || !err.cancelled) showToast(err.message || 'Upgrade failed.');
                 }
@@ -4016,6 +4023,7 @@
                     showToast(`${planName} activated! Welcome to Entertainment World.`);
                     setDashboardVisible(true);
                     await loadOverview();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId, planName } }));
                 } catch (err) {
                     if (!err || !err.cancelled) showToast(err.message || 'Subscription failed.');
                 }

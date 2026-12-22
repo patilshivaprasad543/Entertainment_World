@@ -10,4 +10,5 @@ public interface InvestmentTransactionRepository extends JpaRepository<Investmen
     List<InvestmentTransaction> findByRequestIdOrderByCreatedAtDescIdDesc(Long requestId);
     List<InvestmentTransaction> findByInvestorUserIdOrderByCreatedAtDescIdDesc(Long investorUserId);
     List<InvestmentTransaction> findByCastingCompanyIdOrderByCreatedAtDescIdDesc(Long castingCompanyId);
+    List<InvestmentTransaction> findByProductionHouseIdOrderByCreatedAtDescIdDesc(Long productionHouseId);
 }

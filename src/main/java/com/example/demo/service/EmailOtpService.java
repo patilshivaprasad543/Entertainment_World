@@ -351,6 +351,19 @@ public class EmailOtpService {
                 null, "PENDING", "Verified email registration submitted for Admin approval.");
     }
 
+    public void sendGenericEmailAsync(String toEmail, String subject, String htmlBody, String textBody) {
+        if (!isMailDeliveryConfigured() || toEmail == null || toEmail.isBlank()) {
+            return;
+        }
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                deliverEmail(toEmail.trim(), subject, htmlBody, textBody);
+            } catch (Exception ex) {
+                log.warn("Optional email dispatch failed for {}: {}", toEmail, ex.getMessage());
+            }
+        });
+    }
+
     public void sendApprovalDecisionEmail(UserAccount user, boolean approved, String reason) {
         if (!isMailDeliveryConfigured()) {
             return;

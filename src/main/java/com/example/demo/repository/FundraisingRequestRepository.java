@@ -12,4 +12,8 @@ public interface FundraisingRequestRepository extends JpaRepository<FundraisingR
     List<FundraisingRequest> findAllByOrderBySubmittedAtDescIdDesc();
     Optional<FundraisingRequest> findTopByProjectIdOrderByIdDesc(Long projectId);
     long countByCompanyIdAndStatusIgnoreCase(Long companyId, String status);
+    List<FundraisingRequest> findByProductionHouseIdOrderBySubmittedAtDescIdDesc(Long productionHouseId);
+    List<FundraisingRequest> findByProductionProjectIdOrderBySubmittedAtDescIdDesc(Long productionProjectId);
+    Optional<FundraisingRequest> findTopByProductionProjectIdOrderByIdDesc(Long productionProjectId);
+    long countByProductionHouseIdAndStatusIgnoreCase(Long productionHouseId, String status);
 }

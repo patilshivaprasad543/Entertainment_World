@@ -365,6 +365,9 @@
             if ($('mc-sidebar-status')) $('mc-sidebar-status').textContent = data.verificationStatus === 'PENDING_APPROVAL' ? 'Pending' : 'Active';
             if ($('mc-sidebar-code-pill')) $('mc-sidebar-code-pill').textContent = `${data.vendorCode || 'VND'} • Multi-Category`;
             if ($('mc-vendor-code-pill')) $('mc-vendor-code-pill').textContent = data.vendorCode || 'VND1001';
+            if ($('kpi-casting-requests') && data.castingRequestsCount != null) $('kpi-casting-requests').textContent = data.castingRequestsCount;
+            if ($('kpi-production-requests') && data.productionRequestsCount != null) $('kpi-production-requests').textContent = data.productionRequestsCount;
+            refreshRequesterNavBadges().catch(() => {});
 
             const onboardScreen = $('mc-onboarding-screen');
             const dashContent = $('mc-dashboard-content');
@@ -470,6 +473,7 @@
         const st = $('mc-bk-status-filter')?.value || '';
         const q = $('mc-bk-search')?.value || '';
         const params = new URLSearchParams();
+        params.set('requesterRole', 'GENERAL');
         if (cat) params.set('categoryKey', cat);
         if (st) params.set('status', st);
         if (q) params.set('q', q);
@@ -651,7 +655,7 @@
         if (!host) return;
         host.innerHTML = '<p style="color:#6E6A85;">Loading quotations...</p>';
         try {
-            const rows = await api('/api/vendor/multi/quotations');
+            const rows = await api('/api/vendor/multi/quotations?requesterRole=GENERAL');
             if (!rows.length) {
                 host.innerHTML = '<p style="color:#6E6A85;">No quotations sent yet.</p>';
                 return;
@@ -778,7 +782,7 @@
         const host = $('mc-payments-summary');
         if (!host) return;
         try {
-            const rows = await api('/api/vendor/multi/bookings');
+            const rows = await api('/api/vendor/multi/bookings?requesterRole=GENERAL');
             if (!rows.length) {
                 host.innerHTML = '<p style="color:#6E6A85;">No booking payments recorded yet.</p>';
                 return;
@@ -1274,6 +1278,8 @@
             if (target === 'venues' && window.EWVendorDashboard?.loadVenues) window.EWVendorDashboard.loadVenues();
             if (target === 'unified-bookings') loadUnifiedBookings();
             if (target === 'booking-requests') loadBookingRequests();
+            if (target === 'casting-requests') loadRequesterRequestsView('casting-requests');
+            if (target === 'production-requests') loadRequesterRequestsView('production-requests');
             if (target === 'all-listings') loadAllListings();
             if (target === 'unified-quotations') loadUnifiedQuotations();
             if (target === 'inventory') loadInventory();
@@ -1480,8 +1486,8 @@
 
     async function fetchCombinedBookingRequests() {
         const [allBookings, venueEnquiries] = await Promise.all([
-            api('/api/vendor/multi/bookings').catch(() => []),
-            api('/api/vendor/enquiries').catch(() => [])
+            api('/api/vendor/multi/bookings?requesterRole=GENERAL').catch(() => []),
+            api('/api/vendor/enquiries?requesterRole=GENERAL').catch(() => [])
         ]);
         const bookingPendingStatuses = new Set(['NEW_REQUEST', 'PENDING', 'UNDER_REVIEW', 'ENQUIRY', 'NEW']);
         const enquiryPendingStatuses = new Set(['NEW', 'UNDER_REVIEW', 'PENDING']);
@@ -1764,7 +1770,7 @@
 
     window.VCM_TOOLS = { openServiceMediaModal, openServiceClientInfoModal, openEditListing };
 
-    function openCategoryQuoteModal(row) {
+    function openCategoryQuoteModal(row, onAfterQuote) {
         const modal = $('ew-modal');
         const title = $('ew-modal-title');
         const body = $('ew-modal-body');
@@ -1838,6 +1844,7 @@
                 await loadBookingRequests();
                 await loadUnifiedQuotations();
                 await loadOverview();
+                if (typeof onAfterQuote === 'function') await onAfterQuote();
             } catch (err) {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Quotation to Client'; }
                 alert(err.message);
@@ -1845,8 +1852,543 @@
         });
     }
 
+    const requesterViewState = {
+        'casting-requests': { tab: 'requests', status: '', q: '' },
+        'production-requests': { tab: 'requests', status: '', q: '' }
+    };
+
+    const REQUESTER_VIEW_CONFIGS = {
+        'casting-requests': {
+            viewKey: 'casting-requests',
+            rootId: 'mc-casting-requests-root',
+            requesterRole: 'CASTING',
+            heading: 'Casting Requests',
+            subtitle: 'Incoming requests, quotations, bookings, chats, and invoices from Casting Companies.',
+            companyLabel: 'Casting Company',
+            companiesPlural: 'Casting Companies',
+            verifiedBadge: 'Verified Casting Company',
+            badgeId: 'ven-casting-req-badge',
+            kpiId: 'kpi-casting-requests',
+            showcaseHeading: 'Verified Casting Companies & Open Requirements'
+        },
+        'production-requests': {
+            viewKey: 'production-requests',
+            rootId: 'mc-production-requests-root',
+            requesterRole: 'PRODUCTION_HOUSE',
+            heading: 'Production Requests',
+            subtitle: 'Incoming requests, quotations, bookings, chats, and invoices from Production Companies.',
+            companyLabel: 'Production Company',
+            companiesPlural: 'Production Companies',
+            verifiedBadge: 'Verified Production Company',
+            badgeId: 'ven-prod-req-badge',
+            kpiId: 'kpi-production-requests',
+            showcaseHeading: 'Verified Production Companies & Open Projects'
+        }
+    };
+
+    async function refreshRequesterNavBadges() {
+        const pendingSet = new Set(['NEW', 'NEW_REQUEST', 'PENDING', 'UNDER_REVIEW', 'ENQUIRY']);
+        await Promise.all(Object.values(REQUESTER_VIEW_CONFIGS).map(async (cfg) => {
+            try {
+                const [enqs, bks] = await Promise.all([
+                    api(`/api/vendor/enquiries?requesterRole=${encodeURIComponent(cfg.requesterRole)}`).catch(() => []),
+                    api(`/api/vendor/multi/bookings?requesterRole=${encodeURIComponent(cfg.requesterRole)}`).catch(() => [])
+                ]);
+                const pendEnq = (Array.isArray(enqs) ? enqs : []).filter((e) => pendingSet.has(String(e.status || '').toUpperCase())).length;
+                const pendBk = (Array.isArray(bks) ? bks : []).filter((b) => pendingSet.has(String(b.status || '').toUpperCase())).length;
+                const badgeEl = $(cfg.badgeId);
+                const pendingTotal = pendEnq + pendBk;
+                if (badgeEl) {
+                    badgeEl.textContent = String(pendingTotal);
+                    badgeEl.hidden = pendingTotal <= 0;
+                }
+            } catch (_) {}
+        }));
+    }
+
+    function matchShowcaseCompany(row, companies) {
+        if (!Array.isArray(companies) || !companies.length) return null;
+        const uid = row?.requesterUserId != null ? Number(row.requesterUserId) : null;
+        const email = String(row?.customerEmail || '').trim().toLowerCase();
+        return companies.find((c) =>
+            (uid && c.userId && Number(c.userId) === uid)
+            || (email && c.companyEmail && String(c.companyEmail).trim().toLowerCase() === email)
+        ) || null;
+    }
+
+    function openShowcaseProfileForConfig(cfg, companyObj) {
+        if (!window.EWCastingShowcase || !companyObj) return;
+        const cid = companyObj.companyId || companyObj.productionHouseId || companyObj.id;
+        if (!cid) return;
+        if (cfg.requesterRole === 'PRODUCTION_HOUSE' && window.EWCastingShowcase.openProductionCompanyProfileById) {
+            window.EWCastingShowcase.openProductionCompanyProfileById(cid);
+        } else if (window.EWCastingShowcase.openStudioProfileById) {
+            window.EWCastingShowcase.openStudioProfileById(cid);
+        }
+    }
+
+    async function renderRequesterRequestsDashboard(cfg) {
+        const host = $(cfg.rootId);
+        if (!host) return;
+        const ui = requesterViewState[cfg.viewKey] || (requesterViewState[cfg.viewKey] = { tab: 'requests', status: '', q: '' });
+        if (!host.dataset.initialized) {
+            host.innerHTML = '<div class="vp-panel"><p style="color:#6E6A85;">Loading ' + esc(cfg.heading) + '...</p></div>';
+            host.dataset.initialized = '1';
+        }
+
+        try {
+            const roleParam = encodeURIComponent(cfg.requesterRole);
+            const [enquiries, bookings, quotations, svcInvoices, companies] = await Promise.all([
+                api(`/api/vendor/enquiries?requesterRole=${roleParam}`).catch(() => []),
+                api(`/api/vendor/multi/bookings?requesterRole=${roleParam}`).catch(() => []),
+                api(`/api/vendor/multi/quotations?requesterRole=${roleParam}`).catch(() => []),
+                api(`/api/category-vendors/invoices?requesterRole=${roleParam}`).catch(() => []),
+                (cfg.requesterRole === 'PRODUCTION_HOUSE'
+                    ? window.EWCastingShowcase?.fetchProductionCompanies?.().catch(() => [])
+                    : window.EWCastingShowcase?.fetchStudios?.().catch(() => []))
+            ]);
+
+            const pendingSet = new Set(['NEW', 'NEW_REQUEST', 'PENDING', 'UNDER_REVIEW', 'ENQUIRY']);
+            const enqList = Array.isArray(enquiries) ? enquiries : [];
+            const bkList = Array.isArray(bookings) ? bookings : [];
+            const qtList = Array.isArray(quotations) ? quotations : [];
+            const invList = Array.isArray(svcInvoices) ? svcInvoices : [];
+            const companyList = Array.isArray(companies) ? companies : [];
+
+            const combinedIncoming = [
+                ...enqList.map((e) => ({
+                    rowKind: 'VENUE_ENQUIRY',
+                    id: e.id,
+                    code: `ENQ-${e.id}`,
+                    venueId: e.venueId || '',
+                    customerName: e.customerName || cfg.companyLabel,
+                    customerEmail: e.customerEmail || '',
+                    customerMobile: e.customerMobile || '',
+                    requesterUserId: e.requesterUserId || null,
+                    requesterVerified: e.requesterVerified !== false,
+                    requesterVerifiedBadge: e.requesterVerifiedBadge || cfg.verifiedBadge,
+                    serviceTitle: `${e.venueName || 'Venue'} (Venue Enquiry)`,
+                    eventType: e.eventType || 'Production Shoot',
+                    eventDate: e.eventDate || '',
+                    amount: Number(e.amount || 0),
+                    requirements: e.notes || e.requirements || '',
+                    status: e.status || 'NEW',
+                    paymentStatus: '-'
+                })),
+                ...bkList.filter((b) => pendingSet.has(String(b.status || '').toUpperCase())).map((b) => ({
+                    rowKind: 'BOOKING_REQ',
+                    source: b.source,
+                    id: b.id,
+                    code: b.bookingCode || `REQ-${b.id}`,
+                    customerName: b.customerName || cfg.companyLabel,
+                    customerEmail: b.customerEmail || '',
+                    customerMobile: b.customerMobile || '',
+                    requesterUserId: b.requesterUserId || null,
+                    requesterVerified: b.requesterVerified !== false,
+                    requesterVerifiedBadge: b.requesterVerifiedBadge || cfg.verifiedBadge,
+                    serviceTitle: b.serviceTitle || b.categoryLabel || 'Service Request',
+                    eventType: b.categoryLabel || 'Service',
+                    eventDate: b.eventDate || '',
+                    amount: Number(b.amount || 0),
+                    expectedBudget: Number(b.expectedBudget || 0),
+                    requirements: b.requirements || '',
+                    status: b.status || 'ENQUIRY',
+                    paymentStatus: b.paymentStatus || 'PENDING',
+                    rawBooking: b
+                }))
+            ];
+
+            const pendingCount = combinedIncoming.filter((r) => pendingSet.has(String(r.status || '').toUpperCase())).length;
+            const totalReqCount = enqList.length + bkList.length;
+            const badgeEl = $(cfg.badgeId);
+            if (badgeEl) {
+                badgeEl.textContent = String(pendingCount);
+                badgeEl.hidden = pendingCount <= 0;
+            }
+            const kpiEl = $(cfg.kpiId);
+            if (kpiEl) kpiEl.textContent = String(totalReqCount);
+
+            const qLower = ui.q.trim().toLowerCase();
+            const stFilter = ui.status.trim().toUpperCase();
+            const filterRow = (row) => {
+                if (stFilter && String(row.status || '').toUpperCase() !== stFilter) return false;
+                if (!qLower) return true;
+                return [
+                    row.code, row.quotationCode, row.bookingCode, row.invoiceNumber,
+                    row.customerName, row.customerEmail, row.serviceTitle, row.serviceName, row.venueName,
+                    row.eventType, row.requirements, row.notes
+                ].join(' ').toLowerCase().includes(qLower);
+            };
+
+            const filteredIncoming = combinedIncoming.filter(filterRow);
+            const filteredQuotes = qtList.filter(filterRow);
+            const filteredBookings = bkList.filter(filterRow);
+
+            const paidOrInvoiceRows = [
+                ...invList.filter((i) => !qLower || [i.invoiceNumber, i.customerName, i.serviceName].join(' ').toLowerCase().includes(qLower))
+                    .map((i) => ({
+                        kind: 'SERVICE_INVOICE',
+                        ref: i.invoiceNumber,
+                        bookingId: i.bookingId,
+                        customerName: i.customerName || cfg.companyLabel,
+                        customerEmail: i.customerEmail || '',
+                        requesterVerifiedBadge: i.requesterVerifiedBadge || cfg.verifiedBadge,
+                        title: i.serviceName || 'Service Booking',
+                        totalAmount: Number(i.totalAmount || 0),
+                        paidAmount: Number(i.paidAmount || 0),
+                        paymentStatus: i.paymentStatus || 'PENDING',
+                        method: 'Razorpay / Online',
+                        txnRef: '-',
+                        pdfUrl: i.pdfUrl || `/api/category-vendors/invoices/${i.id}/pdf`,
+                        rawId: i.id
+                    })),
+                ...bkList.filter((b) => filterRow(b) && (Number(b.amount || 0) > 0 || Number(b.paidAmount || 0) > 0 || b.source === 'VENUE_BOOKING'))
+                    .map((b) => ({
+                        kind: b.source,
+                        ref: b.bookingCode || `BK-${b.id}`,
+                        bookingId: b.id,
+                        customerName: b.customerName || cfg.companyLabel,
+                        customerEmail: b.customerEmail || '',
+                        requesterVerifiedBadge: b.requesterVerifiedBadge || cfg.verifiedBadge,
+                        title: `${b.serviceTitle || b.categoryLabel || 'Booking'} (${b.eventDate || ''})`,
+                        totalAmount: Number(b.amount || 0),
+                        paidAmount: Number(b.paidAmount || 0),
+                        paymentStatus: b.paymentStatus || 'PENDING',
+                        method: b.paymentMethod || '-',
+                        txnRef: b.transactionReference || '-',
+                        pdfUrl: b.source === 'VENUE_BOOKING' ? `/api/vendor/bookings/${b.id}/invoice/pdf` : '',
+                        rawId: b.id
+                    }))
+            ];
+
+            const renderBadgeCell = (r, showExplore = true) => {
+                const matched = matchShowcaseCompany(r, companyList);
+                const badgeHtml = r.requesterVerified !== false
+                    ? `<div><span class="vp-pill confirmed" style="font-size:0.7rem;">✓ ${esc(r.requesterVerifiedBadge || cfg.verifiedBadge)}</span></div>`
+                    : '';
+                const exploreHtml = (showExplore && matched)
+                    ? `<button type="button" class="vp-btn-outline rr-explore-btn" data-cid="${esc(matched.companyId || matched.productionHouseId || matched.id)}" style="padding:2px 8px;font-size:0.72rem;margin-top:4px;">Explore ${esc(cfg.companyLabel)} →</button>`
+                    : '';
+                return `<strong>${esc(r.customerName)}</strong>${r.customerEmail ? `<br><small style="color:#6E6A85;">${esc(r.customerEmail)}</small>` : ''}${r.customerMobile ? `<br><small style="color:#6E6A85;">${esc(r.customerMobile)}</small>` : ''}${badgeHtml}${exploreHtml}`;
+            };
+
+            let bodyHtml = '';
+            if (ui.tab === 'requests') {
+                bodyHtml = filteredIncoming.length ? `
+                    <table class="vp-table">
+                        <thead><tr><th>Code</th><th>${esc(cfg.companyLabel)}</th><th>Service / Venue &amp; Date</th><th>Notes / Location &amp; Budget</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${filteredIncoming.map((r) => {
+                                const st = String(r.status || '').toUpperCase();
+                                const isCat = r.rowKind === 'BOOKING_REQ' && r.source === 'CATEGORY_BOOKING';
+                                const isVenueEnq = r.rowKind === 'VENUE_ENQUIRY';
+                                const amt = Number(r.expectedBudget || r.amount || 0);
+                                return `<tr>
+                                    <td><strong>${esc(r.code)}</strong><br><small style="color:#6E6A85;">${isVenueEnq ? 'Venue Enquiry' : 'Service Request'}</small></td>
+                                    <td>${renderBadgeCell(r)}</td>
+                                    <td><strong>${esc(r.serviceTitle)}</strong><br><small style="color:#6E6A85;">${esc(r.eventType)} · ${esc(r.eventDate || 'Flexible')}</small></td>
+                                    <td style="max-width:240px;">${amt > 0 ? `<strong>Budget: ${money(amt)}</strong><br>` : ''}<small style="color:#475569;">${esc(r.requirements || '-')}</small></td>
+                                    <td><span class="vp-pill ${statusPillClass(st)}">${esc(st)}</span></td>
+                                    <td style="white-space:nowrap;">
+                                        ${isCat ? `
+                                            <button type="button" class="vp-btn-primary rr-cat-quote" data-id="${r.id}" style="padding:4px 9px;font-size:0.74rem;margin-right:4px;">Send Quote</button>
+                                            <button type="button" class="vp-btn-outline rr-bk-act" data-src="${esc(r.source)}" data-id="${r.id}" data-status="CONFIRMED" style="padding:4px 9px;font-size:0.74rem;margin-right:4px;">Accept</button>
+                                            <button type="button" class="vp-btn-outline rr-bk-act" data-src="${esc(r.source)}" data-id="${r.id}" data-status="REJECTED" style="padding:4px 9px;font-size:0.74rem;color:#EF4444;margin-right:4px;">Reject</button>
+                                            <button type="button" class="vp-btn-outline rr-cat-chat" data-id="${r.id}" data-title="${esc(r.serviceTitle)}" style="padding:4px 9px;font-size:0.74rem;">Chat</button>
+                                        ` : (isVenueEnq ? `
+                                            <button type="button" class="vp-btn-primary rr-ven-quote" data-id="${r.id}" style="padding:4px 9px;font-size:0.74rem;margin-right:4px;">Send Quote</button>
+                                            ${st === 'NEW' ? `<button type="button" class="vp-btn-outline rr-ven-act" data-id="${r.id}" data-status="UNDER_REVIEW" style="padding:4px 9px;font-size:0.74rem;margin-right:4px;">Review</button>` : ''}
+                                            <button type="button" class="vp-btn-outline rr-ven-act" data-id="${r.id}" data-status="REJECTED" style="padding:4px 9px;font-size:0.74rem;color:#EF4444;">Reject</button>
+                                        ` : `
+                                            <button type="button" class="vp-btn-outline rr-bk-act" data-src="${esc(r.source)}" data-id="${r.id}" data-status="CONFIRMED" style="padding:4px 9px;font-size:0.74rem;margin-right:4px;">Accept</button>
+                                            <button type="button" class="vp-btn-outline rr-bk-act" data-src="${esc(r.source)}" data-id="${r.id}" data-status="REJECTED" style="padding:4px 9px;font-size:0.74rem;color:#EF4444;">Reject</button>
+                                        `)}
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>` : `<p style="color:#6E6A85;">No incoming ${esc(cfg.heading.toLowerCase())} matching the current filter.</p>`;
+            } else if (ui.tab === 'quotations') {
+                bodyHtml = filteredQuotes.length ? `
+                    <table class="vp-table">
+                        <thead><tr><th>Code</th><th>Category</th><th>Service / Venue</th><th>${esc(cfg.companyLabel)}</th><th>Event Date</th><th>Amount</th><th>Advance / Paid</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${filteredQuotes.map((q) => {
+                                const hasCounter = q.source === 'VENUE_QUOTATION' && q.counterOfferAmount != null && Number(q.counterOfferAmount) > 0;
+                                const pdfHref = q.pdfUrl || (q.source === 'VENUE_QUOTATION' ? `/api/vendor/quotations/${q.id}/pdf` : `/api/category-vendors/quotations/${q.id}/pdf`);
+                                return `<tr>
+                                    <td><strong>${esc(q.quotationCode)}</strong></td>
+                                    <td>${esc(q.categoryLabel || 'Venue')}</td>
+                                    <td>${esc(q.serviceName || '-')}</td>
+                                    <td>${renderBadgeCell(q, false)}</td>
+                                    <td>${esc(q.eventDate || '-')}</td>
+                                    <td>${money(q.totalAmount)}${hasCounter ? `<br><small style="color:#B45309;font-weight:700;">Counter: ${money(q.counterOfferAmount)}</small>` : ''}</td>
+                                    <td>Adv: ${money(q.advanceAmount)}<br><small style="color:#6E6A85;">Pay: ${esc(q.paymentStatus || 'PENDING')}</small></td>
+                                    <td><span class="vp-pill ${statusPillClass(q.status)}">${esc(q.status)}</span></td>
+                                    <td style="white-space:nowrap;">
+                                        <a href="${esc(pdfHref)}" target="_blank" class="vp-btn-outline" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;">PDF</a>
+                                        ${hasCounter ? `<button type="button" class="vp-btn-primary rr-qt-cacc" data-id="${q.id}" style="padding:4px 8px;font-size:0.74rem;margin-left:4px;">Accept Counter</button>` : ''}
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>` : `<p style="color:#6E6A85;">No quotations sent to ${esc(cfg.companiesPlural)} yet.</p>`;
+            } else if (ui.tab === 'bookings') {
+                bodyHtml = filteredBookings.length ? `
+                    <table class="vp-table">
+                        <thead><tr><th>Booking</th><th>Category / Service</th><th>${esc(cfg.companyLabel)}</th><th>Date</th><th>Amount / Paid</th><th>Delivery Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${filteredBookings.map((r) => {
+                                const paySt = String(r.paymentStatus || 'PENDING').toUpperCase();
+                                const total = Number(r.amount || 0);
+                                const paid = Number(r.paidAmount || 0);
+                                const rem = Math.max(0, Number(r.remainingBalance != null ? r.remainingBalance : (total - paid)));
+                                const isTerminal = ['COMPLETED', 'CANCELLED', 'REJECTED'].includes(String(r.status || '').toUpperCase());
+                                const selHtml = r.source !== 'LEGACY_BOOKING' ? `<select class="vp-range-select rr-bk-status-sel" data-src="${esc(r.source)}" data-id="${r.id}" ${isTerminal ? 'disabled' : ''} style="padding:4px 8px;font-size:0.76rem;">
+                                    ${['ENQUIRY', 'UNDER_REVIEW', 'QUOTATION_SENT', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((stOpt) =>
+                                        `<option value="${stOpt}" ${String(r.status).toUpperCase() === stOpt ? 'selected' : ''}>${stOpt}</option>`
+                                    ).join('')}
+                                </select>` : '';
+                                return `<tr>
+                                    <td><strong>${esc(r.bookingCode || 'BK-' + r.id)}</strong><br><small style="color:#6E6A85;">${esc(r.source)}</small></td>
+                                    <td><strong>${esc(r.categoryLabel)}</strong><br><small style="color:#6E6A85;">${esc(r.serviceTitle)}</small></td>
+                                    <td>${renderBadgeCell(r)}</td>
+                                    <td>${esc(r.eventDate || '-')}</td>
+                                    <td><strong>${money(total)}</strong><br><small style="color:${paySt === 'PAID' ? '#10B981' : '#D97706'};font-weight:700;">Paid: ${money(paid)} (${esc(paySt)})</small></td>
+                                    <td><span class="vp-pill ${statusPillClass(r.status)}">${esc(r.status)}</span><div style="margin-top:4px;">${selHtml}</div></td>
+                                    <td style="white-space:nowrap;">
+                                        ${r.source === 'CATEGORY_BOOKING' && String(r.status).toUpperCase() === 'ENQUIRY' ? `<button type="button" class="vp-btn-primary rr-cat-quote" data-id="${r.id}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">Send Quote</button>` : ''}
+                                        ${rem > 0 && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(String(r.status || '').toUpperCase()) && r.source !== 'LEGACY_BOOKING' ? `<button type="button" class="vp-btn-primary rr-raise-bal" data-src="${esc(r.source)}" data-id="${r.id}" data-rem="${rem}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">Raise Balance (${money(rem)})</button>` : ''}
+                                        <button type="button" class="vp-btn-outline rr-exec-btn" data-src="${esc(r.source)}" data-id="${r.id}" data-title="${esc(r.serviceTitle)}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">Staff &amp; Checklist</button>
+                                        <button type="button" class="vp-btn-outline rr-agr-btn" data-src="${esc(r.source)}" data-id="${r.id}" style="padding:4px 8px;font-size:0.74rem;margin-right:4px;">Agreement</button>
+                                        ${r.source === 'CATEGORY_BOOKING' ? `<button type="button" class="vp-btn-outline rr-cat-chat" data-id="${r.id}" data-title="${esc(r.serviceTitle)}" style="padding:4px 8px;font-size:0.74rem;">Chat</button>` : ''}
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>` : `<p style="color:#6E6A85;">No bookings from ${esc(cfg.companiesPlural)} yet.</p>`;
+            } else if (ui.tab === 'payments') {
+                bodyHtml = paidOrInvoiceRows.length ? `
+                    <table class="vp-table">
+                        <thead><tr><th>Reference</th><th>${esc(cfg.companyLabel)}</th><th>Service / Venue</th><th>Total / Paid</th><th>Method &amp; Razorpay Ref</th><th>Status</th><th>Invoice PDF</th></tr></thead>
+                        <tbody>
+                            ${paidOrInvoiceRows.map((p) => {
+                                const paySt = String(p.paymentStatus || 'PENDING').toUpperCase();
+                                return `<tr>
+                                    <td><strong>${esc(p.ref)}</strong></td>
+                                    <td><strong>${esc(p.customerName)}</strong><br><span class="vp-pill confirmed" style="font-size:0.7rem;">✓ ${esc(p.requesterVerifiedBadge)}</span></td>
+                                    <td>${esc(p.title)}</td>
+                                    <td><strong>${money(p.totalAmount)}</strong><br><small style="color:#059669;">Paid: ${money(p.paidAmount)}</small></td>
+                                    <td>${esc(p.method)}<br><small style="font-family:monospace;">${esc(p.txnRef)}</small></td>
+                                    <td><span class="vp-pill ${statusPillClass(paySt)}">${esc(paySt)}</span></td>
+                                    <td style="white-space:nowrap;">
+                                        ${p.pdfUrl ? `<a href="${esc(p.pdfUrl)}" target="_blank" class="vp-btn-outline" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;">Download PDF</a>` : `<button type="button" class="vp-btn-outline rr-gen-svc-inv" data-bid="${esc(p.bookingId || p.rawId)}" data-cust="${esc(p.customerName)}" data-email="${esc(p.customerEmail)}" data-svc="${esc(p.title)}" data-tot="${p.totalAmount}" data-paid="${p.paidAmount}" style="padding:4px 8px;font-size:0.74rem;">Prepare Invoice</button>`}
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>` : `<p style="color:#6E6A85;">No payment or invoice records for ${esc(cfg.companiesPlural)} yet.</p>`;
+            }
+
+            host.innerHTML = `
+                <div class="vp-panel" style="margin-bottom:18px;">
+                    <div class="vp-panel-head" style="flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <h2 style="margin:0;">${esc(cfg.heading)}</h2>
+                            <p style="margin:4px 0 0;color:#6E6A85;font-size:0.86rem;">${esc(cfg.subtitle)}</p>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <input type="search" id="${cfg.viewKey}-search" value="${esc(ui.q)}" placeholder="Search ${esc(cfg.companyLabel)}, code, service..." style="padding:7px 11px;border-radius:10px;border:1px solid #d6d0c4;font-size:0.84rem;min-width:210px;">
+                            <select id="${cfg.viewKey}-status" class="vp-range-select" style="padding:7px 10px;">
+                                <option value="">All Statuses</option>
+                                ${['NEW', 'ENQUIRY', 'UNDER_REVIEW', 'QUOTATION_SENT', 'SENT', 'CONFIRMED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'].map((s) =>
+                                    `<option value="${s}" ${ui.status === s ? 'selected' : ''}>${s}</option>`
+                                ).join('')}
+                            </select>
+                            <button type="button" id="${cfg.viewKey}-refresh" class="vp-btn-outline">Refresh</button>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;">
+                        <button type="button" class="${ui.tab === 'requests' ? 'vp-btn-primary' : 'vp-btn-outline'} rr-tab-btn" data-tab="requests">Incoming Requests (${combinedIncoming.length})</button>
+                        <button type="button" class="${ui.tab === 'quotations' ? 'vp-btn-primary' : 'vp-btn-outline'} rr-tab-btn" data-tab="quotations">Quotations (${qtList.length})</button>
+                        <button type="button" class="${ui.tab === 'bookings' ? 'vp-btn-primary' : 'vp-btn-outline'} rr-tab-btn" data-tab="bookings">Bookings &amp; Delivery (${bkList.length})</button>
+                        <button type="button" class="${ui.tab === 'payments' ? 'vp-btn-primary' : 'vp-btn-outline'} rr-tab-btn" data-tab="payments">Payments &amp; Invoices (${paidOrInvoiceRows.length})</button>
+                    </div>
+                    ${bodyHtml}
+                </div>
+                <div class="vp-panel">
+                    <div class="vp-panel-head">
+                        <div>
+                            <h3 style="margin:0;">${esc(cfg.showcaseHeading)}</h3>
+                            <small style="color:#6E6A85;">Explore profiles, showreels, and project requirements sent by verified ${esc(cfg.companiesPlural)}.</small>
+                        </div>
+                    </div>
+                    <div id="${cfg.viewKey}-showcase-grid"></div>
+                </div>
+            `;
+
+            const refreshSelf = () => renderRequesterRequestsDashboard(cfg);
+            const showcaseBox = $(`${cfg.viewKey}-showcase-grid`);
+            if (showcaseBox && window.EWCastingShowcase) {
+                if (cfg.requesterRole === 'PRODUCTION_HOUSE' && window.EWCastingShowcase.renderProductionCompaniesGrid) {
+                    window.EWCastingShowcase.renderProductionCompaniesGrid(showcaseBox, { searchQuery: ui.q });
+                } else if (window.EWCastingShowcase.renderStudiosGrid) {
+                    window.EWCastingShowcase.renderStudiosGrid(showcaseBox, { searchQuery: ui.q });
+                }
+            }
+
+            $(`${cfg.viewKey}-refresh`)?.addEventListener('click', refreshSelf);
+            $(`${cfg.viewKey}-search`)?.addEventListener('input', (ev) => { ui.q = ev.target.value || ''; refreshSelf(); });
+            $(`${cfg.viewKey}-status`)?.addEventListener('change', (ev) => { ui.status = ev.target.value || ''; refreshSelf(); });
+            host.querySelectorAll('.rr-tab-btn').forEach((btn) => {
+                btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; refreshSelf(); });
+            });
+            host.querySelectorAll('.rr-explore-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openShowcaseProfileForConfig(cfg, { companyId: btn.dataset.cid });
+                });
+            });
+            host.querySelectorAll('.rr-cat-quote').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const row = bkList.find((x) => String(x.id) === String(btn.dataset.id));
+                    if (row) openCategoryQuoteModal(row, refreshSelf);
+                });
+            });
+            host.querySelectorAll('.rr-ven-quote').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const row = enqList.find((x) => String(x.id) === String(btn.dataset.id));
+                    if (!row) return;
+                    if (typeof window.EWVendorDashboard?.openSection === 'function') {
+                        window.EWVendorDashboard.openSection('quotations');
+                    } else {
+                        switchToView('quotations');
+                    }
+                    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
+                    setVal('qt-enq-id', row.id);
+                    setVal('qt-venue', row.venueId || '');
+                    setVal('qt-name', row.customerName || '');
+                    setVal('qt-email', row.customerEmail || '');
+                    setVal('qt-mobile', row.customerMobile || '');
+                    setVal('qt-date', row.eventDate || '');
+                    setVal('qt-rental', row.amount || 50000);
+                    document.getElementById('qt-rental')?.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+            });
+            host.querySelectorAll('.rr-ven-act').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/enquiries/${btn.dataset.id}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status: btn.dataset.status })
+                        });
+                        await refreshSelf();
+                        await loadOverview();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+            host.querySelectorAll('.rr-bk-act').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/multi/bookings/${btn.dataset.src}/${btn.dataset.id}/status`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status: btn.dataset.status })
+                        });
+                        await refreshSelf();
+                        await loadOverview();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+            host.querySelectorAll('.rr-bk-status-sel').forEach((sel) => {
+                sel.addEventListener('change', async () => {
+                    try {
+                        await api(`/api/vendor/multi/bookings/${sel.dataset.src}/${sel.dataset.id}/status`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status: sel.value })
+                        });
+                        await refreshSelf();
+                        await loadOverview();
+                    } catch (err) { alert(err.message); await refreshSelf(); }
+                });
+            });
+            host.querySelectorAll('.rr-raise-bal').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const rem = Number(btn.dataset.rem || 0);
+                    if (!confirm(`Raise balance payment request of ₹${rem.toLocaleString('en-IN')} to ${cfg.companyLabel}?`)) return;
+                    try {
+                        await api(`/api/vendor/multi/bookings/${btn.dataset.src}/${btn.dataset.id}/raise-balance`, {
+                            method: 'POST',
+                            body: JSON.stringify({})
+                        });
+                        await refreshSelf();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+            host.querySelectorAll('.rr-qt-cacc').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await api(`/api/vendor/quotations/${btn.dataset.id}/counteroffer-respond`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'ACCEPT' })
+                        });
+                        await refreshSelf();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+            host.querySelectorAll('.rr-exec-btn').forEach((btn) => {
+                btn.addEventListener('click', () => openBookingExecutionModal(btn.dataset.src, Number(btn.dataset.id), btn.dataset.title));
+            });
+            host.querySelectorAll('.rr-agr-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        const ag = await api('/api/vendor/multi/agreements/generate', {
+                            method: 'POST',
+                            body: JSON.stringify({ bookingSource: btn.dataset.src, bookingId: Number(btn.dataset.id) })
+                        });
+                        alert(`Agreement ${ag.agreementCode} ready (${ag.status})!`);
+                        await refreshSelf();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+            host.querySelectorAll('.rr-cat-chat').forEach((btn) => {
+                btn.addEventListener('click', () => openBookingChatModal(Number(btn.dataset.id), btn.dataset.title));
+            });
+            host.querySelectorAll('.rr-gen-svc-inv').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        const tot = Number(btn.dataset.tot || 0);
+                        const paid = Number(btn.dataset.paid || 0);
+                        await api('/api/category-vendors/invoices', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                bookingId: Number(btn.dataset.bid),
+                                customerName: btn.dataset.cust || cfg.companyLabel,
+                                customerEmail: btn.dataset.email || '',
+                                serviceName: btn.dataset.svc || 'Service Booking',
+                                subtotal: tot,
+                                taxAmount: 0,
+                                discount: 0,
+                                paidAmount: paid
+                            })
+                        });
+                        await refreshSelf();
+                    } catch (err) { alert(err.message); }
+                });
+            });
+        } catch (err) {
+            host.innerHTML = `<div class="vp-panel"><p style="color:#EF4444;">${esc(err.message)}</p></div>`;
+        }
+    }
+
+    function loadRequesterRequestsView(viewKey) {
+        const cfg = REQUESTER_VIEW_CONFIGS[viewKey];
+        if (cfg) renderRequesterRequestsDashboard(cfg);
+    }
+
+    window.EWMCRenderRequesterView = loadRequesterRequestsView;
+
     document.addEventListener('DOMContentLoaded', () => {
         bindEvents();
         loadOverview();
+        refreshRequesterNavBadges().catch(() => {});
     });
 })();

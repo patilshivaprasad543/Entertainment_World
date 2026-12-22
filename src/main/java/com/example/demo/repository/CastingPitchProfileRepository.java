@@ -10,4 +10,6 @@ public interface CastingPitchProfileRepository extends JpaRepository<CastingPitc
     Optional<CastingPitchProfile> findFirstByCastingCompanyIdAndFinancialYearOrderByIdDesc(Long castingCompanyId, String financialYear);
     List<CastingPitchProfile> findByCastingCompanyIdOrderByIdDesc(Long castingCompanyId);
     List<CastingPitchProfile> findAllByOrderByUpdatedAtDescIdDesc();
+    Optional<CastingPitchProfile> findFirstByProductionHouseIdAndFinancialYearOrderByIdDesc(Long productionHouseId, String financialYear);
+    List<CastingPitchProfile> findByProductionHouseIdOrderByIdDesc(Long productionHouseId);
 }

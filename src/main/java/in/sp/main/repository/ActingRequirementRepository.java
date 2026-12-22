@@ -11,4 +11,6 @@ public interface ActingRequirementRepository extends JpaRepository<ActingRequire
     List<ActingRequirement> findByStatusIgnoreCaseOrderByIdDesc(String status);
     Optional<ActingRequirement> findByIdAndCompanyId(Long id, Long companyId);
     long countByCompanyIdAndStatusIgnoreCase(Long companyId, String status);
+    Optional<ActingRequirement> findFirstBySourceCharacterIdAndProjectId(Long sourceCharacterId, Long projectId);
+    List<ActingRequirement> findByProjectIdOrderByIdAsc(Long projectId);
 }

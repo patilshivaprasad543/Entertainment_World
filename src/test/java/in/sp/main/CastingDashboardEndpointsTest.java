@@ -236,8 +236,8 @@ class CastingDashboardEndpointsTest {
                 .andExpect(jsonPath("$.expenses").isArray())
                 .andExpect(jsonPath("$.summary").exists());
 
-        // 5. Verify Project CRUD lifecycle (rolled back cleanly by @Transactional)
-        MvcResult createProjectRes = mockMvc.perform(multipart("/api/dashboard/projects")
+        // 5. Verify CC cannot create projects on server (403), then verify legacy Project update/status/ops lifecycle (rolled back cleanly by @Transactional)
+        mockMvc.perform(multipart("/api/dashboard/projects")
                         .session(session)
                         .param("projectTitle", "Integration Verification Call")
                         .param("projectType", "Feature Film")
@@ -247,9 +247,21 @@ class CastingDashboardEndpointsTest {
                         .param("projectLanguage", "Hindi")
                         .param("projectStage", "Casting Open")
                         .param("targetCategory", "Actor"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long createdProjectId = extractFirstId(createProjectRes.getResponse().getContentAsString());
+                .andExpect(status().isForbidden());
+
+        CastingProject legacyProj = new CastingProject();
+        legacyProj.setCompanyId(company.getId());
+        legacyProj.setProjectTitle("Integration Verification Call");
+        legacyProj.setProjectType("Feature Film");
+        legacyProj.setProductionHouseName("Test Banner Productions");
+        legacyProj.setCastingCompanyName(company.getCompanyName());
+        legacyProj.setProjectDetails("Automated endpoint verification call");
+        legacyProj.setProjectLanguage("Hindi");
+        legacyProj.setProjectStage("Casting Open");
+        legacyProj.setTargetCategory("Actor");
+        legacyProj.setProjectSource("LEGACY_CC");
+        legacyProj.setStatus("ACTIVE");
+        long createdProjectId = projectRepo.save(legacyProj).getId();
 
         mockMvc.perform(put("/api/dashboard/projects/" + createdProjectId)
                         .session(session)
@@ -1198,10 +1210,11 @@ class CastingDashboardEndpointsTest {
                         .content("{\"artistId\":" + actor.getId() + ",\"auditionMode\":\"Online\"}"))
                 .andExpect(status().isPaymentRequired());
 
+        // Casting Company fundraising endpoints moved to Production House -> 403 Forbidden even with or without pass
         mockMvc.perform(post("/api/dashboard/investments/requests").session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":1,\"investorUserId\":1,\"askAmount\":100000}"))
-                .andExpect(status().isPaymentRequired());
+                .andExpect(status().isForbidden());
 
         // 4. Take a pass from inside the dashboard -> actors unredact & actions unlock
         SubscriptionPass pass3 = subscriptionPassRepo.findByPassCode("PASS_3_SUBSCRIPTION").orElseThrow();

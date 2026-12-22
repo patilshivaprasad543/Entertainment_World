@@ -69,20 +69,20 @@
     };
 
     const STATUS_META = {
-        DRAFT: { label: 'Draft', bg: 'rgba(148, 163, 184, 0.18)', fg: '#e2e8f0', bd: 'rgba(203, 213, 225, 0.32)' },
-        PENDING_APPROVAL: { label: 'Pending Approval', bg: 'rgba(245, 158, 11, 0.22)', fg: '#fde68a', bd: 'rgba(253, 230, 138, 0.42)' },
-        CHANGES_REQUESTED: { label: 'Changes Requested', bg: 'rgba(249, 115, 22, 0.24)', fg: '#fed7aa', bd: 'rgba(253, 186, 116, 0.45)' },
-        APPROVED: { label: 'Approved', bg: 'rgba(16, 185, 129, 0.22)', fg: '#6ee7b7', bd: 'rgba(110, 231, 183, 0.42)' },
-        SCHEDULED: { label: 'Scheduled', bg: 'rgba(59, 130, 246, 0.24)', fg: '#bfdbfe', bd: 'rgba(147, 197, 253, 0.42)' },
-        PUBLISHED: { label: 'Published', bg: 'rgba(16, 185, 129, 0.28)', fg: '#a7f3d0', bd: 'rgba(52, 211, 153, 0.48)' },
-        REJECTED: { label: 'Rejected', bg: 'rgba(220, 38, 38, 0.28)', fg: '#fecaca', bd: 'rgba(252, 165, 165, 0.45)' },
-        COMPLETED: { label: 'Completed', bg: 'rgba(168, 85, 247, 0.24)', fg: '#e9d5ff', bd: 'rgba(216, 180, 254, 0.42)' }
+        DRAFT: { label: 'Draft', bg: '#f3e8e6', fg: '#5c3a36', bd: 'rgba(139, 26, 26, 0.22)' },
+        PENDING_APPROVAL: { label: 'Pending Approval', bg: '#fef3c7', fg: '#92400e', bd: '#f59e0b' },
+        CHANGES_REQUESTED: { label: 'Changes Requested', bg: '#ffedd5', fg: '#9a3412', bd: '#fb923c' },
+        APPROVED: { label: 'Approved', bg: '#dcfce7', fg: '#166534', bd: '#86efac' },
+        SCHEDULED: { label: 'Scheduled', bg: '#dbeafe', fg: '#1e40af', bd: '#93c5fd' },
+        PUBLISHED: { label: 'Published', bg: '#dcfce7', fg: '#166534', bd: '#4ade80' },
+        REJECTED: { label: 'Rejected', bg: '#fee2e2', fg: '#991b1b', bd: '#fca5a5' },
+        COMPLETED: { label: 'Completed', bg: '#ede9fe', fg: '#5b21b6', bd: '#c4b5fd' }
     };
 
     function statusBadge(st) {
         const key = String(st || 'DRAFT').toUpperCase();
-        const m = STATUS_META[key] || { label: key.replaceAll('_', ' '), bg: 'rgba(148, 163, 184, 0.18)', fg: '#e2e8f0', bd: 'rgba(203, 213, 225, 0.30)' };
-        return `<span class="ibp-status-badge" style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;background:${m.bg};color:${m.fg};border:1px solid ${m.bd || 'rgba(255,214,170,0.28)'}">${esc(m.label)}</span>`;
+        const m = STATUS_META[key] || { label: key.replaceAll('_', ' '), bg: '#f3e8e6', fg: '#5c3a36', bd: 'rgba(139, 26, 26, 0.22)' };
+        return `<span class="ibp-status-badge" style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;background:${m.bg};color:${m.fg};border:1px solid ${m.bd}">${esc(m.label)}</span>`;
     }
 
     function showToast(msg, isErr = false) {
@@ -90,9 +90,9 @@
         if (!el) return;
         el.textContent = msg;
         el.style.display = 'block';
-        el.style.background = isErr ? 'rgba(220, 38, 38, 0.24)' : 'rgba(16, 185, 129, 0.22)';
-        el.style.color = isErr ? '#fecaca' : '#a7f3d0';
-        el.style.border = `1px solid ${isErr ? 'rgba(252, 165, 165, 0.45)' : 'rgba(110, 231, 183, 0.45)'}`;
+        el.style.background = isErr ? '#fee2e2' : '#dcfce7';
+        el.style.color = isErr ? '#991b1b' : '#166534';
+        el.style.border = `1px solid ${isErr ? '#fca5a5' : '#86efac'}`;
         clearTimeout(el._t);
         el._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
     }
@@ -102,70 +102,75 @@
         const st = document.createElement('style');
         st.id = 'ibp-styles';
         st.textContent = `
-            .ibp-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
-            .ibp-kpi-card{background:rgba(24,9,12,0.60);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,214,170,0.22);border-top:3px solid #dc2626;border-radius:14px;padding:14px 16px;box-shadow:0 12px 28px rgba(0,0,0,0.38);transition:transform .16s ease,border-color .16s ease}
-            .ibp-kpi-card:hover{transform:translateY(-2px);border-color:rgba(255,214,170,0.40)}
-            .ibp-kpi-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fde68a}
-            .ibp-kpi-val{font-size:24px;font-weight:800;color:#ffffff;margin-top:4px}
-            .ibp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid rgba(255,214,170,0.20);padding-bottom:10px}
-            .ibp-tab{border:1px solid rgba(255,214,170,0.24);background:rgba(24,9,12,0.56);color:#f3dcd4;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s ease,color .16s ease,border-color .16s ease}
-            .ibp-tab:hover{background:rgba(220,38,38,0.36);color:#ffffff;border-color:rgba(255,214,170,0.42)}
-            .ibp-tab.active{background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;border-color:rgba(255,214,170,0.45);box-shadow:0 8px 20px rgba(220,38,38,0.38)}
-            .ibp-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
-            .ibp-card{background:rgba(24,9,12,0.60);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,214,170,0.22);border-top:3px solid #dc2626;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;color:#f3e6e0;box-shadow:0 16px 36px rgba(0,0,0,0.42)}
-            .ibp-card.is-boosted{border:1.5px solid rgba(251,191,36,0.68);background:rgba(44,18,10,0.72)}
-            .ibp-thumb{width:100%;height:170px;background:rgba(12,4,6,0.85);border-bottom:1px solid rgba(255,214,170,0.14);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#e6cdc3}
+            .ibp-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+            @media(max-width:860px){.ibp-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+            .ibp-kpi-card{background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-top:3px solid #b91c1c;border-radius:14px;padding:14px 16px;box-shadow:0 4px 12px rgba(139,26,26,0.06);transition:transform .14s ease,border-color .14s ease}
+            .ibp-kpi-card:hover{transform:translateY(-1px);border-color:rgba(185,28,28,0.40)}
+            .ibp-kpi-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#7c5652}
+            .ibp-kpi-val{font-size:24px;font-weight:800;color:#6e1111;margin-top:4px}
+            .ibp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:5px;background:#f9ebe0;border:1px solid rgba(139,26,26,0.18);border-radius:12px;width:fit-content;max-width:100%}
+            .ibp-tab{border:0;background:transparent;color:#3d2422;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;transition:background .14s ease,color .14s ease}
+            .ibp-tab:hover{background:#fee2e2;color:#6e1111}
+            .ibp-tab.active{background:#b91c1c;color:#ffffff;box-shadow:0 3px 10px rgba(139,26,26,0.22)}
+            .ibp-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+            .ibp-card{background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-top:3px solid #b91c1c;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;color:#1c100f;box-shadow:0 4px 12px rgba(139,26,26,0.06)}
+            .ibp-card.is-boosted{border:1.5px solid #f59e0b;background:#fffbeb}
+            .ibp-thumb{width:100%;height:165px;background:#f9ebe0;border-bottom:1px solid rgba(139,26,26,0.14);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5c3a36}
             .ibp-thumb img,.ibp-thumb video{width:100%;height:100%;object-fit:cover}
-            .ibp-card-body{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-            .ibp-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.10);color:#fff7ed;border:1px solid rgba(255,214,170,0.24)}
-            .ibp-surface-box{background:rgba(24,9,12,0.60);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,214,170,0.22);border-top:3px solid #dc2626;border-radius:14px;padding:16px;color:#f3e6e0;box-shadow:0 14px 32px rgba(0,0,0,0.40)}
-            .ibp-plat-subbox{padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.20);border-radius:10px}
-            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(10,3,5,0.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
+            .ibp-card-body{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1;min-width:0;overflow-wrap:anywhere}
+            .ibp-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#fdf3e7;color:#6e1111;border:1px solid rgba(139,26,26,0.20)}
+            .ibp-surface-box{background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-top:3px solid #b91c1c;border-radius:14px;padding:16px;color:#1c100f;box-shadow:0 4px 12px rgba(139,26,26,0.06)}
+            .ibp-plat-subbox{padding:12px;background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-radius:10px}
+            .ibp-plat-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#fffdf9;border:1px solid rgba(139,26,26,0.24);font-weight:700;font-size:12.5px;color:#4a2c2a;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+            .ibp-plat-pill input[type="checkbox"]{margin:0;accent-color:#b91c1c;cursor:pointer}
+            .ibp-plat-pill:hover{border-color:#b91c1c;color:#8b1a1a}
+            .ibp-plat-pill:has(input:checked){background:#fee2e2;border-color:#b91c1c;color:#8b1a1a}
+            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(45,24,22,0.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
             .ibp-modal-overlay[hidden]{display:none}
-            .ibp-modal{background:rgba(24,9,12,0.96);border:1px solid rgba(255,214,170,0.28);border-top:3px solid #dc2626;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#f3e6e0;box-shadow:0 28px 70px rgba(0,0,0,0.68)}
+            .ibp-modal{background:#fffdf9;border:1px solid rgba(139,26,26,0.22);border-top:4px solid #b91c1c;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#4a2c2a;box-shadow:0 24px 60px rgba(94,11,11,0.26)}
             .ibp-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
             .ibp-form-grid .full{grid-column:1 / -1}
-            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#fde68a}
-            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(255,214,170,0.26);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#fff7ed;background:rgba(12,4,6,0.72)}
-            .ibp-cal-shell{padding:18px}
-            .ibp-cal-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,214,170,0.16)}
+            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#8b1a1a}
+            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(139,26,26,0.24);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#1c100f;background:#ffffff}
+            .ibp-cal-shell{padding:16px}
+            .ibp-cal-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(139,26,26,0.14)}
             .ibp-cal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-            .ibp-cal-month-label{min-width:158px;text-align:center;font-size:16px;font-weight:800;letter-spacing:.01em;color:#ffffff}
+            .ibp-cal-month-label{min-width:158px;text-align:center;font-size:16px;font-weight:800;color:#6e1111}
             .ibp-cal-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-            .ibp-cal-select{padding:7px 12px;border:1px solid rgba(255,214,170,0.26);border-radius:10px;font-size:12.5px;font-weight:600;background:rgba(12,4,6,0.78);color:#fff7ed;cursor:pointer}
-            .ibp-cal-select:focus{outline:none;border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.24)}
+            .ibp-cal-select{padding:7px 12px;border:1px solid rgba(139,26,26,0.24);border-radius:9px;font-size:12.5px;font-weight:600;background:#ffffff;color:#1c100f;cursor:pointer}
+            .ibp-cal-select:focus{outline:none;border-color:#b91c1c;box-shadow:0 0 0 2px rgba(185,28,28,0.14)}
             .ibp-cal-legend{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
             .ibp-cal-legend-items{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-            .ibp-cal-legend-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,214,170,0.20);color:#f3e6e0}
+            .ibp-cal-legend-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#fdf3e7;border:1px solid rgba(139,26,26,0.18);color:#3d2422}
             .ibp-cal-dot{width:8px;height:8px;border-radius:50%;flex:none}
-            .ibp-cal-dot.is-scheduled{background:#60a5fa;box-shadow:0 0 8px rgba(96,165,250,0.6)}
-            .ibp-cal-dot.is-published{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,0.6)}
-            .ibp-cal-dot.is-today{background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.65)}
-            .ibp-cal-summary{font-size:12px;font-weight:700;color:#fde68a}
+            .ibp-cal-dot.is-scheduled{background:#2563eb}
+            .ibp-cal-dot.is-published{background:#16a34a}
+            .ibp-cal-dot.is-today{background:#d97706}
+            .ibp-cal-summary{font-size:12px;font-weight:700;color:#6e1111}
             .ibp-cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
             .ibp-cal-board{min-width:640px}
-            .ibp-cal-weekdays,.ibp-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-            .ibp-cal-weekdays{margin-bottom:8px}
-            .ibp-cal-weekday{padding:8px 4px;border-radius:9px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.14);text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#fde68a}
-            .ibp-cal-weekday.is-weekend{background:rgba(220,38,38,0.10);border-color:rgba(255,214,170,0.18)}
-            .ibp-cal-cell{min-height:110px;min-width:0;overflow:hidden;background:rgba(24,9,12,0.62);border:1px solid rgba(255,214,170,0.18);border-radius:12px;padding:8px;font-size:11.5px;display:flex;flex-direction:column;gap:6px;color:#f3e6e0;transition:border-color .16s ease,transform .16s ease,background .16s ease}
-            .ibp-cal-cell:not(.is-empty):hover{border-color:rgba(255,214,170,0.42);background:rgba(36,12,16,0.72);transform:translateY(-1px)}
-            .ibp-cal-cell.is-weekend:not(.is-empty){background:rgba(30,10,14,0.58)}
-            .ibp-cal-cell.is-today{border-color:rgba(251,191,36,0.78);box-shadow:inset 0 2.5px 0 0 #fbbf24,0 8px 22px rgba(245,158,11,0.16);background:rgba(46,20,12,0.70)}
-            .ibp-cal-cell.is-empty{background:rgba(14,5,7,0.32);border-color:rgba(255,214,170,0.08);min-height:110px}
+            .ibp-cal-weekdays,.ibp-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+            .ibp-cal-weekdays{margin-bottom:6px}
+            .ibp-cal-weekday{padding:7px 4px;border-radius:8px;background:#f9ebe0;border:1px solid rgba(139,26,26,0.14);text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6e1111}
+            .ibp-cal-weekday.is-weekend{background:#fee2e2;color:#991b1b}
+            .ibp-cal-cell{min-height:100px;min-width:0;overflow:hidden;background:#fffdf9;border:1px solid rgba(139,26,26,0.16);border-radius:10px;padding:8px;font-size:11.5px;display:flex;flex-direction:column;gap:5px;color:#1c100f;transition:border-color .14s ease,background .14s ease}
+            .ibp-cal-cell:not(.is-empty):hover{border-color:#b91c1c;background:#fdf3e7}
+            .ibp-cal-cell.is-weekend:not(.is-empty){background:#fdf8f3}
+            .ibp-cal-cell.is-today{border-color:#d97706;box-shadow:inset 0 2.5px 0 0 #d97706;background:#fffbeb}
+            .ibp-cal-cell.is-empty{background:#faf5f0;border-color:rgba(139,26,26,0.08);min-height:100px}
             .ibp-cal-cell-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
-            .ibp-cal-day-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font-size:11.5px;font-weight:800;color:#fde68a}
-            .ibp-cal-cell.is-today .ibp-cal-day-num{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a0709}
-            .ibp-cal-day-count{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.08);color:#f3dcd4;border:1px solid rgba(255,214,170,0.18)}
+            .ibp-cal-day-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font-size:11.5px;font-weight:800;color:#6e1111}
+            .ibp-cal-cell.is-today .ibp-cal-day-num{background:#d97706;color:#ffffff}
+            .ibp-cal-day-count{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fee2e2;color:#991b1b;border:1px solid rgba(185,28,28,0.20)}
             .ibp-cal-ev-list{display:flex;flex-direction:column;gap:4px;min-width:0}
-            .ibp-cal-ev{display:flex;align-items:center;gap:5px;width:100%;min-width:0;padding:4px 7px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:filter .15s ease,transform .15s ease}
-            .ibp-cal-ev:hover,.ibp-cal-ev:focus-visible{filter:brightness(1.12);transform:translateY(-1px);outline:none}
-            .ibp-cal-ev.is-scheduled{background:rgba(59,130,246,0.24);color:#dbeafe;border-color:rgba(147,197,253,0.44);border-left:3px solid #60a5fa}
-            .ibp-cal-ev.is-published{background:rgba(16,185,129,0.24);color:#d1fae5;border-color:rgba(110,231,183,0.44);border-left:3px solid #34d399}
+            .ibp-cal-ev{display:flex;align-items:center;gap:5px;width:100%;min-width:0;padding:4px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent}
+            .ibp-cal-ev:hover,.ibp-cal-ev:focus-visible{filter:brightness(0.96);outline:none}
+            .ibp-cal-ev.is-scheduled{background:#dbeafe;color:#1e40af;border-color:#1d4ed8;border-left:3px solid #2563eb}
+            .ibp-cal-ev.is-published{background:#dcfce7;color:#166534;border-color:#86efac;border-left:3px solid #16a34a}
             .ibp-cal-ev-time{font-size:10px;font-weight:800;opacity:0.9;flex:none}
             .ibp-cal-ev-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-            .ibp-cal-empty-note{margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px dashed rgba(255,214,170,0.22);font-size:12.5px;color:#e6cdc3;text-align:center}
-            .ibp-warn-banner{padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(253,230,138,0.38);border-left:4px solid #f59e0b;color:#fef3c7;font-size:12.5px}
+            .ibp-cal-empty-note{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fdf3e7;border:1px dashed rgba(139,26,26,0.24);font-size:12.5px;color:#5c3a36;text-align:center}
+            .ibp-warn-banner{padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;border-left:4px solid #d97706;color:#92400e;font-size:12.5px}
             @media(max-width:720px){.ibp-form-grid{grid-template-columns:1fr}.ibp-cal-shell{padding:12px}.ibp-cal-toolbar{flex-direction:column;align-items:stretch}.ibp-cal-nav{justify-content:space-between}.ibp-cal-controls{justify-content:space-between}.ibp-cal-select{width:100%}}
         `;
         document.head.appendChild(st);
@@ -177,28 +182,28 @@
         if (!root || root.dataset.init === '1') return;
         root.dataset.init = '1';
         root.innerHTML = `
-            <div class="ew-page-header" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+            <div class="ew-page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
                 <div>
-                    <h1 style="margin:0">Brand Invitations &amp; Promotions</h1>
-                    <p class="ew-page-subtitle" style="margin:4px 0 0">Manage incoming Brand Invitations, Direct Brand Requests, upload promotional videos &amp; posts, schedule content, and track performance &amp; payouts</p>
+                    <h1 style="margin:0">Brand Promotions</h1>
+                    <p class="ew-page-subtitle" style="margin:4px 0 0">Manage brand invitations, requests, posts, calendar &amp; earnings.</p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button type="button" id="ibp-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
-                    <button type="button" id="ibp-new-btn" class="ew-btn ew-btn-primary ew-btn-sm">+ Add New Promotion</button>
+                    <button type="button" id="ibp-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">↻ Refresh</button>
+                    <button type="button" id="ibp-new-btn" class="ew-btn ew-btn-primary ew-btn-sm">+ New Promotion</button>
                 </div>
             </div>
             <div id="ibp-toast" style="display:none;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px;font-weight:700"></div>
             <div id="ibp-plan-banner" class="ew-plan-quota-banner" hidden style="margin-bottom:14px;"></div>
             <div id="ibp-kpis" class="ibp-kpi-grid"></div>
             <div class="ibp-tabs" role="tablist">
-                <button type="button" class="ibp-tab active" data-ibp-tab="posts">My Promotional Posts</button>
-                <button type="button" class="ibp-tab" data-ibp-tab="invitations">Brand Invitations <span id="ibp-inv-tab-count"></span></button>
-                <button type="button" class="ibp-tab" data-ibp-tab="requests">Direct Brand Requests <span id="ibp-req-tab-count"></span></button>
-                <button type="button" class="ibp-tab" data-ibp-tab="calendar">Content Calendar</button>
-                <button type="button" class="ibp-tab" data-ibp-tab="handles">My Social Media Handles</button>
-                <button type="button" class="ibp-tab" data-ibp-tab="analytics">Promotion Analytics</button>
-                <button type="button" class="ibp-tab" data-ibp-tab="brand-videos">Brand Promo Videos</button>
-                <button type="button" class="ibp-tab" data-ibp-tab="earnings">Payment &amp; Earnings</button>
+                <button type="button" class="ibp-tab active" data-ibp-tab="posts">Posts</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="invitations">Invitations <span id="ibp-inv-tab-count"></span></button>
+                <button type="button" class="ibp-tab" data-ibp-tab="requests">Requests <span id="ibp-req-tab-count"></span></button>
+                <button type="button" class="ibp-tab" data-ibp-tab="calendar">Calendar</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="handles">Handles</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="analytics">Analytics</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="brand-videos">Videos</button>
+                <button type="button" class="ibp-tab" data-ibp-tab="earnings">Earnings</button>
             </div>
             <div id="ibp-tab-body"></div>
 
@@ -245,15 +250,15 @@
                                 <input id="ibp-media-file" type="file" accept=".mp4,.mov,.jpg,.jpeg,.png,.webp">
                                 <input name="mediaUrl" placeholder="Or paste media URL (https://... or /uploads/...)" style="margin-top:4px">
                                 <input type="hidden" name="mediaType" value="VIDEO">
-                                <span id="ibp-media-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-media-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
                             <div class="ibp-field">
                                 <span>Custom Thumbnail (JPG, PNG)</span>
                                 <input id="ibp-thumb-file" type="file" accept=".jpg,.jpeg,.png,.webp">
                                 <input name="thumbnailUrl" placeholder="Or paste thumbnail URL" style="margin-top:4px">
-                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
-                            <div id="ibp-media-preview-box" class="full" hidden style="background:rgba(10,3,5,0.85);border:1px solid rgba(255,214,170,0.22);border-radius:10px;padding:10px;text-align:center"></div>
+                            <div id="ibp-media-preview-box" class="full" hidden style="background:#f9ebe0;border:1px solid rgba(139,26,26,0.20);border-radius:10px;padding:10px;text-align:center"></div>
 
                             <label class="ibp-field full">Caption
                                 <textarea name="caption" rows="2" placeholder="Write post caption..."></textarea>
@@ -265,14 +270,14 @@
                                 <input name="scheduledAt" type="datetime-local">
                             </label>
 
-                            <div class="ibp-field full" style="border:1px solid rgba(255,214,170,0.22);border-radius:12px;padding:12px;background:rgba(255,255,255,0.04)">
-                                <span style="margin-bottom:6px">Multi-Platform Distribution</span>
-                                <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;color:#f3e6e0">
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
+                            <div class="ibp-field full" style="border:1px solid rgba(139,26,26,0.20);border-radius:12px;padding:14px;background:#f9ebe0">
+                                <span style="margin-bottom:8px;color:#8b1a1a">Multi-Platform Distribution</span>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
                                 </div>
                                 <div id="ibp-plat-fields" style="display:grid;gap:10px"></div>
                             </div>
@@ -359,14 +364,10 @@
         }
         if (!box) return;
         const cards = [
-            ['Brand Invitations', pendingInvCount || brandInvs.length, pendingInvCount ? '#fde68a' : '#ffffff', 'invitations'],
-            ['Brand Requests (Offers)', pendingReqCount || reqs.length, pendingReqCount ? '#fda4af' : '#ffffff', 'requests'],
-            ['Total Promotions', s.totalPromotions || 0, '#ffffff', 'posts'],
-            ['Draft Promotions', s.draftPromotions || 0, '#f3dcd4', 'posts'],
-            ['Scheduled Posts', s.scheduledPosts || 0, '#93c5fd', 'calendar'],
-            ['Published Promotions', s.publishedPromotions || 0, '#6ee7b7', 'posts'],
-            ['Pending Brand Approvals', s.pendingApprovals || 0, '#fde68a', 'posts'],
-            ['Completed Campaigns', s.completedCampaigns || 0, '#d8b4fe', 'analytics']
+            ['Invites & Requests', pendingInvCount + pendingReqCount || brandInvs.length + reqs.length, '#6e1111', 'invitations'],
+            ['Total Posts', s.totalPromotions || 0, '#6e1111', 'posts'],
+            ['Scheduled', s.scheduledPosts || 0, '#1d4ed8', 'calendar'],
+            ['Published', s.publishedPromotions || 0, '#166534', 'posts']
         ];
         box.innerHTML = cards.map(([label, val, col, jumpTab]) => `
             <div class="ibp-kpi-card" data-ibp-kpi-jump="${jumpTab}" style="cursor:pointer;">
@@ -413,10 +414,10 @@
                 <div class="ibp-card" style="padding:14px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                         <strong>${esc(v.title)}</strong>
-                        <span style="font-size:0.75rem;color:#fde68a;font-weight:700;">${esc(v.brandName || 'Brand')}</span>
+                        <span style="font-size:0.75rem;color:#6e1111;font-weight:700;">${esc(v.brandName || 'Brand')}</span>
                     </div>
-                    <div style="font-size:0.78rem;color:#e6cdc3;margin-top:2px;">${esc(v.category || 'Brand Promo')}</div>
-                    ${v.description ? `<p style="font-size:0.83rem;color:#f3dcd4;margin:6px 0 0;">${esc(v.description)}</p>` : ''}
+                    <div style="font-size:0.78rem;color:#5c3a36;margin-top:2px;">${esc(v.category || 'Brand Promo')}</div>
+                    ${v.description ? `<p style="font-size:0.83rem;color:#5c3a36;margin:6px 0 0;">${esc(v.description)}</p>` : ''}
                     ${v.videoUrl ? `<video controls preload="metadata" style="width:100%;max-height:220px;border-radius:8px;background:#000;margin-top:8px;" src="${esc(v.videoUrl)}"></video>` : ''}
                 </div>
             `).join('');
@@ -490,7 +491,7 @@
             return;
         }
         body.innerHTML = `
-            <div style="margin-bottom:12px;font-size:13px;color:#f3dcd4;">
+            <div style="margin-bottom:12px;font-size:13px;color:#5c3a36;">
                 Accept a Brand promotion request below to unlock linked promotional post creation, submit drafts directly, or open <strong>+ Create Linked Promo Post</strong> for multi-platform scheduling &amp; metrics.
             </div>
             <div style="display:grid;gap:12px;">
@@ -498,43 +499,43 @@
                     const st = String(r.status || 'REQUEST_SENT').toUpperCase();
                     const paySt = String(r.paymentStatus || 'UNPAID').toUpperCase();
                     const payPillStyle = paySt === 'RELEASED'
-                        ? 'background:rgba(16,185,129,0.22);color:#6ee7b7;border-color:rgba(110,231,183,0.42);'
+                        ? 'background:#dcfce7;color:#166534;border-color:#86efac;'
                         : (paySt === 'ESCROW_FUNDED'
-                            ? 'background:rgba(59,130,246,0.22);color:#bfdbfe;border-color:rgba(147,197,253,0.42);'
-                            : 'background:rgba(255,255,255,0.10);color:#fff7ed;border-color:rgba(255,214,170,0.24);');
+                            ? 'background:#dbeafe;color:#1e40af;border-color:#93c5fd;'
+                            : 'background:#fdf3e7;color:#1c100f;border-color:rgba(139,26,26,0.20);');
                     return `
                     <article class="ibp-card ${r.isBoosted ? 'is-boosted' : ''}" style="padding:16px;">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
                             <div style="min-width:220px;flex:1;">
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                                    ${r.isBoosted ? '<span class="ibp-pill" style="background:rgba(245,158,11,0.92);color:#1a0709;border-color:rgba(253,230,138,0.65);font-weight:800;">★ URGENT FEATURED</span>' : ''}
+                                    ${r.isBoosted ? '<span class="ibp-pill" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;font-weight:800;">★ URGENT FEATURED</span>' : ''}
                                     <span class="ibp-pill">${esc(st.replace(/_/g, ' '))}</span>
                                     <span class="ibp-pill" style="${payPillStyle}">${esc(paySt.replace(/_/g, ' '))}</span>
                                 </div>
-                                <strong style="font-size:15.5px;color:#ffffff;">${esc(r.campaignTitle)}</strong>
-                                <span style="color:#fde68a;font-size:13px;"> &mdash; ${esc(r.brandName || 'Brand Partner')} (${esc(r.requestCode || '')})</span>
-                                <div style="font-size:13px;color:#f3e6e0;margin-top:5px;">
+                                <strong style="font-size:15.5px;color:#6e1111;">${esc(r.campaignTitle)}</strong>
+                                <span style="color:#6e1111;font-size:13px;"> &mdash; ${esc(r.brandName || 'Brand Partner')} (${esc(r.requestCode || '')})</span>
+                                <div style="font-size:13px;color:#3d2422;margin-top:5px;">
                                     Deliverables: <b>${esc(r.deliverables)}</b> &bull; Offer: <b>${money(r.offerAmount)}</b> (${esc(r.offerType || '')})${r.targetLanguage ? ` &bull; ${esc(r.targetLanguage)}` : ''}
                                 </div>
-                                ${r.customBrief ? `<div style="font-size:12.5px;color:#f3dcd4;margin-top:4px;">${esc(r.customBrief)}</div>` : ''}
-                                ${r.mandatoryHashtags ? `<div style="font-size:12.5px;color:#fda4af;margin-top:3px;"><b>Hashtags:</b> ${esc(r.mandatoryHashtags)}</div>` : ''}
-                                ${r.revisionNotes ? `<div style="font-size:12.5px;color:#fecaca;margin-top:3px;"><b>Revision Note:</b> ${esc(r.revisionNotes)}</div>` : ''}
+                                ${r.customBrief ? `<div style="font-size:12.5px;color:#5c3a36;margin-top:4px;">${esc(r.customBrief)}</div>` : ''}
+                                ${r.mandatoryHashtags ? `<div style="font-size:12.5px;color:#b91c1c;margin-top:3px;"><b>Hashtags:</b> ${esc(r.mandatoryHashtags)}</div>` : ''}
+                                ${r.revisionNotes ? `<div style="font-size:12.5px;color:#991b1b;margin-top:3px;"><b>Revision Note:</b> ${esc(r.revisionNotes)}</div>` : ''}
                                 ${r.mediaKitUrl ? `<div style="font-size:12.5px;margin-top:4px;"><a href="${esc(r.mediaKitUrl)}" target="_blank" rel="noopener noreferrer">Open Media Kit / Brief ↗</a></div>` : ''}
                                 ${r.draftUrl ? `<div style="font-size:12.5px;margin-top:3px;"><b>Draft Link:</b> <a href="${esc(r.draftUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.draftUrl)} ↗</a></div>` : ''}
                                 ${r.livePostUrl ? `<div style="font-size:12.5px;margin-top:3px;"><b>Live Post:</b> <a href="${esc(r.livePostUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.livePostUrl)} ↗</a></div>` : ''}
-                                ${r.contractExpiryDate ? `<div style="font-size:12.5px;margin-top:3px;"><b>Contract Expiry:</b> ${esc(r.contractExpiryDate)} ${r.contractExpired ? '<span style="color:#6ee7b7;font-weight:700;">(Expired · Delete Unlocked)</span>' : '<span style="color:#fde68a;font-weight:700;">(Active)</span>'}</div>` : ''}
+                                ${r.contractExpiryDate ? `<div style="font-size:12.5px;margin-top:3px;"><b>Contract Expiry:</b> ${esc(r.contractExpiryDate)} ${r.contractExpired ? '<span style="color:#166534;font-weight:700;">(Expired · Delete Unlocked)</span>' : '<span style="color:#6e1111;font-weight:700;">(Active)</span>'}</div>` : ''}
                             </div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                 ${st === 'REQUEST_SENT' ? `
                                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm ibp-req-resp" data-id="${r.id}" data-act="ACCEPT">Accept Request</button>
-                                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ibp-req-resp" style="border-color:rgba(252,165,165,0.45);color:#fda4af;" data-id="${r.id}" data-act="DECLINE">Decline</button>
+                                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ibp-req-resp" style="border-color:#fca5a5;color:#b91c1c;" data-id="${r.id}" data-act="DECLINE">Decline</button>
                                 ` : ''}
                                 ${['ACCEPTED', 'CHANGES_REQUESTED', 'DRAFT_SUBMITTED', 'APPROVED_LIVE'].includes(st) ? `
                                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm ibp-req-new-post" data-id="${r.id}" data-title="${esc(r.campaignTitle || '')}" data-hashtags="${esc(r.mandatoryHashtags || '')}">+ Create Linked Promo Post</button>
                                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ibp-req-sub" data-id="${r.id}" data-cur="${esc(r.draftUrl || '')}">Submit Direct Link</button>
                                 ` : ''}
                                 ${(r.draftUrl || r.livePostUrl) ? (r.canDeleteVideo
-                                    ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm ibp-req-del" style="border-color:rgba(252,165,165,0.45);color:#fda4af;" data-id="${r.id}">Delete Promotion Video</button>`
+                                    ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm ibp-req-del" style="border-color:#fca5a5;color:#b91c1c;" data-id="${r.id}">Delete Promotion Video</button>`
                                     : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled>${esc(r.contractExpiryDate ? 'Delete Locked until ' + r.contractExpiryDate : 'Delete Locked (No Expiry)')}</button>`) : ''}
                             </div>
                         </div>
@@ -616,7 +617,7 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                     ${statuses.map(st => `<button type="button" class="ew-chip ${state.statusFilter === st ? 'active' : ''}" data-ibp-sf="${st}">${st === 'ALL' ? 'All' : (STATUS_META[st]?.label || st)}</button>`).join('')}
                 </div>
-                <select id="ibp-pf-filter" style="padding:7px 10px;border:1px solid rgba(255,214,170,0.24);border-radius:8px;font-size:12.5px;background:rgba(12,4,6,0.72);color:#fff7ed">
+                <select id="ibp-pf-filter" style="padding:7px 10px;border:1px solid rgba(139,26,26,0.20);border-radius:8px;font-size:12.5px;background:#f9ebe0;color:#1c100f">
                     <option value="ALL">All Platforms</option>
                     <option value="INSTAGRAM" ${state.platformFilter === 'INSTAGRAM' ? 'selected' : ''}>Instagram</option>
                     <option value="YOUTUBE" ${state.platformFilter === 'YOUTUBE' ? 'selected' : ''}>YouTube</option>
@@ -643,26 +644,26 @@
                                 <h3 style="margin:0;font-size:15px">${esc(p.title)}</h3>
                                 ${statusBadge(p.status)}
                             </div>
-                            <div style="font-size:12.5px;color:#f3dcd4">
+                            <div style="font-size:12.5px;color:#5c3a36">
                                 <strong>${esc(p.brandName || 'Independent')}</strong> · ${esc(p.campaignName || 'Unlinked Promotion')}
                             </div>
                             <div style="display:flex;gap:5px;flex-wrap:wrap">
                                 <span class="ibp-pill">${esc(p.category || 'Brand Reel')}</span>
-                                ${plats.map(pl => `<span class="ibp-pill" style="background:rgba(59,130,246,0.22);color:#bfdbfe;border-color:rgba(147,197,253,0.38)">${esc(pl)}</span>`).join('')}
+                                ${plats.map(pl => `<span class="ibp-pill" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd">${esc(pl)}</span>`).join('')}
                             </div>
-                            <div style="font-size:12px;color:#e6cdc3">
+                            <div style="font-size:12px;color:#5c3a36">
                                 Uploaded: ${fmtDate(p.createdAt)} ${p.scheduledAt ? `· Scheduled: <b>${fmtDateTime(p.scheduledAt)}</b>` : ''}
                             </div>
-                            ${p.livePostUrl ? `<div style="font-size:12px"><a href="${esc(p.livePostUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700">Live Post URL ↗</a></div>` : ''}
+                            ${p.livePostUrl ? `<div style="font-size:12px"><a href="${esc(p.livePostUrl)}" target="_blank" rel="noopener" style="color:#6e1111;font-weight:700">Live Post URL ↗</a></div>` : ''}
                             ${showFeedbackBox ? `<div class="ibp-warn-banner" style="margin-top:4px"><strong>Brand Requested Changes:</strong> ${esc(feedback)}</div>` : ''}
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px dashed rgba(255,214,170,0.20)">
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px dashed rgba(139,26,26,0.20)">
                                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-ibp-preview="${p.id}">Preview</button>
                                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-ibp-edit="${p.id}">Edit</button>
                                 <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-ibp-history="${p.id}">History</button>
                                 ${p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-ibp-submit="${p.id}">${p.status === 'CHANGES_REQUESTED' ? 'Resubmit' : 'Submit'}</button>` : ''}
                                 ${p.status !== 'PUBLISHED' && p.status !== 'COMPLETED' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-ibp-publish="${p.id}">Mark Published</button>` : ''}
                                 ${p.status === 'PUBLISHED' || p.status === 'COMPLETED' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-ibp-metrics="${p.id}">Metrics</button>` : ''}
-                                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:rgba(252,165,165,0.45);color:#fda4af" data-ibp-del="${p.id}">Delete</button>
+                                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fca5a5;color:#b91c1c" data-ibp-del="${p.id}">Delete</button>
                             </div>
                         </div>
                     </article>`;
@@ -793,7 +794,7 @@
             const cur = existing[pl] || {};
             if (pl === 'instagram') {
                 return `<div data-plat-box="instagram" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fda4af">Instagram</strong>
+                    <strong style="font-size:12.5px;color:#be185d">Instagram</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Handle<input data-pf="handle" value="${esc(cur.handle || '')}" placeholder="@yourhandle"></label>
                         <label class="ibp-field">Post Type<select data-pf="postType">${['Reel', 'Story', 'Feed Post'].map(t => `<option ${cur.postType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -805,7 +806,7 @@
             }
             if (pl === 'youtube') {
                 return `<div data-plat-box="youtube" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fca5a5">YouTube</strong>
+                    <strong style="font-size:12.5px;color:#b91c1c">YouTube</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Channel Name<input data-pf="channelName" value="${esc(cur.channelName || '')}" placeholder="Channel name"></label>
                         <label class="ibp-field">Video Title<input data-pf="videoTitle" value="${esc(cur.videoTitle || '')}" placeholder="YouTube video title"></label>
@@ -816,7 +817,7 @@
             }
             const label = pl.charAt(0).toUpperCase() + pl.slice(1);
             return `<div data-plat-box="${pl}" class="ibp-plat-subbox">
-                <strong style="font-size:12px;color:#93c5fd">${label}</strong>
+                <strong style="font-size:12.5px;color:#1d4ed8">${label}</strong>
                 <div class="ibp-form-grid" style="margin-top:6px">
                     <label class="ibp-field">Page / Profile Name<input data-pf="pageName" value="${esc(cur.pageName || '')}" placeholder="Page or profile name"></label>
                     <label class="ibp-field">Post Type<input data-pf="postType" value="${esc(cur.postType || '')}" placeholder="Video / Post / Article"></label>
@@ -907,7 +908,7 @@
             <div style="text-align:center;margin-bottom:12px">${mediaHtml}</div>
             <p><strong>Brand / Campaign:</strong> ${esc(p.brandName || 'Independent')} · ${esc(p.campaignName || 'Unlinked')}</p>
             ${p.caption ? `<p><strong>Caption:</strong> ${esc(p.caption)}</p>` : ''}
-            ${p.hashtags ? `<p style="color:#93c5fd">${esc(p.hashtags)}</p>` : ''}
+            ${p.hashtags ? `<p style="color:#1d4ed8">${esc(p.hashtags)}</p>` : ''}
             ${p.livePostUrl ? `<p><a href="${esc(p.livePostUrl)}" target="_blank" rel="noopener">Open Live Post ↗</a></p>` : ''}
         `;
         $('#ibp-info-modal').hidden = false;
@@ -922,13 +923,13 @@
             ${p.brandFeedback ? `<div class="ibp-warn-banner" style="margin-bottom:12px;font-size:13px"><strong>Brand Feedback:</strong> ${esc(p.brandFeedback)}</div>` : ''}
             <div style="display:grid;gap:8px;max-height:300px;overflow-y:auto">
                 ${hist.length ? hist.slice().reverse().map(h => `
-                    <div style="padding:10px;border:1px solid rgba(255,214,170,0.20);background:rgba(255,255,255,0.05);border-radius:10px;font-size:12.5px">
+                    <div style="padding:10px;border:1px solid rgba(139,26,26,0.20);background:#fdf3e7;border-radius:10px;font-size:12.5px">
                         <div style="display:flex;justify-content:space-between;gap:8px">
                             <strong>${esc(String(h.status || '').replaceAll('_', ' '))}</strong>
-                            <span style="color:#fde68a">${fmtDateTime(h.timestamp)}</span>
+                            <span style="color:#6e1111">${fmtDateTime(h.timestamp)}</span>
                         </div>
                         <div style="margin-top:4px">${esc(h.note || '')}</div>
-                        <div style="font-size:11.5px;color:#e6cdc3;margin-top:2px">By: ${esc(h.actor || 'System')}</div>
+                        <div style="font-size:11.5px;color:#5c3a36;margin-top:2px">By: ${esc(h.actor || 'System')}</div>
                     </div>
                 `).join('') : '<div class="ew-empty">No history entries yet.</div>'}
             </div>
@@ -963,7 +964,7 @@
         if (!p) return;
         $('#ibp-info-title').textContent = `Post Performance — ${p.title}`;
         $('#ibp-info-body').innerHTML = `
-            <div style="margin-bottom:10px"><span class="ibp-pill" style="background:rgba(245,158,11,0.22);color:#fde68a;border-color:rgba(253,230,138,0.42)">Self-Reported Metrics</span></div>
+            <div style="margin-bottom:10px"><span class="ibp-pill" style="background:#fef3c7;color:#92400e;border-color:#f59e0b">Self-Reported Metrics</span></div>
             <form id="ibp-metrics-form" class="ibp-form-grid">
                 <label class="ibp-field">Views<input name="viewsCount" type="number" min="0" value="${p.viewsCount || 0}"></label>
                 <label class="ibp-field">Reach<input name="reachCount" type="number" min="0" value="${p.reachCount || 0}"></label>
@@ -1165,11 +1166,11 @@
                     <article class="ibp-card" style="padding:14px 16px">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                             <strong>${esc(h.platform)} · ${esc(h.username)}</strong>
-                            <span class="ibp-pill" style="background:${h.verificationStatus === 'VERIFIED' ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.22)'};color:${h.verificationStatus === 'VERIFIED' ? '#6ee7b7' : '#fde68a'};border-color:${h.verificationStatus === 'VERIFIED' ? 'rgba(110,231,183,0.42)' : 'rgba(253,230,138,0.42)'}">${esc(String(h.verificationStatus).replaceAll('_', ' '))}</span>
+                            <span class="ibp-pill" style="background:${h.verificationStatus === 'VERIFIED' ? '#dcfce7' : '#fef3c7'};color:${h.verificationStatus === 'VERIFIED' ? '#166534' : '#92400e'};border-color:${h.verificationStatus === 'VERIFIED' ? '#86efac' : '#f59e0b'}">${esc(String(h.verificationStatus).replaceAll('_', ' '))}</span>
                         </div>
-                        <div style="font-size:12.5px;color:#f3dcd4;margin-top:6px">Followers: <strong>${Number(h.followerCount || 0).toLocaleString('en-IN')}</strong></div>
+                        <div style="font-size:12.5px;color:#5c3a36;margin-top:6px">Followers: <strong>${Number(h.followerCount || 0).toLocaleString('en-IN')}</strong></div>
                         ${h.profileUrl ? `<div style="font-size:12px;margin-top:4px"><a href="${esc(h.profileUrl)}" target="_blank" rel="noopener">Open Profile ↗</a></div>` : ''}
-                        <div style="margin-top:10px"><button type="button" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:rgba(252,165,165,0.45);color:#fda4af" data-ibp-del-handle="${h.id}">Remove</button></div>
+                        <div style="margin-top:10px"><button type="button" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fca5a5;color:#b91c1c" data-ibp-del-handle="${h.id}">Remove</button></div>
                     </article>
                 `).join('') : '<div class="ew-empty">No social handles added yet.</div>'}
             </div>
@@ -1204,7 +1205,7 @@
         const maxPlatEng = Math.max(1, ...platforms.map(p => Number(p.engagement || 0)));
 
         body.innerHTML = `
-            <div style="margin-bottom:12px"><span class="ibp-pill" style="background:rgba(245,158,11,0.22);color:#fde68a;border-color:rgba(253,230,138,0.42)">Metrics Source: Self-Reported (Manual Updates)</span></div>
+            <div style="margin-bottom:12px"><span class="ibp-pill" style="background:#fef3c7;color:#92400e;border-color:#f59e0b">Metrics Source: Self-Reported (Manual Updates)</span></div>
             <div class="ibp-kpi-grid">
                 <div class="ibp-kpi-card"><div class="ibp-kpi-label">Published Posts</div><div class="ibp-kpi-val">${a.totalPublishedPosts || 0}</div></div>
                 <div class="ibp-kpi-card"><div class="ibp-kpi-label">Views</div><div class="ibp-kpi-val">${Number(a.views || 0).toLocaleString('en-IN')}</div></div>
@@ -1220,7 +1221,7 @@
                     ${monthly.length ? monthly.map(m => `
                         <div style="margin-bottom:8px;font-size:12.5px">
                             <div style="display:flex;justify-content:space-between"><span>${esc(m.month)}</span><strong>${Number(m.views || 0).toLocaleString('en-IN')} views</strong></div>
-                            <div style="height:8px;background:rgba(255,255,255,0.10);border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round((Number(m.views || 0) / maxViews) * 100)}%;background:linear-gradient(90deg,#dc2626,#f59e0b)"></div></div>
+                            <div style="height:8px;background:#fdf3e7;border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round((Number(m.views || 0) / maxViews) * 100)}%;background:linear-gradient(90deg,#dc2626,#f59e0b)"></div></div>
                         </div>
                     `).join('') : '<div class="ew-empty">Publish posts and log metrics to see monthly trends.</div>'}
                 </div>
@@ -1229,7 +1230,7 @@
                     ${platforms.map(p => `
                         <div style="margin-bottom:8px;font-size:12.5px">
                             <div style="display:flex;justify-content:space-between"><span>${esc(p.platform)} (${p.posts || 0} posts)</span><strong>${Number(p.engagement || 0).toLocaleString('en-IN')}</strong></div>
-                            <div style="height:8px;background:rgba(255,255,255,0.10);border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round((Number(p.engagement || 0) / maxPlatEng) * 100)}%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+                            <div style="height:8px;background:#fdf3e7;border-radius:999px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round((Number(p.engagement || 0) / maxPlatEng) * 100)}%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
                         </div>
                     `).join('')}
                 </div>
@@ -1243,8 +1244,8 @@
         body.innerHTML = `
             <div class="ibp-kpi-grid">
                 <div class="ibp-kpi-card"><div class="ibp-kpi-label">Total Earnings</div><div class="ibp-kpi-val">${money(e.totalEarnings)}</div></div>
-                <div class="ibp-kpi-card"><div class="ibp-kpi-label">Pending Escrow / Payouts</div><div class="ibp-kpi-val" style="color:#fde68a">${money(e.pendingEscrow)}</div></div>
-                <div class="ibp-kpi-card"><div class="ibp-kpi-label">Completed Payments</div><div class="ibp-kpi-val" style="color:#6ee7b7">${money(e.completedPayments)}</div></div>
+                <div class="ibp-kpi-card"><div class="ibp-kpi-label">Pending Escrow / Payouts</div><div class="ibp-kpi-val" style="color:#6e1111">${money(e.pendingEscrow)}</div></div>
+                <div class="ibp-kpi-card"><div class="ibp-kpi-label">Completed Payments</div><div class="ibp-kpi-val" style="color:#166534">${money(e.completedPayments)}</div></div>
             </div>
             <div class="ibp-surface-box" style="overflow-x:auto">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -1252,12 +1253,12 @@
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="my-payments">Open Unified Ledger (My Payments) &rarr;</button>
                 </div>
                 ${txs.length ? `<table class="ibp-tx-table" style="width:100%;border-collapse:collapse;font-size:13px">
-                    <thead><tr style="border-bottom:1px solid rgba(255,214,170,0.22);text-align:left;color:#fde68a;font-size:11.5px;text-transform:uppercase">
+                    <thead><tr style="border-bottom:1px solid rgba(139,26,26,0.20);text-align:left;color:#6e1111;font-size:11.5px;text-transform:uppercase">
                         <th style="padding:8px">Reference</th><th style="padding:8px">Brand</th><th style="padding:8px">Campaign</th>
                         <th style="padding:8px">Amount</th><th style="padding:8px">Status</th><th style="padding:8px">Date</th>
                     </tr></thead>
-                    <tbody>${txs.map(t => `<tr style="border-bottom:1px solid rgba(255,214,170,0.12)">
-                        <td style="padding:9px 8px"><code style="color:#fde68a">${esc(t.reference)}</code></td>
+                    <tbody>${txs.map(t => `<tr style="border-bottom:1px solid rgba(139,26,26,0.14)">
+                        <td style="padding:9px 8px"><code style="color:#6e1111">${esc(t.reference)}</code></td>
                         <td style="padding:9px 8px"><strong>${esc(t.brandName)}</strong></td>
                         <td style="padding:9px 8px">${esc(t.campaignName)}</td>
                         <td style="padding:9px 8px"><strong>${money(t.amount)}</strong></td>

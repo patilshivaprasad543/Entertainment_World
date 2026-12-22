@@ -1,17 +1,17 @@
 :root {
-    --ew-topbar-bg: #0f1014;
-    --ew-sidebar-bg: #ffffff;
-    --ew-sidebar-hover: #faf6f2;
-    --ew-sidebar-active: #fff1f2;
-    --ew-crimson: #e11d48;
-    --ew-crimson-hover: #be123c;
-    --ew-gold: #d4a853;
-    --ew-gold-light: #e7c278;
-    --ew-main-bg: #faf7f4;
-    --ew-card-bg: #ffffff;
-    --ew-border: #ece6de;
-    --ew-text: #141418;
-    --ew-text-secondary: #6b7280;
+    --ew-topbar-bg: rgba(255, 253, 249, 0.96);
+    --ew-sidebar-bg: #fffdf9;
+    --ew-sidebar-hover: #fee2e2;
+    --ew-sidebar-active: #fee2e2;
+    --ew-crimson: #b91c1c;
+    --ew-crimson-hover: #8b1a1a;
+    --ew-gold: #b45309;
+    --ew-gold-light: #fde68a;
+    --ew-main-bg: #fdf3e7;
+    --ew-card-bg: #fffdf9;
+    --ew-border: rgba(139, 26, 26, 0.22);
+    --ew-text: #1c100f;
+    --ew-text-secondary: #3d2422;
     --ew-shadow-sm: 0 2px 6px rgba(20, 20, 24, 0.04), 0 1px 2px rgba(20, 20, 24, 0.03);
     --ew-shadow-md: 0 8px 22px rgba(20, 20, 24, 0.07);
     --ew-radius: 14px;
@@ -1353,23 +1353,36 @@ body {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 14px;
-    background: linear-gradient(135deg, #181a1f 0%, #262932 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, #fffdf9 0%, #f9ebe0 58%, #fee2e2 100%);
+    color: #1c100f;
+    border: 1px solid rgba(139, 26, 26, 0.24);
+    border-left: 4px solid #b91c1c;
     border-radius: var(--ew-radius);
     padding: 18px 22px;
     margin-bottom: 24px;
+    box-shadow: 0 6px 18px rgba(139, 26, 26, 0.08);
 }
 
 .ew-plan-banner h3 {
     margin: 0 0 4px;
-    font-size: 1rem;
-    color: var(--ew-gold-light);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #6e1111;
 }
 
 .ew-plan-banner p {
     margin: 0;
-    font-size: 0.86rem;
-    color: #d1d5db;
+    font-size: 0.88rem;
+    color: #3d2422;
+}
+
+.ew-plan-banner ul li {
+    color: #1c100f;
+    font-weight: 500;
+}
+
+.ew-plan-banner ul li::marker {
+    color: #b91c1c;
 }
 
 @media (max-width: 1024px) {

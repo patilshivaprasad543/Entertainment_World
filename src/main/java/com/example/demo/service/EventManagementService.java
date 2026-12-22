@@ -72,6 +72,9 @@ public class EventManagementService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ProfessionalAvailabilitySyncService availabilitySyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionCoordinationRequestRepository coordRequestRepository;
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -127,13 +130,41 @@ public class EventManagementService {
 
     public OrganizerPlanLimits getPlanLimits(UserAccount organizer) {
         UserSubscription sub = subscriptionService.ensureActiveOrDefaultFree(organizer);
-        String tier = sub != null && sub.getPlan() != null ? sub.getPlan().getTier().toUpperCase() : "FREE";
-        String planName = sub != null && sub.getPlan() != null ? sub.getPlan().getPlanName() : "Event Management Free";
-        return switch (tier) {
+        SubscriptionPlan plan = sub != null ? sub.getPlan() : null;
+        String tier = plan != null && plan.getTier() != null ? plan.getTier().toUpperCase(Locale.ROOT) : "FREE";
+        String planName = plan != null && plan.getPlanName() != null ? plan.getPlanName() : "Event Management Basic";
+
+        OrganizerPlanLimits defaults = switch (tier) {
             case "PRO" -> new OrganizerPlanLimits(tier, planName, 20, 500, 10, 100, true, true, "ADVANCED", "DETAILED");
             case "PREMIUM" -> new OrganizerPlanLimits(tier, planName, 5, 100, 3, 20, true, true, "ADVANCED", "DETAILED");
             default -> new OrganizerPlanLimits("FREE", planName, 1, 20, 1, 0, false, false, "BASIC", "BASIC");
         };
+        if (plan == null) {
+            return defaults;
+        }
+        int maxEvents = normalizePlanCap(plan.getUsageLimit(), defaults.maxActiveEvents());
+        int maxTeams = normalizePlanCap(plan.getTeamAccountsLimit(), defaults.maxTeamAccounts());
+        int maxWish = normalizePlanCap(plan.getWishlistLimit(), defaults.maxWishlist());
+        int aiLimit = normalizePlanCap(plan.getAiPracticeLimit(), defaults.aiMatchingLimit());
+        boolean allowTeamBuilder = plan.getTeamAccountsLimit() != null ? maxTeams > 1 : defaults.allowTeamBuilder();
+        boolean allowMultiEvent = plan.getUsageLimit() != null ? maxEvents > 1 : defaults.allowMultiEvent();
+        return new OrganizerPlanLimits(
+                tier,
+                planName,
+                maxEvents,
+                maxWish,
+                maxTeams,
+                aiLimit,
+                allowTeamBuilder,
+                allowMultiEvent,
+                defaults.budgetLevel(),
+                defaults.reportLevel()
+        );
+    }
+
+    private static int normalizePlanCap(Integer dbVal, int fallback) {
+        if (dbVal == null) return fallback;
+        return dbVal < 0 ? Integer.MAX_VALUE : dbVal;
     }
 
     // ==================== DASHBOARD HOME ====================
@@ -167,6 +198,16 @@ public class EventManagementService {
         List<VendorNotification> notifs = notificationRepository.findByRecipientOrderByCreatedAtDesc(org);
         long unreadNotifs = notifs.stream().filter(n -> !n.isReadFlag()).count();
 
+        List<ProductionCoordinationRequest> coordReqs = coordRequestRepository != null
+                ? coordRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(org.getId())
+                : List.of();
+        long castingRequestsCount = coordReqs.stream()
+                .filter(r -> !"PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) && r.getProductionHouse() == null)
+                .count();
+        long productionRequestsCount = coordReqs.stream()
+                .filter(r -> "PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) || r.getProductionHouse() != null)
+                .count();
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("totalEvents", events.size());
         res.put("upcomingEvents", upcoming);
@@ -179,6 +220,8 @@ public class EventManagementService {
         res.put("totalEventBudget", totalBudget);
         res.put("totalPayments", totalPayments);
         res.put("unreadNotifications", unreadNotifs);
+        res.put("castingRequestsCount", castingRequestsCount);
+        res.put("productionRequestsCount", productionRequestsCount);
         res.put("planLimits", limits);
         res.put("upcomingEventsList", events.stream().filter(e -> !e.getEventDate().isBefore(today)).limit(5).map(this::toEventMap).toList());
         res.put("pendingRequests", profBookings.stream()
@@ -1020,6 +1063,9 @@ public class EventManagementService {
     public Map<String, Object> updateEventStatus(UserAccount org, Long id, String status, String reason) {
         Event ev = eventRepository.findByIdAndOrganizer(id, org)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
+        if ("BLOCKED".equalsIgnoreCase(ev.getStatus()) || "SUSPENDED".equalsIgnoreCase(ev.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This event is currently blocked by Admin and cannot be modified.");
+        }
         String st = status == null ? "" : status.trim().toUpperCase();
         if (!Set.of("DRAFT", "PUBLISHED", "ONGOING", "COMPLETED", "CANCELLED").contains(st)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid event status.");
@@ -1182,6 +1228,9 @@ public class EventManagementService {
     public Map<String, Object> publishEventPasses(UserAccount org, Long id, Map<String, Object> body) {
         Event ev = eventRepository.findByIdAndOrganizer(id, org)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
+        if ("BLOCKED".equalsIgnoreCase(ev.getStatus()) || "SUSPENDED".equalsIgnoreCase(ev.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This event is currently blocked by Admin and cannot be modified.");
+        }
         if ("CANCELLED".equalsIgnoreCase(ev.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cancelled events cannot publish passes.");
         }
@@ -1197,8 +1246,9 @@ public class EventManagementService {
             int qty = Integer.parseInt(String.valueOf(body.get("totalQuantity")));
             ev.setPassTotalQuantity(Math.max(1, qty));
         }
-        if (publish && ("COMPLETED".equalsIgnoreCase(ev.getStatus()) || "CANCELLED".equalsIgnoreCase(ev.getStatus()))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot publish passes for a completed or cancelled event.");
+        if (publish && ("COMPLETED".equalsIgnoreCase(ev.getStatus()) || "CANCELLED".equalsIgnoreCase(ev.getStatus())
+                || "BLOCKED".equalsIgnoreCase(ev.getStatus()) || "SUSPENDED".equalsIgnoreCase(ev.getStatus()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot publish passes for a completed, cancelled, or blocked event.");
         }
         Object rawGps = body.get("mapLink") != null ? body.get("mapLink") : body.get("gpsLocation");
         if (rawGps != null && !String.valueOf(rawGps).isBlank()) {
@@ -1240,6 +1290,9 @@ public class EventManagementService {
     public void deleteDraftEvent(UserAccount org, Long id) {
         Event ev = eventRepository.findByIdAndOrganizer(id, org)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
+        if ("BLOCKED".equalsIgnoreCase(ev.getStatus()) || "SUSPENDED".equalsIgnoreCase(ev.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This event is currently blocked by Admin and cannot be modified.");
+        }
         List<UserAccount> affectedPros = profBookingRepository.findByEventOrderByIdDesc(ev).stream()
                 .map(EventProfessionalBooking::getProfessional)
                 .filter(Objects::nonNull)

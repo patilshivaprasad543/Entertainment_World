@@ -791,46 +791,49 @@ button,
 
 .button:not(.secondary):not(.light):not(.upgrade-close),
 .cycle-toggle .button.is-on {
-    background: var(--grad) !important;
+    background: linear-gradient(135deg, #b91c1c 0%, #8b1a1a 100%) !important;
     color: #ffffff !important;
-    border: 0 !important;
-    border-radius: 14px !important;
-    box-shadow: 0 8px 20px -4px rgb(3 105 161 / .45), inset 0 1px 0 rgb(255 255 255 / .28) !important;
+    border: 1px solid #8b1a1a !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 16px rgba(139, 26, 26, 0.22) !important;
 }
 
 .button:not(.secondary):not(.light):not(.upgrade-close):hover:not(:disabled) {
-    filter: brightness(1.08);
-    box-shadow: 0 0 34px 6px rgb(14 165 233 / .7), inset 0 1px 0 rgb(255 255 255 / .4) !important;
+    background: linear-gradient(135deg, #991b1b 0%, #6e1111 100%) !important;
+    filter: none !important;
+    box-shadow: 0 8px 22px rgba(139, 26, 26, 0.30) !important;
+    transform: translateY(-1px);
 }
 
 .button.secondary,
 .button.light,
 .cycle-toggle .button.secondary {
-    background: var(--fill) !important;
-    border: 1px solid var(--line) !important;
-    color: var(--ink) !important;
-    border-radius: 12px !important;
+    background: #fffdf9 !important;
+    border: 1px solid rgba(139, 26, 26, 0.30) !important;
+    color: #6e1111 !important;
+    border-radius: 10px !important;
     box-shadow: none !important;
 }
 
 .button.secondary:hover:not(:disabled),
 .button.light:hover:not(:disabled),
 .cycle-toggle .button.secondary:hover:not(:disabled) {
-    background: rgb(255 255 255 / .88) !important;
-    border-color: var(--a1) !important;
-    color: var(--head) !important;
-    box-shadow: 0 0 18px var(--glow2) !important;
+    background: #fee2e2 !important;
+    border-color: #b91c1c !important;
+    color: #5e0b0b !important;
+    box-shadow: 0 4px 12px rgba(139, 26, 26, 0.12) !important;
 }
 
 .brand-hero-actions .button.secondary {
-    background: rgb(255 255 255 / .18) !important;
-    color: #ffffff !important;
-    border-color: rgb(255 255 255 / .38) !important;
+    background: #fffdf9 !important;
+    color: #6e1111 !important;
+    border: 1px solid rgba(139, 26, 26, 0.30) !important;
 }
 
 .brand-hero-actions .button.secondary:hover:not(:disabled) {
-    background: rgb(255 255 255 / .28) !important;
-    color: #ffffff !important;
+    background: #fee2e2 !important;
+    color: #5e0b0b !important;
+    border-color: #b91c1c !important;
 }
 
 button:active,

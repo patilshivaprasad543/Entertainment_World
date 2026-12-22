@@ -600,6 +600,115 @@
     }
 
     function buildSignedContractHtml(c) {
+        const isTwoParty = Boolean(c.firstPartyName || c.secondPartyName || c.contractNumber || c.acceptedByFirstParty !== undefined || c.acceptedBySecondParty !== undefined);
+        const fmtDt = (raw) => {
+            const s = String(raw || '').trim();
+            return s ? s.replace('T', ' ').replace(/\.\d+$/, '').slice(0, 19) : '';
+        };
+
+        if (isTwoParty) {
+            const title = c.title || c.contractTitle || `Platform Agreement (${c.contractNumber || ''})`;
+            const ctrNo = c.contractNumber || c.contractCode || '—';
+            const status = String(c.status || c.contractStatus || 'ACTIVE').toUpperCase();
+            const firstParty = c.firstPartyName || c.companyName || 'First Party';
+            const secondParty = c.secondPartyName || c.signedBy || c.actorSignatureName || 'Second Party';
+            const firstRole = c.firstPartyRole || 'First Party';
+            const secondRole = c.secondPartyRole || 'Second Party';
+            const firstEmail = c.firstPartyEmail || '';
+            const secondEmail = c.secondPartyEmail || '';
+            const firstSigned = Boolean(c.acceptedByFirstParty);
+            const secondSigned = Boolean(c.acceptedBySecondParty);
+            const firstSigAt = fmtDt(c.firstPartySignedAt || (firstSigned ? c.createdAt : ''));
+            const secondSigAt = fmtDt(c.secondPartySignedAt || (secondSigned ? c.acceptedAt : ''));
+            const firstSigName = c.firstPartySignatureName || firstParty;
+            const secondSigName = c.secondPartySignatureName || secondParty;
+            const firstSigImg = c.firstPartySignatureData || '';
+            const secondSigImg = c.secondPartySignatureData || c.signedData || c.actorSignatureData || '';
+            const amount = Number(c.agreedAmount ?? c.amount ?? c.compensationAmount ?? 0);
+            const paidAmount = c.paidAmount !== undefined ? Number(c.paidAmount) : null;
+            const pendingAmount = c.pendingAmount !== undefined ? Number(c.pendingAmount) : null;
+            const bothSigned = firstSigned && secondSigned;
+            const sigSummary = bothSigned ? 'BOTH PARTIES SIGNED' : (firstSigned || secondSigned ? 'PARTIALLY SIGNED (1/2)' : 'AWAITING SIGNATURES');
+            const badgeBg = bothSigned ? '#dcfce7' : '#fef3c7';
+            const badgeColor = bothSigned ? '#166534' : '#92400e';
+            const scheduleText = (c.startDate || c.endDate)
+                ? `${c.startDate || 'TBD'} → ${c.endDate || 'TBD'}`
+                : (c.shootingDates || 'As scheduled');
+
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>${esc(title)} — Agreement</title>
+    <style>
+        @page { size: A4; margin: 15mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; background: #fff; line-height: 1.5; }
+        .doc { max-width: 780px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
+        .doc-head { background: linear-gradient(135deg, #450a0a, #7f1d1d); color: #fff; padding: 24px 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+        .doc-badge { padding: 5px 12px; border-radius: 999px; background: ${badgeBg}; color: ${badgeColor}; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+        .doc-body { padding: 24px 28px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .box { background: #fffaf5; border: 1px solid #ead8c5; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+        .lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #7c2d12; margin-bottom: 4px; }
+        .terms { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px 15px; margin-bottom: 14px; font-size: 12.5px; white-space: pre-wrap; }
+        .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border-top: 2px solid #ead8c5; padding-top: 18px; margin-top: 18px; }
+        .sig-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #fff; }
+        .sig-card.signed { border-color: #86efac; background: #f0fdf4; }
+        .sig-img { max-height: 60px; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; background: #fff; margin-top: 8px; display: block; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+        .pill.ok { background: #dcfce7; color: #166534; }
+        .pill.wait { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body>
+    <div class="doc">
+        <div class="doc-head">
+            <div>
+                <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#fde68a;">Entertainment World • Executed Contract Agreement</div>
+                <h1 style="margin:6px 0 4px;font-size:21px;">${esc(title)}</h1>
+                <div style="font-size:12px;color:#fed7aa;">Contract No: <strong>${esc(ctrNo)}</strong> &bull; Module: ${esc(c.relatedModule || c.contractType || 'PLATFORM')} &bull; Status: ${esc(status)}</div>
+            </div>
+            <span class="doc-badge">${esc(sigSummary)}</span>
+        </div>
+        <div class="doc-body">
+            <div class="grid">
+                <div class="box"><div class="lbl">First Party (${esc(firstRole)})</div><strong>${esc(firstParty)}</strong>${firstEmail ? `<div style="font-size:12px;color:#475569;">${esc(firstEmail)}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Second Party (${esc(secondRole)})</div><strong>${esc(secondParty)}</strong>${secondEmail ? `<div style="font-size:12px;color:#475569;">${esc(secondEmail)}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Agreed Amount</div><strong>${esc(fmtInr(amount))}</strong>${paidAmount !== null ? `<div style="font-size:12px;color:#166534;">Paid: ${esc(fmtInr(paidAmount))}${pendingAmount > 0 ? ` • Pending: ${esc(fmtInr(pendingAmount))}` : ''}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Schedule / Term</div><strong>${esc(scheduleText)}</strong>${c.createdAt ? `<div style="font-size:12px;color:#475569;">Created: ${esc(fmtDt(c.createdAt))}</div>` : ''}</div>
+            </div>
+            ${c.serviceDetails ? `<div class="terms"><div class="lbl">Scope of Work / Service Details</div><div>${esc(c.serviceDetails)}</div></div>` : ''}
+            ${c.deliverables ? `<div class="terms"><div class="lbl">Deliverables</div><div>${esc(c.deliverables)}</div></div>` : ''}
+            ${c.paymentTerms ? `<div class="terms"><div class="lbl">Payment Terms / Milestones</div><div>${esc(c.paymentTerms)}</div></div>` : ''}
+            <div class="terms"><div class="lbl">Terms &amp; Conditions</div><div>${esc(c.termsAndConditions || c.conditions || 'Standard Entertainment World two-party service agreement terms apply.')}</div></div>
+            ${c.terminationTerms ? `<div class="terms"><div class="lbl">Cancellation / Termination Policy</div><div>${esc(c.terminationTerms)}</div></div>` : ''}
+            <div class="sig-grid">
+                <div class="sig-card ${firstSigned ? 'signed' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span class="lbl" style="margin:0;">First Party Signature</span>
+                        <span class="pill ${firstSigned ? 'ok' : 'wait'}">${firstSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;margin-top:6px;">${esc(firstSigName)}</div>
+                    <div style="font-size:11.5px;color:#475569;">${firstSigned ? `Signed on ${esc(firstSigAt || 'Recorded')}` : 'Awaiting digital signature / acceptance'}</div>
+                    ${firstSigImg ? `<img src="${esc(firstSigImg)}" alt="First Party Signature" class="sig-img">` : ''}
+                </div>
+                <div class="sig-card ${secondSigned ? 'signed' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span class="lbl" style="margin:0;">Second Party Signature</span>
+                        <span class="pill ${secondSigned ? 'ok' : 'wait'}">${secondSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;margin-top:6px;">${esc(secondSigName)}</div>
+                    <div style="font-size:11.5px;color:#475569;">${secondSigned ? `Signed on ${esc(secondSigAt || 'Recorded')}` : 'Awaiting digital signature / acceptance'}</div>
+                    ${secondSigImg ? `<img src="${esc(secondSigImg)}" alt="Second Party Signature" class="sig-img">` : ''}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>`;
+        }
+
         const title = c.title || c.contractTitle || 'Studio Artist Agreement';
         const studio = c.companyName || c.subtitle || 'Casting Studio';
         const project = c.projectTitle || 'Movie Project';

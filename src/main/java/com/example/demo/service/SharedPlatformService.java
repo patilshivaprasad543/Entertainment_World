@@ -67,6 +67,9 @@ public class SharedPlatformService {
     private final ArtistProfileRepository artistProfileRepository;
     private final AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepository;
+
     public SharedPlatformService(
             VendorNotificationRepository notificationRepository,
             ChatMessageRepository chatMessageRepository,
@@ -246,16 +249,23 @@ public class SharedPlatformService {
         campaignPartRepository.findByBrandOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getProfessional()));
         campaignPartRepository.findByProfessionalOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getBrand()));
 
-        // Casting Studio <-> Event Manager Production Coordination Requests
+        // Casting Studio / Production House <-> Event Manager Production Coordination Requests
         if (me.getRole() == UserRole.CASTING && me.getEmail() != null) {
             castingCompanyRepository.findByCompanyEmailIgnoreCase(me.getEmail()).ifPresent(company ->
                     productionCoordinationRequestRepository.findByCompanyIdOrderByCreatedAtDescIdDesc(company.getId())
                             .forEach(r -> addPartnerId(ids, me, r.getEventManager())));
         }
+        if (me.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+            productionHouseRepository.findByUserAccountId(me.getId()).ifPresent(ph ->
+                    productionCoordinationRequestRepository.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())
+                            .forEach(r -> addPartnerId(ids, me, r.getEventManager())));
+        }
         if (me.getRole() == UserRole.EVENT_MANAGEMENT) {
             productionCoordinationRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(me.getId())
                     .forEach(r -> {
-                        if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
+                        if (r.getProductionHouse() != null) {
+                            addPartnerId(ids, me, r.getProductionHouse().getUserAccount());
+                        } else if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
                             userAccountRepository.findByEmailAndRole(r.getCompany().getCompanyEmail(), UserRole.CASTING)
                                     .ifPresent(cu -> addPartnerId(ids, me, cu));
                         }
@@ -330,9 +340,11 @@ public class SharedPlatformService {
             });
         }
 
-        // Admin <-> Support Ticket Creators
+        // Admin can message any non-admin active user across all portals
         if (me.getRole() == UserRole.ADMIN) {
-            supportTicketRepository.findAllByOrderByCreatedAtDesc().forEach(t -> addPartnerId(ids, me, t.getUser()));
+            userAccountRepository.findAll().stream()
+                    .filter(u -> u.getRole() != null && u.getRole() != UserRole.ADMIN && !u.isSuspended())
+                    .forEach(u -> ids.add(u.getId()));
         } else if (!supportTicketRepository.findByUserOrderByCreatedAtDesc(me).isEmpty()) {
             userAccountRepository.findByRoleInOrderByIdDesc(List.of(UserRole.ADMIN))
                     .forEach(adm -> addPartnerId(ids, me, adm));
@@ -343,6 +355,9 @@ public class SharedPlatformService {
 
     private static boolean isWorkflowRolePairAllowed(UserAccount me, UserAccount other) {
         if (me == null || other == null || me.getRole() == null || other.getRole() == null) {
+            return true;
+        }
+        if (me.getRole() == UserRole.ADMIN || other.getRole() == UserRole.ADMIN) {
             return true;
         }
         boolean meCasting = me.getRole() == UserRole.CASTING;
@@ -362,7 +377,7 @@ public class SharedPlatformService {
         return userAccountRepository.findAllById(connectedIds).stream()
                 .filter(u -> !u.getId().equals(me.getId()))
                 .filter(u -> !u.isSuspended())
-                .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED)
+                .filter(u -> me.getRole() == UserRole.ADMIN || u.getVerificationStatus() == VerificationStatus.APPROVED)
                 .filter(u -> isWorkflowRolePairAllowed(me, u))
                 .filter(u -> rNorm.isEmpty() || u.getRole().name().equalsIgnoreCase(rNorm))
                 .filter(u -> qNorm.isEmpty()
@@ -483,10 +498,12 @@ public class SharedPlatformService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Messages can only be sent from the currently logged-in account.");
         }
-        Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
-        if (!connectedIds.contains(partnerId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "You can only message users connected to you through an active workflow.");
+        if (me.getRole() != UserRole.ADMIN) {
+            Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
+            if (!connectedIds.contains(partnerId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "You can only message users connected to you through an active workflow.");
+            }
         }
         UserAccount recipient = userAccountRepository.findById(partnerId)
                 .filter(u -> !u.isSuspended())

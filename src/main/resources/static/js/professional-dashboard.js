@@ -93,14 +93,38 @@
         toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
     }
 
+    async function assertProSessionRole() {
+        const res = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Your session expired. Please sign in as Professional again.');
+        }
+        const sessionUser = await res.json().catch(() => null);
+        const role = String(sessionUser?.role || '').trim().toUpperCase();
+        if (role && role !== 'ACTOR' && role !== 'INFLUENCER') {
+            throw new Error(`Your browser session switched to ${sessionUser?.displayName || role} in another tab. Please sign in as Professional again (or use an Incognito window for multiple portals at once).`);
+        }
+        return sessionUser;
+    }
+
     async function api(url, options = {}) {
-        const res = await fetch(url, { credentials: 'same-origin', ...options });
+        const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...options });
         if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/unified-login.html';
             throw new Error('Authentication required');
         }
         const ct = res.headers.get('content-type') || '';
         const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (res.status === 403) {
+            const msg = String(data.message || data.error || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/unified-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            const err = new Error(msg || 'Action restricted by current plan or permissions');
+            err.status = res.status;
+            throw err;
+        }
         if (!res.ok) {
             const err = new Error(data.message || data.error || `Request failed (${res.status})`);
             err.status = res.status;
@@ -113,7 +137,7 @@
         const active = state.subData?.activeSubscription;
         const pu = state.overview?.planUsage || {};
         const tier = String(pu.tier || active?.tier || 'FREE').toUpperCase();
-        const planName = pu.planName || active?.planName || 'Professional Free';
+        const planName = pu.planName || active?.planName || 'Professional Basic';
         const isPro = tier === 'PRO';
         const isPremiumOrPro = isPro || tier === 'PREMIUM';
 
@@ -255,7 +279,11 @@
             btn.classList.toggle('active', btn.dataset.view === viewName);
         });
         document.querySelectorAll('.ew-view[data-view-panel]').forEach((panel) => {
-            panel.classList.toggle('active', panel.dataset.viewPanel === viewName);
+            const isActive = panel.dataset.viewPanel === viewName;
+            panel.classList.toggle('active', isActive);
+            if (panel.dataset.viewPanel === 'applications') {
+                panel.hidden = !isActive;
+            }
         });
         closeMobileSidebar();
         closePopovers();
@@ -273,11 +301,43 @@
                 window.__ewReloadProBrandsBridge?.();
             }
         }
+        if (viewName === 'plans') {
+            api('/api/subscriptions/my', { cache: 'no-store' })
+                .then((subs) => {
+                    if (subs && typeof subs === 'object') {
+                        state.subData = subs;
+                        renderPlans();
+                        renderKpisAndUsage();
+                    }
+                })
+                .catch(() => {});
+        }
         if (viewName === 'network' || viewName === 'categories') {
             reloadNetworkAndDirectory().catch(() => {});
         }
         if (viewName === 'my-payments') {
             loadAllMyPayments().catch(() => {});
+        }
+        if (viewName === 'wishlist') {
+            renderWishlist();
+            api('/api/platform/wishlist', { cache: 'no-store' })
+                .then((wish) => {
+                    if (Array.isArray(wish)) {
+                        state.wishlist = wish;
+                        renderWishlist();
+                        renderKpisAndUsage();
+                    }
+                })
+                .catch(() => {});
+        }
+        if (viewName === 'career') {
+            renderCareerTools();
+        }
+        if (viewName === 'buy-event-passes') {
+            window.EWProEventPasses?.load?.();
+        }
+        if (viewName === 'promo-videos-hub') {
+            window.EWProPromoVideos?.load?.();
         }
         window.EW_PRO_MODULES?.onViewChange?.(viewName);
         if (viewName === 'brand-promotions') {
@@ -1711,15 +1771,14 @@
     function setAppsScope(scope) {
         const nextScope = scope || 'all';
         state.filters.appsScope = nextScope;
+        state.filters.appsPreset = 'ALL';
         document.querySelectorAll('[data-apps-scope]').forEach((tab) => {
             const active = tab.dataset.appsScope === nextScope;
             tab.classList.toggle('active', active);
             tab.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         syncAppsViewVisibility();
-        if (state.filters.appsView === 'board' || state.filters.appsView === 'table') {
-            renderAllApplications();
-        }
+        renderApplicationsHistory();
     }
 
     function exportUnifiedApplicationsCsv(rows) {
@@ -1768,7 +1827,7 @@
             searchInp.dataset.bound = '1';
             searchInp.addEventListener('input', () => {
                 state.filters.appsSearch = searchInp.value || '';
-                renderAllApplications();
+                renderApplicationsHistory();
             });
         }
         const stSel = $('#apps-status-filter');
@@ -1776,7 +1835,7 @@
             stSel.dataset.bound = '1';
             stSel.addEventListener('change', () => {
                 state.filters.appsStatus = stSel.value || 'ALL';
-                renderAllApplications();
+                renderApplicationsHistory();
             });
         }
         const sortSel = $('#apps-sort-select');
@@ -2358,7 +2417,7 @@
                 updatedAt: formatEventTimestamp(b.updatedAt || b.appliedAt) || '—',
                 notes: b.notes || '',
                 primaryActionLabel: b.nextAction,
-                onPrimaryAction: () => switchView('brand-campaigns')
+                onPrimaryAction: () => switchView('brand-promotions')
             };
             return {
                 uid,
@@ -2752,6 +2811,158 @@
         });
     }
 
+    function renderSimpleAppsList(rows) {
+        const box = $('#apps-simple-list');
+        if (!box) return;
+        const list = Array.isArray(rows) ? rows : [];
+        if (!list.length) {
+            box.innerHTML = `<div class="ew-simple-app-empty">No applications match this filter. <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" id="apps-simple-reset-btn" style="margin-left:8px;">Reset Filters</button></div>`;
+            $('#apps-simple-reset-btn')?.addEventListener('click', () => {
+                state.filters.appsScope = 'all';
+                state.filters.appsStatus = 'ALL';
+                state.filters.appsSearch = '';
+                state.filters.appsPreset = 'ALL';
+                if ($('#apps-unified-search')) $('#apps-unified-search').value = '';
+                if ($('#apps-status-filter')) $('#apps-status-filter').value = 'ALL';
+                document.querySelectorAll('[data-apps-scope]').forEach((t) => {
+                    const active = t.dataset.appsScope === 'all';
+                    t.classList.toggle('active', active);
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                renderApplicationsHistory();
+            });
+            return;
+        }
+        const scopeLabel = {
+            casting: 'Casting',
+            brands: 'Brand',
+            auditions: 'Audition',
+            events: 'Event'
+        };
+        const fmtStatus = (s) => String(s || 'Applied')
+            .replaceAll('_', ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (c) => c.toUpperCase());
+        const fmtDate = (d) => {
+            if (!d) return '';
+            const iso = String(d).slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return String(d);
+            const dt = new Date(`${iso}T00:00:00`);
+            if (Number.isNaN(dt.getTime())) return iso;
+            return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        };
+        const renderField = (label, value, isLink) => {
+            if (!value || value === '—') return '';
+            if (isLink && /^https?:\/\//i.test(String(value).trim())) {
+                const url = String(value).trim();
+                return `<div class="ew-simple-kv"><span>${escapeHtml(label)}</span><a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="ew-simple-link">${escapeHtml(url)}</a></div>`;
+            }
+            return `<div class="ew-simple-kv"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+        };
+        const byUid = new Map(list.map((x) => [x.uid, x]));
+        box.innerHTML = list.map((item) => {
+            const raw = item.raw || {};
+            const typeTxt = scopeLabel[item.scope] || 'Application';
+            const stTxt = raw._isGiven ? 'Attended / Given' : fmtStatus(item.status);
+            const bClass = item.stageInfo?.badge || 'applied';
+
+            const kvs = [];
+            if (item.scope === 'casting') {
+                kvs.push(renderField('Studio', item.partnerName));
+                kvs.push(renderField('Role', item.roleOrType));
+                kvs.push(renderField('Location', item.location));
+                kvs.push(renderField('Fee / Budget', item.compDisplay));
+                kvs.push(renderField('Applied On', item.appliedAt));
+                kvs.push(renderField('Last Updated', item.updatedAt));
+            } else if (item.scope === 'auditions') {
+                const dtParts = [fmtDate(raw.auditionDate), raw.auditionTime].filter(Boolean).join(' • ');
+                kvs.push(renderField('Studio', item.partnerName));
+                kvs.push(renderField('Role', item.roleOrType));
+                kvs.push(renderField('Date & Time', dtParts));
+                kvs.push(renderField('Mode', raw.auditionMode || 'Online'));
+                kvs.push(renderField('Venue / Link', raw.locationOrLink, true));
+                kvs.push(renderField('Stage', raw.projectStage));
+                if (raw.createdAt || raw.invitedAt) {
+                    kvs.push(renderField('Invite Received', formatEventTimestamp(raw.invitedAt || raw.createdAt)));
+                }
+            } else if (item.scope === 'events') {
+                kvs.push(renderField('Organizer', item.partnerName));
+                kvs.push(renderField('Event Date', fmtDate(raw.eventDate)));
+                kvs.push(renderField('Location', item.location));
+                kvs.push(renderField('Fee', item.compDisplay));
+                kvs.push(renderField('Booking Ref', raw.bookingCode));
+            } else {
+                kvs.push(renderField('Brand', item.partnerName));
+                kvs.push(renderField('Location', item.location));
+                kvs.push(renderField('Proposed Fee', item.compDisplay));
+                kvs.push(renderField('Applied / Updated', item.updatedAt || item.appliedAt));
+            }
+
+            const noteTxt = String(raw.message || raw.coverMessage || raw.notes || '').trim();
+            const countdownHtml = item.countdown?.label
+                ? `<span class="ew-simple-countdown">${escapeHtml(item.countdown.label)}</span>`
+                : '';
+
+            let reviewHtml = '';
+            if (item.scope === 'casting' && raw.applicationId) {
+                reviewHtml = renderReviewBadgeOrAction('MOVIE', raw.applicationId, Boolean(raw.reviewEligible), item.title, `${item.partnerName} • ${item.roleOrType}`);
+            } else if (item.scope === 'events' && raw.id) {
+                reviewHtml = renderReviewBadgeOrAction('EVENT', raw.id, Boolean(raw.reviewEligible), item.title, `${item.partnerName} • ${raw.eventDate || ''}`);
+            }
+
+            let primaryBtn = '';
+            if (item.scope === 'casting' && raw.companyId) {
+                primaryBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm ew-simple-company-btn" data-company-id="${escapeHtml(raw.companyId)}">Company Profile</button>`;
+            } else if (item.scope === 'auditions') {
+                primaryBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="audition-invitations">Manage Invites</button>`;
+            } else if (item.scope === 'brands') {
+                primaryBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="brand-promotions">${escapeHtml(raw.nextAction || 'Open Brand')}</button>`;
+            }
+
+            return `
+            <article class="ew-simple-app-row" data-simple-uid="${escapeHtml(item.uid)}">
+                <div class="ew-simple-card-head">
+                    <div class="ew-simple-app-top">
+                        <span class="ew-simple-type is-${escapeHtml(item.scope || 'casting')}">${escapeHtml(typeTxt)}</span>
+                        <strong class="ew-simple-title">${escapeHtml(item.title || 'Untitled')}</strong>
+                        ${item.roleOrType && item.scope !== 'casting' ? `<span class="ew-simple-role">· ${escapeHtml(item.roleOrType)}</span>` : ''}
+                    </div>
+                    <div class="ew-simple-badges">
+                        ${countdownHtml}
+                        <span class="ew-badge ${escapeHtml(bClass)}">${escapeHtml(stTxt)}</span>
+                    </div>
+                </div>
+                <div class="ew-simple-kv-grid">${kvs.join('')}</div>
+                ${noteTxt ? `<div class="ew-simple-note">${escapeHtml(noteTxt)}</div>` : ''}
+                ${reviewHtml}
+                <div class="ew-simple-actions">
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ew-simple-view-btn" data-simple-uid="${escapeHtml(item.uid)}">View Full Details</button>
+                    ${primaryBtn}
+                </div>
+            </article>`;
+        }).join('');
+
+        bindReviewButtons(box);
+        box.querySelectorAll('.ew-simple-view-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                byUid.get(btn.dataset.simpleUid)?.openDetail();
+            });
+        });
+        box.querySelectorAll('.ew-simple-company-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openCompanyProfileForApplication(btn.dataset.companyId);
+            });
+        });
+        box.querySelectorAll('[data-goto-view]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                switchView(btn.dataset.gotoView);
+            });
+        });
+    }
+
     function renderApplicationsHistory() {
         const todayIso = getLocalTodayIso();
         const { castingItems, brandItems, auditionItems, eventItems, allUnified } = state._pipelineData || buildUnifiedPipelineData(todayIso);
@@ -2826,6 +3037,7 @@
         }));
         state._lastFilteredUnifiedApps = scopedFiltered;
         syncAppsViewVisibility();
+        renderSimpleAppsList(scopedFiltered);
         renderAdvancedKanbanOrTable(scopedFiltered);
 
         // Brand Applications Section
@@ -2861,7 +3073,7 @@
                     ${b.notes ? `<p class="ew-app-note ew-aud-note">${escapeHtml(b.notes)}</p>` : ''}
                     <div class="ew-aud-actions">
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm view-brand-app-detail" data-brand-uid="${escapeHtml(item.uid)}">Inspect Details</button>
-                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="brand-campaigns">${escapeHtml(b.nextAction)}</button>
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="brand-promotions">${escapeHtml(b.nextAction)}</button>
                     </div>
                 </article>`;
             }).join('') : '<div class="ew-panel ew-aud-empty"><p>No Brand Campaign or Direct Hire applications match this filter. Explore open brand collaborations in Brand Campaigns.</p></div>';
@@ -4662,13 +4874,11 @@
         if (!matchedEvents.length) {
             box.innerHTML = '<div class="ew-panel"><p>No event invitations match your current filters.</p></div>';
         } else {
-            const sortedEvents = [...matchedEvents].sort((a, b) => {
-                const ta = tsMillis(a.createdAt || a.invitedAt || a.updatedAt);
-                const tb = tsMillis(b.createdAt || b.invitedAt || b.updatedAt);
-                return (tb - ta) || (Number(b.id || 0) - Number(a.id || 0));
-            });
-            sortedEvents.forEach((item) => {
-                box.appendChild(buildEventInvitationCard(item));
+            const combinedEvents = [...matchedEvents]
+                .map((item) => ({ kind: 'EVENT', item, ts: tsMillis(item.createdAt || item.invitedAt || item.updatedAt) }))
+                .sort((a, b) => (b.ts - a.ts) || (Number(b.item.id || 0) - Number(a.item.id || 0)));
+            combinedEvents.forEach((entry) => {
+                box.appendChild(buildEventInvitationCard(entry.item));
             });
         }
 
@@ -4957,17 +5167,23 @@
     function renderWishlist() {
         const box = $('#wishlist-list');
         const badge = $('#wishlist-nav-badge');
-        if (badge) badge.textContent = String(state.wishlist.length);
+        const items = Array.isArray(state.wishlist) ? state.wishlist : [];
+        if (badge) {
+            badge.textContent = String(items.length);
+            badge.hidden = items.length === 0;
+        }
         if (!box) return;
-        if (!state.wishlist.length) {
+        if (!items.length) {
             box.innerHTML = '<div class="ew-panel" style="grid-column:1/-1;"><p>Your wishlist is empty. Save casting calls or brand campaigns from Opportunities.</p></div>';
             return;
         }
-        const appliedProjectIds = new Set(state.applications.map((a) => String(a.backendProjectId)));
-        const wishKeys = new Set(state.wishlist.map((w) => `${w.itemType}:${w.targetId}`));
+        const apps = Array.isArray(state.applications) ? state.applications : [];
+        const opps = Array.isArray(state.opportunities) ? state.opportunities : [];
+        const appliedProjectIds = new Set(apps.map((a) => String(a.backendProjectId)));
+        const wishKeys = new Set(items.map((w) => `${w.itemType}:${w.targetId}`));
         box.innerHTML = '';
-        state.wishlist.forEach((item) => {
-            const opp = (state.opportunities || []).find((o) => {
+        items.forEach((item) => {
+            const opp = opps.find((o) => {
                 const oType = o.sourceType === 'BRAND' ? 'BRAND_CAMPAIGN' : 'CASTING_PROJECT';
                 const oTarget = o.sourceType === 'BRAND' ? o.campaignId : o.backendProjectId;
                 return oType === item.itemType && String(oTarget) === String(item.targetId);
@@ -4979,6 +5195,7 @@
                     await api(`/api/platform/wishlist/${item.id}`, { method: 'DELETE' });
                     state.wishlist = await api('/api/platform/wishlist');
                     renderWishlist();
+                    renderKpisAndUsage();
                     renderOpportunities();
                     renderOverviewOpportunities();
                     renderAuditionCastingCalls();
@@ -4990,18 +5207,22 @@
             };
 
             if (opp) {
-                const card = buildOpportunityCard(opp, appliedProjectIds, wishKeys);
-                const wishBtn = card.querySelector('.save-wish-btn');
-                if (wishBtn) {
-                    const removeBtn = document.createElement('button');
-                    removeBtn.type = 'button';
-                    removeBtn.className = 'ew-btn ew-btn-outline ew-btn-sm';
-                    removeBtn.textContent = 'Remove';
-                    removeBtn.addEventListener('click', () => removeFromWishlist(removeBtn));
-                    wishBtn.replaceWith(removeBtn);
+                try {
+                    const card = buildOpportunityCard(opp, appliedProjectIds, wishKeys);
+                    const wishBtn = card.querySelector('.save-wish-btn');
+                    if (wishBtn) {
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'ew-btn ew-btn-outline ew-btn-sm';
+                        removeBtn.textContent = 'Remove';
+                        removeBtn.addEventListener('click', () => removeFromWishlist(removeBtn));
+                        wishBtn.replaceWith(removeBtn);
+                    }
+                    box.appendChild(card);
+                    return;
+                } catch (err) {
+                    console.warn('Wishlist opportunity card fallback:', err);
                 }
-                box.appendChild(card);
-                return;
             }
 
             const isBrand = item.itemType === 'BRAND_CAMPAIGN';
@@ -5016,7 +5237,7 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <span class="module-tag">${escapeHtml(isBrand ? 'Brand Campaign' : 'Casting Call')}</span>
                 </div>
-                <h3>${escapeHtml(item.title)}</h3>
+                <h3>${escapeHtml(item.title || 'Saved Opportunity')}</h3>
                 <div class="ew-app-meta">${escapeHtml(item.subtitle || '')}</div>
                 <p class="ew-app-note">Full opportunity details are currently unavailable or this opportunity has closed.</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
@@ -5162,21 +5383,22 @@
             `;
         }
 
+        const reqSec = $('#net-sec-requests');
+        const activeNetTab = document.querySelector('[data-net-tab].active')?.dataset?.netTab || 'all';
+        if (reqSec && activeNetTab === 'all') {
+            reqSec.hidden = (incoming.length + outgoing.length) === 0;
+        }
+
         const reqBox = $('#network-requests-list');
         if (reqBox) {
             reqBox.innerHTML = '';
             if (!incoming.length && !outgoing.length) {
-                reqBox.innerHTML = '<div class="ew-panel"><p>No pending connection requests right now. Send a request below to connect.</p></div>';
+                reqBox.innerHTML = '<div class="ew-simple-app-empty">No pending connection requests.</div>';
             } else {
                 incoming.forEach((p) => {
                     const card = document.createElement('article');
-                    card.className = 'ew-net-card';
-                    const wf = parseBrandJsonSafe(item.workflowStateJson);
-        const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
-        const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
-        const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
-        const revisionNote = (String(wf.draftStatus || '').toUpperCase() === 'CHANGES_REQUESTED') ? (wf.brandRevisionNote || wf.draftFeedback || '') : '';
-        card.innerHTML = `
+                    card.className = 'ew-net-card ew-net-simple-row';
+                    card.innerHTML = `
                         <div class="ew-net-card-head">
                             ${netAvatarHtml(p)}
                             <div class="ew-net-card-info">
@@ -5184,11 +5406,11 @@
                                     <h3>${escapeHtml(p.fullName)}</h3>
                                     <span class="ew-badge review">Incoming</span>
                                 </div>
-                                <div class="ew-app-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''}</div>
+                                <div class="ew-net-simple-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''}</div>
                             </div>
                         </div>
                         <div class="ew-net-card-actions">
-                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm accept-conn-btn">Accept Connection</button>
+                            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm accept-conn-btn">Accept</button>
                             <button type="button" class="ew-btn ew-btn-outline ew-btn-sm decline-conn-btn">Decline</button>
                         </div>
                     `;
@@ -5210,13 +5432,8 @@
                 });
                 outgoing.forEach((p) => {
                     const card = document.createElement('article');
-                    card.className = 'ew-net-card';
-                    const wf = parseBrandJsonSafe(item.workflowStateJson);
-        const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
-        const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
-        const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
-        const revisionNote = (String(wf.draftStatus || '').toUpperCase() === 'CHANGES_REQUESTED') ? (wf.brandRevisionNote || wf.draftFeedback || '') : '';
-        card.innerHTML = `
+                    card.className = 'ew-net-card ew-net-simple-row';
+                    card.innerHTML = `
                         <div class="ew-net-card-head">
                             ${netAvatarHtml(p)}
                             <div class="ew-net-card-info">
@@ -5224,7 +5441,7 @@
                                     <h3>${escapeHtml(p.fullName)}</h3>
                                     <span class="ew-badge shortlisted">Sent</span>
                                 </div>
-                                <div class="ew-app-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''} • Awaiting mutual acceptance</div>
+                                <div class="ew-net-simple-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''} • Pending acceptance</div>
                             </div>
                         </div>
                         <div class="ew-net-card-actions">
@@ -5244,32 +5461,26 @@
 
         const netBox = $('#network-list');
         if (netBox) {
-            netBox.innerHTML = connections.length ? '' : '<div class="ew-panel"><p>No mutual connections yet. Accept an incoming request or connect with a member below — chat unlocks once both members mutually accept.</p></div>';
+            netBox.innerHTML = connections.length ? '' : '<div class="ew-simple-app-empty">No connections yet. Connect with members below to start chatting.</div>';
             connections.forEach((p) => {
                 const card = document.createElement('article');
-                card.className = 'ew-net-card';
-                const wf = parseBrandJsonSafe(item.workflowStateJson);
-        const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
-        const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
-        const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
-        const revisionNote = (String(wf.draftStatus || '').toUpperCase() === 'CHANGES_REQUESTED') ? (wf.brandRevisionNote || wf.draftFeedback || '') : '';
-        card.innerHTML = `
+                card.className = 'ew-net-card ew-net-simple-row';
+                card.innerHTML = `
                     <div class="ew-net-card-head net-profile-trigger" style="cursor:pointer;" title="Click to view profile">
                         ${netAvatarHtml(p)}
                         <div class="ew-net-card-info">
                             <div class="ew-net-card-top">
                                 <h3>${escapeHtml(p.fullName)}</h3>
-                                <span class="ew-badge accepted">Connected ✓</span>
+                                <span class="ew-badge accepted">Connected</span>
                             </div>
-                            <div class="ew-app-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''}</div>
-                            <div class="ew-app-meta">${p.followersCount || 0} followers • ${p.likesCount || 0} likes</div>
+                            <div class="ew-net-simple-meta">${escapeHtml(p.roleDisplayName || p.role)}${p.city ? ' • ' + escapeHtml(p.city) : ''} • ${p.followersCount || 0} followers</div>
                         </div>
                     </div>
                     <div class="ew-net-card-actions">
-                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm chat-btn" data-ew-connect-user="${p.id}">🤝 Connected</button>
+                        <button type="button" class="ew-btn ew-btn-primary ew-btn-sm chat-btn" data-ew-connect-user="${p.id}">Message</button>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm view-profile-btn">Profile</button>
-                        <button type="button" class="ew-btn ${p.liked ? 'ew-btn-primary' : 'ew-btn-outline'} ew-btn-sm like-btn">${p.liked ? '♥' : '♡'} ${p.likesCount || 0}</button>
-                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm follow-btn">${p.following ? 'Unfollow' : 'Follow'}</button>
+                        <button type="button" class="ew-btn ${p.liked ? 'ew-btn-primary' : 'ew-btn-outline'} ew-btn-sm like-btn" title="Like">${p.liked ? '♥' : '♡'} ${p.likesCount || 0}</button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm follow-btn">${p.following ? 'Following' : 'Follow'}</button>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm remove-conn-btn">Remove</button>
                     </div>
                 `;
@@ -5291,16 +5502,11 @@
 
         const discBox = $('#network-discover-list');
         if (discBox) {
-            discBox.innerHTML = discover.length ? '' : '<div class="ew-panel"><p>All verified members are already in your network or pending requests.</p></div>';
+            discBox.innerHTML = discover.length ? '' : '<div class="ew-simple-app-empty">No other members to discover right now.</div>';
             discover.forEach((p) => {
                 const card = document.createElement('article');
-                card.className = 'ew-net-card';
-                const wf = parseBrandJsonSafe(item.workflowStateJson);
-        const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
-        const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
-        const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
-        const revisionNote = (String(wf.draftStatus || '').toUpperCase() === 'CHANGES_REQUESTED') ? (wf.brandRevisionNote || wf.draftFeedback || '') : '';
-        card.innerHTML = `
+                card.className = 'ew-net-card ew-net-simple-row';
+                card.innerHTML = `
                     <div class="ew-net-card-head net-profile-trigger" style="cursor:pointer;" title="Click to view profile">
                         ${netAvatarHtml(p)}
                         <div class="ew-net-card-info">
@@ -5308,14 +5514,13 @@
                                 <h3>${escapeHtml(p.fullName)}</h3>
                                 <span class="module-tag">${escapeHtml(p.roleDisplayName || p.role)}</span>
                             </div>
-                            <div class="ew-app-meta">${escapeHtml(p.organizationName || p.professionalCategory || '')}${p.city ? ' • ' + escapeHtml(p.city) : ''}</div>
-                            <div class="ew-app-meta">${p.followersCount || 0} followers</div>
+                            <div class="ew-net-simple-meta">${escapeHtml(p.organizationName || p.professionalCategory || '')}${p.city ? ' • ' + escapeHtml(p.city) : ''} • ${p.followersCount || 0} followers</div>
                         </div>
                     </div>
                     <div class="ew-net-card-actions">
                         <button type="button" class="ew-btn ew-btn-primary ew-btn-sm connect-btn">Connect</button>
                         <button type="button" class="ew-btn ew-btn-outline ew-btn-sm view-profile-btn">Profile</button>
-                        <button type="button" class="ew-btn ${p.following ? 'ew-btn-primary' : 'ew-btn-outline'} ew-btn-sm follow-btn">${p.following ? 'Following ✓' : 'Follow'}</button>
+                        <button type="button" class="ew-btn ${p.following ? 'ew-btn-primary' : 'ew-btn-outline'} ew-btn-sm follow-btn">${p.following ? 'Following' : 'Follow'}</button>
                     </div>
                 `;
                 card.querySelector('.net-profile-trigger')?.addEventListener('click', () => openPersonModal(enrichPerson(p)));
@@ -5683,26 +5888,30 @@
         combined.forEach((n) => {
             const row = document.createElement('div');
             row.className = `ew-notif-item ${n.readFlag ? '' : 'unread'}`;
+            row.style.cursor = 'pointer';
+            row.title = 'Click to view details';
             const tsLabel = formatEventTimestamp(n.createdAt);
-            row.innerHTML = `<strong>${escapeHtml(n.title)}</strong><div>${escapeHtml(n.message)}</div>${tsLabel ? `<div class="ew-app-meta" style="margin-top:4px;font-size:0.74rem;">${escapeHtml(tsLabel)}</div>` : ''}`;
+            row.innerHTML = `<strong>${escapeHtml(n.title)}</strong><div>${escapeHtml(n.message)}</div>${tsLabel ? `<div class="ew-app-meta" style="margin-top:4px;font-size:0.74rem;">${escapeHtml(tsLabel)} · <span style="color:#b91c1c;font-weight:700;">Open &rarr;</span></div>` : `<div class="ew-app-meta" style="margin-top:4px;font-size:0.74rem;color:#b91c1c;font-weight:700;">Open &rarr;</div>`}`;
             const isOfferNotif = String(n.type || '').toUpperCase() === 'BRAND_OFFER'
                 || String(n.targetTab || '').toLowerCase() === 'offers-deals'
                 || /offer\s*&?\s*deal/i.test(String(n.title || ''));
-            if (!n.isAnnouncement && (!n.readFlag || isOfferNotif)) {
-                row.style.cursor = 'pointer';
-                row.addEventListener('click', async () => {
-                    if (!n.readFlag) {
-                        await api(`/api/module-notifications/${n.id}/read`, { method: 'POST' }).catch(() => {});
-                        state.notifications = await api('/api/module-notifications').catch(() => state.notifications);
+            row.addEventListener('click', async () => {
+                if (!n.isAnnouncement && !n.readFlag) {
+                    try {
+                        await api(`/api/module-notifications/${n.id}/read`, { method: 'POST' });
+                        state.notifications = await api('/api/module-notifications');
                         renderNotifications();
-                    }
-                    if (isOfferNotif) {
-                        switchView('offers-deals');
-                        document.getElementById('notif-popover')?.setAttribute('hidden', '');
-                        document.getElementById('notif-panel')?.setAttribute('hidden', '');
-                    }
-                });
-            }
+                    } catch (_) {}
+                }
+                closePopovers();
+                if (isOfferNotif) {
+                    switchView('offers-deals');
+                    return;
+                }
+                if (window.EWNotifNavigate) {
+                    window.EWNotifNavigate(n);
+                }
+            });
             list.appendChild(row);
         });
     }
@@ -5723,9 +5932,33 @@
         const history = state.subData?.history || [];
 
         const bannerTitle = $('#plans-banner-title');
+        const bannerSub = $('#plans-banner-subtitle');
         const activeStatus = $('#plans-active-status');
         if (bannerTitle && active) bannerTitle.textContent = `You are on ${active.planName}`;
         if (activeStatus && active) activeStatus.textContent = `Active: ${active.planName}`;
+        if (bannerSub && active) {
+            const tierUp = String(active.tier || '').toUpperCase();
+            if (tierUp === 'PRO') {
+                bannerSub.textContent = 'Pro Elite active: Unlimited applications, Unlimited promotions, and 15 VIP Priority Event Passes unlocked.';
+            } else if (tierUp === 'PREMIUM') {
+                bannerSub.textContent = 'Premium active: 25 applications/mo, AI Career Tools, and 10 Early-Access Event Passes unlocked (upgrade to Pro for Unlimited & VIP Event Passes).';
+            } else {
+                bannerSub.textContent = 'Upgrade to Premium (₹199/mo) or Pro Elite (₹399/mo) to unlock Event Pass bookings (10-15 passes), unlimited applications, AI tools & priority visibility.';
+            }
+        }
+        const activeFeatsBox = $('#plans-active-features') || (() => {
+            if (!bannerTitle || !bannerTitle.parentElement) return null;
+            const ul = document.createElement('ul');
+            ul.id = 'plans-active-features';
+            ul.style.cssText = 'margin:8px 0 0;padding-left:18px;font-size:0.82rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:3px 16px;';
+            bannerTitle.parentElement.appendChild(ul);
+            return ul;
+        })();
+        if (activeFeatsBox) {
+            const actFeats = Array.isArray(active?.features) ? active.features : [];
+            activeFeatsBox.innerHTML = actFeats.map((f) => `<li>${escapeHtml(f)}</li>`).join('');
+            activeFeatsBox.hidden = !actFeats.length;
+        }
 
         const todayIso = new Date().toISOString().slice(0, 10);
         const isActiveNotExpired = Boolean(
@@ -5785,21 +6018,33 @@
                     : (isDowngradeLocked
                         ? `Locked until ${active.endDate ? String(active.endDate).slice(0, 10) : 'expiry'}`
                         : (price > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : 'Activate Plan'));
-                const pLimitText = Number(p.projectApplicationsLimit) < 0 ? 'Unlimited' : `${p.projectApplicationsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 25 : 5)}/mo`;
-                const promoLimitText = Number(p.promotionsLimit) < 0 ? 'Unlimited' : `${p.promotionsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 10 : 2)}/mo`;
-                const wf = parseBrandJsonSafe(item.workflowStateJson);
-        const wfCtrSt = String(wf.contractStatus || '').toUpperCase();
-        const isBrandSigned = wfCtrSt === 'BRAND_SIGNED';
-        const isActiveSigned = wfCtrSt === 'ACTIVE_SIGNED' || wfCtrSt === 'SIGNED' || Boolean(wf.contractSigned);
-        const revisionNote = (String(wf.draftStatus || '').toUpperCase() === 'CHANGES_REQUESTED') ? (wf.brandRevisionNote || wf.draftFeedback || '') : '';
-        card.innerHTML = `
+                const fmtCap = (v, suffix = '') => {
+                    const n = Number(v);
+                    if (!Number.isFinite(n)) return '—';
+                    if (n < 0 || n >= 999999) return 'Unlimited';
+                    return n === 0 ? 'Locked (0)' : `${n}${suffix}`;
+                };
+                const pLimitText = p.projectApplicationsLimit !== undefined && p.projectApplicationsLimit !== null
+                    ? fmtCap(p.projectApplicationsLimit, '/mo')
+                    : (p.tier === 'PRO' ? 'Unlimited' : (p.tier === 'PREMIUM' ? '25/mo' : '5/mo'));
+                const promoLimitText = p.promotionsLimit !== undefined && p.promotionsLimit !== null
+                    ? fmtCap(p.promotionsLimit, '/mo')
+                    : (p.tier === 'PRO' ? 'Unlimited' : (p.tier === 'PREMIUM' ? '10/mo' : '2/mo'));
+                const vidLimitText = fmtCap(p.usageLimit ?? 5, '');
+                const wishLimitText = fmtCap(p.wishlistLimit, '');
+                const aiLimitText = fmtCap(p.aiPracticeLimit, '/mo');
+                const passQuotaText = p.tier === 'PRO' ? '15 VIP Priority' : (p.tier === 'PREMIUM' ? '10 Early Access' : 'Locked (Upgrade)');
+                card.innerHTML = `
                     <span class="module-tag">${escapeHtml(p.tier)}${isDowngradeLocked ? ' · Locked' : ''}</span>
                     <h3>${escapeHtml(p.planName)}</h3>
                     <div class="ew-plan-price">₹${price.toLocaleString('en-IN', { minimumFractionDigits: price % 1 ? 2 : 0, maximumFractionDigits: 2 })} <span>${cycleSuffixMap[proBillingCycle] || '/ month'}${price > 0 ? ' + GST' : ''}</span></div>
                     <div class="ew-plan-quota-pills">
                         <span class="ew-plan-qpill">Projects: <strong>${escapeHtml(String(pLimitText))}</strong></span>
                         <span class="ew-plan-qpill">Promotions: <strong>${escapeHtml(String(promoLimitText))}</strong></span>
-                        <span class="ew-plan-qpill">Videos: <strong>${escapeHtml(String(p.usageLimit ?? 5))}</strong></span>
+                        <span class="ew-plan-qpill">Videos: <strong>${escapeHtml(String(vidLimitText))}</strong></span>
+                        <span class="ew-plan-qpill">Event Passes: <strong>${escapeHtml(passQuotaText)}</strong></span>
+                        ${p.wishlistLimit !== undefined && p.wishlistLimit !== null ? `<span class="ew-plan-qpill">Wishlist: <strong>${escapeHtml(String(wishLimitText))}</strong></span>` : ''}
+                        ${p.aiPracticeLimit !== undefined && p.aiPracticeLimit !== null ? `<span class="ew-plan-qpill">AI Practice: <strong>${escapeHtml(String(aiLimitText))}</strong></span>` : ''}
                     </div>
                     <ul class="ew-plan-features">${(p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
                     <button type="button" class="ew-btn ${(isCurrent || isDowngradeLocked) ? 'ew-btn-outline' : 'ew-btn-primary'} ew-btn-sm" ${(isCurrent || isDowngradeLocked) ? 'disabled' : ''}>
@@ -5810,6 +6055,7 @@
                 btn.addEventListener('click', async () => {
                     if (isDowngradeLocked) return;
                     try {
+                        await assertProSessionRole();
                         if (totalInclGst > 0) {
                             if (!window.EWRazorpay) {
                                 throw new Error('Razorpay Checkout utility is not loaded.');
@@ -5833,12 +6079,16 @@
                                 body: JSON.stringify({ planId: p.id, billingCycle: proBillingCycle })
                             });
                         }
-                        state.subData = await api('/api/subscriptions/my');
+                        state.subData = await api('/api/subscriptions/my', { cache: 'no-store' });
                         await loadOverview().catch(() => {});
                         renderPlans();
                         renderKpisAndUsage();
                         renderOpportunities();
                         renderCareerTools();
+                        await window.EWProEventPasses?.load?.().catch(() => {});
+                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', {
+                            detail: state.subData?.activeSubscription || p
+                        }));
                         showToast(`Switched to ${p.planName}`);
                     } catch (err) {
                         if (err && err.cancelled) return;
@@ -6287,6 +6537,12 @@
                     <p>Downloadable verified industry ID card &amp; printable comp card/resume sheet included in Premium &amp; Pro.</p>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ct-upgrade-lock-btn" data-goto-view="plans">Unlock with Premium →</button>
                 </article>
+                <article class="ew-panel ew-opp-card ew-tool-locked">
+                    <span class="module-tag">🔒 EXECUTIVE RESUME &amp; COMP CARD</span>
+                    <h3>Studio Industry Resume</h3>
+                    <p>Interactive 3-template Casting Resume &amp; Comp Card with physical stats, skills, verified credits &amp; A4 PDF export.</p>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ct-upgrade-lock-btn" data-goto-view="plans">Unlock with Premium →</button>
+                </article>
             `;
             if (ws) {
                 delete ws.dataset.activeTool;
@@ -6456,11 +6712,11 @@
                 const h = m.count > 0 ? Math.max(18, Math.round((m.count / maxBar) * 100)) : 8;
                 return `
                     <div style="flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:6px;">
-                        <span style="font-size:0.75rem;color:#f3e8d2;font-weight:600;">${m.count}</span>
-                        <div style="width:100%;max-width:42px;height:110px;display:flex;align-items:flex-end;justify-content:center;background:rgba(255,255,255,0.04);border-radius:8px;padding:4px;">
-                            <div style="width:100%;height:${h}%;border-radius:6px;background:linear-gradient(180deg,var(--ew-gold,#e2b15a),var(--ew-crimson,#b91c1c));opacity:${m.count ? 1 : 0.28};"></div>
+                        <span style="font-size:0.75rem;color:#8b1a1a;font-weight:700;">${m.count}</span>
+                        <div style="width:100%;max-width:42px;height:110px;display:flex;align-items:flex-end;justify-content:center;background:#f9ebe0;border:1px solid rgba(139,26,26,0.14);border-radius:8px;padding:4px;">
+                            <div style="width:100%;height:${h}%;border-radius:6px;background:linear-gradient(180deg,#dc2626,#8b1a1a);opacity:${m.count ? 1 : 0.25};"></div>
                         </div>
-                        <span style="font-size:0.74rem;color:#cbbba8;">${escapeHtml(m.label)}</span>
+                        <span style="font-size:0.74rem;color:#6b4440;font-weight:600;">${escapeHtml(m.label)}</span>
                     </div>
                 `;
             }).join('');
@@ -6474,9 +6730,9 @@
                 const paid = Number(s.paidInr || 0);
                 const pend = Number(s.pendingInr || 0);
                 return `
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;background:rgba(255,255,255,0.02);">
-                        <span>${escapeHtml(label)} <small style="color:#b8a795;">(${Number(s.count || 0)} deals)</small></span>
-                        <strong style="color:#f5d58d;">₹${paid.toLocaleString('en-IN')} <small style="color:#b8a795;font-weight:400;">/ ₹${pend.toLocaleString('en-IN')} pending</small></strong>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(139,26,26,0.16);border-radius:10px;background:#fffdf9;color:#4a2c2a;">
+                        <span style="font-weight:600;">${escapeHtml(label)} <small style="color:#6b4440;font-weight:500;">(${Number(s.count || 0)} deals)</small></span>
+                        <strong style="color:#8b1a1a;white-space:nowrap;">₹${paid.toLocaleString('en-IN')} <small style="color:#6b4440;font-weight:500;">/ ₹${pend.toLocaleString('en-IN')} pending</small></strong>
                     </div>
                 `;
             }).join('');
@@ -6493,17 +6749,17 @@
                     <div class="ew-inv-stat"><div class="ew-inv-stat-val">₹${totalPaidInr.toLocaleString('en-IN')}</div><div class="ew-inv-stat-lbl">Earnings Paid (${reviews.length ? `${avgRating}★` : `${storagePct}% Reels`})</div></div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px;">
-                    <div class="ew-panel" style="padding:14px;background:rgba(255,255,255,0.02);">
-                        <strong style="display:block;margin-bottom:8px;">6-Month Application &amp; Invite Velocity</strong>
+                    <div class="ew-panel" style="padding:16px;background:rgba(255,250,242,0.92);border:1px solid rgba(139,26,26,0.18);border-radius:14px;">
+                        <strong style="display:block;margin-bottom:10px;color:#8b1a1a;">6-Month Application &amp; Invite Velocity</strong>
                         <div style="display:flex;gap:8px;align-items:flex-end;padding-top:6px;">${barsHtml}</div>
                     </div>
-                    <div class="ew-panel" style="padding:14px;background:rgba(255,255,255,0.02);">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                            <strong>Earnings by Workstream</strong>
+                    <div class="ew-panel" style="padding:16px;background:rgba(255,250,242,0.92);border:1px solid rgba(139,26,26,0.18);border-radius:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                            <strong style="color:#8b1a1a;">Earnings by Workstream</strong>
                             <span class="ew-badge neutral">Contracted: ₹${totalContractedInr.toLocaleString('en-IN')}</span>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:8px;">${srcRows}</div>
-                        <p class="ew-app-meta" style="margin-top:10px;">Pending escrow/balance: <strong>₹${pendingInr.toLocaleString('en-IN')}</strong> • Avg review rating: <strong>${avgRating}${reviews.length ? ` (${reviews.length})` : ''}</strong></p>
+                        <p class="ew-app-meta" style="margin-top:10px;color:#6b4440;">Pending escrow/balance: <strong style="color:#8b1a1a;">₹${pendingInr.toLocaleString('en-IN')}</strong> • Avg review rating: <strong style="color:#8b1a1a;">${avgRating}${reviews.length ? ` (${reviews.length})` : ''}</strong></p>
                     </div>
                 </div>
                 <p class="ew-app-meta" style="margin-top:10px;">Tip: ${pct < 100 ? 'Complete all 6 core profile sections (photo, phone, city, bio, category, name) to boost casting shortlist ranking.' : 'Your profile is 100% complete! Keep uploading fresh audition clips to stay top-ranked.'}</p>
@@ -6561,7 +6817,7 @@
                     <button type="button" id="aipr-start" class="ew-btn ew-btn-primary ew-btn-sm">Start 60s Rehearsal / Record</button>
                     <button type="button" id="aipr-stop" class="ew-btn ew-btn-outline ew-btn-sm" hidden>Stop &amp; Analyze</button>
                 </div>
-                <div id="aipr-script" class="ew-panel" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.22);color:#fff7ed;margin-top:10px;padding:14px;">${escapeHtml(prompts.drama)}</div>
+                <div id="aipr-script" class="ew-panel" style="background:#f9ebe0;border:1px solid rgba(139,26,26,0.22);border-left:4px solid #b91c1c;color:#4a2c2a;margin-top:10px;padding:14px;font-weight:500;">${escapeHtml(prompts.drama)}</div>
                 <div id="aipr-video-wrap" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
                     <div class="ew-panel" style="padding:10px;background:#0f1014;color:#fff;">
                         <small id="aipr-cam-status" style="display:block;margin-bottom:6px;color:#cbd5e1;">Opening live camera preview...</small>
@@ -6681,7 +6937,7 @@
                 if (!rep) return;
                 rep.hidden = false;
                 rep.innerHTML = `
-                    <div class="ew-panel" style="background:rgba(24,9,12,0.64);border:1px solid rgba(255,214,170,0.24);border-left:4px solid #dc2626;padding:16px;">
+                    <div class="ew-panel" style="background:rgba(255,250,242,0.95);border:1px solid rgba(139,26,26,0.22);border-left:4px solid #b91c1c;color:#4a2c2a;padding:16px;">
                         <div class="ew-bridge-head">
                             <div><h3>AI Self-Tape Analysis</h3><span class="ew-bridge-sub">Analyzed ${dur}s take (${escapeHtml(genre.toUpperCase())})</span></div>
                             <span class="ew-badge shortlisted">Overall Score: ${overall} / 100</span>
@@ -7460,7 +7716,7 @@
             api('/api/module-notifications').catch(() => []),
             api('/api/platform/announcements').catch(() => []),
             api('/api/platform/support').catch(() => []),
-            api('/api/subscriptions/my').catch(() => ({}))
+            api('/api/subscriptions/my', { cache: 'no-store' }).catch(() => ({}))
         ]);
 
         state.overview = ov;
@@ -7485,19 +7741,22 @@
         state.complaints = tix;
         state.subData = subs;
 
-        syncProfileToUi();
-        renderPlans();
-        renderKpisAndUsage();
-        renderApplicationsLists();
-        renderOverviewOpportunities();
-        renderOpportunities();
-        renderCastingStudiosShowcase(true);
-        updateInvitationBadges();
-        renderAuditionInvitations();
-        renderEventInvitations();
-        renderBrandInvitations();
-        renderWishlist();
-        renderDirectoryAndNetwork();
+        const safeRun = (label, fn) => {
+            try { fn(); } catch (err) { console.error(`[pro-dashboard] ${label} failed:`, err); }
+        };
+        safeRun('syncProfileToUi', () => syncProfileToUi());
+        safeRun('renderPlans', () => renderPlans());
+        safeRun('renderKpisAndUsage', () => renderKpisAndUsage());
+        safeRun('renderApplicationsLists', () => renderApplicationsLists());
+        safeRun('renderOverviewOpportunities', () => renderOverviewOpportunities());
+        safeRun('renderOpportunities', () => renderOpportunities());
+        safeRun('renderCastingStudiosShowcase', () => renderCastingStudiosShowcase(true));
+        safeRun('updateInvitationBadges', () => updateInvitationBadges());
+        safeRun('renderAuditionInvitations', () => renderAuditionInvitations());
+        safeRun('renderEventInvitations', () => renderEventInvitations());
+        safeRun('renderBrandInvitations', () => renderBrandInvitations());
+        safeRun('renderWishlist', () => renderWishlist());
+        safeRun('renderDirectoryAndNetwork', () => renderDirectoryAndNetwork());
         const sharedActorId = new URLSearchParams(window.location.search).get('actorId');
         if (sharedActorId && !state._openedSharedActor) {
             const target = (state.directory || []).find((d) => String(d.id) === String(sharedActorId));
@@ -7506,12 +7765,12 @@
                 openPersonModal(target);
             }
         }
-        renderAvailabilityCalendar();
-        renderVideos();
-        renderNotifications();
-        renderComplaints();
-        renderCareerTools();
-        initMyPaymentsBindings();
+        safeRun('renderAvailabilityCalendar', () => renderAvailabilityCalendar());
+        safeRun('renderVideos', () => renderVideos());
+        safeRun('renderNotifications', () => renderNotifications());
+        safeRun('renderComplaints', () => renderComplaints());
+        safeRun('renderCareerTools', () => renderCareerTools());
+        safeRun('initMyPaymentsBindings', () => initMyPaymentsBindings());
         loadAllMyPayments().catch(() => {});
         startRealtimeSync();
         window.EW_PRO_MODULES?.refreshBadges?.();
@@ -7541,6 +7800,19 @@
                 renderAvailabilityCalendar();
                 syncBookingAvailabilityFromCalendar();
             }
+        } catch {
+            // ignore
+        }
+    });
+
+    window.addEventListener('ew:subscription-changed', async () => {
+        try {
+            state.subData = await api('/api/subscriptions/my', { cache: 'no-store' });
+            await loadOverview().catch(() => {});
+            renderPlans();
+            renderKpisAndUsage();
+            renderOpportunities();
+            renderCareerTools();
         } catch {
             // ignore
         }
@@ -8029,6 +8301,7 @@
             navBadge.hidden = count === 0;
         }
         renderMyPayments();
+        window.ACTOR_FACE_PAYMENTS?.render?.().catch(() => {});
         if (showFeedback) showToast('Payments ledger refreshed.');
     }
 
@@ -8049,87 +8322,44 @@
             bySource: {}
         };
         const allItems = state.myPayments?.payments || [];
-        const taxReadyTotal = allItems.filter((p) => String(p.invoiceType || '').toUpperCase() === 'TAX_INVOICE' || Number(p.paidAmount || 0) > 0).length;
 
+        // Clean 4 KPI cards
         summaryEl.innerHTML = `
-            <div class="ew-kpi-card ew-pay-kpi-card is-paid">
-                <div class="ew-pay-kpi-top">
-                    <span class="ew-kpi-label">Total Paid (All Sources)</span>
-                    <span class="ew-pay-kpi-dot"></span>
-                </div>
-                <strong class="ew-kpi-value ew-pay-kpi-val">${fmtInrPay(summary.totalPaidInr)}</strong>
-                <span class="ew-kpi-sub">${Number(summary.totalRecords || 0)} records · 🧾 ${Number(summary.invoicesReadyCount ?? allItems.length)} Invoices Available</span>
+            <div class="ew-inv-stat">
+                <div class="ew-inv-stat-val">${fmtInrPay(summary.totalPaidInr)}</div>
+                <div class="ew-inv-stat-lbl">Total Paid</div>
             </div>
-            <div class="ew-kpi-card ew-pay-kpi-card is-advance">
-                <div class="ew-pay-kpi-top">
-                    <span class="ew-kpi-label">Advance Paid</span>
-                    <span class="ew-pay-kpi-dot"></span>
-                </div>
-                <strong class="ew-kpi-value ew-pay-kpi-val">${fmtInrPay(summary.advancePaidInr)}</strong>
-                <span class="ew-kpi-sub">Upfront / booking advances</span>
+            <div class="ew-inv-stat">
+                <div class="ew-inv-stat-val">${fmtInrPay(summary.advancePaidInr)}</div>
+                <div class="ew-inv-stat-lbl">Advance Paid</div>
             </div>
-            <div class="ew-kpi-card ew-pay-kpi-card is-full">
-                <div class="ew-pay-kpi-top">
-                    <span class="ew-kpi-label">Full Payments Paid</span>
-                    <span class="ew-pay-kpi-dot"></span>
-                </div>
-                <strong class="ew-kpi-value ew-pay-kpi-val">${fmtInrPay(summary.fullPaidInr)}</strong>
-                <span class="ew-kpi-sub">Settled in full (${taxReadyTotal} Tax Invoices)</span>
+            <div class="ew-inv-stat">
+                <div class="ew-inv-stat-val">${fmtInrPay(summary.fullPaidInr)}</div>
+                <div class="ew-inv-stat-lbl">Full Paid</div>
             </div>
-            <div class="ew-kpi-card ew-pay-kpi-card is-pending">
-                <div class="ew-pay-kpi-top">
-                    <span class="ew-kpi-label">Pending Balance</span>
-                    <span class="ew-pay-kpi-dot"></span>
-                </div>
-                <strong class="ew-kpi-value ew-pay-kpi-val">${fmtInrPay(summary.pendingInr)}</strong>
-                <span class="ew-kpi-sub">Total contracted ${fmtInrPay(summary.totalContractedInr)}</span>
+            <div class="ew-inv-stat">
+                <div class="ew-inv-stat-val">${fmtInrPay(summary.pendingInr)}</div>
+                <div class="ew-inv-stat-lbl">Pending Balance</div>
             </div>`;
 
-        const bySrc = summary.bySource || {};
-        const activeSrc = String(state.filters.paySource || 'ALL').toUpperCase();
-        const srcMeta = [
-            { key: 'EVENTS', title: 'Events', cls: 'is-events' },
-            { key: 'BRANDS', title: 'Brands & Campaigns', cls: 'is-brands' },
-            { key: 'MOVIES', title: 'Movies & Casting', cls: 'is-movies' }
-        ];
-        sourcesEl.innerHTML = srcMeta.map(({ key, title, cls }) => {
-            const s = bySrc[key] || { count: 0, totalInr: 0, advancePaidInr: 0, paidInr: 0, pendingInr: 0, invoicesCount: 0 };
-            const totalBase = Number(s.paidInr || 0) + Number(s.pendingInr || 0);
-            const pct = totalBase > 0 ? Math.min(100, Math.round((Number(s.paidInr || 0) / totalBase) * 100)) : 0;
-            const invCount = Number(s.invoicesCount ?? 0);
-            const totalItems = Number(s.count || 0);
-            const isSelected = activeSrc === key;
-            const invBadgeText = invCount > 0
-                ? `🧾 ${invCount} Tax Invoice${invCount === 1 ? '' : 's'} Ready`
-                : (totalItems > 0 ? `📄 ${totalItems} Proforma Ready` : '🧾 0 Invoices Yet');
-            return `
-                <div class="ew-panel ew-pay-source-card ${cls} ${isSelected ? 'is-src-selected' : ''}" data-pay-src-card="${key}" style="cursor:pointer;" title="Click to filter ${escapeHtml(title)}">
-                    <div class="ew-pay-source-head">
-                        <strong class="ew-pay-source-title">${title}</strong>
-                        <span class="ew-badge neutral">${totalItems} items</span>
-                    </div>
-                    <div class="ew-pay-source-inv-row">
-                        <span class="ew-pay-inv-indicator">${invBadgeText} (See &amp; Download)</span>
-                    </div>
-                    <div class="ew-pay-source-stats">
-                        <div class="ew-pay-source-stat">
-                            <span>Advance Paid</span>
-                            <strong class="is-advance">${fmtInrPay(s.advancePaidInr)}</strong>
-                        </div>
-                        <div class="ew-pay-source-stat">
-                            <span>Total Paid</span>
-                            <strong class="is-paid">${fmtInrPay(s.paidInr)}</strong>
-                        </div>
-                        <div class="ew-pay-source-stat">
-                            <span>Pending</span>
-                            <strong class="is-pending">${fmtInrPay(s.pendingInr)}</strong>
-                        </div>
-                    </div>
-                    <div class="ew-pay-source-progress" title="${pct}% settled">
-                        <div class="ew-pay-source-bar" style="width:${pct}%;"></div>
-                    </div>
-                </div>`;
-        }).join('');
+        // Hide redundant 3-card source breakdown — counts live right on the filter tabs below
+        sourcesEl.hidden = true;
+        sourcesEl.innerHTML = '';
+
+        const countBySrc = {
+            ALL: allItems.length,
+            EVENTS: allItems.filter((p) => String(p.source || '').toUpperCase() === 'EVENTS').length,
+            BRANDS: allItems.filter((p) => String(p.source || '').toUpperCase() === 'BRANDS').length,
+            MOVIES: allItems.filter((p) => String(p.source || '').toUpperCase() === 'MOVIES').length
+        };
+        const chipsBox = $('#my-payments-source-chips');
+        if (chipsBox) {
+            chipsBox.querySelectorAll('[data-pay-source]').forEach((btn) => {
+                const key = String(btn.dataset.paySource || 'ALL').toUpperCase();
+                const base = key === 'ALL' ? 'All' : key === 'EVENTS' ? 'Events' : key === 'BRANDS' ? 'Brands' : 'Movies';
+                btn.textContent = `${base} (${countBySrc[key] ?? 0})`;
+            });
+        }
 
         const srcFilter = String(state.filters.paySource || 'ALL').toUpperCase();
         const statusFilter = String(state.filters.payStatus || 'ALL').toUpperCase();
@@ -8146,10 +8376,10 @@
             return st;
         };
         const statusLabel = (normSt) => {
-            if (normSt === 'ADVANCE_PAID') return 'ADVANCE PAYMENT';
-            if (normSt === 'PARTIALLY_PAID') return 'PARTIAL PAYMENT';
-            if (normSt === 'PAID') return 'FULL PAYMENT';
-            return String(normSt || '').replace(/_/g, ' ');
+            if (normSt === 'ADVANCE_PAID') return 'Advance Paid';
+            if (normSt === 'PARTIALLY_PAID') return 'Partial Paid';
+            if (normSt === 'PAID') return 'Full Payment';
+            return String(normSt || 'Pending').replace(/_/g, ' ');
         };
         const badgeCls = (normSt) => {
             if (normSt === 'PAID' || normSt === 'REIMBURSED') return 'accepted';
@@ -8172,27 +8402,17 @@
             return true;
         });
 
+        // Keep banner compact and hidden unless filtering reduces results
         const invBanner = $('#my-payments-invoice-banner');
         if (invBanner) {
-            const scopeName = srcFilter === 'ALL' ? 'All Sources (Events · Brands · Movies)' : `${srcFilter} Source`;
-            const taxCountScope = filtered.filter((p) => String(p.invoiceType || '').toUpperCase() === 'TAX_INVOICE' || Number(p.paidAmount || 0) > 0).length;
-            invBanner.innerHTML = `
-                <div class="ew-pay-inv-banner-left">
-                    <span class="ew-pay-inv-icon" aria-hidden="true">🧾</span>
-                    <div>
-                        <strong>Invoices Available — ${escapeHtml(scopeName)}</strong>
-                        <div class="ew-pay-inv-sub">${filtered.length} record${filtered.length === 1 ? '' : 's'} shown (${taxCountScope} Tax Invoice${taxCountScope === 1 ? '' : 's'}, ${Math.max(0, filtered.length - taxCountScope)} Proforma Statement${filtered.length - taxCountScope === 1 ? '' : 's'}) &bull; Click <strong>👁 See</strong> to preview or <strong>⬇ Download</strong> to save.</div>
-                    </div>
-                </div>
-                <span class="ew-pay-inv-pill ${filtered.length > 0 ? 'is-tax' : 'is-proforma'}">${filtered.length} Ready</span>`;
+            invBanner.hidden = true;
+            invBanner.innerHTML = '';
         }
 
         if (!filtered.length) {
             listEl.innerHTML = `
-                <div class="ew-pay-empty">
-                    <div class="ew-pay-empty-icon" aria-hidden="true">₹</div>
-                    <strong>No payments found for this filter</strong>
-                    <p>Payments &amp; invoices from Events, Brands, and Movies will appear here automatically.</p>
+                <div class="ew-simple-app-empty">
+                    No payments found${q || srcFilter !== 'ALL' || statusFilter !== 'ALL' || invoicesOnly ? ' for this filter' : ' yet'}. Payments from Events, Brands, and Movies will appear here automatically.
                 </div>`;
             return;
         }
@@ -8205,74 +8425,57 @@
             return '';
         };
 
+        const kv = (label, value, extraCls = '') => value
+            ? `<div class="ew-pay-simple-kv"><span>${escapeHtml(label)}</span><strong class="${extraCls}">${value}</strong></div>`
+            : '';
+
         listEl.innerHTML = `
-            <div class="ew-table-wrap ew-pay-table-wrap">
-                <table class="ew-table ew-pay-table">
-                    <thead>
-                        <tr>
-                            <th>Source</th>
-                            <th>Project / Event / Campaign</th>
-                            <th>Payment Type</th>
-                            <th class="is-num">Total</th>
-                            <th class="is-num">Advance</th>
-                            <th class="is-num">Paid</th>
-                            <th class="is-num">Pending</th>
-                            <th>Status</th>
-                            <th>Invoice Status &amp; Ref</th>
-                            <th>Paid Date &amp; Time</th>
-                            <th class="is-action">See &amp; Download Invoice</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtered.map((p) => {
-                            const dtFormatted = fmtPayDateTime(p.paymentDateTime, p.paymentDate);
-                            const dtParts = dtFormatted.includes(',') ? dtFormatted.split(',') : [dtFormatted, ''];
-                            const invNo = p.invoiceNumber || p.reference || `EW-INV-${p.id}`;
-                            const isTax = String(p.invoiceType || '').toUpperCase() === 'TAX_INVOICE' || Number(p.paidAmount || 0) > 0;
-                            const invLbl = p.invoiceLabel || (isTax ? 'Tax Invoice Ready' : 'Proforma Ready');
-                            const payLogoUrl = String(p.companyLogoPath || '').trim();
-                            return `
-                            <tr>
-                                <td><span class="ew-pay-source-pill ${sourcePillCls(p.source)}">${escapeHtml(p.sourceLabel || p.source)}</span></td>
-                                <td class="ew-pay-project-cell">
-                                    <div class="ew-pay-company-cell">
-                                        <div class="ew-pay-logo-wrap" data-logo-title="${escapeHtml(p.payerName || 'Company')}" data-logo-sub="${escapeHtml((p.sourceLabel || 'Payment') + ' Partner Emblem')}" title="Click to view logo">
-                                            ${payLogoUrl ? `<img src="${escapeHtml(payLogoUrl)}" alt="${escapeHtml(p.payerName || 'Company')} logo" class="ew-pay-logo-img" loading="lazy">` : ''}
-                                            <span class="ew-pay-logo-fallback"${payLogoUrl ? ' hidden' : ''}>${escapeHtml(getMonogram(p.payerName || p.sourceLabel || 'EW'))}</span>
-                                        </div>
-                                        <div style="min-width:0;">
-                                            <strong class="ew-pay-project-title">${escapeHtml(p.title)}</strong>
-                                            <div class="ew-pay-project-meta">${escapeHtml(p.payerName)} • Ref: ${escapeHtml(p.reference || '—')}</div>
-                                            ${p.notes && p.notes !== p.title ? `<div class="ew-pay-project-notes">${escapeHtml(p.notes)}</div>` : ''}
-                                        </div>
+            <div class="ew-pay-simple-list">
+                ${filtered.map((p) => {
+                    const normSt = normPayStatus(p);
+                    const dtFormatted = fmtPayDateTime(p.paymentDateTime, p.paymentDate);
+                    const dtParts = dtFormatted.includes(',') ? dtFormatted.split(',') : [dtFormatted, ''];
+                    const invNo = p.invoiceNumber || p.reference || `EW-INV-${p.id}`;
+                    const isTax = String(p.invoiceType || '').toUpperCase() === 'TAX_INVOICE' || Number(p.paidAmount || 0) > 0;
+                    const payLogoUrl = String(p.companyLogoPath || '').trim();
+                    const dateVal = `${escapeHtml(dtParts[0].trim())}${dtParts[1] ? `<small class="ew-pay-simple-time">${escapeHtml(dtParts[1].trim())}</small>` : ''}`;
+                    return `
+                    <article class="ew-pay-simple-card ${sourcePillCls(p.source)}">
+                        <div class="ew-pay-simple-head">
+                            <div class="ew-pay-simple-id">
+                                <div class="ew-pay-logo-wrap" data-logo-title="${escapeHtml(p.payerName || 'Company')}" data-logo-sub="${escapeHtml((p.sourceLabel || 'Payment') + ' Partner')}" title="Click to view logo">
+                                    ${payLogoUrl ? `<img src="${escapeHtml(payLogoUrl)}" alt="${escapeHtml(p.payerName || 'Company')} logo" class="ew-pay-logo-img" loading="lazy">` : ''}
+                                    <span class="ew-pay-logo-fallback"${payLogoUrl ? ' hidden' : ''}>${escapeHtml(getMonogram(p.payerName || p.sourceLabel || 'EW'))}</span>
+                                </div>
+                                <div class="ew-pay-simple-title-wrap">
+                                    <div class="ew-pay-simple-badges">
+                                        <span class="ew-pay-source-pill ${sourcePillCls(p.source)}">${escapeHtml(p.sourceLabel || p.source)}</span>
+                                        <span class="ew-badge ${badgeCls(normSt)}">${escapeHtml(statusLabel(normSt))}</span>
                                     </div>
-                                </td>
-                                <td class="ew-pay-type-cell">${escapeHtml(p.paymentType || '—')}</td>
-                                <td class="is-num ew-pay-amt-total">${fmtInrPay(p.totalAmount)}</td>
-                                <td class="is-num ew-pay-amt-advance">${fmtInrPay(p.advancePaidAmount ?? 0)}</td>
-                                <td class="is-num ew-pay-amt-paid">${fmtInrPay(p.paidAmount)}</td>
-                                <td class="is-num ew-pay-amt-pending">${fmtInrPay(p.pendingAmount)}</td>
-                                <td><span class="ew-badge ${badgeCls(normPayStatus(p))}">${escapeHtml(statusLabel(normPayStatus(p)))}</span></td>
-                                <td class="ew-pay-invoice-cell">
-                                    <button type="button" class="ew-pay-inv-trigger" data-pay-see-inv="${escapeHtml(p.id)}" title="Click to preview invoice ${escapeHtml(invNo)}">
-                                        <span class="ew-pay-inv-pill ${isTax ? 'is-tax' : 'is-proforma'}">${isTax ? '🧾' : '📄'} ${escapeHtml(invLbl)}</span>
-                                        <small class="ew-pay-inv-num">${escapeHtml(invNo)}</small>
-                                    </button>
-                                </td>
-                                <td class="ew-pay-date-cell">
-                                    <strong>${escapeHtml(dtParts[0].trim())}</strong>${dtParts[1] ? `<div>${escapeHtml(dtParts[1].trim())}</div>` : ''}
-                                </td>
-                                <td class="is-action">
-                                    <div class="ew-pay-row-actions">
-                                        <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" data-pay-see-inv="${escapeHtml(p.id)}" title="Preview formatted invoice">👁 See</button>
-                                        <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" data-pay-dl-inv="${escapeHtml(p.id)}" title="Download invoice copy">⬇ Download</button>
-                                        <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" data-pay-detail-id="${escapeHtml(p.id)}" title="View payment breakdown">Details</button>
-                                    </div>
-                                </td>
-                            </tr>`;
-                        }).join('')}
-                    </tbody>
-                </table>
+                                    <strong class="ew-pay-simple-title">${escapeHtml(p.title)}</strong>
+                                </div>
+                            </div>
+                            <div class="ew-pay-simple-amount-box">
+                                <span class="ew-pay-simple-amt-lbl">Paid / Total</span>
+                                <strong class="ew-pay-simple-amt">${fmtInrPay(p.paidAmount)} <span>/ ${fmtInrPay(p.totalAmount)}</span></strong>
+                            </div>
+                        </div>
+                        <div class="ew-pay-simple-grid">
+                            ${kv('Payer', escapeHtml(p.payerName || '—'))}
+                            ${kv('Payment Type', escapeHtml(p.paymentType || '—'))}
+                            ${kv('Advance', fmtInrPay(p.advancePaidAmount ?? 0), 'is-advance')}
+                            ${kv('Pending', fmtInrPay(p.pendingAmount), Number(p.pendingAmount || 0) > 0 ? 'is-pending' : 'is-paid')}
+                            ${kv('Invoice / Ref', `${escapeHtml(invNo)} <small class="ew-pay-simple-invtag">${isTax ? 'Tax Invoice' : 'Proforma'}</small>`)}
+                            ${kv('Paid Date & Time', dateVal)}
+                        </div>
+                        ${p.notes && p.notes !== p.title ? `<div class="ew-pay-simple-note">${escapeHtml(p.notes)}</div>` : ''}
+                        <div class="ew-pay-simple-actions">
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" data-pay-see-inv="${escapeHtml(p.id)}">👁 See Invoice</button>
+                            <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" data-pay-dl-inv="${escapeHtml(p.id)}">⬇ Download</button>
+                            <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" data-pay-detail-id="${escapeHtml(p.id)}">Details</button>
+                        </div>
+                    </article>`;
+                }).join('')}
             </div>`;
         listEl.querySelectorAll('.ew-pay-logo-img').forEach((img) => {
             img.addEventListener('error', () => {

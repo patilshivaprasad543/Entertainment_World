@@ -620,6 +620,11 @@
     }
 
     function ensureWorkflowChatWidgets() {
+        if (getDashboardRoleHint() === 'ADMIN' || String(me?.role || '').toUpperCase() === 'ADMIN') {
+            document.getElementById('ew-wf-chat-btn')?.remove();
+            document.getElementById('ew-wf-chat-drawer')?.remove();
+            return;
+        }
         injectWorkflowChat3dStyles();
         if (document.getElementById('ew-wf-chat-btn')) return;
 
@@ -877,6 +882,11 @@
     }
 
     async function refreshWorkflowChatWidget() {
+        if (getDashboardRoleHint() === 'ADMIN' || String(me?.role || '').toUpperCase() === 'ADMIN') {
+            document.getElementById('ew-wf-chat-btn')?.remove();
+            document.getElementById('ew-wf-chat-drawer')?.remove();
+            return;
+        }
         ensureWorkflowChatWidgets();
         const chatBtn = document.getElementById('ew-wf-chat-btn');
         const chatDrawer = document.getElementById('ew-wf-chat-drawer');
@@ -964,7 +974,36 @@
         const outgoing = (Array.isArray(net?.outgoingRequests) ? net.outgoingRequests : []).filter(allowMemberRole);
         const discover = (Array.isArray(net?.discover) ? net.discover : []).filter(allowMemberRole);
 
+        const passBannerHtml = hasActivePass ? '' : `
+            <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
+                <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
+            </div>`;
+
+        body.innerHTML = `
+            ${passBannerHtml}
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+                <input id="ew-mc-search" type="search" placeholder="Search people across all portals..." autocomplete="off" style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
+                <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">
+                    <option value="ALL">All Portals</option>
+                    <option value="ACTOR">Actors</option>
+                    <option value="INFLUENCER">Influencers</option>
+                    <option value="CASTING">Casting</option>
+                    ${isCastingPortal ? '' : `<option value="BRAND">Brands</option>`}
+                    <option value="EVENT_MANAGEMENT">Event Organizers</option>
+                    <option value="INVESTOR">Investors</option>
+                    <option value="VENDOR">Vendors</option>
+                    ${isCastingPortal ? '' : `<option value="USER">Users</option>`}
+                </select>
+            </div>
+            <div id="ew-mc-results"></div>
+        `;
+
+        const mcSearch = body.querySelector('#ew-mc-search');
+        const mcRole = body.querySelector('#ew-mc-role');
+        const mcResults = body.querySelector('#ew-mc-results');
+
         const draw = (qVal = '', roleVal = 'ALL') => {
+            if (!mcResults) return;
             const ql = qVal.trim().toLowerCase();
             const match = (p) => {
                 const mQ = !ql || [p.fullName, p.organizationName, p.roleDisplayName, p.role, p.professionalCategory, p.city].join(' ').toLowerCase().includes(ql);
@@ -987,28 +1026,7 @@
                 return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">${inner}</div>`;
             };
 
-            const passBannerHtml = hasActivePass ? '' : `
-                <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
-                    <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
-                </div>`;
-
-            body.innerHTML = `
-                ${passBannerHtml}
-                <div style="display:flex;gap:6px;margin-bottom:10px;">
-                    <input id="ew-mc-search" type="search" value="${esc(qVal)}" placeholder="Search people across all portals..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
-                    <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">
-                        <option value="ALL" ${roleVal === 'ALL' ? 'selected' : ''}>All Portals</option>
-                        <option value="ACTOR" ${roleVal === 'ACTOR' ? 'selected' : ''}>Actors</option>
-                        <option value="INFLUENCER" ${roleVal === 'INFLUENCER' ? 'selected' : ''}>Influencers</option>
-                        <option value="CASTING" ${roleVal === 'CASTING' ? 'selected' : ''}>Casting</option>
-                        ${isCastingPortal ? '' : `<option value="BRAND" ${roleVal === 'BRAND' ? 'selected' : ''}>Brands</option>`}
-                        <option value="EVENT_MANAGEMENT" ${roleVal === 'EVENT_MANAGEMENT' ? 'selected' : ''}>Event Organizers</option>
-                        <option value="INVESTOR" ${roleVal === 'INVESTOR' ? 'selected' : ''}>Investors</option>
-                        <option value="VENDOR" ${roleVal === 'VENDOR' ? 'selected' : ''}>Vendors</option>
-                        ${isCastingPortal ? '' : `<option value="USER" ${roleVal === 'USER' ? 'selected' : ''}>Users</option>`}
-                    </select>
-                </div>
-
+            mcResults.innerHTML = `
                 ${fIn.length ? `
                     <div style="margin-bottom:12px;">
                         <div style="font-size:11.5px;font-weight:800;color:#be123c;text-transform:uppercase;margin-bottom:6px;">Incoming Requests (${fIn.length})</div>
@@ -1039,10 +1057,7 @@
                 </div>
             `;
 
-            body.querySelector('#ew-mc-search')?.addEventListener('input', (e) => draw(e.target.value, body.querySelector('#ew-mc-role')?.value || 'ALL'));
-            body.querySelector('#ew-mc-role')?.addEventListener('change', (e) => draw(body.querySelector('#ew-mc-search')?.value || '', e.target.value));
-
-            body.querySelectorAll('.ew-mc-send').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-send').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1056,7 +1071,7 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-accept').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-accept').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1071,7 +1086,7 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-reject').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-reject').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1085,13 +1100,16 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-chat').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-chat').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     await window.EWWorkflowChat?.openWith(btn.dataset.uid);
                 });
             });
         };
-        draw();
+
+        mcSearch?.addEventListener('input', () => draw(mcSearch.value, mcRole?.value || 'ALL'));
+        mcRole?.addEventListener('change', () => draw(mcSearch?.value || '', mcRole.value));
+        draw('', 'ALL');
     }
 
     function getDashboardRoleHint() {
@@ -1895,10 +1913,29 @@
             await renderNotifications(body);
         });
         body.querySelectorAll('.ew-notif-readone').forEach(b => {
-            b.addEventListener('click', async () => {
+            b.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
                 await api(`/api/platform/notifications/${b.dataset.id}/read`, { method: 'POST' });
                 await refreshBadge();
                 await renderNotifications(body);
+            });
+        });
+        body.querySelectorAll('.ew-notif-card').forEach((card, idx) => {
+            const item = items[idx];
+            if (!item) return;
+            card.style.cursor = 'pointer';
+            card.title = 'Click to open related section';
+            card.addEventListener('click', async () => {
+                if (!item.read && item.id) {
+                    try {
+                        await api(`/api/platform/notifications/${item.id}/read`, { method: 'POST' });
+                        await refreshBadge();
+                    } catch (_) {}
+                }
+                if (window.EWPlatformHub && typeof window.EWPlatformHub.minimize === 'function') {
+                    window.EWPlatformHub.minimize();
+                }
+                if (window.EWNotifNavigate) window.EWNotifNavigate(item);
             });
         });
     }
@@ -2253,7 +2290,7 @@
                 });
             };
 
-            if (isPoll && document.getElementById('ew-wf-chat-search') && document.getElementById('ew-wf-chat-rows')) {
+            if (document.getElementById('ew-wf-chat-search') && document.getElementById('ew-wf-chat-rows')) {
                 renderChatRows();
                 return;
             }
@@ -2817,6 +2854,7 @@
                         });
                     }
                     showHubMsg('Subscription updated!');
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId: Number(btn.dataset.id) } }));
                     await renderSubscriptions(body);
                 } catch (err) {
                     if (err && err.cancelled) return;

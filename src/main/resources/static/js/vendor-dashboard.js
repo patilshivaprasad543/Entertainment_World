@@ -28,12 +28,21 @@
 
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
-        if (res.status === 401 || res.status === 403) {
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/vendors-login.html';
             throw new Error('Authentication required');
         }
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 403) {
+            const msg = String(data?.message || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/vendors-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            throw new Error(msg || 'Action restricted by current plan or permissions');
+        }
         if (!res.ok) {
             throw new Error(data?.message || `Request failed (${res.status})`);
         }
@@ -73,6 +82,7 @@
         if (view === 'team') loadTeam();
         if (view === 'settings') loadNotifications();
         if (view === 'casting-studios') loadVendorCastingStudios(true);
+        if (view === 'casting-requests' || view === 'production-requests') window.EWMCRenderRequesterView?.(view);
         if (view === 'vendor-categories') loadVendorCategories();
     }
 
@@ -198,6 +208,10 @@
             document.getElementById('kpi-total-revenue').textContent = `₹${Number(d.totalRevenue || 0).toLocaleString('en-IN')}`;
             document.getElementById('kpi-available-venues').textContent = d.availableVenues;
             document.getElementById('kpi-current-plan').textContent = d.planLimits?.tier || 'FREE';
+            const kCastReq = document.getElementById('kpi-casting-requests');
+            if (kCastReq) kCastReq.textContent = d.castingRequestsCount ?? 0;
+            const kProdReq = document.getElementById('kpi-production-requests');
+            if (kProdReq) kProdReq.textContent = d.productionRequestsCount ?? 0;
 
             const enqBadge = document.getElementById('enq-badge');
             if (enqBadge) {
@@ -1116,7 +1130,7 @@
     async function loadEnquiries() {
         try {
             const [rows, studios] = await Promise.all([
-                api('/api/vendor/enquiries'),
+                api('/api/vendor/enquiries?requesterRole=GENERAL'),
                 (window.EWCastingShowcase ? window.EWCastingShowcase.fetchStudios(false).catch(() => []) : Promise.resolve([]))
             ]);
             const tbody = document.getElementById('enquiries-tbody');
@@ -1193,7 +1207,7 @@
     // ==================== 8. BOOKINGS ====================
     async function loadBookings() {
         await populateVenueSelects();
-        const rows = await api('/api/vendor/bookings');
+        const rows = await api('/api/vendor/bookings?requesterRole=GENERAL');
         const tbody = document.getElementById('bookings-tbody');
         if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No bookings yet.</td></tr>'; return; }
         tbody.innerHTML = '';
@@ -1352,7 +1366,7 @@
         if (tbody) tbody.innerHTML = '<tr><td colspan="7">Loading quotations...</td></tr>';
         try {
             await populateVenueSelects();
-            const rows = await api('/api/vendor/quotations');
+            const rows = await api('/api/vendor/quotations?requesterRole=GENERAL');
             if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No quotations created yet.</td></tr>'; return; }
             tbody.innerHTML = '';
             rows.forEach((q) => {
@@ -1470,7 +1484,7 @@
         currentLimits = sub.limits;
         document.getElementById('tour360-gate-msg').textContent = currentLimits.allow360Tour
             ? '360° Venue Tour unlocked on your plan! Click any photo or tour below for 3D View.'
-            : 'Locked on Vendors Free: Upgrade to Vendors Premium or Vendors Pro to upload & view 360° Venue Tours.';
+            : 'Locked on Vendors Basic: Upgrade to Vendors Premium or Vendors Pro to upload & view 360° Venue Tours.';
         const t360Form = document.getElementById('tour360-form');
         if (t360Form) {
             t360Form.querySelectorAll('input, select, button').forEach((el) => { el.disabled = !currentLimits.allow360Tour; });
@@ -1569,7 +1583,7 @@
         currentLimits = sub.limits;
         document.getElementById('loc-gate-msg').textContent = currentLimits.allowMultipleLocations
             ? `Locations used: ${locs.length} / ${currentLimits.maxLocations} (${currentLimits.planName})`
-            : 'Locked on Vendors Free: Upgrade to Vendors Premium (3 locations) or Vendors Pro (10 locations).';
+            : 'Locked on Vendors Basic: Upgrade to Vendors Premium (3 locations) or Vendors Pro (10 locations).';
         const locForm = document.getElementById('location-form');
         if (locForm) {
             const canAddLoc = currentLimits.allowMultipleLocations && locs.length < currentLimits.maxLocations;
@@ -1632,7 +1646,7 @@
             if (gateEl) {
                 gateEl.textContent = detailed
                     ? `Detailed Analytics unlocked${a.allowReportExport ? ' • Report Export enabled (Pro)' : ' • Upgrade to Vendors Pro for CSV Report Export'}`
-                    : 'Basic Analytics (Vendors Free) — Upgrade to Vendors Premium or Vendors Pro for Detailed Analytics & Charts.';
+                    : 'Basic Analytics (Vendors Basic) — Upgrade to Vendors Premium or Vendors Pro for Detailed Analytics & Charts.';
             }
             const exportBtn = document.getElementById('an-export-btn');
             if (exportBtn) {
@@ -2010,8 +2024,8 @@
         box.innerHTML = '<p style="color:#6E6A85;">Loading invoices...</p>';
         try {
             const [svcInvoices, venueBookings] = await Promise.all([
-                api('/api/category-vendors/invoices').catch(() => []),
-                api('/api/vendor/bookings').catch(() => [])
+                api('/api/category-vendors/invoices?requesterRole=GENERAL').catch(() => []),
+                api('/api/vendor/bookings?requesterRole=GENERAL').catch(() => [])
             ]);
             const rows = [];
             (svcInvoices || []).forEach((i) => {

@@ -782,12 +782,15 @@ public class EventOrganizerController {
         return Map.of("read", true);
     }
 
-    // ==================== CASTING STUDIO COORDINATION REQUESTS ====================
+    // ==================== CASTING STUDIO & PRODUCTION HOUSE COORDINATION REQUESTS ====================
 
     @GetMapping("/organizer/casting-requests")
-    public List<Map<String, Object>> listCastingRequests(HttpServletRequest request) {
+    public List<Map<String, Object>> listCastingRequests(
+            @RequestParam(name = "requesterRole", required = false, defaultValue = "CASTING") String requesterRole,
+            HttpServletRequest request
+    ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.listOrganizerEventRequests(org);
+        return castingCoordinationService.listOrganizerEventRequests(org, requesterRole);
     }
 
     @PostMapping("/organizer/casting-requests/{id}/respond")
@@ -797,7 +800,7 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, body);
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "CASTING", body);
     }
 
     @PostMapping("/organizer/casting-requests/{id}/quote")
@@ -807,7 +810,7 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.sendEventQuoteAsOrganizer(org, id, body);
+        return castingCoordinationService.sendEventQuoteAsOrganizer(org, id, "CASTING", body);
     }
 
     @PostMapping("/organizer/casting-requests/{id}/contract")
@@ -817,7 +820,7 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.createCoordinationContractAsOrganizer(org, id, body);
+        return castingCoordinationService.createCoordinationContractAsOrganizer(org, id, "CASTING", body);
     }
 
     @PostMapping("/organizer/casting-requests/{id}/contract/sign")
@@ -826,7 +829,7 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.signCoordinationContractAsOrganizer(org, id);
+        return castingCoordinationService.signCoordinationContractAsOrganizer(org, id, "CASTING");
     }
 
     @PostMapping("/organizer/casting-requests/{id}/cancel")
@@ -839,7 +842,7 @@ public class EventOrganizerController {
         Map<String, Object> payload = new java.util.LinkedHashMap<>();
         if (body != null) payload.putAll(body);
         payload.put("action", "CANCELLED");
-        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, payload);
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "CASTING", payload);
     }
 
     @PostMapping("/organizer/casting-requests/{id}/complete")
@@ -852,19 +855,19 @@ public class EventOrganizerController {
         Map<String, Object> payload = new java.util.LinkedHashMap<>();
         if (body != null) payload.putAll(body);
         payload.put("action", "COMPLETED");
-        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, payload);
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "CASTING", payload);
     }
 
     @DeleteMapping("/organizer/casting-requests/{id}")
     public Map<String, Object> deleteCastingRequest(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.deleteEventRequestAsOrganizer(org, id);
+        return castingCoordinationService.deleteEventRequestAsOrganizer(org, id, "CASTING");
     }
 
     @GetMapping("/organizer/casting-requests/{id}/messages")
     public List<Map<String, Object>> listCastingRequestMessages(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.listCoordinationMessages(null, org, id);
+        return castingCoordinationService.listCoordinationMessagesAsOrganizer(org, id, "CASTING");
     }
 
     @PostMapping("/organizer/casting-requests/{id}/messages")
@@ -874,7 +877,7 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.postCoordinationMessage(null, org, id, body);
+        return castingCoordinationService.postCoordinationMessageAsOrganizer(org, id, "CASTING", body);
     }
 
     @PostMapping(value = "/organizer/casting-requests/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -884,7 +887,112 @@ public class EventOrganizerController {
             HttpServletRequest request
     ) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return castingCoordinationService.uploadCoordinationDocument(null, org, id, file);
+        return castingCoordinationService.uploadCoordinationDocumentAsOrganizer(org, id, "CASTING", file);
+    }
+
+    // ---- Production Company Coordination Requests (Strictly Scoped to PRODUCTION_HOUSE) ----
+
+    @GetMapping("/organizer/production-requests")
+    public List<Map<String, Object>> listProductionRequests(HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.listOrganizerEventRequests(org, "PRODUCTION_HOUSE");
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/respond")
+    public Map<String, Object> respondProductionRequest(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "PRODUCTION_HOUSE", body);
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/quote")
+    public Map<String, Object> sendProductionRequestQuote(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.sendEventQuoteAsOrganizer(org, id, "PRODUCTION_HOUSE", body);
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/contract")
+    public Map<String, Object> createProductionRequestContract(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.createCoordinationContractAsOrganizer(org, id, "PRODUCTION_HOUSE", body);
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/contract/sign")
+    public Map<String, Object> signProductionRequestContract(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.signCoordinationContractAsOrganizer(org, id, "PRODUCTION_HOUSE");
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/cancel")
+    public Map<String, Object> cancelProductionRequest(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        if (body != null) payload.putAll(body);
+        payload.put("action", "CANCELLED");
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "PRODUCTION_HOUSE", payload);
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/complete")
+    public Map<String, Object> completeProductionRequest(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        if (body != null) payload.putAll(body);
+        payload.put("action", "COMPLETED");
+        return castingCoordinationService.respondEventRequestAsOrganizer(org, id, "PRODUCTION_HOUSE", payload);
+    }
+
+    @DeleteMapping("/organizer/production-requests/{id}")
+    public Map<String, Object> deleteProductionRequest(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.deleteEventRequestAsOrganizer(org, id, "PRODUCTION_HOUSE");
+    }
+
+    @GetMapping("/organizer/production-requests/{id}/messages")
+    public List<Map<String, Object>> listProductionRequestMessages(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.listCoordinationMessagesAsOrganizer(org, id, "PRODUCTION_HOUSE");
+    }
+
+    @PostMapping("/organizer/production-requests/{id}/messages")
+    public Map<String, Object> postProductionRequestMessage(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.postCoordinationMessageAsOrganizer(org, id, "PRODUCTION_HOUSE", body);
+    }
+
+    @PostMapping(value = "/organizer/production-requests/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> uploadProductionRequestDoc(
+            @PathVariable("id") Long id,
+            @RequestParam("file") MultipartFile file,
+            HttpServletRequest request
+    ) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        return castingCoordinationService.uploadCoordinationDocumentAsOrganizer(org, id, "PRODUCTION_HOUSE", file);
     }
 
     @GetMapping("/organizer/client-enquiries")

@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,6 +39,9 @@ public class SubscriptionController {
     private final NotificationService notificationService;
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
     private final CastingLiveStatsService castingLiveStatsService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.SubscriptionPlanRepository subscriptionPlanRepository;
 
     public SubscriptionController(SubscriptionPassRepository passRepo,
                                   SubscriptionPaymentRepository paymentRepo,
@@ -58,12 +62,66 @@ public class SubscriptionController {
     @GetMapping("/passes")
     public ResponseEntity<?> getPassesForCompany(HttpSession session) {
         CastingCompany company = authHelper.requireApprovedActiveCompany(session);
-        return ResponseEntity.ok(Map.of(
-                "company", authHelper.toSafeCompanyMap(company),
-                "passes", passRepo.findAllByOrderByDisplayOrderAsc(),
-                "payments", paymentRepo.findByCompanyIdOrderByPaidAtDesc(company.getId()),
-                "liveStats", castingLiveStatsService.getCastingLiveStats()
-        ));
+        List<Map<String, Object>> livePasses = passRepo.findAllByOrderByDisplayOrderAsc().stream()
+                .map(pass -> {
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", pass.getId());
+                    m.put("passCode", pass.getPassCode());
+                    m.put("passName", pass.getPassName());
+                    m.put("subtitle", pass.getSubtitle());
+                    m.put("badgeText", pass.getBadgeText());
+                    m.put("basePriceInr", pass.getBasePriceInr());
+                    m.put("defaultMonths", pass.getDefaultMonths());
+                    m.put("contactViewsLimit", pass.getContactViewsLimit());
+                    m.put("contactViewsLabel", pass.getContactViewsLabel());
+                    m.put("portfolioViewsLimit", pass.getPortfolioViewsLimit());
+                    m.put("portfolioViewsLabel", pass.getPortfolioViewsLabel());
+                    m.put("inviteAuditionLimit", pass.getInviteAuditionLimit());
+                    m.put("zeroCommission", pass.isZeroCommission());
+                    m.put("organiseFolders", pass.isOrganiseFolders());
+                    m.put("socialShare", pass.isSocialShare());
+                    m.put("projectPromotionQuota", pass.getProjectPromotionQuota());
+                    m.put("projectPromotionLabel", pass.getProjectPromotionLabel());
+                    m.put("callbackSupport", pass.getCallbackSupport());
+                    m.put("displayOrder", pass.getDisplayOrder());
+                    m.put("active", true);
+                    m.put("features", java.util.List.of());
+                    if (subscriptionPlanRepository != null) {
+                        String tier = switch (String.valueOf(pass.getPassCode())) {
+                            case "PASS_1_CONTACT" -> "FREE";
+                            case "PASS_2_PROMOTION" -> "PREMIUM";
+                            case "PASS_3_SUBSCRIPTION" -> "PRO";
+                            default -> null;
+                        };
+                        if (tier != null) {
+                            subscriptionPlanRepository.findByDashboardRoleAndTier(com.example.demo.model.UserRole.CASTING, tier)
+                                    .ifPresent(plan -> {
+                                        m.put("active", plan.isActive());
+                                        m.put("planTier", tier);
+                                        if (plan.getPlanName() != null && !plan.getPlanName().isBlank()) {
+                                            m.put("passName", plan.getPlanName());
+                                        }
+                                        m.put("auditionPostsLimit", plan.getUsageLimit());
+                                        m.put("teamAccountsLimit", plan.getTeamAccountsLimit());
+                                        if (plan.getFeaturesSummary() != null && !plan.getFeaturesSummary().isBlank()) {
+                                            m.put("features", java.util.Arrays.stream(plan.getFeaturesSummary().split("\\|"))
+                                                    .map(String::trim).filter(s -> !s.isEmpty()).toList());
+                                        }
+                                    });
+                        }
+                    }
+                    return m;
+                })
+                .filter(m -> Boolean.TRUE.equals(m.get("active")))
+                .toList();
+        return ResponseEntity.ok()
+                .header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                .body(Map.of(
+                        "company", authHelper.toSafeCompanyMap(company),
+                        "passes", livePasses,
+                        "payments", paymentRepo.findByCompanyIdOrderByPaidAtDesc(company.getId()),
+                        "liveStats", castingLiveStatsService.getCastingLiveStats()
+                ));
     }
 
     @PostMapping("/checkout")

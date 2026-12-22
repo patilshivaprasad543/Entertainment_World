@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production House Login — Entertainment World</title>
+  <link rel="stylesheet" href="/css/ew-theme.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(52, 211, 153, 0.16), transparent 40%),
+        radial-gradient(circle at 86% 14%, rgba(229, 169, 60, 0.16), transparent 42%),
+        linear-gradient(145deg, #07090e 0%, #0d1320 55%, #091318 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .ph-auth-shell {
+      width: 100%;
+      max-width: 470px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(18px);
+    }
+    .ph-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .ph-brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(52, 211, 153, 0.5);
+      background: #0b0e16;
+    }
+    .ph-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .ph-sub {
+      margin: 0 0 22px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .ph-field {
+      margin-bottom: 15px;
+    }
+    .ph-field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .ph-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      font-size: 0.94rem;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .ph-input:focus {
+      border-color: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+    }
+    .ph-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #06281e;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ph-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+    }
+    .ph-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .ph-alert {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+    .ph-alert.ok {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+    .ph-links {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    .ph-links a {
+      color: #34d399;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .ph-links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/ew-login-template.css?v=6">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
+</head>
+<body data-ew-login>
+  <main class="ph-auth-shell">
+    <div class="ph-brand-row">
+      <img src="/images/ew-logo.png" alt="Entertainment World Logo" class="ph-brand-logo">
+      <div>
+        <div style="font-weight:800;font-size:1rem;">Entertainment World™</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">Production House Workspace</div>
+      </div>
+    </div>
+
+    <span class="ph-eyebrow">Production House Portal</span>
+    <h1>Sign In as Production House</h1>
+    <p class="ph-sub">Manage Face Requests with Casting Companies, review shortlisted actor profiles, and raise film capital from verified investors.</p>
+
+    <div id="ph-login-msg" class="ph-alert" role="alert"></div>
+
+    <form id="ph-login-form">
+      <div class="ph-field">
+        <label for="ph-email">Official Email Address</label>
+        <input id="ph-email" type="email" class="ph-input" required autocomplete="email" placeholder="producer@yourstudio.com">
+      </div>
+      <div class="ph-field">
+        <label for="ph-password">Password</label>
+        <input id="ph-password" type="password" class="ph-input" required autocomplete="current-password" placeholder="Enter your password">
+      </div>
+      <button type="submit" id="ph-login-btn" class="ph-btn">Sign In to Production House Dashboard</button>
+    </form>
+
+    <div class="ph-links">
+      <div>New production house? <a href="/production-house-register.html">Register as Production House &rarr;</a></div>
+      <div>Looking for Casting Company login? <a href="/login.html">Casting Studio Portal</a> &middot; <a href="/">Back to Home</a></div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById('ph-login-form');
+      const msg = document.getElementById('ph-login-msg');
+      const btn = document.getElementById('ph-login-btn');
+
+      form?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        msg.style.display = 'none';
+        msg.classList.remove('ok');
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+        try {
+          const email = document.getElementById('ph-email').value.trim();
+          const password = document.getElementById('ph-password').value;
+          const res = await fetch('/api/auth/production-house/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email, password })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.message || data.error || 'Invalid Production House credentials.');
+          }
+          msg.textContent = 'Signed in! Redirecting to Production House Dashboard...';
+          msg.classList.add('ok');
+          msg.style.display = 'block';
+          window.location.href = data.redirectTarget || '/dashboards/production-house.html';
+        } catch (err) {
+          msg.textContent = err.message || 'Sign in failed.';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Sign In to Production House Dashboard';
+        }
+      });
+    })();
+  </script>
+  <script src="/js/ew-logo-lightbox.js?v=3"></script>
+</body>
+</html>

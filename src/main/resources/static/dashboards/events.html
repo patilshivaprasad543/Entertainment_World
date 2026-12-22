@@ -9,13 +9,12 @@
     <link rel="stylesheet" href="/css/vendor-portal.css?v=6">
     <link rel="stylesheet" href="/css/events-dashboard.css?v=6">
     <link rel="stylesheet" href="/css/events-special.css?v=7">
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=20">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
     <link rel="stylesheet" href="/css/users-dashboard.css?v=25">
-    <link rel="stylesheet" href="/css/landing-dashboard-theme.css?v=13">
-    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=2">
-    <script src="/js/ew-site-chrome.js?v=3" defer></script>
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=30">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body class="vendor-shell" data-role="EVENT_MANAGEMENT" data-login="/events-login.html">
+<body data-ew-dashboard class="vendor-shell" data-role="EVENT_MANAGEMENT" data-login="/events-login.html">
     <div class="holo" aria-hidden="true"><div class="aur a1"></div><div class="aur a2"></div><div class="beam" style="--x:18%;--c:59 130 246;--d:7s;--t:0s"></div><div class="beam" style="--x:50%;--c:251 191 36;--d:9s;--t:-3s"></div><div class="beam" style="--x:82%;--c:56 189 248;--d:8s;--t:-5s"></div><div class="floor"></div><div id="cf"></div></div>
     <nav class="ew-navbar">
         <button type="button" id="org-mobile-menu-btn" class="mobile-menu-btn" style="margin-right:8px;">&#9776; Menu</button>
@@ -28,53 +27,6 @@
                 <span>EVENT MANAGEMENT PORTAL</span>
             </span>
         </a>
-        <div class="ew-nav-links">
-            <a href="/index.html">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
-                    <rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect>
-                    <rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect>
-                    <rect x="3" y="13" width="8" height="8" rx="2" fill="#3b82f6"></rect>
-                </svg>
-                <span>All Modules</span>
-            </a>
-            <a href="#" data-jump="organizer-passes">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" fill="#8b5cf6"></path>
-                    <circle cx="12" cy="12" r="2.5" fill="#fde68a"></circle>
-                </svg>
-                <span>Organizer Passes</span>
-            </a>
-            <a href="#" data-jump="create-event">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="17" rx="3" fill="#2563eb"></rect>
-                    <rect x="3" y="4" width="18" height="5" rx="2" fill="#60a5fa"></rect>
-                    <path d="M12 12v6M9 15h6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></path>
-                </svg>
-                <span>Create Event</span>
-            </a>
-            <a href="#" data-jump="venues">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#ef4444"></path>
-                    <circle cx="12" cy="9" r="2.7" fill="#fde68a"></circle>
-                </svg>
-                <span>Venue Search</span>
-            </a>
-            <a href="#" data-jump="professionals">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.25" stroke="#10b981" stroke-width="2.2"></circle>
-                    <line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"></line>
-                </svg>
-                <span>Hire Talent</span>
-            </a>
-            <a href="#" data-jump="subscription">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z" fill="#f59e0b"></path>
-                    <rect x="4" y="19" width="16" height="2.5" rx="1.2" fill="#1e3a8a"></rect>
-                </svg>
-                <span>My Subscription</span>
-            </a>
-        </div>
         <div class="ew-nav-actions">
             <span class="ew-user-chip">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -206,6 +158,14 @@
                                 <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
                             </svg>
                             <span class="nav-item-label">Casting Studios &amp; Reels</span>
+                        </button>
+                        <button type="button" class="nav-item" data-view="production-requests">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="3" fill="#0f766e"></rect>
+                                <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                                <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                            </svg>
+                            <span class="nav-item-label">Production Requests</span><span id="org-prod-req-badge" class="badge-count" hidden>0</span>
                         </button>
                         <button type="button" class="nav-item" data-view="brand-campaigns">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -349,6 +309,8 @@
                     <div class="kpi-card"><span>Confirmed Prof Bookings</span><strong id="k-conf-prof">0</strong></div>
                     <div class="kpi-card"><span>Pending Venue Enquiries</span><strong id="k-pend-ven">0</strong></div>
                     <div class="kpi-card"><span>Confirmed Venue Bookings</span><strong id="k-conf-ven">0</strong></div>
+                    <div class="kpi-card"><span>Casting Requests</span><strong id="k-casting-reqs">0</strong></div>
+                    <div class="kpi-card"><span>Production Requests</span><strong id="k-prod-reqs">0</strong></div>
                     <div class="kpi-card"><span>Total Event Budget</span><strong id="k-budget">₹0</strong></div>
                 </div>
                 <div class="dashboard-grid">
@@ -721,6 +683,27 @@
                 </div>
             </section>
 
+            <!-- 10C. PRODUCTION COMPANY REQUESTS -->
+            <section id="view-production-requests" class="view-section" hidden>
+                <div class="panel-card" style="margin-bottom:1.25rem;">
+                    <div class="panel-header">
+                        <div><h2>Production Requests</h2><span class="brand-subtitle">Incoming shooting, venue &amp; meeting coordination requests from Production Companies</span></div>
+                        <button type="button" id="org-prod-req-refresh" class="btn-sm btn-secondary">Refresh Requests</button>
+                    </div>
+                    <div id="org-prod-requests-list"></div>
+                </div>
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div><h2>Production Companies, Movies &amp; Open Projects</h2><span class="brand-subtitle">Browse verified production company profiles, uploaded movies/reels, and active production projects</span></div>
+                        <button type="button" id="org-prod-co-refresh" class="btn-sm btn-secondary">Refresh</button>
+                    </div>
+                    <div class="btn-row" style="margin-bottom:1rem;">
+                        <input type="search" id="org-prod-co-search" placeholder="Search production company, city, project, or showreel..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #d6d0c4;">
+                    </div>
+                    <div id="org-prod-companies-list"></div>
+                </div>
+            </section>
+
             <!-- 10C. BRAND CAMPAIGNS & SPONSORSHIPS -->
             <section id="view-brand-campaigns" class="view-section" hidden>
                 <div id="brand-pitch-root"></div>
@@ -841,14 +824,15 @@
         </div>
     </div>
 
+    <script src="/js/ew-portal-session.js?v=1"></script>
     <script src="/js/dashboard.js?v=5"></script>
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/ew-availability-calendar.js?v=3"></script>
-    <script src="/js/subscription-widget.js?v=5"></script>
-    <script src="/js/casting-showcase-widget.js?v=3"></script>
+    <script src="/js/subscription-widget.js?v=6"></script>
+    <script src="/js/casting-showcase-widget.js?v=4"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/events-dashboard.js?v=45"></script>
+    <script src="/js/events-dashboard.js?v=47"></script>
     <script src="/js/events-sponsorships.js?v=1"></script>
     <script src="/js/brand-pitch-bridge.js?v=7"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>

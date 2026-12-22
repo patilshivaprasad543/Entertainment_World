@@ -45,6 +45,12 @@ public class AdminGovernanceController {
     private final InvestorWorkspaceService investorWorkspaceService;
     private final boolean mailEnabled;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.AdminMonitoringService adminMonitoringService;
+
     public AdminGovernanceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -83,7 +89,7 @@ public class AdminGovernanceController {
     public List<Map<String, Object>> listAllUsers(HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         List<UserRole> roles = List.of(
-                UserRole.ACTOR, UserRole.INFLUENCER, UserRole.CASTING,
+                UserRole.ACTOR, UserRole.INFLUENCER, UserRole.CASTING, UserRole.PRODUCTION_HOUSE,
                 UserRole.BRAND, UserRole.EVENT_MANAGEMENT, UserRole.VENDOR, UserRole.USER, UserRole.INVESTOR
         );
         return userAccountRepository.findByRoleInOrderByIdDesc(roles).stream()
@@ -100,6 +106,12 @@ public class AdminGovernanceController {
                     m.put("verificationStatus", u.getVerificationStatus() == null ? VerificationStatus.APPROVED.name() : u.getVerificationStatus().name());
                     m.put("suspended", u.isSuspended());
                     m.put("active", !u.isSuspended());
+                    boolean isProOrUser = u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER || u.getRole() == UserRole.USER;
+                    String docFile = !isProOrUser && u.getDocumentFileName() != null ? u.getDocumentFileName().trim() : "";
+                    m.put("documentType", !isProOrUser && u.getDocumentType() != null ? u.getDocumentType() : "");
+                    m.put("documentNumber", !isProOrUser && u.getDocumentNumber() != null ? u.getDocumentNumber() : "");
+                    m.put("documentFileName", docFile);
+                    m.put("documentUrl", !docFile.isEmpty() ? ("/api/admin/verifications/" + u.getId() + "/document") : "");
                     return m;
                 })
                 .toList();
@@ -115,6 +127,21 @@ public class AdminGovernanceController {
         return toggleUserSuspension(id, false, request);
     }
 
+    @DeleteMapping("/api/admin/users/{id}")
+    public Map<String, Object> deleteUser(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        if (adminMonitoringService != null) {
+            return adminMonitoringService.deleteUserAccount(admin, id);
+        }
+        UserAccount user = userAccountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot delete administrator account.");
+        }
+        userAccountRepository.delete(user);
+        return Map.of("deleted", true, "id", id);
+    }
+
     private Map<String, Object> toggleUserSuspension(Long id, boolean suspend, HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         UserAccount user = userAccountRepository.findById(id)
@@ -126,6 +153,12 @@ public class AdminGovernanceController {
         UserAccount saved = userAccountRepository.save(user);
         if (saved.getRole() == UserRole.CASTING) {
             portalBridgeService.syncCastingCompanySuspension(saved, suspend);
+        } else if (saved.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+            productionHouseRepository.findByUserAccountId(saved.getId()).ifPresent(ph -> {
+                ph.setSuspended(suspend);
+                ph.setUpdatedAt(LocalDateTime.now());
+                productionHouseRepository.save(ph);
+            });
         }
         return Map.of("id", saved.getId(), "suspended", saved.isSuspended(), "active", !saved.isSuspended());
     }
@@ -136,7 +169,10 @@ public class AdminGovernanceController {
         List<UserAccount> accounts = userAccountRepository.findAll().stream()
                 .filter(u -> u.getRole() != UserRole.ADMIN)
                 .toList();
-        long pendingUsers = accounts.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+        long pendingUsers = accounts.stream()
+                .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER && u.getRole() != UserRole.USER)
+                .filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING)
+                .count();
         long approvedPartners = accounts.stream()
                 .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER)
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED && !u.isSuspended())
@@ -345,8 +381,10 @@ public class AdminGovernanceController {
             case "ALL", "ALL USERS", "ALL PORTALS", "ALL PORTALS (EVERYONE)" -> "ALL";
             case "USER", "USERS", "USERS & AUDIENCE", "USERS & AUDIENCE PORTAL", "AUDIENCE" -> "USER";
             case "ACTOR", "ACTORS", "PROFESSIONALS (ACTORS)", "PROFESSIONALS (ACTORS) PORTAL", "PROFESSIONALS" -> "ACTOR";
+            case "ACTOR,USER", "USER,ACTOR", "PRO_USER", "PROFESSIONALS & USERS", "PROFESSIONALS & USERS PORTAL" -> "ACTOR,USER";
             case "INFLUENCER", "INFLUENCERS", "INFLUENCERS & CREATORS", "INFLUENCERS & CREATORS PORTAL", "CREATORS" -> "INFLUENCER";
             case "CASTING", "CASTING & PRODUCTION", "CASTING & PRODUCTIONS", "CASTING & PRODUCTIONS PORTAL", "CASTING PRODUCTIONS" -> "CASTING";
+            case "PRODUCTION_HOUSE", "PRODUCTION HOUSE", "PRODUCTION HOUSES", "PRODUCTION HOUSE PORTAL" -> "PRODUCTION_HOUSE";
             case "BRAND", "BRANDS", "BRAND PROMOTIONS", "BRAND PROMOTIONS PORTAL" -> "BRAND";
             case "EVENT_MANAGEMENT", "EVENT MANAGEMENT", "EVENT MANAGEMENT PORTAL", "EVENTS" -> "EVENT_MANAGEMENT";
             case "BRANDS & EVENT MANAGEMENT" -> "BRAND,EVENT_MANAGEMENT";
@@ -368,8 +406,10 @@ public class AdminGovernanceController {
             case "ALL" -> "All Portals";
             case "USER" -> "Users & Audience";
             case "ACTOR" -> "Professionals (Actors)";
+            case "ACTOR,USER", "USER,ACTOR" -> "Professionals & Users";
             case "INFLUENCER" -> "Influencers & Creators";
             case "CASTING" -> "Casting & Productions";
+            case "PRODUCTION_HOUSE" -> "Production House";
             case "BRAND" -> "Brand Promotions";
             case "EVENT_MANAGEMENT" -> "Event Management";
             case "BRAND,EVENT_MANAGEMENT" -> "Brands & Event Management";

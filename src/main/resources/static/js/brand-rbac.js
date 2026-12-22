@@ -218,7 +218,7 @@
             const c = roleColor(role);
             const badge = document.createElement('span');
             badge.id = 'ew-rbac-badge';
-            badge.style.cssText = `display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:${c.bg};color:${c.fg};border:1px solid ${c.border};margin-left:10px;`;
+            badge.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#78350f;border:1px solid #f59e0b;margin-left:10px;';
             badge.textContent = `Role: ${roleLabel(role)}`;
             (header.querySelector('div') || header).appendChild(badge);
         }
@@ -231,7 +231,7 @@
             if (main && !document.getElementById('ew-scope-banner')) {
                 const sb = document.createElement('div');
                 sb.id = 'ew-scope-banner';
-                sb.style.cssText = 'margin:8px 0 12px;padding:9px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12.5px;font-weight:600;';
+                sb.style.cssText = 'margin:8px 0 12px;padding:9px 14px;border-radius:10px;background:#fdf3e7;border:1px solid rgba(139,26,26,0.22);border-left:4px solid #b91c1c;color:#6e1111;font-size:12.5px;font-weight:700;';
                 sb.textContent = `Campaign Scope: Assigned Campaigns Only (${me.assignedCampaignIds || 'None assigned'})`;
                 header?.insertAdjacentElement('afterend', sb);
             }

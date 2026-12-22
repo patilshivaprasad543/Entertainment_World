@@ -128,12 +128,21 @@
 
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
-        if (res.status === 401 || res.status === 403) {
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (res.status === 401) {
             window.location.href = LOGIN_URL;
             throw new Error('Authentication required');
         }
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (res.status === 403) {
+            const msg = String(data?.message || data?.error || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = LOGIN_URL;
+                throw new Error(msg || 'Authentication required');
+            }
+            throw new Error(msg || 'Action restricted by current plan or permissions');
+        }
         if (res.status === 402) {
             const msg = data.message || 'Upgrade your Investor subscription via Razorpay to unlock this feature.';
             showToast(msg);
@@ -225,9 +234,41 @@
 
     // ==================== RAZORPAY UPGRADE & PROMOTION MODALS ====================
 
+    let liveInvestorPlans = null;
+    async function loadLiveInvestorPlans() {
+        try {
+            const res = await fetch('/api/subscriptions/plans?role=INVESTOR', { cache: 'no-store' });
+            if (!res.ok) return null;
+            const list = await res.json();
+            if (Array.isArray(list) && list.length) {
+                liveInvestorPlans = list;
+                return list;
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function getInvestorPlanMeta(tier) {
+        const key = String(tier || 'FREE').toUpperCase();
+        const dbMatch = Array.isArray(liveInvestorPlans)
+            ? liveInvestorPlans.find((p) => String(p.tier || '').toUpperCase() === key)
+            : null;
+        if (dbMatch) {
+            return {
+                tier: key,
+                name: dbMatch.planName || key,
+                price: Number(dbMatch.monthlyPrice ?? 0),
+                features: Array.isArray(dbMatch.features) ? dbMatch.features : []
+            };
+        }
+        return null;
+    }
+
     async function startPlanUpgradeCheckout(tier, buttonEl) {
         const cleanTier = String(tier || 'PRO').toUpperCase() === 'ENTERPRISE' ? 'ENTERPRISE' : 'PRO';
-        const amount = cleanTier === 'ENTERPRISE' ? 14999 : 3999;
+        await loadLiveInvestorPlans();
+        const dbMeta = getInvestorPlanMeta(cleanTier);
+        const amount = dbMeta && dbMeta.price > 0 ? dbMeta.price : (cleanTier === 'ENTERPRISE' ? 14999 : 3999);
         if (!window.EWRazorpay) {
             showToast('Razorpay Checkout utility is not loaded.');
             return;
@@ -237,7 +278,7 @@
                 amount,
                 currency: 'INR',
                 receipt: `inv_sub_${cleanTier}_${Date.now()}`,
-                description: `Entertainment World Investor ${cleanTier} Plan (30 Days)`,
+                description: `Entertainment World ${dbMeta?.name || ('Investor ' + cleanTier)} Plan (30 Days)`,
                 buttonEl,
                 metadata: {
                     moduleType: 'INVESTOR_SUBSCRIPTION',
@@ -247,7 +288,7 @@
             });
             if (res && res.verified) {
                 closeModal();
-                showToast(`Investor ${cleanTier} unlocked via Razorpay! Verified Investor badge active.`);
+                showToast(`${dbMeta?.name || ('Investor ' + cleanTier)} unlocked via Razorpay! Verified Investor badge active.`);
                 await refreshDashboard();
             }
         } catch (err) {
@@ -256,54 +297,53 @@
         }
     }
 
-    function openSubscriptionUpgradeModal(highlightTier = 'PRO', bannerNote = '') {
+    async function openSubscriptionUpgradeModal(highlightTier = 'PRO', bannerNote = '') {
         const curTier = effectiveTier();
+        await loadLiveInvestorPlans();
+        const freeDb = getInvestorPlanMeta('FREE');
+        const proDb = getInvestorPlanMeta('PRO');
+        const entDb = getInvestorPlanMeta('ENTERPRISE');
+        const freePrice = freeDb ? freeDb.price : 0;
+        const proPrice = proDb ? proDb.price : 3999;
+        const entPrice = entDb ? entDb.price : 14999;
+        const renderFeats = (feats, fallback) => (feats && feats.length ? feats : fallback).map((f) => `<li>${esc(f)}</li>`).join('');
         openModal('Investor Subscription Plans (Razorpay INR)', `
             ${bannerNote ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">${esc(bannerNote)}</div>` : ''}
             <div class="ew-plan-grid">
                 <div class="ew-plan-card">
-                    <span class="ew-tier-badge ew-tier-FREE">FREE</span>
-                    <strong style="font-size:1.35rem;">₹0 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-FREE">${esc(freeDb?.name || 'Investor Basic')}</span>
+                    <strong style="font-size:1.35rem;">₹${freePrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Preview-only Dashboard access</li>
-                        <li>Projects &amp; pitches remain blurred</li>
-                        <li>0 outgoing requests before taking a pass</li>
-                        <li>Take PRO or ENTERPRISE pass anytime</li>
+                        ${renderFeats(freeDb?.features, ['Preview-only Dashboard access', 'Projects & pitches remain blurred', '0 outgoing requests before taking a pass', 'Take PRO or ENTERPRISE pass anytime'])}
                     </ul>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">
                         ${curTier === 'FREE' ? 'Current Plan' : 'Included Base Tier'}
                     </button>
                 </div>
 
+                ${(!Array.isArray(liveInvestorPlans) || proDb) ? `
                 <div class="ew-plan-card ${highlightTier === 'PRO' ? 'recommended' : ''}">
-                    <span class="ew-tier-badge ew-tier-PRO">PRO • RECOMMENDED</span>
-                    <strong style="font-size:1.35rem;">₹3,999 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-PRO">${esc(proDb?.name || 'Investor Premium')} • RECOMMENDED</span>
+                    <strong style="font-size:1.35rem;">₹${proPrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Unlimited outgoing funding requests</li>
-                        <li>"Verified Investor" badge &amp; HIGH priority requests</li>
-                        <li>NDA-gated Pitch Decks &amp; Financial Breakdowns</li>
-                        <li>Advanced filters (genre, budget, expected ROI)</li>
-                        <li>Direct Deal Room messaging</li>
+                        ${renderFeats(proDb?.features, ['Unlimited outgoing funding requests', '"Verified Investor" badge & HIGH priority requests', 'NDA-gated Pitch Decks & Financial Breakdowns', 'Advanced filters (genre, budget, expected ROI)', 'Direct Deal Room messaging'])}
                     </ul>
                     ${curTier === 'PRO'
                         ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">✓ Active Plan</button>'
-                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="PRO" style="margin-top:auto;">Upgrade via Razorpay (₹3,999)</button>`}
-                </div>
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="PRO" style="margin-top:auto;">Upgrade via Razorpay (₹${proPrice.toLocaleString('en-IN')})</button>`}
+                </div>` : ''}
 
+                ${(!Array.isArray(liveInvestorPlans) || entDb) ? `
                 <div class="ew-plan-card ${highlightTier === 'ENTERPRISE' ? 'recommended' : ''}">
-                    <span class="ew-tier-badge ew-tier-ENTERPRISE">ENTERPRISE</span>
-                    <strong style="font-size:1.35rem;">₹14,999 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-ENTERPRISE">${esc(entDb?.name || 'Investor Pro')}</span>
+                    <strong style="font-size:1.35rem;">₹${entPrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Everything in PRO</li>
-                        <li>Milestone / Tranche Funding Tracker</li>
-                        <li>ROI &amp; Portfolio Analytics charts</li>
-                        <li>VIP top-of-list placement on Casting Dashboards</li>
-                        <li>Multi-member Team Access (10 seats)</li>
+                        ${renderFeats(entDb?.features, ['Everything in PRO', 'Milestone / Tranche Funding Tracker', 'ROI & Portfolio Analytics charts', 'VIP top-of-list placement on Production House Dashboards', 'Multi-member Team Access (10 seats)'])}
                     </ul>
                     ${curTier === 'ENTERPRISE'
                         ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">✓ Active Plan</button>'
-                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="ENTERPRISE" style="margin-top:auto;">Upgrade via Razorpay (₹14,999)</button>`}
-                </div>
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="ENTERPRISE" style="margin-top:auto;">Upgrade via Razorpay (₹${entPrice.toLocaleString('en-IN')})</button>`}
+                </div>` : ''}
             </div>
         `);
     }
@@ -342,13 +382,13 @@
     function openPromotionModal() {
         const sub = state.subscription || {};
         openModal('Promote Brand & Featured Spotlight', `
-            <p class="ew-meta-note" style="margin-bottom:14px;">Boost your Investor profile to the top of Casting Studio discovery feeds with a verified <strong>Promoted / Featured</strong> badge.</p>
+            <p class="ew-meta-note" style="margin-bottom:14px;">Boost your Investor profile to the top of Production House discovery feeds with a verified <strong>Promoted / Featured</strong> badge.</p>
             ${sub.isPromoted ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">★ Your profile currently has an active Spotlight (${esc(sub.promotionPackageCode || 'PROMO')}) until <strong>${esc(String(sub.promotionExpiryDate || '').slice(0, 10))}</strong>.</div>` : ''}
             <div class="ew-plan-grid">
                 <div class="ew-plan-card">
                     <span class="ew-badge-promoted">★ 7-DAY SPOTLIGHT</span>
                     <strong style="font-size:1.35rem;">₹1,499 <small style="font-weight:500;color:#64748b;">/ 7 days</small></strong>
-                    <p style="font-size:13px;color:#475569;">Priority placement in Casting Company Investor Directory &amp; Promoted badge for 7 days.</p>
+                    <p style="font-size:13px;color:#475569;">Priority placement in Production House Investor Directory &amp; Promoted badge for 7 days.</p>
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-promote="SPOTLIGHT_7D" style="margin-top:auto;">Promote Now (₹1,499)</button>
                 </div>
                 <div class="ew-plan-card recommended">
@@ -1078,7 +1118,7 @@
                                     </tr>`).join('')}
                             </tbody>
                         </table>
-                    </div>` : '<p class="ew-meta-note">Realized box-office, OTT, and rights recoupment payouts distributed by Casting Studios will appear here.</p>'}
+                    </div>` : '<p class="ew-meta-note">Realized box-office, OTT, and rights recoupment payouts distributed by Production Houses will appear here.</p>'}
             </article>
         `;
     }
@@ -1277,7 +1317,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action, note: note || '' })
                 });
-                showToast(action === 'ACCEPT' ? 'Pitch accepted & Deal Room opened!' : 'Response sent to Casting Company.');
+                showToast(action === 'ACCEPT' ? 'Pitch accepted & Deal Room opened!' : 'Response sent to Production House.');
                 await refreshDashboard();
                 if (action === 'ACCEPT') switchView('deals');
             } catch (err) { showToast(err.message); }
@@ -1635,7 +1675,7 @@
                     })
                 });
                 closeModal();
-                showToast('Escrow transfer submitted! Casting Company notified to confirm receipt.');
+                showToast('Escrow transfer submitted! Production House notified to confirm receipt.');
                 await refreshDashboard();
             } catch (err) {
                 const msg = err?.message || 'Unable to submit escrow payment.';

@@ -54,9 +54,10 @@ public class PaymentController {
     @PostMapping("/webhook")
     public Map<String, Object> webhook(
             @RequestBody String rawBody,
-            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signatureHeader
+            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signatureHeader,
+            @RequestHeader(value = "X-Razorpay-Event-Id", required = false) String eventIdHeader
     ) {
-        return razorpayPaymentService.handleWebhook(rawBody, signatureHeader);
+        return razorpayPaymentService.handleWebhook(rawBody, signatureHeader, eventIdHeader);
     }
 
     @GetMapping("/my")

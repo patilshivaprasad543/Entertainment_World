@@ -11,4 +11,6 @@ public interface CastingProjectRepository extends JpaRepository<CastingProject, 
     Optional<CastingProject> findByIdAndCompanyId(Long id, Long companyId);
     long countByCompanyIdAndStatus(Long companyId, String status);
     List<CastingProject> findByOpenForInvestmentTrueOrderByPostedDateDescIdDesc();
+    Optional<CastingProject> findBySourceFaceRequestId(Long sourceFaceRequestId);
+    Optional<CastingProject> findBySourceFaceRequestIdAndCompanyId(Long sourceFaceRequestId, Long companyId);
 }

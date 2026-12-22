@@ -72,6 +72,15 @@ public class CastingOperationsController {
     @Autowired(required = false)
     private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
 
+    @Autowired(required = false)
+    private ActingRequirementRepository actingReqRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.repository.FaceRequestRepository faceRequestRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.service.FaceRequestCastingProjectSyncService projectSyncService;
+
     public CastingOperationsController(CastingProjectRepository projectRepo,
                                        ProjectApplicationRepository appRepo,
                                        ArtistProfileRepository artistRepo,
@@ -170,11 +179,18 @@ public class CastingOperationsController {
             filtered = filtered.stream().map(authHelper::redactLockedTalentMap).toList();
             compactArtists = compactArtists.stream().map(authHelper::redactLockedTalentMap).toList();
         }
+        List<Map<String, Object>> acceptedFrProjects = projects.stream()
+                .filter(p -> p.getSourceFaceRequestId() != null || "FACE_REQUEST".equalsIgnoreCase(p.getProjectSource()))
+                .filter(p -> !Set.of("SENT", "REJECTED", "CANCELLED").contains(
+                        (p.getWorkflowStatus() != null ? p.getWorkflowStatus() : p.getStatus() != null ? p.getStatus() : "").toUpperCase(Locale.ROOT)))
+                .map(this::toCompactProject)
+                .toList();
         return ResponseEntity.ok(Map.of(
                 "hasActivePass", activePass,
                 "auditions", filtered,
                 "stats", stats,
                 "projects", projects.stream().map(this::toCompactProject).toList(),
+                "auditionRequestProjects", acceptedFrProjects,
                 "artists", compactArtists
         ));
     }
@@ -258,6 +274,19 @@ public class CastingOperationsController {
         authHelper.requireProjectAccess(session, projectId);
         CastingProject project = projectRepo.findByIdAndCompanyId(projectId, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+        String projSt = project.getStatus() == null ? "" : project.getStatus().trim().toUpperCase(Locale.ROOT);
+        if ("SENT".equals(projSt) || "REJECTED".equals(projSt) || "CANCELLED".equals(projSt)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Cannot send an audition request for an unaccepted or cancelled project (" + projSt + ")."));
+        }
+        if (project.getSourceFaceRequestId() != null && faceRequestRepo != null) {
+            var frOpt = faceRequestRepo.findById(project.getSourceFaceRequestId());
+            if (frOpt.isEmpty() || Set.of("SENT", "REJECTED", "CANCELLED").contains(
+                    frOpt.get().getStatus() == null ? "" : frOpt.get().getStatus().trim().toUpperCase(Locale.ROOT))) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Face Request must be Accepted before sending Audition Requests."));
+            }
+        }
         ArtistProfile artist = artistRepo.findById(artistId)
                 .orElseThrow(() -> new IllegalArgumentException("Artist not found"));
         authHelper.consumeAuditionInviteQuota(company, 1);
@@ -323,6 +352,9 @@ public class CastingOperationsController {
                         + au.getAuditionDate() + " at " + au.getAuditionTime() + ".",
                 "AUDITION_INVITED",
                 saved.getId());
+        if (projectSyncService != null) {
+            projectSyncService.onOpsAuditionScheduled(project, saved, artist, roleName);
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toAuditionMap(saved, project, artist));
     }
@@ -716,6 +748,7 @@ public class CastingOperationsController {
     public ResponseEntity<?> listMessages(
             @RequestParam(value = "channel", required = false, defaultValue = "ALL") String channel,
             @RequestParam(value = "artistId", required = false) Long artistId,
+            @RequestParam(value = "projectId", required = false) Long projectId,
             HttpSession session
     ) {
         CastingCompany company = authHelper.requireDashboardCompany(session);
@@ -730,6 +763,7 @@ public class CastingOperationsController {
                 : messageRepo.findByCompanyIdOrderBySentAtDesc(company.getId());
 
         List<Map<String, Object>> messages = raw.stream()
+                .filter(m -> projectId == null || projectId.equals(m.getProjectId()))
                 .filter(m -> "ALL".equalsIgnoreCase(channel) || channel.equalsIgnoreCase(m.getChannel()))
                 .map(m -> {
                     ArtistProfile a = artistById.get(m.getArtistId());
@@ -1229,6 +1263,19 @@ public class CastingOperationsController {
         authHelper.requireProjectAccess(session, projectId);
         CastingProject project = projectRepo.findByIdAndCompanyId(projectId, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+        String projSt = project.getStatus() == null ? "" : project.getStatus().trim().toUpperCase(Locale.ROOT);
+        if ("SENT".equals(projSt) || "REJECTED".equals(projSt) || "CANCELLED".equals(projSt)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Cannot send an audition request for an unaccepted or cancelled project (" + projSt + ")."));
+        }
+        if (project.getSourceFaceRequestId() != null && faceRequestRepo != null) {
+            var frOpt = faceRequestRepo.findById(project.getSourceFaceRequestId());
+            if (frOpt.isEmpty() || Set.of("SENT", "REJECTED", "CANCELLED").contains(
+                    frOpt.get().getStatus() == null ? "" : frOpt.get().getStatus().trim().toUpperCase(Locale.ROOT))) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Face Request must be Accepted before sending Audition Requests."));
+            }
+        }
         ArtistProfile artist = artistRepo.findById(artistId)
                 .orElseThrow(() -> new IllegalArgumentException("Artist not found"));
 
@@ -2262,6 +2309,30 @@ public class CastingOperationsController {
         m.put("projectTitle", p.getProjectTitle() != null ? p.getProjectTitle() : "Untitled Project");
         m.put("targetCategory", p.getTargetCategory() != null ? p.getTargetCategory() : "Actor");
         m.put("status", p.getStatus() != null ? p.getStatus() : "ACTIVE");
+        boolean fromFr = p.getSourceFaceRequestId() != null || "FACE_REQUEST".equalsIgnoreCase(p.getProjectSource());
+        m.put("projectSource", fromFr ? "FACE_REQUEST" : "LEGACY_CC");
+        m.put("sourceFaceRequestId", p.getSourceFaceRequestId());
+        m.put("workflowStatus", p.getWorkflowStatus() != null ? p.getWorkflowStatus() : p.getStatus());
+        m.put("productionHouseName", p.getProductionHouseName());
+        m.put("productionHouseVerified", p.isProductionHouseVerified());
+        if (actingReqRepo != null) {
+            m.put("characters", actingReqRepo.findByProjectIdOrderByIdAsc(p.getId()).stream().map(r -> {
+                Map<String, Object> cm = new LinkedHashMap<>();
+                cm.put("id", r.getId());
+                cm.put("sourceCharacterId", r.getSourceCharacterId());
+                cm.put("characterName", r.getCharacterName());
+                cm.put("description", r.getDescription());
+                cm.put("genderPreference", r.getGenderPreference());
+                cm.put("ageMin", r.getAgeMin());
+                cm.put("ageMax", r.getAgeMax());
+                cm.put("language", r.getLanguage());
+                cm.put("requiredSkills", r.getRequiredSkills());
+                cm.put("artistsRequiredCount", r.getArtistsRequiredCount());
+                return cm;
+            }).toList());
+        } else {
+            m.put("characters", List.of());
+        }
         return m;
     }
 

@@ -21,6 +21,9 @@ public class ProjectBudgetItem {
     @Column(nullable = false)
     private Long companyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     @Column(nullable = false, length = 80)
     private String category; // Cast, Crew, Equipment, Lighting & Camera, Costume & Makeup, Locations, Travel & Accommodation, Post-Production, Marketing
 
@@ -47,6 +50,9 @@ public class ProjectBudgetItem {
 
     public Long getCompanyId() { return companyId; }
     public void setCompanyId(Long companyId) { this.companyId = companyId; }
+
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }

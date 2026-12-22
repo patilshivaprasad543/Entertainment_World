@@ -135,12 +135,21 @@ public class CastingPostService {
         }
 
         Long projectId = parseLong(body.get("projectId"));
+        String nextCategory = strOrDefault(body.get("category"), "CASTING_CALL").toUpperCase(Locale.ROOT);
         CastingProject linkedProject = null;
         if (projectId != null) {
             linkedProject = projectRepository.findByIdAndCompanyId(projectId, company.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Linked casting project not found."));
+            String st = linkedProject.getStatus() == null ? "" : linkedProject.getStatus().trim().toUpperCase(Locale.ROOT);
+            if ("REJECTED".equals(st) || "CANCELLED".equals(st) || "SENT".equals(st)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Cannot publish a post linked to an unaccepted or cancelled project (" + st + ").");
+            }
             p.setProjectId(linkedProject.getId());
             p.setProjectTitle(linkedProject.getProjectTitle());
+        } else if ("CASTING_CALL".equals(nextCategory)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Casting Call posts must be linked to an accepted project.");
         } else {
             p.setProjectId(null);
             p.setProjectTitle(null);

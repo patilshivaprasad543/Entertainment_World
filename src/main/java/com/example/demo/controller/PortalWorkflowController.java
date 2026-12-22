@@ -68,6 +68,12 @@ public class PortalWorkflowController {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.service.ProfessionalPlanGuardService planGuardService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.ProductionHouseRepository productionHouseRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.ProductionProjectRepository productionProjectRepo;
     private final ProjectApplicationRepository applicationRepo;
     private final UserAccountRepository userAccountRepo;
     private final NotificationService notificationService;
@@ -516,6 +522,101 @@ public class PortalWorkflowController {
         return c != null
                 && "Approved".equalsIgnoreCase(c.getAccountStatus())
                 && !"Suspended".equalsIgnoreCase(c.getAccountSuspension());
+    }
+
+    @GetMapping("/production-companies")
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listApprovedProductionCompanies(HttpServletRequest request) {
+        sessionAuthService.requireUser(request);
+        if (productionHouseRepo == null) return List.of();
+        return productionHouseRepo.findAllByOrderBySubmittedAtDescIdDesc().stream()
+                .filter(this::isApprovedActiveProductionHouse)
+                .map(ph -> {
+                    List<com.example.demo.model.ProductionProject> projects = productionProjectRepo != null
+                            ? productionProjectRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())
+                            : List.of();
+                    return toProductionCompanyProfileMap(ph, projects);
+                })
+                .toList();
+    }
+
+    @GetMapping("/production-companies/{companyId}")
+    @Transactional(readOnly = true)
+    public Map<String, Object> getProductionCompanyProfile(@PathVariable("companyId") Long companyId, HttpServletRequest request) {
+        sessionAuthService.requireUser(request);
+        if (productionHouseRepo == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Production company directory unavailable.");
+        }
+        com.example.demo.model.ProductionHouse ph = productionHouseRepo.findById(companyId)
+                .filter(this::isApprovedActiveProductionHouse)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Production company profile not found."));
+        List<com.example.demo.model.ProductionProject> projects = productionProjectRepo != null
+                ? productionProjectRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())
+                : List.of();
+        return toProductionCompanyProfileMap(ph, projects);
+    }
+
+    private boolean isApprovedActiveProductionHouse(com.example.demo.model.ProductionHouse ph) {
+        return ph != null
+                && "APPROVED".equalsIgnoreCase(ph.getVerificationStatus())
+                && !ph.isSuspended();
+    }
+
+    private Map<String, Object> toProductionCompanyProfileMap(
+            com.example.demo.model.ProductionHouse ph,
+            List<com.example.demo.model.ProductionProject> projects
+    ) {
+        List<Map<String, Object>> moviesAndReels = mediaJsonHelper.parseVideos(ph.getShowreelVideosJson());
+        List<String> posters = projects.stream()
+                .map(com.example.demo.model.ProductionProject::getPosterUrl)
+                .filter(url -> url != null && !url.isBlank())
+                .toList();
+        List<Map<String, Object>> mappedProjects = projects.stream().map(p -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", "pp-" + p.getId());
+            item.put("sourceType", "PRODUCTION_HOUSE");
+            item.put("backendProjectId", p.getId());
+            item.put("title", p.getProjectTitle());
+            item.put("projectType", p.getProjectType() != null ? p.getProjectType() : "Feature Film");
+            item.put("company", ph.getCompanyName());
+            item.put("location", ph.getCity() != null ? ph.getCity() : "India");
+            item.put("language", p.getProjectLanguage() != null ? p.getProjectLanguage() : "Hindi");
+            item.put("targetGender", p.getGenre() != null ? p.getGenre() : "Drama");
+            item.put("ageRange", p.getProductionStage() != null ? p.getProductionStage() : "In Production");
+            item.put("budget", p.getTotalEstimatedBudget() != null && p.getTotalEstimatedBudget().compareTo(java.math.BigDecimal.ZERO) > 0
+                    ? "₹" + p.getTotalEstimatedBudget().toPlainString() : "Production Project");
+            item.put("description", p.getLogline() != null && !p.getLogline().isBlank()
+                    ? p.getLogline() : (p.getProjectDetails() != null ? p.getProjectDetails() : ""));
+            return item;
+        }).toList();
+
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", ph.getId());
+        m.put("companyId", ph.getId());
+        m.put("productionHouseId", ph.getId());
+        m.put("userId", ph.getUserAccount() != null ? ph.getUserAccount().getId() : null);
+        m.put("companyName", ph.getCompanyName());
+        m.put("organizationType", ph.getCompanyType() != null ? ph.getCompanyType() : "Production Company");
+        m.put("requesterTypeLabel", "Production Company");
+        m.put("verifiedBadgeText", "Verified Production Company");
+        m.put("representativeName", ph.getContactPersonName());
+        m.put("city", ph.getCity());
+        m.put("state", ph.getState());
+        m.put("country", "India");
+        m.put("companyAddress", ph.getRegisteredOfficeAddress() != null ? ph.getRegisteredOfficeAddress() : "");
+        m.put("website", ph.getWebsiteUrl() != null ? ph.getWebsiteUrl() : "");
+        m.put("companyEmail", ph.getOfficialEmail());
+        m.put("contactNumber", ph.getPhoneNumber());
+        m.put("companyLogoPath", ph.getLogoUrl() != null ? ph.getLogoUrl() : "");
+        m.put("companyDescription", ph.getDescription() != null ? ph.getDescription() : "");
+        m.put("yearEstablished", ph.getYearEstablished());
+        m.put("verifiedBadge", isApprovedActiveProductionHouse(ph));
+        m.put("moviesAndReels", moviesAndReels);
+        m.put("moviesCount", moviesAndReels.size());
+        m.put("portfolioPhotos", posters);
+        m.put("openRequirements", mappedProjects);
+        m.put("openRequirementsCount", mappedProjects.size());
+        return m;
     }
 
     private Map<String, Object> toStudioProfileMap(CastingCompany studio, Long userId, List<CastingProject> activeProjects) {

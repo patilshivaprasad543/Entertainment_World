@@ -66,10 +66,12 @@ public class AuthController {
         }
 
         HttpSession session = request.getSession(false);
+        List<UserRole> hintRoles = sessionAuthService.resolvePortalHintRoles(request);
         if (session != null) {
             Object portalRole = session.getAttribute(SessionAuthHelper.SESSION_ROLE);
             Object portalId = session.getAttribute(SessionAuthHelper.SESSION_USER_ID);
-            if (SessionAuthHelper.ROLE_ADMIN.equals(portalRole) && portalId instanceof Long adminId) {
+            if ((hintRoles.isEmpty() || hintRoles.contains(UserRole.ADMIN))
+                    && SessionAuthHelper.ROLE_ADMIN.equals(portalRole) && portalId instanceof Long adminId) {
                 SuperAdmin admin = superAdminRepository.findById(adminId).filter(SuperAdmin::isActive).orElse(null);
                 if (admin != null) {
                     portalBridgeService.establishUnifiedSessionFromAdmin(request, admin, null);
@@ -87,7 +89,8 @@ public class AuthController {
                             });
                 }
             }
-            if (SessionAuthHelper.ROLE_COMPANY.equals(portalRole) && portalId instanceof Long companyId) {
+            if ((hintRoles.isEmpty() || hintRoles.contains(UserRole.CASTING))
+                    && SessionAuthHelper.ROLE_COMPANY.equals(portalRole) && portalId instanceof Long companyId) {
                 CastingCompany company = castingCompanyRepository.findById(companyId).orElse(null);
                 if (company != null) {
                     portalBridgeService.establishUnifiedSessionFromCompany(request, company, null);

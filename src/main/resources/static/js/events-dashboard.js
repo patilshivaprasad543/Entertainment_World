@@ -16,12 +16,21 @@
     }
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
-        if (res.status === 401 || res.status === 403) {
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/events-login.html';
             throw new Error('Authentication required');
         }
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 403) {
+            const msg = String(data?.message || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/events-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            throw new Error(msg || 'Action restricted by current plan or permissions');
+        }
         if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
         return data ?? res;
     }
@@ -70,6 +79,7 @@
         if (view === 'organizer-passes') loadOrganizerPasses();
         if (view === 'professionals') loadProfessionals();
         if (view === 'casting-studios') loadCastingStudios(true);
+        if (view === 'production-requests') loadProductionRequestsView(true);
         if (view === 'prof-bookings') loadProfBookings();
         if (view === 'client-enquiries') loadClientEnquiries();
         if (view === 'shortlist') loadShortlist();
@@ -82,6 +92,7 @@
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
         if (view === 'settings') loadSettings();
+        if (view === 'subscription') window.EWSubscriptionWidget?.reload?.();
     }
     navItems.forEach((b) => b.addEventListener('click', () => openSection(b.dataset.view)));
     document.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); openSection(el.dataset.jump); }));
@@ -111,6 +122,10 @@
             document.getElementById('k-pend-ven').textContent = d.pendingVenueEnquiries;
             document.getElementById('k-conf-ven').textContent = d.confirmedVenueBookings;
             document.getElementById('k-budget').textContent = `₹${Number(d.totalEventBudget || 0).toLocaleString('en-IN')}`;
+            const kCastEl = document.getElementById('k-casting-reqs');
+            if (kCastEl) kCastEl.textContent = d.castingRequestsCount ?? 0;
+            const kProdEl = document.getElementById('k-prod-reqs');
+            if (kProdEl) kProdEl.textContent = d.productionRequestsCount ?? 0;
 
             const nb = document.getElementById('org-notif-badge');
             if (d.unreadNotifications > 0) { nb.textContent = d.unreadNotifications; nb.hidden = false; } else nb.hidden = true;
@@ -126,6 +141,14 @@
                 if (ceBadge) {
                     ceBadge.textContent = String(pendingCount);
                     ceBadge.hidden = pendingCount <= 0;
+                }
+            }).catch(() => {});
+            api('/api/organizer/production-requests').then((reqs) => {
+                const pendingCount = (reqs || []).filter((r) => String(r.status || '').toUpperCase() === 'PENDING').length;
+                const prBadge = document.getElementById('org-prod-req-badge');
+                if (prBadge) {
+                    prBadge.textContent = String(pendingCount);
+                    prBadge.hidden = pendingCount <= 0;
                 }
             }).catch(() => {});
 
@@ -536,6 +559,390 @@
     }
     document.getElementById('org-studio-refresh')?.addEventListener('click', () => loadCastingStudios(true));
     document.getElementById('org-studio-search')?.addEventListener('input', () => loadCastingStudios(false));
+
+    async function loadCoordinationRequestsModule(cfg) {
+        const reqBox = document.getElementById(cfg.listId);
+        if (!reqBox) return;
+        try {
+            const reqs = await api(cfg.apiBase);
+            reqBox.innerHTML = reqs.length ? reqs.map(r => {
+                const meetTime = r.meetingScheduledAt ? String(r.meetingScheduledAt).replace('T', ' ').slice(0, 16) : '';
+                const docs = Array.isArray(r.sharedDocuments) ? r.sharedDocuments : [];
+                const st = String(r.status || '').toUpperCase();
+                const isActive = ['PENDING', 'QUOTED', 'ACCEPTED', 'IN_PROGRESS'].includes(st);
+                const deadlineMs = r.cancelDeadline ? Date.parse(r.cancelDeadline) : NaN;
+                const within12h = Number.isFinite(deadlineMs) ? (Date.now() <= deadlineMs) : (r.canCancel !== false);
+                const canCancel = isActive && (r.canCancel !== undefined ? Boolean(r.canCancel) && within12h : within12h);
+                const cancelDeadlineText = Number.isFinite(deadlineMs) ? new Date(deadlineMs).toLocaleString() : '';
+                const grandTotal = Number(r.grandTotal || 0);
+                const advAmt = Number(r.advanceAmount || 0);
+                const paidAmt = Number(r.paidAmount || 0);
+                const paySt = String(r.paymentStatus || 'PENDING').toUpperCase();
+                const companyId = cfg.requesterRole === 'PRODUCTION_HOUSE'
+                    ? (r.productionHouseId || r.requesterCompanyId || r.companyId)
+                    : (r.companyId || r.requesterCompanyId);
+                const companyName = r.companyName || r.requesterCompanyName || cfg.companyLabel;
+                const verifiedText = r.requesterVerifiedBadge || cfg.verifiedLabel;
+                return `<div class="panel-card" style="margin-bottom:10px;border:1px solid #e7e1d6;background:#faf8f4;">
+                    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+                        <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:240px;">
+                            ${r.hostedEventImageUrl ? `<img src="${esc(r.hostedEventImageUrl)}" alt="${esc(r.hostedEventName)}" style="width:68px;height:58px;object-fit:cover;border-radius:8px;flex-shrink:0;">` : ''}
+                            <div>
+                                <div><strong>${esc(r.projectTitle)}</strong> <small>(${esc(r.requestCode)})</small></div>
+                                ${r.hostedEventName ? `<div style="font-size:0.84rem; color:#9f1239; font-weight:600; margin-top:2px;">🎯 Hosted Event: ${esc(r.hostedEventName)}${r.hostedEventDate ? ' (' + esc(r.hostedEventDate) + ')' : ''}</div>` : ''}
+                                <div style="font-size:0.85rem; color:#555; margin-top:2px;">
+                                    From: <strong>${esc(companyName)}</strong>
+                                    ${r.requesterVerified !== false ? `<span class="pill" style="background:#dcfce7;color:#166534;">✓ ${esc(verifiedText)}</span>` : ''}
+                                    · Type: <strong>${esc(r.requestType || r.serviceCategory || '')}</strong> · Status: <span class="pill">${esc(r.status)}</span>
+                                    ${st === 'COMPLETED' ? ` <span class="pill" style="background:#dcfce7;color:#166534;">${r.autoCompleted ? 'Auto-Completed (Date Expired) • Slot Open' : 'Slot Open for Booking'}</span>` : ''}
+                                </div>
+                                ${r.projectDetailsSnapshot ? `<div style="font-size:0.8rem; color:#64748b; margin-top:3px;"><strong>Project Brief:</strong> ${esc(r.projectDetailsSnapshot)}</div>` : ''}
+                                ${(r.venueRequirements || r.requestDetails) ? `<div style="font-size:0.84rem; margin-top:5px;"><strong>Arrangement Requirements:</strong> ${esc(r.venueRequirements || r.requestDetails)}</div>` : ''}
+                                ${r.requirements ? `<div style="font-size:0.83rem; color:#475569; margin-top:3px;"><strong>Additional Notes:</strong> ${esc(r.requirements)}</div>` : ''}
+                                <div style="font-size:0.82rem; color:#64748b; margin-top:4px;">
+                                    ${(r.shootingDatesSummary || r.shootingStartDate || r.shootingDates) ? `📆 Shoot Dates: <strong>${esc(r.shootingDatesSummary || r.shootingDates || (r.shootingStartDate + (r.shootingEndDate ? ' → ' + r.shootingEndDate : '')))}</strong> · ` : ''}
+                                    📍 Location: <strong>${esc(r.location || 'TBD')}</strong>
+                                    ${r.locationType === 'EVENT_OWN_LOCATION' ? ' <span class="pill" style="background:#fef3c7;color:#92400e;">Your Event Own Location · Share Requested</span>' : (r.locationType === 'OUR_LAND' ? ` <span class="pill" style="background:#e0f2fe;color:#075985;">Our Land (${esc(cfg.companyLabel)} Decided)</span>` : '')}
+                                </div>
+                                ${(meetTime || r.meetingLinkOrPlace) ? `
+                                    <div style="margin-top:4px;font-size:0.82rem;color:#334155;">
+                                        ${meetTime ? `<span>🗓 <strong>Meeting:</strong> ${esc(meetTime)}</span>` : ''}
+                                        ${r.meetingLinkOrPlace ? `<div style="margin-top:2px;">🔗 <strong>Meeting Link / Venue:</strong> ${formatMeetingLinkHtml(r.meetingLinkOrPlace)}</div>` : ''}
+                                    </div>` : ''}
+                                ${(grandTotal > 0 || r.contractId) ? `
+                                    <div style="margin-top:8px; padding:9px 11px; border-radius:8px; background:${st === 'QUOTED' ? '#fff7ed' : '#f0fdf4'}; border:1px solid ${st === 'QUOTED' ? '#fed7aa' : '#bbf7d0'}; font-size:0.82rem;">
+                                        <div><strong>💰 Quote Sent:</strong> Total ₹${grandTotal.toLocaleString('en-IN')} · <strong>Advance Required:</strong> ₹${advAmt.toLocaleString('en-IN')} · <strong>Paid:</strong> ₹${paidAmt.toLocaleString('en-IN')} <span class="pill">${esc(paySt)}</span> ${r.contractId ? `<span class="pill" style="background:${r.contractSigned ? '#dcfce7' : '#fef3c7'};color:${r.contractSigned ? '#166534' : '#92400e'};">${r.contractSigned ? `✅ Contract Signed (${esc(r.contractNumber)})` : `⏳ Contract Sent (${esc(r.contractNumber)})`}</span>` : `<span class="pill">📄 No Contract Yet</span>`}</div>
+                                        ${r.quoteValidUntil ? `<div style="margin-top:2px; color:#64748b;">Valid Until: ${esc(r.quoteValidUntil)}${r.razorpayPaymentId ? ` · Razorpay Ref: <code>${esc(r.razorpayPaymentId)}</code>` : ''}</div>` : ''}
+                                        ${st === 'QUOTED' ? `<div style="margin-top:3px; color:#b45309; font-weight:600;">⏳ Quote sent — waiting for ${esc(cfg.companyLabel)} to pay Advance or Full Amount to accept.</div>` : ''}
+                                        ${r.quoteNotes ? `<div style="margin-top:2px; color:#475569;">Terms: ${esc(r.quoteNotes)}</div>` : ''}
+                                    </div>` : ''}
+                            </div>
+                        </div>
+                        <div class="btn-row" style="align-items:flex-start;">
+                            ${companyId ? `<button type="button" class="btn-sm btn-secondary org-coord-explore" data-company-id="${companyId}">🏢 Explore About Company</button>` : ''}
+                            ${(st === 'PENDING' || st === 'QUOTED') ? `
+                                <button type="button" class="btn-sm btn-primary org-coord-quote" data-id="${r.id}">${st === 'QUOTED' ? 'Update Quote' : 'Send Quote'}</button>
+                                ${grandTotal > 0 && !r.contractId ? `<button type="button" class="btn-sm btn-primary org-coord-contract" data-id="${r.id}">📄 Create Contract</button>` : ''}
+                                ${r.contractId && !r.contractSigned ? `<button type="button" class="btn-sm btn-primary org-coord-sign" data-id="${r.id}">✍️ Sign Contract</button>` : ''}
+                                <button type="button" class="btn-sm btn-secondary org-coord-act" data-id="${r.id}" data-act="REJECTED">Reject</button>` : ''}
+                            ${(st === 'ACCEPTED' || st === 'IN_PROGRESS') ? `
+                                <button type="button" class="btn-sm btn-success org-coord-complete" data-id="${r.id}" title="Mark work completed early so anyone can book this slot">Completed</button>` : ''}
+                            ${isActive ? (canCancel
+                                ? `<button type="button" class="btn-sm btn-secondary org-coord-cancel" data-id="${r.id}" title="${cancelDeadlineText ? 'Cancel allowed within 12 hrs (until ' + esc(cancelDeadlineText) + ')' : 'Cancel within 12 hours'}">Cancel</button>`
+                                : `<button type="button" class="btn-sm btn-secondary" disabled style="opacity:0.55; cursor:not-allowed;" title="Cannot cancel after 12 hours">Cancel (12h Expired)</button>`) : ''}
+                            <button type="button" class="btn-sm btn-danger org-coord-del" data-id="${r.id}">Delete</button>
+                            <button type="button" class="btn-sm btn-secondary org-coord-chat" data-id="${r.id}">Details, Chat &amp; Docs (${docs.length})</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') : `<p style="color:#666;">${esc(cfg.emptyMessage)}</p>`;
+
+            reqBox.querySelectorAll('.org-coord-explore').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await cfg.openProfileById(Number(b.dataset.companyId));
+                } catch (err) {
+                    notify(err.message || `Unable to load ${cfg.companyLabel.toLowerCase()} profile.`, 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-quote').forEach(b => b.addEventListener('click', () => {
+                const reqItem = reqs.find(x => String(x.id) === String(b.dataset.id));
+                if (!reqItem) return;
+                const defaultBase = Number(reqItem.quotedAmount || 25000);
+                const defaultTax = Number(reqItem.taxAmount || Math.round(defaultBase * 0.03));
+                const defaultAdv = Number(reqItem.advanceAmount || Math.round((defaultBase + defaultTax) * 0.25));
+                const defaultValid = reqItem.quoteValidUntil || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+                const compName = reqItem.companyName || reqItem.requesterCompanyName || cfg.companyLabel;
+                openModal(`Send Quote & Advance Terms — ${esc(reqItem.requestCode)}`, `
+                    <form id="org-coord-quote-form" style="display:grid; gap:12px;">
+                        <div style="font-size:0.86rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+                            <div><strong>${esc(reqItem.projectTitle)}</strong> · From: <strong>${esc(compName)}</strong></div>
+                            <div style="color:#64748b; margin-top:3px;">Once the ${esc(cfg.companyLabel)} pays the advance amount, this request will be accepted automatically.</div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="field-group">
+                                <label>Quoted Amount (₹) *</label>
+                                <input type="number" id="ocq-base" min="1" step="0.01" required value="${defaultBase}">
+                            </div>
+                            <div class="field-group">
+                                <label>Tax / GST (₹)</label>
+                                <input type="number" id="ocq-tax" min="0" step="0.01" value="${defaultTax}">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="field-group">
+                                <label>Advance Payment Required (₹) *</label>
+                                <input type="number" id="ocq-adv" min="1" step="0.01" required value="${defaultAdv}">
+                            </div>
+                            <div class="field-group">
+                                <label>Valid Until *</label>
+                                <input type="date" id="ocq-valid" required value="${esc(defaultValid)}">
+                            </div>
+                        </div>
+                        <div id="ocq-total-preview" style="font-size:0.86rem; font-weight:700; color:#9f1239; background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; padding:8px 10px;">
+                            Grand Total: ₹${(defaultBase + defaultTax).toLocaleString('en-IN')} · Advance Required: ₹${defaultAdv.toLocaleString('en-IN')}
+                        </div>
+                        ${reqItem.locationType === 'EVENT_OWN_LOCATION' ? `
+                            <div class="field-group">
+                                <label>Event Location / Venue Address (Optional)</label>
+                                <input type="text" id="ocq-loc" value="${esc(reqItem.location || '')}" placeholder="Share venue address for ${esc(cfg.companyLabel)}">
+                            </div>` : ''}
+                        <div class="field-group">
+                            <label>Quote Notes / Advance Terms</label>
+                            <textarea id="ocq-notes" rows="3" placeholder="Mention package inclusions, advance payment terms, balance schedule...">${esc(reqItem.quoteNotes || '')}</textarea>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                            <button type="button" class="btn-sm btn-secondary" onclick="document.getElementById('org-modal').hidden=true;">Cancel</button>
+                            <button type="submit" id="ocq-submit-btn" class="btn-sm btn-primary">Send Quote to ${esc(cfg.companyLabel)}</button>
+                        </div>
+                    </form>
+                `);
+                const baseEl = document.getElementById('ocq-base');
+                const taxEl = document.getElementById('ocq-tax');
+                const advEl = document.getElementById('ocq-adv');
+                const prevEl = document.getElementById('ocq-total-preview');
+                const syncPreview = () => {
+                    const bVal = Number(baseEl?.value || 0);
+                    const tVal = Number(taxEl?.value || 0);
+                    const aVal = Number(advEl?.value || 0);
+                    if (prevEl) {
+                        prevEl.textContent = `Grand Total: ₹${Math.max(0, bVal + tVal).toLocaleString('en-IN')} · Advance Required: ₹${aVal.toLocaleString('en-IN')}`;
+                    }
+                };
+                baseEl?.addEventListener('input', syncPreview);
+                taxEl?.addEventListener('input', syncPreview);
+                advEl?.addEventListener('input', syncPreview);
+
+                document.getElementById('org-coord-quote-form')?.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const btn = document.getElementById('ocq-submit-btn');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+                    try {
+                        const payload = {
+                            quotedAmount: Number(baseEl?.value || 0),
+                            taxAmount: Number(taxEl?.value || 0),
+                            advanceAmount: Number(advEl?.value || 0),
+                            validUntil: document.getElementById('ocq-valid')?.value || '',
+                            quoteNotes: document.getElementById('ocq-notes')?.value?.trim() || ''
+                        };
+                        const locInput = document.getElementById('ocq-loc');
+                        if (locInput && locInput.value.trim()) payload.location = locInput.value.trim();
+                        await api(`${cfg.apiBase}/${reqItem.id}/quote`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        document.getElementById('org-modal').hidden = true;
+                        notify('Quote & advance payment terms sent! Request will accept automatically once advance is paid.');
+                        cfg.refreshFn();
+                    } catch (err) {
+                        if (btn) { btn.disabled = false; btn.textContent = `Send Quote to ${cfg.companyLabel}`; }
+                        notify(err.message || 'Unable to send quote.', 'error');
+                    }
+                });
+            }));
+
+            reqBox.querySelectorAll('.org-coord-contract').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}/contract`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({})
+                    });
+                    notify(`Contract created & sent to ${cfg.companyLabel}!`);
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Unable to create contract.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-sign').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}/contract/sign`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({})
+                    });
+                    notify(`Contract signed! ${cfg.companyLabel} can now proceed with advance payment.`);
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Unable to sign contract.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-act').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}/respond`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: b.dataset.act })
+                    });
+                    notify(`Request updated: ${b.dataset.act}`);
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Unable to update request.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-complete').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Mark this coordination request as COMPLETED? This immediately frees your date slot for new bookings.')) return;
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}/complete`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({})
+                    });
+                    notify('Request marked COMPLETED! Your date slot is now open for new bookings.');
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Unable to mark request as completed.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-cancel').forEach(b => b.addEventListener('click', async () => {
+                const reason = prompt('Reason for cancellation (only allowed within 12 hours):', 'Schedule conflict');
+                if (reason === null) return;
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}/cancel`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reason })
+                    });
+                    notify('Request cancelled successfully.');
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Cannot cancel request after 12 hours.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-del').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('Delete this coordination request from your list?')) return;
+                try {
+                    await api(`${cfg.apiBase}/${b.dataset.id}`, { method: 'DELETE' });
+                    notify('Request removed.');
+                    cfg.refreshFn();
+                } catch (err) {
+                    notify(err.message || 'Unable to delete request.', 'error');
+                }
+            }));
+
+            reqBox.querySelectorAll('.org-coord-chat').forEach(b => b.addEventListener('click', async () => {
+                try {
+                    const [freshList, msgs] = await Promise.all([
+                        api(cfg.apiBase).catch(() => reqs),
+                        api(`${cfg.apiBase}/${b.dataset.id}/messages`).catch(() => [])
+                    ]);
+                    const r = (freshList || reqs).find(x => String(x.id) === String(b.dataset.id));
+                    const meetTime = r?.meetingScheduledAt ? String(r.meetingScheduledAt).replace('T', ' ').slice(0, 16) : '';
+                    const docs = Array.isArray(r?.sharedDocuments) ? r.sharedDocuments : [];
+                    const companyId = cfg.requesterRole === 'PRODUCTION_HOUSE'
+                        ? (r?.productionHouseId || r?.requesterCompanyId || r?.companyId)
+                        : (r?.companyId || r?.requesterCompanyId);
+                    const compName = r?.companyName || r?.requesterCompanyName || cfg.companyLabel;
+                    openModal(`Coordination Details — ${r?.projectTitle || ''} (${r?.requestCode || ''})`, `
+                        <div style="display:grid;gap:8px;font-size:0.86rem;background:#faf8f4;padding:12px;border-radius:10px;border:1px solid #e7e1d6;margin-bottom:12px;">
+                            ${r?.hostedEventName ? `<div><strong>🎯 Hosted Event:</strong> ${esc(r.hostedEventName)} ${r.hostedEventDate ? '(' + esc(r.hostedEventDate) + ')' : ''}</div>` : ''}
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <div><strong>From ${esc(cfg.companyLabel)}:</strong> ${esc(compName)}${r?.requesterVerified !== false ? ` <span class="pill" style="background:#dcfce7;color:#166534;">✓ ${esc(r?.requesterVerifiedBadge || cfg.verifiedLabel)}</span>` : ''} · <strong>Type:</strong> ${esc(r?.requestType || '')} · <strong>Status:</strong> ${esc(r?.status || '')}</div>
+                                ${companyId ? `<button type="button" id="org-coord-modal-explore" class="btn-sm btn-secondary" data-company-id="${companyId}">🏢 Explore About ${esc(compName)} →</button>` : ''}
+                            </div>
+                            <div><strong>Shoot Dates:</strong> ${esc(r?.shootingStartDate || 'TBD')} → ${esc(r?.shootingEndDate || 'TBD')} · <strong>Location:</strong> ${esc(r?.location || 'TBD')}${r?.locationType === 'EVENT_OWN_LOCATION' ? ' <span class="pill" style="background:#fef3c7;color:#92400e;">Your Event Own Location — Please share location</span>' : (r?.locationType === 'OUR_LAND' ? ` <span class="pill" style="background:#e0f2fe;color:#075985;">Our Land (${esc(cfg.companyLabel)} Decided)</span>` : '')}</div>
+                            ${(meetTime || r?.meetingLinkOrPlace) ? `<div><strong>🗓 Meeting:</strong> ${esc(meetTime || 'Scheduled')}</div>` : ''}
+                            ${r?.meetingLinkOrPlace ? `<div><strong>🔗 Meeting Link / Venue:</strong> ${formatMeetingLinkHtml(r.meetingLinkOrPlace)}</div>` : ''}
+                            ${Number(r?.grandTotal || 0) > 0 ? `<div><strong>💰 Quoted:</strong> ₹${Number(r.grandTotal).toLocaleString('en-IN')} (Advance Required: ₹${Number(r.advanceAmount || 0).toLocaleString('en-IN')} · Paid: ₹${Number(r.paidAmount || 0).toLocaleString('en-IN')} · ${esc(r.paymentStatus || 'PENDING')})</div>` : ''}
+                            ${r?.venueRequirements ? `<div><strong>Venue &amp; Arrangements:</strong> ${esc(r.venueRequirements)}</div>` : ''}
+                            ${r?.requirements ? `<div><strong>Additional Notes:</strong> ${esc(r.requirements)}</div>` : ''}
+                            ${r?.projectDetailsSnapshot ? `<div><strong>Project Summary:</strong> ${esc(r.projectDetailsSnapshot)}</div>` : ''}
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">Shared Documents (${docs.length})</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                                ${docs.length ? docs.map((d, idx) => `<a href="${esc(d)}" target="_blank" rel="noopener noreferrer" class="btn-sm btn-secondary" style="text-decoration:none;">📄 Document ${idx + 1} ↗</a>`).join('') : '<span class="brand-subtitle">No documents shared yet.</span>'}
+                            </div>
+                            <form id="org-coord-doc-form" style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+                                <input type="file" name="file" required style="font-size:0.82rem;">
+                                <button type="submit" class="btn-sm btn-secondary">Upload Doc</button>
+                            </form>
+                        </div>
+                        <div style="border-top:1px solid #e7e1d6;padding-top:10px;">
+                            <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">Messages with ${esc(cfg.companyLabel)}</div>
+                            <div style="max-height:220px;overflow-y:auto;display:grid;gap:8px;margin-bottom:10px;">
+                                ${msgs.length ? msgs.map(m => `<div style="padding:8px 10px;border-radius:8px;background:#f8fafc;"><strong>${esc(m.senderName)} (${esc(m.senderRole)})</strong><div>${esc(m.messageText)}</div></div>`).join('') : '<p class="brand-subtitle">No messages yet.</p>'}
+                            </div>
+                            <form id="org-coord-msg-form" style="display:flex;gap:8px;">
+                                <input id="org-coord-msg-inp" type="text" required placeholder="Reply to ${esc(cfg.companyLabel)}..." style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                                <button type="submit" class="btn-sm btn-primary">Send Reply</button>
+                            </form>
+                        </div>
+                    `);
+                    document.getElementById('org-coord-modal-explore')?.addEventListener('click', async (ev) => {
+                        const cid = Number(ev.currentTarget.dataset.companyId);
+                        if (cid) {
+                            try {
+                                await cfg.openProfileById(cid);
+                            } catch (err) {
+                                notify(err.message || `Unable to load ${cfg.companyLabel.toLowerCase()} profile.`, 'error');
+                            }
+                        }
+                    });
+                    document.getElementById('org-coord-doc-form')?.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const fd = new FormData(ev.target);
+                        await api(`${cfg.apiBase}/${b.dataset.id}/documents`, { method: 'POST', body: fd });
+                        document.getElementById('org-modal').hidden = true;
+                        notify(`Document shared with ${cfg.companyLabel}.`);
+                        cfg.refreshFn();
+                    });
+                    document.getElementById('org-coord-msg-form')?.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const txt = document.getElementById('org-coord-msg-inp').value.trim();
+                        if (!txt) return;
+                        await api(`${cfg.apiBase}/${b.dataset.id}/messages`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ messageText: txt })
+                        });
+                        document.getElementById('org-modal').hidden = true;
+                        notify(`Message sent to ${cfg.companyLabel}.`);
+                        cfg.refreshFn();
+                    });
+                } catch (err) {
+                    notify(err.message, 'error');
+                }
+            }));
+        } catch (err) {
+            reqBox.innerHTML = `<p style="color:#991b1b;">${esc(err.message)}</p>`;
+        }
+    }
+
+    async function loadProductionRequests() {
+        return loadCoordinationRequestsModule({
+            listId: 'org-prod-requests-list',
+            apiBase: '/api/organizer/production-requests',
+            requesterRole: 'PRODUCTION_HOUSE',
+            companyLabel: 'Production Company',
+            verifiedLabel: 'Verified Production Company',
+            emptyMessage: 'No incoming requests from Production Companies yet.',
+            refreshFn: () => {
+                loadProductionRequests();
+                loadOverview().catch(() => {});
+            },
+            openProfileById: (cid) => window.EWCastingShowcase?.openProductionCompanyProfileById?.(cid)
+        });
+    }
+
+    function loadProductionRequestsView(forceRefresh = false) {
+        loadProductionRequests();
+        const box = document.getElementById('org-prod-companies-list');
+        if (box && window.EWCastingShowcase?.renderProductionCompaniesGrid) {
+            window.EWCastingShowcase.renderProductionCompaniesGrid(box, {
+                forceRefresh,
+                searchQuery: document.getElementById('org-prod-co-search')?.value || ''
+            });
+        }
+    }
+    document.getElementById('org-prod-req-refresh')?.addEventListener('click', loadProductionRequests);
+    document.getElementById('org-prod-co-refresh')?.addEventListener('click', () => loadProductionRequestsView(true));
+    document.getElementById('org-prod-co-search')?.addEventListener('input', () => loadProductionRequestsView(false));
 
     // 2. PROFILE
     async function loadProfile() {
@@ -1360,7 +1767,7 @@
         const budgetMin = Number(document.getElementById('ev-budget-min').value);
         const budgetMax = Number(document.getElementById('ev-budget-max').value);
         if (budgetMax < budgetMin) {
-            showToast('Maximum budget must be greater than or equal to minimum budget', true);
+            notify('Maximum budget must be greater than or equal to minimum budget', 'error');
             return;
         }
         const evType = document.getElementById('ev-type').value;
@@ -3919,6 +4326,14 @@
         }, 5000);
         window.addEventListener('focus', () => { if (!document.hidden) refreshActiveView(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshActiveView(); });
+        window.addEventListener('ew:subscription-changed', () => {
+            loadOverview().catch(() => {});
+            const active = document.querySelector('.nav-item.active')?.dataset?.view || 'overview';
+            if (active === 'team-builder') loadTeamBuilder().catch(() => {});
+            else if (active === 'settings') loadSettings().catch(() => {});
+            else if (active === 'manage-events') loadEvents().catch(() => {});
+            else if (active === 'organizer-passes') loadOrganizerPasses().catch(() => {});
+        });
     })();
 
     loadOverview();

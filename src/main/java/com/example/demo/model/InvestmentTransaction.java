@@ -25,10 +25,13 @@ public class InvestmentTransaction {
     @Column(name = "investor_user_id", nullable = false)
     private Long investorUserId;
 
-    @Column(name = "casting_company_id", nullable = false)
+    @Column(name = "casting_company_id")
     private Long castingCompanyId;
 
-    @Column(name = "project_id", nullable = false)
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
+    @Column(name = "project_id")
     private Long projectId;
 
     @Column(name = "remitter_bank_account_last4", nullable = false, length = 8)
@@ -72,6 +75,8 @@ public class InvestmentTransaction {
     public void setInvestorUserId(Long investorUserId) { this.investorUserId = investorUserId; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
     public String getRemitterBankAccountLast4() { return remitterBankAccountLast4; }

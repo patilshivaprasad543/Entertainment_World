@@ -301,12 +301,27 @@ public class BrandPortalController {
         return Arrays.stream(PlanType.values())
                 .filter(p -> p != PlanType.PREMIUM_1499 && p != PlanType.PRO_3999)
                 .map(p -> {
+                    var dbOpt = guard.resolveDbPlan(p);
+                    int monthlyPrice = dbOpt.map(d -> d.getMonthlyPrice() != null ? d.getMonthlyPrice().intValue() : p.getMonthlyPriceInr())
+                            .orElse(p.getMonthlyPriceInr());
+                    int annualPrice = dbOpt.map(d -> d.getAnnualPrice() != null ? d.getAnnualPrice().intValue() : p.getAnnualPriceInr())
+                            .orElse(p.getAnnualPriceInr());
+                    int activeCampaigns = dbOpt.map(d -> d.getUsageLimit() == null ? p.getActiveCampaignLimit()
+                                    : (d.getUsageLimit() < 0 || d.getUsageLimit() >= 999999 ? Integer.MAX_VALUE : d.getUsageLimit()))
+                            .orElse(p.getActiveCampaignLimit());
+                    int teamSeats = dbOpt.map(d -> d.getTeamAccountsLimit() == null ? p.getTeamSeatsLimit()
+                                    : (d.getTeamAccountsLimit() < 0 || d.getTeamAccountsLimit() >= 999999 ? Integer.MAX_VALUE : d.getTeamAccountsLimit()))
+                            .orElse(p.getTeamSeatsLimit());
+                    boolean active = dbOpt.map(com.example.demo.model.SubscriptionPlan::isActive).orElse(true);
+
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("code", p.name());
-                    row.put("monthlyPriceInr", p.getMonthlyPriceInr());
-                    row.put("annualPriceInr", p.getAnnualPriceInr());
-                    row.put("activeCampaigns", limitValue(p.getActiveCampaignLimit()));
-                    row.put("teamSeats", limitValue(p.getTeamSeatsLimit()));
+                    row.put("planName", dbOpt.map(com.example.demo.model.SubscriptionPlan::getPlanName).orElse(p.name()));
+                    row.put("active", active);
+                    row.put("monthlyPriceInr", monthlyPrice);
+                    row.put("annualPriceInr", annualPrice);
+                    row.put("activeCampaigns", limitValue(activeCampaigns));
+                    row.put("teamSeats", limitValue(teamSeats));
                     row.put("contactUnlocksPerMonth", limitValue(p.getContactUnlocksPerMonth()));
                     row.put("bookingCommissionPercent", p.getBookingCommissionPercent());
                     row.put("metrics", p.getMetricsLabel());
@@ -317,7 +332,9 @@ public class BrandPortalController {
                     row.put("reportExport", p.canExportReports());
                     row.put("aiMatches", limitValue(p.getAiMatchesPerCampaign()));
                     return row;
-                }).toList();
+                })
+                .filter(row -> Boolean.TRUE.equals(row.get("active")))
+                .toList();
     }
 
     private static Object limitValue(int value) {
@@ -1521,9 +1538,9 @@ public class BrandPortalController {
         Map<String, Object> map = new LinkedHashMap<>();
         PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
         map.put("activeCampaigns", campaigns.countByBrandIdAndStatus(brandId, "ACTIVE"));
-        map.put("campaignLimit", effective.getEffectiveActiveCampaignLimit(profile.getBillingCycle()));
+        map.put("campaignLimit", guard.resolveCampaignLimit(profile));
         map.put("promoVideoLimit", effective.getEffectivePromoVideoLimit(profile.getBillingCycle()));
-        map.put("teamSeatsLimit", effective.getTeamSeatsLimit());
+        map.put("teamSeatsLimit", guard.resolveTeamSeatsLimit(profile));
         map.put("pendingRequests", requests.countByBrandIdAndStatus(brandId, HireRequestStatus.PENDING_RESPONSE));
         map.put("wishlistedTalent", wishlists.findByBrandId(brandId).size());
         if (accessService.hasModulePermission(membership, "BILLING_GST", "view")) {
@@ -1541,7 +1558,8 @@ public class BrandPortalController {
         map.put("unreadNotifications", notifications.findByBrandIdOrderByCreatedAtDesc(brandId).stream().filter(n -> !n.isRead()).count());
         map.put("messageCount", messages.countByBrandId(brandId));
         map.put("pendingPitches", pitches.countByBrandIdAndStatus(brandId, "PENDING"));
-        map.put("featureFlags", featureFlagsFor(effective));
+        map.put("featureFlags", featureFlagsFor(effective, guard.allowsTeams(profile)));
+        map.put("teamSeatsLimit", guard.resolveTeamSeatsLimit(profile));
         return map;
     }
 
@@ -1551,15 +1569,20 @@ public class BrandPortalController {
 
     private static Map<String, Boolean> featureFlagsFor(PlanType plan) {
         PlanType effective = plan != null ? plan : PlanType.FREE;
+        return featureFlagsFor(effective, effective.allowsFeature("TEAMS"));
+    }
+
+    private static Map<String, Boolean> featureFlagsFor(PlanType plan, boolean allowTeams) {
+        PlanType effective = plan != null ? plan : PlanType.FREE;
         Map<String, Boolean> flags = new LinkedHashMap<>();
         flags.put("FIND_CREATORS", true);
         flags.put("WISHLISTED", true);
         flags.put("PROJECT_POST", true);
         flags.put("MESSAGES", true);
         flags.put("REQUEST_ALERTS", true);
-        flags.put("TEAMS", effective.allowsFeature("TEAMS"));
+        flags.put("TEAMS", allowTeams);
         flags.put("CREATOR_REVIEW", effective.canBuildTeams());
-        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams());
+        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams() || allowTeams);
         return flags;
     }
 

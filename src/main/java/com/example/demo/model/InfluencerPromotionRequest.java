@@ -21,6 +21,9 @@ public class InfluencerPromotionRequest {
     @Column(nullable = false)
     private Long castingCompanyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     @Column(nullable = false)
     private Long influencerId;
 
@@ -102,6 +105,8 @@ public class InfluencerPromotionRequest {
     public void setCampaignId(Long campaignId) { this.campaignId = campaignId; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
     public Long getInfluencerId() { return influencerId; }
     public void setInfluencerId(Long influencerId) { this.influencerId = influencerId; }
     public Long getTalentProfileId() { return talentProfileId; }

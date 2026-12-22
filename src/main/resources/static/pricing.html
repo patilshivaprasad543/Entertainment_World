@@ -407,8 +407,10 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body class="vendor-shell">
+<body data-ew-dashboard class="vendor-shell">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="ew-reel" viewBox="0 0 200 200">
             <path fill="currentColor" fill-rule="evenodd" d="M4.00 100a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM76.00 42.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM76.00 158.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM110.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM125.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM110.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM65.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM89.00 100a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/>
@@ -449,8 +451,8 @@
         <header class="studio-topbar">
             <div class="pricing-header-top">
                 <div class="pricing-title-block">
-                    <a href="/unified-login.html" class="back-link">&larr; Back to Unified Login</a>
-                    <h1>Entertainment World &mdash; Subscription Plans</h1>
+                    <a href="/unified-login.html" class="back-link">&larr; Back to Professional Login</a>
+                    <h1 id="pricing-page-title">Entertainment World &mdash; Professional Plans</h1>
                     <p class="brand-subtitle">Transparent membership passes in INR, with automatic 3-month, 6-month &amp; annual savings (18% GST applies)</p>
                 </div>
             </div>
@@ -470,7 +472,19 @@
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script>
         (() => {
-            const selectedRole = (new URLSearchParams(location.search).get('role') || 'USER').toUpperCase();
+            const rawRole = (new URLSearchParams(location.search).get('role') || 'ACTOR').toUpperCase();
+            const selectedRole = rawRole === 'USER' ? 'ACTOR' : rawRole;
+            const titleMap = {
+                ACTOR: 'Professional Plans',
+                INFLUENCER: 'Professional Plans',
+                CASTING: 'Casting & Production Plans',
+                BRAND: 'Brand Promotions Plans',
+                EVENT_MANAGEMENT: 'Event Management Plans',
+                VENDOR: 'Vendor & Venue Plans',
+                INVESTOR: 'Investor Plans'
+            };
+            const titleEl = document.getElementById('pricing-page-title');
+            if (titleEl) titleEl.textContent = `Entertainment World — ${titleMap[selectedRole] || 'Subscription Plans'}`;
             const cardsEl = document.getElementById('pricing-cards');
             const btnM = document.getElementById('cycle-monthly');
             const btnQ = document.getElementById('cycle-quarterly');
@@ -507,20 +521,26 @@
 
             async function loadPlans() {
                 const role = selectedRole;
-                const res = await fetch(`/api/subscriptions/plans?role=${encodeURIComponent(role)}`);
+                const res = await fetch(`/api/subscriptions/plans?role=${encodeURIComponent(role)}`, { cache: 'no-store' });
                 const plans = await res.json();
+                const fmtCap = (v) => {
+                    const n = Number(v);
+                    if (v === null || v === undefined || !Number.isFinite(n)) return '—';
+                    if (n < 0 || n >= 999999) return 'Unlimited';
+                    return n === 0 ? 'Locked (0)' : String(n);
+                };
                 cardsEl.innerHTML = '';
                 plans.forEach((p) => {
                     const price = cycleBasePrice(p);
                     const taxPct = Number(p.taxPercent != null ? p.taxPercent : 18);
                     const totalInclGst = Number((price * (1 + taxPct / 100)).toFixed(2));
                     const suffix = cycleSuffix();
-                    const showInclGst = role === 'USER' || role === 'INVESTOR';
+                    const showInclGst = role === 'ACTOR' || role === 'USER' || role === 'INVESTOR';
                     const displayPrice = showInclGst ? totalInclGst : price;
                     const card = document.createElement('article');
                     card.className = 'studio-work-card' + (p.tier === 'PREMIUM' ? ' is-featured' : '');
                     const feats = (p.features || []).map((f) => `<li>${f}</li>`).join('');
-                    const signedInSameRole = currentUser && currentUser.role === role;
+                    const signedInSameRole = currentUser && (currentUser.role === role || (role === 'ACTOR' && currentUser.role === 'USER'));
                     const actionHtml = signedInSameRole
                         ? `<button type="button" class="btn-sm btn-primary pricing-cta pricing-pay-btn">${totalInclGst > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : `Activate ${p.tier}`}</button>`
                         : `<a class="btn-sm btn-primary pricing-cta" href="${loginLinks[role] || '/index.html'}">Sign In to Subscribe</a>`;
@@ -533,7 +553,7 @@
                         <span class="module-tag">${p.tier}${p.tier === 'PREMIUM' ? ' &bull; Suggested' : ''}</span>
                         <h3>${p.planName}</h3>
                         <p class="pricing-amount">₹${displayPrice.toLocaleString('en-IN', { minimumFractionDigits: displayPrice % 1 ? 2 : 0, maximumFractionDigits: 2 })} <small>${suffix}${displayPrice > 0 ? (showInclGst ? ' (incl. 18% GST)' : (taxPct > 0 ? ' + GST' : '')) : ''}</small></p>
-                        <p class="pricing-meta">Limit: ${p.usageLimit} &bull; Team Accounts: ${p.teamAccountsLimit}${actorQuotaTxt}</p>
+                        <p class="pricing-meta">Limit: ${fmtCap(p.usageLimit)} &bull; Team Accounts: ${fmtCap(p.teamAccountsLimit)}${actorQuotaTxt}</p>
                         <ul class="pricing-features">${feats}</ul>
                         ${actionHtml}
                     `;

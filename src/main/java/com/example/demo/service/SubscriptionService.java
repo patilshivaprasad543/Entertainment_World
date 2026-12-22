@@ -22,6 +22,9 @@ public class SubscriptionService {
     private final VendorNotificationRepository notificationRepository;
     private final RazorpayPaymentTransactionRepository razorpayTransactionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private in.sp.main.repository.SubscriptionPassRepository castingPassRepository;
+
     public SubscriptionService(
             SubscriptionPlanRepository planRepository,
             UserSubscriptionRepository subscriptionRepository,
@@ -137,6 +140,10 @@ public class SubscriptionService {
         return activateSubscriptionInternal(user, plan, cycle, baseAmount, tax, total, razorpayPaymentId);
     }
 
+    public SubscriptionPlan validatePlanSelection(UserAccount user, Long planId) {
+        return resolveAndValidatePlan(user, planId);
+    }
+
     private SubscriptionPlan resolveAndValidatePlan(UserAccount user, Long planId) {
         SubscriptionPlan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subscription plan not found."));
@@ -180,6 +187,13 @@ public class SubscriptionService {
                     prev.setStatus("CANCELLED");
                     subscriptionRepository.save(prev);
                 });
+        List<UserSubscription> extraActiveSubs = subscriptionRepository.findByUserOrderByIdDesc(user).stream()
+                .filter(prev -> "ACTIVE".equalsIgnoreCase(prev.getStatus()))
+                .toList();
+        for (UserSubscription prev : extraActiveSubs) {
+            prev.setStatus("CANCELLED");
+            subscriptionRepository.save(prev);
+        }
 
         UserSubscription sub = new UserSubscription();
         sub.setUser(user);
@@ -246,11 +260,18 @@ public class SubscriptionService {
         }
         if (body.get("tier") != null) plan.setTier(String.valueOf(body.get("tier")).toUpperCase());
         if (body.get("planName") != null) plan.setPlanName(String.valueOf(body.get("planName")));
-        if (body.get("monthlyPrice") != null) plan.setMonthlyPrice(new BigDecimal(String.valueOf(body.get("monthlyPrice"))));
+        if (body.get("monthlyPrice") != null) {
+            plan.setMonthlyPrice(new BigDecimal(String.valueOf(body.get("monthlyPrice"))));
+        }
         if (body.get("annualPrice") != null) {
             plan.setAnnualPrice(new BigDecimal(String.valueOf(body.get("annualPrice"))));
+        } else if (body.get("monthlyPrice") != null && plan.getMonthlyPrice() != null) {
+            plan.setAnnualPrice(computeCyclePrice(plan.getMonthlyPrice(), "ANNUAL"));
         } else if (plan.getMonthlyPrice() != null && plan.getAnnualPrice() == null) {
-            plan.setAnnualPrice(plan.getMonthlyPrice().multiply(BigDecimal.valueOf(12)).multiply(new BigDecimal("0.80")));
+            plan.setAnnualPrice(computeCyclePrice(plan.getMonthlyPrice(), "ANNUAL"));
+        }
+        if (id == null && body.get("visible") == null) {
+            plan.setVisible(true);
         }
         if (body.get("durationDays") != null) plan.setDurationDays(Integer.parseInt(String.valueOf(body.get("durationDays"))));
         if (body.get("usageLimit") != null) plan.setUsageLimit(Integer.parseInt(String.valueOf(body.get("usageLimit"))));
@@ -263,8 +284,41 @@ public class SubscriptionService {
         if (body.get("renewalRule") != null) plan.setRenewalRule(String.valueOf(body.get("renewalRule")));
         if (body.get("visible") != null) plan.setVisible(Boolean.parseBoolean(String.valueOf(body.get("visible"))));
         if (body.get("active") != null) plan.setActive(Boolean.parseBoolean(String.valueOf(body.get("active"))));
+        plan.setFeaturesSummary(syncNumericLimitsIntoFeatures(plan));
 
-        return toPlanMap(planRepository.save(plan));
+        SubscriptionPlan saved = planRepository.save(plan);
+        syncCastingPassFromPlan(saved);
+        return toPlanMap(saved);
+    }
+
+    private void syncCastingPassFromPlan(SubscriptionPlan plan) {
+        if (castingPassRepository == null || plan == null || plan.getDashboardRole() != UserRole.CASTING) {
+            return;
+        }
+        String tier = plan.getTier() == null ? "" : plan.getTier().trim().toUpperCase(Locale.ROOT);
+        String passCode = switch (tier) {
+            case "FREE" -> "PASS_1_CONTACT";
+            case "PREMIUM" -> "PASS_2_PROMOTION";
+            case "PRO" -> "PASS_3_SUBSCRIPTION";
+            default -> null;
+        };
+        if (passCode == null) return;
+        castingPassRepository.findByPassCode(passCode).ifPresent(pass -> {
+            if (plan.getPlanName() != null && !plan.getPlanName().isBlank()) {
+                pass.setPassName(plan.getPlanName());
+            }
+            if (plan.getMonthlyPrice() != null) {
+                int monthly = plan.getMonthlyPrice().intValue();
+                if (monthly > 0) {
+                    pass.setBasePriceInr(monthly * Math.max(1, pass.getDefaultMonths()));
+                }
+            }
+            if (plan.getFeaturesSummary() != null && !plan.getFeaturesSummary().isBlank()) {
+                String summary = plan.getFeaturesSummary().replace("|", " • ");
+                pass.setSubtitle(summary.length() > 220 ? summary.substring(0, 217) + "..." : summary);
+            }
+            castingPassRepository.save(pass);
+        });
     }
 
     @Transactional
@@ -272,7 +326,9 @@ public class SubscriptionService {
         SubscriptionPlan plan = planRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found."));
         plan.setActive(!plan.isActive());
-        return toPlanMap(planRepository.save(plan));
+        SubscriptionPlan saved = planRepository.save(plan);
+        syncCastingPassFromPlan(saved);
+        return toPlanMap(saved);
     }
 
     public List<Map<String, Object>> adminListUserSubscriptions() {
@@ -406,9 +462,12 @@ public class SubscriptionService {
         int reqGuests = Math.max(1, guestCount);
         int maxPasses = maxEventPassesForUser(user);
         if (maxPasses <= 0) {
+            String requiredPlans = (user != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER))
+                    ? "Professional Premium or Pro plan"
+                    : "Audience Standard, Premium, or VIP Pro plan";
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Event pass booking requires Audience Standard, Premium, or VIP Pro plan. Upgrade your plan to unlock passes."
+                    "Event pass booking requires " + requiredPlans + ". Upgrade your plan to unlock passes."
             );
         }
         if (userActivePasses + reqGuests > maxPasses) {
@@ -437,9 +496,12 @@ public class SubscriptionService {
             long remainingAfter = remaining - reqGuests;
             boolean hasPriorityAccess = "VIP_PRIORITY".equals(priority) || "EARLY_ACCESS".equals(priority);
             if (vipReserved > 0 && remainingAfter < vipReserved && !hasPriorityAccess) {
+                String priorityPlans = (user != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER))
+                        ? "Professional Premium or Pro"
+                        : "Audience Premium or VIP Pro";
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
-                        "Only the final " + vipReserved + " VIP / Premium Priority passes remain for this event. Upgrade to Audience Premium or VIP Pro for priority booking."
+                        "Only the final " + vipReserved + " VIP / Premium Priority passes remain for this event. Upgrade to " + priorityPlans + " for priority booking."
                 );
             }
         }
@@ -527,7 +589,95 @@ public class SubscriptionService {
         };
     }
 
+    private static String fmtLimitQty(int val, String unlimitedWord) {
+        return (val < 0 || val >= 999999) ? unlimitedWord : String.valueOf(val);
+    }
+
+    private static String syncNumericLimitsIntoFeatures(SubscriptionPlan p) {
+        String raw = p == null ? null : p.getFeaturesSummary();
+        if (raw == null || raw.isBlank()) return raw;
+        UserRole role = p.getDashboardRole();
+        String[] parts = raw.split("\\|");
+        List<String> updated = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            String line = part.trim();
+            if (line.isEmpty()) continue;
+            String low = line.toLowerCase(Locale.ROOT);
+            if (role == UserRole.ACTOR || role == UserRole.INFLUENCER) {
+                if (p.getUsageLimit() != null && low.contains("portfolio video upload")) {
+                    line = (p.getUsageLimit() < 0 ? "Unlimited" : p.getUsageLimit()) + " Portfolio Video Uploads";
+                } else if (p.getProjectApplicationsLimit() != null && low.contains("project application")) {
+                    line = p.getProjectApplicationsLimit() < 0
+                            ? "Unlimited Project Applications"
+                            : (p.getProjectApplicationsLimit() + " Project Applications / mo");
+                } else if (p.getPromotionsLimit() != null && low.contains("promotion") && !low.contains("listing")) {
+                    line = p.getPromotionsLimit() < 0
+                            ? "Unlimited Promotions"
+                            : (p.getPromotionsLimit() + " Promotions / mo");
+                } else if (p.getWishlistLimit() != null && low.contains("wishlist item")) {
+                    line = (p.getWishlistLimit() < 0 ? "Unlimited" : p.getWishlistLimit()) + " Wishlist Items";
+                } else if (p.getAiPracticeLimit() != null && low.contains("ai audition practice")) {
+                    line = p.getAiPracticeLimit() < 0
+                            ? "AI Audition Practice (Unlimited)"
+                            : ("AI Audition Practice (" + p.getAiPracticeLimit() + "/mo)");
+                }
+            } else if (role == UserRole.VENDOR) {
+                if (p.getUsageLimit() != null && line.matches("(?i)^\\s*(Unlimited|\\d+)\\s+Listings?\\s*$")) {
+                    int u = p.getUsageLimit();
+                    line = (u < 0 ? "Unlimited" : u) + (u == 1 ? " Listing" : " Listings");
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team account")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Account" : " Team Accounts");
+                }
+            } else if (role == UserRole.CASTING) {
+                if (p.getUsageLimit() != null && low.contains("active audition post")) {
+                    int u = p.getUsageLimit();
+                    line = (u < 0 ? "Unlimited" : u) + (u == 1 ? " Active Audition Post" : " Active Audition Posts");
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team account")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Account" : " Team Accounts");
+                }
+            } else if (role == UserRole.EVENT_MANAGEMENT) {
+                if (p.getUsageLimit() != null && low.contains("active event")) {
+                    int u = p.getUsageLimit();
+                    line = (u < 0 ? "Unlimited" : u) + (u == 1 ? " Active Event" : " Active Events");
+                } else if (p.getAiPracticeLimit() != null && low.contains("ai professional matching")) {
+                    line = p.getAiPracticeLimit() < 0
+                            ? "AI Professional Matching (Unlimited)"
+                            : ("AI Professional Matching (" + p.getAiPracticeLimit() + "/mo)");
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team account")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Account" : " Team Accounts");
+                }
+            } else if (role == UserRole.BRAND) {
+                if (p.getUsageLimit() != null && low.contains("campaign") && (low.contains("/mo") || low.contains("unlimited campaign") || low.contains("month"))) {
+                    int u = p.getUsageLimit();
+                    String suffix = line.contains("(") ? (" " + line.substring(line.indexOf("("))) : "";
+                    line = (u < 0 || u >= 999999) ? "Unlimited campaigns" : (u + " campaigns/mo" + suffix);
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team seat")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Seat" : " Team Seats");
+                }
+            } else if (role == UserRole.INVESTOR) {
+                if (p.getUsageLimit() != null && (low.contains("outgoing request") || low.contains("outgoing funding request"))) {
+                    int u = p.getUsageLimit();
+                    line = (u < 0 || u >= 999999)
+                            ? "Unlimited Outgoing Funding Requests"
+                            : ("Max " + fmtLimitQty(u, "Unlimited") + " Outgoing Requests/Month");
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team access")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 || t >= 999999)
+                            ? "Multi-Member Team Access (Unlimited Seats)"
+                            : ("Multi-Member Team Access (" + t + " Seats)");
+                }
+            }
+            updated.add(line);
+        }
+        return String.join("|", updated);
+    }
+
     private Map<String, Object> toPlanMap(SubscriptionPlan p) {
+        String syncedFeaturesSummary = syncNumericLimitsIntoFeatures(p);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", p.getId());
         m.put("dashboardRole", p.getDashboardRole().name());
@@ -552,8 +702,8 @@ public class SubscriptionService {
             m.put("wishlistLimit", p.getWishlistLimit());
             m.put("aiPracticeLimit", p.getAiPracticeLimit());
         }
-        m.put("features", p.getFeaturesSummary() == null ? List.of() : Arrays.asList(p.getFeaturesSummary().split("\\|")));
-        m.put("featuresSummary", p.getFeaturesSummary());
+        m.put("features", syncedFeaturesSummary == null || syncedFeaturesSummary.isBlank() ? List.of() : Arrays.asList(syncedFeaturesSummary.split("\\|")));
+        m.put("featuresSummary", syncedFeaturesSummary);
         m.put("active", p.isActive());
         m.put("visible", p.isVisible());
         m.put("renewalRule", p.getRenewalRule());
@@ -590,7 +740,8 @@ public class SubscriptionService {
             m.put("wishlistLimit", p.getWishlistLimit());
             m.put("aiPracticeLimit", p.getAiPracticeLimit());
         }
-        m.put("features", p.getFeaturesSummary() == null ? List.of() : Arrays.asList(p.getFeaturesSummary().split("\\|")));
+        String syncedFeaturesSummary = syncNumericLimitsIntoFeatures(p);
+        m.put("features", syncedFeaturesSummary == null || syncedFeaturesSummary.isBlank() ? List.of() : Arrays.asList(syncedFeaturesSummary.split("\\|")));
         return m;
     }
 }

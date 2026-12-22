@@ -51,6 +51,16 @@ public class AdminMonitoringController {
         return monitoringService.listUsers(role, verificationStatus, accountStatus, q);
     }
 
+    @GetMapping("/accounts/activity")
+    public Map<String, Object> accountActivity(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) String email,
+            HttpServletRequest request
+    ) {
+        sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.getAccountActivity(userId, email);
+    }
+
     @PostMapping("/users/{id}/status")
     public Map<String, Object> updateUserStatus(
             @PathVariable("id") Long id,
@@ -59,6 +69,15 @@ public class AdminMonitoringController {
     ) {
         UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
         return monitoringService.updateUserStatus(admin, id, body.get("action"), body.get("reason"));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public Map<String, Object> deleteUser(
+            @PathVariable("id") Long id,
+            HttpServletRequest request
+    ) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.deleteUserAccount(admin, id);
     }
 
     @GetMapping("/events")
@@ -82,6 +101,16 @@ public class AdminMonitoringController {
         return monitoringService.suspendEvent(admin, id, body != null ? body.get("reason") : null);
     }
 
+    @PostMapping("/events/{id}/status")
+    public Map<String, Object> moderateEvent(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request
+    ) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.moderateEvent(admin, id, body.get("action"), body.get("reason"));
+    }
+
     @GetMapping("/casting")
     public Map<String, Object> casting(HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
@@ -94,10 +123,28 @@ public class AdminMonitoringController {
         return monitoringService.getBrandsMonitoring();
     }
 
+    @PostMapping("/casting/projects/{id}/status")
+    public Map<String, Object> moderateCastingProject(@PathVariable("id") Long id, @RequestBody Map<String, String> body, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.updateCastingProjectModeration(admin, id, body.get("action"), body.get("reason"));
+    }
+
+    @PostMapping("/brands/campaigns/{id}/status")
+    public Map<String, Object> moderateBrandCampaign(@PathVariable("id") Long id, @RequestBody Map<String, String> body, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.updateBrandCampaignModeration(admin, id, body.get("action"), body.get("reason"));
+    }
+
     @GetMapping("/vendors")
     public Map<String, Object> vendors(HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         return monitoringService.getVendorsMonitoring();
+    }
+
+    @PostMapping("/vendors/venues/{id}/status")
+    public Map<String, Object> moderateVenue(@PathVariable("id") Long id, @RequestBody Map<String, String> body, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        return monitoringService.updateVenueModeration(admin, id, body.get("action"), body.get("reason"));
     }
 
     @GetMapping("/enquiries")
@@ -121,7 +168,8 @@ public class AdminMonitoringController {
     @GetMapping("/contracts")
     public List<Map<String, Object>> contracts(HttpServletRequest request) {
         UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
-        return contractService.listForUser(admin, null, null);
+        List<Map<String, Object>> platformContracts = contractService.listForUser(admin, null, null);
+        return monitoringService.listAllContractsAndAgreements(platformContracts);
     }
 
     @GetMapping("/payments")

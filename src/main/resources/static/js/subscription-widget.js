@@ -7,12 +7,28 @@
     let activeChatUserId = null;
 
     async function api(url, options = {}) {
-        const res = await fetch(url, options);
+        const res = await fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options));
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
             throw new Error(err.message || `Request failed (${res.status})`);
         }
         return res.json();
+    }
+
+    async function assertWidgetSessionRole(expectedRole) {
+        if (!expectedRole) return;
+        const sRes = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!sRes.ok) {
+            throw new Error('Your login session expired. Please sign in again.');
+        }
+        const sData = await sRes.json().catch(() => null);
+        const actual = String(sData?.role || '').toUpperCase();
+        const exp = String(expectedRole || '').toUpperCase();
+        const actualEff = actual === 'INFLUENCER' ? 'ACTOR' : actual;
+        const expEff = exp === 'INFLUENCER' ? 'ACTOR' : exp;
+        if (actual && exp && actualEff !== expEff) {
+            throw new Error(`Your browser session switched to ${sData?.displayName || actual} in another tab. Refresh or sign in to this dashboard again (use an Incognito/separate profile for two roles at once).`);
+        }
     }
 
     function esc(t) {
@@ -25,10 +41,17 @@
     async function loadSubscriptions() {
         if (!subRoot) return;
         try {
-            const data = await api('/api/subscriptions/my');
+            const data = await api('/api/subscriptions/my', { cache: 'no-store' });
             const active = data.activeSubscription;
             const plans = data.availablePlans || [];
             const history = data.history || [];
+            const fmtLimit = (v) => {
+                const n = Number(v);
+                if (v === null || v === undefined || !Number.isFinite(n)) return '—';
+                if (n < 0 || n >= 999999) return 'Unlimited';
+                return n === 0 ? 'Locked (0)' : String(n);
+            };
+            const actFeats = Array.isArray(active?.features) ? active.features : [];
 
             subRoot.innerHTML = `
                 <section class="panel-card" style="margin-top:1.5rem;">
@@ -50,7 +73,8 @@
                             <div class="verification-meta">
                                 <h3>Current Plan: ${esc(active.planName)} <span class="pill pill-APPROVED">${esc(active.tier)}</span></h3>
                                 <p>Status: <strong>${esc(active.status)}</strong> &bull; Cycle: ${esc(active.billingCycle)} &bull; Valid until: ${esc(active.endDate)}</p>
-                                <p>Limits: ${active.usageLimit} active items &bull; ${active.teamAccountsLimit} team accounts &bull; Invoice: ${esc(active.invoiceNumber)}</p>
+                                <p>Limits: ${fmtLimit(active.usageLimit)} active items &bull; ${fmtLimit(active.teamAccountsLimit)} team accounts &bull; Invoice: ${esc(active.invoiceNumber)}</p>
+                                ${actFeats.length ? `<ul style="margin:0.45rem 0 0;padding-left:1.1rem;font-size:0.82rem;color:#374151;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 14px;">${actFeats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
                             </div>
                             ${data.role !== 'VENDOR' && active.tier !== 'FREE' ? '<button type="button" id="ew-sub-cancel" class="btn-sm btn-danger">Cancel Plan</button>' : ''}
                         </div>
@@ -117,7 +141,7 @@
                     <span class="module-tag">${esc(p.tier)}</span>
                     <h3>${esc(p.planName)}</h3>
                     <p style="font-size:1.35rem; font-weight:800; color:#141219;">₹${price.toLocaleString('en-IN', { minimumFractionDigits: price % 1 ? 2 : 0, maximumFractionDigits: 2 })} <small style="font-size:0.8rem; color:#5c5966;">/${cycleSuffixMap[billingCycle] || 'mo'}${price > 0 && taxPct > 0 ? ' + GST' : ''}</small></p>
-                    <p><small>Limit: ${p.usageLimit} | Team: ${p.teamAccountsLimit}</small></p>
+                    <p><small>Limit: ${fmtLimit(p.usageLimit)} | Team: ${fmtLimit(p.teamAccountsLimit)}${p.wishlistLimit !== null && p.wishlistLimit !== undefined ? ` | Wishlist: ${fmtLimit(p.wishlistLimit)}` : ''}${p.aiPracticeLimit !== null && p.aiPracticeLimit !== undefined ? ` | AI: ${fmtLimit(p.aiPracticeLimit)}/mo` : ''}</small></p>
                     <ul style="margin:0.4rem 0; padding-left:1rem; font-size:0.82rem; color:#4b4754;">
                         ${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}
                     </ul>
@@ -132,6 +156,7 @@
                 btn.addEventListener('click', async () => {
                     const banner = subRoot.querySelector('#ew-sub-banner');
                     try {
+                        await assertWidgetSessionRole(data.role);
                         let activated;
                         if (totalInclGst > 0) {
                             if (!window.EWRazorpay) {
@@ -158,7 +183,7 @@
                             });
                         }
                         await loadSubscriptions();
-                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: res }));
+                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: activated }));
                         const b2 = subRoot.querySelector('#ew-sub-banner');
                         if (b2) {
                             b2.textContent = `Activated ${activated.planName || p.planName} (${activated.invoiceNumber || 'Paid'})!`;
@@ -183,8 +208,23 @@
             subRoot.querySelector('#ew-sub-h')?.addEventListener('click', () => { billingCycle = 'HALF_YEARLY'; loadSubscriptions(); });
             subRoot.querySelector('#ew-sub-a')?.addEventListener('click', () => { billingCycle = 'ANNUAL'; loadSubscriptions(); });
             subRoot.querySelector('#ew-sub-cancel')?.addEventListener('click', async () => {
-                await api('/api/subscriptions/cancel', { method: 'POST' });
-                loadSubscriptions();
+                const banner = subRoot.querySelector('#ew-sub-banner');
+                try {
+                    await assertWidgetSessionRole(data.role);
+                    await api('/api/subscriptions/cancel', { method: 'POST' });
+                    await loadSubscriptions();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { cancelled: true } }));
+                } catch (err) {
+                    if (banner) {
+                        banner.textContent = err.message;
+                        banner.className = 'status-banner error';
+                        banner.hidden = false;
+                    }
+                }
+            });
+            document.addEventListener('click', (e) => {
+                const trigger = e.target.closest?.('[data-section="subscription"], [data-tab="subscription"], [data-view="subscription"], [data-page="subscription"]');
+                if (trigger && subRoot) setTimeout(loadSubscriptions, 60);
             });
         } catch (err) {
             subRoot.innerHTML = `<section class="panel-card"><p class="brand-subtitle">${esc(err.message)}</p></section>`;
@@ -345,6 +385,7 @@
         box.scrollTop = box.scrollHeight;
     }
 
+    window.EWSubscriptionWidget = { reload: loadSubscriptions };
     loadSubscriptions();
     loadSocial();
 })();

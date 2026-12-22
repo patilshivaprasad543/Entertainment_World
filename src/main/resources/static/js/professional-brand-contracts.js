@@ -3,6 +3,7 @@
     window.__ewProBrandContractsInit = true;
 
     let contracts = [];
+    let disputes = [];
     let selectedId = null;
     let sigMode = 'TYPED';
     let statusFilter = 'ALL';
@@ -42,8 +43,7 @@
     }
 
     function statusBadge(c) {
-        const raw = String(c.status || 'PENDING_SIGNATURE').toUpperCase();
-        const s = raw === 'DISPUTED' ? 'ACTIVE' : raw;
+        const s = String(c.status || 'PENDING_SIGNATURE');
         const colors = {
             PENDING_SIGNATURE: ['rgba(245, 158, 11, 0.22)', '#fde68a', 'rgba(253, 230, 138, 0.42)'],
             CHANGES_REQUESTED: ['rgba(220, 38, 38, 0.26)', '#fecaca', 'rgba(252, 165, 165, 0.45)'],
@@ -56,7 +56,17 @@
         };
         const [bg, fg, bd] = colors[s] || ['rgba(148, 163, 184, 0.18)', '#e2e8f0', 'rgba(203, 213, 225, 0.30)'];
         const label = s === 'ACTIVE' && c.expiringSoon ? 'ACTIVE · EXPIRING SOON' : s.replace(/_/g, ' ');
-        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>`;
+        const freezeTag = c.disputeFrozen
+            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(220,38,38,0.28);color:#fecaca;border:1px solid rgba(252,165,165,0.45);">🔒 DISPUTE FROZEN</span>'
+            : '';
+        const shipTag = c.requiresPhysicalShipment
+            ? ' <span class="ew-bc-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(59,130,246,0.22);color:#bfdbfe;border:1px solid rgba(147,197,253,0.42);">📦 Physical Shipment</span>'
+            : '';
+        return `<span class="ew-bc-pill" style="background:${bg};color:${fg};border:1px solid ${bd}">${esc(label)}</span>${freezeTag}${shipTag}`;
+    }
+
+    function activeDisputeForContract(contractId) {
+        return disputes.find((d) => String(d.contractId) === String(contractId) && (d.status === 'OPEN' || d.status === 'UNDER_REVIEW'));
     }
 
     async function loadContracts() {
@@ -64,8 +74,12 @@
         if (!listEl) return;
         listEl.innerHTML = '<div class="ew-empty-state">Loading contracts...</div>';
         try {
-            const cList = await api('/api/professional/brand-contracts');
+            const [cList, dList] = await Promise.all([
+                api('/api/professional/brand-contracts'),
+                api('/api/professional/disputes').catch(() => [])
+            ]);
             contracts = Array.isArray(cList) ? cList : [];
+            disputes = Array.isArray(dList) ? dList : [];
             const badge = document.getElementById('brand-contracts-nav-badge');
             const pendingCount = contracts.filter((c) => c.status === 'PENDING_SIGNATURE' || c.status === 'CHANGES_REQUESTED').length;
             if (badge) badge.textContent = String(pendingCount);
@@ -202,6 +216,15 @@
             'Brand Signature'
         );
 
+        const activeDsp = activeDisputeForContract(c.id);
+        const canDispute = !activeDsp && (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED');
+        const disputeBanner = activeDsp
+            ? `<div class="ew-bc-dispute-banner">
+                <div><strong>🔒 Dispute Frozen (${esc(activeDsp.caseCode)} · ${esc(activeDsp.status.replace('_', ' '))}):</strong> Active payout releases &amp; cancellations are locked pending Admin mediation.</div>
+                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">Inspect Case File</button>
+              </div>`
+            : '';
+
         const heroLogoUrl = String(c.companyLogoPath || c.brandLogoUrl || '').trim();
         viewer.innerHTML = `
             <div class="ew-bc-detail-grid">
@@ -220,10 +243,13 @@
                         </div>
                         <div class="ew-bc-hero-actions">
                             ${statusBadge(c)}
+                            ${canDispute ? `<button type="button" id="bcRaiseDisputeBtn" class="ew-btn ew-btn-outline ew-btn-sm" style="border-color:#fda4af;color:#ffe4e6">⚖ Raise Dispute</button>` : ''}
+                            ${activeDsp ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-bc-view-dispute="${activeDsp.id}">⚖ View Dispute (${esc(activeDsp.caseCode)})</button>` : ''}
                             <a class="ew-btn ew-btn-outline ew-btn-sm" href="/api/professional/brand-contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">⬇ Download PDF</a>
                         </div>
                     </div>
                     <div class="ew-bc-body">
+                        ${disputeBanner}
                         <div class="ew-bc-kpi-strip">
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">Start Date</div><div class="ew-bc-kpi-val">${esc(c.startDate || 'TBD')}</div></div>
                             <div class="ew-bc-kpi"><div class="ew-bc-kpi-label">End Date</div><div class="ew-bc-kpi-val">${esc(c.endDate || 'TBD')}</div></div>
@@ -465,6 +491,19 @@
             }
         });
 
+        document.getElementById('bcRaiseDisputeBtn')?.addEventListener('click', () => {
+            window.EWDisputeCenter?.openRaiseModal({
+                role: 'PROFESSIONAL',
+                contractId: c.id,
+                title: `${c.contractCode || ('#' + c.id)} · ${c.title} (${c.brandName})`,
+                onSuccess: loadContracts
+            });
+        });
+        document.querySelectorAll('[data-bc-view-dispute]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                window.EWDisputeCenter?.openCaseModal(btn.dataset.bcViewDispute);
+            });
+        });
         document.getElementById('bcConfirmProductBtn')?.addEventListener('click', async (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;
@@ -493,32 +532,36 @@
     }
 
     function renderContractShipmentBox(c) {
-        return '';
-                <div class="ew-meta-note" style="margin-top:4px">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
+        const s = c.shipment;
+        if (!c.requiresPhysicalShipment && !s) return '';
+        if (!s) {
+            return `<div style="padding:12px 14px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;margin-bottom:14px;font-size:13px">
+                <strong>📦 Physical Product Seeding Required</strong>
+                <div style="margin-top:4px;color:#4a2c2a">${c.professionalSignedAt ? 'Your saved shipping details are unlocked for the Brand. Awaiting dispatch.' : 'Sign this contract to securely unlock your shipping address for the Brand.'}</div>
             </div>`;
         }
         const stLabel = String(s.status || 'PENDING_DISPATCH').replace(/_/g, ' ');
         const isDelivered = s.status === 'DELIVERED';
         const confirmed = Boolean(s.confirmedReceivedAt);
-        return `<div style="padding:13px;border-radius:12px;background:${confirmed ? 'rgba(16,185,129,0.14)' : (isDelivered ? 'rgba(245,158,11,0.16)' : 'rgba(59,130,246,0.14)')};border:1px solid ${confirmed ? 'rgba(110,231,183,0.38)' : (isDelivered ? 'rgba(253,230,138,0.40)' : 'rgba(147,197,253,0.38)')};color:#f3e6e0;margin-bottom:16px">
+        return `<div style="padding:14px 16px;border-radius:14px;background:#fffdf9;border:1px solid rgba(139,26,26,0.18);border-top:3px solid ${confirmed ? '#15803d' : (isDelivered ? '#d97706' : '#2563eb')};color:#4a2c2a;margin-bottom:16px;box-shadow:0 4px 14px rgba(139,26,26,0.06)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <strong>📦 Product Seeding &amp; Delivery Tracker</strong>
+                <strong style="color:#8b1a1a">📦 Product Seeding &amp; Delivery Tracker</strong>
                 <span class="ew-badge">${esc(stLabel)}</span>
             </div>
-            <div style="font-size:12.5px;margin-top:6px;line-height:1.5;color:#f3dcd4">
-                <b>Product / SKU:</b> ${esc(s.productNameSku || 'Pending Brand entry')} &bull;
-                <b>Courier:</b> ${esc(s.courierPartner || 'TBD')} &bull;
-                <b>Tracking ID:</b> ${esc(s.trackingId || 'TBD')}
-                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#fde68a;font-weight:700">Track Package ↗</a>` : ''}
+            <div style="font-size:12.5px;margin-top:6px;line-height:1.5;color:#6b4440">
+                <b style="color:#4a2c2a">Product / SKU:</b> ${esc(s.productNameSku || 'Pending Brand entry')} &bull;
+                <b style="color:#4a2c2a">Courier:</b> ${esc(s.courierPartner || 'TBD')} &bull;
+                <b style="color:#4a2c2a">Tracking ID:</b> ${esc(s.trackingId || 'TBD')}
+                ${s.trackingUrl ? ` &bull; <a href="${esc(s.trackingUrl)}" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline">Track Package ↗</a>` : ''}
             </div>
             ${confirmed
-                ? `<div style="margin-top:8px;font-size:12.5px;color:#6ee7b7;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
+                ? `<div style="margin-top:8px;font-size:12.5px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:7px 10px;font-weight:700">▶ Content Creation Countdown Active (${esc(formatCountdown(s.countdownTargetAt))}) · Target: ${esc(String(s.countdownTargetAt || '').slice(0, 10))}</div>`
                 : (isDelivered
-                    ? `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                        <span style="font-size:12.5px;color:#fde68a;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
+                    ? `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px">
+                        <span style="font-size:12.5px;color:#92400e;font-weight:700">📬 Package Delivered! Click below to start your content creation countdown.</span>
                         <button type="button" id="bcConfirmProductBtn" data-ship-id="${s.id}" class="ew-btn ew-btn-primary ew-btn-sm">✓ Confirm Product Received</button>
                        </div>`
-                    : `<div style="margin-top:8px;font-size:12.5px;color:#93c5fd;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
+                    : `<div style="margin-top:8px;font-size:12.5px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;font-weight:700">⏸ Content submission deadline is PAUSED while the product is in transit.</div>`)}
         </div>`;
     }
 

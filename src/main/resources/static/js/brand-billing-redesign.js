@@ -25,15 +25,6 @@
         return window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : 1;
     }
 
-    function getBrandProfileMeta() {
-        const f = $('#companyForm');
-        const brandName = (f?.elements?.brandName?.value || $('#brandLabel')?.textContent || 'Brand Workspace').trim();
-        const legalName = (f?.elements?.legalEntityName?.value || brandName).trim();
-        const gstin = (f?.elements?.gstin?.value || '').trim();
-        const billingAddress = (f?.elements?.billingAddress?.value || f?.elements?.permanentAddress?.value || '').trim();
-        return { brandName, legalName, gstin, billingAddress };
-    }
-
     async function apiFetch(url, opts = {}) {
         const jwt = sessionStorage.getItem('ew_brand_jwt');
         const res = await fetch(url, {
@@ -59,9 +50,8 @@
     }
 
     const state = {
-        activeTab: 'invoices',
+        activeTab: 'creator',
         searchQuery: '',
-        txFilters: { idQuery: '', type: 'ALL', campaign: 'ALL', from: '', to: '' },
         chartMonths: 6,
         invoices: [],
         contracts: [],
@@ -71,28 +61,8 @@
         promoInvoices: [],
         talents: [],
         creatorAnnualTotals: new Map(),
-        ledgerRows: { invoices: [], transactions: [], receipts: [] }
+        ledgerRows: { creator: [], subscriptions: [], razorpay: [] }
     };
-
-    function getCreditNotesKey() {
-        return `ew_brand_credit_notes_${getBrandId()}`;
-    }
-
-    function loadCreditNotes() {
-        try {
-            const raw = localStorage.getItem(getCreditNotesKey());
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
-    }
-
-    function saveCreditNote(cn) {
-        const list = loadCreditNotes();
-        list.unshift(cn);
-        localStorage.setItem(getCreditNotesKey(), JSON.stringify(list));
-    }
 
     function parseDateMs(raw) {
         if (!raw) return 0;
@@ -107,42 +77,42 @@
         return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
-    function normalizeStatus(status) {
+    function statusPillHtml(status) {
         const st = String(status || 'PENDING').toUpperCase();
-        if (['PAID', 'COMPLETED', 'SETTLED', 'VERIFIED', 'CAPTURED', 'RELEASED', 'ACTIVE', 'COUNTERSIGNED', 'BRAND_COUNTERSIGNED', 'SIGNED'].includes(st)) {
-            return 'Completed';
+        if (['PAID', 'COMPLETED', 'SETTLED', 'VERIFIED', 'CAPTURED', 'RELEASED'].includes(st)) {
+            return `<span class="bf-status-pill bf-st-paid">● Paid</span>`;
         }
-        if (['FAILED', 'CANCELLED', 'DECLINED', 'ERROR'].includes(st)) {
-            return 'Failed';
+        if (['ACTIVE', 'COUNTERSIGNED', 'BRAND_COUNTERSIGNED', 'SIGNED'].includes(st)) {
+            return `<span class="bf-status-pill bf-st-active">● Active</span>`;
         }
-        return 'Pending';
+        return `<span class="bf-status-pill bf-st-pending">● Pending</span>`;
     }
 
-    function statusPillHtml(status) {
-        const norm = normalizeStatus(status);
-        if (norm === 'Completed') return `<span class="bf-status-pill bf-st-paid">● Completed</span>`;
-        if (norm === 'Failed') return `<span class="bf-status-pill bf-st-failed">● Failed</span>`;
-        return `<span class="bf-status-pill bf-st-pending">● Pending</span>`;
+    function taxTypePillHtml(isGst) {
+        return isGst
+            ? `<span class="bf-tax-pill bf-tax-gst">18% GST Invoice</span>`
+            : `<span class="bf-tax-pill bf-tax-nongst">Non-GST Voucher</span>`;
     }
 
     function buildUnifiedData() {
         const brandId = getBrandId();
         const ov = state.paymentsOverview || {};
         const payments = Array.isArray(ov.payments) ? ov.payments : [];
+        const agreements = Array.isArray(ov.agreements) ? ov.agreements : [];
         const contracts = Array.isArray(state.contracts) ? state.contracts : [];
         const invoices = Array.isArray(state.invoices) ? state.invoices : [];
         const rzpRows = Array.isArray(state.razorpayHistory) ? state.razorpayHistory : [];
         const pendingCamps = Array.isArray(state.pendingCampaigns) ? state.pendingCampaigns : [];
         const promoInvoices = Array.isArray(state.promoInvoices) ? state.promoInvoices : [];
-        const creditNotes = loadCreditNotes();
 
-        // 1. Annual payout per creator (to enforce <= ₹30,000 TDS = ₹0 rule)
+        // 1. Compute annual payout per creator (to enforce <= ₹30,000 TDS = ₹0 rule)
         const annualByCreator = new Map();
         const addCreatorTotal = (nameOrId, amount) => {
             const key = String(nameOrId || '').trim().toLowerCase();
             if (!key) return;
             annualByCreator.set(key, (annualByCreator.get(key) || 0) + Number(amount || 0));
         };
+
         payments.forEach((p) => {
             const amt = Number(p.paidAmount || p.totalAmount || 0);
             if (p.professionalId) addCreatorTotal('id:' + p.professionalId, amt);
@@ -155,382 +125,243 @@
         });
         state.creatorAnnualTotals = annualByCreator;
 
-        const invoiceList = [];
-        const txList = [];
-        const receiptList = [];
-        const seenInvCodes = new Set();
-        const seenTxIds = new Set();
+        // 2. Build Creator Invoices tab rows (syncing invoices + payments + contracts)
+        const creatorRows = [];
+        const seenCodes = new Set();
 
-        const pushTx = (tx) => {
-            const key = String(tx.txId || '').toUpperCase();
-            if (key && seenTxIds.has(key)) return;
-            if (key) seenTxIds.add(key);
-            txList.push(tx);
-            if (normalizeStatus(tx.status) === 'Completed' && Number(tx.amount || 0) > 0) {
-                receiptList.push({
-                    receiptNo: tx.receiptNo || `RCPT-${String(tx.txId || tx.rawId || receiptList.length + 1).slice(-8).toUpperCase()}`,
-                    txId: tx.txId,
-                    counterparty: tx.counterparty || 'Entertainment World',
-                    purpose: tx.description,
-                    dateRaw: tx.dateRaw,
-                    dateLabel: tx.dateLabel,
-                    amount: Number(tx.amount || 0),
-                    status: tx.status,
-                    chargeType: tx.chargeType,
-                    campaignName: tx.campaignName,
-                    invoiceRef: tx.invoiceRef,
-                    paymentRef: tx.paymentRef,
-                    baseAmount: tx.baseAmount,
-                    gstAmount: tx.gstAmount,
-                    tdsAmount: tx.tdsAmount,
-                    discount: tx.discount || 0,
-                    rawObj: tx.rawObj
-                });
-            }
-        };
-
-        // 2. Formal Brand Invoices (/api/v1/brand/{id}/invoices)
         invoices.forEach((inv) => {
             const code = inv.invoiceNumber || `INV-${inv.id}`;
-            seenInvCodes.add(String(code).toUpperCase());
+            seenCodes.add(String(code).toUpperCase());
             const sub = Number(inv.subtotal || 0);
             const gst = Number(inv.gstAmount || 0);
-            const discount = Number(inv.discountAmount || 0);
-            const creatorName = inv.counterpartyName || inv.creatorName || inv.professionalName || 'Brand Service / Platform';
+            const creatorName = inv.counterpartyName || inv.creatorName || inv.professionalName || 'Creator / Brand Invoice';
             const annual = annualByCreator.get(creatorName.toLowerCase()) || sub;
             const tds = annual <= 30000 ? 0 : Number(inv.tdsAmount ?? (sub * 0.10));
-            const total = Math.max(0, Math.round((sub - discount + gst - tds) * 100) / 100);
+            const total = Math.max(0, Math.round((sub + gst - tds) * 100) / 100);
             const rawDate = inv.createdAt || inv.updatedAt || '';
-            const status = inv.status || 'PENDING';
-            const desc = inv.description || 'Platform Service / Campaign Charge';
-            const cnMatch = creditNotes.find((cn) => String(cn.invoiceId) === String(code));
-
-            // Tax Invoice Rule: ONLY when amount > ₹0 AND tax (GST) is applicable (gst > 0)
-            if (total > 0 && gst > 0) {
-                invoiceList.push({
-                    id: code,
-                    rawId: inv.id,
-                    source: 'invoice',
-                    chargeType: 'BRAND_INVOICE',
-                    counterparty: creatorName,
-                    description: desc,
-                    campaignName: inv.campaignTitle || '',
-                    baseAmount: sub,
-                    discount,
-                    gstAmount: gst,
-                    tdsAmount: tds,
-                    amount: total,
-                    status,
-                    readOnly: true,
-                    creditNoteRef: cnMatch ? cnMatch.creditNoteNo : '',
-                    dateRaw: rawDate,
-                    dateLabel: fmtDate(rawDate),
-                    paymentRef: inv.razorpayPaymentId || code,
-                    rawObj: inv
-                });
-            }
-
-            pushTx({
-                txId: inv.razorpayPaymentId || code,
+            creatorRows.push({
+                id: code,
                 rawId: inv.id,
                 source: 'invoice',
-                chargeType: 'BRAND_INVOICE',
-                type: 'Campaign Payment',
                 counterparty: creatorName,
-                description: desc,
-                campaignName: inv.campaignTitle || '',
-                invoiceRef: (total > 0 && gst > 0) ? code : '',
-                paymentRef: inv.razorpayPaymentId || code,
-                baseAmount: sub,
-                discount,
+                subtitle: inv.description || 'Brand GST Invoice',
+                isGst: gst > 0,
                 gstAmount: gst,
                 tdsAmount: tds,
-                amount: total,
-                status,
+                baseAmount: sub,
+                status: inv.status || 'PENDING',
                 dateRaw: rawDate,
                 dateLabel: fmtDate(rawDate),
+                amount: total,
                 rawObj: inv
             });
         });
 
-        // 3. Brand Promotion Invoices
-        promoInvoices.forEach((pi) => {
-            const code = String(pi.invoiceNumber || `INV-BP-${pi.id || '0'}`).toUpperCase();
-            if (seenInvCodes.has(code)) return;
-            seenInvCodes.add(code);
-            const base = Number(pi.baseAmount || 0);
-            const gst = Number(pi.gstAmount || 0);
-            const total = Number(pi.totalPaid || (base + gst));
-            const rawDate = pi.paymentDate || '';
-            const status = pi.status || 'PAID';
-            const cnMatch = creditNotes.find((cn) => String(cn.invoiceId) === String(code));
-
-            if (total > 0 && gst > 0) {
-                invoiceList.push({
-                    id: code,
-                    rawId: code,
-                    source: 'promo_invoice',
-                    chargeType: 'CAMPAIGN_PAYMENT',
-                    counterparty: pi.creatorName || 'Creator Promotion',
-                    description: pi.promotionTitle || 'Brand Promotion Campaign',
-                    campaignName: pi.promotionTitle || '',
-                    baseAmount: base,
-                    discount: 0,
-                    gstAmount: gst,
-                    tdsAmount: 0,
-                    amount: total,
-                    status,
-                    readOnly: true,
-                    creditNoteRef: cnMatch ? cnMatch.creditNoteNo : '',
-                    dateRaw: rawDate,
-                    dateLabel: fmtDate(rawDate),
-                    paymentRef: pi.razorpayPaymentId || code,
-                    rawObj: pi
-                });
-            }
-
-            pushTx({
-                txId: pi.razorpayPaymentId || code,
-                rawId: code,
-                source: 'promo_invoice',
-                chargeType: gst > 0 ? 'CAMPAIGN_PAYMENT' : 'BRAND_INVITATION_PAYOUT',
-                type: gst > 0 ? 'Campaign Payment' : 'Payout',
-                counterparty: pi.creatorName || 'Creator',
-                description: pi.promotionTitle || 'Brand Promotion Payout',
-                campaignName: pi.promotionTitle || '',
-                invoiceRef: (total > 0 && gst > 0) ? code : '',
-                paymentRef: pi.razorpayPaymentId || code,
-                baseAmount: base,
-                discount: 0,
-                gstAmount: gst,
-                tdsAmount: 0,
-                amount: total,
-                status,
-                dateRaw: rawDate,
-                dateLabel: fmtDate(rawDate),
-                rawObj: pi
-            });
-        });
-
-        // 4. Razorpay / Subscription & Platform Charges
-        rzpRows.forEach((r) => {
-            const mod = String(r.moduleType || '').toUpperCase();
-            const desc = r.description || r.receipt || mod.replace(/_/g, ' ') || 'Platform Payment';
-            const isSub = mod === 'BRAND_SUBSCRIPTION' || desc.toLowerCase().includes('subscription');
-            const isPayout = mod === 'BRAND_INVITATION_PAYOUT' || mod === 'BRAND_PRO_PAYMENT' || desc.toLowerCase().includes('payout');
-            const isRefund = mod.includes('REFUND') || desc.toLowerCase().includes('refund');
-            const txId = r.razorpayPaymentId || r.internalTxnRef || r.paymentId || `TXN-${r.id}`;
-            const total = Number(r.amountInr ?? r.amount ?? (r.amountPaise ? Number(r.amountPaise) / 100 : 0));
-            const hasGst = !isPayout && !isRefund && total > 0 && (isSub || mod === 'BRAND_INVOICE' || Number(r.gstAmount || 0) > 0);
-            const base = hasGst ? (Number(r.gstAmount || 0) > 0 ? Math.max(0, total - Number(r.gstAmount)) : Math.round((total / 1.18) * 100) / 100) : total;
-            const gst = hasGst ? (Number(r.gstAmount || 0) > 0 ? Number(r.gstAmount) : Math.round((total - base) * 100) / 100) : 0;
-            const rawDate = r.verifiedAt || r.createdAt || r.paymentDate || '';
-            const status = r.status || 'PAID';
-            const invNo = isSub ? ('EW-SUB-' + String(txId).slice(-8).toUpperCase()) : (r.invoiceNumber || `INV-RZP-${r.id}`);
-            const cnMatch = creditNotes.find((cn) => String(cn.invoiceId) === String(invNo));
-
-            if (hasGst && total > 0 && gst > 0 && !seenInvCodes.has(invNo.toUpperCase())) {
-                seenInvCodes.add(invNo.toUpperCase());
-                invoiceList.push({
-                    id: invNo,
-                    rawId: r.id,
-                    source: isSub ? 'subscription' : 'razorpay_invoice',
-                    chargeType: isSub ? 'BRAND_SUBSCRIPTION' : 'CAMPAIGN_PAYMENT',
-                    counterparty: desc,
-                    description: isSub ? 'Subscription & Platform Access' : desc,
-                    campaignName: r.campaignTitle || '',
-                    baseAmount: base,
-                    discount: 0,
-                    gstAmount: gst,
-                    tdsAmount: 0,
-                    amount: total,
-                    status,
-                    readOnly: true,
-                    creditNoteRef: cnMatch ? cnMatch.creditNoteNo : '',
-                    dateRaw: rawDate,
-                    dateLabel: fmtDate(rawDate),
-                    paymentRef: txId,
-                    rawObj: r
-                });
-            }
-
-            pushTx({
-                txId,
-                rawId: r.id,
-                source: 'razorpay',
-                chargeType: isSub ? 'BRAND_SUBSCRIPTION' : (isPayout ? 'BRAND_INVITATION_PAYOUT' : (isRefund ? 'REFUND' : 'CAMPAIGN_PAYMENT')),
-                type: isSub ? 'Subscription' : (isPayout ? 'Payout' : (isRefund ? 'Refund' : 'Campaign Payment')),
-                counterparty: r.counterpartyName || (isSub ? 'Entertainment World' : 'Creator / Platform'),
-                description: desc,
-                campaignName: r.campaignTitle || '',
-                invoiceRef: (hasGst && total > 0 && gst > 0) ? invNo : '',
-                paymentRef: txId,
-                baseAmount: base,
-                discount: 0,
-                gstAmount: gst,
-                tdsAmount: 0,
-                amount: total,
-                status,
-                dateRaw: rawDate,
-                dateLabel: fmtDate(rawDate),
-                rawObj: r
-            });
-        });
-
-        // 5. Creator Milestone Payouts (Transaction History & Receipts — NOT Tax Invoices unless GST applies)
         payments.forEach((p) => {
             const codeMatch = String(`${p.title || ''} ${p.description || ''}`).toUpperCase().match(/EW-CON-\d+/);
-            const txId = p.transactionReference || p.invoiceNumber || `PAY-${p.id}`;
-            const base = Number(p.paidAmount || p.totalAmount || p.amountInr || 0);
+            const code = p.invoiceNumber || (codeMatch ? codeMatch[0] : `PAY-${p.id}`);
+            const st = String(p.paymentStatus || 'PENDING').toUpperCase();
+            const isPaid = ['PAID', 'ADVANCE_PAID', 'PARTIALLY_PAID'].includes(st);
+            const base = Number(p.paidAmount || p.totalAmount || 0);
             const gst = Number(p.gstAmount || 0);
             const name = p.professionalName || 'Creator';
             const annual = annualByCreator.get(name.toLowerCase()) || annualByCreator.get('id:' + p.professionalId) || base;
             const tds = annual <= 30000 ? 0 : Math.round(base * 0.10 * 100) / 100;
-            const rawDate = p.paymentDateTime || p.paymentDate || p.createdAt || '';
-            const total = Number(p.totalAmount || p.amountInr || base);
-            const status = p.paymentStatus || 'PENDING';
-
-            if (total > 0 && gst > 0 && !seenInvCodes.has(String(txId).toUpperCase())) {
-                seenInvCodes.add(String(txId).toUpperCase());
-                invoiceList.push({
-                    id: txId,
-                    rawId: p.id,
-                    source: 'pro_payment',
-                    chargeType: 'BRAND_INVITATION_PAYOUT',
-                    counterparty: name,
-                    description: p.title || 'Creator Milestone',
-                    campaignName: codeMatch ? codeMatch[0] : (p.campaignTitle || ''),
-                    baseAmount: base,
-                    discount: 0,
-                    gstAmount: gst,
-                    tdsAmount: tds,
-                    amount: total,
-                    status,
-                    readOnly: true,
-                    creditNoteRef: '',
-                    dateRaw: rawDate,
-                    dateLabel: fmtDate(rawDate),
-                    paymentRef: txId,
-                    rawObj: p
-                });
-            }
-
-            pushTx({
-                txId,
+            const rawDate = p.paymentDate || p.createdAt || '';
+            if (codeMatch) seenCodes.add(codeMatch[0]);
+            creatorRows.push({
+                id: code,
                 rawId: p.id,
                 source: 'pro_payment',
-                chargeType: 'BRAND_INVITATION_PAYOUT',
-                type: 'Payout',
                 counterparty: name,
-                description: p.title || 'Creator Milestone Payout',
-                campaignName: codeMatch ? codeMatch[0] : (p.campaignTitle || ''),
-                invoiceRef: (total > 0 && gst > 0) ? txId : '',
-                paymentRef: txId,
-                baseAmount: base,
-                discount: 0,
+                subtitle: p.title || 'Creator Milestone',
+                isGst: gst > 0,
                 gstAmount: gst,
                 tdsAmount: tds,
-                amount: total,
-                status,
+                baseAmount: base,
+                status: isPaid ? 'PAID' : 'PENDING',
                 dateRaw: rawDate,
                 dateLabel: fmtDate(rawDate),
+                amount: Number(p.totalAmount || base),
                 rawObj: p
             });
         });
 
-        // 6. Pending Campaign Escrows (shown in Transaction History as Pending Campaign Payment)
+        // Sync countersigned / active contracts (e.g. EW-CON-0029, EW-CON-0002)
+        contracts.forEach((c) => {
+            const code = String(c.contractCode || `EW-CON-${c.id}`).toUpperCase();
+            const st = String(c.status || '').toUpperCase();
+            const isCountersigned = c.brandCountersigned || ['ACTIVE', 'COMPLETED', 'PROFESSIONAL_SIGNED'].includes(st);
+            const totalRaw = Number(c.paymentAmount || c.totalAmount || 0);
+            const gst = Number(c.gstAmount || 0);
+            const base = Number(c.baseAmount || c.agreedAmount || (gst > 0 ? Math.max(0, totalRaw - gst) : totalRaw));
+            const total = totalRaw > 0 ? totalRaw : (base + gst);
+            const name = c.professionalName || c.counterpartyName || 'Creator';
+            const annual = annualByCreator.get(name.toLowerCase()) || base;
+            const tds = annual <= 30000 ? 0 : Number(c.tdsAmount || 0);
+            const rawDate = c.countersignedAt || c.signedAt || c.createdAt || '';
+            // Always show active/countersigned contracts if not already represented by a payment
+            if (!seenCodes.has(code)) {
+                creatorRows.push({
+                    id: code,
+                    rawId: c.id,
+                    source: 'contract',
+                    counterparty: name,
+                    subtitle: c.title || 'Creator Agreement',
+                    isGst: gst > 0,
+                    gstAmount: gst,
+                    tdsAmount: tds,
+                    baseAmount: base,
+                    status: isCountersigned ? (st === 'ACTIVE' ? 'ACTIVE' : st) : (st || 'PENDING'),
+                    dateRaw: rawDate,
+                    dateLabel: fmtDate(rawDate),
+                    amount: total,
+                    pdfUrl: c.signedPdfUrl || `/api/v1/brand/${brandId}/contracts/${c.id}/pdf`,
+                    rawObj: c
+                });
+            }
+        });
+
         pendingCamps.forEach((camp) => {
             const total = Number(camp.totalEscrowAmount || 0);
             const base = Math.round((total / 1.18) * 100) / 100;
             const gst = Math.round((total - base) * 100) / 100;
-            const rawDate = camp.createdAt || new Date().toISOString();
-            pushTx({
-                txId: `ESC-${camp.id}`,
+            creatorRows.push({
+                id: `MSC-${camp.id}`,
                 rawId: camp.id,
                 source: 'milestone',
-                chargeType: 'CAMPAIGN_PAYMENT',
-                type: 'Campaign Payment',
                 counterparty: camp.title || `Campaign #${camp.id}`,
-                description: `Pending Escrow — ${camp.title || 'Campaign #' + camp.id}`,
-                campaignName: camp.title || `Campaign #${camp.id}`,
-                invoiceRef: '',
-                paymentRef: `ESC-${camp.id}`,
-                baseAmount: base,
-                discount: 0,
+                subtitle: 'Pending Escrow Milestone',
+                isGst: gst > 0,
                 gstAmount: gst,
                 tdsAmount: 0,
-                amount: total,
+                baseAmount: base,
                 status: 'PENDING',
-                dateRaw: rawDate,
-                dateLabel: fmtDate(rawDate),
+                dateRaw: camp.createdAt || new Date().toISOString(),
+                dateLabel: fmtDate(camp.createdAt || new Date().toISOString()),
+                amount: total,
                 rawObj: camp
             });
         });
 
-        // 7. Credit Notes (in Transaction History as Credit)
-        creditNotes.forEach((cn) => {
-            pushTx({
-                txId: cn.creditNoteNo,
-                rawId: cn.creditNoteNo,
-                source: 'credit_note',
-                chargeType: 'CREDIT_NOTE',
-                type: 'Credit',
-                counterparty: cn.counterparty || 'Brand Credit Adjustment',
-                description: `Credit Note for ${cn.invoiceId}: ${cn.reason}`,
-                campaignName: '',
-                invoiceRef: cn.invoiceId,
-                paymentRef: cn.creditNoteNo,
-                baseAmount: Number(cn.amount || 0),
-                discount: 0,
-                gstAmount: 0,
+        promoInvoices.forEach((pi) => {
+            const code = String(pi.invoiceNumber || '').toUpperCase();
+            if (code && seenCodes.has(code)) return;
+            if (code) seenCodes.add(code);
+            const base = Number(pi.baseAmount || 0);
+            const gst = Number(pi.gstAmount || 0);
+            const total = Number(pi.totalPaid || (base + gst));
+            creatorRows.push({
+                id: pi.invoiceNumber || 'INV-BP',
+                rawId: pi.invoiceNumber,
+                source: 'invoice',
+                counterparty: pi.creatorName || 'Creator',
+                subtitle: `${pi.promotionTitle || 'Brand Promotion'}${pi.razorpayPaymentId ? ' · Razorpay: ' + pi.razorpayPaymentId : ''}`,
+                isGst: gst > 0,
+                gstAmount: gst,
                 tdsAmount: 0,
-                amount: Number(cn.amount || 0),
-                status: 'COMPLETED',
-                dateRaw: cn.createdAt,
-                dateLabel: fmtDate(cn.createdAt),
-                rawObj: cn
+                baseAmount: base,
+                status: pi.status || 'PAID',
+                dateRaw: pi.paymentDate || '',
+                dateLabel: fmtDate(pi.paymentDate || ''),
+                amount: total,
+                rawObj: {
+                    invoiceNumber: pi.invoiceNumber,
+                    counterpartyName: pi.creatorName,
+                    description: pi.promotionTitle,
+                    subtotal: base,
+                    gstAmount: gst,
+                    tdsAmount: 0,
+                    totalAmount: total,
+                    razorpayPaymentId: pi.razorpayPaymentId || '',
+                    status: 'PAID',
+                    createdAt: pi.paymentDate
+                }
             });
         });
 
-        invoiceList.sort((a, b) => parseDateMs(b.dateRaw) - parseDateMs(a.dateRaw));
-        txList.sort((a, b) => parseDateMs(b.dateRaw) - parseDateMs(a.dateRaw));
-        receiptList.sort((a, b) => parseDateMs(b.dateRaw) - parseDateMs(a.dateRaw));
+        creatorRows.sort((a, b) => parseDateMs(b.dateRaw) - parseDateMs(a.dateRaw));
+
+        // 3. Subscriptions tab
+        const subRows = rzpRows
+            .filter((r) => String(r.moduleType || '').toUpperCase() === 'BRAND_SUBSCRIPTION' || String(r.description || '').toLowerCase().includes('brand promotion') || String(r.description || '').toLowerCase().includes('subscription'))
+            .map((r) => {
+                const txId = r.razorpayPaymentId || r.paymentId || `TXN-${r.id}`;
+                const total = Number(r.amount || 0);
+                const base = Math.round((total / 1.18) * 100) / 100;
+                const gst = Math.round((total - base) * 100) / 100;
+                return {
+                    id: 'EW-SUB-' + String(txId).slice(-8).toUpperCase(),
+                    rawId: r.id,
+                    source: 'subscription',
+                    counterparty: r.description || 'Brand Subscription Plan',
+                    subtitle: `Razorpay: ${txId}`,
+                    isGst: true,
+                    gstAmount: gst,
+                    tdsAmount: 0,
+                    baseAmount: base,
+                    status: r.status || 'PAID',
+                    dateRaw: r.createdAt || r.paymentDate || '',
+                    dateLabel: fmtDate(r.createdAt || r.paymentDate),
+                    amount: total,
+                    rawObj: r
+                };
+            });
+
+        // 4. Razorpay Logs tab
+        const rzpLogRows = rzpRows.map((r) => {
+            const txId = r.razorpayPaymentId || r.paymentId || `RZP-${r.id}`;
+            const total = Number(r.amount || 0);
+            const isGst = String(r.moduleType || '').toUpperCase() === 'BRAND_SUBSCRIPTION' || String(r.moduleType || '').toUpperCase() === 'BRAND_INVOICE' || Number(r.gstAmount || 0) > 0;
+            const base = isGst ? Math.round((total / 1.18) * 100) / 100 : total;
+            const gst = isGst ? Math.round((total - base) * 100) / 100 : 0;
+            return {
+                id: txId,
+                rawId: r.id,
+                source: 'razorpay',
+                counterparty: r.description || r.moduleType || 'Razorpay Checkout',
+                subtitle: r.orderId || r.razorpayOrderId || 'Verified Gateway Log',
+                isGst,
+                gstAmount: gst,
+                tdsAmount: 0,
+                baseAmount: base,
+                status: r.status || 'PAID',
+                dateRaw: r.createdAt || r.paymentDate || '',
+                dateLabel: fmtDate(r.createdAt || r.paymentDate),
+                amount: total,
+                rawObj: r
+            };
+        });
 
         state.ledgerRows = {
-            invoices: invoiceList,
-            transactions: txList,
-            receipts: receiptList
+            creator: creatorRows,
+            subscriptions: subRows,
+            razorpay: rzpLogRows
         };
-
-        populateCampaignFilter(txList);
-    }
-
-    function populateCampaignFilter(txList) {
-        const sel = $('#bfTxCampaignFilter');
-        if (!sel) return;
-        const prev = sel.value || 'ALL';
-        const names = Array.from(new Set(txList.map((t) => String(t.campaignName || '').trim()).filter(Boolean))).sort();
-        sel.innerHTML = ['<option value="ALL">All Campaigns</option>', ...names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`)].join('');
-        sel.value = names.includes(prev) ? prev : 'ALL';
     }
 
     function renderKPIs() {
+        const ov = state.paymentsOverview || {};
+        const summary = ov.summary || {};
         const contracts = state.contracts || [];
-        const txRows = state.ledgerRows.transactions || [];
-        const invRows = state.ledgerRows.invoices || [];
+        const creatorRows = state.ledgerRows.creator || [];
+        const subRows = state.ledgerRows.subscriptions || [];
 
-        const totalPaidOut = txRows
-            .filter((r) => normalizeStatus(r.status) === 'Completed' && r.type !== 'Credit' && r.type !== 'Refund')
-            .reduce((s, r) => s + Number(r.amount || 0), 0);
+        // Total Paid Out
+        const paidPro = Number(summary.paidInr || 0);
+        const paidInv = creatorRows.filter((r) => r.source === 'invoice' && String(r.status).toUpperCase() === 'PAID').reduce((s, r) => s + Number(r.amount || 0), 0);
+        const paidSub = subRows.filter((r) => String(r.status).toUpperCase() === 'PAID').reduce((s, r) => s + Number(r.amount || 0), 0);
+        const totalPaidOut = paidPro + paidInv + paidSub;
 
+        // Monthly trend
         const now = new Date();
         const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const prevYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
         let curMonthPaid = 0;
         let prevMonthPaid = 0;
-        txRows.forEach((r) => {
-            if (normalizeStatus(r.status) !== 'Completed') return;
+        [...creatorRows, ...subRows].forEach((r) => {
+            if (String(r.status).toUpperCase() !== 'PAID') return;
             const ms = parseDateMs(r.dateRaw);
             if (!ms) return;
             const d = new Date(ms);
@@ -540,20 +371,24 @@
         });
         const pctTrend = prevMonthPaid > 0 ? Math.round(((curMonthPaid - prevMonthPaid) / prevMonthPaid) * 100) : (curMonthPaid > 0 ? 100 : 0);
 
-        const pendingRows = txRows.filter((r) => normalizeStatus(r.status) === 'Pending');
+        // Pending Milestones
+        const pendingRows = creatorRows.filter((r) => String(r.status).toUpperCase() === 'PENDING');
         const pendingAmt = pendingRows.reduce((s, r) => s + Number(r.amount || 0), 0);
 
+        // Active Contracts (countersigned / active)
         const activeContracts = contracts.filter((c) => {
             const st = String(c.status || '').toUpperCase();
             return st === 'ACTIVE' || st === 'BRAND_COUNTERSIGNED' || Boolean(c.brandCountersigned);
         });
 
-        const totalGstItc = invRows
-            .filter((r) => normalizeStatus(r.status) === 'Completed')
+        // Claimable GST (ITC)
+        const totalGstItc = [...creatorRows, ...subRows]
+            .filter((r) => r.isGst && ['PAID', 'ACTIVE'].includes(String(r.status).toUpperCase()))
             .reduce((s, r) => s + Number(r.gstAmount || 0), 0);
 
-        const totalTds = txRows
-            .filter((r) => normalizeStatus(r.status) === 'Completed')
+        // TDS Deducted (strictly ₹0 for creators <= ₹30,000 annual total)
+        const totalTds = creatorRows
+            .filter((r) => ['PAID', 'ACTIVE'].includes(String(r.status).toUpperCase()))
             .reduce((s, r) => s + Number(r.tdsAmount || 0), 0);
 
         if ($('#bfKpiPaidOut')) $('#bfKpiPaidOut').textContent = inr(totalPaidOut);
@@ -562,7 +397,7 @@
             $('#bfKpiPaidTrend').innerHTML = `<span class="bf-trend-pill">${sign}${pctTrend}% vs last mo</span><span>This mo: ${inr(curMonthPaid)}</span>`;
         }
         if ($('#bfKpiPendingCount')) $('#bfKpiPendingCount').textContent = String(pendingRows.length);
-        if ($('#bfKpiPendingAmt')) $('#bfKpiPendingAmt').textContent = `${inr(pendingAmt)} awaiting settlement`;
+        if ($('#bfKpiPendingAmt')) $('#bfKpiPendingAmt').textContent = `${inr(pendingAmt)} awaiting payout`;
         if ($('#bfKpiActiveContracts')) $('#bfKpiActiveContracts').textContent = String(activeContracts.length);
         if ($('#bfKpiActiveSub')) {
             const firstCode = activeContracts[0]?.contractCode ? `Incl. ${esc(activeContracts[0].contractCode)}` : 'Countersigned & active';
@@ -592,8 +427,9 @@
             bucketMap.set(key, item);
         }
 
-        state.ledgerRows.transactions.forEach((r) => {
-            if (normalizeStatus(r.status) !== 'Completed') return;
+        [...state.ledgerRows.creator, ...state.ledgerRows.subscriptions].forEach((r) => {
+            const st = String(r.status || '').toUpperCase();
+            if (!['PAID', 'ACTIVE'].includes(st)) return;
             const ms = parseDateMs(r.dateRaw);
             if (!ms) return;
             const d = new Date(ms);
@@ -625,13 +461,42 @@
     function renderRecentActivity() {
         const box = $('#bfRecentActivity');
         if (!box) return;
-        const events = state.ledgerRows.transactions.slice(0, 8).map((tx) => ({
-            icon: tx.type === 'Subscription' ? '✦' : (tx.type === 'Credit' ? '↩' : (tx.type === 'Payout' ? '💸' : '🧾')),
-            title: `${tx.txId} — ${tx.counterparty}`,
-            meta: `${tx.type} • ${inr(tx.amount)} • ${tx.dateLabel}`,
-            status: tx.status
-        }));
-        box.innerHTML = events.length ? events.map((ev) => `
+        const events = [];
+
+        (state.contracts || []).forEach((c) => {
+            events.push({
+                icon: '📜',
+                title: `${c.contractCode || 'Contract'} — ${c.professionalName || c.title || 'Creator'}`,
+                meta: `Contract ${String(c.status || 'ACTIVE').replace(/_/g, ' ')} • ${fmtDate(c.countersignedAt || c.signedAt || c.createdAt)}`,
+                status: ['ACTIVE', 'BRAND_COUNTERSIGNED'].includes(String(c.status || '').toUpperCase()) ? 'ACTIVE' : c.status,
+                ms: parseDateMs(c.countersignedAt || c.signedAt || c.createdAt)
+            });
+        });
+
+        (state.razorpayHistory || []).forEach((r) => {
+            const isSub = String(r.moduleType || '').toUpperCase() === 'BRAND_SUBSCRIPTION';
+            events.push({
+                icon: isSub ? '✦' : '💳',
+                title: r.description || (isSub ? 'Subscription Renewal' : 'Razorpay Payment'),
+                meta: `${inr(r.amount)} • ${fmtDate(r.createdAt || r.paymentDate)}`,
+                status: r.status || 'PAID',
+                ms: parseDateMs(r.createdAt || r.paymentDate)
+            });
+        });
+
+        (state.ledgerRows.creator || []).filter((r) => r.source === 'invoice' || r.source === 'pro_payment').forEach((r) => {
+            events.push({
+                icon: '🧾',
+                title: `${r.id} — ${r.counterparty}`,
+                meta: `${inr(r.amount)} • ${r.dateLabel}`,
+                status: r.status,
+                ms: parseDateMs(r.dateRaw)
+            });
+        });
+
+        events.sort((a, b) => b.ms - a.ms);
+        const top = events.slice(0, 8);
+        box.innerHTML = top.length ? top.map((ev) => `
             <div class="bf-feed-item">
                 <div class="bf-feed-left">
                     <div class="bf-feed-ico">${ev.icon}</div>
@@ -642,308 +507,105 @@
                 </div>
                 ${statusPillHtml(ev.status)}
             </div>
-        `).join('') : '<div class="muted" style="font-size:13px;padding:14px 0">No recent billing or transaction activity yet.</div>';
-    }
-
-    function getFilteredTransactions() {
-        const q = (state.searchQuery || '').trim().toLowerCase();
-        const { idQuery, type, campaign, from, to } = state.txFilters;
-        const idQ = (idQuery || '').trim().toLowerCase();
-        const fromMs = from ? new Date(from + 'T00:00:00').getTime() : 0;
-        const toMs = to ? new Date(to + 'T23:59:59').getTime() : 0;
-
-        return state.ledgerRows.transactions.filter((tx) => {
-            if (q && !`${tx.txId} ${tx.counterparty} ${tx.description} ${tx.type} ${tx.campaignName} ${tx.status}`.toLowerCase().includes(q)) return false;
-            if (idQ && !String(tx.txId || '').toLowerCase().includes(idQ)) return false;
-            if (type && type !== 'ALL' && tx.type !== type) return false;
-            if (campaign && campaign !== 'ALL' && tx.campaignName !== campaign) return false;
-            const ms = parseDateMs(tx.dateRaw);
-            if (fromMs && ms && ms < fromMs) return false;
-            if (toMs && ms && ms > toMs) return false;
-            return true;
-        });
+        `).join('') : '<div class="muted" style="font-size:13px;padding:14px 0">No recent billing or contract activity yet.</div>';
     }
 
     function renderLedgerTable() {
-        const thead = $('#bfLedgerHead');
         const tbody = $('#bfLedgerBody');
-        const filterBar = $('#bfTxFilterBar');
-        if (!thead || !tbody) return;
-
-        const tab = state.activeTab || 'invoices';
+        if (!tbody) return;
+        const tab = state.activeTab || 'creator';
         const q = (state.searchQuery || '').trim().toLowerCase();
 
-        if ($('#bfTabCountInvoices')) $('#bfTabCountInvoices').textContent = `(${state.ledgerRows.invoices.length})`;
-        if ($('#bfTabCountTx')) $('#bfTabCountTx').textContent = `(${state.ledgerRows.transactions.length})`;
-        if ($('#bfTabCountReceipts')) $('#bfTabCountReceipts').textContent = `(${state.ledgerRows.receipts.length})`;
+        if ($('#bfTabCountCreator')) $('#bfTabCountCreator').textContent = `(${state.ledgerRows.creator.length})`;
+        if ($('#bfTabCountSub')) $('#bfTabCountSub').textContent = `(${state.ledgerRows.subscriptions.length})`;
+        if ($('#bfTabCountRzp')) $('#bfTabCountRzp').textContent = `(${state.ledgerRows.razorpay.length})`;
 
-        if (filterBar) filterBar.hidden = tab !== 'transactions';
+        const rows = (state.ledgerRows[tab] || []).filter((r) => {
+            if (!q) return true;
+            return `${r.id} ${r.counterparty} ${r.subtitle} ${r.status}`.toLowerCase().includes(q);
+        });
 
-        if (tab === 'invoices') {
-            thead.innerHTML = `<tr>
-                <th>Invoice #</th>
-                <th>Billed To / Charge</th>
-                <th>Tax Breakdown</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th>Total</th>
-                <th style="text-align:right">Action</th>
-            </tr>`;
-
-            const rows = state.ledgerRows.invoices.filter((r) => !q || `${r.id} ${r.counterparty} ${r.description} ${r.status}`.toLowerCase().includes(q));
-            if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="7"><div class="bf-empty-state"><strong>No tax invoices issued yet</strong>Formal GST tax invoices appear here only for actual billable charges above ₹0 where tax applies.</div></td></tr>`;
-                return;
-            }
-            tbody.innerHTML = rows.map((r, idx) => {
-                const isPending = normalizeStatus(r.status) === 'Pending' && r.source === 'invoice';
-                return `
-                    <tr>
-                        <td>
-                            <div style="font-weight:800;color:#0f172a">${esc(r.id)}</div>
-                            <div style="font-size:11px;color:#64748b">Read-Only${r.creditNoteRef ? ` · CN: ${esc(r.creditNoteRef)}` : ''}</div>
-                        </td>
-                        <td>
-                            <strong>${esc(r.counterparty)}</strong>
-                            <div style="font-size:11.5px;color:#64748b">${esc(r.description)}</div>
-                        </td>
-                        <td>
-                            <span class="bf-tax-pill bf-tax-gst">GST ${inr(r.gstAmount)}</span>
-                            <div style="font-size:11px;color:#64748b;margin-top:2px">Subtotal ${inr(r.baseAmount)}</div>
-                        </td>
-                        <td>${statusPillHtml(r.status)}</td>
-                        <td style="white-space:nowrap">${esc(r.dateLabel)}</td>
-                        <td><strong>${inr(r.amount)}</strong></td>
-                        <td style="text-align:right;white-space:nowrap">
-                            ${isPending ? `<button type="button" class="bf-pay-btn" data-bf-pay="${idx}">Pay Now</button>` : ''}
-                            <button type="button" class="bf-dl-btn" data-bf-dl-inv="${idx}">⬇ Invoice PDF</button>
-                            ${!isPending ? `<button type="button" class="bf-dl-btn" data-bf-cn="${idx}" title="Issued invoices are read-only; issue a credit note for corrections">Credit Note</button>` : ''}
-                        </td>
-                    </tr>`;
-            }).join('');
-
-            tbody.querySelectorAll('[data-bf-dl-inv]').forEach((btn) => {
-                btn.onclick = () => downloadInvoicePdf(rows[Number(btn.dataset.bfDlInv)]);
-            });
-            tbody.querySelectorAll('[data-bf-pay]').forEach((btn) => {
-                btn.onclick = () => payPendingRow(rows[Number(btn.dataset.bfPay)], btn);
-            });
-            tbody.querySelectorAll('[data-bf-cn]').forEach((btn) => {
-                btn.onclick = () => openCreditNoteModal(rows[Number(btn.dataset.bfCn)]);
-            });
-            return;
-        }
-
-        if (tab === 'transactions') {
-            thead.innerHTML = `<tr>
-                <th>Date</th>
-                <th>Transaction ID</th>
-                <th>Type</th>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Status</th>
-            </tr>`;
-
-            const rows = getFilteredTransactions();
-            if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="6"><div class="bf-empty-state"><strong>No matching transactions</strong>Try adjusting your date range, type filter, or Transaction ID search.</div></td></tr>`;
-                return;
-            }
-            tbody.innerHTML = rows.map((tx, idx) => `
-                <tr class="bf-tx-row" data-bf-tx-row="${idx}" title="Click to view linked campaign, invoice & payment reference">
-                    <td style="white-space:nowrap">${esc(tx.dateLabel)}</td>
-                    <td style="font-weight:800;color:#0f172a">${esc(tx.txId)}</td>
-                    <td><span class="bf-type-pill">${esc(tx.type)}</span></td>
-                    <td>
-                        <strong>${esc(tx.counterparty)}</strong>
-                        <div style="font-size:11.5px;color:#64748b">${esc(tx.description)}</div>
-                    </td>
-                    <td><strong>${inr(tx.amount)}</strong></td>
-                    <td>${statusPillHtml(tx.status)}</td>
-                </tr>
-            `).join('');
-
-            tbody.querySelectorAll('[data-bf-tx-row]').forEach((tr) => {
-                tr.onclick = () => openTxDetailModal(rows[Number(tr.dataset.bfTxRow)]);
-            });
-            return;
-        }
-
-        // Payment Receipts tab
-        thead.innerHTML = `<tr>
-            <th>Receipt #</th>
-            <th>Transaction ID</th>
-            <th>Paid To / Counterparty</th>
-            <th>Purpose</th>
-            <th>Date</th>
-            <th>Amount</th>
-            <th style="text-align:right">Action</th>
-        </tr>`;
-
-        const rows = state.ledgerRows.receipts.filter((r) => !q || `${r.receiptNo} ${r.txId} ${r.counterparty} ${r.purpose}`.toLowerCase().includes(q));
         if (!rows.length) {
-            tbody.innerHTML = `<tr><td colspan="7"><div class="bf-empty-state"><strong>No payment receipts yet</strong>Proof-of-payment receipts are generated automatically for completed transactions.</div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">No matching records found.</td></tr>`;
+            const wrap = tbody.closest('.bf-table-wrap');
+            if (wrap) { wrap.style.maxHeight = ''; wrap.style.overflowY = ''; }
             return;
         }
-        tbody.innerHTML = rows.map((r, idx) => `
-            <tr>
-                <td style="font-weight:800;color:#0f172a">${esc(r.receiptNo)}</td>
-                <td>${esc(r.txId)}</td>
-                <td><strong>${esc(r.counterparty)}</strong></td>
-                <td style="font-size:12.5px;color:#475569">${esc(r.purpose)}</td>
-                <td style="white-space:nowrap">${esc(r.dateLabel)}</td>
-                <td><strong>${inr(r.amount)}</strong></td>
-                <td style="text-align:right;white-space:nowrap">
-                    <button type="button" class="bf-dl-btn" data-bf-dl-rcpt="${idx}">⬇ Receipt PDF</button>
-                </td>
-            </tr>
-        `).join('');
 
-        tbody.querySelectorAll('[data-bf-dl-rcpt]').forEach((btn) => {
-            btn.onclick = () => downloadReceiptPdf(rows[Number(btn.dataset.bfDlRcpt)]);
-        });
-    }
+        tbody.innerHTML = rows.map((r, idx) => {
+            const isPending = String(r.status || '').toUpperCase() === 'PENDING' && (r.source === 'invoice' || r.source === 'milestone');
+            return `
+                <tr>
+                    <td>
+                        <div style="font-weight:800;color:#6e1111">${esc(r.id)}</div>
+                        <div style="font-size:11px;color:#5c3a36">${esc(r.subtitle)}</div>
+                    </td>
+                    <td><strong>${esc(r.counterparty)}</strong></td>
+                    <td>${taxTypePillHtml(r.isGst)}</td>
+                    <td>${statusPillHtml(r.status)}</td>
+                    <td style="white-space:nowrap">${esc(r.dateLabel)}</td>
+                    <td><strong>${inr(r.amount)}</strong></td>
+                    <td style="text-align:right;white-space:nowrap">
+                        ${isPending ? `<button type="button" class="bf-pay-btn" data-bf-pay="${idx}">Pay Now</button>` : ''}
+                        <button type="button" class="bf-dl-btn" data-bf-dl="${idx}">⬇ Download PDF</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
 
-    function downloadInvoicePdf(row) {
-        if (!row || !window.EWInvoicePdf?.download) return;
-        const meta = getBrandProfileMeta();
-        const isTaxable = Number(row.amount || 0) > 0 && Number(row.gstAmount || 0) > 0;
-        window.EWInvoicePdf.download({
-            invoiceNumber: row.id,
-            docTypeLabel: isTaxable ? (normalizeStatus(row.status) === 'Completed' ? 'Tax Invoice' : 'Proforma Invoice') : (Number(row.amount || 0) <= 0 ? 'Transaction Summary' : 'Payment Confirmation'),
-            moduleType: row.chargeType,
-            title: row.description,
-            customerName: row.counterparty,
-            brandName: meta.legalName || meta.brandName,
-            brandGstin: meta.gstin || 'Unregistered',
-            billedToAddress: meta.billingAddress,
-            campaignName: row.campaignName,
-            status: row.status,
-            subtotal: row.baseAmount,
-            discount: row.discount || 0,
-            gstAmount: row.gstAmount,
-            tdsAmount: row.tdsAmount || 0,
-            totalAmount: row.amount,
-            createdAt: row.dateRaw,
-            paymentReference: row.paymentRef || row.id,
-            creditNoteRef: row.creditNoteRef || '',
-            readOnly: true
-        });
-    }
-
-    function downloadReceiptPdf(rcpt) {
-        if (!rcpt || !window.EWInvoicePdf?.download) return;
-        const meta = getBrandProfileMeta();
-        window.EWInvoicePdf.download({
-            invoiceNumber: rcpt.receiptNo,
-            docTypeLabel: 'Payment Receipt',
-            moduleType: rcpt.chargeType,
-            title: rcpt.purpose,
-            customerName: rcpt.counterparty,
-            brandName: meta.legalName || meta.brandName,
-            brandGstin: meta.gstin || 'Unregistered',
-            billedToAddress: meta.billingAddress,
-            campaignName: rcpt.campaignName,
-            status: 'COMPLETED',
-            subtotal: rcpt.baseAmount || rcpt.amount,
-            discount: rcpt.discount || 0,
-            gstAmount: rcpt.gstAmount || 0,
-            tdsAmount: rcpt.tdsAmount || 0,
-            totalAmount: rcpt.amount,
-            createdAt: rcpt.dateRaw,
-            paymentReference: rcpt.paymentRef || rcpt.txId
-        });
-    }
-
-    function openTxDetailModal(tx) {
-        const modal = $('#bfTxDetailModal');
-        const body = $('#bfTxModalBody');
-        const dlBtn = $('#bfTxModalDownloadBtn');
-        if (!modal || !body || !tx) return;
-
-        const isTaxableInvoice = Number(tx.amount || 0) > 0 && Number(tx.gstAmount || 0) > 0 && Boolean(tx.invoiceRef);
-        const docLabel = isTaxableInvoice
-            ? 'Download Tax Invoice PDF'
-            : (Number(tx.amount || 0) <= 0 ? 'Download Transaction Summary PDF' : 'Download Payment Confirmation PDF');
-
-        body.innerHTML = `
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px">
-                <div><span style="font-size:11px;color:#64748b;display:block">TRANSACTION ID</span><strong>${esc(tx.txId)}</strong></div>
-                <div><span style="font-size:11px;color:#64748b;display:block">DATE</span><strong>${esc(tx.dateLabel)}</strong></div>
-                <div><span style="font-size:11px;color:#64748b;display:block">TYPE</span><span class="bf-type-pill">${esc(tx.type)}</span></div>
-                <div><span style="font-size:11px;color:#64748b;display:block">STATUS</span>${statusPillHtml(tx.status)}</div>
-            </div>
-            <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:grid;gap:6px">
-                <div><span style="color:#64748b">Counterparty:</span> <strong>${esc(tx.counterparty)}</strong></div>
-                <div><span style="color:#64748b">Description:</span> ${esc(tx.description)}</div>
-                <div><span style="color:#64748b">Linked Campaign:</span> <strong>${esc(tx.campaignName || '—')}</strong></div>
-                <div><span style="color:#64748b">Linked Invoice #:</span> <strong>${esc(tx.invoiceRef || 'Not applicable (Non-GST / Payout)')}</strong></div>
-                <div><span style="color:#64748b">Payment Reference:</span> <strong>${esc(tx.paymentRef || tx.txId)}</strong></div>
-            </div>
-            <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:grid;gap:4px;background:#f8fafc">
-                <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>${inr(tx.baseAmount)}</strong></div>
-                ${tx.discount > 0 ? `<div style="display:flex;justify-content:space-between"><span>Discount</span><strong>-${inr(tx.discount)}</strong></div>` : ''}
-                <div style="display:flex;justify-content:space-between"><span>Tax (GST)</span><strong>${inr(tx.gstAmount)}</strong></div>
-                ${tx.tdsAmount > 0 ? `<div style="display:flex;justify-content:space-between"><span>TDS</span><strong>-${inr(tx.tdsAmount)}</strong></div>` : ''}
-                <div style="display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:4px;font-size:15px"><strong>Total</strong><strong style="color:#0d4a4c">${inr(tx.amount)}</strong></div>
-            </div>
-        `;
-
-        if (dlBtn) {
-            dlBtn.textContent = `⬇ ${docLabel}`;
-            dlBtn.onclick = () => {
-                downloadInvoicePdf({
-                    ...tx,
-                    id: tx.invoiceRef || tx.txId
+        // Show vertical scrollbar after 10 rows with exact measured height
+        const wrap = tbody.closest('.bf-table-wrap');
+        if (wrap) {
+            if (rows.length > 10) {
+                requestAnimationFrame(() => {
+                    const theadH = wrap.querySelector('thead')?.getBoundingClientRect().height || 40;
+                    const trs = Array.from(tbody.querySelectorAll('tr')).slice(0, 10);
+                    const rowsH = trs.reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0);
+                    wrap.style.maxHeight = `${Math.ceil(theadH + rowsH + 2)}px`;
+                    wrap.style.overflowY = 'auto';
                 });
-            };
+            } else {
+                wrap.style.maxHeight = '';
+                wrap.style.overflowY = '';
+            }
         }
-        modal.hidden = false;
-    }
 
-    function closeTxDetailModal() {
-        const modal = $('#bfTxDetailModal');
-        if (modal) modal.hidden = true;
-    }
-
-    function openCreditNoteModal(invRow) {
-        const modal = $('#bfCreditNoteModal');
-        if (!modal || !invRow) return;
-        $('#bfCnInvoiceId').value = invRow.id;
-        $('#bfCnInvoiceLabel').textContent = `${invRow.id} — ${invRow.counterparty}`;
-        $('#bfCnOrigTotal').textContent = inr(invRow.amount);
-        $('#bfCnAmount').max = String(invRow.amount || '');
-        $('#bfCnAmount').value = '';
-        $('#bfCnReason').value = '';
-        modal.hidden = false;
-    }
-
-    function closeCreditNoteModal() {
-        const modal = $('#bfCreditNoteModal');
-        if (modal) modal.hidden = true;
-    }
-
-    function handleCreditNoteSubmit(e) {
-        e.preventDefault();
-        const invoiceId = $('#bfCnInvoiceId')?.value || '';
-        const amount = Number($('#bfCnAmount')?.value || 0);
-        const reason = ($('#bfCnReason')?.value || '').trim();
-        if (!invoiceId || amount <= 0 || !reason) return;
-        const cnNo = `CN-${Date.now().toString().slice(-6)}`;
-        const invRow = state.ledgerRows.invoices.find((r) => r.id === invoiceId);
-        saveCreditNote({
-            creditNoteNo: cnNo,
-            invoiceId,
-            counterparty: invRow?.counterparty || 'Brand Adjustment',
-            amount,
-            reason,
-            createdAt: new Date().toISOString()
+        tbody.querySelectorAll('[data-bf-dl]').forEach((btn) => {
+            btn.onclick = () => downloadRowPdf(rows[Number(btn.dataset.bfDl)]);
         });
-        closeCreditNoteModal();
-        buildUnifiedData();
-        renderKPIs();
-        renderRecentActivity();
-        renderLedgerTable();
+        tbody.querySelectorAll('[data-bf-pay]').forEach((btn) => {
+            btn.onclick = () => payPendingRow(rows[Number(btn.dataset.bfPay)], btn);
+        });
+    }
+
+    function downloadRowPdf(row) {
+        if (!row) return;
+        if (row.source === 'contract' && row.pdfUrl) {
+            const a = document.createElement('a');
+            a.href = row.pdfUrl;
+            a.download = `${row.id}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            return;
+        }
+        if (window.EWInvoicePdf && typeof window.EWInvoicePdf.download === 'function') {
+            window.EWInvoicePdf.download({
+                invoiceNumber: row.id,
+                title: `${row.subtitle} — ${row.counterparty}`,
+                status: row.status,
+                subtotal: row.baseAmount,
+                gstAmount: row.gstAmount,
+                tdsAmount: row.tdsAmount,
+                totalAmount: row.amount,
+                createdAt: row.dateRaw,
+                paymentReference: row.rawObj?.razorpayPaymentId || row.id
+            });
+            return;
+        }
+        if (typeof window.downloadGstInvoice === 'function') {
+            window.downloadGstInvoice(row.rawObj || row);
+        }
     }
 
     async function payPendingRow(row, btn) {
@@ -959,13 +621,12 @@
                     amount: Number(row.amount || 0),
                     currency: 'INR',
                     receipt: 'brand_inv_' + row.rawId,
-                    description: 'Brand Invoice ' + row.id,
+                    description: 'Brand Promotion Invoice ' + row.id,
                     buttonEl: btn,
                     metadata: { moduleType: 'BRAND_INVOICE', brandId, invoiceId: row.rawId }
                 });
             }
             await loadAllBillingData();
-            window.loadPastCollaborators?.();
         } catch (err) {
             if (!err?.cancelled) alert('Payment failed: ' + err.message);
         } finally {
@@ -973,46 +634,32 @@
         }
     }
 
-    function downloadCsv(filename, header, rows) {
+    function exportGstItcCsv() {
+        const rows = [...state.ledgerRows.creator, ...state.ledgerRows.subscriptions].filter((r) => r.isGst);
+        const header = ['Invoice #', 'Counterparty', 'Tax Type', 'Status', 'Date', 'Base Fee (INR)', 'GST 18% (INR)', 'TDS (INR)', 'Total (INR)'];
         const csvLines = [
             header.join(','),
-            ...rows.map((cols) => cols.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+            ...rows.map((r) => [
+                `"${String(r.id).replace(/"/g, '""')}"`,
+                `"${String(r.counterparty).replace(/"/g, '""')}"`,
+                '"18% GST Invoice"',
+                `"${String(r.status).replace(/"/g, '""')}"`,
+                `"${String(r.dateLabel).replace(/"/g, '""')}"`,
+                Number(r.baseAmount || 0).toFixed(2),
+                Number(r.gstAmount || 0).toFixed(2),
+                Number(r.tdsAmount || 0).toFixed(2),
+                Number(r.amount || 0).toFixed(2)
+            ].join(','))
         ];
         const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = filename;
+        a.download = `EW-GST-ITC-Sheet-${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-    }
-
-    function exportGstItcCsv() {
-        const rows = state.ledgerRows.invoices;
-        downloadCsv(
-            `EW-GST-ITC-Sheet-${new Date().toISOString().slice(0, 10)}.csv`,
-            ['Invoice #', 'Counterparty', 'Description', 'Status', 'Date', 'Subtotal (INR)', 'Discount (INR)', 'GST (INR)', 'TDS (INR)', 'Total (INR)', 'Credit Note'],
-            rows.map((r) => [
-                r.id, r.counterparty, r.description, normalizeStatus(r.status), r.dateLabel,
-                Number(r.baseAmount || 0).toFixed(2), Number(r.discount || 0).toFixed(2),
-                Number(r.gstAmount || 0).toFixed(2), Number(r.tdsAmount || 0).toFixed(2),
-                Number(r.amount || 0).toFixed(2), r.creditNoteRef || ''
-            ])
-        );
-    }
-
-    function exportTransactionsCsv() {
-        const rows = getFilteredTransactions();
-        downloadCsv(
-            `EW-Transactions-${new Date().toISOString().slice(0, 10)}.csv`,
-            ['Date', 'Transaction ID', 'Type', 'Counterparty', 'Description', 'Campaign', 'Invoice Ref', 'Amount (INR)', 'Status'],
-            rows.map((tx) => [
-                tx.dateLabel, tx.txId, tx.type, tx.counterparty, tx.description,
-                tx.campaignName || '', tx.invoiceRef || '', Number(tx.amount || 0).toFixed(2), normalizeStatus(tx.status)
-            ])
-        );
     }
 
     // ── Pay Creator Milestone Modal ──
@@ -1112,7 +759,7 @@
         if (statusEl) statusEl.textContent = 'Processing milestone payout…';
         try {
             const title = contractCode ? `[${contractCode}] ${titleRaw}` : titleRaw;
-            const gstLabel = gst > 0 ? `18% GST: ${inr(gst)}` : 'Non-GST Payout';
+            const gstLabel = gst > 0 ? `18% GST: ${inr(gst)}` : 'Non-GST Voucher';
             const tdsLabel = tds > 0 ? `10% TDS: ${inr(tds)}` : 'TDS: ₹0 (≤ ₹30,000/yr)';
             const notes = `${gstLabel} · ${tdsLabel} · Net: ${inr(total)}`;
 
@@ -1143,7 +790,6 @@
             if (statusEl) statusEl.textContent = 'Payout recorded & receipt generated.';
             $('#bfPayCreatorForm')?.reset();
             await loadAllBillingData();
-            window.loadPastCollaborators?.();
             setTimeout(closePayCreatorModal, 700);
         } catch (err) {
             if (!err?.cancelled && statusEl) statusEl.textContent = 'Error: ' + err.message;
@@ -1185,38 +831,6 @@
             renderLedgerTable();
         });
 
-        $('#bfTxIdSearch')?.addEventListener('input', (e) => {
-            state.txFilters.idQuery = e.target.value || '';
-            renderLedgerTable();
-        });
-        $('#bfTxTypeFilter')?.addEventListener('change', (e) => {
-            state.txFilters.type = e.target.value || 'ALL';
-            renderLedgerTable();
-        });
-        $('#bfTxCampaignFilter')?.addEventListener('change', (e) => {
-            state.txFilters.campaign = e.target.value || 'ALL';
-            renderLedgerTable();
-        });
-        $('#bfTxDateFrom')?.addEventListener('change', (e) => {
-            state.txFilters.from = e.target.value || '';
-            renderLedgerTable();
-        });
-        $('#bfTxDateTo')?.addEventListener('change', (e) => {
-            state.txFilters.to = e.target.value || '';
-            renderLedgerTable();
-        });
-        $('#bfTxResetBtn')?.addEventListener('click', () => {
-            state.txFilters = { idQuery: '', type: 'ALL', campaign: 'ALL', from: '', to: '' };
-            if ($('#bfTxIdSearch')) $('#bfTxIdSearch').value = '';
-            if ($('#bfTxTypeFilter')) $('#bfTxTypeFilter').value = 'ALL';
-            if ($('#bfTxCampaignFilter')) $('#bfTxCampaignFilter').value = 'ALL';
-            if ($('#bfTxDateFrom')) $('#bfTxDateFrom').value = '';
-            if ($('#bfTxDateTo')) $('#bfTxDateTo').value = '';
-            renderLedgerTable();
-        });
-        $('#bfTxExportBtn')?.addEventListener('click', exportTransactionsCsv);
-        $('#bfQaExportTx')?.addEventListener('click', exportTransactionsCsv);
-
         $('#bfChartRange')?.addEventListener('change', (e) => {
             state.chartMonths = Number(e.target.value || 6);
             renderMonthlyChart();
@@ -1226,7 +840,7 @@
             tab.addEventListener('click', () => {
                 $$('.bf-pill-tab').forEach((t) => t.classList.remove('active'));
                 tab.classList.add('active');
-                state.activeTab = tab.dataset.bfTab || 'invoices';
+                state.activeTab = tab.dataset.bfTab || 'creator';
                 renderLedgerTable();
             });
         });
@@ -1248,12 +862,6 @@
         $('#bfModalBaseFee')?.addEventListener('input', updateModalTaxCalc);
         $('#bfModalGstToggle')?.addEventListener('change', updateModalTaxCalc);
         $('#bfPayCreatorForm')?.addEventListener('submit', handlePayCreatorSubmit);
-
-        $('#bfTxModalClose')?.addEventListener('click', closeTxDetailModal);
-        $('#bfTxModalDoneBtn')?.addEventListener('click', closeTxDetailModal);
-        $('#bfCnModalClose')?.addEventListener('click', closeCreditNoteModal);
-        $('#bfCnCancel')?.addEventListener('click', closeCreditNoteModal);
-        $('#bfCreditNoteForm')?.addEventListener('submit', handleCreditNoteSubmit);
     }
 
     if (document.readyState === 'loading') {

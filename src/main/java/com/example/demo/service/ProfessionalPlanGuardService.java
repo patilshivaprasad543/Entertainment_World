@@ -92,7 +92,7 @@ public class ProfessionalPlanGuardService {
 
     public PlanLimits resolveLimits(UserAccount user) {
         String tier = "FREE";
-        String planName = "Professional Free";
+        String planName = "Professional Basic";
         SubscriptionPlan plan = null;
         if (user != null) {
             UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(user);
@@ -125,7 +125,18 @@ public class ProfessionalPlanGuardService {
                 ? plan.getAiPracticeLimit()
                 : (isPro ? 20 : (isPremiumOrPro ? 5 : 0));
 
-        String sla = isPro
+        String featLow = plan != null && plan.getFeaturesSummary() != null
+                ? plan.getFeaturesSummary().toLowerCase(Locale.ROOT)
+                : "";
+        boolean hasCustomFeats = !featLow.isBlank();
+        boolean advFilters = hasCustomFeats ? (featLow.contains("advanced") && featLow.contains("filter")) || featLow.contains("all premium features") : isPremiumOrPro;
+        boolean aiBuilder = hasCustomFeats ? featLow.contains("ai portfolio builder") || featLow.contains("all premium features") : isPremiumOrPro;
+        boolean portAnalytics = hasCustomFeats ? featLow.contains("analytics") || featLow.contains("all premium features") : isPremiumOrPro;
+        boolean digPassport = hasCustomFeats ? featLow.contains("digital passport") || featLow.contains("resume") || featLow.contains("all premium features") : isPremiumOrPro;
+        boolean prioBoost = hasCustomFeats ? featLow.contains("priority") && (featLow.contains("boost") || featLow.contains("placement")) || featLow.contains("all premium features") : isPremiumOrPro;
+        boolean prioSupport = hasCustomFeats ? featLow.contains("priority support") : isPro;
+
+        String sla = prioSupport
                 ? "Priority Support (2h VIP SLA)"
                 : (isPremiumOrPro ? "Fast-Track Support (12h SLA)" : "Standard Support (24h SLA)");
 
@@ -137,12 +148,12 @@ public class ProfessionalPlanGuardService {
                 promoLimit,
                 wishLimit,
                 aiPracticeLimit,
-                isPremiumOrPro,
-                isPremiumOrPro,
-                isPremiumOrPro,
-                isPremiumOrPro,
-                isPremiumOrPro,
-                isPro,
+                advFilters,
+                aiBuilder,
+                portAnalytics,
+                digPassport,
+                prioBoost,
+                prioSupport,
                 sla
         );
     }

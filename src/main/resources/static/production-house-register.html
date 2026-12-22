@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register as Production House — Entertainment World</title>
+  <link rel="stylesheet" href="/css/ew-theme.css">
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px 60px;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(52, 211, 153, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(229, 169, 60, 0.14), transparent 38%),
+        linear-gradient(155deg, #07090e 0%, #0d1320 60%, #081217 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+    .ph-reg-wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .ph-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+    }
+    .ph-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .ph-brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      background: #0b0e16;
+    }
+    .ph-link-pill {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.6);
+    }
+    .ph-link-pill:hover { border-color: #34d399; color: #34d399; }
+    .ph-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .ph-sec-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #34d399;
+      margin: 26px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ph-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .ph-grid { grid-template-columns: 1fr; }
+      .ph-card { padding: 18px; }
+    }
+    .ph-full { grid-column: 1 / -1; }
+    .ph-field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 5px;
+    }
+    .req { color: #fb7185; }
+    .ph-input, .ph-select, .ph-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(7, 11, 22, 0.92);
+      color: #f8fafc;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .ph-input:focus, .ph-select:focus, .ph-textarea:focus {
+      border-color: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+    }
+    .ph-doc-box {
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.65);
+    }
+    .ph-doc-hint { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+    .ph-proof-row {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(7, 11, 22, 0.62);
+      margin-bottom: 12px;
+    }
+    .ph-check-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .ph-check-card input { margin-top: 3px; width: 17px; height: 17px; accent-color: #10b981; }
+    .ph-btn {
+      padding: 13px 24px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+    .ph-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ph-btn-ghost {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(30, 41, 59, 0.65);
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ph-alert {
+      display: none;
+      margin: 14px 0;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+    .ph-alert.ok {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/ew-login-template.css?v=6">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
+</head>
+<body data-ew-login>
+  <div class="ph-reg-wrap">
+    <div class="ph-topbar">
+      <div class="ph-topbar-left">
+        <img src="/images/ew-logo.png" alt="Entertainment World Logo" class="ph-brand-logo">
+        <div>
+          <div style="font-weight:800;font-size:1.05rem;">Entertainment World™</div>
+          <div style="font-size:0.78rem;color:#94a3b8;">Production House Onboarding &amp; KYC Verification</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="/production-house-login.html" class="ph-link-pill">Already registered? Sign In</a>
+        <a href="/" class="ph-link-pill">Home</a>
+      </div>
+    </div>
+
+    <div class="ph-card">
+      <h1 style="margin:0 0 6px;font-size:1.65rem;font-weight:800;">Register as Production House</h1>
+      <p style="margin:0 0 18px;color:#cbd5e1;font-size:0.9rem;line-height:1.5;">
+        Submit your production company credentials and past project links for Admin verification. Once approved, you receive a <strong>Verified</strong> badge, unlock <strong>Face Requests</strong> with Casting Companies, and can <strong>Raise Film Funds</strong> from Investors.
+      </p>
+
+      <div id="ph-reg-alert" class="ph-alert" role="alert"></div>
+
+      <form id="ph-reg-form" novalidate>
+        <!-- 1. Company Details -->
+        <div class="ph-sec-title"><span>1. Company Details</span></div>
+        <div class="ph-grid">
+          <div class="ph-field">
+            <label>Production House Name <span class="req">*</span></label>
+            <input name="companyName" class="ph-input" required placeholder="e.g., Horizon Silver Screen LLP">
+          </div>
+          <div class="ph-field">
+            <label>Company Type <span class="req">*</span></label>
+            <select name="companyType" class="ph-select" required>
+              <option value="">Select company structure</option>
+              <option value="Private Limited">Private Limited</option>
+              <option value="LLP">LLP</option>
+              <option value="Partnership">Partnership</option>
+              <option value="Proprietorship">Proprietorship</option>
+            </select>
+          </div>
+          <div class="ph-field">
+            <label>Year Established <span class="req">*</span></label>
+            <input name="yearEstablished" type="number" min="1920" max="2030" class="ph-input" required placeholder="e.g., 2019">
+          </div>
+          <div class="ph-field">
+            <label>Official Email <span class="req">*</span></label>
+            <input name="officialEmail" type="email" class="ph-input" required placeholder="office@productionhouse.com">
+          </div>
+          <div class="ph-field ph-full">
+            <label>Registered Office Address <span class="req">*</span></label>
+            <input name="registeredOfficeAddress" class="ph-input" required placeholder="Plot / Suite / Street / Area">
+          </div>
+          <div class="ph-field">
+            <label>City <span class="req">*</span></label>
+            <input name="city" class="ph-input" required placeholder="e.g., Mumbai / Hyderabad">
+          </div>
+          <div class="ph-field">
+            <label>State <span class="req">*</span></label>
+            <input name="state" class="ph-input" required placeholder="e.g., Maharashtra / Telangana">
+          </div>
+          <div class="ph-field">
+            <label>Phone Number <span class="req">*</span></label>
+            <input name="phoneNumber" class="ph-input" required placeholder="+91 98765 43210">
+          </div>
+          <div class="ph-field">
+            <label>WhatsApp Number <span class="req">*</span></label>
+            <input name="whatsappNumber" class="ph-input" required placeholder="+91 98765 43210">
+          </div>
+          <div class="ph-field">
+            <label>Website URL</label>
+            <input name="websiteUrl" type="url" class="ph-input" placeholder="https://www.yourstudio.com">
+          </div>
+          <div class="ph-field">
+            <label>Instagram Link</label>
+            <input name="instagramUrl" type="url" class="ph-input" placeholder="https://instagram.com/yourstudio">
+          </div>
+          <div class="ph-field">
+            <label>YouTube Link</label>
+            <input name="youtubeUrl" type="url" class="ph-input" placeholder="https://youtube.com/@yourstudio">
+          </div>
+          <div class="ph-field">
+            <label>LinkedIn Link</label>
+            <input name="linkedinUrl" type="url" class="ph-input" placeholder="https://linkedin.com/company/yourstudio">
+          </div>
+          <div class="ph-field ph-full">
+            <label>Studio Overview / Slate Note</label>
+            <textarea name="description" rows="2" class="ph-textarea" placeholder="Brief summary of films, web series, or ad commercials produced."></textarea>
+          </div>
+        </div>
+
+        <!-- 2. Contact Person -->
+        <div class="ph-sec-title"><span>2. Authorized Contact Person</span></div>
+        <div class="ph-grid">
+          <div class="ph-field">
+            <label>Full Name <span class="req">*</span></label>
+            <input name="contactPersonName" class="ph-input" required placeholder="Full legal name">
+          </div>
+          <div class="ph-field">
+            <label>Designation <span class="req">*</span></label>
+            <input name="contactPersonDesignation" class="ph-input" required placeholder="e.g., Managing Producer / Executive Producer">
+          </div>
+          <div class="ph-field">
+            <label>Mobile Number <span class="req">*</span></label>
+            <input name="contactPersonMobile" class="ph-input" required placeholder="+91 98765 43210">
+          </div>
+          <div class="ph-field">
+            <label>Email Address <span class="req">*</span></label>
+            <input name="contactPersonEmail" type="email" class="ph-input" required placeholder="contact@productionhouse.com">
+          </div>
+        </div>
+
+        <!-- 3. Verification Documents -->
+        <div class="ph-sec-title"><span>3. Verification Documents (Admin-Only Confidential Storage)</span></div>
+        <p style="font-size:0.82rem;color:#94a3b8;margin:-6px 0 12px;">Allowed formats: <strong>PDF, JPG, PNG</strong>. Max file size: <strong>10 MB</strong> per document. Documents are stored securely and viewable only by Super Admin.</p>
+        <div class="ph-grid">
+          <div class="ph-doc-box">
+            <label>Company Registration Certificate <span class="req">*</span></label>
+            <input type="file" id="doc-reg-cert" name="companyRegCert" class="ph-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+            <div class="ph-doc-hint">COI / LLP Agreement / Partnership Deed / Udyam</div>
+          </div>
+          <div class="ph-doc-box">
+            <label>GST Certificate or Business PAN <span class="req">*</span></label>
+            <input type="file" id="doc-gst-pan" name="gstOrPan" class="ph-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+            <div class="ph-doc-hint">Required tax / entity registration proof</div>
+          </div>
+          <div class="ph-doc-box">
+            <label>Address Proof (Optional)</label>
+            <input type="file" id="doc-addr" name="addressProof" class="ph-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+            <div class="ph-doc-hint">Utility bill, lease agreement, or bank statement</div>
+          </div>
+          <div class="ph-doc-box">
+            <label>Producers' Association / Film Chamber Card (Optional)</label>
+            <input type="file" id="doc-assoc" name="associationCard" class="ph-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+            <div class="ph-doc-hint">IMPPA, IFTPC, TFPC, Guild, or Chamber card</div>
+          </div>
+        </div>
+
+        <!-- 4. Proof of Work -->
+        <div class="ph-sec-title">
+          <span>4. Proof of Work (2–3 Past Projects or Newcomer Portfolio)</span>
+          <button type="button" id="add-proof-btn" class="ph-btn-ghost">+ Add Project (up to 3)</button>
+        </div>
+
+        <label class="ph-check-card" style="margin-bottom:14px;">
+          <input type="checkbox" id="newcomer-toggle" name="newcomerWithoutPastProjects">
+          <span><strong>New Production House / No Past Released Projects Yet:</strong> Check this to provide a short creative note and sample work/showreel links instead of 2–3 past projects.</span>
+        </label>
+
+        <div id="newcomer-box" class="ph-grid" style="display:none;margin-bottom:14px;">
+          <div class="ph-field ph-full">
+            <label>Creative / Production Note <span class="req">*</span></label>
+            <textarea name="sampleWorkNote" id="sample-work-note" rows="3" class="ph-textarea" placeholder="Describe your leadership credits, upcoming debut slate, or director/producer background..."></textarea>
+          </div>
+          <div class="ph-field ph-full">
+            <label>Sample Work / Teaser / Deck Links</label>
+            <input name="sampleWorkLinks" id="sample-work-links" class="ph-input" placeholder="https://vimeo.com/... , https://drive.google.com/...">
+          </div>
+        </div>
+
+        <div id="proofs-container"></div>
+
+        <!-- 5. Account & Declarations -->
+        <div class="ph-sec-title"><span>5. Account Security &amp; Declaration</span></div>
+        <div class="ph-grid">
+          <div class="ph-field">
+            <label>Create Password (min 6 characters) <span class="req">*</span></label>
+            <input id="ph-reg-pwd" name="password" type="password" class="ph-input" required minlength="6" placeholder="Minimum 6 characters">
+          </div>
+          <div class="ph-field">
+            <label>Confirm Password <span class="req">*</span></label>
+            <input id="ph-reg-pwd2" type="password" class="ph-input" required minlength="6" placeholder="Re-enter password">
+          </div>
+          <div class="ph-field ph-full">
+            <label class="ph-check-card">
+              <input type="checkbox" id="chk-terms" required>
+              <span>I accept the Entertainment World Terms &amp; Conditions, Privacy Policy, and Verification Audit Guidelines. <span class="req">*</span></span>
+            </label>
+          </div>
+          <div class="ph-field ph-full">
+            <label class="ph-check-card" style="background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.35);">
+              <input type="checkbox" id="chk-no-fee" required>
+              <span><strong>Mandatory No-Fee Declaration:</strong> "I confirm the information is true and I will not charge actors any fee." <span class="req">*</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:24px;flex-wrap:wrap;">
+          <button type="submit" id="ph-reg-submit" class="ph-btn">Submit Application for Admin Verification &rarr;</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const ALLOWED_EXT = /\.(pdf|jpg|jpeg|png)$/i;
+      const MAX_BYTES = 10 * 1024 * 1024;
+      const proofsContainer = document.getElementById('proofs-container');
+      const addProofBtn = document.getElementById('add-proof-btn');
+      const newcomerToggle = document.getElementById('newcomer-toggle');
+      const newcomerBox = document.getElementById('newcomer-box');
+      const alertBox = document.getElementById('ph-reg-alert');
+
+      function showAlert(text, ok) {
+        alertBox.textContent = text;
+        alertBox.classList.toggle('ok', !!ok);
+        alertBox.style.display = 'block';
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function addProofRow(idx) {
+        const count = proofsContainer.querySelectorAll('.ph-proof-row').length;
+        if (count >= 3) return;
+        const row = document.createElement('div');
+        row.className = 'ph-proof-row';
+        row.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:0.88rem;color:#fbbf24;">Project #${count + 1}</strong>
+            ${count >= 2 ? '<button type="button" class="ph-btn-ghost rm-proof-btn">Remove</button>' : ''}
+          </div>
+          <div class="ph-grid">
+            <div class="ph-field">
+              <label>Project Name <span class="req">*</span></label>
+              <input class="ph-input pf-name" placeholder="e.g., Monsoon Shadows">
+            </div>
+            <div class="ph-field">
+              <label>Type</label>
+              <select class="ph-select pf-type">
+                <option value="Film">Film</option>
+                <option value="Web Series">Web Series</option>
+                <option value="Ad">Ad / Commercial</option>
+                <option value="Music Video">Music Video</option>
+              </select>
+            </div>
+            <div class="ph-field">
+              <label>Year <span class="req">*</span></label>
+              <input type="number" min="1950" max="2030" class="ph-input pf-year" placeholder="2024">
+            </div>
+            <div class="ph-field">
+              <label>Your Role <span class="req">*</span></label>
+              <input class="ph-input pf-role" placeholder="e.g., Lead Production Banner / Co-Producer">
+            </div>
+            <div class="ph-field">
+              <label>Project Link <span class="req">*</span></label>
+              <input type="url" class="ph-input pf-link" placeholder="https://youtube.com/... or OTT link">
+            </div>
+            <div class="ph-field">
+              <label>Poster / Stills / IMDb Link (Optional)</label>
+              <input type="url" class="ph-input pf-imdb" placeholder="https://imdb.com/title/...">
+            </div>
+          </div>`;
+        row.querySelector('.rm-proof-btn')?.addEventListener('click', () => row.remove());
+        proofsContainer.appendChild(row);
+      }
+
+      addProofRow(0);
+      addProofRow(1);
+      addProofBtn?.addEventListener('click', () => addProofRow());
+
+      newcomerToggle?.addEventListener('change', () => {
+        const isNew = newcomerToggle.checked;
+        newcomerBox.style.display = isNew ? 'grid' : 'none';
+        proofsContainer.style.display = isNew ? 'none' : 'block';
+        addProofBtn.style.display = isNew ? 'none' : 'inline-block';
+      });
+
+      function validateFileInput(id, label, required) {
+        const inp = document.getElementById(id);
+        const file = inp?.files?.[0];
+        if (!file) {
+          if (required) throw new Error(label + ' is required (PDF, JPG, or PNG).');
+          return null;
+        }
+        if (!ALLOWED_EXT.test(file.name)) {
+          throw new Error(label + ': only PDF, JPG, or PNG files are allowed.');
+        }
+        if (file.size > MAX_BYTES) {
+          throw new Error(label + ': file size exceeds the 10 MB limit.');
+        }
+        return file;
+      }
+
+      document.getElementById('ph-reg-form')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        alertBox.style.display = 'none';
+        const btn = document.getElementById('ph-reg-submit');
+        try {
+          const form = ev.target;
+          const pwd = document.getElementById('ph-reg-pwd').value;
+          const pwd2 = document.getElementById('ph-reg-pwd2').value;
+          if (!pwd || pwd.length < 6) throw new Error('Password must be at least 6 characters.');
+          if (pwd !== pwd2) throw new Error('Passwords do not match.');
+          if (!document.getElementById('chk-terms').checked) throw new Error('You must accept the Terms & Conditions.');
+          if (!document.getElementById('chk-no-fee').checked) {
+            throw new Error('You must confirm the declaration that you will not charge actors any fee.');
+          }
+
+          validateFileInput('doc-reg-cert', 'Company registration certificate', true);
+          validateFileInput('doc-gst-pan', 'GST certificate / Business PAN', true);
+          validateFileInput('doc-addr', 'Address proof', false);
+          validateFileInput('doc-assoc', "Producers' association card", false);
+
+          const isNew = newcomerToggle.checked;
+          const proofs = [];
+          if (!isNew) {
+            document.querySelectorAll('.ph-proof-row').forEach((r) => {
+              const projectName = r.querySelector('.pf-name')?.value.trim();
+              const projectType = r.querySelector('.pf-type')?.value || 'Film';
+              const releaseYear = r.querySelector('.pf-year')?.value.trim();
+              const roleDescription = r.querySelector('.pf-role')?.value.trim();
+              const projectLink = r.querySelector('.pf-link')?.value.trim();
+              const posterOrImdbLink = r.querySelector('.pf-imdb')?.value.trim();
+              if (projectName || projectLink) {
+                proofs.push({ projectName, projectType, releaseYear, roleDescription, projectLink, posterOrImdbLink });
+              }
+            });
+            if (proofs.length < 2) {
+              throw new Error('Please provide at least 2 past projects with links, or select New Production House.');
+            }
+          } else {
+            const note = document.getElementById('sample-work-note').value.trim();
+            const links = document.getElementById('sample-work-links').value.trim();
+            if (!note && !links) {
+              throw new Error('Please enter a short creative note or sample work links for new production houses.');
+            }
+          }
+
+          const fd = new FormData(form);
+          fd.set('newcomerWithoutPastProjects', isNew ? 'true' : 'false');
+          fd.set('termsAccepted', 'true');
+          fd.set('noActorFeeDeclared', 'true');
+          fd.set('projectProofsJson', JSON.stringify(proofs));
+
+          btn.disabled = true;
+          btn.textContent = 'Submitting Documents & Registering...';
+          const res = await fetch('/api/auth/production-house/register', {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: fd
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || data.error || 'Registration failed.');
+          showAlert('Application submitted! Verification is in progress. Redirecting to your dashboard...', true);
+          setTimeout(() => {
+            window.location.href = data.redirectTarget || '/dashboards/production-house.html';
+          }, 800);
+        } catch (err) {
+          showAlert(err.message || 'Please check the form and try again.', false);
+          btn.disabled = false;
+          btn.textContent = 'Submit Application for Admin Verification →';
+        }
+      });
+    })();
+  </script>
+  <script src="/js/ew-logo-lightbox.js?v=3"></script>
+</body>
+</html>

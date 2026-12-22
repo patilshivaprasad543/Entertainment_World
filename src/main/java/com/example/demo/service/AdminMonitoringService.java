@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminMonitoringService {
@@ -62,6 +63,14 @@ public class AdminMonitoringService {
     @Autowired(required = false) private FundraisingRequestRepository fundraisingRequestRepository;
     @Autowired(required = false) private InvestmentDealRepository investmentDealRepository;
     @Autowired(required = false) private EmailOtpService emailOtpService;
+    @Autowired(required = false) private javax.sql.DataSource dataSource;
+    @Autowired(required = false) private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @Autowired(required = false) private com.talentplatform.brand.repository.BrandProfileRepository brandProfileRepository;
+    @Autowired(required = false) private OrganizerProfileRepository organizerProfileRepository;
+    @Autowired(required = false) private VendorProfileRepository vendorProfileRepository;
+    @Autowired(required = false) private VendorBookingAgreementRepository vendorBookingAgreementRepository;
+    @Autowired(required = false) private com.talentplatform.brand.repository.BrandProfessionalContractRepository brandProfessionalContractRepository;
+    @Autowired(required = false) private com.talentplatform.brand.repository.DirectContractRepository directContractRepository;
 
     public AdminMonitoringService(
             UserAccountRepository userAccountRepository,
@@ -159,9 +168,18 @@ public class AdminMonitoringService {
         long investors = users.stream().filter(u -> u.getRole() == UserRole.INVESTOR).count();
         long suspended = users.stream().filter(UserAccount::isSuspended).count();
         long active = totalUsers - suspended;
-        long pendingVer = users.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
-        long approvedVer = users.stream().filter(u -> u.getVerificationStatus() == null || u.getVerificationStatus() == VerificationStatus.APPROVED).count();
-        long rejectedVer = users.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED).count();
+        long pendingVer = users.stream()
+                .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER && u.getRole() != UserRole.USER)
+                .filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING)
+                .count();
+        long approvedVer = users.stream()
+                .filter(u -> u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER || u.getRole() == UserRole.USER
+                        || u.getVerificationStatus() == null || u.getVerificationStatus() == VerificationStatus.APPROVED)
+                .count();
+        long rejectedVer = users.stream()
+                .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER && u.getRole() != UserRole.USER)
+                .filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED)
+                .count();
 
         long activeEvents = events.stream().filter(e -> "PUBLISHED".equalsIgnoreCase(e.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(e.getStatus()) || "ONGOING".equalsIgnoreCase(e.getStatus())).count();
         long completedEvents = events.stream().filter(e -> "COMPLETED".equalsIgnoreCase(e.getStatus())).count();
@@ -266,8 +284,9 @@ public class AdminMonitoringService {
             long rTotal = roleUsers.size();
             long rSusp = roleUsers.stream().filter(UserAccount::isSuspended).count();
             long rActive = rTotal - rSusp;
-            long rPend = roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
-            long rRej = roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED).count();
+            boolean noAdminVerification = role == UserRole.USER || role == UserRole.ACTOR || role == UserRole.INFLUENCER;
+            long rPend = noAdminVerification ? 0 : roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+            long rRej = noAdminVerification ? 0 : roleUsers.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.REJECTED).count();
             long rApp = rTotal - rPend - rRej;
             List<UserSubscription> roleActiveSubs = subscriptions.stream()
                     .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
@@ -364,6 +383,8 @@ public class AdminMonitoringService {
                     m.put("razorpayOrderId", t.getRazorpayOrderId());
                     m.put("razorpayPaymentId", t.getRazorpayPaymentId());
                     m.put("moduleType", t.getModuleType());
+                    m.put("referenceId", t.getReferenceId());
+                    m.put("payerUserId", t.getPayerUserId());
                     m.put("payerRole", t.getPayerRole());
                     m.put("payerName", t.getPayerName());
                     m.put("payerEmail", t.getPayerEmail());
@@ -380,13 +401,24 @@ public class AdminMonitoringService {
 
     public List<Map<String, Object>> listUsers(String role, String verificationStatus, String accountStatus, String q) {
         String rF = notBlank(role) ? role.trim().toUpperCase() : null;
+        final Set<String> roleFilterSet;
+        if (rF == null) {
+            roleFilterSet = null;
+        } else if ("PRO_USER".equals(rF)) {
+            roleFilterSet = Set.of("ACTOR", "USER");
+        } else {
+            roleFilterSet = Arrays.stream(rF.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toSet());
+        }
         String vF = notBlank(verificationStatus) ? verificationStatus.trim().toUpperCase() : null;
         String aF = notBlank(accountStatus) ? accountStatus.trim().toUpperCase() : null;
         String qF = notBlank(q) ? q.trim().toLowerCase() : null;
 
         return userAccountRepository.findAll().stream()
                 .filter(u -> u.getRole() != null && u.getRole() != UserRole.ADMIN)
-                .filter(u -> rF == null || u.getRole().name().equals(rF))
+                .filter(u -> roleFilterSet == null || roleFilterSet.contains(u.getRole().name()))
                 .filter(u -> vF == null || (u.getVerificationStatus() != null ? u.getVerificationStatus().name() : "APPROVED").equals(vF))
                 .filter(u -> aF == null || ("SUSPENDED".equals(aF) ? u.isSuspended() : !u.isSuspended()))
                 .filter(u -> qF == null || contains(u.getFullName(), qF) || contains(u.getEmail(), qF) || contains(u.getPhone(), qF) || contains(u.getOrganizationName(), qF))
@@ -435,11 +467,11 @@ public class AdminMonitoringService {
             }
             case "SUSPEND" -> {
                 if (u.getRole() == UserRole.ADMIN) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot suspend an Admin account.");
-                if (!notBlank(reason)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Suspension reason is required.");
+                String finalReason = notBlank(reason) ? reason.trim() : "Blocked by Admin";
                 u.setSuspended(true);
                 auditLogService.record(admin, "USER_SUSPENDED", "ADMIN_USERS", u.getId(), prevSusp, "SUSPENDED",
-                        "Suspended " + u.getEmail() + ": " + reason);
-                notifyUser(u, "Account Suspended", "Your account was suspended: " + reason, "ACCOUNT_SUSPENDED", u.getId());
+                        "Blocked " + u.getEmail() + ": " + finalReason);
+                notifyUser(u, "Account Blocked", "Your account was blocked: " + finalReason, "ACCOUNT_SUSPENDED", u.getId());
             }
             case "REACTIVATE" -> {
                 u.setSuspended(false);
@@ -465,6 +497,70 @@ public class AdminMonitoringService {
         return toSafeUserMap(saved);
     }
 
+    @Transactional
+    public Map<String, Object> deleteUserAccount(UserAccount admin, Long userId) {
+        UserAccount u = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        if (u.getRole() == UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot delete an Admin account.");
+        }
+        String email = u.getEmail();
+        String role = u.getRole() != null ? u.getRole().name() : "USER";
+
+        if (u.getRole() == UserRole.CASTING) {
+            try {
+                castingCompanyRepository.findByCompanyEmailIgnoreCase(email).ifPresent(castingCompanyRepository::delete);
+            } catch (Exception ignored) {}
+        }
+        if (u.getRole() == UserRole.BRAND && brandProfileRepository != null) {
+            try {
+                brandProfileRepository.findByAccountEmailIgnoreCase(email).ifPresent(brandProfileRepository::delete);
+            } catch (Exception ignored) {}
+        }
+
+        cleanupForeignKeyReferences("user_accounts", userId);
+        userAccountRepository.deleteById(userId);
+        auditLogService.record(admin, "USER_DELETED", "ADMIN_USERS", userId, role, "DELETED",
+                "Deleted account and details for " + email + " (" + role + ")");
+        return Map.of("deleted", true, "id", userId, "email", email, "role", role);
+    }
+
+    private void cleanupForeignKeyReferences(String targetTable, Long targetId) {
+        if (dataSource == null || jdbcTemplate == null || targetId == null) return;
+        List<String[]> refs = new ArrayList<>();
+        try (java.sql.Connection conn = dataSource.getConnection()) {
+            java.sql.DatabaseMetaData meta = conn.getMetaData();
+            String catalog = conn.getCatalog();
+            String schema = conn.getSchema();
+            for (String tbl : List.of(targetTable.toLowerCase(Locale.ROOT), targetTable.toUpperCase(Locale.ROOT))) {
+                try (java.sql.ResultSet rs = meta.getExportedKeys(catalog, schema, tbl)) {
+                    while (rs.next()) {
+                        String fkTable = rs.getString("FKTABLE_NAME");
+                        String fkCol = rs.getString("FKCOLUMN_NAME");
+                        if (fkTable != null && fkCol != null && !fkTable.equalsIgnoreCase(targetTable)) {
+                            refs.add(new String[]{fkTable, fkCol});
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        for (int pass = 0; pass < 3; pass++) {
+            for (String[] ref : refs) {
+                String fkTable = ref[0];
+                String fkCol = ref[1];
+                if (!fkTable.matches("[A-Za-z0-9_]+") || !fkCol.matches("[A-Za-z0-9_]+")) continue;
+                try {
+                    if ("audit_logs".equalsIgnoreCase(fkTable)) {
+                        jdbcTemplate.update("UPDATE " + fkTable + " SET " + fkCol + " = NULL WHERE " + fkCol + " = ?", targetId);
+                    } else {
+                        jdbcTemplate.update("DELETE FROM " + fkTable + " WHERE " + fkCol + " = ?", targetId);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+
     public List<Map<String, Object>> listEvents(String status, String eventType, String q) {
         String sF = notBlank(status) ? status.trim().toUpperCase() : null;
         String tF = notBlank(eventType) ? eventType.trim().toLowerCase() : null;
@@ -485,8 +581,19 @@ public class AdminMonitoringService {
                     m.put("budget", e.getBudget());
                     m.put("expectedGuests", e.getExpectedGuests());
                     m.put("status", e.getStatus());
-                    m.put("organizerName", e.getOrganizer().getFullName());
-                    m.put("organizerEmail", e.getOrganizer().getEmail());
+                    m.put("organizerName", e.getOrganizer() != null ? e.getOrganizer().getFullName() : "Organizer");
+                    m.put("organizerEmail", e.getOrganizer() != null ? e.getOrganizer().getEmail() : "");
+                    String orgLogo = "";
+                    try {
+                        if (organizerProfileRepository != null && e.getOrganizer() != null) {
+                            orgLogo = organizerProfileRepository.findByUserAccount(e.getOrganizer())
+                                    .map(OrganizerProfile::getLogoFileName)
+                                    .filter(AdminMonitoringService::notBlank)
+                                    .map(fn -> "/api/organizer/media/" + fn)
+                                    .orElse("");
+                        }
+                    } catch (Exception ignored) {}
+                    m.put("organizerLogoUrl", orgLogo);
                     m.put("serviceVendorBookingsCount", catBookingRepository.findByEventIdOrderByIdDesc(e.getId()).size());
                     m.put("imageUrl", EventManagementService.resolveCoverUrl(e));
                     m.put("photos", EventManagementService.toPhotoUrls(e));
@@ -497,17 +604,33 @@ public class AdminMonitoringService {
 
     @Transactional
     public Map<String, Object> suspendEvent(UserAccount admin, Long eventId, String reason) {
+        return moderateEvent(admin, eventId, "SUSPEND", reason);
+    }
+
+    @Transactional
+    public Map<String, Object> moderateEvent(UserAccount admin, Long eventId, String actionRaw, String reason) {
         Event e = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
-        String prev = e.getStatus();
-        e.setStatus("CANCELLED");
+        String prev = nvl(e.getStatus());
+        String action = actionRaw == null ? "SUSPEND" : actionRaw.trim().toUpperCase(Locale.ROOT);
+        String nextStatus = switch (action) {
+            case "SUSPEND" -> "SUSPENDED";
+            case "BLOCK" -> "BLOCKED";
+            case "REACTIVATE", "UNBLOCK", "ACTIVATE" -> "PUBLISHED";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported action: " + action);
+        };
+        e.setStatus(nextStatus);
+        if ("SUSPENDED".equals(nextStatus) || "BLOCKED".equals(nextStatus)) {
+            e.setPassesPublished(false);
+        }
         e.setUpdatedAt(LocalDateTime.now());
         eventRepository.save(e);
-        auditLogService.record(admin, "EVENT_SUSPENDED", "ADMIN_EVENTS", e.getId(), prev, "CANCELLED",
-                "Admin suspended event " + e.getEventName() + (notBlank(reason) ? ": " + reason : ""));
-        notifyUser(e.getOrganizer(), "Event Deactivated by Admin",
-                "Event '" + e.getEventName() + "' was deactivated" + (notBlank(reason) ? ": " + reason : "."), "EVENT_SUSPENDED", e.getId());
-        return Map.of("id", e.getId(), "status", e.getStatus());
+        String finalReason = notBlank(reason) ? reason.trim() : ("Security moderation: " + nextStatus);
+        auditLogService.record(admin, "EVENT_" + nextStatus, "ADMIN_EVENTS", e.getId(), prev, nextStatus,
+                "Event #" + e.getId() + " (" + e.getEventName() + ") -> " + nextStatus + ": " + finalReason);
+        notifyUser(e.getOrganizer(), "Event " + nextStatus + " by Admin",
+                "Event '" + e.getEventName() + "' was marked " + nextStatus + ": " + finalReason, "EVENT_" + nextStatus, e.getId());
+        return Map.of("id", e.getId(), "eventName", nvl(e.getEventName()), "status", e.getStatus());
     }
 
     public Map<String, Object> getCastingMonitoring() {
@@ -525,7 +648,8 @@ public class AdminMonitoringService {
         m.put("expensesCount", productionExpenseRepository.count());
         m.put("productionHouses", companies.stream().map(c -> Map.of(
                 "id", c.getId(), "companyName", nvl(c.getCompanyName()), "email", nvl(c.getCompanyEmail()),
-                "status", nvl(c.getAccountStatus()), "verification", nvl(c.getDocumentVerification())
+                "status", nvl(c.getAccountStatus()), "verification", nvl(c.getDocumentVerification()),
+                "logoUrl", nvl(c.getCompanyLogoPath())
         )).toList());
         m.put("projects", projects.stream().map(p -> Map.of(
                 "id", p.getId(), "title", nvl(p.getProjectTitle()), "type", nvl(p.getProjectType()),
@@ -534,14 +658,87 @@ public class AdminMonitoringService {
         return m;
     }
 
+    @Transactional
+    public Map<String, Object> updateCastingProjectModeration(UserAccount admin, Long projectId, String actionRaw, String reason) {
+        CastingProject p = castingProjectRepository.findById(projectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting project not found."));
+        String action = actionRaw == null ? "" : actionRaw.trim().toUpperCase(Locale.ROOT);
+        String prevStatus = nvl(p.getStatus());
+        String nextStatus = switch (action) {
+            case "SUSPEND" -> "SUSPENDED";
+            case "BLOCK" -> "BLOCKED";
+            case "REACTIVATE", "UNBLOCK", "ACTIVATE" -> "ACTIVE";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported action: " + action);
+        };
+        p.setStatus(nextStatus);
+        if ("SUSPENDED".equals(nextStatus) || "BLOCKED".equals(nextStatus)) {
+            p.setOpenForInvestment(false);
+        }
+        CastingProject saved = castingProjectRepository.save(p);
+        String finalReason = notBlank(reason) ? reason.trim() : ("Security moderation: " + nextStatus);
+        auditLogService.record(admin, "CASTING_PROJECT_" + nextStatus, "ADMIN_CASTING", saved.getId(), prevStatus, nextStatus,
+                "Project #" + saved.getId() + " (" + nvl(saved.getProjectTitle()) + ") -> " + nextStatus + ": " + finalReason);
+        if (saved.getCompanyId() != null) {
+            castingCompanyRepository.findById(saved.getCompanyId())
+                    .filter(c -> notBlank(c.getCompanyEmail()))
+                    .flatMap(c -> userAccountRepository.findByEmailIgnoreCase(c.getCompanyEmail()))
+                    .ifPresent(u -> notifyUser(u, "Movie Project " + nextStatus,
+                            "Your casting project '" + nvl(saved.getProjectTitle()) + "' was marked " + nextStatus + " by Admin: " + finalReason,
+                            "CASTING_PROJECT_" + nextStatus, saved.getId()));
+        }
+        return Map.of("id", saved.getId(), "title", nvl(saved.getProjectTitle()), "status", nextStatus);
+    }
+
+    @Transactional
+    public Map<String, Object> updateBrandCampaignModeration(UserAccount admin, Long campaignId, String actionRaw, String reason) {
+        BrandCampaign c = brandCampaignRepository.findById(campaignId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand promotion campaign not found."));
+        String action = actionRaw == null ? "" : actionRaw.trim().toUpperCase(Locale.ROOT);
+        String prevStatus = nvl(c.getStatus());
+        String nextStatus = switch (action) {
+            case "SUSPEND" -> "SUSPENDED";
+            case "BLOCK" -> "BLOCKED";
+            case "REACTIVATE", "UNBLOCK", "ACTIVATE" -> "PUBLISHED";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported action: " + action);
+        };
+        c.setStatus(nextStatus);
+        BrandCampaign saved = brandCampaignRepository.save(c);
+        String finalReason = notBlank(reason) ? reason.trim() : ("Security moderation: " + nextStatus);
+        auditLogService.record(admin, "BRAND_CAMPAIGN_" + nextStatus, "ADMIN_BRANDS", saved.getId(), prevStatus, nextStatus,
+                "Campaign #" + saved.getId() + " (" + nvl(saved.getTitle()) + ") -> " + nextStatus + ": " + finalReason);
+        if (saved.getBrand() != null) {
+            notifyUser(saved.getBrand(), "Brand Promotion " + nextStatus,
+                    "Your brand campaign '" + nvl(saved.getTitle()) + "' was marked " + nextStatus + " by Admin: " + finalReason,
+                    "BRAND_CAMPAIGN_" + nextStatus, saved.getId());
+        }
+        return Map.of("id", saved.getId(), "title", nvl(saved.getTitle()), "status", nextStatus);
+    }
+
     public Map<String, Object> getBrandsMonitoring() {
-        List<Map<String, Object>> brands = listUsers("BRAND", null, null, null);
+        Map<String, String> brandLogoByEmail = new HashMap<>();
+        if (brandProfileRepository != null) {
+            brandProfileRepository.findAll().forEach(bp -> {
+                if (notBlank(bp.getAccountEmail()) && notBlank(bp.getLogoUrl())) {
+                    brandLogoByEmail.putIfAbsent(bp.getAccountEmail().trim().toLowerCase(Locale.ROOT), bp.getLogoUrl().trim());
+                }
+            });
+        }
+        List<Map<String, Object>> brands = listUsers("BRAND", null, null, null).stream()
+                .map(bm -> {
+                    Map<String, Object> copy = new LinkedHashMap<>(bm);
+                    String em = String.valueOf(bm.getOrDefault("email", "")).trim().toLowerCase(Locale.ROOT);
+                    copy.put("logoUrl", brandLogoByEmail.getOrDefault(em, ""));
+                    return copy;
+                })
+                .toList();
         List<Map<String, Object>> campaigns = brandCampaignRepository.findAll().stream().map(c -> {
             Map<String, Object> cm = new LinkedHashMap<>();
             cm.put("id", c.getId());
             cm.put("campaignCode", c.getCampaignCode());
             cm.put("title", c.getTitle());
-            cm.put("brandEmail", c.getBrand() != null ? c.getBrand().getEmail() : "");
+            String bEmail = c.getBrand() != null ? c.getBrand().getEmail() : "";
+            cm.put("brandEmail", bEmail);
+            cm.put("brandLogoUrl", brandLogoByEmail.getOrDefault(nvl(bEmail).trim().toLowerCase(Locale.ROOT), ""));
             cm.put("status", c.getStatus());
             cm.put("totalBudget", c.getTotalBudget());
             return cm;
@@ -573,12 +770,25 @@ public class AdminMonitoringService {
             m.put("venueType", v.getVenueType());
             m.put("city", v.getCity());
             m.put("pricePerDay", v.getPricePerDay());
-            m.put("status", v.isActive() ? (v.isFlagged() ? "FLAGGED" : "ACTIVE") : "INACTIVE");
+            m.put("status", !v.isActive() ? (v.isFlagged() ? "BLOCKED" : "SUSPENDED") : (v.isFlagged() ? "FLAGGED" : "ACTIVE"));
             m.put("vendorEmail", v.getVendor() != null ? v.getVendor().getEmail() : "");
+            String vLogo = "";
+            try {
+                if (vendorProfileRepository != null && v.getVendor() != null) {
+                    vLogo = vendorProfileRepository.findByUserAccount(v.getVendor())
+                            .map(VendorProfile::getLogoFileName)
+                            .filter(AdminMonitoringService::notBlank)
+                            .map(fn -> "/api/vendors/logo/" + fn)
+                            .orElse("");
+                }
+            } catch (Exception ignored) {}
+            m.put("logoUrl", vLogo);
             return m;
         }).toList();
 
-        List<Map<String, Object>> serviceVendors = catVendorProfileRepository.findAll().stream().map(p -> {
+        List<Map<String, Object>> serviceVendors = catVendorProfileRepository.findAll().stream()
+                .filter(p -> p.getUserAccount() != null)
+                .map(p -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("vendorId", p.getUserAccount().getId());
             m.put("businessName", p.getBusinessName());
@@ -587,10 +797,50 @@ public class AdminMonitoringService {
             m.put("email", p.getEmail());
             m.put("servicesCount", catServiceRepository.countByVendor(p.getUserAccount()));
             m.put("verified", p.getUserAccount().getVerificationStatus() == null ? "APPROVED" : p.getUserAccount().getVerificationStatus().name());
+            m.put("suspended", p.getUserAccount().isSuspended());
+            m.put("accountStatus", p.getUserAccount().isSuspended() ? "SUSPENDED" : "ACTIVE");
+            m.put("logoUrl", notBlank(p.getLogoFileName()) ? "/api/category-vendors/logo/" + p.getLogoFileName() : "");
             return m;
         }).toList();
 
         return Map.of("venues", venues, "serviceVendors", serviceVendors);
+    }
+
+    @Transactional
+    public Map<String, Object> updateVenueModeration(UserAccount admin, Long venueId, String actionRaw, String reason) {
+        Venue v = venueRepository.findById(venueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue not found."));
+        String action = actionRaw == null ? "" : actionRaw.trim().toUpperCase(Locale.ROOT);
+        String prevStatus = !v.isActive() ? (v.isFlagged() ? "BLOCKED" : "SUSPENDED") : (v.isFlagged() ? "FLAGGED" : "ACTIVE");
+        String nextStatus;
+        switch (action) {
+            case "SUSPEND" -> {
+                v.setActive(false);
+                v.setFlagged(false);
+                nextStatus = "SUSPENDED";
+            }
+            case "BLOCK" -> {
+                v.setActive(false);
+                v.setFlagged(true);
+                nextStatus = "BLOCKED";
+            }
+            case "REACTIVATE", "UNBLOCK", "ACTIVATE" -> {
+                v.setActive(true);
+                v.setFlagged(false);
+                nextStatus = "ACTIVE";
+            }
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported action: " + action);
+        }
+        Venue saved = venueRepository.save(v);
+        String finalReason = notBlank(reason) ? reason.trim() : ("Security moderation: " + nextStatus);
+        auditLogService.record(admin, "VENUE_" + nextStatus, "ADMIN_VENDORS", saved.getId(), prevStatus, nextStatus,
+                "Venue #" + saved.getId() + " (" + nvl(saved.getVenueName()) + ") -> " + nextStatus + ": " + finalReason);
+        if (saved.getVendor() != null) {
+            notifyUser(saved.getVendor(), "Venue Listing " + nextStatus,
+                    "Your venue listing '" + nvl(saved.getVenueName()) + "' was marked " + nextStatus + " by Admin: " + finalReason,
+                    "VENUE_" + nextStatus, saved.getId());
+        }
+        return Map.of("id", saved.getId(), "venueName", nvl(saved.getVenueName()), "status", nextStatus);
     }
 
     public List<Map<String, Object>> listEnquiries() {
@@ -687,6 +937,404 @@ public class AdminMonitoringService {
         return rep;
     }
 
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listAllContractsAndAgreements(List<Map<String, Object>> platformContracts) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        Set<String> seenNumbers = new HashSet<>();
+
+        // 1. PlatformContract records
+        if (platformContracts != null) {
+            for (Map<String, Object> raw : platformContracts) {
+                Map<String, Object> m = new LinkedHashMap<>(raw);
+                String num = String.valueOf(m.getOrDefault("contractNumber", ""));
+                if (!num.isBlank()) seenNumbers.add(num);
+                boolean firstSigned = Boolean.TRUE.equals(m.get("acceptedByFirstParty"));
+                boolean secondSigned = Boolean.TRUE.equals(m.get("acceptedBySecondParty"));
+                String st = String.valueOf(m.getOrDefault("contractStatus", "")).toUpperCase(Locale.ROOT);
+                if (!firstSigned && ("SENT".equals(st) || "ACCEPTED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st))) {
+                    firstSigned = true;
+                }
+                if (!secondSigned && ("ACCEPTED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st))) {
+                    secondSigned = true;
+                }
+                m.put("uid", "PLATFORM-" + m.get("id"));
+                m.put("source", "PLATFORM_CONTRACT");
+                m.put("title", nvl(String.valueOf(m.getOrDefault("serviceDetails", "Platform Agreement"))));
+                m.put("acceptedByFirstParty", firstSigned);
+                m.put("acceptedBySecondParty", secondSigned);
+                m.put("firstPartySignedAt", firstSigned ? nvl(String.valueOf(m.getOrDefault("createdAt", ""))) : "");
+                m.put("secondPartySignedAt", secondSigned ? nvl(String.valueOf(m.getOrDefault("acceptedAt", m.getOrDefault("updatedAt", "")))) : "");
+                m.put("firstPartySignatureName", firstSigned ? nvl(String.valueOf(m.getOrDefault("firstPartyName", ""))) : "");
+                m.put("secondPartySignatureName", secondSigned ? nvl(String.valueOf(m.getOrDefault("secondPartyName", ""))) : "");
+                out.add(m);
+            }
+        }
+
+        // 2. BrandProfessionalContract records (both parties' digital signatures & full terms)
+        if (brandProfessionalContractRepository != null) {
+            brandProfessionalContractRepository.findAll().forEach(bc -> {
+                String code = notBlank(bc.getContractCode()) ? bc.getContractCode() : ("BPC-" + bc.getId());
+                if (!seenNumbers.add(code)) return;
+                boolean brandSigned = notBlank(bc.getBrandSignatureData()) || notBlank(bc.getBrandSignatureName()) || bc.getBrandCountersignedAt() != null;
+                boolean profSigned = notBlank(bc.getProfessionalSignatureData()) || bc.getProfessionalSignedAt() != null;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "BRAND-" + bc.getId());
+                m.put("id", bc.getId());
+                m.put("source", "BRAND_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", notBlank(bc.getContractType()) ? bc.getContractType() : "BRAND_PROFESSIONAL");
+                m.put("relatedModule", "BRAND_PROMOTIONS");
+                m.put("relatedRecordId", bc.getId());
+                m.put("title", notBlank(bc.getTitle()) ? bc.getTitle() : "Brand Collaboration Agreement");
+                m.put("firstPartyId", bc.getBrandId());
+                m.put("firstPartyName", nvl(bc.getBrandName()));
+                m.put("firstPartyRole", "BRAND");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", bc.getProfessionalUserId());
+                m.put("secondPartyName", notBlank(bc.getProfessionalName()) ? bc.getProfessionalName() : nvl(bc.getRecipientName()));
+                m.put("secondPartyRole", notBlank(bc.getPartyType()) ? bc.getPartyType() : "PROFESSIONAL");
+                m.put("secondPartyEmail", nvl(bc.getProfessionalEmail()));
+                m.put("serviceDetails", notBlank(bc.getScopeOfWork()) ? bc.getScopeOfWork() : nvl(bc.getDeliverables()));
+                m.put("deliverables", nvl(bc.getDeliverables()));
+                m.put("termsAndConditions", nvl(bc.getLegalTerms()));
+                m.put("terminationTerms", nvl(bc.getTerminationTerms()));
+                m.put("paymentTerms", nvl(bc.getPaymentMilestones()));
+                m.put("agreedAmount", bc.getPaymentAmount() != null ? bc.getPaymentAmount() : BigDecimal.ZERO);
+                m.put("startDate", bc.getStartDate() != null ? bc.getStartDate().toString() : "");
+                m.put("endDate", bc.getEndDate() != null ? bc.getEndDate().toString() : "");
+                m.put("contractStatus", nvl(bc.getStatus()));
+                m.put("acceptedByFirstParty", brandSigned);
+                m.put("acceptedBySecondParty", profSigned);
+                m.put("firstPartySignedAt", bc.getBrandCountersignedAt() != null ? bc.getBrandCountersignedAt().toString() : "");
+                m.put("secondPartySignedAt", bc.getProfessionalSignedAt() != null ? bc.getProfessionalSignedAt().toString() : "");
+                m.put("firstPartySignatureName", notBlank(bc.getBrandSignatureName()) ? bc.getBrandSignatureName() : (brandSigned ? nvl(bc.getBrandName()) : ""));
+                m.put("secondPartySignatureName", profSigned ? nvl(bc.getProfessionalName()) : "");
+                m.put("firstPartySignatureData", nvl(bc.getBrandSignatureData()));
+                m.put("secondPartySignatureData", nvl(bc.getProfessionalSignatureData()));
+                m.put("acceptedAt", bc.getBrandCountersignedAt() != null ? bc.getBrandCountersignedAt().toString()
+                        : (bc.getProfessionalSignedAt() != null ? bc.getProfessionalSignedAt().toString() : ""));
+                m.put("createdAt", bc.getCreatedAt() != null ? bc.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 3. VendorBookingAgreement records
+        if (vendorBookingAgreementRepository != null) {
+            vendorBookingAgreementRepository.findAll().forEach(va -> {
+                String code = notBlank(va.getAgreementCode()) ? va.getAgreementCode() : ("VBA-" + va.getId());
+                if (!seenNumbers.add(code)) return;
+                String relMod = "CATEGORY_BOOKING".equalsIgnoreCase(va.getBookingSource()) ? "CATEGORY_VENDOR_BOOKING" : "VENUE_BOOKING";
+                UserAccount vendor = va.getVendor();
+                UserAccount client = va.getClient();
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "VENDOR-" + va.getId());
+                m.put("id", va.getId());
+                m.put("source", "VENDOR_AGREEMENT");
+                m.put("contractNumber", code);
+                m.put("contractType", nvl(va.getBookingSource()));
+                m.put("relatedModule", relMod);
+                m.put("relatedRecordId", va.getBookingId());
+                m.put("bookingCode", nvl(va.getBookingCode()));
+                m.put("title", notBlank(va.getTitle()) ? va.getTitle() : "Vendor Booking Agreement");
+                m.put("firstPartyId", vendor != null ? vendor.getId() : null);
+                m.put("firstPartyName", vendor != null ? nvl(vendor.getFullName()) : "Vendor");
+                m.put("firstPartyRole", "VENDOR");
+                m.put("firstPartyEmail", vendor != null ? nvl(vendor.getEmail()) : "");
+                m.put("secondPartyId", client != null ? client.getId() : null);
+                m.put("secondPartyName", client != null ? nvl(client.getFullName()) : "Client");
+                m.put("secondPartyRole", client != null && client.getRole() != null ? client.getRole().name() : "CLIENT");
+                m.put("secondPartyEmail", client != null ? nvl(client.getEmail()) : "");
+                m.put("serviceDetails", notBlank(va.getTitle()) ? (va.getTitle() + " (" + nvl(va.getBookingCode()) + ")") : nvl(va.getBookingCode()));
+                m.put("termsAndConditions", nvl(va.getTermsText()));
+                m.put("terminationTerms", nvl(va.getCancellationPolicy()));
+                m.put("agreedAmount", BigDecimal.ZERO);
+                m.put("contractStatus", nvl(va.getStatus()));
+                m.put("acceptedByFirstParty", va.isVendorSigned());
+                m.put("acceptedBySecondParty", va.isClientSigned());
+                m.put("firstPartySignedAt", va.getVendorSignedAt() != null ? va.getVendorSignedAt().toString() : "");
+                m.put("secondPartySignedAt", va.getClientSignedAt() != null ? va.getClientSignedAt().toString() : "");
+                m.put("firstPartySignatureName", va.isVendorSigned() && vendor != null ? nvl(vendor.getFullName()) : "");
+                m.put("secondPartySignatureName", va.isClientSigned() && client != null ? nvl(client.getFullName()) : "");
+                m.put("acceptedAt", va.isVendorSigned() && va.isClientSigned()
+                        ? (va.getClientSignedAt() != null ? va.getClientSignedAt().toString() : (va.getVendorSignedAt() != null ? va.getVendorSignedAt().toString() : ""))
+                        : "");
+                m.put("createdAt", va.getCreatedAt() != null ? va.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 4. DirectContract records (Brand Direct Hire)
+        if (directContractRepository != null) {
+            directContractRepository.findAll().forEach(dc -> {
+                String code = notBlank(dc.getContractNumber()) ? dc.getContractNumber() : ("DHC-" + dc.getId());
+                if (!seenNumbers.add(code)) return;
+                String brandName = brandProfileRepository != null && dc.getBrandId() != null
+                        ? brandProfileRepository.findById(dc.getBrandId()).map(b -> nvl(b.getBrandName())).orElse("Brand #" + dc.getBrandId())
+                        : "Brand #" + dc.getBrandId();
+                String st = dc.getContractStatus() != null ? dc.getContractStatus().name() : "";
+                boolean secondSigned = dc.getAcceptedAt() != null || "ACCEPTED".equalsIgnoreCase(st) || "ACTIVE".equalsIgnoreCase(st) || "LOCKED".equalsIgnoreCase(st) || "COMPLETED".equalsIgnoreCase(st);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "DIRECT-" + dc.getId());
+                m.put("id", dc.getId());
+                m.put("source", "DIRECT_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", "BRAND_DIRECT_HIRE");
+                m.put("relatedModule", "BRAND_DIRECT_HIRE");
+                m.put("relatedRecordId", dc.getCampaignId() != null ? dc.getCampaignId() : dc.getId());
+                m.put("title", "Direct Hire Contract (" + code + ")");
+                m.put("firstPartyId", dc.getBrandId());
+                m.put("firstPartyName", brandName);
+                m.put("firstPartyRole", "BRAND");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", dc.getProfessionalId());
+                m.put("secondPartyName", nvl(dc.getProfessionalName()));
+                m.put("secondPartyRole", "PROFESSIONAL");
+                m.put("secondPartyEmail", "");
+                m.put("serviceDetails", notBlank(dc.getUsageRights()) ? ("Usage Rights: " + dc.getUsageRights()) : "Direct Hire Collaboration");
+                m.put("termsAndConditions", nvl(dc.getContractTerms()));
+                m.put("agreedAmount", dc.getAgreedRateInr() != null ? dc.getAgreedRateInr() : BigDecimal.ZERO);
+                m.put("contractStatus", st);
+                m.put("acceptedByFirstParty", true);
+                m.put("acceptedBySecondParty", secondSigned);
+                m.put("firstPartySignedAt", dc.getGeneratedAt() != null ? dc.getGeneratedAt().toString() : "");
+                m.put("secondPartySignedAt", dc.getAcceptedAt() != null ? dc.getAcceptedAt().toString() : "");
+                m.put("firstPartySignatureName", brandName);
+                m.put("secondPartySignatureName", secondSigned ? nvl(dc.getProfessionalName()) : "");
+                m.put("acceptedAt", dc.getAcceptedAt() != null ? dc.getAcceptedAt().toString() : "");
+                m.put("createdAt", dc.getGeneratedAt() != null ? dc.getGeneratedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 5. ArtistContract records (Casting Studio ↔ Artist)
+        if (artistContractRepository != null) {
+            artistContractRepository.findAll().forEach(ac -> {
+                String code = "CAST-" + ac.getId();
+                if (!seenNumbers.add(code)) return;
+                String companyName = castingCompanyRepository.findById(ac.getCompanyId())
+                        .map(co -> nvl(co.getCompanyName())).orElse("Casting Studio #" + ac.getCompanyId());
+                String projectTitle = castingProjectRepository.findById(ac.getProjectId())
+                        .map(pr -> nvl(pr.getProjectTitle())).orElse("Project #" + ac.getProjectId());
+                String st = nvl(ac.getContractStatus()).toUpperCase(Locale.ROOT);
+                boolean actorSigned = ac.getActorSignedAt() != null || notBlank(ac.getActorSignatureData()) || "SIGNED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "CASTING-" + ac.getId());
+                m.put("id", ac.getId());
+                m.put("source", "CASTING_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", "CASTING_ARTIST");
+                m.put("relatedModule", "CASTING_CONTRACT");
+                m.put("relatedRecordId", ac.getId());
+                m.put("title", notBlank(ac.getContractTitle()) ? ac.getContractTitle() : ("Casting Contract — " + projectTitle));
+                m.put("firstPartyId", ac.getCompanyId());
+                m.put("firstPartyName", companyName);
+                m.put("firstPartyRole", "CASTING");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", ac.getArtistId());
+                m.put("secondPartyName", notBlank(ac.getActorSignatureName()) ? ac.getActorSignatureName() : ("Artist #" + ac.getArtistId()));
+                m.put("secondPartyRole", notBlank(ac.getRoleName()) ? ac.getRoleName() : "ARTIST");
+                m.put("secondPartyEmail", "");
+                m.put("serviceDetails", projectTitle + (notBlank(ac.getRoleName()) ? " • Role: " + ac.getRoleName() : "") + (notBlank(ac.getShootingDates()) ? " • Dates: " + ac.getShootingDates() : ""));
+                m.put("termsAndConditions", notBlank(ac.getWorkingConditions()) ? ac.getWorkingConditions() : nvl(ac.getNotes()));
+                m.put("paymentTerms", nvl(ac.getPaymentTerms()));
+                m.put("agreedAmount", ac.getCompensationAmount() != null ? ac.getCompensationAmount() : BigDecimal.ZERO);
+                m.put("startDate", ac.getStartDate() != null ? ac.getStartDate().toString() : "");
+                m.put("endDate", ac.getEndDate() != null ? ac.getEndDate().toString() : "");
+                m.put("contractStatus", st);
+                m.put("acceptedByFirstParty", true);
+                m.put("acceptedBySecondParty", actorSigned);
+                m.put("firstPartySignedAt", ac.getCreatedAt() != null ? ac.getCreatedAt().toString() : "");
+                m.put("secondPartySignedAt", ac.getActorSignedAt() != null ? ac.getActorSignedAt().toString() : "");
+                m.put("firstPartySignatureName", companyName);
+                m.put("secondPartySignatureName", notBlank(ac.getActorSignatureName()) ? ac.getActorSignatureName() : "");
+                m.put("secondPartySignatureData", nvl(ac.getActorSignatureData()));
+                m.put("acceptedAt", ac.getActorSignedAt() != null ? ac.getActorSignedAt().toString() : "");
+                m.put("createdAt", ac.getCreatedAt() != null ? ac.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        out.sort((a, b) -> String.valueOf(b.getOrDefault("createdAt", "")).compareTo(String.valueOf(a.getOrDefault("createdAt", ""))));
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getAccountActivity(Long userId, String email) {
+        UserAccount u = null;
+        if (userId != null) {
+            u = userAccountRepository.findById(userId).orElse(null);
+        }
+        if (u == null && notBlank(email)) {
+            u = userAccountRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
+        }
+        if (u == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found.");
+        }
+        final UserAccount account = u;
+        Long uid = account.getId();
+        String uEmail = nvl(account.getEmail());
+
+        List<Map<String, Object>> activities = new ArrayList<>();
+
+        eventRepository.findAll().stream()
+                .filter(e -> e.getOrganizer() != null && Objects.equals(e.getOrganizer().getId(), uid))
+                .forEach(e -> activities.add(Map.of(
+                        "category", "Event",
+                        "title", nvl(e.getEventName()),
+                        "subtitle", nvl(e.getCity()) + " • Budget ₹" + (e.getBudget() != null ? e.getBudget() : 0)
+                                + (e.getEventDate() != null ? " • Event: " + e.getEventDate() : ""),
+                        "status", nvl(e.getStatus()),
+                        "date", e.getCreatedAt() != null ? e.getCreatedAt().toString() : (e.getEventDate() != null ? e.getEventDate().toString() : ""),
+                        "updatedAt", e.getUpdatedAt() != null ? e.getUpdatedAt().toString() : ""
+                )));
+
+        brandCampaignRepository.findAll().stream()
+                .filter(c -> c.getBrand() != null && Objects.equals(c.getBrand().getId(), uid))
+                .forEach(c -> activities.add(Map.of(
+                        "category", "Brand Campaign",
+                        "title", nvl(c.getTitle()),
+                        "subtitle", "Code: " + nvl(c.getCampaignCode()) + " • Budget ₹" + (c.getTotalBudget() != null ? c.getTotalBudget() : 0),
+                        "status", nvl(c.getStatus()),
+                        "date", c.getCreatedAt() != null ? c.getCreatedAt().toString() : "",
+                        "updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : ""
+                )));
+
+        campaignParticipantRepository.findAll().stream()
+                .filter(cp -> cp.getProfessional() != null && Objects.equals(cp.getProfessional().getId(), uid))
+                .forEach(cp -> activities.add(Map.of(
+                        "category", "Brand Collaboration",
+                        "title", cp.getCampaign() != null ? nvl(cp.getCampaign().getTitle()) : "Campaign",
+                        "subtitle", "Role: Creator / Participant",
+                        "status", nvl(cp.getStatus()),
+                        "date", cp.getCreatedAt() != null ? cp.getCreatedAt().toString() : "",
+                        "updatedAt", cp.getUpdatedAt() != null ? cp.getUpdatedAt().toString() : ""
+                )));
+
+        if (notBlank(uEmail)) {
+            castingCompanyRepository.findByCompanyEmailIgnoreCase(uEmail).ifPresent(cc -> {
+                castingProjectRepository.findByCompanyIdOrderByPostedDateDescIdDesc(cc.getId()).forEach(p -> activities.add(Map.of(
+                        "category", "Casting Project",
+                        "title", nvl(p.getProjectTitle()),
+                        "subtitle", nvl(p.getProjectType()) + " • " + nvl(p.getProjectLanguage()),
+                        "status", nvl(p.getStatus()),
+                        "date", p.getPostedDate() != null ? p.getPostedDate().toString() : "",
+                        "updatedAt", ""
+                )));
+            });
+        }
+
+        venueRepository.findAll().stream()
+                .filter(v -> v.getVendor() != null && Objects.equals(v.getVendor().getId(), uid))
+                .forEach(v -> activities.add(Map.of(
+                        "category", "Venue Listing",
+                        "title", nvl(v.getVenueName()),
+                        "subtitle", nvl(v.getCity()) + " • ₹" + (v.getPricePerDay() != null ? v.getPricePerDay() : 0) + "/day",
+                        "status", !v.isActive() ? (v.isFlagged() ? "BLOCKED" : "SUSPENDED") : "ACTIVE",
+                        "date", v.getCreatedAt() != null ? v.getCreatedAt().toString() : "",
+                        "updatedAt", v.getUpdatedAt() != null ? v.getUpdatedAt().toString() : ""
+                )));
+
+        catServiceRepository.findAll().stream()
+                .filter(s -> s.getVendor() != null && Objects.equals(s.getVendor().getId(), uid))
+                .forEach(s -> activities.add(Map.of(
+                        "category", "Vendor Service",
+                        "title", nvl(s.getServiceName()),
+                        "subtitle", "Price ₹" + (s.getPrice() != null ? s.getPrice() : 0),
+                        "status", s.isActive() ? "ACTIVE" : "INACTIVE",
+                        "date", s.getCreatedAt() != null ? s.getCreatedAt().toString() : "",
+                        "updatedAt", s.getUpdatedAt() != null ? s.getUpdatedAt().toString() : ""
+                )));
+
+        if (audienceBookingRepository != null) {
+            audienceBookingRepository.findAll().stream()
+                    .filter(b -> b.getUserAccount() != null && Objects.equals(b.getUserAccount().getId(), uid))
+                    .forEach(b -> activities.add(Map.of(
+                            "category", nvl(b.getBookingType()),
+                            "title", nvl(b.getTitle()),
+                            "subtitle", "Audience / Event Pass",
+                            "status", nvl(b.getStatus()),
+                            "date", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "",
+                            "updatedAt", ""
+                    )));
+        }
+
+        if (professionalVideoRepository != null) {
+            professionalVideoRepository.findAll().stream()
+                    .filter(v -> v.getUser() != null && Objects.equals(v.getUser().getId(), uid))
+                    .forEach(v -> activities.add(Map.of(
+                            "category", "Uploaded Video",
+                            "title", nvl(v.getTitle()),
+                            "subtitle", "Professional Reel / Promo",
+                            "status", "PUBLISHED",
+                            "date", v.getUploadedAt() != null ? v.getUploadedAt().toString() : "",
+                            "updatedAt", ""
+                    )));
+        }
+
+        activities.sort((a, b) -> String.valueOf(b.getOrDefault("date", "")).compareTo(String.valueOf(a.getOrDefault("date", ""))));
+
+        List<Map<String, Object>> subscriptions = userSubscriptionRepository.findAll().stream()
+                .filter(s -> s.getUser() != null && Objects.equals(s.getUser().getId(), uid))
+                .sorted((a, b) -> {
+                    String ta = a.getCreatedAt() != null ? a.getCreatedAt().toString() : (a.getStartDate() != null ? a.getStartDate().toString() : "");
+                    String tb = b.getCreatedAt() != null ? b.getCreatedAt().toString() : (b.getStartDate() != null ? b.getStartDate().toString() : "");
+                    return tb.compareTo(ta);
+                })
+                .map(s -> Map.<String, Object>of(
+                        "planName", s.getPlan() != null ? nvl(s.getPlan().getPlanName()) : "Plan",
+                        "status", nvl(s.getStatus()),
+                        "totalPaid", s.getTotalPaid() != null ? s.getTotalPaid() : BigDecimal.ZERO,
+                        "startDate", s.getStartDate() != null ? s.getStartDate().toString() : "",
+                        "endDate", s.getEndDate() != null ? s.getEndDate().toString() : "",
+                        "createdAt", s.getCreatedAt() != null ? s.getCreatedAt().toString() : (s.getStartDate() != null ? s.getStartDate().toString() : "")
+                ))
+                .toList();
+
+        List<Map<String, Object>> payments = new ArrayList<>();
+        platformPaymentRepository.findAll().stream()
+                .filter(p -> (p.getPayer() != null && Objects.equals(p.getPayer().getId(), uid))
+                        || (p.getReceiver() != null && Objects.equals(p.getReceiver().getId(), uid)))
+                .forEach(p -> payments.add(Map.of(
+                        "ref", nvl(p.getTransactionReference()),
+                        "module", nvl(p.getRelatedModule()),
+                        "amount", p.getPaidAmount() != null ? p.getPaidAmount() : (p.getTotalAmount() != null ? p.getTotalAmount() : BigDecimal.ZERO),
+                        "status", nvl(p.getPaymentStatus()),
+                        "description", nvl(p.getDescription()),
+                        "createdAt", p.getCreatedAt() != null ? p.getCreatedAt().toString() : (p.getPaymentDate() != null ? p.getPaymentDate().toString() : "")
+                )));
+        if (notBlank(uEmail)) {
+            razorpayTransactionRepository.findAll().stream()
+                    .filter(t -> uEmail.equalsIgnoreCase(nvl(t.getPayerEmail())))
+                    .forEach(t -> payments.add(Map.of(
+                            "ref", nvl(t.getInternalTxnRef()),
+                            "module", nvl(t.getModuleType()),
+                            "amount", t.getAmountInr() != null ? t.getAmountInr() : BigDecimal.ZERO,
+                            "status", nvl(t.getStatus()),
+                            "description", "Razorpay " + nvl(t.getRazorpayOrderId()),
+                            "createdAt", t.getCreatedAt() != null ? t.getCreatedAt().toString() : ""
+                    )));
+        }
+        payments.sort((a, b) -> String.valueOf(b.getOrDefault("createdAt", "")).compareTo(String.valueOf(a.getOrDefault("createdAt", ""))));
+
+        List<Map<String, Object>> auditLogs = auditLogService.listLogs(null, uid).stream()
+                .limit(20)
+                .map(l -> Map.<String, Object>of(
+                        "action", nvl(String.valueOf(l.getOrDefault("actionType", ""))),
+                        "module", nvl(String.valueOf(l.getOrDefault("module", ""))),
+                        "notes", nvl(String.valueOf(l.getOrDefault("notes", ""))),
+                        "createdAt", nvl(String.valueOf(l.getOrDefault("createdAt", "")))
+                ))
+                .toList();
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("account", toSafeUserMap(account));
+        out.put("activities", activities);
+        out.put("subscriptions", subscriptions);
+        out.put("payments", payments);
+        out.put("auditLogs", auditLogs);
+        return out;
+    }
+
     private Map<String, Object> toSafeUserMap(UserAccount u) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", u.getId());
@@ -700,8 +1348,15 @@ public class AdminMonitoringService {
         m.put("verificationStatus", u.getVerificationStatus() == null ? "APPROVED" : u.getVerificationStatus().name());
         m.put("suspended", u.isSuspended());
         m.put("accountStatus", u.isSuspended() ? "SUSPENDED" : "ACTIVE");
-        m.put("documentType", u.getDocumentType());
-        m.put("documentNumber", u.getDocumentNumber());
+        boolean isProOrUser = u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER || u.getRole() == UserRole.USER;
+        String docFile = !isProOrUser && notBlank(u.getDocumentFileName()) ? u.getDocumentFileName().trim() : "";
+        m.put("documentType", !isProOrUser ? nvl(u.getDocumentType()) : "");
+        m.put("documentNumber", !isProOrUser ? nvl(u.getDocumentNumber()) : "");
+        m.put("documentFileName", docFile);
+        m.put("documentUrl", !docFile.isEmpty() ? ("/api/admin/verifications/" + u.getId() + "/document") : "");
+        String photoUrl = PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName());
+        m.put("profilePhotoUrl", photoUrl != null ? photoUrl : "");
+        m.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt().toString() : "");
         return m;
     }
 

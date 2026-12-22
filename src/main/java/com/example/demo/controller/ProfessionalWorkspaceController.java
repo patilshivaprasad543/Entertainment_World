@@ -398,7 +398,7 @@ public class ProfessionalWorkspaceController {
                 return active.getPlan().getPlanName();
             }
         }
-        return "Professional Free";
+        return "Professional Basic";
     }
 
     @GetMapping("/company-promos")

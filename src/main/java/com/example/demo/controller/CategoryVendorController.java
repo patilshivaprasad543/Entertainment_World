@@ -215,8 +215,11 @@ public class CategoryVendorController {
     }
 
     @GetMapping("/invoices")
-    public List<Map<String, Object>> listInvoices(HttpServletRequest request) {
-        return categoryVendorService.listInvoices(sessionAuthService.requireUser(request, UserRole.VENDOR));
+    public List<Map<String, Object>> listInvoices(
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
+            HttpServletRequest request
+    ) {
+        return categoryVendorService.listInvoices(sessionAuthService.requireUser(request, UserRole.VENDOR), requesterRole);
     }
 
     @PostMapping("/invoices")

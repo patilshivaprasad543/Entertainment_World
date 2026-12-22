@@ -21,6 +21,9 @@ public class CastingPost {
     @Column(name = "casting_company_id", nullable = false)
     private Long castingCompanyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     @Column(name = "project_id")
     private Long projectId;
 
@@ -97,6 +100,8 @@ public class CastingPost {
     public Long getId() { return id; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
     public String getProjectTitle() { return projectTitle; }

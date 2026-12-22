@@ -130,6 +130,7 @@
             (data) => {
                 const savedPhoto = data.profilePhotoUrl || '';
                 const effectiveRole = data.role || curRole;
+                try { sessionStorage.setItem('ew_tab_portal_role', String(effectiveRole || '').toUpperCase()); } catch (_) {}
 
                 sessionStorage.setItem(`ew_session_${effectiveRole}`, JSON.stringify({
                     fullName: data.fullName,
@@ -147,7 +148,9 @@
                     sessionStorage.setItem('ew_active_user', JSON.stringify(brandSession));
                     localStorage.setItem('ew_active_user', JSON.stringify(brandSession));
                 }
-                showStatus(data.message, 'success');
+                if (curRole !== 'ADMIN') {
+                    showStatus(data.message, 'success');
+                }
                 if (curRole === 'BRAND') window.location.replace(data.redirectUrl);
                 else window.location.href = data.redirectUrl;
             }

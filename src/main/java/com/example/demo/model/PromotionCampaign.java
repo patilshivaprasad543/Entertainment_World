@@ -19,6 +19,9 @@ public class PromotionCampaign {
     @Column(nullable = false)
     private Long castingCompanyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     private Long projectId;
 
     @Column(nullable = false, length = 200)
@@ -68,6 +71,8 @@ public class PromotionCampaign {
     public void setCampaignCode(String campaignCode) { this.campaignCode = campaignCode; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
     public String getMovieTitle() { return movieTitle; }
