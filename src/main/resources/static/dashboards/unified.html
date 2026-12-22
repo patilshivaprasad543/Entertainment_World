@@ -1397,6 +1397,10 @@
             </section>
 
             <!-- 4. My Applications -->
+            <section class="ew-view" data-view-panel="offers-deals">
+                <div id="pro-offers-deals-module"></div>
+            </section>
+
             <section class="ew-view" data-view-panel="applications">
                 <div class="ew-page-header ew-apps-header">
                     <div>
@@ -2298,6 +2302,15 @@
                     <span>Brand Promotions</span>
                 </button>
 
+                <button type="button" class="ew-nav-item" data-view="offers-deals">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                        <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                    </svg>
+                    <span>Offers &amp; Deals</span>
+                    <span id="offers-deals-nav-badge" class="ew-nav-badge" hidden>0</span>
+                </button>
+
                 <div class="ew-nav-group-label">Contracts &amp; Payments</div>
                 <button type="button" class="ew-nav-item" data-view="contracts">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -2668,7 +2681,7 @@
     <script id="ew-unified-boot" src="/js/unified-dashboard-boot.js?v=6"
         data-common-before="/js/dashboard.js?v=7"
         data-user-scripts="/js/users-dashboard.js?v=47"
-        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=71,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=18,/js/professional-brand-promotions.js?v=5,/js/professional-brand-contracts.js?v=13,/js/professional-modules.js?v=4"
+        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=72,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=18,/js/professional-brand-promotions.js?v=5,/js/professional-brand-contracts.js?v=13,/js/professional-modules.js?v=4,/js/offer-poster-card.js?v=5,/js/deals-for-you.js?v=7"
         data-common-after="/js/shared-platform-hub.js?v=40,/js/ai-chatbot.js?v=4"></script>
     <script>
         (() => {

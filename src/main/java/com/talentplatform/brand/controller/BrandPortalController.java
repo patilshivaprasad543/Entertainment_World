@@ -690,6 +690,17 @@ public class BrandPortalController {
         } else {
             request.setCampaignTitle(request.getCampaignTitle().trim());
         }
+        // Prevent duplicate active invitations for the same professional and project
+        boolean dupExists = requests.findByBrandId(brandId).stream()
+                .filter(existing -> Objects.equals(existing.getTalentId(), request.getTalentId()))
+                .filter(existing -> existing.getStatus() == HireRequestStatus.PENDING_RESPONSE
+                        || existing.getStatus() == HireRequestStatus.NEGOTIATING)
+                .anyMatch(existing -> (request.getCampaignId() != null && Objects.equals(existing.getCampaignId(), request.getCampaignId()))
+                        || (existing.getCampaignTitle() != null && existing.getCampaignTitle().equalsIgnoreCase(request.getCampaignTitle())));
+        if (dupExists) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "An active invitation already exists for this professional and project.");
+        }
         if (request.getWorkMode() == null || request.getWorkMode().isBlank()) {
             request.setWorkMode("Remote");
         } else {
@@ -797,6 +808,40 @@ public class BrandPortalController {
         return saved;
     }
 
+    @PutMapping("/{brandId}/requests/{requestId}")
+    public HireRequest updatePendingInvitation(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("requestId") Long requestId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest httpRequest
+    ) {
+        accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
+        HireRequest req = requests.findById(requestId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation not found."));
+        if (!Objects.equals(req.getBrandId(), brandId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (req.getStatus() != HireRequestStatus.PENDING_RESPONSE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending invitations can be edited before the professional responds.");
+        }
+        if (body.get("campaignId") != null && !String.valueOf(body.get("campaignId")).isBlank()) {
+            try { req.setCampaignId(Long.valueOf(String.valueOf(body.get("campaignId")))); } catch (Exception ignored) {}
+        }
+        if (body.get("campaignTitle") != null && !String.valueOf(body.get("campaignTitle")).isBlank()) {
+            req.setCampaignTitle(String.valueOf(body.get("campaignTitle")).trim());
+        }
+        if (body.get("message") != null) req.setMessage(String.valueOf(body.get("message")).trim());
+        if (body.get("deliverables") != null) req.setDeliverables(String.valueOf(body.get("deliverables")).trim());
+        if (body.get("workMode") != null) req.setWorkMode(String.valueOf(body.get("workMode")).trim());
+        if (body.get("collaborationCategory") != null) req.setCollaborationCategory(String.valueOf(body.get("collaborationCategory")).trim());
+        if (body.get("paymentStructure") != null) req.setPaymentStructure(String.valueOf(body.get("paymentStructure")).trim());
+        if (body.containsKey("contractRequired")) req.setContractRequired(Boolean.parseBoolean(String.valueOf(body.get("contractRequired"))));
+        if (body.containsKey("requiresPhysicalShipment")) req.setRequiresPhysicalShipment(Boolean.parseBoolean(String.valueOf(body.get("requiresPhysicalShipment"))));
+        if (body.get("categoryDetailsJson") != null) req.setCategoryDetailsJson(String.valueOf(body.get("categoryDetailsJson")));
+        if (body.get("workflowStateJson") != null) req.setWorkflowStateJson(String.valueOf(body.get("workflowStateJson")));
+        if (body.get("budget") != null && !String.valueOf(body.get("budget")).isBlank()) {
+            try { req.setBudget(new BigDecimal(String.valueOf(body.get("budget")).replace(",", "").trim())); } catch (Exception ignored) {}
+        }
+        return requests.save(req);
+    }
+
     @PutMapping("/{brandId}/requests/{requestId}/draft")
     public HireRequest attachDraft(@PathVariable("brandId") Long brandId, @PathVariable("requestId") Long requestId, @RequestBody Map<String, String> body, HttpServletRequest httpRequest) {
         accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
@@ -837,6 +882,22 @@ public class BrandPortalController {
                 request.setStatus(HireRequestStatus.valueOf(nextStatus));
             } catch (IllegalArgumentException ignored) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status: " + nextStatus);
+            }
+        }
+
+        // Auto-transition to COMPLETED when payment is released/paid, or when draft is approved on a barter/zero-budget deal
+        String wfRaw = request.getWorkflowStateJson();
+        if (wfRaw != null && !wfRaw.isBlank()) {
+            String wfUpper = wfRaw.toUpperCase(Locale.ROOT).replace(" ", "");
+            boolean payDone = wfUpper.contains("\"PAYOUTRELEASED\":TRUE")
+                    || wfUpper.contains("\"PAYMENTSTATUS\":\"PAID\"")
+                    || wfUpper.contains("\"PAYMENTSTATUS\":\"RELEASED\"");
+            boolean draftApproved = wfUpper.contains("\"DRAFTSTATUS\":\"APPROVED\"")
+                    || wfUpper.contains("\"DRAFTAPPROVED\":TRUE");
+            boolean isZeroOrBarter = "PRODUCT_BARTER".equalsIgnoreCase(request.getPaymentStructure())
+                    || (request.getAgreedBudget() != null && request.getAgreedBudget().compareTo(BigDecimal.ZERO) <= 0);
+            if ((payDone || (draftApproved && isZeroOrBarter)) && request.getStatus() != HireRequestStatus.COMPLETED) {
+                request.setStatus(HireRequestStatus.COMPLETED);
             }
         }
 
@@ -1383,6 +1444,13 @@ public class BrandPortalController {
         String status = body.getOrDefault("status", "SHORTLISTED").trim().toUpperCase(Locale.ROOT);
         if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
+        }
+        if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(java.math.BigDecimal.ZERO) <= 0)
+                && pitch.getCampaignId() != null) {
+            campaigns.findById(pitch.getCampaignId())
+                    .map(Campaign::getBudgetPerTalent)
+                    .filter(b -> b != null && b.compareTo(java.math.BigDecimal.ZERO) > 0)
+                    .ifPresent(pitch::setQuoteInr);
         }
         pitch.setStatus(status);
         BrandCampaignPitch saved = pitches.save(pitch);

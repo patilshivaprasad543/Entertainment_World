@@ -399,9 +399,117 @@
                     <span style="font-size:12px;font-weight:700;color:${mutedFg};">${esc(c.brandName || 'Brand Partner')}</span>
                     ${c.alreadyApplied
                         ? `<span style="display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;background:#dcfce7;color:#166534;">✓ Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
-                        : `<button type="button" class="btn-sm pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${fee}" style="padding:8px 18px;border-radius:999px;border:0;background:${isDarkText ? '#991b1b' : '#FFFFFF'};color:${isDarkText ? '#FFFFFF' : '#0F172A'};font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,0.18);">Apply Now →</button>`}
+                        : `<button type="button" class="btn-sm pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${fee}" data-title="${esc(c.title || 'Brand Campaign')}" style="padding:8px 18px;border-radius:999px;border:0;background:${isDarkText ? '#991b1b' : '#FFFFFF'};color:${isDarkText ? '#FFFFFF' : '#0F172A'};font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,0.18);">Apply Now →</button>`}
                 </div>
             </article>`;
+    }
+
+    function openApplyCampaignModal({ id, src, fee, title }) {
+        let modal = document.getElementById('pro-br-apply-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'pro-br-apply-modal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.innerHTML = `
+                <div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.28);font-family:inherit;color:#0f172a;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">
+                        <h3 id="pro-br-apply-modal-title" style="margin:0;font-size:1.05rem;">Apply to Campaign</h3>
+                        <button type="button" id="pro-br-apply-modal-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+                    </div>
+                    <form id="pro-br-apply-modal-form" style="display:flex;flex-direction:column;gap:12px;">
+                        <input type="hidden" id="pro-br-apply-id">
+                        <input type="hidden" id="pro-br-apply-src">
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Proposed Quote (₹) *
+                            <input id="pro-br-apply-quote" type="number" min="1" step="any" required style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.95rem;">
+                            <span id="pro-br-apply-budget-hint" style="font-size:0.78rem;font-weight:400;color:#64748b;"></span>
+                        </label>
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Concept Pitch / Message *
+                            <textarea id="pro-br-apply-msg" rows="3" required placeholder="Describe your creative angle and availability..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.9rem;resize:vertical;"></textarea>
+                        </label>
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Portfolio / Sample Video URL (optional)
+                            <input id="pro-br-apply-portfolio" type="url" placeholder="https://..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.9rem;">
+                        </label>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                            <button type="button" id="pro-br-apply-modal-cancel" class="btn-sm btn-secondary">Cancel</button>
+                            <button type="submit" id="pro-br-apply-modal-submit" class="btn-sm btn-primary">Submit Application</button>
+                        </div>
+                    </form>
+                </div>`;
+            document.body.appendChild(modal);
+
+            const closeModal = () => { modal.hidden = true; modal.style.display = 'none'; };
+            document.getElementById('pro-br-apply-modal-close')?.addEventListener('click', closeModal);
+            document.getElementById('pro-br-apply-modal-cancel')?.addEventListener('click', closeModal);
+            modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+
+            document.getElementById('pro-br-apply-modal-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const cid = document.getElementById('pro-br-apply-id').value;
+                const csrc = document.getElementById('pro-br-apply-src').value;
+                const quoteAmount = Number(document.getElementById('pro-br-apply-quote').value || 0);
+                const message = document.getElementById('pro-br-apply-msg').value.trim();
+                const portfolioUrl = document.getElementById('pro-br-apply-portfolio').value.trim();
+                const submitBtn = document.getElementById('pro-br-apply-modal-submit');
+                if (!Number.isFinite(quoteAmount) || quoteAmount <= 0) {
+                    showMsg('Please enter a valid Proposed Quote (₹) greater than 0.', true);
+                    return;
+                }
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    if (csrc === 'workflow') {
+                        await api(`/api/workflow/brand-campaigns/${cid}/pitch`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                quoteAmount,
+                                quoteInr: quoteAmount,
+                                proposedQuoteInr: quoteAmount,
+                                proposedFeeInr: quoteAmount,
+                                pitchMessage: message || 'Available for this brand campaign.',
+                                message: message || 'Available for this brand campaign.',
+                                portfolioUrl
+                            })
+                        });
+                    } else {
+                        await api(`/api/professional/campaigns/${cid}/apply`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                quoteAmount,
+                                expectedCompensation: quoteAmount,
+                                coverMessage: message || 'Available for this brand campaign.',
+                                portfolioReference: portfolioUrl
+                            })
+                        });
+                    }
+                    closeModal();
+                    showMsg('Applied to brand campaign!');
+                    await loadAll();
+                    window.EWProPlanSync?.refresh?.();
+                } catch (err) {
+                    showMsg(err.message, true);
+                    if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
+        const budgetVal = Number(fee || 0);
+        document.getElementById('pro-br-apply-modal-title').textContent = `Apply to Campaign: ${title || 'Brand Campaign'}`;
+        document.getElementById('pro-br-apply-id').value = id || '';
+        document.getElementById('pro-br-apply-src').value = src || 'workflow';
+        const quoteInput = document.getElementById('pro-br-apply-quote');
+        quoteInput.value = budgetVal > 0 ? String(budgetVal) : '';
+        document.getElementById('pro-br-apply-budget-hint').textContent = budgetVal > 0
+            ? `Listed campaign budget: ₹${budgetVal.toLocaleString('en-IN')}. Submit as-is or enter a custom counter-quote.`
+            : 'Enter your proposed fee in INR for this campaign.';
+        document.getElementById('pro-br-apply-msg').value = 'Available for this brand campaign.';
+        document.getElementById('pro-br-apply-portfolio').value = '';
+        modal.hidden = false;
+        modal.style.display = 'flex';
+        quoteInput.focus();
     }
 
     async function loadCampaigns() {
@@ -442,26 +550,13 @@
         box.innerHTML = merged.map(c => renderBrandPosterCard(c)).join('');
 
         box.querySelectorAll('.pro-br-apply').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                try {
-                    if (btn.dataset.src === 'workflow') {
-                        await api(`/api/workflow/brand-campaigns/${btn.dataset.id}/pitch`, {
-                            method: 'POST',
-                            body: JSON.stringify({ proposedFeeInr: Number(btn.dataset.fee || 0), message: 'Available for this brand campaign.' })
-                        });
-                    } else {
-                        await api(`/api/professional/campaigns/${btn.dataset.id}/apply`, {
-                            method: 'POST',
-                            body: JSON.stringify({ expectedCompensation: Number(btn.dataset.fee || 0), coverMessage: 'Available for this brand campaign.' })
-                        });
-                    }
-                    showMsg('Applied to brand campaign!');
-                    await loadAll();
-                    window.EWProPlanSync?.refresh?.();
-                } catch (err) {
-                    showMsg(err.message, true);
-                    if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
-                }
+            btn.addEventListener('click', () => {
+                openApplyCampaignModal({
+                    id: btn.dataset.id,
+                    src: btn.dataset.src,
+                    fee: Number(btn.dataset.fee || 0),
+                    title: btn.dataset.title || 'Brand Campaign'
+                });
             });
         });
     }

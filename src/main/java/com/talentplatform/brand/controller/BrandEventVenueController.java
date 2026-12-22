@@ -164,7 +164,7 @@ public class BrandEventVenueController {
             }
             if (!specLower.isEmpty()) {
                 String specStack = (rawSpec + " " + String.join(" ", specialties)
-                        + " " + listedVenues.stream().map(v -> v.get("venueCategory")).collect(Collectors.joining(" ")))
+                        + " " + listedVenues.stream().map(v -> String.valueOf(v.getOrDefault("venueCategory", ""))).collect(Collectors.joining(" ")))
                         .toLowerCase(Locale.ROOT);
                 if (!specStack.contains(specLower)) continue;
             }

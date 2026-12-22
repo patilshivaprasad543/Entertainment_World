@@ -5685,12 +5685,22 @@
             row.className = `ew-notif-item ${n.readFlag ? '' : 'unread'}`;
             const tsLabel = formatEventTimestamp(n.createdAt);
             row.innerHTML = `<strong>${escapeHtml(n.title)}</strong><div>${escapeHtml(n.message)}</div>${tsLabel ? `<div class="ew-app-meta" style="margin-top:4px;font-size:0.74rem;">${escapeHtml(tsLabel)}</div>` : ''}`;
-            if (!n.isAnnouncement && !n.readFlag) {
+            const isOfferNotif = String(n.type || '').toUpperCase() === 'BRAND_OFFER'
+                || String(n.targetTab || '').toLowerCase() === 'offers-deals'
+                || /offer\s*&?\s*deal/i.test(String(n.title || ''));
+            if (!n.isAnnouncement && (!n.readFlag || isOfferNotif)) {
                 row.style.cursor = 'pointer';
                 row.addEventListener('click', async () => {
-                    await api(`/api/module-notifications/${n.id}/read`, { method: 'POST' });
-                    state.notifications = await api('/api/module-notifications');
-                    renderNotifications();
+                    if (!n.readFlag) {
+                        await api(`/api/module-notifications/${n.id}/read`, { method: 'POST' }).catch(() => {});
+                        state.notifications = await api('/api/module-notifications').catch(() => state.notifications);
+                        renderNotifications();
+                    }
+                    if (isOfferNotif) {
+                        switchView('offers-deals');
+                        document.getElementById('notif-popover')?.setAttribute('hidden', '');
+                        document.getElementById('notif-panel')?.setAttribute('hidden', '');
+                    }
                 });
             }
             list.appendChild(row);

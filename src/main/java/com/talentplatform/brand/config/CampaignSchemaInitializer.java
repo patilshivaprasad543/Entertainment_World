@@ -32,7 +32,10 @@ public class CampaignSchemaInitializer implements ApplicationRunner {
                 "ALTER TABLE campaigns ADD COLUMN require_video_submission BIT(1) DEFAULT 0",
                 "ALTER TABLE campaigns ADD COLUMN video_aspect_ratio TEXT",
                 "ALTER TABLE campaigns ADD COLUMN video_max_duration TEXT",
-                "ALTER TABLE campaigns ADD COLUMN video_script_brief TEXT"
+                "ALTER TABLE campaigns ADD COLUMN video_script_brief TEXT",
+                "UPDATE brand_campaign_pitches p INNER JOIN campaigns c ON p.campaign_id = c.id SET p.quote_inr = c.budget_per_talent WHERE (p.quote_inr IS NULL OR p.quote_inr <= 0) AND c.budget_per_talent IS NOT NULL AND c.budget_per_talent > 0",
+                "UPDATE slot_applications a INNER JOIN role_slots s ON a.slot_id = s.id SET a.proposed_quote_inr = s.rate_inr WHERE (a.proposed_quote_inr IS NULL OR a.proposed_quote_inr <= 0) AND s.rate_inr IS NOT NULL AND s.rate_inr > 0",
+                "UPDATE hire_requests SET status = 'COMPLETED' WHERE status <> 'COMPLETED' AND workflow_state_json IS NOT NULL AND (REPLACE(UPPER(workflow_state_json),' ','') LIKE '%\"PAYOUTRELEASED\":TRUE%' OR REPLACE(UPPER(workflow_state_json),' ','') LIKE '%\"PAYMENTSTATUS\":\"RELEASED\"%' OR REPLACE(UPPER(workflow_state_json),' ','') LIKE '%\"PAYMENTSTATUS\":\"PAID\"%' OR (UPPER(payment_structure) = 'PRODUCT_BARTER' AND REPLACE(UPPER(workflow_state_json),' ','') LIKE '%\"DRAFTSTATUS\":\"APPROVED\"%'))"
         );
         for (String sql : statements) {
             try {

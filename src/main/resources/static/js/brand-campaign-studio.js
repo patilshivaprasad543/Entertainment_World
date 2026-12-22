@@ -13,6 +13,7 @@
         campaigns: [],
         uploadedBgUrl: '',
         activeCampaignId: null,
+        activeCampaignBudget: 0,
         activeTab: 'ALL'
     };
 
@@ -168,7 +169,7 @@
             : (opts.actionsHtml || `
                 <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
                     <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="flex:1;padding:8px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:1px solid rgba(15,23,42,0.12);border-radius:999px;font-weight:700;">✎ Edit</button>
-                    <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" style="flex:1.4;padding:8px 12px;font-size:12px;background:#FFFFFF;color:#0F172A;border-radius:999px;font-weight:800;">View Campaign Details →</button>
+                    <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" data-budget="${esc(fee)}" style="flex:1.4;padding:8px 12px;font-size:12px;background:#FFFFFF;color:#0F172A;border-radius:999px;font-weight:800;">View Campaign Details →</button>
                 </div>`);
 
         const titleSize = template === 'spotlight' ? '23px' : '22px';
@@ -462,6 +463,24 @@
         }
     }
 
+    function resolveApplicantQuote(p) {
+        const candidates = [
+            p?.quoteAmount,
+            p?.quoteInr,
+            p?.quote,
+            p?.proposedQuote,
+            p?.proposedQuoteInr,
+            p?.campaignBudget,
+            state.activeCampaignBudget,
+            state.campaigns.find(c => String(c.id) === String(p?.campaignId ?? state.activeCampaignId))?.budgetPerTalent
+        ];
+        for (const val of candidates) {
+            const num = Number(val);
+            if (Number.isFinite(num) && num > 0) return num;
+        }
+        return 0;
+    }
+
     async function loadApplicants() {
         const box = document.getElementById('bcs-applicants-list');
         if (!box || !state.activeCampaignId) return;
@@ -472,7 +491,7 @@
                     <div>
                         <strong>${esc(p.applicantName)}</strong> <span class="muted" style="font-size:12px;">(${esc(p.applicantRole)} · ${esc(p.status)})</span>
                         <div style="font-size:12.5px;color:#334155;margin-top:3px;">${esc(p.pitchMessage || '')}</div>
-                        <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(p.quoteInr)}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
+                        <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(resolveApplicantQuote(p))}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${p.status === 'APPLIED' ? `<button type="button" class="button secondary bcs-shortlist-btn" data-pid="${esc(p.id)}">Shortlist</button>` : ''}
@@ -606,12 +625,18 @@
         if (applyBtn) {
             document.getElementById('bcs-apply-cid').value = applyBtn.dataset.id;
             document.getElementById('bcs-apply-title').textContent = `Apply: ${applyBtn.dataset.title}`;
+            const matched = state.campaigns.find(c => String(c.id) === String(applyBtn.dataset.id));
+            const defaultBudget = Number(applyBtn.dataset.budget || matched?.budgetPerTalent || 0);
+            const quoteInput = document.getElementById('bcs-apply-quote');
+            if (quoteInput && defaultBudget > 0) quoteInput.value = String(defaultBudget);
             document.getElementById('bcs-apply-modal').hidden = false;
             return;
         }
         const appDrawerBtn = e.target.closest('.bcs-applicants-btn');
         if (appDrawerBtn) {
             state.activeCampaignId = appDrawerBtn.dataset.id;
+            const matched = state.campaigns.find(c => String(c.id) === String(appDrawerBtn.dataset.id));
+            state.activeCampaignBudget = Number(appDrawerBtn.dataset.budget || matched?.budgetPerTalent || 0);
             state.activeTab = 'ALL';
             document.getElementById('bcs-drawer-title').textContent = `Applicants: ${appDrawerBtn.dataset.title}`;
             document.getElementById('bcs-applicants-drawer').hidden = false;
@@ -651,7 +676,9 @@
                 body: JSON.stringify({
                     conceptPitch: document.getElementById('bcs-apply-pitch').value.trim(),
                     sampleVideoUrl: document.getElementById('bcs-apply-url').value.trim(),
+                    quoteAmount: Number(document.getElementById('bcs-apply-quote').value || 0),
                     proposedQuoteInr: Number(document.getElementById('bcs-apply-quote').value || 0),
+                    quoteInr: Number(document.getElementById('bcs-apply-quote').value || 0),
                     availabilityConfirmed: document.getElementById('bcs-apply-avail').checked
                 })
             });

@@ -1791,8 +1791,8 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
           <span>Require E-Sign Digital Contract <span id="ewSendInviteContractHint" class="muted" style="font-weight:400">(auto-generates a structured scope/IP/exclusivity contract upon sending)</span></span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
-          <input type="checkbox" name="gstApplicable" id="ewSendInviteGst" checked style="width:auto">
-          <span>Include 18% GST on Payout <span class="muted" style="font-weight:400">(uncheck for 0% GST / unregistered)</span></span>
+          <input type="checkbox" name="gstApplicable" id="ewSendInviteGst" style="width:auto">
+          <span>GST Applicable on this transaction <span class="muted" style="font-weight:400">(tax treatment depends on actual transaction rules)</span></span>
         </label>
       </div>
       <label class="field">Invitation Message
@@ -2311,6 +2311,9 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 </section>
 <section id="page-brand-promotions" hidden>
     <div id="brand-promotions-root"></div>
+</section>
+<section id="page-collaborations" hidden>
+    <div id="brand-collaborations-root"></div>
 </section>
 <section id="page-contracts" hidden>
   <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px">
@@ -3480,7 +3483,8 @@ const NAV_GROUPS={
   promotions:{label:'Brand Promotion',defaultPage:'brand-promotions',tabs:[
     {page:'brand-promotions',label:'Promotion Posts',feature:'PROJECT_POST',badgeId:'sidebarBrandPromoCount'},
     {page:'promo-videos',label:'Videos',badgeId:'sidebarPromoVideoCount'},
-    {page:'offers-deals',label:'Offers & Deals',badgeId:'sidebarOffersDealsCount'}
+    {page:'offers-deals',label:'Offers & Deals',badgeId:'sidebarOffersDealsCount'},
+    {page:'collaborations',label:'Collaborations',badgeId:'sidebarCollabsCount'}
   ]},
   events:{label:'Events',defaultPage:'events-venues',tabs:[
     {page:'events-venues',label:'Events & Venues (Search & Approve)',badgeId:'sidebarEventVenueCount'},
@@ -3502,11 +3506,11 @@ const NAV_GROUPS={
     {page:'billing',label:'Payments & Escrow'}
   ]}
 };
-const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','brand-promotions':'promotions','promo-videos':'promotions','offers-deals':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
+const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','brand-promotions':'promotions','promo-videos':'promotions','offers-deals':'promotions','collaborations':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
 function syncCollabUnreadBadge(){const msgCnt=Math.max(0,Number($('#sidebarMessageCount')?.textContent||0));const notifCnt=Math.max(0,Number($('#sidebarNotificationCount')?.textContent||0));const total=msgCnt+notifCnt;const badge=$('#sidebarCollabUnreadBadge');if(badge){badge.textContent=String(total);badge.hidden=total<=0}const msgTabBadge=$('#workspaceSubTabs [data-page="messages"] .subtab-badge');if(msgTabBadge)msgTabBadge.textContent=String(msgCnt);const reqTabBadge=$('#workspaceSubTabs [data-page="requests"] .subtab-badge');if(reqTabBadge)reqTabBadge.textContent=String(notifCnt);const invTabBadge=$('#workspaceSubTabs [data-page="invitations"] .subtab-badge');if(invTabBadge)invTabBadge.textContent=String(Number($('#sidebarInvitationCount')?.textContent||0))}
-function renderWorkspaceSubTabs(activePage){const bar=$('#workspaceSubTabs');if(!bar)return;const group=PAGE_TO_GROUP[activePage];const cfg=group?NAV_GROUPS[group]:null;if(!cfg||!cfg.tabs||!cfg.tabs.length){bar.hidden=true;bar.innerHTML='';return}bar.hidden=false;bar.innerHTML=cfg.tabs.map(t=>{const isActive=t.page===activePage;const cnt=t.badgeId?Number($('#'+t.badgeId)?.textContent||0):null;const badgeHtml=cnt!==null?'<span class="subtab-badge">'+cnt+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(isActive?'true':'false')+'" class="subtab-pill'+(isActive?' is-active':'')+'" data-page="'+t.page+'"'+(t.feature?' data-feature="'+t.feature+'"':'')+'><span>'+t.label+'</span>'+badgeHtml+'</button>'}).join('');bar.querySelectorAll('.subtab-pill[data-page]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)))}
+function renderWorkspaceSubTabs(activePage){const bar=$('#workspaceSubTabs');if(!bar)return;const group=PAGE_TO_GROUP[activePage];const cfg=group?NAV_GROUPS[group]:null;if(!cfg||!cfg.tabs||!cfg.tabs.length){bar.hidden=true;bar.innerHTML='';return}bar.hidden=false;bar.innerHTML=cfg.tabs.map(t=>{const isActive=t.page===activePage;const domVal=t.badgeId&&$('#'+t.badgeId)?Number($('#'+t.badgeId).textContent||0):null;const cnt=t.badgeId==='sidebarCollabsCount'?(window.__ewCollabCount??domVal??0):(t.badgeId==='sidebarPastCollabCount'?(window.__ewPastCollabCount??domVal??0):domVal);const badgeHtml=cnt!==null?'<span class="subtab-badge">'+cnt+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(isActive?'true':'false')+'" class="subtab-pill'+(isActive?' is-active':'')+'" data-page="'+t.page+'"'+(t.feature?' data-feature="'+t.feature+'"':'')+'><span>'+t.label+'</span>'+badgeHtml+'</button>'}).join('');bar.querySelectorAll('.subtab-pill[data-page]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)))}
 function applyFeatureNavigation(){const subOk=Boolean(subscriptionSelected||window.__ewActiveTeamMember);document.querySelectorAll('.nav[data-nav-group],.nav[data-page],.module-card[data-page],.bd-action-card[data-page]').forEach(n=>{const pg=n.dataset.page||n.dataset.navTarget;const grp=n.dataset.navGroup;const feat=n.dataset.feature;const featOk=!feat||featureFlags[feat]!==false;const unlocked=(pg==='subscription'||grp==='billing')||(subOk&&featOk);n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — subscription required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Brand Promotion','collaborations':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='collaborations')window.EWBrandCollaborations?.load();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.navTarget||'overview')));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
@@ -4198,7 +4202,7 @@ async function loadChat(){
   }
 }
 let allCampaignPosts=[];
-function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><button type="button" class="button bcs-applicants-btn" style="padding:7px 12px;font-size:12px" data-id="'+c.id+'" data-title="'+esc(c.title)+'">View Applicants</button><button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-camp-cancel="'+c.id+'">Cancel</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form above to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
+function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><button type="button" class="button bcs-applicants-btn" style="padding:7px 12px;font-size:12px" data-id="'+c.id+'" data-title="'+esc(c.title)+'" data-budget="'+esc(c.budgetPerTalent??c.budgetAmount??0)+'">View Applicants</button><button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-camp-cancel="'+c.id+'">Cancel</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form above to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
 }
 async function loadCampaigns(){try{allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);renderCampaignPosts()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#campaignProfFilter')?.addEventListener('change',renderCampaignPosts);
@@ -5100,7 +5104,7 @@ async function loadMyInvitations(opts){
                     +(acceptedDateStr?'<span><strong>Accepted Date:</strong> '+esc(acceptedDateStr)+'</span>':'')
                     +'</div>'
                     +'<div class="card-actions">'
-                    +'<button type="button" class="button" data-inv-manage-promos="'+r.id+'">Manage in Brand Promotions &rarr;</button>'
+                    +'<button type="button" class="button" data-inv-manage-promos="'+r.id+'">Manage Collaboration &rarr;</button>'
                     +'<button type="button" class="button secondary" data-inv-detail="'+r.id+'">View Details</button>'
                     +'<button type="button" class="button secondary" data-inv-message="'+r.talentId+'">💬 Message</button>'
                     +'</div></article>';
@@ -5130,7 +5134,7 @@ async function loadMyInvitations(opts){
                 +(msgPreview?'<p class="muted" style="font-size:13px;margin:0"><strong>Initial Message:</strong> '+esc(msgPreview)+'</p>':'')
                 +'<div class="card-actions">'
                 +(isNegotiating?'<button class="button" data-inv-review-counter="'+r.id+'">Review Counter-Offer</button>':'')
-                +(canAct&&!isNegotiating?'<button class="button" data-inv-accept="'+r.id+'">Accept</button>':'')
+                +(canAct&&!isNegotiating?'<button class="button secondary" data-inv-edit="'+r.id+'">✎ Edit Invitation</button>':'')
                 +(canAct?'<button class="button secondary" data-inv-withdraw="'+r.id+'">Withdraw Invite</button>':'')
                 +(canResend?'<button class="button" data-inv-resend="'+r.id+'">↻ Resend</button>':'')
                 +'<button class="button secondary" data-inv-detail="'+r.id+'">View Details</button>'
@@ -5158,10 +5162,17 @@ async function loadMyInvitations(opts){
             document.querySelectorAll('.inv-more-menu').forEach(m=>{m.hidden=true;});
             menu.hidden=!wasHidden;
         });
-        box.querySelectorAll('[data-inv-manage-promos]').forEach(b=>b.onclick=()=>{
+        box.querySelectorAll('[data-inv-manage-promos]').forEach(b=>b.onclick=(e)=>{
+            e.stopPropagation();
             const invId=b.dataset.invManagePromos;
-            setPage('brand-promotions');
-            setTimeout(()=>window.EW_BRAND_PROMOS?.focusInvitation?.(invId),80);
+            setPage('collaborations');
+            setTimeout(()=>{if(window.EWBrandCollaborations?.focus)window.EWBrandCollaborations.focus(invId);},60);
+        });
+        box.querySelectorAll('[data-inv-edit]').forEach(b=>b.onclick=(e)=>{
+            e.stopPropagation();
+            const req=reqs.find(x=>String(x.id)===String(b.dataset.invEdit));
+            const t=req?talentMap.get(String(req.talentId)):null;
+            if(req&&window.EWInviteWizard){window.EWInviteWizard.openEdit(req,t);}
         });
         box.querySelectorAll('[data-inv-review-counter]').forEach(b=>b.onclick=()=>{
             const req=reqs.find(x=>String(x.id)===String(b.dataset.invReviewCounter));
@@ -6309,6 +6320,10 @@ function populateInviteCampaignSelect(sel, camps) {
 }
 
 async function openSendInviteModal(talentId, triggerBtn) {
+  if (window.EWInviteWizard) {
+    window.EWInviteWizard.open(talentId, triggerBtn);
+    return;
+  }
   activeInviteTalentId = Number(talentId);
   activeInviteTriggerBtn = triggerBtn || null;
   if (!allTalents.length) {
@@ -9027,6 +9042,11 @@ if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{
   <script src="/js/brand-events-venues.js?v=8"></script>
   <script src="/js/brand-sponsorships.js?v=6"></script>
   <script src="/js/brand-campaign-studio.js?v=5"></script>
+<script src="/js/offer-poster-card.js?v=5"></script>
+<script src="/js/brand-offers-deals.js?v=6"></script>
+<script src="/js/brand-invite-wizard.js?v=1"></script>
+<script src="/js/brand-project-workspace.js?v=4"></script>
+<script src="/js/brand-collaborations.js?v=5"></script>
   <script src="/js/brand-unified-contracts.js?v=2"></script>
 <script src="/js/brand-billing-redesign.js?v=4"></script>
 <script src="/js/brand-analytics-redesign.js?v=1"></script>

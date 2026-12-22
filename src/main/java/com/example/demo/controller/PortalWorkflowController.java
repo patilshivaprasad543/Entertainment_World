@@ -417,16 +417,27 @@ public class PortalWorkflowController {
         pitch.setApplicantName(name);
         pitch.setApplicantEmail(user.getEmail());
         pitch.setApplicantRole(user.getRole().name());
-        pitch.setPortfolioUrl(String.valueOf(body.getOrDefault("portfolioUrl", "")).trim());
-        Object rawQuote = body.get("quoteInr");
-        try {
-            pitch.setQuoteInr(rawQuote != null && !String.valueOf(rawQuote).isBlank()
-                    ? new java.math.BigDecimal(String.valueOf(rawQuote))
-                    : java.math.BigDecimal.ZERO);
-        } catch (Exception ignored) {
-            pitch.setQuoteInr(java.math.BigDecimal.ZERO);
+        pitch.setPortfolioUrl(String.valueOf(body.getOrDefault("portfolioUrl", body.getOrDefault("sampleVideoUrl", ""))).trim());
+        java.math.BigDecimal resolvedQuote = java.math.BigDecimal.ZERO;
+        for (String key : List.of("quoteAmount", "proposedQuote", "proposedQuoteInr", "quoteInr", "proposedFeeInr")) {
+            Object raw = body.get(key);
+            if (raw == null || String.valueOf(raw).isBlank()) continue;
+            try {
+                java.math.BigDecimal candidate = new java.math.BigDecimal(String.valueOf(raw).replace(",", "").trim());
+                if (candidate.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                    resolvedQuote = candidate;
+                    break;
+                }
+            } catch (Exception ignored) {}
         }
-        pitch.setPitchMessage(String.valueOf(body.getOrDefault("pitchMessage", "")).trim());
+        if (resolvedQuote.compareTo(java.math.BigDecimal.ZERO) <= 0
+                && campaign.getBudgetPerTalent() != null
+                && campaign.getBudgetPerTalent().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            resolvedQuote = campaign.getBudgetPerTalent();
+        }
+        pitch.setQuoteInr(resolvedQuote);
+        String msg = String.valueOf(body.getOrDefault("pitchMessage", body.getOrDefault("message", body.getOrDefault("conceptPitch", "")))).trim();
+        pitch.setPitchMessage(msg);
         pitch.setStatus("SUBMITTED");
         BrandCampaignPitch saved = brandPitchRepo.save(pitch);
 
