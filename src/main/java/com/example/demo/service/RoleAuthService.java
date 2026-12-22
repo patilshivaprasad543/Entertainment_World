@@ -908,6 +908,7 @@ public class RoleAuthService {
         UserRole effectiveRole = user.getRole() != null ? user.getRole() : role;
         VerificationStatus status = user.getVerificationStatus();
         boolean skipPendingApproval = effectiveRole == UserRole.ADMIN
+                || effectiveRole == UserRole.PRODUCTION_HOUSE
                 || effectiveRole == UserRole.ACTOR
                 || effectiveRole == UserRole.INFLUENCER
                 || effectiveRole == UserRole.USER;

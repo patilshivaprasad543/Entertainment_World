@@ -169,6 +169,11 @@ public class VenueManagementService {
                 .filter(v -> !bookingRepository.existsByVenueAndEventDateAndStatus(v, today, "CONFIRMED"))
                 .count();
 
+        long castingRequestsCount = enquiries.stream().filter(e -> "CASTING".equalsIgnoreCase(resolveEnquiryModule(e))).count()
+                + bookings.stream().filter(b -> "CASTING".equalsIgnoreCase(resolveBookingModule(b))).count();
+        long productionRequestsCount = enquiries.stream().filter(e -> "PRODUCTION_HOUSE".equalsIgnoreCase(resolveEnquiryModule(e))).count()
+                + bookings.stream().filter(b -> "PRODUCTION_HOUSE".equalsIgnoreCase(resolveBookingModule(b))).count();
+
         List<Map<String, Object>> recentEnquiries = enquiries.stream().limit(5).map(this::toEnquiryMap).toList();
         List<Map<String, Object>> upcomingBookings = bookings.stream()
                 .filter(b -> b.getEventDate() != null && !b.getEventDate().isBefore(today) && ("CONFIRMED".equals(b.getStatus()) || "PENDING".equals(b.getStatus())))
@@ -208,6 +213,8 @@ public class VenueManagementService {
         res.put("confirmedBookings", confirmedBookings);
         res.put("pendingBookings", pendingBookings);
         res.put("totalRevenue", totalRevenue);
+        res.put("castingRequestsCount", castingRequestsCount);
+        res.put("productionRequestsCount", productionRequestsCount);
         res.put("currentPlan", limits.planName());
         res.put("planLimits", limits);
         res.put("recentEnquiries", recentEnquiries);
@@ -557,10 +564,16 @@ public class VenueManagementService {
         VenueEnquiry saved = enquiryRepository.save(enq);
 
         // Notify vendor
+        boolean isPhReq = "PRODUCTION_HOUSE".equalsIgnoreCase(saved.getRequestingModule());
+        boolean isCastingReq = "CASTING".equalsIgnoreCase(saved.getRequestingModule());
+        String venTitle = isPhReq
+                ? "New Production Venue Request (" + saved.getEnquiryCode() + ")"
+                : (isCastingReq ? "New Casting Venue Request (" + saved.getEnquiryCode() + ")" : "New Venue Enquiry (" + saved.getEnquiryCode() + ")");
+        String senderLabel = isPhReq ? " (Production Company)" : (isCastingReq ? " (Casting Company)" : "");
         notificationRepository.save(new VendorNotification(
                 venue.getVendor(),
-                "New Venue Enquiry (" + saved.getEnquiryCode() + ")",
-                saved.getCustomerName() + " enquired for " + venue.getVenueName() + " on " + saved.getEventDate(),
+                venTitle,
+                saved.getCustomerName() + senderLabel + " enquired for " + venue.getVenueName() + " on " + saved.getEventDate(),
                 "ENQUIRY_NEW",
                 saved.getId()
         ));
@@ -578,7 +591,13 @@ public class VenueManagementService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorEnquiries(UserAccount vendor) {
+        return listVendorEnquiries(vendor, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listVendorEnquiries(UserAccount vendor, String requesterRole) {
         return enquiryRepository.findByVendorOrderByIdDesc(vendor).stream()
+                .filter(e -> matchesRequesterRole(resolveEnquiryModule(e), requesterRole))
                 .map(this::toEnquiryMap)
                 .toList();
     }
@@ -1043,7 +1062,13 @@ public class VenueManagementService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listVendorQuotations(UserAccount vendor) {
+        return listVendorQuotations(vendor, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listVendorQuotations(UserAccount vendor, String requesterRole) {
         return quotationRepository.findByVendorOrderByIdDesc(vendor).stream()
+                .filter(q -> matchesRequesterRole(q.getEnquiry() != null ? resolveEnquiryModule(q.getEnquiry()) : "PUBLIC", requesterRole))
                 .map(this::toQuotationMap)
                 .toList();
     }
@@ -1184,9 +1209,14 @@ public class VenueManagementService {
     public byte[] generateQuotationPdf(UserAccount vendor, Long quotationId) {
         VenueQuotation q = quotationRepository.findByIdAndVendor(quotationId, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found."));
+        String qMod = q.getEnquiry() != null ? resolveEnquiryModule(q.getEnquiry()) : "PUBLIC";
+        String clientType = "PRODUCTION_HOUSE".equalsIgnoreCase(qMod)
+                ? "Production Company (Verified Production Company)"
+                : ("CASTING".equalsIgnoreCase(qMod) ? "Casting Company (Verified Casting Company)" : requesterTypeLabel(qMod));
         List<String> lines = List.of(
                 "Quotation Code: " + q.getQuotationCode(),
                 "Status: " + q.getStatus(),
+                "Client Type: " + clientType,
                 "Venue: " + q.getVenue().getVenueName() + " (" + q.getVenue().getCity() + ")",
                 "Customer: " + q.getCustomerName() + " | " + q.getCustomerEmail(),
                 "Event Date: " + q.getEventDate(),
@@ -1209,7 +1239,13 @@ public class VenueManagementService {
     // ==================== VENUE BOOKINGS ====================
 
     public List<Map<String, Object>> listVendorBookings(UserAccount vendor) {
+        return listVendorBookings(vendor, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listVendorBookings(UserAccount vendor, String requesterRole) {
         return bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
+                .filter(b -> matchesRequesterRole(resolveBookingModule(b), requesterRole))
                 .map(this::toBookingMap)
                 .toList();
     }
@@ -1319,15 +1355,43 @@ public class VenueManagementService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
         BigDecimal total = b.getTotalAmount() == null ? BigDecimal.ZERO : b.getTotalAmount();
         BigDecimal paid = b.getAdvancePaid() == null ? BigDecimal.ZERO : b.getAdvancePaid();
+        String bMod = resolveBookingModule(b);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", b.getId());
         m.put("bookingId", b.getId());
         m.put("bookingCode", b.getBookingCode());
         m.put("invoiceNumber", "INV-" + b.getBookingCode());
+        m.put("requestingModule", bMod);
+        m.put("requesterTypeLabel", requesterTypeLabel(bMod));
+        m.put("requesterVerifiedBadge", requesterVerifiedBadge(bMod));
         m.put("totalAmount", total);
         m.put("paidAmount", paid);
         m.put("paymentStatus", b.getPaymentStatus());
+        m.put("pdfUrl", "/api/vendor/bookings/" + b.getId() + "/invoice/pdf");
         return m;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generateBookingInvoicePdf(UserAccount vendor, Long bookingId) {
+        VenueBooking b = bookingRepository.findByIdAndVendor(bookingId, vendor)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venue booking not found."));
+        String bMod = resolveBookingModule(b);
+        String clientType = "PRODUCTION_HOUSE".equalsIgnoreCase(bMod)
+                ? "Production Company (Verified Production Company)"
+                : ("CASTING".equalsIgnoreCase(bMod) ? "Casting Company (Verified Casting Company)" : requesterTypeLabel(bMod));
+        BigDecimal total = b.getTotalAmount() == null ? BigDecimal.ZERO : b.getTotalAmount();
+        BigDecimal paid = b.getAdvancePaid() == null ? BigDecimal.ZERO : b.getAdvancePaid();
+        return SimplePdfGenerator.buildSimplePdf("Entertainment World - Venue Booking Invoice", List.of(
+                "Invoice Number: INV-" + b.getBookingCode(),
+                "Booking Code: " + b.getBookingCode(),
+                "Client Type: " + clientType,
+                "Customer: " + b.getCustomerName() + " (" + (b.getCustomerEmail() == null ? "" : b.getCustomerEmail()) + ")",
+                "Venue: " + (b.getVenue() != null ? b.getVenue().getVenueName() : ""),
+                "Event Date: " + (b.getEventDate() != null ? b.getEventDate().toString() : ""),
+                "Total Amount: INR " + total,
+                "Paid Amount: INR " + paid,
+                "Payment Status: " + b.getPaymentStatus()
+        ));
     }
 
     @Transactional
@@ -1993,7 +2057,13 @@ public class VenueManagementService {
         m.put("venueName", e.getVenue().getVenueName());
         m.put("eventId", e.getEventId());
         m.put("eventName", e.getEventName());
-        m.put("requestingModule", e.getRequestingModule());
+        String enqMod = resolveEnquiryModule(e);
+        m.put("requestingModule", enqMod);
+        m.put("requesterRole", enqMod);
+        m.put("requesterUserId", e.getRequester() != null ? e.getRequester().getId() : null);
+        m.put("requesterTypeLabel", requesterTypeLabel(enqMod));
+        m.put("requesterVerifiedBadge", requesterVerifiedBadge(enqMod));
+        m.put("requesterVerified", e.getRequester() != null && e.getRequester().getVerificationStatus() == VerificationStatus.APPROVED);
         m.put("customerName", e.getCustomerName());
         m.put("customerEmail", e.getCustomerEmail());
         m.put("customerMobile", e.getCustomerMobile());
@@ -2021,6 +2091,11 @@ public class VenueManagementService {
         m.put("venueId", q.getVenue().getId());
         m.put("venueName", q.getVenue().getVenueName());
         m.put("enquiryId", q.getEnquiry() != null ? q.getEnquiry().getId() : null);
+        String qMod = q.getEnquiry() != null ? resolveEnquiryModule(q.getEnquiry()) : "PUBLIC";
+        m.put("requestingModule", qMod);
+        m.put("requesterRole", qMod);
+        m.put("requesterTypeLabel", requesterTypeLabel(qMod));
+        m.put("requesterVerifiedBadge", requesterVerifiedBadge(qMod));
         m.put("customerName", q.getCustomerName());
         m.put("customerEmail", q.getCustomerEmail());
         m.put("customerMobile", q.getCustomerMobile());
@@ -2058,6 +2133,13 @@ public class VenueManagementService {
         m.put("venueId", b.getVenue().getId());
         m.put("venueName", b.getVenue().getVenueName());
         m.put("venueCity", b.getVenue().getCity());
+        String bMod = resolveBookingModule(b);
+        m.put("requestingModule", bMod);
+        m.put("requesterRole", bMod);
+        m.put("requesterUserId", b.getRequester() != null ? b.getRequester().getId() : null);
+        m.put("requesterTypeLabel", requesterTypeLabel(bMod));
+        m.put("requesterVerifiedBadge", requesterVerifiedBadge(bMod));
+        m.put("requesterVerified", b.getRequester() != null && b.getRequester().getVerificationStatus() == VerificationStatus.APPROVED);
         m.put("customerName", b.getCustomerName());
         m.put("customerEmail", b.getCustomerEmail());
         m.put("customerMobile", b.getCustomerMobile());
@@ -2136,6 +2218,42 @@ public class VenueManagementService {
     private static String getExtension(String name) {
         int idx = name.lastIndexOf('.');
         return idx >= 0 && idx < name.length() - 1 ? name.substring(idx + 1).toLowerCase() : "";
+    }
+
+    private static String resolveEnquiryModule(VenueEnquiry e) {
+        if (e == null) return "PUBLIC";
+        if (isNotBlank(e.getRequestingModule())) return e.getRequestingModule().trim().toUpperCase(Locale.ROOT);
+        if (e.getRequester() != null && e.getRequester().getRole() != null) return e.getRequester().getRole().name();
+        return "PUBLIC";
+    }
+
+    private static String resolveBookingModule(VenueBooking b) {
+        if (b == null) return "PUBLIC";
+        if (b.getRequester() != null && b.getRequester().getRole() != null) return b.getRequester().getRole().name();
+        if (b.getQuotation() != null && b.getQuotation().getEnquiry() != null) return resolveEnquiryModule(b.getQuotation().getEnquiry());
+        return "PUBLIC";
+    }
+
+    private static boolean matchesRequesterRole(String actualRole, String filter) {
+        if (!isNotBlank(filter) || "ALL".equalsIgnoreCase(filter)) return true;
+        String f = filter.trim().toUpperCase(Locale.ROOT);
+        if ("GENERAL".equals(f) || "NON_PRODUCTION".equals(f)) {
+            return !"PRODUCTION_HOUSE".equalsIgnoreCase(actualRole);
+        }
+        return f.equalsIgnoreCase(actualRole);
+    }
+
+    private static String requesterTypeLabel(String role) {
+        if ("PRODUCTION_HOUSE".equalsIgnoreCase(role)) return "Production Company";
+        if ("CASTING".equalsIgnoreCase(role)) return "Casting Company";
+        if ("EVENT_MANAGEMENT".equalsIgnoreCase(role)) return "Event Organizer";
+        return "Client";
+    }
+
+    private static String requesterVerifiedBadge(String role) {
+        if ("PRODUCTION_HOUSE".equalsIgnoreCase(role)) return "Verified Production Company";
+        if ("CASTING".equalsIgnoreCase(role)) return "Verified Casting Company";
+        return "Verified Partner";
     }
 
     private static String str(Object o) { return o == null ? null : String.valueOf(o); }

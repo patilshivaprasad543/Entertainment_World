@@ -55,6 +55,15 @@ public class FundraisingComplianceService {
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
     private final FundraisingRequestRepository fundraisingRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionHouseRepository phRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionProjectRepository prodProjectRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationRepository phNotifRepo;
+
     public FundraisingComplianceService(
             CastingPitchProfileRepository pitchProfileRepo,
             InvestmentTransactionRepository txRepo,
@@ -206,6 +215,105 @@ public class FundraisingComplianceService {
         return opt.isPresent() && "APPROVED".equalsIgnoreCase(opt.get().getAdminApprovalStatus());
     }
 
+    public boolean isProductionHousePitchAllowed(Long productionHouseId) {
+        if (productionHouseId == null) return false;
+        Optional<CastingPitchProfile> opt = pitchProfileRepo
+                .findFirstByProductionHouseIdAndFinancialYearOrderByIdDesc(productionHouseId, currentFinancialYear());
+        return opt.isPresent() && "APPROVED".equalsIgnoreCase(opt.get().getAdminApprovalStatus());
+    }
+
+    @Transactional
+    public CastingPitchProfile getOrCreatePhPitchProfile(Long productionHouseId, String fyRaw) {
+        String fy = notBlank(fyRaw) ? fyRaw.trim() : currentFinancialYear();
+        return pitchProfileRepo.findFirstByProductionHouseIdAndFinancialYearOrderByIdDesc(productionHouseId, fy)
+                .orElseGet(() -> {
+                    CastingPitchProfile cpp = new CastingPitchProfile();
+                    cpp.setProductionHouseId(productionHouseId);
+                    cpp.setFinancialYear(fy);
+                    cpp.setMaxOffereesAllowed(DEFAULT_MAX_OFFEREES);
+                    cpp.setCurrentOffereesCount(0);
+                    cpp.setOffereeUserIdsJson("[]");
+                    cpp.setAdminApprovalStatus("PENDING_REVIEW");
+                    cpp.setCreatedAt(LocalDateTime.now());
+                    cpp.setUpdatedAt(LocalDateTime.now());
+                    return pitchProfileRepo.save(cpp);
+                });
+    }
+
+    @Transactional
+    public Map<String, Object> getProductionHousePitchProfileSummary(ProductionHouse ph) {
+        CastingPitchProfile cpp = getOrCreatePhPitchProfile(ph.getId(), currentFinancialYear());
+        return toPitchProfileMapForPh(cpp, ph, null);
+    }
+
+    @Transactional
+    public Map<String, Object> submitProductionHousePitchProfile(ProductionHouse ph, Map<String, Object> body) {
+        String fy = nonBlank(str(body.get("financialYear")), currentFinancialYear());
+        CastingPitchProfile cpp = getOrCreatePhPitchProfile(ph.getId(), fy);
+
+        Long projId = parseLong(body.get("projectId"));
+        if (projId != null) cpp.setProductionProjectId(projId);
+
+        String incorpUrl = str(body.get("incorporationCertificateUrl"));
+        String valuerUrl = str(body.get("registeredValuerReportUrl"));
+        String boardUrl = str(body.get("boardResolutionUrl"));
+        String finalIncorp = notBlank(incorpUrl) ? incorpUrl : cpp.getIncorporationCertificateUrl();
+        String finalValuer = notBlank(valuerUrl) ? valuerUrl : cpp.getRegisteredValuerReportUrl();
+        String finalBoard = notBlank(boardUrl) ? boardUrl : cpp.getBoardResolutionUrl();
+        if (!notBlank(finalIncorp) || !notBlank(finalValuer) || !notBlank(finalBoard)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "All 3 Section 42 certificates (Incorporation Certificate, Registered Valuer Report, and Board Resolution) are required for Admin approval."
+            );
+        }
+        boolean updatedDocs = false;
+        if (notBlank(incorpUrl)) {
+            cpp.setIncorporationCertificateUrl(truncate(incorpUrl, 500));
+            updatedDocs = true;
+        }
+        if (notBlank(valuerUrl)) {
+            cpp.setRegisteredValuerReportUrl(truncate(valuerUrl, 500));
+            updatedDocs = true;
+        }
+        if (notBlank(boardUrl)) {
+            cpp.setBoardResolutionUrl(truncate(boardUrl, 500));
+            updatedDocs = true;
+        }
+        if (cpp.getMaxOffereesAllowed() <= 0) {
+            cpp.setMaxOffereesAllowed(DEFAULT_MAX_OFFEREES);
+        }
+        if (updatedDocs || !"APPROVED".equalsIgnoreCase(cpp.getAdminApprovalStatus())) {
+            cpp.setAdminApprovalStatus("PENDING_REVIEW");
+        }
+        cpp.setUpdatedAt(LocalDateTime.now());
+        CastingPitchProfile saved = pitchProfileRepo.save(cpp);
+        ProductionProject pProj = (saved.getProductionProjectId() != null && prodProjectRepo != null)
+                ? prodProjectRepo.findById(saved.getProductionProjectId()).orElse(null) : null;
+        return toPitchProfileMapForPh(saved, ph, pProj);
+    }
+
+    @Transactional
+    public CastingPitchProfile enforceAndRecordSection42OffereeForPh(Long productionHouseId, Long investorUserId) {
+        CastingPitchProfile cpp = getOrCreatePhPitchProfile(productionHouseId, currentFinancialYear());
+        Set<Long> offerees = new LinkedHashSet<>(parseLongList(cpp.getOffereeUserIdsJson()));
+        if (investorUserId != null && !offerees.contains(investorUserId)) {
+            int maxAllowed = cpp.getMaxOffereesAllowed() > 0 ? cpp.getMaxOffereesAllowed() : DEFAULT_MAX_OFFEREES;
+            if (cpp.getCurrentOffereesCount() >= maxAllowed) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Section 42 Compliance Block: Maximum limit of " + maxAllowed
+                                + " private placement offerees reached for FY " + cpp.getFinancialYear() + "."
+                );
+            }
+            offerees.add(investorUserId);
+            cpp.setOffereeUserIdsJson(writeJson(new ArrayList<>(offerees)));
+            cpp.setCurrentOffereesCount(Math.max(cpp.getCurrentOffereesCount() + 1, offerees.size()));
+            cpp.setUpdatedAt(LocalDateTime.now());
+            cpp = pitchProfileRepo.save(cpp);
+        }
+        return cpp;
+    }
+
     // ==================== SUPER ADMIN MODERATION & KYC QUEUE ====================
 
     @Transactional(readOnly = true)
@@ -246,14 +354,24 @@ public class FundraisingComplianceService {
         companyRepo.findAll().forEach(c -> compMap.put(c.getId(), c));
         Map<Long, CastingProject> projMap = new HashMap<>();
         projectRepo.findAll().forEach(p -> projMap.put(p.getId(), p));
+        Map<Long, ProductionHouse> phMap = new HashMap<>();
+        if (phRepo != null) phRepo.findAll().forEach(ph -> phMap.put(ph.getId(), ph));
+        Map<Long, ProductionProject> pProjMap = new HashMap<>();
+        if (prodProjectRepo != null) prodProjectRepo.findAll().forEach(pp -> pProjMap.put(pp.getId(), pp));
 
         List<Map<String, Object>> pitchQueue = new ArrayList<>();
         long pendingPitches = 0;
         for (CastingPitchProfile cpp : pitches) {
             if ("PENDING_REVIEW".equalsIgnoreCase(cpp.getAdminApprovalStatus())) pendingPitches++;
-            CastingCompany c = compMap.get(cpp.getCastingCompanyId());
-            CastingProject p = cpp.getProjectId() != null ? projMap.get(cpp.getProjectId()) : null;
-            pitchQueue.add(toPitchProfileMap(cpp, c, p));
+            if (cpp.getProductionHouseId() != null) {
+                ProductionHouse ph = phMap.get(cpp.getProductionHouseId());
+                ProductionProject pp = cpp.getProductionProjectId() != null ? pProjMap.get(cpp.getProductionProjectId()) : null;
+                pitchQueue.add(toPitchProfileMapForPh(cpp, ph, pp));
+            } else {
+                CastingCompany c = compMap.get(cpp.getCastingCompanyId());
+                CastingProject p = cpp.getProjectId() != null ? projMap.get(cpp.getProjectId()) : null;
+                pitchQueue.add(toPitchProfileMap(cpp, c, p));
+            }
         }
 
         List<Map<String, Object>> uploadedDocuments = userAccountRepo.findAll().stream()
@@ -338,7 +456,27 @@ public class FundraisingComplianceService {
         cpp.setUpdatedAt(LocalDateTime.now());
         CastingPitchProfile saved = pitchProfileRepo.save(cpp);
 
-        CastingCompany company = companyRepo.findById(saved.getCastingCompanyId()).orElse(null);
+        if (saved.getProductionHouseId() != null && phRepo != null) {
+            ProductionHouse ph = phRepo.findById(saved.getProductionHouseId()).orElse(null);
+            ProductionProject pProj = (saved.getProductionProjectId() != null && prodProjectRepo != null)
+                    ? prodProjectRepo.findById(saved.getProductionProjectId()).orElse(null) : null;
+            notifyPhParties(
+                    ph,
+                    approve ? "Section 42 Pitch Profile Approved" : "Section 42 Pitch Profile Rejected",
+                    approve
+                            ? "Super Admin verified your incorporation docs, Board Resolution, and Valuer Report for FY " + saved.getFinancialYear() + "."
+                            : "Super Admin rejected your Section 42 Pitch Profile." + (notBlank(remarks) ? " Reason: " + remarks : ""),
+                    approve ? "PITCH_PROFILE_APPROVED" : "PITCH_PROFILE_REJECTED",
+                    saved.getId()
+            );
+            if (approve && ph != null) {
+                dispatchApprovedPhFundraisingAutoPitches(ph);
+            }
+            return toPitchProfileMapForPh(saved, ph, pProj);
+        }
+
+        CastingCompany company = saved.getCastingCompanyId() != null
+                ? companyRepo.findById(saved.getCastingCompanyId()).orElse(null) : null;
         CastingProject proj = saved.getProjectId() != null ? projectRepo.findById(saved.getProjectId()).orElse(null) : null;
         notifyCompanyParties(
                 company,
@@ -353,6 +491,50 @@ public class FundraisingComplianceService {
             dispatchApprovedFundraisingAutoPitches(company);
         }
         return toPitchProfileMap(saved, company, proj);
+    }
+
+    private void dispatchApprovedPhFundraisingAutoPitches(ProductionHouse ph) {
+        if (prodProjectRepo == null) return;
+        List<FundraisingRequest> approvedReqs = fundraisingRepo.findByProductionHouseIdOrderBySubmittedAtDescIdDesc(ph.getId());
+        for (FundraisingRequest fr : approvedReqs) {
+            if (!"APPROVED".equalsIgnoreCase(fr.getStatus()) || fr.getTargetInvestorUserId() == null) continue;
+            ProductionProject p = fr.getProductionProjectId() != null
+                    ? prodProjectRepo.findById(fr.getProductionProjectId()).orElse(null) : null;
+            if (p == null || !"APPROVED".equalsIgnoreCase(p.getFundraisingApprovalStatus()) || !p.isOpenForInvestment()) continue;
+            UserAccount investor = userAccountRepo.findById(fr.getTargetInvestorUserId())
+                    .filter(u -> u.getRole() == UserRole.INVESTOR && !u.isSuspended())
+                    .orElse(null);
+            if (investor == null) continue;
+            boolean alreadySent = requestRepo.findByProductionHouseIdOrderByIdDesc(ph.getId()).stream()
+                    .anyMatch(r -> Objects.equals(r.getProductionProjectId(), p.getId())
+                            && Objects.equals(r.getInvestorUserId(), investor.getId()));
+            if (alreadySent) continue;
+
+            BigDecimal askAmt = fr.getRequiredInvestmentAmount() != null ? fr.getRequiredInvestmentAmount() : p.getFundingGoal();
+            if (askAmt == null || askAmt.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+            InvestmentRequest req = new InvestmentRequest();
+            req.setRequestCode("INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
+            req.setProjectId(p.getId());
+            req.setProductionProjectId(p.getId());
+            req.setProductionHouseId(ph.getId());
+            req.setInvestorUserId(investor.getId());
+            req.setAskAmount(askAmt);
+            req.setProposedTerms(truncate(nonBlank(fr.getProposedTerms(), nonBlank(fr.getExpectedReturns(), "Equity / Revenue Share")), 1500));
+            req.setPitchMessage(truncate(nonBlank(fr.getInvestmentProposal(), nonBlank(fr.getInvestmentPurpose(), "Fundraising pitch approved by Admin.")), 3000));
+            req.setStatus("PENDING");
+            req.setCreatedAt(LocalDateTime.now());
+            req.setUpdatedAt(LocalDateTime.now());
+            InvestmentRequest savedReq = requestRepo.save(req);
+
+            vendorNotificationRepo.save(new VendorNotification(
+                    investor,
+                    "New Investment Pitch: " + p.getProjectTitle(),
+                    ph.getCompanyName() + " sent you a direct pitch requesting ₹" + askAmt.toPlainString() + ".",
+                    "COMPANY_PITCH",
+                    savedReq.getId()
+            ));
+        }
     }
 
     private void dispatchApprovedFundraisingAutoPitches(CastingCompany company) {
@@ -601,9 +783,7 @@ public class FundraisingComplianceService {
             }
         }
 
-        CastingCompany company = isCompany ? maybeCompany : companyRepo.findById(pair.companyId()).orElse(null);
-        CastingProject proj = projectRepo.findById(pair.projectId()).orElse(null);
-        String projTitle = proj != null ? proj.getProjectTitle() : "Project #" + pair.projectId();
+        String projTitle = resolveProjectTitle(pair);
         String title = hasMeeting ? "Pitch Call Slot Updated: " + projTitle : "New Deal Room Q&A Message: " + projTitle;
         final String summarySnippet = truncate(messageText, 180);
         if (isCompany) {
@@ -612,7 +792,7 @@ public class FundraisingComplianceService {
                     hasMeeting ? "DEAL_MEETING_SCHEDULED" : "DEAL_QA_MESSAGE", dealIdOrReqId(pair.request, pair.deal)
             )));
         } else {
-            notifyCompanyParties(company, title,
+            notifyPairOwner(pair, title,
                     (actor != null ? actor.getFullName() : "Investor") + ": " + summarySnippet,
                     hasMeeting ? "DEAL_MEETING_SCHEDULED" : "DEAL_QA_MESSAGE",
                     dealIdOrReqId(pair.request, pair.deal));
@@ -662,13 +842,14 @@ public class FundraisingComplianceService {
         }
 
         DealPair pair = resolveInvestorPair(investorUser.getId(), dealOrReqId);
-        CastingProject proj = projectRepo.findById(pair.projectId()).orElse(null);
+        String projTitle = resolveProjectTitle(pair);
 
         InvestmentTransaction tx = new InvestmentTransaction();
         tx.setRequestId(pair.request != null ? pair.request.getId() : null);
         tx.setDealId(pair.deal != null ? pair.deal.getId() : null);
         tx.setInvestorUserId(investorUser.getId());
         tx.setCastingCompanyId(pair.companyId());
+        tx.setProductionHouseId(pair.productionHouseId());
         tx.setProjectId(pair.projectId());
         tx.setRemitterBankAccountLast4(remLast4);
         tx.setRemitterIfsc(truncate(remIfsc.isBlank() ? nonBlank(regIfsc, "VERIFIED") : remIfsc, 20));
@@ -701,12 +882,11 @@ public class FundraisingComplianceService {
         log.setCreatedAt(LocalDateTime.now());
         auditLogRepo.save(log);
 
-        CastingCompany company = companyRepo.findById(pair.companyId()).orElse(null);
-        notifyCompanyParties(
-                company,
+        notifyPairOwner(
+                pair,
                 "Escrow Payment Submitted: UTR " + utr,
                 nonBlank(profile.getInvestorName(), investorUser.getFullName()) + " submitted ₹" + amountPaid.toPlainString()
-                        + " from KYC-matched bank ending in " + regLast4 + " for '" + (proj != null ? proj.getProjectTitle() : "Project") + "'. Confirm receipt after bank verification.",
+                        + " from KYC-matched bank ending in " + regLast4 + " for '" + projTitle + "'. Confirm receipt after bank verification.",
                 "PAYMENT_SUBMITTED",
                 dealIdOrReqId(pair.request, pair.deal)
         );
@@ -922,14 +1102,13 @@ public class FundraisingComplianceService {
             dealRepo.save(pair.deal);
         }
 
-        CastingCompany company = isCompany ? maybeCompany : companyRepo.findById(pair.companyId()).orElse(null);
         if (isCompany) {
             userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
                     inv, "Deal Withdrawn", maybeCompany.getCompanyName() + " withdrew the deal: " + reason,
                     "DEAL_WITHDRAWN", dealIdOrReqId(pair.request, pair.deal)
             )));
         } else {
-            notifyCompanyParties(company, "Investor Withdrew Interest",
+            notifyPairOwner(pair, "Investor Withdrew Interest",
                     (actor != null ? actor.getFullName() : "Investor") + " withdrew: " + reason,
                     "DEAL_WITHDRAWN", dealIdOrReqId(pair.request, pair.deal));
         }
@@ -1005,8 +1184,9 @@ public class FundraisingComplianceService {
                     "Official Share Allotment Certificate unlocks once the Casting Company uploads PAS-3 & Share Certificate.");
         }
 
-        CastingProject proj = projectRepo.findById(pair.projectId()).orElse(null);
-        CastingCompany company = companyRepo.findById(pair.companyId()).orElse(null);
+        String companyName = resolveOwnerName(pair);
+        String companyCity = resolveOwnerCity(pair);
+        String projTitle = resolveProjectTitle(pair);
         InvestorProfile ip = investorProfileRepo.findByUserAccountId(investorUser.getId()).orElse(null);
         BigDecimal invested = pair.deal != null && pair.deal.getCommittedAmount() != null
                 ? pair.deal.getCommittedAmount()
@@ -1015,9 +1195,9 @@ public class FundraisingComplianceService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("certificateNumber", "EW-SEC42-" + (pair.deal != null ? pair.deal.getDealCode() : "REQ-" + pair.request.getId()));
         out.put("complianceStatus", compStatus);
-        out.put("companyName", company != null ? company.getCompanyName() : "Production Studio");
-        out.put("companyCity", company != null ? nonBlank(company.getCity(), "") : "");
-        out.put("projectTitle", proj != null ? proj.getProjectTitle() : "Project #" + pair.projectId());
+        out.put("companyName", companyName);
+        out.put("companyCity", companyCity);
+        out.put("projectTitle", projTitle);
         out.put("investorName", ip != null ? nonBlank(ip.getInvestorName(), investorUser.getFullName()) : investorUser.getFullName());
         out.put("investorFirm", ip != null ? nonBlank(ip.getFirmName(), "") : "");
         out.put("panOrCin", ip != null ? nonBlank(ip.getPanOrCin(), "") : "");
@@ -1038,18 +1218,33 @@ public class FundraisingComplianceService {
         projectRepo.findAll().forEach(p -> projMap.put(p.getId(), p));
         Map<Long, CastingCompany> compMap = new HashMap<>();
         companyRepo.findAll().forEach(c -> compMap.put(c.getId(), c));
+        Map<Long, ProductionProject> pProjMap = new HashMap<>();
+        if (prodProjectRepo != null) prodProjectRepo.findAll().forEach(pp -> pProjMap.put(pp.getId(), pp));
+        Map<Long, ProductionHouse> phMap = new HashMap<>();
+        if (phRepo != null) phRepo.findAll().forEach(ph -> phMap.put(ph.getId(), ph));
         Map<Long, InvestmentDeal> dealMap = new HashMap<>();
         dealRepo.findByInvestorUserIdOrderByUpdatedAtDescIdDesc(investorUser.getId()).forEach(d -> dealMap.put(d.getId(), d));
 
         List<Map<String, Object>> combined = new ArrayList<>();
         for (InvestmentTransaction t : txRepo.findByInvestorUserIdOrderByCreatedAtDescIdDesc(investorUser.getId())) {
             Map<String, Object> m = toTxMap(t);
-            CastingProject p = projMap.get(t.getProjectId());
-            CastingCompany c = compMap.get(t.getCastingCompanyId());
+            String pTitle;
+            String cName;
+            if (t.getProductionHouseId() != null) {
+                ProductionProject pp = pProjMap.get(t.getProjectId());
+                ProductionHouse ph = phMap.get(t.getProductionHouseId());
+                pTitle = pp != null ? pp.getProjectTitle() : "Project #" + t.getProjectId();
+                cName = ph != null ? ph.getCompanyName() : "Production House";
+            } else {
+                CastingProject p = projMap.get(t.getProjectId());
+                CastingCompany c = t.getCastingCompanyId() != null ? compMap.get(t.getCastingCompanyId()) : null;
+                pTitle = p != null ? p.getProjectTitle() : "Project #" + t.getProjectId();
+                cName = c != null ? c.getCompanyName() : "Production House";
+            }
             m.put("paymentChannel", "BANK_ESCROW");
             m.put("moduleType", "ESCROW_TRANSFER");
-            m.put("projectTitle", p != null ? p.getProjectTitle() : "Project #" + t.getProjectId());
-            m.put("companyName", c != null ? c.getCompanyName() : "Casting Studio");
+            m.put("projectTitle", pTitle);
+            m.put("companyName", cName);
             combined.add(m);
         }
 
@@ -1270,8 +1465,453 @@ public class FundraisingComplianceService {
 
     private record DealPair(InvestmentRequest request, InvestmentDeal deal) {
         Long companyId() { return request != null ? request.getCastingCompanyId() : deal.getCastingCompanyId(); }
-        Long projectId() { return request != null ? request.getProjectId() : deal.getProjectId(); }
+        Long productionHouseId() { return request != null ? request.getProductionHouseId() : deal.getProductionHouseId(); }
+        boolean isProductionHouse() { return productionHouseId() != null; }
+        Long projectId() {
+            if (request != null) return request.getProductionProjectId() != null ? request.getProductionProjectId() : request.getProjectId();
+            return deal.getProductionProjectId() != null ? deal.getProductionProjectId() : deal.getProjectId();
+        }
         Long investorUserId() { return request != null ? request.getInvestorUserId() : deal.getInvestorUserId(); }
+    }
+
+    private DealPair resolveProductionHousePair(Long phId, Long id) {
+        Optional<InvestmentDeal> dOpt = dealRepo.findByIdAndProductionHouseId(id, phId);
+        if (dOpt.isPresent()) {
+            InvestmentDeal d = dOpt.get();
+            InvestmentRequest r = d.getInvestmentRequestId() != null ? requestRepo.findById(d.getInvestmentRequestId()).orElse(null) : null;
+            return new DealPair(r, d);
+        }
+        InvestmentRequest r = requestRepo.findByIdAndProductionHouseId(id, phId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal or Investment Request not found for your Production House."));
+        Long ppId = r.getProductionProjectId() != null ? r.getProductionProjectId() : r.getProjectId();
+        InvestmentDeal d = dealRepo.findByProductionProjectIdAndInvestorUserId(ppId, r.getInvestorUserId()).orElse(null);
+        return new DealPair(r, d);
+    }
+
+    private String resolveProjectTitle(DealPair pair) {
+        Long pid = pair.projectId();
+        if (pair.isProductionHouse() && prodProjectRepo != null && pid != null) {
+            return prodProjectRepo.findById(pid).map(ProductionProject::getProjectTitle).orElse("Project #" + pid);
+        }
+        return pid != null ? projectRepo.findById(pid).map(CastingProject::getProjectTitle).orElse("Project #" + pid) : "Project";
+    }
+
+    private String resolveOwnerName(DealPair pair) {
+        if (pair.isProductionHouse() && phRepo != null) {
+            return phRepo.findById(pair.productionHouseId()).map(ProductionHouse::getCompanyName).orElse("Production House");
+        }
+        return pair.companyId() != null ? companyRepo.findById(pair.companyId()).map(CastingCompany::getCompanyName).orElse("Production Studio") : "Production House";
+    }
+
+    private String resolveOwnerCity(DealPair pair) {
+        if (pair.isProductionHouse() && phRepo != null) {
+            return phRepo.findById(pair.productionHouseId()).map(ph -> nonBlank(ph.getCity(), "")).orElse("");
+        }
+        return pair.companyId() != null ? companyRepo.findById(pair.companyId()).map(c -> nonBlank(c.getCity(), "")).orElse("") : "";
+    }
+
+    private void notifyPairOwner(DealPair pair, String title, String message, String type, Long refId) {
+        if (pair.isProductionHouse() && phRepo != null) {
+            phRepo.findById(pair.productionHouseId()).ifPresent(ph -> notifyPhParties(ph, title, message, type, refId));
+            return;
+        }
+        if (pair.companyId() != null) {
+            companyRepo.findById(pair.companyId()).ifPresent(c -> notifyCompanyParties(c, title, message, type, refId));
+        }
+    }
+
+    private void notifyPhParties(ProductionHouse ph, String title, String message, String type, Long refId) {
+        if (ph == null) return;
+        if (phNotifRepo != null) {
+            Notification n = new Notification();
+            n.setRecipientUserId(ph.getUserAccount() != null ? ph.getUserAccount().getId() : null);
+            n.setProductionHouseId(ph.getId());
+            n.setRecipientRole("PRODUCTION_HOUSE");
+            n.setTitle(truncate(title, 175));
+            n.setMessage(truncate(message, 990));
+            n.setType(type);
+            n.setReferenceId(refId);
+            n.setCreatedAt(LocalDateTime.now());
+            phNotifRepo.save(n);
+        }
+        if (ph.getUserAccount() != null) {
+            vendorNotificationRepo.save(new VendorNotification(ph.getUserAccount(), truncate(title, 145), truncate(message, 490), type, refId));
+        }
+    }
+
+    private Map<String, Object> toPitchProfileMapForPh(CastingPitchProfile cpp, ProductionHouse ph, ProductionProject proj) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", cpp.getId());
+        m.put("productionHouseId", cpp.getProductionHouseId());
+        m.put("companyName", ph != null ? ph.getCompanyName() : "Production House #" + cpp.getProductionHouseId());
+        m.put("companyEmail", ph != null ? nonBlank(ph.getOfficialEmail(), "") : "");
+        m.put("projectId", cpp.getProductionProjectId());
+        m.put("projectTitle", proj != null ? proj.getProjectTitle() : "");
+        m.put("financialYear", cpp.getFinancialYear());
+        m.put("maxOffereesAllowed", cpp.getMaxOffereesAllowed());
+        m.put("currentOffereesCount", cpp.getCurrentOffereesCount());
+        m.put("remainingOfferees", Math.max(0, cpp.getMaxOffereesAllowed() - cpp.getCurrentOffereesCount()));
+        m.put("adminApprovalStatus", nonBlank(cpp.getAdminApprovalStatus(), "PENDING_REVIEW"));
+        m.put("incorporationCertificateUrl", nonBlank(cpp.getIncorporationCertificateUrl(), ""));
+        m.put("registeredValuerReportUrl", nonBlank(cpp.getRegisteredValuerReportUrl(), ""));
+        m.put("boardResolutionUrl", nonBlank(cpp.getBoardResolutionUrl(), ""));
+        m.put("adminRemarks", nonBlank(cpp.getAdminRemarks(), ""));
+        m.put("reviewedBy", nonBlank(cpp.getReviewedBy(), ""));
+        m.put("reviewedAt", cpp.getReviewedAt() != null ? cpp.getReviewedAt().toString() : "");
+        m.put("updatedAt", cpp.getUpdatedAt() != null ? cpp.getUpdatedAt().toString() : "");
+        return m;
+    }
+
+    // ==================== PRODUCTION HOUSE DEAL ROOM COMPLIANCE METHODS ====================
+
+    @Transactional
+    public Map<String, Object> unlockDealRoomAndIssueOfferForPh(ProductionHouse ph, Long reqOrDealId, Map<String, Object> body) {
+        if (!isProductionHousePitchAllowed(ph.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Section 42 Pitch Profile certificates must be approved by Super Admin before unlocking a Deal Room.");
+        }
+        DealPair pair = resolveProductionHousePair(ph.getId(), reqOrDealId);
+        InvestmentRequest req = pair.request;
+        InvestmentDeal deal = pair.deal;
+        Long ppId = pair.projectId();
+        ProductionProject proj = (prodProjectRepo != null && ppId != null)
+                ? prodProjectRepo.findById(ppId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Production Project not found."))
+                : null;
+        if (proj == null || !"APPROVED".equalsIgnoreCase(proj.getFundraisingApprovalStatus()) || !proj.isOpenForInvestment()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Fundraising request must be approved by Super Admin before unlocking a Deal Room.");
+        }
+        CastingPitchProfile cpp = enforceAndRecordSection42OffereeForPh(ph.getId(), pair.investorUserId());
+        if (deal == null) {
+            InvestmentDeal d = new InvestmentDeal();
+            d.setDealCode("DEAL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
+            d.setProjectId(proj.getId());
+            d.setProductionProjectId(proj.getId());
+            d.setProductionHouseId(ph.getId());
+            d.setInvestorUserId(pair.investorUserId());
+            d.setInvestmentRequestId(req != null ? req.getId() : null);
+            d.setDealStage("DUE_DILIGENCE");
+            d.setPriorityLevel("NORMAL");
+            d.setCommittedAmount(BigDecimal.ZERO);
+            d.setAgreedTerms(truncate(nonBlank(req != null ? req.getProposedTerms() : null, proj.getExpectedReturns()), 1500));
+            d.setCreatedAt(LocalDateTime.now());
+            d.setUpdatedAt(LocalDateTime.now());
+            deal = dealRepo.save(d);
+        }
+        String pas4Url = str(body.get("pas4OfferLetterUrl"));
+        boolean issueFormalOffer = notBlank(pas4Url) || Boolean.TRUE.equals(body.get("issuePas4Offer"));
+        String nextReqStatus = issueFormalOffer ? "TERM_SHEET_ISSUED" : "DEAL_ROOM_UNLOCKED";
+        if (req != null) {
+            if (!isAtOrBeyond(req.getStatus(), nextReqStatus)) req.setStatus(nextReqStatus);
+            if (notBlank(pas4Url)) req.setPas4OfferLetterUrl(truncate(pas4Url, 500));
+            req.setUpdatedAt(LocalDateTime.now());
+            req = requestRepo.save(req);
+        }
+        if (notBlank(pas4Url)) deal.setPas4OfferLetterUrl(truncate(pas4Url, 500));
+        if (!Set.of("COMMITTED", "FUNDED").contains(str(deal.getDealStage()).toUpperCase(Locale.ROOT))) {
+            deal.setDealStage(issueFormalOffer ? "TERM_SHEET" : "DUE_DILIGENCE");
+        }
+        deal.setUpdatedAt(LocalDateTime.now());
+        deal = dealRepo.save(deal);
+
+        final Long notifRefId = dealIdOrReqId(req, deal);
+        userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                inv,
+                issueFormalOffer ? "PAS-4 Offer Letter Issued: " + proj.getProjectTitle() : "Deal Room Unlocked: " + proj.getProjectTitle(),
+                ph.getCompanyName() + (issueFormalOffer ? " issued a private placement PAS-4 offer & unlocked the Deal Room." : " approved your Deal Room access."),
+                issueFormalOffer ? "PAS4_OFFER_ISSUED" : "DEAL_ROOM_UNLOCKED",
+                notifRefId
+        )));
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("status", req != null ? req.getStatus() : nextReqStatus);
+        out.put("requestId", req != null ? req.getId() : null);
+        out.put("dealId", deal.getId());
+        out.put("pas4OfferLetterUrl", nonBlank(req != null ? req.getPas4OfferLetterUrl() : deal.getPas4OfferLetterUrl(), ""));
+        out.put("currentOffereesCount", cpp.getCurrentOffereesCount());
+        out.put("maxOffereesAllowed", cpp.getMaxOffereesAllowed());
+        out.put("financialYear", cpp.getFinancialYear());
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listAuditLogsForPh(ProductionHouse ph, Long dealOrReqId) {
+        return fetchMergedAuditLogs(resolveProductionHousePair(ph.getId(), dealOrReqId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listQaMessagesForPh(ProductionHouse ph, Long dealOrReqId) {
+        return fetchMergedQaMessages(resolveProductionHousePair(ph.getId(), dealOrReqId));
+    }
+
+    @Transactional
+    public Map<String, Object> postQaOrScheduleCallForPh(ProductionHouse ph, Long dealOrReqId, Map<String, Object> body) {
+        DealPair pair = resolveProductionHousePair(ph.getId(), dealOrReqId);
+        String messageText = str(body.get("messageText"));
+        String attachmentUrl = truncate(str(body.get("attachmentUrl")), 500);
+        String meetingDate = truncate(str(body.get("meetingDate")), 32);
+        String meetingTime = truncate(str(body.get("meetingTime")), 32);
+        String meetingLink = truncate(str(body.get("meetingLink")), 500);
+        boolean hasMeeting = notBlank(meetingDate) || notBlank(meetingLink);
+        if (messageText.isBlank() && attachmentUrl.isBlank() && !hasMeeting) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide a Q&A message, attachment, or pitch call slot details.");
+        }
+        if (hasMeeting && messageText.isBlank()) {
+            messageText = "Proposed Pitch Call Slot: " + nonBlank(meetingDate, "TBD")
+                    + (notBlank(meetingTime) ? " at " + meetingTime : "")
+                    + (notBlank(meetingLink) ? " (" + meetingLink + ")" : "");
+        }
+        DealQaMessage msg = new DealQaMessage();
+        msg.setRequestId(pair.request != null ? pair.request.getId() : null);
+        msg.setDealId(pair.deal != null ? pair.deal.getId() : null);
+        msg.setSenderRole("PRODUCTION_HOUSE");
+        msg.setSenderId(ph.getId());
+        msg.setSenderName(truncate(ph.getCompanyName(), 150));
+        msg.setMessageText(messageText);
+        msg.setAttachmentUrl(attachmentUrl);
+        msg.setMeetingDate(meetingDate);
+        msg.setMeetingTime(meetingTime);
+        msg.setMeetingLink(meetingLink);
+        msg.setCreatedAt(LocalDateTime.now());
+        DealQaMessage saved = qaMessageRepo.save(msg);
+
+        if (hasMeeting) {
+            if (pair.deal != null) {
+                pair.deal.setProposedMeetingDate(meetingDate);
+                pair.deal.setProposedMeetingTime(meetingTime);
+                pair.deal.setProposedMeetingLink(meetingLink);
+                pair.deal.setProposedMeetingStatus(Boolean.TRUE.equals(body.get("confirmMeeting")) ? "CONFIRMED" : "PROPOSED");
+                pair.deal.setUpdatedAt(LocalDateTime.now());
+                dealRepo.save(pair.deal);
+            }
+            if (pair.request != null && !isAtOrBeyond(pair.request.getStatus(), "MEETING_SCHEDULED")) {
+                pair.request.setStatus("MEETING_SCHEDULED");
+                pair.request.setUpdatedAt(LocalDateTime.now());
+                requestRepo.save(pair.request);
+            }
+        }
+        String projTitle = resolveProjectTitle(pair);
+        final String snippet = truncate(messageText, 180);
+        userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                inv,
+                hasMeeting ? "Pitch Call Slot Updated: " + projTitle : "New Deal Room Q&A Message: " + projTitle,
+                ph.getCompanyName() + ": " + snippet,
+                hasMeeting ? "DEAL_MEETING_SCHEDULED" : "DEAL_QA_MESSAGE",
+                dealIdOrReqId(pair.request, pair.deal)
+        )));
+        return toQaMessageMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> confirmFundsReceiptForPh(ProductionHouse ph, Long dealOrReqId, Map<String, Object> body) {
+        DealPair pair = resolveProductionHousePair(ph.getId(), dealOrReqId);
+        List<InvestmentTransaction> txs = fetchMergedTransactions(pair);
+        InvestmentTransaction targetTx = txs.stream()
+                .filter(t -> !"REFUNDED".equalsIgnoreCase(t.getStatus()) && !"REJECTED".equalsIgnoreCase(t.getStatus()))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No submitted escrow bank transfer found to confirm."));
+        targetTx.setStatus("CONFIRMED");
+        targetTx.setConfirmedAt(LocalDateTime.now());
+        txRepo.save(targetTx);
+
+        LocalDate deadline = LocalDate.now().plusDays(ALLOTMENT_STATUTORY_DAYS);
+        if (pair.request != null) {
+            pair.request.setStatus("PAYMENT_CONFIRMED");
+            pair.request.setAllotmentDeadlineDate(deadline);
+            pair.request.setUpdatedAt(LocalDateTime.now());
+            requestRepo.save(pair.request);
+        }
+        InvestmentDeal deal = pair.deal;
+        if (deal != null) {
+            BigDecimal confirmedSum = fetchMergedTransactions(pair).stream()
+                    .filter(t -> "CONFIRMED".equalsIgnoreCase(t.getStatus()) && t.getAmountPaid() != null)
+                    .map(InvestmentTransaction::getAmountPaid)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (deal.getCommittedAmount() == null || deal.getCommittedAmount().compareTo(confirmedSum) < 0) {
+                deal.setCommittedAmount(confirmedSum);
+            }
+            deal.setDealStage("COMMITTED");
+            deal.setAllotmentDeadlineDate(deadline);
+            deal.setUpdatedAt(LocalDateTime.now());
+            dealRepo.save(deal);
+        }
+        String projTitle = resolveProjectTitle(pair);
+        userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                inv,
+                "Funds Confirmed — 60-Day Allotment Window Active",
+                ph.getCompanyName() + " confirmed receipt of UTR " + targetTx.getTransactionReferenceUtr() + " for '" + projTitle + "'.",
+                "PAYMENT_CONFIRMED",
+                dealIdOrReqId(pair.request, deal)
+        )));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("complianceStatus", "PAYMENT_CONFIRMED");
+        out.put("status", "PAYMENT_CONFIRMED");
+        out.put("allotmentDeadlineDate", deadline.toString());
+        out.put("allotmentDaysRemaining", ChronoUnit.DAYS.between(LocalDate.now(), deadline));
+        out.put("fundsWithdrawalLocked", true);
+        out.put("confirmedTransaction", toTxMap(targetTx));
+        return out;
+    }
+
+    @Transactional
+    public Map<String, Object> uploadAllotmentProofForPh(ProductionHouse ph, Long dealOrReqId, Map<String, Object> body) {
+        String pas3Url = truncate(str(body.get("pas3FilingUrl")), 500);
+        String certUrl = truncate(str(body.get("shareCertificateUrl")), 500);
+        if (pas3Url.isBlank() || certUrl.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both PAS-3 ROC filing URL/file and Signed Share Certificate URL/file are required.");
+        }
+        DealPair pair = resolveProductionHousePair(ph.getId(), dealOrReqId);
+        if (pair.request != null) {
+            pair.request.setPas3FilingUrl(pas3Url);
+            pair.request.setShareCertificateUrl(certUrl);
+            pair.request.setStatus("SHARES_ALLOTTED");
+            if (pair.request.getAllotmentDeadlineDate() == null) {
+                pair.request.setAllotmentDeadlineDate(LocalDate.now().plusDays(ALLOTMENT_STATUTORY_DAYS));
+            }
+            pair.request.setUpdatedAt(LocalDateTime.now());
+            requestRepo.save(pair.request);
+        }
+        InvestmentDeal deal = pair.deal;
+        if (deal != null) {
+            deal.setPas3FilingUrl(pas3Url);
+            deal.setShareCertificateUrl(certUrl);
+            deal.setDealStage("FUNDED");
+            if (deal.getCommittedAmount() == null || deal.getCommittedAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                BigDecimal confirmedSum = fetchMergedTransactions(pair).stream()
+                        .filter(t -> "CONFIRMED".equalsIgnoreCase(t.getStatus()) && t.getAmountPaid() != null)
+                        .map(InvestmentTransaction::getAmountPaid)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                if (confirmedSum.compareTo(BigDecimal.ZERO) > 0) deal.setCommittedAmount(confirmedSum);
+            }
+            deal.setUpdatedAt(LocalDateTime.now());
+            dealRepo.save(deal);
+        }
+        String projTitle = resolveProjectTitle(pair);
+        userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                inv,
+                "Shares Allotted — Official Certificate Ready!",
+                ph.getCompanyName() + " filed PAS-3 and issued your Share Certificate for '" + projTitle + "'.",
+                "SHARES_ALLOTTED",
+                dealIdOrReqId(pair.request, deal)
+        )));
+        return Map.of("complianceStatus", "SHARES_ALLOTTED", "status", "SHARES_ALLOTTED",
+                "pas3FilingUrl", pas3Url, "shareCertificateUrl", certUrl, "fundsWithdrawalLocked", false);
+    }
+
+    @Transactional
+    public Map<String, Object> withdrawOrRefundDealForPh(ProductionHouse ph, Long dealOrReqId, Map<String, Object> body) {
+        DealPair pair = resolveProductionHousePair(ph.getId(), dealOrReqId);
+        String action = nonBlank(str(body.get("action")), "WITHDRAW").toUpperCase(Locale.ROOT);
+        String reason = truncate(nonBlank(str(body.get("reason")), "Due diligence / placement cancelled"), 500);
+        String refundUtr = truncate(str(body.get("refundUtrNumber")), 100);
+        if ("REFUND".equals(action)) {
+            if (refundUtr.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Refund UTR number is required to mark a deal REFUNDED.");
+            }
+            for (InvestmentTransaction tx : fetchMergedTransactions(pair)) {
+                tx.setStatus("REFUNDED");
+                tx.setRefundUtrNumber(refundUtr);
+                tx.setRefundedAt(LocalDateTime.now());
+                txRepo.save(tx);
+            }
+            if (pair.request != null) {
+                pair.request.setStatus("REFUNDED");
+                pair.request.setInvestorResponseNote(reason + " (Refund UTR: " + refundUtr + ")");
+                pair.request.setUpdatedAt(LocalDateTime.now());
+                requestRepo.save(pair.request);
+            }
+            if (pair.deal != null) {
+                pair.deal.setDealStage("UNDER_REVIEW");
+                pair.deal.setCommittedAmount(BigDecimal.ZERO);
+                pair.deal.setWithdrawalReason(reason);
+                pair.deal.setUpdatedAt(LocalDateTime.now());
+                dealRepo.save(pair.deal);
+            }
+            userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                    inv, "Escrow Refund Processed — UTR " + refundUtr,
+                    ph.getCompanyName() + " processed your refund (UTR: " + refundUtr + ").",
+                    "DEAL_REFUNDED", dealIdOrReqId(pair.request, pair.deal)
+            )));
+            return Map.of("complianceStatus", "REFUNDED", "status", "REFUNDED", "refundUtrNumber", refundUtr);
+        }
+        if (pair.request != null) {
+            pair.request.setStatus("WITHDRAWN");
+            pair.request.setInvestorResponseNote(reason);
+            pair.request.setUpdatedAt(LocalDateTime.now());
+            requestRepo.save(pair.request);
+        }
+        if (pair.deal != null) {
+            pair.deal.setWithdrawalReason(reason);
+            pair.deal.setUpdatedAt(LocalDateTime.now());
+            dealRepo.save(pair.deal);
+        }
+        userAccountRepo.findById(pair.investorUserId()).ifPresent(inv -> vendorNotificationRepo.save(new VendorNotification(
+                inv, "Deal Withdrawn", ph.getCompanyName() + " withdrew the deal: " + reason,
+                "DEAL_WITHDRAWN", dealIdOrReqId(pair.request, pair.deal)
+        )));
+        return Map.of("complianceStatus", "WITHDRAWN", "status", "WITHDRAWN", "reason", reason);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getPhCapTable(ProductionHouse ph) {
+        List<InvestmentDeal> deals = dealRepo.findByProductionHouseIdOrderByUpdatedAtDescIdDesc(ph.getId());
+        Map<Long, ProductionProject> projMap = new HashMap<>();
+        if (prodProjectRepo != null) prodProjectRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId()).forEach(p -> projMap.put(p.getId(), p));
+        Map<Long, UserAccount> userMap = new HashMap<>();
+        userAccountRepo.findAll().forEach(u -> userMap.put(u.getId(), u));
+        List<Map<String, Object>> capRows = new ArrayList<>();
+        BigDecimal totalAllottedCapital = BigDecimal.ZERO;
+        BigDecimal totalConfirmedPendingAllotment = BigDecimal.ZERO;
+        for (InvestmentDeal d : deals) {
+            InvestmentRequest req = d.getInvestmentRequestId() != null ? requestRepo.findById(d.getInvestmentRequestId()).orElse(null) : null;
+            List<InvestmentTransaction> txs = fetchMergedTransactions(new DealPair(req, d));
+            String compStatus = computeLifecycleStatus(req, d, txs, List.of());
+            boolean allotted = "SHARES_ALLOTTED".equals(compStatus) || "FUNDED".equalsIgnoreCase(d.getDealStage());
+            boolean confirmed = "PAYMENT_CONFIRMED".equals(compStatus) || "COMMITTED".equalsIgnoreCase(d.getDealStage());
+            if (!allotted && !confirmed) continue;
+            BigDecimal amt = d.getCommittedAmount() != null ? d.getCommittedAmount() : BigDecimal.ZERO;
+            if (allotted) totalAllottedCapital = totalAllottedCapital.add(amt);
+            else totalConfirmedPendingAllotment = totalConfirmedPendingAllotment.add(amt);
+            Long ppId = d.getProductionProjectId() != null ? d.getProductionProjectId() : d.getProjectId();
+            ProductionProject p = projMap.get(ppId);
+            UserAccount inv = userMap.get(d.getInvestorUserId());
+            InvestorProfile ip = inv != null ? investorProfileRepo.findByUserAccountId(inv.getId()).orElse(null) : null;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("dealId", d.getId());
+            row.put("requestId", req != null ? req.getId() : null);
+            row.put("projectId", ppId);
+            row.put("projectTitle", p != null ? p.getProjectTitle() : "Project #" + ppId);
+            row.put("investorName", ip != null ? nonBlank(ip.getInvestorName(), inv != null ? inv.getFullName() : "Investor") : (inv != null ? inv.getFullName() : "Investor"));
+            row.put("investorFirm", ip != null ? nonBlank(ip.getFirmName(), "") : "");
+            row.put("panOrCin", ip != null ? nonBlank(ip.getPanOrCin(), "") : "");
+            row.put("committedAmount", amt);
+            row.put("equityOrSharePercent", d.getEquityOrSharePercent() != null ? d.getEquityOrSharePercent() : BigDecimal.ZERO);
+            row.put("complianceStatus", compStatus);
+            row.put("pas3FilingUrl", nonBlank(d.getPas3FilingUrl(), req != null ? nonBlank(req.getPas3FilingUrl(), "") : ""));
+            row.put("shareCertificateUrl", nonBlank(d.getShareCertificateUrl(), req != null ? nonBlank(req.getShareCertificateUrl(), "") : ""));
+            capRows.add(row);
+        }
+        return Map.of("capTableEntries", capRows, "totalAllottedCapital", totalAllottedCapital, "totalConfirmedPendingAllotment", totalConfirmedPendingAllotment);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listPhEscrowTransactions(ProductionHouse ph) {
+        Map<Long, ProductionProject> projMap = new HashMap<>();
+        if (prodProjectRepo != null) prodProjectRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId()).forEach(p -> projMap.put(p.getId(), p));
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (InvestmentTransaction t : txRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())) {
+            Map<String, Object> m = toTxMap(t);
+            ProductionProject p = t.getProjectId() != null ? projMap.get(t.getProjectId()) : null;
+            UserAccount invUser = t.getInvestorUserId() != null ? userAccountRepo.findById(t.getInvestorUserId()).orElse(null) : null;
+            InvestorProfile invProf = t.getInvestorUserId() != null ? investorProfileRepo.findByUserAccountId(t.getInvestorUserId()).orElse(null) : null;
+            m.put("projectTitle", p != null ? p.getProjectTitle() : ("Project #" + t.getProjectId()));
+            m.put("investorName", invProf != null ? nonBlank(invProf.getInvestorName(), invUser != null ? invUser.getFullName() : "Investor")
+                    : (invUser != null ? invUser.getFullName() : "Investor"));
+            m.put("investorFirm", invProf != null ? nonBlank(invProf.getFirmName(), "") : "");
+            m.put("dealOrReqId", t.getDealId() != null ? t.getDealId() : t.getRequestId());
+            out.add(m);
+        }
+        return out;
     }
 
     private DealPair resolveCompanyPair(Long companyId, Long id) {
@@ -1296,7 +1936,10 @@ public class FundraisingComplianceService {
         }
         InvestmentRequest r = requestRepo.findByIdAndInvestorUserId(id, investorUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal or Investment Request not found."));
-        InvestmentDeal d = dealRepo.findByProjectIdAndInvestorUserId(r.getProjectId(), investorUserId).orElse(null);
+        InvestmentDeal d = (r.getProductionHouseId() != null)
+                ? dealRepo.findByProductionProjectIdAndInvestorUserId(
+                        r.getProductionProjectId() != null ? r.getProductionProjectId() : r.getProjectId(), investorUserId).orElse(null)
+                : dealRepo.findByProjectIdAndInvestorUserId(r.getProjectId(), investorUserId).orElse(null);
         return new DealPair(r, d);
     }
 

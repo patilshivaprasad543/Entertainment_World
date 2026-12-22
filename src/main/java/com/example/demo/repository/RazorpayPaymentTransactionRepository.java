@@ -19,4 +19,10 @@ public interface RazorpayPaymentTransactionRepository extends JpaRepository<Razo
     List<RazorpayPaymentTransaction> findByPayerCompanyIdOrderByIdDesc(Long payerCompanyId);
 
     List<RazorpayPaymentTransaction> findTop100ByOrderByIdDesc();
+
+    List<RazorpayPaymentTransaction> findByModuleTypeOrderByIdDesc(String moduleType);
+
+    List<RazorpayPaymentTransaction> findByPaymentRequestIdOrderByIdDesc(Long paymentRequestId);
+
+    List<RazorpayPaymentTransaction> findByFaceRequestIdOrderByIdDesc(Long faceRequestId);
 }

@@ -232,18 +232,9 @@ public class FundraisingComplianceController {
     }
 
     private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session, boolean requirePaidPass) {
-        CastingCompany c;
-        if (session != null && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
-            c = requirePaidPass ? authHelper.requirePaidDashboardCompany(session) : authHelper.requireDashboardCompany(session);
-            authHelper.requireTeamPermission(session, "INVESTOR_MODULE");
-            return c;
-        }
-        UserAccount castingUser = sessionAuthService.requireUser(request, UserRole.CASTING);
-        c = castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser);
-        if (requirePaidPass) {
-            authHelper.assertActivePass(c);
-        }
-        return c;
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN,
+                "Fundraising and Investor Relations have moved to the Production House dashboard. Casting Companies cannot raise funds.");
     }
 
     private void requirePaidInvestorIfPresent(UserAccount investorUser) {

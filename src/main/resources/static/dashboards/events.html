@@ -158,6 +158,14 @@
                             </svg>
                             <span class="nav-item-label">Casting Studios &amp; Reels</span>
                         </button>
+                        <button type="button" class="nav-item" data-view="production-requests">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="3" fill="#0f766e"></rect>
+                                <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                                <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                            </svg>
+                            <span class="nav-item-label">Production Requests</span><span id="org-prod-req-badge" class="badge-count" hidden>0</span>
+                        </button>
                         <button type="button" class="nav-item" data-view="brand-campaigns">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
@@ -300,6 +308,8 @@
                     <div class="kpi-card"><span>Confirmed Prof Bookings</span><strong id="k-conf-prof">0</strong></div>
                     <div class="kpi-card"><span>Pending Venue Enquiries</span><strong id="k-pend-ven">0</strong></div>
                     <div class="kpi-card"><span>Confirmed Venue Bookings</span><strong id="k-conf-ven">0</strong></div>
+                    <div class="kpi-card"><span>Casting Requests</span><strong id="k-casting-reqs">0</strong></div>
+                    <div class="kpi-card"><span>Production Requests</span><strong id="k-prod-reqs">0</strong></div>
                     <div class="kpi-card"><span>Total Event Budget</span><strong id="k-budget">₹0</strong></div>
                 </div>
                 <div class="dashboard-grid">
@@ -672,6 +682,27 @@
                 </div>
             </section>
 
+            <!-- 10C. PRODUCTION COMPANY REQUESTS -->
+            <section id="view-production-requests" class="view-section" hidden>
+                <div class="panel-card" style="margin-bottom:1.25rem;">
+                    <div class="panel-header">
+                        <div><h2>Production Requests</h2><span class="brand-subtitle">Incoming shooting, venue &amp; meeting coordination requests from Production Companies</span></div>
+                        <button type="button" id="org-prod-req-refresh" class="btn-sm btn-secondary">Refresh Requests</button>
+                    </div>
+                    <div id="org-prod-requests-list"></div>
+                </div>
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div><h2>Production Companies, Movies &amp; Open Projects</h2><span class="brand-subtitle">Browse verified production company profiles, uploaded movies/reels, and active production projects</span></div>
+                        <button type="button" id="org-prod-co-refresh" class="btn-sm btn-secondary">Refresh</button>
+                    </div>
+                    <div class="btn-row" style="margin-bottom:1rem;">
+                        <input type="search" id="org-prod-co-search" placeholder="Search production company, city, project, or showreel..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #d6d0c4;">
+                    </div>
+                    <div id="org-prod-companies-list"></div>
+                </div>
+            </section>
+
             <!-- 10C. BRAND CAMPAIGNS & SPONSORSHIPS -->
             <section id="view-brand-campaigns" class="view-section" hidden>
                 <div id="brand-pitch-root"></div>
@@ -798,7 +829,7 @@
     <script src="/js/razorpay-checkout.js?v=3"></script>
     <script src="/js/ew-availability-calendar.js?v=3"></script>
     <script src="/js/subscription-widget.js?v=6"></script>
-    <script src="/js/casting-showcase-widget.js?v=3"></script>
+    <script src="/js/casting-showcase-widget.js?v=4"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
     <script src="/js/events-dashboard.js?v=47"></script>
     <script src="/js/events-sponsorships.js?v=1"></script>

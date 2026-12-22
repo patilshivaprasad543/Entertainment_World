@@ -120,6 +120,7 @@ public class PortalBridgeService {
                 ensureInvestorProfileForUser(user);
                 yield UserRole.INVESTOR.getDashboardUrl();
             }
+            case PRODUCTION_HOUSE -> UserRole.PRODUCTION_HOUSE.getDashboardUrl();
             case VENDOR, EVENT_MANAGEMENT, USER -> user.getRole().getDashboardUrl();
         };
     }

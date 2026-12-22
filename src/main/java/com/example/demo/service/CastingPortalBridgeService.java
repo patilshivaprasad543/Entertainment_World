@@ -187,11 +187,13 @@ public class CastingPortalBridgeService {
 
     @Transactional
     public Map<String, Object> saveProject(UserAccount castingUser, Long id, Map<String, Object> body) {
+        if (id == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Casting Companies cannot create movie projects. Projects are created automatically when you accept a Production House Face Request.");
+        }
         CastingCompany company = resolveOrCreateCastingCompany(castingUser);
-        CastingProject p = id != null
-                ? projectRepo.findByIdAndCompanyId(id, company.getId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting project not found."))
-                : new CastingProject();
+        CastingProject p = projectRepo.findByIdAndCompanyId(id, company.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting project not found."));
 
         p.setCompanyId(company.getId());
         p.setProjectTitle(reqStr(body.get("projectTitle"), "projectTitle"));
@@ -533,6 +535,7 @@ public class CastingPortalBridgeService {
         List<Map<String, Object>> out = new ArrayList<>();
         actingReqRepo.findByStatusIgnoreCaseOrderByIdDesc("PUBLISHED").stream()
                 .filter(r -> r.getProject() != null && approved.containsKey(r.getCompanyId()))
+                .filter(r -> r.getProject().getSourceFaceRequestId() == null)
                 .filter(r -> !"CLOSED".equalsIgnoreCase(r.getProject().getStatus()))
                 .filter(r -> r.getApplicationDeadline() == null || !r.getApplicationDeadline().isBefore(today))
                 .filter(r -> locF == null || (r.getLocation() != null && r.getLocation().toLowerCase().contains(locF)))
@@ -559,6 +562,7 @@ public class CastingPortalBridgeService {
                 });
 
         projectRepo.findAll().stream()
+                .filter(p -> p.getSourceFaceRequestId() == null)
                 .filter(p -> "ACTIVE".equalsIgnoreCase(p.getStatus()) || "PUBLISHED".equalsIgnoreCase(p.getStatus()))
                 .filter(p -> approved.containsKey(p.getCompanyId()))
                 .filter(p -> p.getLastDateToApply() == null || !p.getLastDateToApply().isBefore(today))

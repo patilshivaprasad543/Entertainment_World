@@ -11,6 +11,7 @@
         if (path.endsWith('/dashboards/brands.html')) return 'BRAND';
         if (path.endsWith('/dashboards/investor.html')) return 'INVESTOR';
         if (path.endsWith('/dashboards/casting.html') || path === '/dashboard.html') return 'CASTING';
+        if (path.endsWith('/dashboards/production-house.html')) return 'PRODUCTION_HOUSE';
         if (path.endsWith('/dashboards/admin.html') || path.endsWith('/admin/dashboard.html')) return 'ADMIN';
         if (path.endsWith('/dashboards/users.html')) return 'USER';
         if (path.endsWith('/dashboards/actors.html')) return 'ACTOR';

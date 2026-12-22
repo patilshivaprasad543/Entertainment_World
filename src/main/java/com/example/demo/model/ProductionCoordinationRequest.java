@@ -21,13 +21,24 @@ public class ProductionCoordinationRequest {
     @Column(nullable = false, unique = true, length = 40)
     private String requestCode;
 
+    @Column(name = "requester_role", nullable = false, length = 30)
+    private String requesterRole = "CASTING"; // CASTING, PRODUCTION_HOUSE
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
+    @JoinColumn(name = "project_id")
     private CastingProject project;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id", nullable = false)
+    @JoinColumn(name = "company_id")
     private CastingCompany company;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "production_house_id")
+    private ProductionHouse productionHouse;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "production_project_id")
+    private ProductionProject productionProject;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_manager_user_id", nullable = false)
@@ -134,11 +145,20 @@ public class ProductionCoordinationRequest {
     public String getRequestCode() { return requestCode; }
     public void setRequestCode(String requestCode) { this.requestCode = requestCode; }
 
+    public String getRequesterRole() { return requesterRole; }
+    public void setRequesterRole(String requesterRole) { this.requesterRole = requesterRole; }
+
     public CastingProject getProject() { return project; }
     public void setProject(CastingProject project) { this.project = project; }
 
     public CastingCompany getCompany() { return company; }
     public void setCompany(CastingCompany company) { this.company = company; }
+
+    public ProductionHouse getProductionHouse() { return productionHouse; }
+    public void setProductionHouse(ProductionHouse productionHouse) { this.productionHouse = productionHouse; }
+
+    public ProductionProject getProductionProject() { return productionProject; }
+    public void setProductionProject(ProductionProject productionProject) { this.productionProject = productionProject; }
 
     public UserAccount getEventManager() { return eventManager; }
     public void setEventManager(UserAccount eventManager) { this.eventManager = eventManager; }

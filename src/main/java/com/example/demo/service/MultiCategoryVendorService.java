@@ -373,6 +373,24 @@ public class MultiCategoryVendorService {
         List<VendorNotification> notifs = notificationRepository.findByRecipientOrderByCreatedAtDesc(vendor);
         long unreadNotifs = notifs.stream().filter(n -> !n.isReadFlag()).count();
 
+        long castingBookingsCount = unifiedBookings.stream()
+                .filter(b -> "CASTING".equalsIgnoreCase(String.valueOf(b.get("requestingModule"))))
+                .count();
+        long productionBookingsCount = unifiedBookings.stream()
+                .filter(b -> "PRODUCTION_HOUSE".equalsIgnoreCase(String.valueOf(b.get("requestingModule"))))
+                .count();
+        List<VenueEnquiry> allVenueEnqs = venueEnquiryRepository.findByVendorOrderByIdDesc(vendor);
+        long castingVenueEnqCount = allVenueEnqs.stream()
+                .filter(e -> "CASTING".equalsIgnoreCase(resolveVenueEnquiryModule(e)))
+                .filter(e -> !Set.of("QUOTATION_SENT", "ACCEPTED", "REJECTED", "EXPIRED", "CANCELLED").contains(normalizeStatus(e.getStatus())))
+                .count();
+        long productionVenueEnqCount = allVenueEnqs.stream()
+                .filter(e -> "PRODUCTION_HOUSE".equalsIgnoreCase(resolveVenueEnquiryModule(e)))
+                .filter(e -> !Set.of("QUOTATION_SENT", "ACCEPTED", "REJECTED", "EXPIRED", "CANCELLED").contains(normalizeStatus(e.getStatus())))
+                .count();
+        long castingRequestsCount = castingBookingsCount + castingVenueEnqCount;
+        long productionRequestsCount = productionBookingsCount + productionVenueEnqCount;
+
         UserSubscription sub = subscriptionService.ensureActiveOrDefaultFree(vendor);
 
         Map<String, Object> res = new LinkedHashMap<>();
@@ -395,6 +413,8 @@ public class MultiCategoryVendorService {
         res.put("totalEarnings", totalEarnings);
         res.put("pendingPayments", pendingPayments);
         res.put("unreadNotifications", unreadNotifs);
+        res.put("castingRequestsCount", castingRequestsCount);
+        res.put("productionRequestsCount", productionRequestsCount);
 
         res.put("categories", categories.stream().map(this::toCategoryMap).toList());
         res.put("categoryCards", categoryCards);
@@ -695,14 +715,27 @@ public class MultiCategoryVendorService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listUnifiedBookings(
             UserAccount vendor, String categoryKey, String status, String paymentStatus, String q) {
+        return listUnifiedBookings(vendor, categoryKey, status, paymentStatus, q, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listUnifiedBookings(
+            UserAccount vendor, String categoryKey, String status, String paymentStatus, String q, String requesterRole) {
         List<Map<String, Object>> all = new ArrayList<>();
 
         // 1. Venue Bookings
         for (VenueBooking vb : venueBookingRepository.findByVendorOrderByIdDesc(vendor)) {
+            String reqMod = resolveVenueBookingModule(vb);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", vb.getId());
             row.put("source", "VENUE_BOOKING");
             row.put("bookingCode", vb.getBookingCode());
+            row.put("requestingModule", reqMod);
+            row.put("requesterRole", reqMod);
+            row.put("requesterUserId", vb.getRequester() != null ? vb.getRequester().getId() : null);
+            row.put("requesterTypeLabel", requesterTypeLabel(reqMod));
+            row.put("requesterVerifiedBadge", requesterVerifiedBadge(reqMod));
+            row.put("requesterVerified", vb.getRequester() != null && vb.getRequester().getVerificationStatus() == VerificationStatus.APPROVED);
             row.put("categoryKey", "VENUE");
             row.put("categoryName", "Venue & Marriage Hall");
             row.put("serviceTitle", vb.getVenue() != null ? vb.getVenue().getVenueName() : "Venue");
@@ -724,10 +757,17 @@ public class MultiCategoryVendorService {
         // 2. Category / Service Vendor Bookings
         for (CategoryVendorBooking cb : categoryBookingRepository.findByVendorOrderByIdDesc(vendor)) {
             String key = mapLegacyCategoryNameToKey(cb.getVendorCategory());
+            String reqMod = resolveCategoryBookingModule(cb);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", cb.getId());
             row.put("source", "CATEGORY_BOOKING");
             row.put("bookingCode", cb.getBookingCode());
+            row.put("requestingModule", reqMod);
+            row.put("requesterRole", reqMod);
+            row.put("requesterUserId", cb.getOrganizer() != null ? cb.getOrganizer().getId() : null);
+            row.put("requesterTypeLabel", requesterTypeLabel(reqMod));
+            row.put("requesterVerifiedBadge", requesterVerifiedBadge(reqMod));
+            row.put("requesterVerified", cb.getOrganizer() != null && cb.getOrganizer().getVerificationStatus() == VerificationStatus.APPROVED);
             row.put("categoryKey", key);
             row.put("categoryName", nonBlankOr(cb.getVendorCategory(), CATEGORY_MAP.get(key).displayName()));
             row.put("serviceTitle", cb.getServiceItem() != null ? cb.getServiceItem().getServiceName() : nonBlankOr(cb.getEventName(), "Service Booking"));
@@ -776,10 +816,17 @@ public class MultiCategoryVendorService {
 
         // 3. Legacy VendorBookings
         for (VendorBooking lb : legacyVendorBookingRepository.findByVendorOrderByIdDesc(vendor)) {
+            String reqMod = lb.getRequestingModule() != null ? lb.getRequestingModule().name()
+                    : (lb.getRequester() != null && lb.getRequester().getRole() != null ? lb.getRequester().getRole().name() : "PUBLIC");
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", lb.getId());
             row.put("source", "LEGACY_BOOKING");
             row.put("bookingCode", "BK-" + lb.getId());
+            row.put("requestingModule", reqMod);
+            row.put("requesterRole", reqMod);
+            row.put("requesterUserId", lb.getRequester() != null ? lb.getRequester().getId() : null);
+            row.put("requesterTypeLabel", requesterTypeLabel(reqMod));
+            row.put("requesterVerifiedBadge", requesterVerifiedBadge(reqMod));
             row.put("categoryKey", "EVENT_PRODUCTION");
             row.put("categoryName", lb.getService() != null ? lb.getService().getCategory() : "Vendor Service");
             row.put("serviceTitle", lb.getService() != null ? lb.getService().getServiceName() : "Service");
@@ -810,6 +857,7 @@ public class MultiCategoryVendorService {
                 .filter(b -> keyF == null || keyF.equals(b.get("categoryKey")))
                 .filter(b -> stF == null || stF.equals(b.get("status")))
                 .filter(b -> payF == null || payF.equalsIgnoreCase(String.valueOf(b.get("paymentStatus"))))
+                .filter(b -> matchesRequesterRole(String.valueOf(b.getOrDefault("requestingModule", "")), requesterRole))
                 .filter(b -> qF == null
                         || String.valueOf(b.get("serviceTitle")).toLowerCase(Locale.ROOT).contains(qF)
                         || String.valueOf(b.get("customerName")).toLowerCase(Locale.ROOT).contains(qF)
@@ -965,12 +1013,22 @@ public class MultiCategoryVendorService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listUnifiedQuotations(UserAccount vendor, String categoryKey) {
+        return listUnifiedQuotations(vendor, categoryKey, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listUnifiedQuotations(UserAccount vendor, String categoryKey, String requesterRole) {
         List<Map<String, Object>> all = new ArrayList<>();
         for (VenueQuotation vq : venueQuotationRepository.findByVendorOrderByIdDesc(vendor)) {
+            String vqMod = vq.getEnquiry() != null ? resolveVenueEnquiryModule(vq.getEnquiry()) : "PUBLIC";
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", vq.getId());
             row.put("source", "VENUE_QUOTATION");
             row.put("quotationCode", vq.getQuotationCode());
+            row.put("requestingModule", vqMod);
+            row.put("requesterRole", vqMod);
+            row.put("requesterTypeLabel", requesterTypeLabel(vqMod));
+            row.put("requesterVerifiedBadge", requesterVerifiedBadge(vqMod));
             row.put("categoryKey", "VENUE");
             row.put("categoryName", "Venue & Marriage Hall");
             row.put("serviceName", vq.getVenue() != null ? vq.getVenue().getVenueName() : "Venue");
@@ -990,10 +1048,20 @@ public class MultiCategoryVendorService {
             all.add(row);
         }
         for (CategoryVendorQuotation cq : categoryQuotationRepository.findByVendorOrderByIdDesc(vendor)) {
+            CategoryVendorBooking linkedCb = cq.getBookingId() != null
+                    ? categoryBookingRepository.findById(cq.getBookingId()).orElse(null)
+                    : null;
+            String cqMod = (cq.getRequestingModule() != null && !cq.getRequestingModule().isBlank())
+                    ? cq.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                    : (linkedCb != null ? resolveCategoryBookingModule(linkedCb) : "EVENT_MANAGEMENT");
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", cq.getId());
             row.put("source", "CATEGORY_QUOTATION");
             row.put("quotationCode", cq.getQuotationCode());
+            row.put("requestingModule", cqMod);
+            row.put("requesterRole", cqMod);
+            row.put("requesterTypeLabel", requesterTypeLabel(cqMod));
+            row.put("requesterVerifiedBadge", requesterVerifiedBadge(cqMod));
             row.put("categoryKey", "SERVICE");
             row.put("categoryName", "Service Quotation");
             row.put("serviceName", cq.getServiceName());
@@ -1002,9 +1070,6 @@ public class MultiCategoryVendorService {
             row.put("eventDate", cq.getServiceDate() != null ? cq.getServiceDate().toString() : null);
             row.put("amount", cq.getGrandTotal() == null ? BigDecimal.ZERO : cq.getGrandTotal());
             row.put("advanceAmount", cq.getAdvanceAmount() == null ? BigDecimal.ZERO : cq.getAdvanceAmount());
-            CategoryVendorBooking linkedCb = cq.getBookingId() != null
-                    ? categoryBookingRepository.findById(cq.getBookingId()).orElse(null)
-                    : null;
             BigDecimal cqPaid = linkedCb != null && linkedCb.getAdvancePaid() != null ? linkedCb.getAdvancePaid() : BigDecimal.ZERO;
             String cqPayStatus = linkedCb != null ? nonBlankOr(linkedCb.getPaymentStatus(), "PENDING") : "PENDING";
             if (cq.getBookingId() != null) {
@@ -1031,7 +1096,51 @@ public class MultiCategoryVendorService {
         String keyF = categoryKey != null && !categoryKey.isBlank() ? normalizeCategoryKey(categoryKey) : null;
         return all.stream()
                 .filter(q -> keyF == null || keyF.equals(q.get("categoryKey")))
+                .filter(q -> matchesRequesterRole(String.valueOf(q.getOrDefault("requestingModule", "")), requesterRole))
                 .toList();
+    }
+
+    private static String resolveVenueEnquiryModule(VenueEnquiry e) {
+        if (e == null) return "PUBLIC";
+        if (e.getRequestingModule() != null && !e.getRequestingModule().isBlank()) return e.getRequestingModule().trim().toUpperCase(Locale.ROOT);
+        if (e.getRequester() != null && e.getRequester().getRole() != null) return e.getRequester().getRole().name();
+        return "PUBLIC";
+    }
+
+    private static String resolveVenueBookingModule(VenueBooking vb) {
+        if (vb == null) return "PUBLIC";
+        if (vb.getRequester() != null && vb.getRequester().getRole() != null) return vb.getRequester().getRole().name();
+        if (vb.getQuotation() != null && vb.getQuotation().getEnquiry() != null) return resolveVenueEnquiryModule(vb.getQuotation().getEnquiry());
+        return "PUBLIC";
+    }
+
+    private static String resolveCategoryBookingModule(CategoryVendorBooking cb) {
+        if (cb == null) return "EVENT_MANAGEMENT";
+        if (cb.getRequestingModule() != null && !cb.getRequestingModule().isBlank()) return cb.getRequestingModule().trim().toUpperCase(Locale.ROOT);
+        if (cb.getOrganizer() != null && cb.getOrganizer().getRole() != null) return cb.getOrganizer().getRole().name();
+        return "EVENT_MANAGEMENT";
+    }
+
+    private static boolean matchesRequesterRole(String actualRole, String filter) {
+        if (filter == null || filter.isBlank() || "ALL".equalsIgnoreCase(filter)) return true;
+        String f = filter.trim().toUpperCase(Locale.ROOT);
+        if ("GENERAL".equals(f) || "NON_PRODUCTION".equals(f)) {
+            return !"PRODUCTION_HOUSE".equalsIgnoreCase(actualRole);
+        }
+        return f.equalsIgnoreCase(actualRole);
+    }
+
+    private static String requesterTypeLabel(String role) {
+        if ("PRODUCTION_HOUSE".equalsIgnoreCase(role)) return "Production Company";
+        if ("CASTING".equalsIgnoreCase(role)) return "Casting Company";
+        if ("EVENT_MANAGEMENT".equalsIgnoreCase(role)) return "Event Organizer";
+        return "Client";
+    }
+
+    private static String requesterVerifiedBadge(String role) {
+        if ("PRODUCTION_HOUSE".equalsIgnoreCase(role)) return "Verified Production Company";
+        if ("CASTING".equalsIgnoreCase(role)) return "Verified Casting Company";
+        return "Verified Partner";
     }
 
     @Transactional

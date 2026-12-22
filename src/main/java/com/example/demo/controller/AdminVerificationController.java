@@ -33,13 +33,22 @@ import java.util.Map;
 public class AdminVerificationController {
 
     private static final List<UserRole> VERIFIABLE_ROLES =
-            List.of(UserRole.VENDOR, UserRole.EVENT_MANAGEMENT, UserRole.CASTING, UserRole.BRAND, UserRole.INVESTOR);
+            List.of(UserRole.ACTOR, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT, UserRole.CASTING, UserRole.PRODUCTION_HOUSE, UserRole.BRAND, UserRole.INVESTOR);
 
     private final SessionAuthService sessionAuthService;
     private final UserAccountRepository userAccountRepository;
     private final PortalBridgeService portalBridgeService;
     private final AuditLogService auditLogService;
     private final com.example.demo.service.EmailOtpService emailOtpService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.ProductionHouseRepository productionHouseRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.VerificationDocumentRepository phDocRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.ProductionHouseVerificationService phVerificationService;
 
     public AdminVerificationController(
             SessionAuthService sessionAuthService,
@@ -100,7 +109,26 @@ public class AdminVerificationController {
     public ResponseEntity<Resource> viewDocument(@PathVariable("id") Long id, HttpServletRequest request) throws IOException {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         UserAccount user = userAccountRepository.findById(id).orElse(null);
-        if (user == null || user.getDocumentFileName() == null) {
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (user.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null && phDocRepository != null && phVerificationService != null) {
+            var phOpt = productionHouseRepository.findByUserAccountId(user.getId());
+            if (phOpt.isPresent()) {
+                var docs = phDocRepository.findByProductionHouseIdOrderByIdAsc(phOpt.get().getId());
+                if (!docs.isEmpty()) {
+                    var docRes = phVerificationService.loadDocumentForAdmin(phOpt.get().getId(), docs.get(0).getId());
+                    MediaType mt;
+                    try { mt = MediaType.parseMediaType(docRes.document().getContentType()); }
+                    catch (Exception ignored) { mt = MediaType.APPLICATION_OCTET_STREAM; }
+                    return ResponseEntity.ok()
+                            .contentType(mt)
+                            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + docRes.document().getOriginalFileName().replace("\"", "_") + "\"")
+                            .body(docRes.resource());
+                }
+            }
+        }
+        if (user.getDocumentFileName() == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -138,6 +166,12 @@ public class AdminVerificationController {
                         portalBridgeService.syncCastingCompanyApproval(saved, status, admin.getFullName());
                     } else if (saved.getRole() == UserRole.INVESTOR) {
                         portalBridgeService.syncInvestorVerification(saved);
+                    } else if (saved.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null && phVerificationService != null) {
+                        productionHouseRepository.findByUserAccountId(saved.getId()).ifPresent(ph ->
+                                phVerificationService.updateApplicationStatus(
+                                        admin, ph.getId(),
+                                        status == VerificationStatus.APPROVED ? "APPROVE" : "REJECT",
+                                        reason != null ? reason : "Updated via Admin Verification Queue"));
                     }
                     emailOtpService.sendApprovalDecisionEmail(saved, status == VerificationStatus.APPROVED, saved.getRejectionReason());
                     return ResponseEntity.ok(Map.of("message", message, "status", status.name()));

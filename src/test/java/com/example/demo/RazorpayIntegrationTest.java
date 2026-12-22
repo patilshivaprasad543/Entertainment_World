@@ -93,6 +93,12 @@ class RazorpayIntegrationTest {
     @Autowired
     private InvestorProfileRepository investorProfileRepository;
 
+    @Autowired
+    private ProductionHouseRepository productionHouseRepository;
+
+    @Autowired
+    private ProductionProjectRepository productionProjectRepository;
+
     @MockitoBean
     private RazorpayGatewayClient razorpayGatewayClient;
 
@@ -279,9 +285,48 @@ class RazorpayIntegrationTest {
         proj.setFundingGoal(new BigDecimal("1000000"));
         proj = castingProjectRepository.save(proj);
 
+        UserAccount phUser = new UserAccount("PH Producer " + suffix, "ph-rzp-" + suffix + "@example.org", passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Malabar Production House " + suffix);
+        phUser = userAccountRepository.save(phUser);
+
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Malabar Production House " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2020);
+        ph.setRegisteredOfficeAddress("Andheri West");
+        ph.setCity("Mumbai");
+        ph.setState("Maharashtra");
+        ph.setOfficialEmail(phUser.getEmail());
+        ph.setPhoneNumber("+91 9820000111");
+        ph.setWhatsappNumber("+91 9820000111");
+        ph.setContactPersonName(phUser.getFullName());
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9820000111");
+        ph.setContactPersonEmail(phUser.getEmail());
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
+
+        ProductionProject prodProj = new ProductionProject();
+        prodProj.setProductionHouse(ph);
+        prodProj.setProjectTitle("Malabar Horizon " + suffix);
+        prodProj.setProjectType("Feature Film");
+        prodProj.setProjectDetails("Open for verified capital escrow.");
+        prodProj.setProjectLanguage("Hindi");
+        prodProj.setProductionStage("Pre-production");
+        prodProj.setOpenForInvestment(true);
+        prodProj.setFundraisingApprovalStatus("APPROVED");
+        prodProj.setFundingGoal(new BigDecimal("1000000"));
+        prodProj = productionProjectRepository.save(prodProj);
+
         CastingPitchProfile pitchProfile = new CastingPitchProfile();
         pitchProfile.setCastingCompanyId(updatedStudio.getId());
-        pitchProfile.setProjectId(proj.getId());
+        pitchProfile.setProductionHouseId(ph.getId());
+        pitchProfile.setProjectId(prodProj.getId());
         pitchProfile.setFinancialYear(FundraisingComplianceService.currentFinancialYear());
         pitchProfile.setIncorporationCertificateUrl("https://docs.example.org/incorp-" + suffix + ".pdf");
         pitchProfile.setRegisteredValuerReportUrl("https://docs.example.org/valuer-" + suffix + ".pdf");
@@ -294,7 +339,7 @@ class RazorpayIntegrationTest {
         MvcResult invOrder = mockMvc.perform(post("/api/payments/create-order")
                         .session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":25000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"INVESTOR_COMMITMENT\",\"projectId\":" + proj.getId() + ",\"notes\":\"Tranche 1\"}}"))
+                        .content("{\"amount\":25000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"INVESTOR_COMMITMENT\",\"projectId\":" + prodProj.getId() + ",\"notes\":\"Tranche 1\"}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value(2500000L))
                 .andReturn();
@@ -309,8 +354,8 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(true));
 
-        CastingProject fundedProj = castingProjectRepository.findById(proj.getId()).orElseThrow();
-        assertEquals(0, fundedProj.getAmountRaised().compareTo(new BigDecimal("25000")));
+        ProductionProject fundedProj = productionProjectRepository.findById(prodProj.getId()).orElseThrow();
+        assertEquals(0, fundedProj.getAlreadyRaisedAmount().compareTo(new BigDecimal("25000")));
 
         // 6b. Casting Company actor/production expense payment via Razorpay (CASTING_EXPENSE)
         MvcResult expCreate = mockMvc.perform(post("/api/dashboard/ops/expenses")

@@ -299,6 +299,30 @@ public class CastingProject {
     @Column(length = 150)
     private String fundraisingReviewedBy;
 
+    // Unified Face Request <-> Casting Project Linkage
+    @Column(name = "source_face_request_id", unique = true)
+    private Long sourceFaceRequestId;
+
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
+    @Column(nullable = false)
+    private boolean productionHouseVerified = false;
+
+    @Column(name = "project_source", length = 40)
+    private String projectSource = "LEGACY_CC"; // FACE_REQUEST or LEGACY_CC
+
+    @Column(name = "workflow_status", length = 50)
+    private String workflowStatus; // ACCEPTED, CASTING_CALL_PUBLISHED, AUDITIONS_IN_PROGRESS, PROFILES_SENT_TO_PRODUCTION, CONFIRMED_BY_PRODUCTION, BOOKING_IN_PROGRESS, COMPLETED, CANCELLED
+
+    @Column(columnDefinition = "TEXT")
+    private String castingNotes;
+
+    @Column(nullable = false)
+    private boolean updatedByProductionNotice = false;
+
+    private LocalDateTime updatedByProductionAt;
+
     @JsonIgnore
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ActingRequirement> actingRequirements = new ArrayList<>();
@@ -584,4 +608,28 @@ public class CastingProject {
 
     public List<ActingRequirement> getActingRequirements() { return actingRequirements; }
     public void setActingRequirements(List<ActingRequirement> actingRequirements) { this.actingRequirements = actingRequirements; }
+
+    public Long getSourceFaceRequestId() { return sourceFaceRequestId; }
+    public void setSourceFaceRequestId(Long sourceFaceRequestId) { this.sourceFaceRequestId = sourceFaceRequestId; }
+
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
+
+    public boolean isProductionHouseVerified() { return productionHouseVerified; }
+    public void setProductionHouseVerified(boolean productionHouseVerified) { this.productionHouseVerified = productionHouseVerified; }
+
+    public String getProjectSource() { return projectSource; }
+    public void setProjectSource(String projectSource) { this.projectSource = projectSource; }
+
+    public String getWorkflowStatus() { return workflowStatus; }
+    public void setWorkflowStatus(String workflowStatus) { this.workflowStatus = workflowStatus; }
+
+    public String getCastingNotes() { return castingNotes; }
+    public void setCastingNotes(String castingNotes) { this.castingNotes = castingNotes; }
+
+    public boolean isUpdatedByProductionNotice() { return updatedByProductionNotice; }
+    public void setUpdatedByProductionNotice(boolean updatedByProductionNotice) { this.updatedByProductionNotice = updatedByProductionNotice; }
+
+    public LocalDateTime getUpdatedByProductionAt() { return updatedByProductionAt; }
+    public void setUpdatedByProductionAt(LocalDateTime updatedByProductionAt) { this.updatedByProductionAt = updatedByProductionAt; }
 }

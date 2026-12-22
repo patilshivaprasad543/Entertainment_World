@@ -4,6 +4,43 @@
   const esc = (v) => window.EW ? window.EW.esc(v) : String(v ?? '');
   const money = (v) => window.EW ? window.EW.formatInr(v) : '₹' + Number(v || 0).toLocaleString('en-IN');
 
+  const DEFAULT_CTX = {
+    containerId: 'dash-view',
+    apiPrefix: '/api/dashboard',
+    projectsUrl: '/api/dashboard/projects?filter=ALL',
+    topBannerHtml: null,
+    requireApproved: null
+  };
+  let modCtx = { ...DEFAULT_CTX };
+  function configure(next = {}) {
+    modCtx = { ...DEFAULT_CTX, ...(next || {}) };
+  }
+  const getViewBox = () => document.getElementById(modCtx.containerId || 'dash-view');
+  const resolveCoordUrl = (url) => {
+    const u = String(url || '');
+    if (u === '/api/dashboard/projects?filter=ALL') return modCtx.projectsUrl || u;
+    const prefix = modCtx.apiPrefix || '/api/dashboard';
+    if (prefix !== '/api/dashboard' && u.startsWith('/api/dashboard/')) {
+      return prefix + u.slice('/api/dashboard'.length);
+    }
+    return u;
+  };
+  const cApi = (url, opts) => window.EW.api(resolveCoordUrl(url), opts);
+  const ensureApproved = () => {
+    if (typeof modCtx.requireApproved === 'function' && !modCtx.requireApproved()) {
+      window.EW?.toast('Your account must be Approved by Admin before sending requests.', 'error');
+      return false;
+    }
+    return true;
+  };
+  const opBadgeCls = (val) => {
+    if (window.EW_OPS?.opBadge) return window.EW_OPS.opBadge(val);
+    const v = String(val || '').toLowerCase();
+    if (['selected', 'completed', 'signed', 'confirmed', 'offer_accepted', 'reimbursed', 'verified', 'accepted', 'committed', 'paid'].includes(v)) return 'badge-approved';
+    if (['cancelled', 'terminated', 'closed', 'declined', 'rejected', 'offer_declined'].includes(v)) return 'badge-rejected';
+    return 'badge-pending';
+  };
+
   function launchRazorpayCheckout({ amountInr, description, receipt, metadata, buttonEl, onVerified }) {
     if (!window.EWRazorpay || typeof window.EWRazorpay.checkout !== 'function') {
       EW.toast('Razorpay checkout script is not loaded. Refresh the page and try again.', 'error');
@@ -324,7 +361,7 @@
     document.getElementById('artist-modal').classList.add('open');
 
     const loadAndRender = async (preselectWork = null) => {
-      const data = await EW.api(`/api/dashboard/partners/${partnerUserId}/works?partnerType=${encodeURIComponent(partnerType || '')}`);
+      const data = await cApi(`/api/dashboard/partners/${partnerUserId}/works?partnerType=${encodeURIComponent(partnerType || '')}`);
       const p = data.profile || {};
       const works = data.works || [];
       const revs = data.reviews || [];
@@ -484,7 +521,7 @@
         const rawTarget = document.getElementById('pr-work-target')?.value || 'OVERALL::0::Company';
         const [wt, widStr, ...restTitle] = rawTarget.split('::');
         const wTitle = restTitle.join('::');
-        await EW.api(`/api/dashboard/partners/${partnerUserId}/works/reviews`, {
+        await cApi(`/api/dashboard/partners/${partnerUserId}/works/reviews`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -510,7 +547,7 @@
   }
 
   async function loadProjectsDropdown(selectedId = '') {
-    const projects = await EW.api('/api/dashboard/projects?filter=ALL');
+    const projects = await cApi('/api/dashboard/projects?filter=ALL');
     return {
       projects,
       optionsHtml: (includeAll = true) =>
@@ -525,12 +562,13 @@
   async function renderEventCoordination() {
     const [{ projects, optionsHtml }, managers, hostedEvents, requests] = await Promise.all([
       loadProjectsDropdown(''),
-      EW.api('/api/dashboard/event-coordination/managers'),
-      EW.api('/api/dashboard/event-coordination/hosted-events'),
-      EW.api('/api/dashboard/event-coordination/requests')
+      cApi('/api/dashboard/event-coordination/managers'),
+      cApi('/api/dashboard/event-coordination/hosted-events'),
+      cApi('/api/dashboard/event-coordination/requests')
     ]);
 
     const openHostedEventRequestModal = ({ presetEvent = null, manager = null }) => {
+      if (!ensureApproved()) return;
       if (!projects.length) { EW.toast('Create a Movie Project first.', 'error'); return; }
       const availableEvents = presetEvent
         ? [presetEvent]
@@ -731,7 +769,7 @@
         const selectedEv = getSelectedHostedEvent();
         const fetchFn = async (startIso, endIso) => {
           if (!selectedEv?.eventId) return [];
-          const rows = await EW.api(`/api/dashboard/event-coordination/hosted-events/${selectedEv.eventId}/availability?start=${startIso}&end=${endIso}`).catch(() => null);
+          const rows = await cApi(`/api/dashboard/event-coordination/hosted-events/${selectedEv.eventId}/availability?start=${startIso}&end=${endIso}`).catch(() => null);
           if (Array.isArray(rows)) return rows;
           const fallback = [];
           (Array.isArray(selectedEv.bookedSlots) ? selectedEv.bookedSlots : []).forEach((s) => {
@@ -823,7 +861,7 @@
           return;
         }
         try {
-          await EW.api('/api/dashboard/event-coordination/requests', {
+          await cApi('/api/dashboard/event-coordination/requests', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -902,7 +940,7 @@
     const showCompanies = evCoordState.dirFilter === 'ALL' || evCoordState.dirFilter === 'COMPANIES';
     const showEvents = evCoordState.dirFilter === 'ALL' || evCoordState.dirFilter === 'EVENTS';
 
-    document.getElementById('dash-view').innerHTML = `
+    getViewBox().innerHTML = (typeof modCtx.topBannerHtml === 'function' ? modCtx.topBannerHtml() : '') + `
       <div class="dash-page-head">
         <div>
           <h2>Production &amp; Event Manager Coordination</h2>
@@ -912,31 +950,35 @@
 
       <div class="card" style="padding:18px; margin-bottom:18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h3 style="margin:0;">Filter Event Companies &amp; Hosted Events</h3>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <h3 style="margin:0;">Event Companies &amp; Hosted Events</h3>
+          <button type="button" class="btn btn-outline-dark btn-sm"
+            onclick="const p=document.getElementById('ev-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
+        </div>
+        <div id="ev-filter-panel" style="display:none; padding:12px 14px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:14px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
             <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'ALL' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="ALL">All (${managers.length} Companies · ${hostedEvents.length} Events)</button>
             <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'COMPANIES' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="COMPANIES">Event Companies (${managers.length})</button>
             <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'EVENTS' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="EVENTS">Hosted Events (${hostedEvents.length})</button>
           </div>
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-          <select id="ev-dir-filter" class="form-select" style="max-width:210px;">
-            <option value="ALL" ${evCoordState.dirFilter === 'ALL' ? 'selected' : ''}>Show: Companies &amp; Events</option>
-            <option value="COMPANIES" ${evCoordState.dirFilter === 'COMPANIES' ? 'selected' : ''}>Event Companies Only</option>
-            <option value="EVENTS" ${evCoordState.dirFilter === 'EVENTS' ? 'selected' : ''}>Hosted Events Only</option>
-          </select>
-          <select id="ev-company-filter" class="form-select" style="max-width:220px;">
-            <option value="">All Event Companies</option>
-            ${managers.map(m => `<option value="${m.userId}" ${String(evCoordState.companyUserId) === String(m.userId) ? 'selected' : ''}>${esc(m.companyName)} (${(m.hostedEvents || []).length})</option>`).join('')}
-          </select>
-          <select id="ev-type-filter" class="form-select" style="max-width:185px;">
-            <option value="">All Event Types</option>
-            ${eventTypes.map(t => `<option value="${esc(t)}" ${evCoordState.eventType === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-          </select>
-          <input id="ev-mgr-q" class="form-control" style="max-width:230px;" value="${esc(evCoordState.q)}" placeholder="Company or event name...">
-          <input id="ev-mgr-city" class="form-control" style="max-width:150px;" value="${esc(evCoordState.city)}" placeholder="City">
-          <button type="button" id="ev-mgr-search-btn" class="btn btn-primary btn-sm">Apply Filter</button>
-          <button type="button" id="ev-mgr-reset-btn" class="btn btn-outline-dark btn-sm">Reset</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select id="ev-dir-filter" class="form-select" style="max-width:210px;">
+              <option value="ALL" ${evCoordState.dirFilter === 'ALL' ? 'selected' : ''}>Show: Companies &amp; Events</option>
+              <option value="COMPANIES" ${evCoordState.dirFilter === 'COMPANIES' ? 'selected' : ''}>Event Companies Only</option>
+              <option value="EVENTS" ${evCoordState.dirFilter === 'EVENTS' ? 'selected' : ''}>Hosted Events Only</option>
+            </select>
+            <select id="ev-company-filter" class="form-select" style="max-width:220px;">
+              <option value="">All Event Companies</option>
+              ${managers.map(m => `<option value="${m.userId}" ${String(evCoordState.companyUserId) === String(m.userId) ? 'selected' : ''}>${esc(m.companyName)} (${(m.hostedEvents || []).length})</option>`).join('')}
+            </select>
+            <select id="ev-type-filter" class="form-select" style="max-width:185px;">
+              <option value="">All Event Types</option>
+              ${eventTypes.map(t => `<option value="${esc(t)}" ${evCoordState.eventType === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+            </select>
+            <input id="ev-mgr-q" class="form-control" style="max-width:230px;" value="${esc(evCoordState.q)}" placeholder="Company or event name...">
+            <input id="ev-mgr-city" class="form-control" style="max-width:150px;" value="${esc(evCoordState.city)}" placeholder="City">
+            <button type="button" id="ev-mgr-search-btn" class="btn btn-primary btn-sm">Apply Filter</button>
+            <button type="button" id="ev-mgr-reset-btn" class="btn btn-outline-dark btn-sm">Reset</button>
+          </div>
         </div>
 
         <div id="ev-companies-section" style="margin-bottom:20px; ${showCompanies ? '' : 'display:none;'}">
@@ -1094,8 +1136,8 @@
       if (evCoordState.companyUserId) evQs.set('companyUserId', evCoordState.companyUserId);
 
       const [mgrRows, evRows] = await Promise.all([
-        EW.api(`/api/dashboard/event-coordination/managers?${mgrQs.toString()}`),
-        EW.api(`/api/dashboard/event-coordination/hosted-events?${evQs.toString()}`)
+        cApi(`/api/dashboard/event-coordination/managers?${mgrQs.toString()}`),
+        cApi(`/api/dashboard/event-coordination/hosted-events?${evQs.toString()}`)
       ]);
       latestManagers = evCoordState.companyUserId
         ? mgrRows.filter(m => String(m.userId) === String(evCoordState.companyUserId))
@@ -1132,7 +1174,7 @@
     });
 
     document.querySelectorAll('.ev-done-btn').forEach(b => b.addEventListener('click', async () => {
-      await EW.api(`/api/dashboard/event-coordination/requests/${b.dataset.id}/status`, {
+      await cApi(`/api/dashboard/event-coordination/requests/${b.dataset.id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'COMPLETED' })
@@ -1143,8 +1185,8 @@
 
     const openCoordChat = async (reqId, code) => {
       const [msgs, allReqs] = await Promise.all([
-        EW.api(`/api/dashboard/event-coordination/requests/${reqId}/messages`),
-        EW.api('/api/dashboard/event-coordination/requests')
+        cApi(`/api/dashboard/event-coordination/requests/${reqId}/messages`),
+        cApi('/api/dashboard/event-coordination/requests')
       ]);
       const reqObj = allReqs.find(x => String(x.id) === String(reqId));
       const docs = (reqObj && reqObj.sharedDocuments) || [];
@@ -1170,7 +1212,7 @@
       document.getElementById('artist-modal').classList.add('open');
       document.getElementById('ev-doc-upload-form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        await EW.api(`/api/dashboard/event-coordination/requests/${reqId}/documents`, { method: 'POST', body: new FormData(ev.target) });
+        await cApi(`/api/dashboard/event-coordination/requests/${reqId}/documents`, { method: 'POST', body: new FormData(ev.target) });
         EW.toast('Document shared!');
         await openCoordChat(reqId, code);
       });
@@ -1178,7 +1220,7 @@
         ev.preventDefault();
         const txt = document.getElementById('ev-msg-inp').value.trim();
         if (!txt) return;
-        await EW.api(`/api/dashboard/event-coordination/requests/${reqId}/messages`, {
+        await cApi(`/api/dashboard/event-coordination/requests/${reqId}/messages`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ messageText: txt })
@@ -1314,7 +1356,7 @@
       }));
 
       const commitAdvancePayment = async ({ payAmt, method, note, razorpayPaymentId = '', razorpayOrderId = '' }) => {
-        await EW.api(`/api/dashboard/event-coordination/requests/${r.id}/pay-advance`, {
+        await cApi(`/api/dashboard/event-coordination/requests/${r.id}/pay-advance`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1375,7 +1417,7 @@
     document.querySelectorAll('.ev-create-contract-btn').forEach(b => b.addEventListener('click', async () => {
       b.disabled = true;
       try {
-        await EW.api(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract`, {
+        await cApi(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({})
@@ -1391,7 +1433,7 @@
     document.querySelectorAll('.ev-sign-contract-btn').forEach(b => b.addEventListener('click', async () => {
       b.disabled = true;
       try {
-        await EW.api(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract/sign`, {
+        await cApi(`/api/dashboard/event-coordination/requests/${b.dataset.id}/contract/sign`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({})
@@ -1427,15 +1469,15 @@
       venueBookings
     ] = await Promise.all([
       loadProjectsDropdown(''),
-      EW.api('/api/dashboard/vendor-coordination/vendors'),
-      EW.api('/api/dashboard/vendor-coordination/services').catch(() => []),
-      EW.api('/api/dashboard/vendor-coordination/bookings'),
-      EW.api('/api/dashboard/vendor-coordination/quotations'),
-      EW.api('/api/dashboard/vendor-coordination/payments'),
-      EW.api('/api/dashboard/vendor-coordination/venues').catch(() => []),
-      EW.api('/api/dashboard/vendor-coordination/venues/enquiries').catch(() => []),
-      EW.api('/api/dashboard/vendor-coordination/venues/quotations').catch(() => []),
-      EW.api('/api/dashboard/vendor-coordination/venues/bookings').catch(() => [])
+      cApi('/api/dashboard/vendor-coordination/vendors'),
+      cApi('/api/dashboard/vendor-coordination/services').catch(() => []),
+      cApi('/api/dashboard/vendor-coordination/bookings'),
+      cApi('/api/dashboard/vendor-coordination/quotations'),
+      cApi('/api/dashboard/vendor-coordination/payments'),
+      cApi('/api/dashboard/vendor-coordination/venues').catch(() => []),
+      cApi('/api/dashboard/vendor-coordination/venues/enquiries').catch(() => []),
+      cApi('/api/dashboard/vendor-coordination/venues/quotations').catch(() => []),
+      cApi('/api/dashboard/vendor-coordination/venues/bookings').catch(() => [])
     ]);
 
     const companyOptionsMap = new Map();
@@ -1628,7 +1670,7 @@
       ...services.map(s => s.vendorCategory).filter(Boolean)
     ]));
 
-    document.getElementById('dash-view').innerHTML = `
+    getViewBox().innerHTML = (typeof modCtx.topBannerHtml === 'function' ? modCtx.topBannerHtml() : '') + `
       <div class="dash-page-head">
         <div>
           <h2>Vendor &amp; Venue Coordination</h2>
@@ -1638,39 +1680,43 @@
 
       <div class="card" style="padding:18px; margin-bottom:18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h3 style="margin:0;">Filter Vendor Companies, Venues &amp; Services</h3>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <h3 style="margin:0;">Vendor Companies, Venues &amp; Services</h3>
+          <button type="button" class="btn btn-outline-dark btn-sm"
+            onclick="const p=document.getElementById('vc-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
+        </div>
+        <div id="vc-filter-panel" style="display:none; padding:12px 14px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:16px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
             <button type="button" class="btn btn-sm ${vcCoordState.dirFilter === 'ALL' ? 'btn-dark' : 'btn-outline-dark'} vc-dir-tab" data-dir="ALL">All (<span id="vc-tab-comp">${filteredVendors.length}</span> Companies · <span id="vc-tab-ven">${filteredVenues.length}</span> Venues · <span id="vc-tab-svc">${filteredServices.length}</span> Services)</button>
             <button type="button" class="btn btn-sm ${vcCoordState.dirFilter === 'COMPANIES' ? 'btn-dark' : 'btn-outline-dark'} vc-dir-tab" data-dir="COMPANIES">Vendor Companies (<span class="vc-tab-comp-only">${filteredVendors.length}</span>)</button>
             <button type="button" class="btn btn-sm ${vcCoordState.dirFilter === 'VENUES' ? 'btn-dark' : 'btn-outline-dark'} vc-dir-tab" data-dir="VENUES">Venues &amp; Locations (<span class="vc-tab-ven-only">${filteredVenues.length}</span>)</button>
             <button type="button" class="btn btn-sm ${vcCoordState.dirFilter === 'SERVICES' ? 'btn-dark' : 'btn-outline-dark'} vc-dir-tab" data-dir="SERVICES">Published Services (<span class="vc-tab-svc-only">${filteredServices.length}</span>)</button>
           </div>
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
-          <select id="vc-dir-filter" class="form-select" style="max-width:210px;">
-            <option value="ALL" ${vcCoordState.dirFilter === 'ALL' ? 'selected' : ''}>All Companies, Venues &amp; Services</option>
-            <option value="COMPANIES" ${vcCoordState.dirFilter === 'COMPANIES' ? 'selected' : ''}>Vendor Companies Only</option>
-            <option value="VENUES" ${vcCoordState.dirFilter === 'VENUES' ? 'selected' : ''}>Venues &amp; Shooting Locations Only</option>
-            <option value="SERVICES" ${vcCoordState.dirFilter === 'SERVICES' ? 'selected' : ''}>Published Services Only</option>
-          </select>
-          <select id="vc-company-filter" class="form-select" style="max-width:210px;">
-            <option value="">All Vendor Companies</option>
-            ${Array.from(companyOptionsMap.entries()).map(([uid, name]) => `<option value="${esc(uid)}" ${String(vcCoordState.companyUserId) === String(uid) ? 'selected' : ''}>${esc(name)}</option>`).join('')}
-          </select>
-          <select id="vc-cat" class="form-select" style="max-width:225px;">
-            <option value="">All Venue &amp; Service Types</option>
-            <optgroup label="Venues &amp; Shooting Locations">
-              ${venueTypesList.map(t => `<option value="VENUE:${esc(t)}" ${vcCoordState.category === `VENUE:${t}` ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-            </optgroup>
-            <optgroup label="Production Service Categories">
-              ${serviceCatsList.map(c => `<option value="SVC:${esc(c)}" ${vcCoordState.category === `SVC:${c}` ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-            </optgroup>
-          </select>
-          <input id="vc-city" class="form-control" style="max-width:140px;" placeholder="City" value="${esc(vcCoordState.city)}">
-          <input id="vc-max-price" type="number" min="0" class="form-control" style="max-width:145px;" placeholder="Max Price/Day (₹)" value="${esc(vcCoordState.maxPrice)}">
-          <input id="vc-q" class="form-control" style="max-width:215px;" placeholder="Search company, venue or service..." value="${esc(vcCoordState.q)}">
-          <button type="button" id="vc-search-btn" class="btn btn-primary btn-sm">Apply Filter</button>
-          <button type="button" id="vc-reset-btn" class="btn btn-outline-dark btn-sm">Reset</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select id="vc-dir-filter" class="form-select" style="max-width:210px;">
+              <option value="ALL" ${vcCoordState.dirFilter === 'ALL' ? 'selected' : ''}>All Companies, Venues &amp; Services</option>
+              <option value="COMPANIES" ${vcCoordState.dirFilter === 'COMPANIES' ? 'selected' : ''}>Vendor Companies Only</option>
+              <option value="VENUES" ${vcCoordState.dirFilter === 'VENUES' ? 'selected' : ''}>Venues &amp; Shooting Locations Only</option>
+              <option value="SERVICES" ${vcCoordState.dirFilter === 'SERVICES' ? 'selected' : ''}>Published Services Only</option>
+            </select>
+            <select id="vc-company-filter" class="form-select" style="max-width:210px;">
+              <option value="">All Vendor Companies</option>
+              ${Array.from(companyOptionsMap.entries()).map(([uid, name]) => `<option value="${esc(uid)}" ${String(vcCoordState.companyUserId) === String(uid) ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+            </select>
+            <select id="vc-cat" class="form-select" style="max-width:225px;">
+              <option value="">All Venue &amp; Service Types</option>
+              <optgroup label="Venues &amp; Shooting Locations">
+                ${venueTypesList.map(t => `<option value="VENUE:${esc(t)}" ${vcCoordState.category === `VENUE:${t}` ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+              </optgroup>
+              <optgroup label="Production Service Categories">
+                ${serviceCatsList.map(c => `<option value="SVC:${esc(c)}" ${vcCoordState.category === `SVC:${c}` ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </optgroup>
+            </select>
+            <input id="vc-city" class="form-control" style="max-width:140px;" placeholder="City" value="${esc(vcCoordState.city)}">
+            <input id="vc-max-price" type="number" min="0" class="form-control" style="max-width:145px;" placeholder="Max Price/Day (₹)" value="${esc(vcCoordState.maxPrice)}">
+            <input id="vc-q" class="form-control" style="max-width:215px;" placeholder="Search company, venue or service..." value="${esc(vcCoordState.q)}">
+            <button type="button" id="vc-search-btn" class="btn btn-primary btn-sm">Apply Filter</button>
+            <button type="button" id="vc-reset-btn" class="btn btn-outline-dark btn-sm">Reset</button>
+          </div>
         </div>
 
         <div id="vc-companies-section" style="${showCompanies ? '' : 'display:none;'} margin-bottom:18px;">
@@ -1881,7 +1927,8 @@
           payload.eventEndDate = vvRanges.map(r => r.endDate).sort().slice(-1)[0];
         }
         try {
-          await EW.api(`/api/dashboard/vendor-coordination/venues/${v.id}/enquiries`, {
+          if (!ensureApproved()) return;
+          await cApi(`/api/dashboard/vendor-coordination/venues/${v.id}/enquiries`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -2028,7 +2075,7 @@
 
       const commitQuotationConfirm = async ({ payAmt, method, note, razorpayPaymentId = '', razorpayOrderId = '' }) => {
         const fullNote = [note, razorpayPaymentId ? `Razorpay Ref: ${razorpayPaymentId}` : ''].filter(Boolean).join(' · ');
-        await EW.api(endpoint, {
+        await cApi(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2049,7 +2096,7 @@
 
       document.getElementById('vcqp-hold-btn')?.addEventListener('click', async () => {
         const note = document.getElementById('vcqp-note').value.trim() || 'Placed on Hold by Casting Studio';
-        await EW.api(endpoint, {
+        await cApi(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'HOLD', note })
@@ -2107,7 +2154,7 @@
         ? prompt('Add a note for placing this venue quotation on Hold (shared with vendor):', 'Holding dates while finalizing schedule')
         : (act === 'ACCEPT' ? 'Accepted by Casting Studio' : 'Declined by Casting Studio');
       if (act === 'HOLD' && note === null) return;
-      await EW.api(`/api/dashboard/vendor-coordination/venues/quotations/${b.dataset.id}/respond`, {
+      await cApi(`/api/dashboard/vendor-coordination/venues/quotations/${b.dataset.id}/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: act, note })
@@ -2117,7 +2164,7 @@
     }));
 
     document.querySelectorAll('.vv-bk-confirm').forEach(b => b.addEventListener('click', async () => {
-      await EW.api(`/api/dashboard/vendor-coordination/venues/bookings/${b.dataset.id}/confirm`, { method: 'POST' });
+      await cApi(`/api/dashboard/vendor-coordination/venues/bookings/${b.dataset.id}/confirm`, { method: 'POST' });
       EW.toast('Venue booking confirmed!');
       await renderVendorCoordination();
     }));
@@ -2180,12 +2227,13 @@
           startInput: document.querySelector('#vc-enq-form input[name="eventDate"]'),
           endInput: document.querySelector('#vc-enq-form input[name="endDate"]'),
           fetchMonthAvailability: (startIso, endIso) =>
-            EW.api(`/api/dashboard/vendor-coordination/vendors/${calVid}/availability?start=${startIso}&end=${endIso}`),
+            cApi(`/api/dashboard/vendor-coordination/vendors/${calVid}/availability?start=${startIso}&end=${endIso}`),
           onBlockedClick: (iso) => EW.toast(`${iso} is already booked/blocked for this vendor.`, 'error')
         });
       }
       document.getElementById('vc-enq-form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        if (!ensureApproved()) return;
         const payload = Object.fromEntries(new FormData(ev.target).entries());
         if (hasSvcs) payload.requireServiceSelection = true;
         const vcRanges = vcCalInstance?.getRanges ? vcCalInstance.getRanges() : [];
@@ -2196,7 +2244,7 @@
         }
         const vid = targetVendor?.vendorId || presetService?.vendorId;
         try {
-          await EW.api(`/api/dashboard/vendor-coordination/enquiries/${vid}`, {
+          await cApi(`/api/dashboard/vendor-coordination/enquiries/${vid}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -2281,9 +2329,9 @@
       if (vcCoordState.q) venQs.set('query', vcCoordState.q);
 
       const [vRows, sRows, venRows] = await Promise.all([
-        isVenueCat ? Promise.resolve([]) : EW.api(`/api/dashboard/vendor-coordination/vendors?${vQs.toString()}`),
-        isVenueCat ? Promise.resolve([]) : EW.api(`/api/dashboard/vendor-coordination/services?${sQs.toString()}`).catch(() => []),
-        isSvcCat ? Promise.resolve([]) : EW.api(`/api/dashboard/vendor-coordination/venues?${venQs.toString()}`).catch(() => [])
+        isVenueCat ? Promise.resolve([]) : cApi(`/api/dashboard/vendor-coordination/vendors?${vQs.toString()}`),
+        isVenueCat ? Promise.resolve([]) : cApi(`/api/dashboard/vendor-coordination/services?${sQs.toString()}`).catch(() => []),
+        isSvcCat ? Promise.resolve([]) : cApi(`/api/dashboard/vendor-coordination/venues?${venQs.toString()}`).catch(() => [])
       ]);
 
       latestVendors = filterVendorList(vRows);
@@ -2340,7 +2388,7 @@
         ? prompt('Add a note for placing this quotation on Hold (visible to vendor):', 'Placed on Hold while finalizing budget / dates')
         : (act === 'ACCEPT' ? 'Confirmed by Casting Studio' : 'Declined by Casting Studio');
       if (act === 'HOLD' && note === null) return;
-      await EW.api(`/api/dashboard/vendor-coordination/quotations/${b.dataset.id}/respond`, {
+      await cApi(`/api/dashboard/vendor-coordination/quotations/${b.dataset.id}/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: act, note })
@@ -2443,7 +2491,7 @@
       const commitTrackingPayment = async (payNow, method, razorpayPaymentId = '') => {
         const nextPaidTotal = Math.min(total, Math.max(0, alreadyPaid + payNow));
         const nextStatus = nextPaidTotal >= total && total > 0 ? 'PAID' : (nextPaidTotal > 0 ? 'PARTIALLY_PAID' : 'PENDING');
-        await EW.api(`/api/dashboard/vendor-coordination/payments/${paymentId}/pay`, {
+        await cApi(`/api/dashboard/vendor-coordination/payments/${paymentId}/pay`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2899,6 +2947,7 @@
   }
 
   window.EW_CASTING_MODULES = {
+    configure,
     renderEventCoordination,
     renderVendorCoordination,
     renderProductionSchedule,

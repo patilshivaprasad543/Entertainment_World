@@ -91,6 +91,21 @@ public class RecruiterDashboardController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private VendorNotificationRepository vendorNotificationRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.FaceRequestRepository faceRequestRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.AuditionInviteRepository frInviteRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.ShortlistedProfileRepository frShortlistRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.BookingOfferRepository frBookingOfferRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.CastingCallPostRepository frCallPostRepo;
+
     public RecruiterDashboardController(CastingCompanyRepository companyRepo,
                                       CastingProjectRepository projectRepo,
                                       ProjectApplicationRepository appRepo,
@@ -282,12 +297,16 @@ public class RecruiterDashboardController {
         boolean canEvent = authHelper.hasTeamPermission(session, "EVENT_MODULE");
         boolean canVendor = authHelper.hasTeamPermission(session, "VENDOR_MODULE");
         boolean canInvestor = authHelper.hasTeamPermission(session, "INVESTOR_MODULE");
+        long incomingFaceRequestsCount = faceRequestRepo != null
+                ? faceRequestRepo.countByCastingCompanyIdAndStatusIgnoreCase(company.getId(), "SENT")
+                : 0L;
+        response.put("incomingFaceRequestsCount", incomingFaceRequestsCount);
         response.put("pendingEventRequestsCount", canEvent ? pendingEventRequestsCount : 0L);
         response.put("pendingVendorRequestsCount", canVendor ? pendingVendorRequestsCount : 0L);
         response.put("totalProjectBudget", isTeamMember ? BigDecimal.ZERO : totalProjectBudget);
-        response.put("totalInvestmentRequired", canInvestor ? totalInvestmentRequired : BigDecimal.ZERO);
-        response.put("totalAmountRaised", canInvestor ? totalAmountRaised : BigDecimal.ZERO);
-        response.put("pendingFundraisingApprovalsCount", canInvestor ? pendingFundraisingApprovalsCount : 0L);
+        response.put("totalInvestmentRequired", BigDecimal.ZERO);
+        response.put("totalAmountRaised", BigDecimal.ZERO);
+        response.put("pendingFundraisingApprovalsCount", 0L);
         response.put("favoriteActorsCount", favoriteActorsCount);
         response.put("teamMembersCount", teamMembersCount);
         response.put("activeContractsCount", activeContractsCount);
@@ -771,10 +790,21 @@ public class RecruiterDashboardController {
         List<Map<String, Object>> filtered = projects.stream()
                 .filter(p -> "ALL".equalsIgnoreCase(filter)
                         || ("PROMOTED".equalsIgnoreCase(filter) && p.isPromoted())
-                        || (p.getStatus() != null && p.getStatus().equalsIgnoreCase(filter)))
+                        || ("FACE_REQUEST".equalsIgnoreCase(filter) && (p.getSourceFaceRequestId() != null || "FACE_REQUEST".equalsIgnoreCase(p.getProjectSource())))
+                        || ("LEGACY_CC".equalsIgnoreCase(filter) && p.getSourceFaceRequestId() == null)
+                        || (p.getStatus() != null && p.getStatus().equalsIgnoreCase(filter))
+                        || (p.getWorkflowStatus() != null && p.getWorkflowStatus().equalsIgnoreCase(filter)))
                 .map(p -> toProjectSummary(p, company))
                 .toList();
         return ResponseEntity.ok(filtered);
+    }
+
+    @PostMapping(value = "/projects", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> blockPostProjectJson(HttpSession session) {
+        authHelper.requireDashboardCompany(session);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "error", "Casting Companies cannot create movie projects. Projects are created automatically when you accept a Production House Face Request."
+        ));
     }
 
     @PostMapping(value = "/projects", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -869,149 +899,9 @@ public class RecruiterDashboardController {
     ) {
         CastingCompany company = authHelper.requirePaidDashboardCompany(session);
         authHelper.requireTeamPermission(session, "MANAGE_PROJECTS");
-        if (projectTitle.isBlank() || projectDetails.isBlank()) {
-        }
-
-        CastingProject p = new CastingProject();
-        p.setCompanyId(company.getId());
-        p.setProjectTitle(projectTitle.trim());
-        p.setProjectType(projectType.trim());
-        p.setProductionHouseName(productionHouseName.trim());
-        p.setCastingCompanyName(castingCompanyName.isBlank() ? company.getCompanyName() : castingCompanyName.trim());
-        p.setProjectDetails(projectDetails.trim());
-        p.setProjectLanguage(projectLanguage.trim());
-        p.setProjectStage(projectStage.trim());
-
-        p.setTargetCategory(targetCategory.trim());
-        p.setTargetGender(targetGender.trim());
-        p.setAgeMin(ageMin);
-        p.setAgeMax(ageMax);
-        p.setHeightRequirement(trimOrNull(heightRequirement));
-        p.setPreferredAppearance(trimOrNull(preferredAppearance));
-        p.setExperienceLevel(experienceLevel);
-        p.setArtistsRequiredCount(Math.max(1, artistsRequiredCount));
-        p.setRoleDescription(trimOrNull(roleDescription));
-        p.setCharacterName(trimOrNull(characterName));
-
-        p.setLocation(location == null || location.isBlank() ? company.getCity() : location.trim());
-        p.setAuditionLocation(trimOrNull(auditionLocation));
-        p.setAuditionDate(parseDateOrNull(auditionDate));
-        p.setAuditionType(auditionType);
-        p.setShootingStartDate(parseDateOrNull(shootingStartDate));
-        p.setShootingEndDate(parseDateOrNull(shootingEndDate));
-        p.setShootingDuration(trimOrNull(shootingDuration));
-        p.setAvailabilityRequirements(trimOrNull(availabilityRequirements));
-        p.setDurationType(durationType);
-
-        p.setPaymentType(paymentType);
-        p.setBudget(trimOrNull(budget));
-        p.setPaymentBasis(paymentBasis);
-        p.setAccommodationProvided(accommodationProvided);
-        p.setFoodProvided(foodProvided);
-        p.setTravelExpensesCovered(travelExpensesCovered);
-
-        p.setAuditionProcess(trimOrNull(auditionProcess));
-        p.setAuditionInstructions(trimOrNull(auditionInstructions));
-        p.setSelfIntroVideoRequired(selfIntroVideoRequired);
-        p.setPortfolioRequired(portfolioRequired);
-        p.setAuditionScript(trimOrNull(auditionScript));
-        LocalDate applyDeadline = parseDateOrNull(lastDateToApply);
-        p.setLastDateToApply(applyDeadline);
-        p.setOnlineAuditionEnabled(onlineAuditionEnabled);
-
-        p.setRequiredPhotographs(trimOrNull(requiredPhotographs));
-        p.setIntroVideoRequirement(trimOrNull(introVideoRequirement));
-        p.setActingPortfolioRequirement(trimOrNull(actingPortfolioRequirement));
-        p.setPreviousWorkLinksReq(trimOrNull(previousWorkLinksReq));
-        p.setApplicantContactReq(trimOrNull(applicantContactReq));
-        p.setAdditionalDocumentsReq(trimOrNull(additionalDocumentsReq));
-
-        p.setCastingDirectorName(castingDirectorName == null || castingDirectorName.isBlank() ? company.getRepresentativeName() : castingDirectorName.trim());
-        p.setContactEmail(contactEmail == null || contactEmail.isBlank() ? company.getCompanyEmail() : contactEmail.trim());
-        p.setContactNumber(contactNumber == null || contactNumber.isBlank() ? company.getContactNumber() : contactNumber.trim());
-        p.setWhatsappNumber(trimOrNull(whatsappNumber));
-        p.setWebsiteOrSocialLinks(websiteOrSocialLinks == null || websiteOrSocialLinks.isBlank() ? company.getWebsite() : websiteOrSocialLinks.trim());
-
-        if (projectPoster != null && !projectPoster.isEmpty()) {
-            p.setProjectPosterPath(fileStorage.store(projectPoster, "projects"));
-        }
-        p.setReferenceImagePathsJson(storeMultiPathsJson(referenceImages, "projects"));
-        p.setCharacterLookPathsJson(storeMultiPathsJson(characterLookReferences, "projects"));
-        if (auditionScriptPdf != null && !auditionScriptPdf.isEmpty()) {
-            p.setAuditionScriptPdfPath(fileStorage.store(auditionScriptPdf, "projects"));
-        }
-        if (projectPromotionalImage != null && !projectPromotionalImage.isEmpty()) {
-            p.setProjectPromotionalImagePath(fileStorage.store(projectPromotionalImage, "projects"));
-        }
-
-        p.setTags(trimOrNull(tags));
-        p.setStoryline(trimOrNull(storyline));
-        p.setGenre(trimOrNull(genre) != null ? trimOrNull(genre) : projectType.trim());
-        p.setDirectorName(trimOrNull(directorName));
-        p.setProducerName(trimOrNull(producerName));
-        p.setTotalEstimatedBudget(parseBigDecimalOrNull(totalEstimatedBudget));
-
-        boolean requiresInvestment = "true".equalsIgnoreCase(requiresExternalInvestmentRaw)
-                || "yes".equalsIgnoreCase(requiresExternalInvestmentRaw)
-                || openForInvestment;
-        p.setRequiresExternalInvestment(requiresInvestment);
-
-        // Enforce mandatory Admin approval before any project is published to Investor Dashboard
-        p.setOpenForInvestment(false);
-        if (requiresInvestment) {
-            BigDecimal reqAmt = parseBigDecimalOrNull(requiredInvestmentAmount);
-            if (reqAmt == null) reqAmt = parseBigDecimalOrNull(fundingGoal);
-            BigDecimal priorRaised = parseBigDecimalOrNull(alreadyRaisedAmount);
-            p.setAlreadyRaisedAmount(priorRaised != null ? priorRaised : BigDecimal.ZERO);
-            p.setRequiredInvestmentAmount(reqAmt);
-            p.setFundingGoal(reqAmt);
-            p.setInvestmentPurpose(trimOrNull(investmentPurpose));
-            p.setFundingDeadline(parseDateOrNull(fundingDeadline));
-            p.setInvestmentProposal(trimOrNull(investmentProposal));
-            p.setExpectedReturns(trimOrNull(expectedReturns));
-            p.setInvestmentVisibility(trimOrNull(investmentVisibility) != null ? investmentVisibility.trim().toUpperCase(Locale.ROOT) : "PUBLIC");
-            p.setFundraisingApprovalStatus("DRAFT");
-        } else {
-            p.setAlreadyRaisedAmount(BigDecimal.ZERO);
-            p.setRequiredInvestmentAmount(null);
-            p.setFundingGoal(null);
-            p.setFundraisingApprovalStatus("NOT_REQUIRED");
-        }
-
-        p.setAmountRaised(BigDecimal.ZERO);
-        p.setEquityOrRevShareTerms(trimOrNull(equityOrRevShareTerms) != null ? trimOrNull(equityOrRevShareTerms) : trimOrNull(expectedReturns));
-        p.setProductionStage(trimOrNull(productionStage));
-        p.setExpectedTimeline(trimOrNull(expectedTimeline));
-        p.setLogline(trimOrNull(logline));
-        p.setPitchDeckUrl(trimOrNull(pitchDeckUrl));
-        p.setPostedDate(LocalDate.now());
-        p.setExpiryDate(applyDeadline != null ? applyDeadline : LocalDate.now().plusDays(30));
-        p.setLastViewedDate(LocalDate.now());
-
-        CastingProject saved = projectRepo.save(p);
-        if (requiresInvestment && submitFundraisingRequest && saved.getRequiredInvestmentAmount() != null
-                && saved.getRequiredInvestmentAmount().compareTo(BigDecimal.ZERO) > 0) {
-            Map<String, Object> frBody = new LinkedHashMap<>();
-            frBody.put("projectId", saved.getId());
-            frBody.put("requiresExternalInvestment", true);
-            frBody.put("totalProjectBudget", saved.getTotalEstimatedBudget());
-            frBody.put("alreadyRaisedAmount", saved.getAlreadyRaisedAmount());
-            frBody.put("requiredInvestmentAmount", saved.getRequiredInvestmentAmount());
-            frBody.put("investmentPurpose", saved.getInvestmentPurpose());
-            frBody.put("fundingDeadline", saved.getFundingDeadline() != null ? saved.getFundingDeadline().toString() : "");
-            frBody.put("investmentProposal", saved.getInvestmentProposal());
-            frBody.put("expectedReturns", saved.getExpectedReturns());
-            frBody.put("proposedTerms", saved.getEquityOrRevShareTerms());
-            frBody.put("investmentVisibility", saved.getInvestmentVisibility());
-            investorWorkspaceService.submitFundraisingRequest(company, frBody);
-            saved = projectRepo.findById(saved.getId()).orElse(saved);
-        }
-
-        notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
-                "Casting Project Published",
-                "'" + saved.getProjectTitle() + "' is saved" + (requiresInvestment ? " (Fundraising requires Admin approval before Investor listing)." : " (Self-funded project)."));
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(toProjectSummary(saved, company));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "error", "Casting Companies cannot create movie projects. Accept a Production House Face Request to receive a project."
+        ));
     }
 
     @PostMapping("/projects/{id}/promote")
@@ -1047,6 +937,35 @@ public class RecruiterDashboardController {
         authHelper.requireProjectAccess(session, id);
         CastingProject p = projectRepo.findByIdAndCompanyId(id, company.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+
+        if (p.getSourceFaceRequestId() != null) {
+            boolean attemptedMovieEdit = (body.containsKey("projectTitle") && body.get("projectTitle") != null && !String.valueOf(body.get("projectTitle")).trim().equals(p.getProjectTitle()))
+                    || (body.containsKey("projectType") && body.get("projectType") != null && !String.valueOf(body.get("projectType")).trim().equals(p.getProjectType()))
+                    || (body.containsKey("productionHouseName") && body.get("productionHouseName") != null && !String.valueOf(body.get("productionHouseName")).trim().equals(p.getProductionHouseName()))
+                    || (body.containsKey("projectDetails") && body.get("projectDetails") != null && !String.valueOf(body.get("projectDetails")).trim().equals(p.getProjectDetails()))
+                    || (body.containsKey("storyline") && body.get("storyline") != null && !String.valueOf(body.get("storyline")).trim().equals(p.getStoryline() == null ? "" : p.getStoryline()))
+                    || (body.containsKey("projectLanguage") && body.get("projectLanguage") != null && !String.valueOf(body.get("projectLanguage")).trim().equals(p.getProjectLanguage()));
+            if (attemptedMovieEdit) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                        "error", "Production Company movie details are read-only for Casting Companies. You can only update studio casting notes."
+                ));
+            }
+            if (body.containsKey("castingNotes")) {
+                p.setCastingNotes(trimOrNull(body.get("castingNotes") == null ? null : String.valueOf(body.get("castingNotes"))));
+            }
+            if (body.containsKey("auditionLocation")) {
+                p.setAuditionLocation(trimOrNull(body.get("auditionLocation") == null ? null : String.valueOf(body.get("auditionLocation"))));
+            }
+            if (body.containsKey("auditionInstructions")) {
+                p.setAuditionInstructions(trimOrNull(body.get("auditionInstructions") == null ? null : String.valueOf(body.get("auditionInstructions"))));
+            }
+            CastingProject saved = projectRepo.save(p);
+            return ResponseEntity.ok(Map.of("message", "Casting notes updated.", "project", toProjectSummary(saved, company)));
+        }
+
+        if (body.containsKey("castingNotes")) {
+            p.setCastingNotes(trimOrNull(body.get("castingNotes") == null ? null : String.valueOf(body.get("castingNotes"))));
+        }
 
         if (body.containsKey("projectTitle") && !String.valueOf(body.get("projectTitle")).isBlank()) {
             p.setProjectTitle(String.valueOf(body.get("projectTitle")).trim());
@@ -1139,6 +1058,20 @@ public class RecruiterDashboardController {
         return ResponseEntity.ok(Map.of("message", "Project updated successfully.", "project", toProjectSummary(saved, company)));
     }
 
+    @PatchMapping("/projects/{id}/casting-notes")
+    public ResponseEntity<?> updateCastingNotes(@PathVariable("id") Long id,
+                                                @RequestBody Map<String, String> body,
+                                                HttpSession session) {
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        authHelper.requireTeamPermission(session, "MANAGE_PROJECTS", "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
+        authHelper.requireProjectAccess(session, id);
+        CastingProject p = projectRepo.findByIdAndCompanyId(id, company.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+        p.setCastingNotes(trimOrNull(body != null ? body.get("castingNotes") : null));
+        CastingProject saved = projectRepo.save(p);
+        return ResponseEntity.ok(Map.of("message", "Casting notes saved.", "project", toProjectSummary(saved, company)));
+    }
+
     @PatchMapping("/projects/{id}/status")
     public ResponseEntity<?> updateProjectStatus(@PathVariable("id") Long id,
                                                  @RequestBody Map<String, String> body,
@@ -1211,11 +1144,16 @@ public class RecruiterDashboardController {
         if (projects.isEmpty()) {
             return ResponseEntity.ok(Map.of("projects", List.of(), "applications", List.of(), "roles", List.of(), "statusCounts", Map.of()));
         }
-        Long activeProjectId = projectId != null ? projectId : projects.get(0).getId();
-        CastingProject activeProject = projectRepo.findByIdAndCompanyId(activeProjectId, company.getId())
-                .orElse(projects.get(0));
-        activeProject.setLastViewedDate(LocalDate.now());
-        projectRepo.save(activeProject);
+        CastingProject activeProject = null;
+        if (projectId != null) {
+            activeProject = projectRepo.findByIdAndCompanyId(projectId, company.getId()).orElse(null);
+            if (activeProject != null) {
+                activeProject.setLastViewedDate(LocalDate.now());
+                projectRepo.save(activeProject);
+            }
+        }
+        Map<Long, String> projectTitleById = projects.stream()
+                .collect(Collectors.toMap(CastingProject::getId, p -> p.getProjectTitle() != null ? p.getProjectTitle() : "Project #" + p.getId(), (a, b) -> a));
 
         Map<Long, ArtistProfile> artistById = artistRepo.findAll().stream()
                 .collect(Collectors.toMap(ArtistProfile::getId, a -> a));
@@ -1223,7 +1161,13 @@ public class RecruiterDashboardController {
         Set<Long> unlockedIds = getUnlockedContactIds(company.getId());
         Set<Long> savedIds = getSavedArtistIds(company.getId());
 
-        List<ProjectApplication> allProjectApps = appRepo.findByProjectIdOrderByAppliedAtDesc(activeProject.getId());
+        List<ProjectApplication> allProjectApps;
+        if (activeProject != null) {
+            allProjectApps = appRepo.findByProjectIdOrderByAppliedAtDesc(activeProject.getId());
+        } else {
+            List<Long> allProjectIds = projects.stream().map(CastingProject::getId).toList();
+            allProjectApps = allProjectIds.isEmpty() ? List.of() : appRepo.findByProjectIdInOrderByAppliedAtDesc(allProjectIds);
+        }
         Set<String> lockedAppStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
         Set<Long> lockedArtistsInProject = allProjectApps.stream()
                 .filter(pa -> pa.getStatus() != null && lockedAppStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT)))
@@ -1304,6 +1248,7 @@ public class RecruiterDashboardController {
                     m.put("auditionSubmissionTitle", activePass ? pa.getAuditionSubmissionTitle() : null);
                     m.put("auditionVideoUrl", activePass ? pa.getAuditionVideoUrl() : null);
                     m.put("requiresPass", !activePass);
+                    m.put("projectTitle", projectTitleById.getOrDefault(pa.getProjectId(), "Project #" + pa.getProjectId()));
                     m.put("appliedAt", pa.getAppliedAt());
                     m.put("artist", toArtistView(a, unlockedIds.contains(a.getId()), savedIds.contains(a.getId()), roleByEmail, activePass));
                     return m;
@@ -1317,13 +1262,13 @@ public class RecruiterDashboardController {
                     (int) ((Map<?, ?>) x.get("artist")).get("viewsCount")));
         }
 
-        return ResponseEntity.ok(Map.of(
-                "projects", projects.stream().map(p -> toProjectSummary(p, company)).toList(),
-                "activeProject", toProjectSummary(activeProject, company),
-                "roles", roles,
-                "statusCounts", statusCounts,
-                "applications", items
-        ));
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("projects", projects.stream().map(p -> toProjectSummary(p, company)).toList());
+        resp.put("activeProject", activeProject != null ? toProjectSummary(activeProject, company) : null);
+        resp.put("roles", roles);
+        resp.put("statusCounts", statusCounts);
+        resp.put("applications", items);
+        return ResponseEntity.ok(resp);
     }
 
     @PostMapping("/applications/{id}/status")
@@ -1359,6 +1304,19 @@ public class RecruiterDashboardController {
                         "CASTING_APP_" + status,
                         saved.getId()));
         return ResponseEntity.ok(saved);
+    }
+
+    @DeleteMapping("/applications/{id}")
+    public ResponseEntity<?> deleteApplication(@PathVariable("id") Long id, HttpSession session) {
+        CastingCompany company = authHelper.requireDashboardCompany(session);
+        ProjectApplication pa = appRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+        CastingProject project = projectRepo.findByIdAndCompanyId(pa.getProjectId(), company.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Unauthorized project access"));
+        authHelper.requireProjectAccess(session, project.getId());
+        authHelper.requireTeamPermission(session, "SHORTLIST_ARTISTS", "VIEW_APPLICATIONS");
+        appRepo.delete(pa);
+        return ResponseEntity.ok(Map.of("deleted", true, "id", id));
     }
 
     @PostMapping("/applications/{id}/review")
@@ -2235,7 +2193,54 @@ public class RecruiterDashboardController {
         m.put("fundraisingSubmittedAt", p.getFundraisingSubmittedAt());
         m.put("fundraisingReviewedAt", p.getFundraisingReviewedAt());
         m.put("fundraisingReviewedBy", p.getFundraisingReviewedBy());
-        m.put("actingRequirementsCount", actingReqRepo.findByProjectIdOrderByIdDesc(p.getId()).size());
+        List<ActingRequirement> projectRoles = actingReqRepo.findByProjectIdOrderByIdAsc(p.getId());
+        m.put("actingRequirementsCount", projectRoles.size());
+        m.put("characters", projectRoles.stream().map(r -> {
+            Map<String, Object> cm = new LinkedHashMap<>();
+            cm.put("id", r.getId());
+            cm.put("sourceCharacterId", r.getSourceCharacterId());
+            cm.put("characterName", r.getCharacterName());
+            cm.put("description", r.getDescription());
+            cm.put("genderPreference", r.getGenderPreference());
+            cm.put("ageMin", r.getAgeMin());
+            cm.put("ageMax", r.getAgeMax());
+            cm.put("language", r.getLanguage());
+            cm.put("requiredSkills", r.getRequiredSkills());
+            cm.put("artistsRequiredCount", r.getArtistsRequiredCount());
+            cm.put("status", r.getStatus());
+            return cm;
+        }).toList());
+
+        boolean fromFr = p.getSourceFaceRequestId() != null || "FACE_REQUEST".equalsIgnoreCase(p.getProjectSource());
+        m.put("projectSource", fromFr ? "FACE_REQUEST" : "LEGACY_CC");
+        m.put("projectSourceLabel", fromFr ? "From Production House" : "Legacy (created by Casting Company)");
+        m.put("sourceFaceRequestId", p.getSourceFaceRequestId());
+        m.put("productionHouseId", p.getProductionHouseId());
+        m.put("productionHouseVerified", p.isProductionHouseVerified());
+        m.put("workflowStatus", p.getWorkflowStatus() != null && !p.getWorkflowStatus().isBlank() ? p.getWorkflowStatus() : p.getStatus());
+        m.put("updatedByProductionNotice", p.isUpdatedByProductionNotice());
+        m.put("updatedByProductionAt", p.getUpdatedByProductionAt());
+        m.put("castingNotes", p.getCastingNotes());
+
+        long frInvitesCount = (fromFr && frInviteRepo != null && p.getSourceFaceRequestId() != null)
+                ? frInviteRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId()).size()
+                : auditionRepo.findByCompanyIdOrderByAuditionDateAscIdDesc(company.getId()).stream().filter(au -> p.getId().equals(au.getProjectId())).count();
+        long frShortlistCount = (fromFr && frShortlistRepo != null && p.getSourceFaceRequestId() != null)
+                ? frShortlistRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId()).size()
+                : appRepo.findByProjectIdOrderByAppliedAtDesc(p.getId()).stream().filter(pa -> "SHORTLISTED".equalsIgnoreCase(pa.getStatus())).count();
+        long frBookingsCount = (fromFr && frBookingOfferRepo != null && p.getSourceFaceRequestId() != null)
+                ? frBookingOfferRepo.findByFaceRequestIdOrderBySentAtDescIdDesc(p.getSourceFaceRequestId()).size()
+                : 0L;
+        m.put("invitesCount", frInvitesCount);
+        m.put("shortlistedCount", frShortlistCount);
+        m.put("bookingsCount", frBookingsCount);
+        if (fromFr && frCallPostRepo != null && p.getSourceFaceRequestId() != null) {
+            frCallPostRepo.findFirstByFaceRequestIdOrderByIdDesc(p.getSourceFaceRequestId()).ifPresent(cp -> {
+                m.put("castingCallPostId", cp.getId());
+                m.put("castingCallPostStatus", cp.getStatus());
+                m.put("castingCallPostCode", cp.getPostCode());
+            });
+        }
         m.put("openForInvestment", p.isOpenForInvestment());
         m.put("fundingGoal", p.getFundingGoal());
         m.put("amountRaised", p.getAmountRaised() != null ? p.getAmountRaised() : BigDecimal.ZERO);

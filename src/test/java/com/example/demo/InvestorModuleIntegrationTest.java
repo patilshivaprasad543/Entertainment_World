@@ -1,12 +1,16 @@
 package com.example.demo;
 
 import com.example.demo.model.InvestorProfile;
+import com.example.demo.model.ProductionHouse;
+import com.example.demo.model.ProductionProject;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
 import com.example.demo.model.UserSubscription;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.InvestorProfileRepository;
+import com.example.demo.repository.ProductionHouseRepository;
+import com.example.demo.repository.ProductionProjectRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -54,6 +58,12 @@ class InvestorModuleIntegrationTest {
 
     @Autowired
     private CastingProjectRepository castingProjectRepository;
+
+    @Autowired
+    private ProductionHouseRepository productionHouseRepository;
+
+    @Autowired
+    private ProductionProjectRepository productionProjectRepository;
 
     @Autowired
     private PasswordService passwordService;
@@ -110,7 +120,7 @@ class InvestorModuleIntegrationTest {
 
         // 1. Unauthenticated guards
         mockMvc.perform(get("/api/investor/dashboard")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/dashboard/investments/investors")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/production-house/investments/investors")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/dashboard/overview")).andExpect(status().isUnauthorized());
 
         // 2. Register and log in Investor
@@ -173,12 +183,12 @@ class InvestorModuleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(true));
 
-        // 3. Approved Casting Studio with active subscription posts an Open-for-Investment project
+        // 3. Approved Production House creates ProductionProject for Investor fundraising + Casting Company is blocked (403)
         String castEmail = "cast-inv-" + suffix + "@example.org";
         CastingCompany studio = new CastingCompany();
         studio.setRepresentativeName("Studio Head " + suffix);
-        studio.setOrganizationType("Production House");
-        studio.setCompanyName("Kaveri Pictures " + suffix);
+        studio.setOrganizationType("Casting Studio");
+        studio.setCompanyName("Kaveri Casting " + suffix);
         studio.setCompanyLogoPath("/uploads/logos/test.png");
         studio.setCompanyEmail(castEmail);
         studio.setContactNumber("+91 9845000001");
@@ -187,7 +197,7 @@ class InvestorModuleIntegrationTest {
         studio.setCity("Bengaluru");
         studio.setState("Karnataka");
         studio.setCountry("India");
-        studio.setCompanyDescription("Feature productions");
+        studio.setCompanyDescription("Feature casting studio");
         studio.setAccountStatus("Approved");
         studio.setVerifiedBadge(true);
         studio.setSubscriptionActive(true);
@@ -203,24 +213,47 @@ class InvestorModuleIntegrationTest {
                 .andReturn();
         MockHttpSession castSession = (MockHttpSession) castLogin.getRequest().getSession(false);
         assertNotNull(castSession);
+        mockMvc.perform(get("/api/dashboard/investments/investors").session(castSession))
+                .andExpect(status().isForbidden());
 
-        MvcResult postProj = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castSession)
-                        .param("projectTitle", "Bengaluru Nocturne " + suffix)
-                        .param("projectType", "Thriller")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Neo-noir thriller shooting across Bengaluru.")
-                        .param("projectLanguage", "Kannada")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor")
-                        .param("requiresExternalInvestment", "true")
-                        .param("openForInvestment", "true")
-                        .param("fundingGoal", "5000000")
-                        .param("equityOrRevShareTerms", "18% Equity + Streaming Rev Share")
-                        .param("productionStage", "Pre-production")
-                        .param("expectedTimeline", "Q1 2027")
-                        .param("logline", "One night in Bengaluru unlocks a generational conspiracy."))
+        String phEmail = "ph-inv-" + suffix + "@example.org";
+        UserAccount phUser = new UserAccount("PH Producer " + suffix, phEmail, passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Kaveri Pictures " + suffix);
+        phUser = userAccountRepository.save(phUser);
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Kaveri Pictures " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2020);
+        ph.setRegisteredOfficeAddress("Indiranagar");
+        ph.setCity("Bengaluru");
+        ph.setState("Karnataka");
+        ph.setOfficialEmail(phEmail);
+        ph.setPhoneNumber("+91 9845000099");
+        ph.setWhatsappNumber("+91 9845000099");
+        ph.setContactPersonName("PH Producer " + suffix);
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9845000099");
+        ph.setContactPersonEmail(phEmail);
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
+
+        MvcResult phLogin = mockMvc.perform(post("/api/auth/production-house/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + phEmail + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession phSession = (MockHttpSession) phLogin.getRequest().getSession(false);
+        assertNotNull(phSession);
+
+        MvcResult postProj = mockMvc.perform(post("/api/production-house/investments/projects")
+                        .session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectTitle\":\"Bengaluru Nocturne " + suffix + "\",\"projectType\":\"Feature Film\",\"genre\":\"Thriller\",\"projectLanguage\":\"Kannada\",\"productionStage\":\"Pre-production\",\"totalEstimatedBudget\":10000000,\"fundingGoal\":5000000,\"expectedReturns\":\"18% Equity + Streaming Rev Share\",\"logline\":\"One night in Bengaluru unlocks a generational conspiracy.\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.openForInvestment").value(false))
                 .andExpect(jsonPath("$.fundingGoal").value(5000000))
@@ -232,9 +265,9 @@ class InvestorModuleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")]").isEmpty());
 
-        // Casting submits Section 42 Certificates + Fundraising Request -> Admin approves BOTH -> Project becomes live in Investor Marketplace
-        MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
-                        .session(castSession)
+        // Production House submits Section 42 Certificates + Fundraising Request -> Admin approves BOTH -> Project becomes live in Investor Marketplace
+        MvcResult cppRes = mockMvc.perform(post("/api/production-house/investments/pitch-profile")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId
                                 + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp-" + suffix + ".pdf\""
@@ -245,8 +278,8 @@ class InvestorModuleIntegrationTest {
                 .andReturn();
         Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
 
-        MvcResult frRes = mockMvc.perform(post("/api/dashboard/investments/fundraising-requests")
-                        .session(castSession)
+        MvcResult frRes = mockMvc.perform(post("/api/production-house/investments/fundraising-requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"requiredInvestmentAmount\":5000000,\"investmentPurpose\":\"Production\",\"expectedReturns\":\"18% Equity\"}"))
                 .andExpect(status().isCreated())
@@ -262,8 +295,8 @@ class InvestorModuleIntegrationTest {
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
         // Direct pitch must still be blocked until Admin approves Section 42 Pitch Profile certificates!
-        mockMvc.perform(post("/api/dashboard/investments/requests")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"investorUserId\":" + investorAccount.getId()
                                 + ",\"askAmount\":1500000,\"proposedTerms\":\"12% Equity\",\"pitchMessage\":\"Blocked before Sec 42.\"}"))
@@ -282,14 +315,14 @@ class InvestorModuleIntegrationTest {
                 .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].requiresPass").value(true))
                 .andExpect(jsonPath("$[?(@.projectId==" + projectId + ")].projectTitle").value("Locked Project #" + projectId));
 
-        // Casting Company browses registered Investors & sends direct InvestmentRequest
-        mockMvc.perform(get("/api/dashboard/investments/investors").session(castSession).param("genre", "Thriller"))
+        // Production House browses registered Investors & sends direct InvestmentRequest
+        mockMvc.perform(get("/api/production-house/investments/investors").session(phSession).param("genre", "Thriller"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.investorUserId==" + investorAccount.getId() + ")].firmName")
                         .value("Deccan Film Capital " + suffix));
 
-        MvcResult pitchRes = mockMvc.perform(post("/api/dashboard/investments/requests")
-                        .session(castSession)
+        MvcResult pitchRes = mockMvc.perform(post("/api/production-house/investments/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"investorUserId\":" + investorAccount.getId()
                                 + ",\"askAmount\":1500000,\"proposedTerms\":\"12% Equity\",\"pitchMessage\":\"Lead cast attached.\"}"))
@@ -326,13 +359,13 @@ class InvestorModuleIntegrationTest {
                 .andReturn();
         Long dealId = objectMapper.readTree(accRes.getResponse().getContentAsString()).get("deal").get("dealId").asLong();
 
-        mockMvc.perform(get("/api/dashboard/investments/requests").session(castSession))
+        mockMvc.perform(get("/api/production-house/investments/requests").session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("ACCEPTED"));
 
-        // Shared Deal Room thread: Investor -> Casting Company -> Investor
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/messages")
-                        .session(castSession)
+        // Shared Deal Room thread: Investor -> Production House -> Investor
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/messages")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"messageText\":\"Budget sheet uploaded for review.\"}"))
                 .andExpect(status().isOk());
@@ -350,8 +383,8 @@ class InvestorModuleIntegrationTest {
                 .andExpect(jsonPath("$.dealStage").value("COMMITTED"))
                 .andExpect(jsonPath("$.committedAmount").value(1500000));
 
-        CastingProject updatedProj = castingProjectRepository.findById(projectId).orElseThrow();
-        assertEquals(0, updatedProj.getAmountRaised().compareTo(new java.math.BigDecimal("1500000")));
+        ProductionProject updatedProj = productionProjectRepository.findById(projectId).orElseThrow();
+        assertEquals(0, updatedProj.getAlreadyRaisedAmount().compareTo(new java.math.BigDecimal("1500000")));
 
         MvcResult invDash = mockMvc.perform(get("/api/investor/dashboard").session(invSession))
                 .andExpect(status().isOk())

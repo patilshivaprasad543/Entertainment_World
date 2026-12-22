@@ -27,6 +27,9 @@ public class ProductionScheduleItem {
     @Column(nullable = false)
     private Long companyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     @Column(nullable = false)
     private LocalDate scheduleDate;
 
@@ -78,6 +81,9 @@ public class ProductionScheduleItem {
 
     public Long getCompanyId() { return companyId; }
     public void setCompanyId(Long companyId) { this.companyId = companyId; }
+
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
 
     public LocalDate getScheduleDate() { return scheduleDate; }
     public void setScheduleDate(LocalDate scheduleDate) { this.scheduleDate = scheduleDate; }

@@ -20,12 +20,18 @@ public class FundraisingRequest {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
+    @JoinColumn(name = "project_id")
     private CastingProject project;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id", nullable = false)
+    @JoinColumn(name = "company_id")
     private CastingCompany company;
+
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
+    @Column(name = "production_project_id")
+    private Long productionProjectId;
 
     @Column(precision = 15, scale = 2)
     private BigDecimal totalProjectBudget;
@@ -79,6 +85,12 @@ public class FundraisingRequest {
 
     public CastingCompany getCompany() { return company; }
     public void setCompany(CastingCompany company) { this.company = company; }
+
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
+
+    public Long getProductionProjectId() { return productionProjectId; }
+    public void setProductionProjectId(Long productionProjectId) { this.productionProjectId = productionProjectId; }
 
     public BigDecimal getTotalProjectBudget() { return totalProjectBudget; }
     public void setTotalProjectBudget(BigDecimal totalProjectBudget) { this.totalProjectBudget = totalProjectBudget; }

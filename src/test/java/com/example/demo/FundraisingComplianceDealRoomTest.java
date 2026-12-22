@@ -39,6 +39,8 @@ class FundraisingComplianceDealRoomTest {
     @Autowired private InvestorProfileRepository investorProfileRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
+    @Autowired private ProductionHouseRepository productionHouseRepository;
+    @Autowired private ProductionProjectRepository productionProjectRepository;
     @Autowired private CastingPitchProfileRepository pitchProfileRepository;
     @Autowired private RazorpayPaymentTransactionRepository razorpayTxRepository;
     @Autowired private com.example.demo.service.InvestorWorkspaceService investorWorkspaceService;
@@ -72,51 +74,48 @@ class FundraisingComplianceDealRoomTest {
         UserAccount investor2 = new UserAccount("Neha Kapoor " + suffix, "inv2-s42-" + suffix + "@example.org", "Secret123!", UserRole.INVESTOR);
         investor2 = userAccountRepository.save(investor2);
 
-        CastingCompany studio = new CastingCompany();
-        studio.setRepresentativeName("Rohan Studio " + suffix);
-        studio.setOrganizationType("Production House");
-        studio.setCompanyName("Surya Pictures " + suffix);
-        studio.setCompanyLogoPath("/uploads/logos/surya.png");
-        studio.setCompanyEmail("cast-s42-" + suffix + "@example.org");
-        studio.setContactNumber("+91 9820012345");
-        studio.setPasswordHash(passwordService.hash("Secret123!"));
-        studio.setCompanyAddress("Andheri West");
-        studio.setCity("Mumbai");
-        studio.setState("Maharashtra");
-        studio.setCountry("India");
-        studio.setCompanyDescription("Feature film production house");
-        studio.setAccountStatus("Approved");
-        studio.setVerifiedBadge(true);
-        studio.setSubscriptionActive(true);
-        studio.setSubscriptionExpiry(LocalDate.now().plusDays(30));
-        studio.setActivePassCode("PASS_3_SUBSCRIPTION");
-        studio = castingCompanyRepository.save(studio);
-        MockHttpSession castSession = login(mockMvc, "/api/auth/login", studio.getCompanyEmail(), ",\"portal\":\"COMPANY\"");
+        String phEmail = "ph-s42-" + suffix + "@example.org";
+        UserAccount phUser = new UserAccount("Rohan Producer " + suffix, phEmail, passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Surya Pictures " + suffix);
+        phUser = userAccountRepository.save(phUser);
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Surya Pictures " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2019);
+        ph.setRegisteredOfficeAddress("Andheri West");
+        ph.setCity("Mumbai");
+        ph.setState("Maharashtra");
+        ph.setOfficialEmail(phEmail);
+        ph.setPhoneNumber("+91 9820012345");
+        ph.setWhatsappNumber("+91 9820012345");
+        ph.setContactPersonName("Rohan Producer " + suffix);
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9820012345");
+        ph.setContactPersonEmail(phEmail);
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
+        MockHttpSession phSession = login(mockMvc, "/api/auth/production-house/login", phEmail, "");
 
-        CastingProject project = new CastingProject();
-        project.setCompanyId(studio.getId());
+        ProductionProject project = new ProductionProject();
+        project.setProductionHouse(ph);
         project.setProjectTitle("Section 42 Noir " + suffix);
         project.setProjectType("Feature Film");
         project.setGenre("Thriller");
-        project.setProductionHouseName(studio.getCompanyName());
-        project.setCastingCompanyName(studio.getCompanyName());
         project.setProjectDetails("Neo-noir screenplay with OTT lock");
         project.setLogline("Private placement slate feature");
         project.setProjectLanguage("Hindi");
         project.setProductionStage("Pre-production");
-        project.setProjectStage("Pre-production");
-        project.setTargetCategory("Actor");
-        project.setRequiresExternalInvestment(true);
         project.setOpenForInvestment(true);
         project.setFundraisingApprovalStatus("APPROVED");
         project.setFundingGoal(new BigDecimal("5000000"));
-        project.setRequiredInvestmentAmount(new BigDecimal("5000000"));
         project.setTotalEstimatedBudget(new BigDecimal("10000000"));
         project.setExpectedReturns("15% Equity + 1st Priority Recoupment");
-        project.setPitchDeckUrl("https://docs.example.org/deck-" + suffix + ".pdf");
-        project.setStatus("ACTIVE");
-        project.setPostedDate(LocalDate.now());
-        project = castingProjectRepository.save(project);
+        project = productionProjectRepository.save(project);
 
         // 2. Investor updates Profile with PAN/CIN + Registered Bank Details (PRO tier for NDA test)
         mockMvc.perform(put("/api/investor/profile")
@@ -144,16 +143,16 @@ class FundraisingComplianceDealRoomTest {
         invProf.setPlanExpiryDate(java.time.LocalDateTime.now().plusDays(30));
         invProf = investorProfileRepository.save(invProf);
 
-        // 3. Casting submits Section 42 Pitch Profile -> missing docs rejected; complete submission stays hidden & blocked until Super Admin approves
-        mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
-                        .session(castSession)
+        // 3. Production House submits Section 42 Pitch Profile -> missing docs rejected; complete submission stays hidden & blocked until Super Admin approves
+        mockMvc.perform(post("/api/production-house/investments/pitch-profile")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + project.getId()
                                 + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp.pdf\"}"))
                 .andExpect(status().isBadRequest());
 
-        MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
-                        .session(castSession)
+        MvcResult cppRes = mockMvc.perform(post("/api/production-house/investments/pitch-profile")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + project.getId()
                                 + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp.pdf\""
@@ -166,8 +165,8 @@ class FundraisingComplianceDealRoomTest {
         Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
 
         // Even though FundraisingRequest is APPROVED, pitching investors & marketplace stay blocked (409) until Admin approves Section 42 Pitch Profile!
-        mockMvc.perform(post("/api/dashboard/investments/requests")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"investorUserId\":" + investor.getId()
                                 + ",\"projectId\":" + project.getId()
@@ -221,9 +220,9 @@ class FundraisingComplianceDealRoomTest {
         }
         assertTrue(visibleAfterAdmin, "Approved CastingPitchProfile project must appear in Investor Marketplace");
 
-        // 5. Casting pitches Investor 1 & Unlock Deal Room (+ Section 42 200-offeree check)
-        MvcResult pitchReqRes = mockMvc.perform(post("/api/dashboard/investments/requests")
-                        .session(castSession)
+        // 5. Production House pitches Investor 1 & Unlock Deal Room (+ Section 42 200-offeree check)
+        MvcResult pitchReqRes = mockMvc.perform(post("/api/production-house/investments/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"investorUserId\":" + investor.getId()
                                 + ",\"projectId\":" + project.getId()
@@ -232,8 +231,8 @@ class FundraisingComplianceDealRoomTest {
                 .andReturn();
         Long req1Id = objectMapper.readTree(pitchReqRes.getResponse().getContentAsString()).get("requestId").asLong();
 
-        MvcResult unlockRes = mockMvc.perform(post("/api/dashboard/investments/deals/" + req1Id + "/unlock-deal-room")
-                        .session(castSession)
+        MvcResult unlockRes = mockMvc.perform(post("/api/production-house/investments/deals/" + req1Id + "/unlock-deal-room")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pas4OfferLetterUrl\":\"https://docs.example.org/pas4-" + suffix + ".pdf\",\"issuePas4Offer\":true}"))
                 .andExpect(status().isOk())
@@ -246,8 +245,8 @@ class FundraisingComplianceDealRoomTest {
         cppEntity.setCurrentOffereesCount(200);
         pitchProfileRepository.save(cppEntity);
 
-        MvcResult pitchReq2Res = mockMvc.perform(post("/api/dashboard/investments/requests")
-                        .session(castSession)
+        MvcResult pitchReq2Res = mockMvc.perform(post("/api/production-house/investments/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"investorUserId\":" + investor2.getId()
                                 + ",\"projectId\":" + project.getId()
@@ -256,8 +255,8 @@ class FundraisingComplianceDealRoomTest {
                 .andReturn();
         Long req2Id = objectMapper.readTree(pitchReq2Res.getResponse().getContentAsString()).get("requestId").asLong();
 
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + req2Id + "/unlock-deal-room")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + req2Id + "/unlock-deal-room")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isConflict());
@@ -291,7 +290,7 @@ class FundraisingComplianceDealRoomTest {
                         .content("{\"documentId\":\"FIN-1\",\"documentName\":\"Budget Sheet\",\"actionType\":\"DOWNLOADED_FINANCIALS\"}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/dashboard/investments/deals/" + dealId + "/audit-logs").session(castSession))
+        mockMvc.perform(get("/api/production-house/investments/deals/" + dealId + "/audit-logs").session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
 
@@ -303,12 +302,12 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.senderRole").value("INVESTOR"));
 
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/qa")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/qa")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"messageText\":\"Minimum Guarantee signed with streaming partner.\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.senderRole").value("CASTING_COMPANY"));
+                .andExpect(jsonPath("$.senderRole").value("PRODUCTION_HOUSE"));
 
         // 8. Strict Bank Matching Escrow Payment: wrong last-4 rejected, matching last-4 + IFSC accepted!
         mockMvc.perform(post("/api/investor/deals/" + dealId + "/escrow-payment")
@@ -324,9 +323,9 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PAYMENT_SUBMITTED"));
 
-        // 9. Casting confirms receipt of funds -> 60-day allotment timer starts + uploads PAS-3 & Share Certificate -> SHARES_ALLOTTED
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/confirm-receipt")
-                        .session(castSession)
+        // 9. Production House confirms receipt of funds -> 60-day allotment timer starts + uploads PAS-3 & Share Certificate -> SHARES_ALLOTTED
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/confirm-receipt")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())
@@ -334,8 +333,8 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(jsonPath("$.allotmentDeadlineDate").value(LocalDate.now().plusDays(60).toString()))
                 .andExpect(jsonPath("$.fundsWithdrawalLocked").value(true));
 
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/allotment-proof")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/allotment-proof")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pas3FilingUrl\":\"https://docs.example.org/pas3-" + suffix + ".pdf\",\"shareCertificateUrl\":\"https://docs.example.org/cert-" + suffix + ".pdf\"}"))
                 .andExpect(status().isOk())
@@ -343,7 +342,7 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(jsonPath("$.fundsWithdrawalLocked").value(false));
 
         // Verify live Cap Table & downloadable Official Share Allotment Certificate
-        mockMvc.perform(get("/api/dashboard/investments/cap-table").session(castSession))
+        mockMvc.perform(get("/api/production-house/investments/cap-table").session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capTableEntries[?(@.dealId==" + dealId + ")].complianceStatus").value("SHARES_ALLOTTED"))
                 .andExpect(jsonPath("$.totalAllottedCapital").value(1500000));
@@ -390,8 +389,8 @@ class FundraisingComplianceDealRoomTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Razorpay Payment Receipt")));
 
         // 11. Withdraw & Refund UTR flow on request #2
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + req2Id + "/withdraw-refund")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + req2Id + "/withdraw-refund")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"REFUND\",\"refundUtrNumber\":\"REFUNDUTR999\",\"reason\":\"Compliance cancellation\"}"))
                 .andExpect(status().isOk())

@@ -24,6 +24,9 @@ public class CategoryVendorBooking {
     @JoinColumn(name = "organizer_account_id")
     private UserAccount organizer;
 
+    @Column(name = "requesting_module", length = 40)
+    private String requestingModule;
+
     private Long eventId;
     private Integer guestCount;
     private Integer requiredQuantity = 1;
@@ -145,6 +148,8 @@ public class CategoryVendorBooking {
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
     public UserAccount getOrganizer() { return organizer; }
     public void setOrganizer(UserAccount organizer) { this.organizer = organizer; }
+    public String getRequestingModule() { return requestingModule; }
+    public void setRequestingModule(String requestingModule) { this.requestingModule = requestingModule; }
     public Long getEventId() { return eventId; }
     public void setEventId(Long eventId) { this.eventId = eventId; }
     public Integer getGuestCount() { return guestCount; }

@@ -116,8 +116,8 @@ window.EWCastingShowcase = (() => {
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <h2 style="margin:0;">${esc(studio.companyName)}</h2>
-            ${studio.verifiedBadge ? '<span class="ew-cs-tick" title="Verified Casting Studio">✓</span>' : ''}
-            <span class="ew-cs-pill">${esc(studio.organizationType || 'Casting Studio')}</span>
+            ${studio.verifiedBadge ? `<span class="ew-cs-tick" title="${esc(studio.verifiedBadgeText || (options?.requesterType === 'PRODUCTION_HOUSE' || studio.requesterTypeLabel === 'Production Company' ? 'Verified Production Company' : 'Verified Casting Studio'))}">✓</span>` : ''}
+            <span class="ew-cs-pill">${esc(studio.organizationType || (options?.requesterType === 'PRODUCTION_HOUSE' || studio.requesterTypeLabel === 'Production Company' ? 'Production Company' : 'Casting Studio'))}</span>
           </div>
           <div style="font-size:0.86rem;color:#555;margin-top:4px;">
             📍 ${esc(studio.city || '')}${studio.state ? ', ' + esc(studio.state) : ''}${studio.companyAddress ? ' · ' + esc(studio.companyAddress) : ''} · Rep: ${esc(studio.representativeName || '')}
@@ -237,18 +237,29 @@ window.EWCastingShowcase = (() => {
     document.getElementById('ew-studio-profile-modal').hidden = false;
   }
 
+  async function fetchProductionCompanies() {
+    return api('/api/workflow/production-companies');
+  }
+
   async function openStudioProfileById(companyId, options = {}) {
     ensureModalRoot();
     const studio = await api(`/api/workflow/casting-studios/${encodeURIComponent(companyId)}`);
     openStudioProfile(studio, options);
   }
 
-  async function renderStudiosGrid(container, options = {}) {
+  async function openProductionCompanyProfileById(companyId, options = {}) {
+    ensureModalRoot();
+    const company = await api(`/api/workflow/production-companies/${encodeURIComponent(companyId)}`);
+    openStudioProfile(company, { ...options, requesterType: 'PRODUCTION_HOUSE' });
+  }
+
+  async function renderDirectoryGrid(container, options = {}) {
     if (!container) return;
     lastOptions = options || {};
     ensureModalRoot();
+    const isProd = options.requesterType === 'PRODUCTION_HOUSE';
     try {
-      const studios = await fetchStudios(Boolean(options.forceRefresh));
+      const studios = isProd ? await fetchProductionCompanies(Boolean(options.forceRefresh)) : await fetchStudios(Boolean(options.forceRefresh));
       const q = String(options.searchQuery || '').trim().toLowerCase();
       let filtered = studios.filter((s) => !q || [
         s.companyName, s.city, s.state, s.organizationType, s.companyDescription, s.talentSought,
@@ -261,7 +272,10 @@ window.EWCastingShowcase = (() => {
       }
 
       if (!filtered.length) {
-        container.innerHTML = `<div style="padding:18px;border:1px dashed #ddd6ca;border-radius:14px;color:#666;background:#faf7f2;">${esc(options.emptyMessage || 'No verified casting studios, movies, or requirements posted yet.')}</div>`;
+        const fallbackEmpty = isProd
+          ? 'No verified production companies, projects, or showreels posted yet.'
+          : 'No verified casting studios, movies, or requirements posted yet.';
+        container.innerHTML = `<div style="padding:18px;border:1px dashed #ddd6ca;border-radius:14px;color:#666;background:#faf7f2;">${esc(options.emptyMessage || fallbackEmpty)}</div>`;
         return;
       }
 
@@ -274,19 +288,24 @@ window.EWCastingShowcase = (() => {
         const movies = studio.moviesAndReels || [];
         const reqs = studio.openRequirements || [];
         const logo = studio.companyLogoPath || '/assets/images/hero-spotlight.jpg';
+        const verifiedTitle = studio.verifiedBadgeText || (isProd ? 'Verified Production Company' : 'Verified Casting Company');
+        const orgLabel = studio.organizationType || (isProd ? 'Production Company' : 'Casting Studio');
+        const secondBadgeLabel = isProd ? 'Projects' : 'Requirements';
+        const latestPrefix = isProd ? 'Latest Project:' : 'Latest Call:';
+        const ctaLabel = isProd ? 'Explore Production Company &amp; Reels →' : 'Explore About Company &amp; Reels →';
 
         card.innerHTML = `
           <div class="ew-cs-head">
-            <img src="${esc(logo)}" class="ew-cs-logo" alt="Studio Logo">
+            <img src="${esc(logo)}" class="ew-cs-logo" alt="${esc(orgLabel)} Logo">
             <div style="min-width:0;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong style="font-size:0.98rem;">${esc(studio.companyName)}</strong>
-                ${studio.verifiedBadge ? '<span class="ew-cs-tick" title="Verified Studio">✓</span>' : ''}
+                ${studio.verifiedBadge ? `<span class="ew-cs-tick" title="${esc(verifiedTitle)}">✓</span>` : ''}
               </div>
-              <div style="font-size:0.78rem;color:#666;">${esc(studio.organizationType || 'Casting Studio')} · ${esc(studio.city || 'India')}</div>
+              <div style="font-size:0.78rem;color:#666;">${esc(orgLabel)} · ${esc(studio.city || 'India')}</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
                 <span class="ew-cs-pill">${movies.length} Movies/Reels</span>
-                <span class="ew-cs-pill">${reqs.length} Requirements</span>
+                <span class="ew-cs-pill">${reqs.length} ${secondBadgeLabel}</span>
               </div>
             </div>
           </div>
@@ -304,14 +323,14 @@ window.EWCastingShowcase = (() => {
             </div>` : ''}
           ${reqs.length ? `
             <div style="padding:8px 10px;border-radius:10px;background:#faf7f2;font-size:0.78rem;border:1px solid #eee5d8;">
-              <strong>Latest Call:</strong> ${esc(reqs[0].title)} (${esc(reqs[0].category)})
+              <strong>${latestPrefix}</strong> ${esc(reqs[0].title)} (${esc(reqs[0].category || reqs[0].projectType || '')})
             </div>` : ''}
           <div style="margin-top:auto;display:flex;gap:8px;">
-            <button type="button" class="ew-cs-btn-pri ew-cs-open-btn" style="flex:1;">Explore About Company &amp; Reels →</button>
+            <button type="button" class="ew-cs-btn-pri ew-cs-open-btn" style="flex:1;">${ctaLabel}</button>
           </div>
         `;
 
-        card.querySelector('.ew-cs-open-btn').addEventListener('click', () => openStudioProfile(studio, options));
+        card.querySelector('.ew-cs-open-btn').addEventListener('click', () => openStudioProfile(studio, { ...options, requesterType: isProd ? 'PRODUCTION_HOUSE' : 'CASTING' }));
         card.querySelectorAll('[data-card-mv]').forEach((btn) => {
           btn.addEventListener('click', () => openMoviePreview(movies[Number(btn.dataset.cardMv)], studio));
         });
@@ -321,9 +340,17 @@ window.EWCastingShowcase = (() => {
       container.innerHTML = '';
       container.appendChild(grid);
     } catch (err) {
-      container.innerHTML = `<div style="padding:14px;color:#8c2d19;font-size:0.86rem;">Unable to load casting studios: ${esc(err.message)}</div>`;
+      container.innerHTML = `<div style="padding:14px;color:#8c2d19;font-size:0.86rem;">Unable to load ${isProd ? 'production companies' : 'casting studios'}: ${esc(err.message)}</div>`;
     }
   }
 
-  return { fetchStudios, renderStudiosGrid, openStudioProfile, openStudioProfileById, openMoviePreview, closeModal };
+  async function renderStudiosGrid(container, options = {}) {
+    return renderDirectoryGrid(container, { ...options, requesterType: options?.requesterType || 'CASTING' });
+  }
+
+  async function renderProductionCompaniesGrid(container, options = {}) {
+    return renderDirectoryGrid(container, { ...options, requesterType: 'PRODUCTION_HOUSE' });
+  }
+
+  return { fetchStudios, fetchProductionCompanies, renderStudiosGrid, renderProductionCompaniesGrid, openStudioProfile, openStudioProfileById, openProductionCompanyProfileById, openMoviePreview, closeModal };
 })();

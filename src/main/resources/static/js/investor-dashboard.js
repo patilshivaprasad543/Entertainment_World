@@ -338,7 +338,7 @@
                     <span class="ew-tier-badge ew-tier-ENTERPRISE">${esc(entDb?.name || 'Investor Pro')}</span>
                     <strong style="font-size:1.35rem;">₹${entPrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        ${renderFeats(entDb?.features, ['Everything in PRO', 'Milestone / Tranche Funding Tracker', 'ROI & Portfolio Analytics charts', 'VIP top-of-list placement on Casting Dashboards', 'Multi-member Team Access (10 seats)'])}
+                        ${renderFeats(entDb?.features, ['Everything in PRO', 'Milestone / Tranche Funding Tracker', 'ROI & Portfolio Analytics charts', 'VIP top-of-list placement on Production House Dashboards', 'Multi-member Team Access (10 seats)'])}
                     </ul>
                     ${curTier === 'ENTERPRISE'
                         ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">✓ Active Plan</button>'
@@ -382,13 +382,13 @@
     function openPromotionModal() {
         const sub = state.subscription || {};
         openModal('Promote Brand & Featured Spotlight', `
-            <p class="ew-meta-note" style="margin-bottom:14px;">Boost your Investor profile to the top of Casting Studio discovery feeds with a verified <strong>Promoted / Featured</strong> badge.</p>
+            <p class="ew-meta-note" style="margin-bottom:14px;">Boost your Investor profile to the top of Production House discovery feeds with a verified <strong>Promoted / Featured</strong> badge.</p>
             ${sub.isPromoted ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">★ Your profile currently has an active Spotlight (${esc(sub.promotionPackageCode || 'PROMO')}) until <strong>${esc(String(sub.promotionExpiryDate || '').slice(0, 10))}</strong>.</div>` : ''}
             <div class="ew-plan-grid">
                 <div class="ew-plan-card">
                     <span class="ew-badge-promoted">★ 7-DAY SPOTLIGHT</span>
                     <strong style="font-size:1.35rem;">₹1,499 <small style="font-weight:500;color:#64748b;">/ 7 days</small></strong>
-                    <p style="font-size:13px;color:#475569;">Priority placement in Casting Company Investor Directory &amp; Promoted badge for 7 days.</p>
+                    <p style="font-size:13px;color:#475569;">Priority placement in Production House Investor Directory &amp; Promoted badge for 7 days.</p>
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-promote="SPOTLIGHT_7D" style="margin-top:auto;">Promote Now (₹1,499)</button>
                 </div>
                 <div class="ew-plan-card recommended">
@@ -1118,7 +1118,7 @@
                                     </tr>`).join('')}
                             </tbody>
                         </table>
-                    </div>` : '<p class="ew-meta-note">Realized box-office, OTT, and rights recoupment payouts distributed by Casting Studios will appear here.</p>'}
+                    </div>` : '<p class="ew-meta-note">Realized box-office, OTT, and rights recoupment payouts distributed by Production Houses will appear here.</p>'}
             </article>
         `;
     }
@@ -1317,7 +1317,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action, note: note || '' })
                 });
-                showToast(action === 'ACCEPT' ? 'Pitch accepted & Deal Room opened!' : 'Response sent to Casting Company.');
+                showToast(action === 'ACCEPT' ? 'Pitch accepted & Deal Room opened!' : 'Response sent to Production House.');
                 await refreshDashboard();
                 if (action === 'ACCEPT') switchView('deals');
             } catch (err) { showToast(err.message); }
@@ -1675,7 +1675,7 @@
                     })
                 });
                 closeModal();
-                showToast('Escrow transfer submitted! Casting Company notified to confirm receipt.');
+                showToast('Escrow transfer submitted! Production House notified to confirm receipt.');
                 await refreshDashboard();
             } catch (err) {
                 const msg = err?.message || 'Unable to submit escrow payment.';

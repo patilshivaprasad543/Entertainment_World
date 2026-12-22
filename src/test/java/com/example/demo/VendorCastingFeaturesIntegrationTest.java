@@ -47,6 +47,9 @@ class VendorCastingFeaturesIntegrationTest {
     @Autowired
     private CastingCompanyRepository castingCompanyRepository;
 
+    @Autowired
+    private in.sp.main.repository.CastingProjectRepository castingProjectRepository;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private UserAccount ensureVendor(String name, String email) {
@@ -103,8 +106,8 @@ class VendorCastingFeaturesIntegrationTest {
             castSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
             castSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studio.getId());
 
-            // Casting Project
-            MvcResult projRes = mockMvc.perform(multipart("/api/dashboard/projects")
+            // Casting Project (CC creation endpoint blocked -> seed working project via repository)
+            mockMvc.perform(multipart("/api/dashboard/projects")
                             .session(castSession)
                             .param("projectTitle", "Monsoon Action " + suffix)
                             .param("projectType", "Feature Film")
@@ -115,9 +118,21 @@ class VendorCastingFeaturesIntegrationTest {
                             .param("projectStage", "Pre-production")
                             .param("targetCategory", "Actor")
                             .param("status", "ACTIVE"))
-                    .andExpect(status().isCreated())
-                    .andReturn();
-            long projectId = objectMapper.readTree(projRes.getResponse().getContentAsString()).get("id").asLong();
+                    .andExpect(status().isForbidden());
+
+            in.sp.main.entity.CastingProject vp = new in.sp.main.entity.CastingProject();
+            vp.setCompanyId(studio.getId());
+            vp.setProjectTitle("Monsoon Action " + suffix);
+            vp.setProjectType("Feature Film");
+            vp.setProductionHouseName(studio.getCompanyName());
+            vp.setCastingCompanyName(studio.getCompanyName());
+            vp.setProjectDetails("Rain sequence + exterior shoot");
+            vp.setProjectLanguage("Hindi");
+            vp.setProjectStage("Pre-production");
+            vp.setTargetCategory("Actor");
+            vp.setProjectSource("LEGACY_CC");
+            vp.setStatus("ACTIVE");
+            long projectId = castingProjectRepository.save(vp).getId();
 
             // 1. Venue Vendor creates venue + updates facility client info -> reflects in Casting Coordination
             MvcResult venueRes = mockMvc.perform(post("/api/vendor/venues")

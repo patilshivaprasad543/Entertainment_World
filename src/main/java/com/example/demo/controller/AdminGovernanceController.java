@@ -46,6 +46,9 @@ public class AdminGovernanceController {
     private final boolean mailEnabled;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.service.AdminMonitoringService adminMonitoringService;
 
     public AdminGovernanceController(
@@ -86,7 +89,7 @@ public class AdminGovernanceController {
     public List<Map<String, Object>> listAllUsers(HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         List<UserRole> roles = List.of(
-                UserRole.ACTOR, UserRole.INFLUENCER, UserRole.CASTING,
+                UserRole.ACTOR, UserRole.INFLUENCER, UserRole.CASTING, UserRole.PRODUCTION_HOUSE,
                 UserRole.BRAND, UserRole.EVENT_MANAGEMENT, UserRole.VENDOR, UserRole.USER, UserRole.INVESTOR
         );
         return userAccountRepository.findByRoleInOrderByIdDesc(roles).stream()
@@ -150,6 +153,12 @@ public class AdminGovernanceController {
         UserAccount saved = userAccountRepository.save(user);
         if (saved.getRole() == UserRole.CASTING) {
             portalBridgeService.syncCastingCompanySuspension(saved, suspend);
+        } else if (saved.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+            productionHouseRepository.findByUserAccountId(saved.getId()).ifPresent(ph -> {
+                ph.setSuspended(suspend);
+                ph.setUpdatedAt(LocalDateTime.now());
+                productionHouseRepository.save(ph);
+            });
         }
         return Map.of("id", saved.getId(), "suspended", saved.isSuspended(), "active", !saved.isSuspended());
     }
@@ -375,6 +384,7 @@ public class AdminGovernanceController {
             case "ACTOR,USER", "USER,ACTOR", "PRO_USER", "PROFESSIONALS & USERS", "PROFESSIONALS & USERS PORTAL" -> "ACTOR,USER";
             case "INFLUENCER", "INFLUENCERS", "INFLUENCERS & CREATORS", "INFLUENCERS & CREATORS PORTAL", "CREATORS" -> "INFLUENCER";
             case "CASTING", "CASTING & PRODUCTION", "CASTING & PRODUCTIONS", "CASTING & PRODUCTIONS PORTAL", "CASTING PRODUCTIONS" -> "CASTING";
+            case "PRODUCTION_HOUSE", "PRODUCTION HOUSE", "PRODUCTION HOUSES", "PRODUCTION HOUSE PORTAL" -> "PRODUCTION_HOUSE";
             case "BRAND", "BRANDS", "BRAND PROMOTIONS", "BRAND PROMOTIONS PORTAL" -> "BRAND";
             case "EVENT_MANAGEMENT", "EVENT MANAGEMENT", "EVENT MANAGEMENT PORTAL", "EVENTS" -> "EVENT_MANAGEMENT";
             case "BRANDS & EVENT MANAGEMENT" -> "BRAND,EVENT_MANAGEMENT";
@@ -399,6 +409,7 @@ public class AdminGovernanceController {
             case "ACTOR,USER", "USER,ACTOR" -> "Professionals & Users";
             case "INFLUENCER" -> "Influencers & Creators";
             case "CASTING" -> "Casting & Productions";
+            case "PRODUCTION_HOUSE" -> "Production House";
             case "BRAND" -> "Brand Promotions";
             case "EVENT_MANAGEMENT" -> "Event Management";
             case "BRAND,EVENT_MANAGEMENT" -> "Brands & Event Management";

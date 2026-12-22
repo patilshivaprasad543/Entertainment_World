@@ -299,6 +299,9 @@ public class SessionAuthService {
             if (lower.endsWith("/dashboards/casting.html") || "/dashboard.html".equals(lower)) {
                 return List.of(UserRole.CASTING);
             }
+            if (lower.endsWith("/dashboards/production-house.html")) {
+                return List.of(UserRole.PRODUCTION_HOUSE);
+            }
             if (lower.endsWith("/dashboards/admin.html") || lower.endsWith("/admin/dashboard.html")) {
                 return List.of(UserRole.ADMIN);
             }
@@ -339,6 +342,7 @@ public class SessionAuthService {
         }
         UserRole role = user.getRole();
         boolean skipPendingApproval = role == UserRole.ADMIN
+                || role == UserRole.PRODUCTION_HOUSE
                 || role == UserRole.ACTOR
                 || role == UserRole.INFLUENCER
                 || role == UserRole.USER;

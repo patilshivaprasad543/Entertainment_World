@@ -13,11 +13,17 @@ public class CastingPitchProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "casting_company_id", nullable = false)
+    @Column(name = "casting_company_id")
     private Long castingCompanyId;
+
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
 
     @Column(name = "project_id")
     private Long projectId;
+
+    @Column(name = "production_project_id")
+    private Long productionProjectId;
 
     @Column(name = "financial_year", nullable = false, length = 16)
     private String financialYear = "2026-27";
@@ -58,8 +64,12 @@ public class CastingPitchProfile {
     public Long getId() { return id; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
+    public Long getProductionProjectId() { return productionProjectId; }
+    public void setProductionProjectId(Long productionProjectId) { this.productionProjectId = productionProjectId; }
     public String getFinancialYear() { return financialYear; }
     public void setFinancialYear(String financialYear) { this.financialYear = financialYear; }
     public int getMaxOffereesAllowed() { return maxOffereesAllowed; }

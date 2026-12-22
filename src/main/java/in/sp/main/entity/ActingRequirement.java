@@ -25,6 +25,9 @@ public class ActingRequirement {
     @Column(nullable = false)
     private Long companyId;
 
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
     @Column(nullable = false, length = 160)
     private String characterName;
 
@@ -77,6 +80,9 @@ public class ActingRequirement {
     @Column(length = 30)
     private String boardStage = "OPEN"; // OPEN, IN_AUDITION, LOCKED
 
+    @Column(name = "source_character_id")
+    private Long sourceCharacterId;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -90,6 +96,9 @@ public class ActingRequirement {
 
     public Long getCompanyId() { return companyId; }
     public void setCompanyId(Long companyId) { this.companyId = companyId; }
+
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
 
     public String getCharacterName() { return characterName; }
     public void setCharacterName(String characterName) { this.characterName = characterName; }
@@ -147,6 +156,9 @@ public class ActingRequirement {
 
     public String getBoardStage() { return boardStage; }
     public void setBoardStage(String boardStage) { this.boardStage = boardStage; }
+
+    public Long getSourceCharacterId() { return sourceCharacterId; }
+    public void setSourceCharacterId(Long sourceCharacterId) { this.sourceCharacterId = sourceCharacterId; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

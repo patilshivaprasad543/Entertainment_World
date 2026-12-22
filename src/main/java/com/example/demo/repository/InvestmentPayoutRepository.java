@@ -9,4 +9,5 @@ public interface InvestmentPayoutRepository extends JpaRepository<InvestmentPayo
     List<InvestmentPayoutEntry> findByDealIdOrderByPayoutDateDescIdDesc(Long dealId);
     List<InvestmentPayoutEntry> findByInvestorUserIdOrderByPayoutDateDescIdDesc(Long investorUserId);
     List<InvestmentPayoutEntry> findByCastingCompanyIdOrderByPayoutDateDescIdDesc(Long castingCompanyId);
+    List<InvestmentPayoutEntry> findByProductionHouseIdOrderByPayoutDateDescIdDesc(Long productionHouseId);
 }

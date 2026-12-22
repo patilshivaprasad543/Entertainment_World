@@ -68,6 +68,7 @@
         });
         closeMobileSidebar();
         if (userMenuPopover) userMenuPopover.hidden = true;
+        if (viewName === 'face-request-finance') window.ADM_FR_FIN?.render?.().catch(() => {});
         window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
@@ -1133,7 +1134,8 @@
             loadComplaints(),
             loadAnnouncements(),
             loadSettings(),
-            loadAdminDisputes()
+            loadAdminDisputes(),
+            window.ADM_FR_FIN?.render?.().catch(() => {})
         ]);
     }
 

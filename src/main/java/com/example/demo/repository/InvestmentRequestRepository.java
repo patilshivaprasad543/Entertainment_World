@@ -13,4 +13,8 @@ public interface InvestmentRequestRepository extends JpaRepository<InvestmentReq
     Optional<InvestmentRequest> findByIdAndCastingCompanyId(Long id, Long castingCompanyId);
     boolean existsByProjectIdAndCastingCompanyIdAndInvestorUserIdAndStatusIn(
             Long projectId, Long castingCompanyId, Long investorUserId, List<String> statuses);
+    List<InvestmentRequest> findByProductionHouseIdOrderByIdDesc(Long productionHouseId);
+    Optional<InvestmentRequest> findByIdAndProductionHouseId(Long id, Long productionHouseId);
+    boolean existsByProductionProjectIdAndProductionHouseIdAndInvestorUserIdAndStatusIn(
+            Long productionProjectId, Long productionHouseId, Long investorUserId, List<String> statuses);
 }
