@@ -16,12 +16,21 @@
     }
     async function api(url, options = {}) {
         const res = await fetch(url, { credentials: 'same-origin', ...options });
-        if (res.status === 401 || res.status === 403) {
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/events-login.html';
             throw new Error('Authentication required');
         }
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : null;
+        if (res.status === 403) {
+            const msg = String(data?.message || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/events-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            throw new Error(msg || 'Action restricted by current plan or permissions');
+        }
         if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
         return data ?? res;
     }
@@ -83,6 +92,7 @@
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
         if (view === 'settings') loadSettings();
+        if (view === 'subscription') window.EWSubscriptionWidget?.reload?.();
     }
     navItems.forEach((b) => b.addEventListener('click', () => openSection(b.dataset.view)));
     document.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); openSection(el.dataset.jump); }));
@@ -1757,7 +1767,7 @@
         const budgetMin = Number(document.getElementById('ev-budget-min').value);
         const budgetMax = Number(document.getElementById('ev-budget-max').value);
         if (budgetMax < budgetMin) {
-            showToast('Maximum budget must be greater than or equal to minimum budget', true);
+            notify('Maximum budget must be greater than or equal to minimum budget', 'error');
             return;
         }
         const evType = document.getElementById('ev-type').value;
@@ -4316,6 +4326,14 @@
         }, 5000);
         window.addEventListener('focus', () => { if (!document.hidden) refreshActiveView(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshActiveView(); });
+        window.addEventListener('ew:subscription-changed', () => {
+            loadOverview().catch(() => {});
+            const active = document.querySelector('.nav-item.active')?.dataset?.view || 'overview';
+            if (active === 'team-builder') loadTeamBuilder().catch(() => {});
+            else if (active === 'settings') loadSettings().catch(() => {});
+            else if (active === 'manage-events') loadEvents().catch(() => {});
+            else if (active === 'organizer-passes') loadOrganizerPasses().catch(() => {});
+        });
     })();
 
     loadOverview();

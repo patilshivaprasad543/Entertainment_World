@@ -45,7 +45,7 @@
     async function bootUnifiedDashboard() {
         let user = null;
         try {
-            const res = await fetch('/api/auth/session', { credentials: 'same-origin' });
+            const res = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
             if (!res.ok) {
                 window.location.replace(resolveFallbackLoginUrl());
                 return;
@@ -65,6 +65,7 @@
             window.location.replace(resolveFallbackLoginUrl());
             return;
         }
+        window.__EWPortalSession?.setRole?.(actualRole);
 
         const params = new URLSearchParams(window.location.search);
         const requestedView = String(params.get('view') || '').trim();

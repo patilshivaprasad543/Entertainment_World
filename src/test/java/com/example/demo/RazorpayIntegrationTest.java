@@ -36,6 +36,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -90,6 +92,12 @@ class RazorpayIntegrationTest {
 
     @Autowired
     private InvestorProfileRepository investorProfileRepository;
+
+    @Autowired
+    private ProductionHouseRepository productionHouseRepository;
+
+    @Autowired
+    private ProductionProjectRepository productionProjectRepository;
 
     @MockitoBean
     private RazorpayGatewayClient razorpayGatewayClient;
@@ -277,9 +285,48 @@ class RazorpayIntegrationTest {
         proj.setFundingGoal(new BigDecimal("1000000"));
         proj = castingProjectRepository.save(proj);
 
+        UserAccount phUser = new UserAccount("PH Producer " + suffix, "ph-rzp-" + suffix + "@example.org", passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Malabar Production House " + suffix);
+        phUser = userAccountRepository.save(phUser);
+
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Malabar Production House " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2020);
+        ph.setRegisteredOfficeAddress("Andheri West");
+        ph.setCity("Mumbai");
+        ph.setState("Maharashtra");
+        ph.setOfficialEmail(phUser.getEmail());
+        ph.setPhoneNumber("+91 9820000111");
+        ph.setWhatsappNumber("+91 9820000111");
+        ph.setContactPersonName(phUser.getFullName());
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9820000111");
+        ph.setContactPersonEmail(phUser.getEmail());
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
+
+        ProductionProject prodProj = new ProductionProject();
+        prodProj.setProductionHouse(ph);
+        prodProj.setProjectTitle("Malabar Horizon " + suffix);
+        prodProj.setProjectType("Feature Film");
+        prodProj.setProjectDetails("Open for verified capital escrow.");
+        prodProj.setProjectLanguage("Hindi");
+        prodProj.setProductionStage("Pre-production");
+        prodProj.setOpenForInvestment(true);
+        prodProj.setFundraisingApprovalStatus("APPROVED");
+        prodProj.setFundingGoal(new BigDecimal("1000000"));
+        prodProj = productionProjectRepository.save(prodProj);
+
         CastingPitchProfile pitchProfile = new CastingPitchProfile();
         pitchProfile.setCastingCompanyId(updatedStudio.getId());
-        pitchProfile.setProjectId(proj.getId());
+        pitchProfile.setProductionHouseId(ph.getId());
+        pitchProfile.setProjectId(prodProj.getId());
         pitchProfile.setFinancialYear(FundraisingComplianceService.currentFinancialYear());
         pitchProfile.setIncorporationCertificateUrl("https://docs.example.org/incorp-" + suffix + ".pdf");
         pitchProfile.setRegisteredValuerReportUrl("https://docs.example.org/valuer-" + suffix + ".pdf");
@@ -292,7 +339,7 @@ class RazorpayIntegrationTest {
         MvcResult invOrder = mockMvc.perform(post("/api/payments/create-order")
                         .session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":25000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"INVESTOR_COMMITMENT\",\"projectId\":" + proj.getId() + ",\"notes\":\"Tranche 1\"}}"))
+                        .content("{\"amount\":25000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"INVESTOR_COMMITMENT\",\"projectId\":" + prodProj.getId() + ",\"notes\":\"Tranche 1\"}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value(2500000L))
                 .andReturn();
@@ -307,8 +354,8 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(true));
 
-        CastingProject fundedProj = castingProjectRepository.findById(proj.getId()).orElseThrow();
-        assertEquals(0, fundedProj.getAmountRaised().compareTo(new BigDecimal("25000")));
+        ProductionProject fundedProj = productionProjectRepository.findById(prodProj.getId()).orElseThrow();
+        assertEquals(0, fundedProj.getAlreadyRaisedAmount().compareTo(new BigDecimal("25000")));
 
         // 6b. Casting Company actor/production expense payment via Razorpay (CASTING_EXPENSE)
         MvcResult expCreate = mockMvc.perform(post("/api/dashboard/ops/expenses")
@@ -501,5 +548,158 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.fulfillmentResult.status").value("PAID"));
+    }
+
+    @Test
+    void professionalUpgradesSubscriptionBlocksCrossRoleOrdersAndBooksPublishedEventPasses() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        when(razorpayGatewayClient.createOrder(anyString(), anyString(), anyLong(), anyString(), anyString(), anyMap()))
+                .thenAnswer(inv -> new RazorpayGatewayClient.RazorpayOrderResult(
+                        "order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14),
+                        inv.getArgument(2),
+                        inv.getArgument(3),
+                        inv.getArgument(4),
+                        "created"
+                ));
+
+        // 1. Event Organizer creates an event and publishes paid passes
+        UserAccount organizer = new UserAccount("Org Owner " + suffix, "org-ep-" + suffix + "@example.org", "Secret123!", UserRole.EVENT_MANAGEMENT);
+        organizer.setOrganizationName("Starlight Events " + suffix);
+        organizer.setVerificationStatus(VerificationStatus.APPROVED);
+        organizer.setEmailVerified(true);
+        organizer = userAccountRepository.save(organizer);
+
+        MvcResult orgLogin = mockMvc.perform(post("/api/auth/events/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + organizer.getEmail() + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession orgSession = (MockHttpSession) orgLogin.getRequest().getSession(false);
+
+        MvcResult createEv = mockMvc.perform(post("/api/events")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventName\":\"Film Premiere " + suffix + "\",\"eventType\":\"Movie Pre-Release\",\"city\":\"Hyderabad\",\"eventDate\":\"" + LocalDate.now().plusDays(10) + "\",\"expectedGuests\":120,\"budget\":50000,\"status\":\"PUBLISHED\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long eventId = objectMapper.readTree(createEv.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/events/" + eventId + "/passes/publish")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"published\":true,\"passPrice\":500,\"totalQuantity\":50,\"mapLink\":\"17.3850,78.4867\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passesPublished").value(true));
+
+        // 2. Organizer session trying to buy ACTOR plan or EVENT_PASS fails BEFORE Razorpay order creation
+        SubscriptionPlan proPremium = subscriptionPlanRepository
+                .findByDashboardRoleAndTier(UserRole.ACTOR, "PREMIUM")
+                .orElseThrow();
+
+        mockMvc.perform(post("/api/payments/create-order")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":234.82,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"SUBSCRIPTION\",\"planId\":" + proPremium.getId() + ",\"billingCycle\":\"MONTHLY\"}}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/payments/create-order")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"guestCount\":1}}"))
+                .andExpect(status().isForbidden());
+
+        verify(razorpayGatewayClient, never())
+                .createOrder(anyString(), anyString(), anyLong(), anyString(), anyString(), anyMap());
+
+        // 3. Professional (ACTOR) logs in on FREE plan -> sees event but locked from booking
+        UserAccount pro = new UserAccount("Pro Talent " + suffix, "pro-ep-" + suffix + "@example.org", "Secret123!", UserRole.ACTOR);
+        pro.setVerificationStatus(VerificationStatus.APPROVED);
+        pro.setEmailVerified(true);
+        pro = userAccountRepository.save(pro);
+
+        MvcResult proLogin = mockMvc.perform(post("/api/auth/actors/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + pro.getEmail() + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession proSession = (MockHttpSession) proLogin.getRequest().getSession(false);
+
+        mockMvc.perform(get("/api/users/dashboard/overview").session(proSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventPassLimit").value(0))
+                .andExpect(jsonPath("$.eventPriorityLevel").value("LOCKED"))
+                .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].title").value(org.hamcrest.Matchers.hasItem("Film Premiere " + suffix)));
+
+        mockMvc.perform(post("/api/payments/create-order")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"guestCount\":1}}"))
+                .andExpect(status().isForbidden());
+
+        // 4. Professional upgrades via Razorpay SUBSCRIPTION -> unlocks Event Passes -> books 2 paid passes
+        MvcResult subOrder = mockMvc.perform(post("/api/payments/create-order")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":234.82,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"SUBSCRIPTION\",\"planId\":" + proPremium.getId() + ",\"billingCycle\":\"QUARTERLY\"}}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String subOrderId = objectMapper.readTree(subOrder.getResponse().getContentAsString()).get("orderId").asString();
+        String subPayId = "pay_prosub_" + suffix;
+        mockMvc.perform(post("/api/payments/verify")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"razorpay_order_id\":\"" + subOrderId + "\",\"razorpay_payment_id\":\"" + subPayId
+                                + "\",\"razorpay_signature\":\"" + hmacHex(subOrderId + "|" + subPayId, TEST_SECRET) + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verified").value(true))
+                .andExpect(jsonPath("$.fulfillmentResult.tier").value("PREMIUM"));
+
+        mockMvc.perform(get("/api/users/dashboard/overview").session(proSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventPassLimit").value(10))
+                .andExpect(jsonPath("$.eventPriorityLevel").value("EARLY_ACCESS"))
+                .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].canBookWithPlan").value(org.hamcrest.Matchers.hasItem(true)));
+
+        MvcResult passOrder = mockMvc.perform(post("/api/payments/create-order")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":1000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"title\":\"Film Premiere " + suffix + "\",\"guestCount\":2,\"notes\":\"Guests: 2 | Attendee: Pro Talent\"}}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(100000L))
+                .andReturn();
+        String passOrderId = objectMapper.readTree(passOrder.getResponse().getContentAsString()).get("orderId").asString();
+        String passPayId = "pay_propass_" + suffix;
+        mockMvc.perform(post("/api/payments/verify")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"razorpay_order_id\":\"" + passOrderId + "\",\"razorpay_payment_id\":\"" + passPayId
+                                + "\",\"razorpay_signature\":\"" + hmacHex(passOrderId + "|" + passPayId, TEST_SECRET) + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verified").value(true))
+                .andExpect(jsonPath("$.fulfillmentResult.priorityLevel").value("EARLY_ACCESS"))
+                .andExpect(jsonPath("$.fulfillmentResult.ticketCode").exists());
+
+        mockMvc.perform(get("/api/events/" + eventId).session(orgSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passesSold").value(2));
+
+        // 5. Coexisting Organizer + Actor tabs in one shared HttpSession still resolve separately via X-EW-Portal-Role
+        mockMvc.perform(post("/api/auth/events/login")
+                        .session(proSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + organizer.getEmail() + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk());
+
+        MvcResult sharedActorPass = mockMvc.perform(post("/api/payments/create-order")
+                        .session(proSession)
+                        .header("X-EW-Portal-Role", "ACTOR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"title\":\"Film Premiere " + suffix + "\",\"guestCount\":1,\"notes\":\"Guests: 1 | Attendee: Pro Shared Tab\"}}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.prefill.email").value(pro.getEmail()))
+                .andReturn();
+        assertNotNull(objectMapper.readTree(sharedActorPass.getResponse().getContentAsString()).get("orderId").asString());
     }
 }

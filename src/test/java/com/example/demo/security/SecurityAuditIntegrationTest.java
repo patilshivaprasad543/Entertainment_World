@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = EntertainmentWorldApplication.class)
@@ -175,5 +176,90 @@ class SecurityAuditIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Secret123!"))))
                 .andExpect(content().string(not(containsString("razorpay.key.secret"))));
+    }
+
+    @Test
+    void isolatesCoexistingPortalTabsInSameSessionSafelyWithoutPrivilegeBypass() throws Exception {
+        String sfx = UUID.randomUUID().toString().substring(0, 8);
+
+        UserAccount actor = new UserAccount("Pro Tab", "mt-act-" + sfx + "@test.org", "Secret123!", UserRole.ACTOR);
+        actor.setVerificationStatus(VerificationStatus.APPROVED);
+        actor.setEmailVerified(true);
+        userRepo.save(actor);
+
+        UserAccount organizer = new UserAccount("Org Tab", "mt-org-" + sfx + "@test.org", "Secret123!", UserRole.EVENT_MANAGEMENT);
+        organizer.setVerificationStatus(VerificationStatus.APPROVED);
+        organizer.setEmailVerified(true);
+        userRepo.save(organizer);
+
+        // Log into Professional first, then log into Event Management using the SAME browser HttpSession
+        MvcResult actLogin = mvc.perform(post("/api/auth/actors/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + actor.getEmail() + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession sharedSession = (MockHttpSession) actLogin.getRequest().getSession(false);
+        assertNotNull(sharedSession);
+
+        mvc.perform(post("/api/auth/events/login")
+                        .session(sharedSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + organizer.getEmail() + "\",\"password\":\"Secret123!\"}"))
+                .andExpect(status().isOk());
+
+        // Each tab resolves its own authenticated identity cleanly without redirecting to the other portal
+        mvc.perform(get("/api/auth/session")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "ACTOR,INFLUENCER,USER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ACTOR"))
+                .andExpect(jsonPath("$.dashboardUrl").value("/dashboards/unified.html"));
+
+        mvc.perform(get("/api/auth/session")
+                        .session(sharedSession)
+                        .header("Referer", "http://localhost:8008/dashboards/events.html"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("EVENT_MANAGEMENT"))
+                .andExpect(jsonPath("$.dashboardUrl").value("/dashboards/events.html"));
+
+        mvc.perform(get("/api/subscriptions/my")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "ACTOR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ACTOR"));
+
+        mvc.perform(get("/api/subscriptions/my")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "EVENT_MANAGEMENT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("EVENT_MANAGEMENT"));
+
+        // Unauthenticated portal hint in shared session must FAIL CLOSED (never escalate or leak another role)
+        mvc.perform(get("/api/admin/users")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "ADMIN"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/auth/session")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "VENDOR"))
+                .andExpect(status().isUnauthorized());
+
+        // Tab-scoped logout signs out ONLY ACTOR while leaving EVENT_MANAGEMENT active
+        mvc.perform(post("/api/auth/logout")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "ACTOR"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/auth/session")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "ACTOR"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/auth/session")
+                        .session(sharedSession)
+                        .header("X-EW-Portal-Role", "EVENT_MANAGEMENT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("EVENT_MANAGEMENT"));
     }
 }
