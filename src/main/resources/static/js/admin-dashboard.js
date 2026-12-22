@@ -314,7 +314,8 @@
         const roleFilter = document.getElementById('admin-user-role-filter')?.value || 'ALL';
 
         const filtered = cachedUsers.filter((u) => {
-            const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+            const matchesRole = roleFilter === 'ALL'
+                || (roleFilter === 'PRO_USER' ? (u.role === 'ACTOR' || u.role === 'USER') : u.role === roleFilter);
             const matchesQuery = !query
                 || (u.fullName || '').toLowerCase().includes(query)
                 || (u.email || '').toLowerCase().includes(query)
@@ -334,23 +335,33 @@
             const display = u.organizationName ? `${u.fullName} (${u.organizationName})` : u.fullName;
             const kycStatus = String(u.verificationStatus || 'PENDING').toUpperCase();
             const statusLabel = !u.active
-                ? 'Suspended'
+                ? 'Blocked'
                 : (kycStatus === 'PENDING'
                     ? 'Pending Approval'
                     : (kycStatus === 'REJECTED' ? 'Rejected' : 'Approved • Active'));
             const badgeClass = !u.active || kycStatus === 'REJECTED'
                 ? 'closed'
                 : (kycStatus === 'PENDING' ? 'pending' : 'shortlisted');
+            const isProPortal = u.role === 'ACTOR' || u.role === 'INFLUENCER' || u.role === 'USER';
+            const docLine = !isProPortal && (u.documentType || u.documentNumber || u.documentFileName)
+                ? `<div class="ew-app-meta">Document: ${escapeHtml(u.documentType || 'ID Proof')} • No: ${escapeHtml(u.documentNumber || '—')}</div>`
+                : '';
+            const docBtn = !isProPortal && u.documentUrl
+                ? `<a class="action-btn btn-doc" href="${escapeHtml(u.documentUrl)}" target="_blank" rel="noopener">View Document</a>`
+                : '';
             card.innerHTML = `
                 <div class="ew-app-info">
-                    <h3>${escapeHtml(display)} <span class="module-tag">${escapeHtml(u.roleDisplayName || u.role)}</span></h3>
+                    <h3>${escapeHtml(display)} <span class="module-tag">${escapeHtml((u.role === 'ACTOR' || u.role === 'USER') ? 'Professionals & Users' : (u.roleDisplayName || u.role))}</span></h3>
                     <div class="ew-app-meta">${escapeHtml(u.email)}${u.city ? ' • ' + escapeHtml(u.city) : ''} • KYC: ${escapeHtml(kycStatus)}</div>
+                    ${docLine}
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="ew-badge ${badgeClass}">${statusLabel}</span>
+                    ${docBtn}
                     ${kycStatus !== 'APPROVED' ? '<button type="button" class="action-btn btn-approve ew-usr-approve">Approve</button>' : ''}
                     ${kycStatus === 'PENDING' ? '<button type="button" class="action-btn btn-reject ew-usr-reject">Reject</button>' : ''}
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ew-usr-suspend">${u.active ? 'Suspend' : 'Activate'}</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm ew-usr-suspend">${u.active ? 'Block' : 'Unblock'}</button>
+                    <button type="button" class="ew-btn ew-btn-danger ew-btn-sm ew-usr-delete">Delete</button>
                 </div>
             `;
             card.querySelector('.ew-usr-approve')?.addEventListener('click', () => updateDecision(u.id, 'approve'));
@@ -359,7 +370,17 @@
                 try {
                     const action = u.active ? 'suspend' : 'reactivate';
                     await api(`/api/admin/users/${u.id}/${action}`, { method: 'POST' });
-                    showToast(`${u.fullName} ${u.active ? 'suspended' : 'activated'}`);
+                    showToast(`${u.fullName} ${u.active ? 'blocked' : 'unblocked'}`);
+                    await Promise.all([loadUsers(), loadOverviewMetrics()]);
+                } catch (err) {
+                    showToast(err.message);
+                }
+            });
+            card.querySelector('.ew-usr-delete')?.addEventListener('click', async () => {
+                if (!confirm(`Permanently delete ${u.fullName} (${u.email}) and all their account details?`)) return;
+                try {
+                    await api(`/api/admin/users/${u.id}`, { method: 'DELETE' });
+                    showToast(`${u.fullName} deleted`);
                     await Promise.all([loadUsers(), loadOverviewMetrics()]);
                 } catch (err) {
                     showToast(err.message);
@@ -415,7 +436,16 @@
         const portalRevGrid = document.getElementById('admin-portal-revenue-grid');
         if (portalRevGrid) {
             const byPortal = cachedAnalytics?.revenueByDashboard || {};
-            const portalEntries = Object.entries(byPortal).filter(([name]) => String(name || '').toLowerCase() !== 'admin');
+            const mergedByPortal = {};
+            Object.entries(byPortal).forEach(([name, amt]) => {
+                const lower = String(name || '').toLowerCase();
+                if (lower === 'admin') return;
+                const displayPortal = (lower.includes('users & audience') || lower.includes('professionals (actors)') || lower === 'users')
+                    ? 'Professionals'
+                    : name;
+                mergedByPortal[displayPortal] = (mergedByPortal[displayPortal] || 0) + Number(amt || 0);
+            });
+            const portalEntries = Object.entries(mergedByPortal);
             const activePortalsLabel = document.getElementById('admin-active-portals-count');
             if (activePortalsLabel) activePortalsLabel.textContent = `${portalEntries.length || 0} Active Portals (Excl. Admin)`;
             portalRevGrid.innerHTML = portalEntries.length
@@ -434,7 +464,11 @@
         const statusFilter = document.getElementById('admin-payment-status-filter')?.value || 'ALL';
 
         const filtered = payments.filter((p) => {
-            const mPortal = portalFilter === 'ALL' || String(p.portal || '').toLowerCase().includes(portalFilter.toLowerCase());
+            const portalLower = String(p.portal || '').toLowerCase();
+            const mPortal = portalFilter === 'ALL'
+                || (portalFilter === 'Professionals'
+                    ? (portalLower.includes('professional') || portalLower.includes('actor') || portalLower.includes('user'))
+                    : portalLower.includes(portalFilter.toLowerCase()));
             const mPlan = planFilter === 'ALL' || String(p.plan || '').toLowerCase().includes(planFilter.toLowerCase()) || String(p.planTier || '').toLowerCase().includes(planFilter.toLowerCase());
             const mStatus = statusFilter === 'ALL' || String(p.status || '').toLowerCase() === statusFilter.toLowerCase();
             const mQuery = !query || String(p.subscriberName || '').toLowerCase().includes(query)
@@ -455,7 +489,7 @@
         tbody.innerHTML = filtered.map((p) => `
             <tr>
                 <td><strong>${escapeHtml(p.subscriberName)}</strong><div class="ew-app-meta">${escapeHtml(p.email || '—')}</div></td>
-                <td><span class="module-tag">${escapeHtml(p.portal)}</span></td>
+                <td><span class="module-tag">${escapeHtml((String(p.portal || '').toLowerCase().includes('users & audience') || String(p.portal || '').toLowerCase().includes('professionals (actors)') || String(p.portal || '').toLowerCase() === 'users') ? 'Professionals' : p.portal)}</span></td>
                 <td>${escapeHtml(p.plan)}</td>
                 <td><strong>₹${Number(p.amount || 0).toLocaleString('en-IN')}</strong><div class="ew-app-meta">${escapeHtml(p.method || '—')}</div></td>
                 <td>${escapeHtml(p.date || '—')}<div class="ew-app-meta">${escapeHtml(p.invoice || '—')}</div></td>
@@ -516,9 +550,37 @@
         const grid = document.getElementById('admin-subscriptions-grid');
         if (!grid) return;
         const targetRole = subPortalFilter === 'ALL' ? 'ALL' : mapPortalChipToRole(subPortalFilter);
+        const allowedTiersByRole = {
+            ACTOR: ['FREE', 'PREMIUM', 'PRO'],
+            VENDOR: ['FREE', 'PREMIUM', 'PRO'],
+            CASTING: ['FREE', 'PREMIUM', 'PRO'],
+            EVENT_MANAGEMENT: ['FREE', 'PREMIUM', 'PRO'],
+            BRAND: ['BRAND_STARTER', 'BRAND_GROWTH', 'BRAND_AGENCY'],
+            INVESTOR: ['FREE', 'PRO', 'ENTERPRISE']
+        };
+        const displayTierLabel = (role, tier) => {
+            const t = String(tier || '').toUpperCase();
+            if (role === 'BRAND') {
+                return { BRAND_STARTER: 'Basic', BRAND_GROWTH: 'Premium', BRAND_AGENCY: 'Pro' }[t] || tier;
+            }
+            if (role === 'INVESTOR') {
+                return { FREE: 'Basic', PRO: 'Premium', ENTERPRISE: 'Pro' }[t] || tier;
+            }
+            return { FREE: 'Basic', PREMIUM: 'Premium', PRO: 'Pro' }[t] || tier;
+        };
+        const isHiddenPlan = (p) => {
+            if (p.dashboardRole === 'ADMIN' || p.dashboardRole === 'USER' || p.dashboardRole === 'INFLUENCER') return true;
+            const allowed = allowedTiersByRole[p.dashboardRole];
+            if (allowed) {
+                return !allowed.includes(String(p.tier || '').toUpperCase());
+            }
+            return false;
+        };
         let list = targetRole === 'ALL'
-            ? cachedPlans.filter((p) => p.dashboardRole !== 'ADMIN')
-            : cachedPlans.filter((p) => p.dashboardRole === targetRole);
+            ? cachedPlans.filter((p) => !isHiddenPlan(p))
+            : (subPortalFilter === 'Professionals'
+                ? cachedPlans.filter((p) => p.dashboardRole === 'ACTOR')
+                : cachedPlans.filter((p) => p.dashboardRole === targetRole && !isHiddenPlan(p)));
         if (targetRole === 'INFLUENCER' && !list.length) {
             list = cachedPlans.filter((p) => p.dashboardRole === 'ACTOR');
         }
@@ -528,19 +590,48 @@
             return;
         }
 
+        const formatLimit = (v) => {
+            if (v === null || v === undefined || v === '') return '—';
+            const n = Number(v);
+            if (!Number.isFinite(n)) return '—';
+            if (n < 0 || n >= 999999) return 'Unlimited';
+            return n === 0 ? 'Locked (0)' : String(n);
+        };
+        const quotaLabelByRole = (role) => ({
+            ACTOR: 'Videos',
+            INFLUENCER: 'Videos',
+            BRAND: 'Active Campaigns',
+            EVENT_MANAGEMENT: 'Active Events',
+            VENDOR: 'Listings',
+            CASTING: 'Audition Posts',
+            INVESTOR: 'Requests/mo'
+        }[role] || 'Limit');
+
         grid.innerHTML = '';
         list.forEach((p) => {
             const card = document.createElement('article');
             card.className = `ew-plan-card${p.active ? '' : ' paused'}`;
             const feats = (p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join('');
+            const extraLimits = [];
+            if (p.dashboardRole === 'ACTOR' || p.dashboardRole === 'INFLUENCER') {
+                extraLimits.push(`Projects: ${formatLimit(p.projectApplicationsLimit)}`);
+                extraLimits.push(`Promos: ${formatLimit(p.promotionsLimit)}`);
+                extraLimits.push(`Wishlist: ${formatLimit(p.wishlistLimit)}`);
+                extraLimits.push(`AI Practice: ${formatLimit(p.aiPracticeLimit)}`);
+            } else if (p.dashboardRole === 'EVENT_MANAGEMENT') {
+                if (p.wishlistLimit !== null && p.wishlistLimit !== undefined) extraLimits.push(`Wishlist: ${formatLimit(p.wishlistLimit)}`);
+                if (p.aiPracticeLimit !== null && p.aiPracticeLimit !== undefined) extraLimits.push(`AI Match: ${formatLimit(p.aiPracticeLimit)}`);
+            }
+            const extraHtml = extraLimits.length ? `<div class="ew-app-meta" style="margin-top:-4px;margin-bottom:8px;">${extraLimits.join(' &bull; ')}</div>` : '';
             card.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <span class="module-tag">${escapeHtml(p.dashboardName || p.dashboardRole)}</span>
+                    <span class="module-tag">${escapeHtml(p.dashboardRole === 'ACTOR' ? 'Professionals' : (p.dashboardName || p.dashboardRole))}</span>
                     <span class="ew-badge ${p.active ? 'shortlisted' : 'closed'}">${p.active ? 'Active' : 'Paused'}</span>
                 </div>
-                <h3>${escapeHtml(p.planName)} <small style="font-size:0.75rem;color:#6b7280;">(${escapeHtml(p.tier)})</small></h3>
+                <h3>${escapeHtml(p.planName)} <small style="font-size:0.75rem;color:#6b7280;">(${escapeHtml(displayTierLabel(p.dashboardRole, p.tier))})</small></h3>
                 <div class="ew-plan-price">₹${Number(p.monthlyPrice || 0).toLocaleString('en-IN')} <span>/ month · ₹${Number(p.annualPrice || 0).toLocaleString('en-IN')}/yr</span></div>
-                <div class="ew-app-meta" style="margin-bottom:8px;">Limit: ${p.usageLimit} &bull; Team Seats: ${p.teamAccountsLimit}</div>
+                <div class="ew-app-meta" style="margin-bottom:8px;">${quotaLabelByRole(p.dashboardRole)}: ${formatLimit(p.usageLimit)} &bull; Team Seats: ${formatLimit(p.teamAccountsLimit)}</div>
+                ${extraHtml}
                 <ul class="ew-plan-features">${feats}</ul>
                 <div style="display:flex;gap:8px;margin-top:auto;">
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm edit-plan-btn">Edit</button>
@@ -564,18 +655,74 @@
     const planModal = document.getElementById('admin-plan-modal');
     const planForm = document.getElementById('admin-plan-form');
 
+    function syncPlanModalFieldsForRole(role) {
+        const isPro = role === 'ACTOR' || role === 'INFLUENCER';
+        const isEvent = role === 'EVENT_MANAGEMENT';
+        const qLabel = document.getElementById('sub-plan-quota-label');
+        if (qLabel) {
+            qLabel.textContent = {
+                ACTOR: 'Portfolio Video Limit',
+                INFLUENCER: 'Portfolio Video Limit',
+                BRAND: 'Active Campaigns Limit',
+                EVENT_MANAGEMENT: 'Active Events Limit',
+                VENDOR: 'Venue Listings Limit',
+                CASTING: 'Active Audition Posts Limit',
+                INVESTOR: 'Monthly Requests Limit'
+            }[role] || 'Usage Limit';
+        }
+        const projectWrap = document.getElementById('sub-plan-project-wrap');
+        const promoWrap = document.getElementById('sub-plan-promo-wrap');
+        const wishWrap = document.getElementById('sub-plan-wishlist-wrap');
+        const aiWrap = document.getElementById('sub-plan-ai-wrap');
+        const aiLabel = document.getElementById('sub-plan-ai-label');
+        if (projectWrap) projectWrap.hidden = !isPro;
+        if (promoWrap) promoWrap.hidden = !isPro;
+        if (wishWrap) wishWrap.hidden = !(isPro || isEvent);
+        if (aiWrap) aiWrap.hidden = !(isPro || isEvent);
+        if (aiLabel) aiLabel.textContent = isEvent ? 'AI Matching Limit / mo' : 'AI Practice Limit / mo';
+    }
+
+    document.getElementById('sub-plan-portal')?.addEventListener('change', (e) => {
+        syncPlanModalFieldsForRole(e.target.value);
+    });
+
+    function normalizeLimitInput(val, fallback) {
+        if (val === null || val === undefined || val === '') return fallback;
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return n >= 999999 ? -1 : n;
+    }
+
     function openPlanModal(plan = null) {
         if (!planModal) return;
+        const role = (!plan || plan.dashboardRole === 'USER') ? 'ACTOR' : (plan.dashboardRole || 'ACTOR');
         document.getElementById('sub-plan-id').value = plan ? String(plan.id) : '';
         document.getElementById('admin-plan-modal-title').textContent = plan ? `Edit ${plan.planName}` : 'Add Subscription Plan';
-        document.getElementById('sub-plan-portal').value = plan?.dashboardRole || 'ACTOR';
+        document.getElementById('sub-plan-portal').value = role;
         document.getElementById('sub-plan-name').value = plan?.planName || '';
         document.getElementById('sub-plan-price').value = plan?.monthlyPrice ?? '';
-        document.getElementById('sub-plan-cycle').value = plan?.tier || 'PREMIUM';
+        const tierSel = document.getElementById('sub-plan-cycle');
+        const tierVal = plan?.tier || 'PREMIUM';
+        if (tierSel && ![...tierSel.options].some((o) => o.value === tierVal)) {
+            const opt = document.createElement('option');
+            opt.value = tierVal;
+            opt.textContent = tierVal;
+            tierSel.appendChild(opt);
+        }
+        if (tierSel) tierSel.value = tierVal;
         document.getElementById('sub-plan-status').value = plan && !plan.active ? 'Paused' : 'Active';
-        document.getElementById('sub-plan-badge').value = plan?.teamAccountsLimit ?? 1;
-        document.getElementById('sub-plan-quota').value = plan?.usageLimit ?? 5;
+        document.getElementById('sub-plan-badge').value = normalizeLimitInput(plan?.teamAccountsLimit, 1);
+        document.getElementById('sub-plan-quota').value = normalizeLimitInput(plan?.usageLimit, 5);
+        const projEl = document.getElementById('sub-plan-project-limit');
+        const promoEl = document.getElementById('sub-plan-promo-limit');
+        const wishEl = document.getElementById('sub-plan-wishlist-limit');
+        const aiEl = document.getElementById('sub-plan-ai-limit');
+        if (projEl) projEl.value = plan?.projectApplicationsLimit ?? '';
+        if (promoEl) promoEl.value = plan?.promotionsLimit ?? '';
+        if (wishEl) wishEl.value = plan?.wishlistLimit ?? '';
+        if (aiEl) aiEl.value = plan?.aiPracticeLimit ?? '';
         document.getElementById('sub-plan-features').value = (plan?.features || []).join('\n');
+        syncPlanModalFieldsForRole(role);
         planModal.hidden = false;
     }
 
@@ -594,20 +741,37 @@
     planForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('sub-plan-id').value;
+        const role = document.getElementById('sub-plan-portal').value;
+        const rawBadge = document.getElementById('sub-plan-badge').value;
+        const rawQuota = document.getElementById('sub-plan-quota').value;
         const payload = {
-            dashboardRole: document.getElementById('sub-plan-portal').value,
+            dashboardRole: role,
             planName: document.getElementById('sub-plan-name').value.trim(),
             monthlyPrice: Number(document.getElementById('sub-plan-price').value || 0),
             tier: document.getElementById('sub-plan-cycle').value,
             active: document.getElementById('sub-plan-status').value !== 'Paused',
-            teamAccountsLimit: Number(document.getElementById('sub-plan-badge').value || 1),
-            usageLimit: Number(document.getElementById('sub-plan-quota').value || 5),
+            teamAccountsLimit: rawBadge === '' ? 1 : Number(rawBadge),
+            usageLimit: rawQuota === '' ? 5 : Number(rawQuota),
             featuresSummary: document.getElementById('sub-plan-features').value
                 .split('\n')
                 .map((s) => s.trim())
                 .filter(Boolean)
                 .join('|')
         };
+        const isPro = role === 'ACTOR' || role === 'INFLUENCER';
+        const isEvent = role === 'EVENT_MANAGEMENT';
+        if (isPro) {
+            const pVal = document.getElementById('sub-plan-project-limit')?.value;
+            const prVal = document.getElementById('sub-plan-promo-limit')?.value;
+            if (pVal !== undefined && pVal !== '') payload.projectApplicationsLimit = Number(pVal);
+            if (prVal !== undefined && prVal !== '') payload.promotionsLimit = Number(prVal);
+        }
+        if (isPro || isEvent) {
+            const wVal = document.getElementById('sub-plan-wishlist-limit')?.value;
+            const aVal = document.getElementById('sub-plan-ai-limit')?.value;
+            if (wVal !== undefined && wVal !== '') payload.wishlistLimit = Number(wVal);
+            if (aVal !== undefined && aVal !== '') payload.aiPracticeLimit = Number(aVal);
+        }
         try {
             await api(id ? `/api/admin/subscriptions/plans/${id}` : '/api/admin/subscriptions/plans', {
                 method: id ? 'PUT' : 'POST',

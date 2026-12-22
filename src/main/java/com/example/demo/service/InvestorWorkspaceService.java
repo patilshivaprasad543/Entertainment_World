@@ -70,6 +70,9 @@ public class InvestorWorkspaceService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationRepository phNotifRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
     public InvestorWorkspaceService(
             InvestorProfileRepository investorProfileRepo,
             InvestmentRequestRepository requestRepo,
@@ -533,6 +536,13 @@ public class InvestorWorkspaceService {
 
         Optional<InvestmentDeal> existingOpt = dealRepo.findByProductionProjectIdAndInvestorUserId(projectId, investorUser.getId());
         boolean isNewOutgoing = existingOpt.isEmpty();
+        if (isNewOutgoing) {
+            int monthlyLimit = resolveInvestorMonthlyRequestLimit(tier);
+            if (monthlyLimit >= 0 && invProfile.getMonthlyRequestsUsed() >= monthlyLimit) {
+                throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                        "Monthly investment request limit reached (" + invProfile.getMonthlyRequestsUsed() + "/" + monthlyLimit + ") on your " + tier + " plan.");
+            }
+        }
 
         String rawStage = str(body.get("dealStage")).toUpperCase(Locale.ROOT);
         boolean commitFunds = Boolean.TRUE.equals(body.get("commitFunds")) || isFundedStage(rawStage);
@@ -1885,7 +1895,7 @@ public class InvestorWorkspaceService {
         m.put("razorpayPaymentId", nonBlank(p.getRazorpayPaymentId(), ""));
         m.put("planExpiryDate", p.getPlanExpiryDate() != null ? p.getPlanExpiryDate().toString() : "");
         m.put("monthlyRequestsUsed", p.getMonthlyRequestsUsed());
-        m.put("monthlyRequestLimit", "FREE".equals(effectiveTier) ? FREE_MONTHLY_REQUEST_LIMIT : -1);
+        m.put("monthlyRequestLimit", resolveInvestorMonthlyRequestLimit(effectiveTier));
         m.put("hasActivePass", !"FREE".equals(effectiveTier));
         m.put("requiresPass", "FREE".equals(effectiveTier));
         m.put("priorityLevel", resolvePriorityLevel(effectiveTier));
@@ -2664,8 +2674,9 @@ public class InvestorWorkspaceService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid member name and email are required.");
         }
         List<Map<String, Object>> members = new ArrayList<>(parseTeamMembers(profile.getTeamMembersJson()));
-        if (members.size() >= 10) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum 10 team seats allowed on ENTERPRISE plan.");
+        int maxSeats = resolveInvestorTeamSeatsLimit(refreshAndGetEffectiveTier(profile));
+        if (maxSeats >= 0 && members.size() >= maxSeats) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum " + maxSeats + " team seats allowed on your plan.");
         }
         boolean duplicate = members.stream().anyMatch(m -> email.equalsIgnoreCase(str(m.get("email"))));
         if (duplicate) {
@@ -2700,9 +2711,39 @@ public class InvestorWorkspaceService {
         return members;
     }
 
+    private int resolveInvestorMonthlyRequestLimit(String tier) {
+        String normalized = nonBlank(tier, "FREE").trim().toUpperCase(Locale.ROOT);
+        if ("FREE".equals(normalized)) {
+            return FREE_MONTHLY_REQUEST_LIMIT;
+        }
+        if (subscriptionPlanRepository != null) {
+            Integer dbLimit = subscriptionPlanRepository.findByDashboardRoleAndTier(UserRole.INVESTOR, normalized)
+                    .map(SubscriptionPlan::getUsageLimit)
+                    .orElse(null);
+            if (dbLimit != null) {
+                return dbLimit < 0 ? -1 : dbLimit;
+            }
+        }
+        return -1;
+    }
+
+    private int resolveInvestorTeamSeatsLimit(String tier) {
+        String normalized = nonBlank(tier, "FREE").trim().toUpperCase(Locale.ROOT);
+        if (subscriptionPlanRepository != null) {
+            Integer dbLimit = subscriptionPlanRepository.findByDashboardRoleAndTier(UserRole.INVESTOR, normalized)
+                    .map(SubscriptionPlan::getTeamAccountsLimit)
+                    .orElse(null);
+            if (dbLimit != null) {
+                return dbLimit < 0 ? -1 : dbLimit;
+            }
+        }
+        return "ENTERPRISE".equals(normalized) ? 10 : 1;
+    }
+
     private Map<String, Object> buildSubscriptionSummary(InvestorProfile profile) {
         String tier = refreshAndGetEffectiveTier(profile);
-        int limit = "FREE".equals(tier) ? FREE_MONTHLY_REQUEST_LIMIT : -1;
+        int limit = resolveInvestorMonthlyRequestLimit(tier);
+        int maxSeats = resolveInvestorTeamSeatsLimit(tier);
         int used = profile.getMonthlyRequestsUsed();
         int remaining = limit < 0 ? -1 : Math.max(0, limit - used);
 
@@ -2715,9 +2756,10 @@ public class InvestorWorkspaceService {
         m.put("monthlyRequestsUsed", used);
         m.put("monthlyRequestLimit", limit);
         m.put("monthlyRequestsRemaining", remaining);
+        m.put("maxTeamSeats", maxSeats);
         m.put("hasActivePass", !"FREE".equals(tier));
         m.put("requiresPass", "FREE".equals(tier));
-        m.put("quotaReached", "FREE".equals(tier) || (limit > 0 && used >= limit));
+        m.put("quotaReached", "FREE".equals(tier) || (limit >= 0 && used >= limit));
         m.put("isVerified", profile.isVerified());
         m.put("priorityLevel", resolvePriorityLevel(tier));
         m.put("canViewNdaPitchDecks", !"FREE".equals(tier));

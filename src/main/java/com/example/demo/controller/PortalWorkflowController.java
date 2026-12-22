@@ -155,12 +155,14 @@ public class PortalWorkflowController {
                     item.put("brandId", c.getBrandId());
                     item.put("title", c.getTitle());
                     item.put("company", brand != null && brand.getBrandName() != null ? brand.getBrandName() : "Brand Campaign");
+                    item.put("companyLogoPath", brand != null && brand.getLogoUrl() != null ? brand.getLogoUrl() : "");
                     String loc = (c.getShootCity() != null && !c.getShootCity().isBlank()) ? c.getShootCity()
                             : (c.getLocation() != null && !c.getLocation().isBlank() ? c.getLocation() : "Remote");
                     item.put("location", loc);
                     item.put("category", (c.getProfessionalTypes() != null && !c.getProfessionalTypes().isBlank()) ? c.getProfessionalTypes() : "Brand Campaign");
                     item.put("budget", c.getBudgetPerTalent() != null ? "₹" + c.getBudgetPerTalent().toPlainString() : "Negotiable");
                     item.put("postedAt", c.getCreatedAt() != null ? c.getCreatedAt().toLocalDate().toString() : "Active");
+                    item.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : "");
                     item.put("description", c.getBrief());
                     item.put("roleName", c.getDeliverables() != null ? c.getDeliverables() : c.getShootType());
                     item.put("auditionType", c.getShootType());
@@ -168,6 +170,11 @@ public class PortalWorkflowController {
                     result.add(item);
                 });
 
+        result.sort((a, b) -> {
+            String ta = String.valueOf(a.getOrDefault("createdAt", a.getOrDefault("postedAt", "")));
+            String tb = String.valueOf(b.getOrDefault("createdAt", b.getOrDefault("postedAt", "")));
+            return tb.compareTo(ta);
+        });
         return result;
     }
 
@@ -655,6 +662,7 @@ public class PortalWorkflowController {
         item.put("paymentType", p.getPaymentType() != null ? p.getPaymentType() : "Paid");
         item.put("paymentBasis", p.getPaymentBasis() != null ? p.getPaymentBasis() : "Per project");
         item.put("postedAt", p.getPostedDate() != null ? p.getPostedDate().toString() : "Active");
+        item.put("createdAt", p.getPostedDate() != null ? p.getPostedDate().atStartOfDay().toString() : "");
         item.put("lastDateToApply", p.getLastDateToApply() != null ? p.getLastDateToApply().toString() : (p.getExpiryDate() != null ? p.getExpiryDate().toString() : ""));
         item.put("description", p.getProjectDetails());
         item.put("roleDescription", p.getRoleDescription() != null ? p.getRoleDescription() : "");
@@ -714,6 +722,7 @@ public class PortalWorkflowController {
         item.put("referenceMaterials", mediaJsonHelper.parsePhotos(req.getReferenceMaterialPathsJson()));
         item.put("projectPosterPath", p.getProjectPosterPath() != null ? p.getProjectPosterPath() : "");
         item.put("postedAt", req.getCreatedAt() != null ? req.getCreatedAt().toLocalDate().toString() : "Active");
+        item.put("createdAt", req.getCreatedAt() != null ? req.getCreatedAt().toString() : "");
         return item;
     }
 
@@ -771,7 +780,9 @@ public class PortalWorkflowController {
                     row.put("auditionType", project != null ? project.getAuditionType() : "Online");
                     row.put("auditionDate", project != null && project.getAuditionDate() != null ? project.getAuditionDate().toString() : "");
                     row.put("appliedAt", app.getAppliedAt() != null ? app.getAppliedAt().toLocalDate().toString() : "Recently");
+                    row.put("appliedAtDateTime", app.getAppliedAt() != null ? app.getAppliedAt().toString() : "");
                     row.put("updatedAt", app.getUpdatedAt() != null ? app.getUpdatedAt().toLocalDate().toString() : (app.getAppliedAt() != null ? app.getAppliedAt().toLocalDate().toString() : ""));
+                    row.put("updatedAtDateTime", app.getUpdatedAt() != null ? app.getUpdatedAt().toString() : (app.getAppliedAt() != null ? app.getAppliedAt().toString() : ""));
                     return row;
                 })
                 .toList();

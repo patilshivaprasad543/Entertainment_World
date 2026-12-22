@@ -246,11 +246,18 @@ public class SubscriptionService {
         }
         if (body.get("tier") != null) plan.setTier(String.valueOf(body.get("tier")).toUpperCase());
         if (body.get("planName") != null) plan.setPlanName(String.valueOf(body.get("planName")));
-        if (body.get("monthlyPrice") != null) plan.setMonthlyPrice(new BigDecimal(String.valueOf(body.get("monthlyPrice"))));
+        if (body.get("monthlyPrice") != null) {
+            plan.setMonthlyPrice(new BigDecimal(String.valueOf(body.get("monthlyPrice"))));
+        }
         if (body.get("annualPrice") != null) {
             plan.setAnnualPrice(new BigDecimal(String.valueOf(body.get("annualPrice"))));
+        } else if (body.get("monthlyPrice") != null && plan.getMonthlyPrice() != null) {
+            plan.setAnnualPrice(computeCyclePrice(plan.getMonthlyPrice(), "ANNUAL"));
         } else if (plan.getMonthlyPrice() != null && plan.getAnnualPrice() == null) {
-            plan.setAnnualPrice(plan.getMonthlyPrice().multiply(BigDecimal.valueOf(12)).multiply(new BigDecimal("0.80")));
+            plan.setAnnualPrice(computeCyclePrice(plan.getMonthlyPrice(), "ANNUAL"));
+        }
+        if (id == null && body.get("visible") == null) {
+            plan.setVisible(true);
         }
         if (body.get("durationDays") != null) plan.setDurationDays(Integer.parseInt(String.valueOf(body.get("durationDays"))));
         if (body.get("usageLimit") != null) plan.setUsageLimit(Integer.parseInt(String.valueOf(body.get("usageLimit"))));

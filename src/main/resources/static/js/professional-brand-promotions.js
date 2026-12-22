@@ -119,20 +119,58 @@
             .ibp-card-body{padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
             .ibp-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.10);color:#fff7ed;border:1px solid rgba(255,214,170,0.24)}
             .ibp-surface-box{background:rgba(24,9,12,0.60);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,214,170,0.22);border-top:3px solid #dc2626;border-radius:14px;padding:16px;color:#f3e6e0;box-shadow:0 14px 32px rgba(0,0,0,0.40)}
-            .ibp-plat-subbox{padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.20);border-radius:10px}
-            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(10,3,5,0.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
+            .ibp-plat-subbox{padding:12px;background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-radius:10px}
+            .ibp-plat-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#fffdf9;border:1px solid rgba(139,26,26,0.24);font-weight:700;font-size:12.5px;color:#4a2c2a;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+            .ibp-plat-pill input[type="checkbox"]{margin:0;accent-color:#b91c1c;cursor:pointer}
+            .ibp-plat-pill:hover{border-color:#b91c1c;color:#8b1a1a}
+            .ibp-plat-pill:has(input:checked){background:#fee2e2;border-color:#b91c1c;color:#8b1a1a}
+            .ibp-modal-overlay{position:fixed;inset:0;background:rgba(45,24,22,0.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:9995;display:flex;align-items:center;justify-content:center;padding:16px}
             .ibp-modal-overlay[hidden]{display:none}
-            .ibp-modal{background:rgba(24,9,12,0.96);border:1px solid rgba(255,214,170,0.28);border-top:3px solid #dc2626;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#f3e6e0;box-shadow:0 28px 70px rgba(0,0,0,0.68)}
+            .ibp-modal{background:#fffdf9;border:1px solid rgba(139,26,26,0.22);border-top:4px solid #b91c1c;border-radius:16px;width:min(820px,100%);max-height:90vh;overflow-y:auto;padding:22px;color:#4a2c2a;box-shadow:0 24px 60px rgba(94,11,11,0.26)}
             .ibp-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
             .ibp-form-grid .full{grid-column:1 / -1}
-            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#fde68a}
-            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(255,214,170,0.26);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#fff7ed;background:rgba(12,4,6,0.72)}
-            .ibp-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-            .ibp-cal-cell{min-height:96px;background:rgba(24,9,12,0.62);border:1px solid rgba(255,214,170,0.18);border-radius:10px;padding:6px;font-size:11.5px;display:flex;flex-direction:column;gap:4px;color:#f3e6e0}
-            .ibp-cal-cell.is-empty{background:rgba(14,5,7,0.34);border-color:rgba(255,214,170,0.10)}
-            .ibp-cal-ev{padding:3px 6px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .ibp-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#8b1a1a}
+            .ibp-field input,.ibp-field select,.ibp-field textarea{padding:9px 11px;border:1px solid rgba(139,26,26,0.24);border-radius:9px;font-size:13px;font-family:inherit;font-weight:500;color:#4a2c2a;background:#ffffff}
+            .ibp-cal-shell{padding:18px}
+            .ibp-cal-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,214,170,0.16)}
+            .ibp-cal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+            .ibp-cal-month-label{min-width:158px;text-align:center;font-size:16px;font-weight:800;letter-spacing:.01em;color:#ffffff}
+            .ibp-cal-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+            .ibp-cal-select{padding:7px 12px;border:1px solid rgba(255,214,170,0.26);border-radius:10px;font-size:12.5px;font-weight:600;background:rgba(12,4,6,0.78);color:#fff7ed;cursor:pointer}
+            .ibp-cal-select:focus{outline:none;border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.24)}
+            .ibp-cal-legend{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+            .ibp-cal-legend-items{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+            .ibp-cal-legend-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,214,170,0.20);color:#f3e6e0}
+            .ibp-cal-dot{width:8px;height:8px;border-radius:50%;flex:none}
+            .ibp-cal-dot.is-scheduled{background:#60a5fa;box-shadow:0 0 8px rgba(96,165,250,0.6)}
+            .ibp-cal-dot.is-published{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,0.6)}
+            .ibp-cal-dot.is-today{background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.65)}
+            .ibp-cal-summary{font-size:12px;font-weight:700;color:#fde68a}
+            .ibp-cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+            .ibp-cal-board{min-width:640px}
+            .ibp-cal-weekdays,.ibp-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+            .ibp-cal-weekdays{margin-bottom:8px}
+            .ibp-cal-weekday{padding:8px 4px;border-radius:9px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,214,170,0.14);text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#fde68a}
+            .ibp-cal-weekday.is-weekend{background:rgba(220,38,38,0.10);border-color:rgba(255,214,170,0.18)}
+            .ibp-cal-cell{min-height:110px;min-width:0;overflow:hidden;background:rgba(24,9,12,0.62);border:1px solid rgba(255,214,170,0.18);border-radius:12px;padding:8px;font-size:11.5px;display:flex;flex-direction:column;gap:6px;color:#f3e6e0;transition:border-color .16s ease,transform .16s ease,background .16s ease}
+            .ibp-cal-cell:not(.is-empty):hover{border-color:rgba(255,214,170,0.42);background:rgba(36,12,16,0.72);transform:translateY(-1px)}
+            .ibp-cal-cell.is-weekend:not(.is-empty){background:rgba(30,10,14,0.58)}
+            .ibp-cal-cell.is-today{border-color:rgba(251,191,36,0.78);box-shadow:inset 0 2.5px 0 0 #fbbf24,0 8px 22px rgba(245,158,11,0.16);background:rgba(46,20,12,0.70)}
+            .ibp-cal-cell.is-empty{background:rgba(14,5,7,0.32);border-color:rgba(255,214,170,0.08);min-height:110px}
+            .ibp-cal-cell-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+            .ibp-cal-day-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font-size:11.5px;font-weight:800;color:#fde68a}
+            .ibp-cal-cell.is-today .ibp-cal-day-num{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a0709}
+            .ibp-cal-day-count{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.08);color:#f3dcd4;border:1px solid rgba(255,214,170,0.18)}
+            .ibp-cal-ev-list{display:flex;flex-direction:column;gap:4px;min-width:0}
+            .ibp-cal-ev{display:flex;align-items:center;gap:5px;width:100%;min-width:0;padding:4px 7px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:filter .15s ease,transform .15s ease}
+            .ibp-cal-ev:hover,.ibp-cal-ev:focus-visible{filter:brightness(1.12);transform:translateY(-1px);outline:none}
+            .ibp-cal-ev.is-scheduled{background:rgba(59,130,246,0.24);color:#dbeafe;border-color:rgba(147,197,253,0.44);border-left:3px solid #60a5fa}
+            .ibp-cal-ev.is-published{background:rgba(16,185,129,0.24);color:#d1fae5;border-color:rgba(110,231,183,0.44);border-left:3px solid #34d399}
+            .ibp-cal-ev-time{font-size:10px;font-weight:800;opacity:0.9;flex:none}
+            .ibp-cal-ev-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+            .ibp-cal-empty-note{margin-top:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px dashed rgba(255,214,170,0.22);font-size:12.5px;color:#e6cdc3;text-align:center}
             .ibp-warn-banner{padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(253,230,138,0.38);border-left:4px solid #f59e0b;color:#fef3c7;font-size:12.5px}
-            @media(max-width:720px){.ibp-form-grid{grid-template-columns:1fr}.ibp-cal-grid{grid-template-columns:1fr}}
+            @media(max-width:720px){.ibp-form-grid{grid-template-columns:1fr}.ibp-cal-shell{padding:12px}.ibp-cal-toolbar{flex-direction:column;align-items:stretch}.ibp-cal-nav{justify-content:space-between}.ibp-cal-controls{justify-content:space-between}.ibp-cal-select{width:100%}}
         `;
         document.head.appendChild(st);
     }
@@ -211,15 +249,15 @@
                                 <input id="ibp-media-file" type="file" accept=".mp4,.mov,.jpg,.jpeg,.png,.webp">
                                 <input name="mediaUrl" placeholder="Or paste media URL (https://... or /uploads/...)" style="margin-top:4px">
                                 <input type="hidden" name="mediaType" value="VIDEO">
-                                <span id="ibp-media-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-media-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
                             <div class="ibp-field">
                                 <span>Custom Thumbnail (JPG, PNG)</span>
                                 <input id="ibp-thumb-file" type="file" accept=".jpg,.jpeg,.png,.webp">
                                 <input name="thumbnailUrl" placeholder="Or paste thumbnail URL" style="margin-top:4px">
-                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#e6cdc3"></span>
+                                <span id="ibp-thumb-status" style="font-size:11.5px;color:#6b4440"></span>
                             </div>
-                            <div id="ibp-media-preview-box" class="full" hidden style="background:rgba(10,3,5,0.85);border:1px solid rgba(255,214,170,0.22);border-radius:10px;padding:10px;text-align:center"></div>
+                            <div id="ibp-media-preview-box" class="full" hidden style="background:#f9ebe0;border:1px solid rgba(139,26,26,0.20);border-radius:10px;padding:10px;text-align:center"></div>
 
                             <label class="ibp-field full">Caption
                                 <textarea name="caption" rows="2" placeholder="Write post caption..."></textarea>
@@ -231,14 +269,14 @@
                                 <input name="scheduledAt" type="datetime-local">
                             </label>
 
-                            <div class="ibp-field full" style="border:1px solid rgba(255,214,170,0.22);border-radius:12px;padding:12px;background:rgba(255,255,255,0.04)">
-                                <span style="margin-bottom:6px">Multi-Platform Distribution</span>
-                                <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;color:#f3e6e0">
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-weight:600;color:#f3e6e0"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
+                            <div class="ibp-field full" style="border:1px solid rgba(139,26,26,0.20);border-radius:12px;padding:14px;background:#f9ebe0">
+                                <span style="margin-bottom:8px;color:#8b1a1a">Multi-Platform Distribution</span>
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="instagram"> Instagram</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="youtube"> YouTube</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="facebook"> Facebook</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="linkedin"> LinkedIn</label>
+                                    <label class="ibp-plat-pill"><input type="checkbox" class="ibp-plat-cb" value="other"> Other</label>
                                 </div>
                                 <div id="ibp-plat-fields" style="display:grid;gap:10px"></div>
                             </div>
@@ -759,7 +797,7 @@
             const cur = existing[pl] || {};
             if (pl === 'instagram') {
                 return `<div data-plat-box="instagram" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fda4af">Instagram</strong>
+                    <strong style="font-size:12.5px;color:#be185d">Instagram</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Handle<input data-pf="handle" value="${esc(cur.handle || '')}" placeholder="@yourhandle"></label>
                         <label class="ibp-field">Post Type<select data-pf="postType">${['Reel', 'Story', 'Feed Post'].map(t => `<option ${cur.postType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -771,7 +809,7 @@
             }
             if (pl === 'youtube') {
                 return `<div data-plat-box="youtube" class="ibp-plat-subbox">
-                    <strong style="font-size:12px;color:#fca5a5">YouTube</strong>
+                    <strong style="font-size:12.5px;color:#b91c1c">YouTube</strong>
                     <div class="ibp-form-grid" style="margin-top:6px">
                         <label class="ibp-field">Channel Name<input data-pf="channelName" value="${esc(cur.channelName || '')}" placeholder="Channel name"></label>
                         <label class="ibp-field">Video Title<input data-pf="videoTitle" value="${esc(cur.videoTitle || '')}" placeholder="YouTube video title"></label>
@@ -782,7 +820,7 @@
             }
             const label = pl.charAt(0).toUpperCase() + pl.slice(1);
             return `<div data-plat-box="${pl}" class="ibp-plat-subbox">
-                <strong style="font-size:12px;color:#93c5fd">${label}</strong>
+                <strong style="font-size:12.5px;color:#1d4ed8">${label}</strong>
                 <div class="ibp-form-grid" style="margin-top:6px">
                     <label class="ibp-field">Page / Profile Name<input data-pf="pageName" value="${esc(cur.pageName || '')}" placeholder="Page or profile name"></label>
                     <label class="ibp-field">Post Type<input data-pf="postType" value="${esc(cur.postType || '')}" placeholder="Video / Post / Article"></label>
@@ -957,6 +995,10 @@
         const year = base.getFullYear(), month = base.getMonth();
         const firstDow = base.getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
         const calEvents = (state.promotions || []).filter(p => {
             const st = String(p.status || '').toUpperCase();
             if (st !== 'SCHEDULED' && st !== 'PUBLISHED') return false;
@@ -964,43 +1006,112 @@
             return Boolean(p.scheduledAt || p.publishedAt);
         });
 
+        const monthEvents = calEvents.filter(ev => String(ev.scheduledAt || ev.publishedAt).slice(0, 7) === monthPrefix);
+        const schedCount = monthEvents.filter(ev => String(ev.status || '').toUpperCase() === 'SCHEDULED').length;
+        const pubCount = monthEvents.filter(ev => String(ev.status || '').toUpperCase() === 'PUBLISHED').length;
+
+        const fmtShortTime = (raw) => {
+            if (!raw || String(raw).length < 16) return '';
+            const d = new Date(String(raw).replace(' ', 'T'));
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+        };
+
         const dayCells = [];
-        for (let i = 0; i < firstDow; i++) dayCells.push('<div class="ibp-cal-cell is-empty"></div>');
+        for (let i = 0; i < firstDow; i++) {
+            dayCells.push('<div class="ibp-cal-cell is-empty" aria-hidden="true"></div>');
+        }
         for (let d = 1; d <= daysInMonth; d++) {
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const dow = (firstDow + d - 1) % 7;
+            const isWeekend = dow === 0 || dow === 6;
+            const isToday = dateStr === todayStr;
             const dayEvs = calEvents.filter(ev => String(ev.scheduledAt || ev.publishedAt).slice(0, 10) === dateStr);
-            dayCells.push(`<div class="ibp-cal-cell">
-                <strong style="font-size:11px;color:#fde68a">${d}</strong>
-                ${dayEvs.map(ev => `<div class="ibp-cal-ev" data-cal-ev="${ev.id}" style="background:${ev.status === 'PUBLISHED' ? 'rgba(16,185,129,0.28)' : 'rgba(59,130,246,0.28)'};color:${ev.status === 'PUBLISHED' ? '#a7f3d0' : '#bfdbfe'};border:1px solid ${ev.status === 'PUBLISHED' ? 'rgba(110,231,183,0.42)' : 'rgba(147,197,253,0.42)'}" title="${esc(ev.title)}">${esc(ev.title)}</div>`).join('')}
+            const cellCls = ['ibp-cal-cell', isWeekend ? 'is-weekend' : '', isToday ? 'is-today' : ''].filter(Boolean).join(' ');
+            dayCells.push(`<div class="${cellCls}">
+                <div class="ibp-cal-cell-head">
+                    <span class="ibp-cal-day-num">${d}</span>
+                    ${dayEvs.length ? `<span class="ibp-cal-day-count">${dayEvs.length}</span>` : ''}
+                </div>
+                <div class="ibp-cal-ev-list">
+                    ${dayEvs.map(ev => {
+                        const isPub = String(ev.status || '').toUpperCase() === 'PUBLISHED';
+                        const timeLabel = fmtShortTime(ev.scheduledAt || ev.publishedAt);
+                        return `<div class="ibp-cal-ev ${isPub ? 'is-published' : 'is-scheduled'}" role="button" tabindex="0" data-cal-ev="${ev.id}" title="${esc(ev.title)}${timeLabel ? ' • ' + esc(timeLabel) : ''} (${esc(ev.status)})">
+                            ${timeLabel ? `<span class="ibp-cal-ev-time">${esc(timeLabel)}</span>` : ''}
+                            <span class="ibp-cal-ev-title">${esc(ev.title)}</span>
+                        </div>`;
+                    }).join('')}
+                </div>
             </div>`);
         }
+        const trailingEmpty = (7 - ((firstDow + daysInMonth) % 7)) % 7;
+        for (let i = 0; i < trailingEmpty; i++) {
+            dayCells.push('<div class="ibp-cal-cell is-empty" aria-hidden="true"></div>');
+        }
 
+        const monthLabel = base.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         body.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-                <div style="display:flex;align-items:center;gap:8px">
-                    <button type="button" id="ibp-cal-prev" class="ew-btn ew-btn-outline ew-btn-sm">&larr;</button>
-                    <strong>${base.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong>
-                    <button type="button" id="ibp-cal-next" class="ew-btn ew-btn-outline ew-btn-sm">&rarr;</button>
+            <div class="ibp-surface-box ibp-cal-shell">
+                <div class="ibp-cal-toolbar">
+                    <div class="ibp-cal-nav">
+                        <button type="button" id="ibp-cal-prev" class="ew-btn ew-btn-outline ew-btn-sm" aria-label="Previous month">&larr;</button>
+                        <strong class="ibp-cal-month-label">${esc(monthLabel)}</strong>
+                        <button type="button" id="ibp-cal-next" class="ew-btn ew-btn-outline ew-btn-sm" aria-label="Next month">&rarr;</button>
+                        <button type="button" id="ibp-cal-today" class="ew-btn ew-btn-outline ew-btn-sm">Today</button>
+                    </div>
+                    <div class="ibp-cal-controls">
+                        <select id="ibp-cal-pf" class="ibp-cal-select" aria-label="Filter calendar by platform">
+                            <option value="ALL" ${state.calPlatform === 'ALL' ? 'selected' : ''}>All Platforms</option>
+                            <option value="INSTAGRAM" ${state.calPlatform === 'INSTAGRAM' ? 'selected' : ''}>Instagram</option>
+                            <option value="YOUTUBE" ${state.calPlatform === 'YOUTUBE' ? 'selected' : ''}>YouTube</option>
+                            <option value="FACEBOOK" ${state.calPlatform === 'FACEBOOK' ? 'selected' : ''}>Facebook</option>
+                            <option value="LINKEDIN" ${state.calPlatform === 'LINKEDIN' ? 'selected' : ''}>LinkedIn</option>
+                            <option value="OTHER" ${state.calPlatform === 'OTHER' ? 'selected' : ''}>Other</option>
+                        </select>
+                    </div>
                 </div>
-                <select id="ibp-cal-pf" style="padding:7px 10px;border:1px solid rgba(255,214,170,0.24);border-radius:8px;font-size:12.5px;background:rgba(12,4,6,0.72);color:#fff7ed">
-                    <option value="ALL">All Platforms</option>
-                    <option value="INSTAGRAM" ${state.calPlatform === 'INSTAGRAM' ? 'selected' : ''}>Instagram</option>
-                    <option value="YOUTUBE" ${state.calPlatform === 'YOUTUBE' ? 'selected' : ''}>YouTube</option>
-                    <option value="FACEBOOK" ${state.calPlatform === 'FACEBOOK' ? 'selected' : ''}>Facebook</option>
-                    <option value="LINKEDIN" ${state.calPlatform === 'LINKEDIN' ? 'selected' : ''}>LinkedIn</option>
-                </select>
+                <div class="ibp-cal-legend">
+                    <div class="ibp-cal-legend-items">
+                        <span class="ibp-cal-legend-pill"><span class="ibp-cal-dot is-scheduled"></span> Scheduled</span>
+                        <span class="ibp-cal-legend-pill"><span class="ibp-cal-dot is-published"></span> Published</span>
+                        <span class="ibp-cal-legend-pill"><span class="ibp-cal-dot is-today"></span> Today</span>
+                    </div>
+                    <div class="ibp-cal-summary">${schedCount} Scheduled &bull; ${pubCount} Published</div>
+                </div>
+                <div class="ibp-cal-scroll">
+                    <div class="ibp-cal-board">
+                        <div class="ibp-cal-weekdays">
+                            <div class="ibp-cal-weekday is-weekend">Sun</div>
+                            <div class="ibp-cal-weekday">Mon</div>
+                            <div class="ibp-cal-weekday">Tue</div>
+                            <div class="ibp-cal-weekday">Wed</div>
+                            <div class="ibp-cal-weekday">Thu</div>
+                            <div class="ibp-cal-weekday">Fri</div>
+                            <div class="ibp-cal-weekday is-weekend">Sat</div>
+                        </div>
+                        <div class="ibp-cal-grid">${dayCells.join('')}</div>
+                    </div>
+                </div>
+                ${monthEvents.length === 0 ? `<div class="ibp-cal-empty-note">No scheduled or published promotions in ${esc(monthLabel)}${state.calPlatform !== 'ALL' ? ' for ' + esc(state.calPlatform) : ''}. Schedule an approved post or click <strong>+ Add New Promotion</strong>.</div>` : ''}
             </div>
-            <div class="ibp-cal-grid" style="margin-bottom:6px;text-align:center;font-weight:700;font-size:11.5px;color:#fde68a">
-                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-            </div>
-            <div class="ibp-cal-grid">${dayCells.join('')}</div>
         `;
         $('#ibp-cal-prev', body).onclick = () => { state.calDate = new Date(year, month - 1, 1); renderCalendarTab(body); };
         $('#ibp-cal-next', body).onclick = () => { state.calDate = new Date(year, month + 1, 1); renderCalendarTab(body); };
+        $('#ibp-cal-today', body).onclick = () => { state.calDate = new Date(); renderCalendarTab(body); };
         $('#ibp-cal-pf', body).onchange = (e) => { state.calPlatform = e.target.value; renderCalendarTab(body); };
-        $$('[data-cal-ev]', body).forEach(el => el.onclick = () => {
-            const p = state.promotions.find(x => String(x.id) === el.dataset.calEv);
-            if (p) openScheduleRescheduleModal(p);
+        $$('[data-cal-ev]', body).forEach(el => {
+            const openEv = () => {
+                const p = state.promotions.find(x => String(x.id) === el.dataset.calEv);
+                if (p) openScheduleRescheduleModal(p);
+            };
+            el.onclick = openEv;
+            el.onkeydown = (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openEv();
+                }
+            };
         });
     }
 

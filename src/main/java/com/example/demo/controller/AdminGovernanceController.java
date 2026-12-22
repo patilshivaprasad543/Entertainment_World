@@ -48,6 +48,9 @@ public class AdminGovernanceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ProductionHouseRepository productionHouseRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.AdminMonitoringService adminMonitoringService;
+
     public AdminGovernanceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -103,6 +106,12 @@ public class AdminGovernanceController {
                     m.put("verificationStatus", u.getVerificationStatus() == null ? VerificationStatus.APPROVED.name() : u.getVerificationStatus().name());
                     m.put("suspended", u.isSuspended());
                     m.put("active", !u.isSuspended());
+                    boolean isProOrUser = u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER || u.getRole() == UserRole.USER;
+                    String docFile = !isProOrUser && u.getDocumentFileName() != null ? u.getDocumentFileName().trim() : "";
+                    m.put("documentType", !isProOrUser && u.getDocumentType() != null ? u.getDocumentType() : "");
+                    m.put("documentNumber", !isProOrUser && u.getDocumentNumber() != null ? u.getDocumentNumber() : "");
+                    m.put("documentFileName", docFile);
+                    m.put("documentUrl", !docFile.isEmpty() ? ("/api/admin/verifications/" + u.getId() + "/document") : "");
                     return m;
                 })
                 .toList();
@@ -116,6 +125,21 @@ public class AdminGovernanceController {
     @PostMapping("/api/admin/users/{id}/reactivate")
     public Map<String, Object> reactivateUser(@PathVariable("id") Long id, HttpServletRequest request) {
         return toggleUserSuspension(id, false, request);
+    }
+
+    @DeleteMapping("/api/admin/users/{id}")
+    public Map<String, Object> deleteUser(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        if (adminMonitoringService != null) {
+            return adminMonitoringService.deleteUserAccount(admin, id);
+        }
+        UserAccount user = userAccountRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot delete administrator account.");
+        }
+        userAccountRepository.delete(user);
+        return Map.of("deleted", true, "id", id);
     }
 
     private Map<String, Object> toggleUserSuspension(Long id, boolean suspend, HttpServletRequest request) {
@@ -145,7 +169,10 @@ public class AdminGovernanceController {
         List<UserAccount> accounts = userAccountRepository.findAll().stream()
                 .filter(u -> u.getRole() != UserRole.ADMIN)
                 .toList();
-        long pendingUsers = accounts.stream().filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING).count();
+        long pendingUsers = accounts.stream()
+                .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER && u.getRole() != UserRole.USER)
+                .filter(u -> u.getVerificationStatus() == VerificationStatus.PENDING)
+                .count();
         long approvedPartners = accounts.stream()
                 .filter(u -> u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER)
                 .filter(u -> u.getVerificationStatus() == VerificationStatus.APPROVED && !u.isSuspended())
@@ -354,6 +381,7 @@ public class AdminGovernanceController {
             case "ALL", "ALL USERS", "ALL PORTALS", "ALL PORTALS (EVERYONE)" -> "ALL";
             case "USER", "USERS", "USERS & AUDIENCE", "USERS & AUDIENCE PORTAL", "AUDIENCE" -> "USER";
             case "ACTOR", "ACTORS", "PROFESSIONALS (ACTORS)", "PROFESSIONALS (ACTORS) PORTAL", "PROFESSIONALS" -> "ACTOR";
+            case "ACTOR,USER", "USER,ACTOR", "PRO_USER", "PROFESSIONALS & USERS", "PROFESSIONALS & USERS PORTAL" -> "ACTOR,USER";
             case "INFLUENCER", "INFLUENCERS", "INFLUENCERS & CREATORS", "INFLUENCERS & CREATORS PORTAL", "CREATORS" -> "INFLUENCER";
             case "CASTING", "CASTING & PRODUCTION", "CASTING & PRODUCTIONS", "CASTING & PRODUCTIONS PORTAL", "CASTING PRODUCTIONS" -> "CASTING";
             case "PRODUCTION_HOUSE", "PRODUCTION HOUSE", "PRODUCTION HOUSES", "PRODUCTION HOUSE PORTAL" -> "PRODUCTION_HOUSE";
@@ -378,6 +406,7 @@ public class AdminGovernanceController {
             case "ALL" -> "All Portals";
             case "USER" -> "Users & Audience";
             case "ACTOR" -> "Professionals (Actors)";
+            case "ACTOR,USER", "USER,ACTOR" -> "Professionals & Users";
             case "INFLUENCER" -> "Influencers & Creators";
             case "CASTING" -> "Casting & Productions";
             case "PRODUCTION_HOUSE" -> "Production House";

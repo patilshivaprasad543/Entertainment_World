@@ -193,10 +193,6 @@ class CompleteCastingDashboardWorkflowTest {
         invUser.setVerificationStatus(VerificationStatus.APPROVED);
         invUser = userAccountRepository.save(invUser);
         MockHttpSession invSession = loginJson(mockMvc, "/api/auth/investors/login", invUser.getEmail());
-        InvestorProfile invProfile = investorProfileRepository.findByUserAccountId(invUser.getId()).orElseThrow();
-        invProfile.setSubscriptionTier("PRO");
-        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
-        investorProfileRepository.save(invProfile);
 
         // 2A. Create Self-Funded Movie Project -> No investor listing & NOT_REQUIRED
         MvcResult selfRes = mockMvc.perform(multipart("/api/dashboard/projects")
@@ -408,16 +404,20 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.grandTotal").value(236000))
                 .andExpect(jsonPath("$.advanceAmount").value(50000));
 
-        // Casting Company creates & signs contract, then pays advance -> automatically accepts the request
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract")
-                        .session(castSession)
+        // Event Manager creates coordination contract and Casting Company signs it
+        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")
+                        .session(evtSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractStatus").value("SENT"));
+
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract/sign")
                         .session(castSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractSigned").value(true));
 
+        // Casting Company pays advance -> automatically accepts the request
         mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)

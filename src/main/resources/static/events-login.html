@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -6,121 +6,9 @@
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Event Management Login — Entertainment World</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/auth.css?v=5">
-    <link rel="stylesheet" href="/css/ew-unified-dashboard.css?v=4">
-    <style>
-        body[data-role="EVENT_MANAGEMENT"] {
-            --accent: #1d4ed8;
-            --accent-hover: #1e3a8a;
-            --accent-glow: rgb(37 99 235 / .3);
-            font-family: 'Inter', system-ui, sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%) fixed !important;
-            color: #060d1f !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-shell {
-            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-showcase {
-            background: #172554 !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-showcase-bg {
-            background:
-                linear-gradient(155deg, rgba(23, 37, 84, 0.92) 0%, rgba(30, 58, 138, 0.84) 55%, rgba(6, 13, 31, 0.95) 100%),
-                url('/images/tour/tour-step1.jpg') center/cover no-repeat !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-brand-logo {
-            width: 42px !important;
-            height: 42px !important;
-            padding: 0 !important;
-            background: transparent !important;
-            border: none !important;
-            border-radius: 50% !important;
-            overflow: hidden !important;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
-        body[data-role="EVENT_MANAGEMENT"] .pro-brand-sub,
-        body[data-role="EVENT_MANAGEMENT"] .pro-eyebrow,
-        body[data-role="EVENT_MANAGEMENT"] .pro-showcase-copy h1 em {
-            color: #fde68a !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-eyebrow {
-            background: rgba(59, 130, 246, 0.2) !important;
-            border-color: rgba(147, 197, 253, 0.4) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-hl-num {
-            color: #60a5fa !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-tour-card {
-            border-color: rgba(147, 197, 253, 0.35) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-tour-play {
-            background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
-            box-shadow: 0 0 16px rgb(37 99 235 / .45) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-pane {
-            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card {
-            background: rgb(255 255 255 / .82) !important;
-            border: 1px solid rgb(37 99 235 / .2) !important;
-            border-radius: 20px !important;
-            backdrop-filter: blur(6px) saturate(130%) !important;
-            box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 18px 40px -20px rgb(30 58 138 / .35) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-portal-pill {
-            background: #dbeafe !important;
-            color: #172554 !important;
-            border: 1px solid rgb(37 99 235 / .2);
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-card-header h2 {
-            color: #060d1f !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-card-header p,
-        body[data-role="EVENT_MANAGEMENT"] .field-group label,
-        body[data-role="EVENT_MANAGEMENT"] .terms-note,
-        body[data-role="EVENT_MANAGEMENT"] .demo-hint {
-            color: #24324a !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .tab-bar {
-            background: #eff6ff !important;
-            border-color: rgb(37 99 235 / .18) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .tab-btn {
-            color: #24324a !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .tab-btn.active {
-            background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
-            color: #ffffff !important;
-            box-shadow: 0 0 14px rgb(37 99 235 / .3) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card input,
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card select {
-            border: 1px solid rgb(37 99 235 / .22) !important;
-            background: #ffffff !important;
-            color: #060d1f !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card input:focus,
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card select:focus {
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 4px rgb(59 130 246 / .25) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .submit-btn,
-        body[data-role="EVENT_MANAGEMENT"] .terms-modal .submit-btn {
-            background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
-            color: #ffffff !important;
-            border-radius: 99px !important;
-            box-shadow: 0 0 18px rgb(37 99 235 / .35) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .submit-btn:hover,
-        body[data-role="EVENT_MANAGEMENT"] .terms-modal .submit-btn:hover {
-            filter: brightness(1.1);
-            box-shadow: 0 0 26px rgb(37 99 235 / .45) !important;
-        }
-        body[data-role="EVENT_MANAGEMENT"] .pro-auth-card .terms-link {
-            color: #1d4ed8 !important;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
+    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
+    <script src="/js/ew-site-chrome.js?v=2" defer></script>
 </head>
 <body data-role="EVENT_MANAGEMENT" data-endpoint="/api/auth/events" data-mode="document-verification">
     <main class="pro-auth-shell">
@@ -186,6 +74,10 @@
         <!-- Right Auth Card (Warm Cream & Crimson/Gold Theme Matching Professional Login) -->
         <section class="pro-auth-pane">
             <section class="auth-card pro-auth-card" aria-labelledby="module-title">
+                <div class="top-nav">
+                    <div class="brand"><span class="logo"><img src="/images/ew-logo.png" alt="Entertainment World"></span>Entertainment World</div>
+                    <a href="/index.html" class="link">&larr; All Modules</a>
+                </div>
                 <header class="pro-card-header">
                     <span class="pro-portal-pill">Live Shows &bull; Premieres &bull; Award Nights</span>
                     <h2 id="module-title">Sign in to your agency</h2>
@@ -232,7 +124,7 @@
                         <input type="email" id="register-email" placeholder="team@events.com" autocomplete="email" required>
                     </div>
                     <div class="field-group">
-                        <label for="register-phone">Mobile Number <span style="color: #1d4ed8;">*</span></label>
+                        <label for="register-phone">Mobile Number <span class="ew-req">*</span></label>
                         <input type="tel" id="register-phone" placeholder="+91 9876543210" autocomplete="tel" required>
                     </div>
                     <div class="field-row">
@@ -273,6 +165,10 @@
                         <input type="text" id="register-referral-code" placeholder="Enter referral code (e.g. EW-A1B2C3)" autocomplete="off">
                     </div>
                     <span class="demo-hint">Login is enabled after Admin verifies your submitted document.</span>
+                    <div class="terms-row">
+                        <input type="checkbox" id="register-terms" required>
+                        <label for="register-terms">I have read and agree to the <button type="button" class="terms-link" data-open-terms>Terms &amp; Conditions</button> <span class="ew-req">*</span></label>
+                    </div>
                     <button type="submit" class="submit-btn" id="register-submit">Submit for Admin Verification</button>
                 </form>
             </section>
@@ -338,8 +234,7 @@
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/forgot-password.js?v=1"></script>
-    <script src="/js/ew-terms.js?v=1"></script>
-    <script src="/js/ew-unified-rope-bg.js?v=2"></script>
-<script src="/js/ew-logo-lightbox.js?v=3"></script>
+    <script src="/js/ew-terms.js?v=2"></script>
+    <script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

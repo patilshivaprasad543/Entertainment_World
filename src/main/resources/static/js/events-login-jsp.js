@@ -128,6 +128,12 @@
             showStatus('Passwords do not match.', 'error');
             return;
         }
+        var regTerms = document.getElementById('register-terms');
+        if (regTerms && !regTerms.checked) {
+            showStatus('Please read and accept the Terms & Conditions to complete registration.', 'error');
+            regTerms.focus();
+            return;
+        }
 
         try {
             var res = await fetch('/api/auth/otp/send', {

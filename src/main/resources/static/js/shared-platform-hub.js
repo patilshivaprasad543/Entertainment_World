@@ -620,6 +620,11 @@
     }
 
     function ensureWorkflowChatWidgets() {
+        if (getDashboardRoleHint() === 'ADMIN' || String(me?.role || '').toUpperCase() === 'ADMIN') {
+            document.getElementById('ew-wf-chat-btn')?.remove();
+            document.getElementById('ew-wf-chat-drawer')?.remove();
+            return;
+        }
         injectWorkflowChat3dStyles();
         if (document.getElementById('ew-wf-chat-btn')) return;
 
@@ -877,6 +882,11 @@
     }
 
     async function refreshWorkflowChatWidget() {
+        if (getDashboardRoleHint() === 'ADMIN' || String(me?.role || '').toUpperCase() === 'ADMIN') {
+            document.getElementById('ew-wf-chat-btn')?.remove();
+            document.getElementById('ew-wf-chat-drawer')?.remove();
+            return;
+        }
         ensureWorkflowChatWidgets();
         const chatBtn = document.getElementById('ew-wf-chat-btn');
         const chatDrawer = document.getElementById('ew-wf-chat-drawer');
@@ -964,7 +974,36 @@
         const outgoing = (Array.isArray(net?.outgoingRequests) ? net.outgoingRequests : []).filter(allowMemberRole);
         const discover = (Array.isArray(net?.discover) ? net.discover : []).filter(allowMemberRole);
 
+        const passBannerHtml = hasActivePass ? '' : `
+            <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
+                <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
+            </div>`;
+
+        body.innerHTML = `
+            ${passBannerHtml}
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+                <input id="ew-mc-search" type="search" placeholder="Search people across all portals..." autocomplete="off" style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
+                <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">
+                    <option value="ALL">All Portals</option>
+                    <option value="ACTOR">Actors</option>
+                    <option value="INFLUENCER">Influencers</option>
+                    <option value="CASTING">Casting</option>
+                    ${isCastingPortal ? '' : `<option value="BRAND">Brands</option>`}
+                    <option value="EVENT_MANAGEMENT">Event Organizers</option>
+                    <option value="INVESTOR">Investors</option>
+                    <option value="VENDOR">Vendors</option>
+                    ${isCastingPortal ? '' : `<option value="USER">Users</option>`}
+                </select>
+            </div>
+            <div id="ew-mc-results"></div>
+        `;
+
+        const mcSearch = body.querySelector('#ew-mc-search');
+        const mcRole = body.querySelector('#ew-mc-role');
+        const mcResults = body.querySelector('#ew-mc-results');
+
         const draw = (qVal = '', roleVal = 'ALL') => {
+            if (!mcResults) return;
             const ql = qVal.trim().toLowerCase();
             const match = (p) => {
                 const mQ = !ql || [p.fullName, p.organizationName, p.roleDisplayName, p.role, p.professionalCategory, p.city].join(' ').toLowerCase().includes(ql);
@@ -987,28 +1026,7 @@
                 return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;margin-bottom:7px;">${inner}</div>`;
             };
 
-            const passBannerHtml = hasActivePass ? '' : `
-                <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;">
-                    <strong>🔒 Subscription Pass Required:</strong> Take a subscription pass inside your dashboard to view member details, connect, follow, or send messages.
-                </div>`;
-
-            body.innerHTML = `
-                ${passBannerHtml}
-                <div style="display:flex;gap:6px;margin-bottom:10px;">
-                    <input id="ew-mc-search" type="search" value="${esc(qVal)}" placeholder="Search people across all portals..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:12.5px;">
-                    <select id="ew-mc-role" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:9px;font-size:12px;background:#fff;">
-                        <option value="ALL" ${roleVal === 'ALL' ? 'selected' : ''}>All Portals</option>
-                        <option value="ACTOR" ${roleVal === 'ACTOR' ? 'selected' : ''}>Actors</option>
-                        <option value="INFLUENCER" ${roleVal === 'INFLUENCER' ? 'selected' : ''}>Influencers</option>
-                        <option value="CASTING" ${roleVal === 'CASTING' ? 'selected' : ''}>Casting</option>
-                        ${isCastingPortal ? '' : `<option value="BRAND" ${roleVal === 'BRAND' ? 'selected' : ''}>Brands</option>`}
-                        <option value="EVENT_MANAGEMENT" ${roleVal === 'EVENT_MANAGEMENT' ? 'selected' : ''}>Event Organizers</option>
-                        <option value="INVESTOR" ${roleVal === 'INVESTOR' ? 'selected' : ''}>Investors</option>
-                        <option value="VENDOR" ${roleVal === 'VENDOR' ? 'selected' : ''}>Vendors</option>
-                        ${isCastingPortal ? '' : `<option value="USER" ${roleVal === 'USER' ? 'selected' : ''}>Users</option>`}
-                    </select>
-                </div>
-
+            mcResults.innerHTML = `
                 ${fIn.length ? `
                     <div style="margin-bottom:12px;">
                         <div style="font-size:11.5px;font-weight:800;color:#be123c;text-transform:uppercase;margin-bottom:6px;">Incoming Requests (${fIn.length})</div>
@@ -1039,10 +1057,7 @@
                 </div>
             `;
 
-            body.querySelector('#ew-mc-search')?.addEventListener('input', (e) => draw(e.target.value, body.querySelector('#ew-mc-role')?.value || 'ALL'));
-            body.querySelector('#ew-mc-role')?.addEventListener('change', (e) => draw(body.querySelector('#ew-mc-search')?.value || '', e.target.value));
-
-            body.querySelectorAll('.ew-mc-send').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-send').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1056,7 +1071,7 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-accept').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-accept').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1071,7 +1086,7 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-reject').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-reject').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
@@ -1085,13 +1100,16 @@
                 });
             });
 
-            body.querySelectorAll('.ew-mc-chat').forEach(btn => {
+            mcResults.querySelectorAll('.ew-mc-chat').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     await window.EWWorkflowChat?.openWith(btn.dataset.uid);
                 });
             });
         };
-        draw();
+
+        mcSearch?.addEventListener('input', () => draw(mcSearch.value, mcRole?.value || 'ALL'));
+        mcRole?.addEventListener('change', () => draw(mcSearch?.value || '', mcRole.value));
+        draw('', 'ALL');
     }
 
     function getDashboardRoleHint() {
@@ -1442,6 +1460,15 @@
         bindHubPromoPostActions(body, 'ew-hub-cp', posts, () => renderCastingPromoPosts(body), '/api/platform/casting-posts');
     }
 
+    function isPromoPostExpired(p) {
+        if (!p || typeof p !== 'object') return false;
+        const raw = String(p.eventDate || p.postDate || p.offerEndDate || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        return raw < today;
+    }
+
     async function mountDashboardCastingPostsBanner() {
         ensureHubPromoCardStyles();
         const roleHint = getDashboardRoleHint();
@@ -1454,7 +1481,11 @@
         } catch (_) {
             return;
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-casting-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-casting-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1539,18 +1570,7 @@
                 -webkit-backdrop-filter: blur(12px);
             }
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="ACTOR"],
-            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"] {
-                --ew-ann-bg: rgba(24, 11, 15, 0.78);
-                --ew-ann-card-bg: rgba(38, 16, 22, 0.86);
-                --ew-ann-border: rgba(255, 214, 170, 0.24);
-                --ew-ann-accent: #dc2626;
-                --ew-ann-head: #fde68a;
-                --ew-ann-title: #fff7ed;
-                --ew-ann-text: #ead6d0;
-                --ew-ann-muted: rgba(253, 230, 138, 0.78);
-                --ew-ann-pill-bg: rgba(220, 38, 38, 0.24);
-                --ew-ann-pill-ink: #fecaca;
-            }
+            #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="INFLUENCER"],
             #ew-admin-announcements-strip.ew-ann-strip[data-ew-ann-theme="USER"] {
                 --ew-ann-bg: rgba(255, 250, 240, 0.84);
                 --ew-ann-card-bg: rgba(255, 255, 255, 0.90);
@@ -1783,7 +1803,11 @@
                 return;
             }
         }
-        if (!Array.isArray(posts) || !posts.length) return;
+        posts = Array.isArray(posts) ? posts.filter((p) => !isPromoPostExpired(p)) : [];
+        if (!posts.length) {
+            document.getElementById('ew-global-event-posts-strip')?.remove();
+            return;
+        }
         let panel = document.getElementById('ew-global-event-posts-strip');
         if (!panel) {
             panel = document.createElement('section');
@@ -1825,8 +1849,15 @@
             api('/api/platform/notifications?size=25'),
             isAdminPage ? Promise.resolve([]) : api('/api/platform/announcements').catch(() => [])
         ]);
-        const items = data.items || [];
-        const annList = Array.isArray(anns) ? anns : [];
+        const items = [...(data.items || [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const annList = [...(Array.isArray(anns) ? anns : [])].sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '') || (Number(b.id || 0) - Number(a.id || 0)));
+        const fmtHubTs = (raw) => {
+            if (!raw) return '';
+            const s = String(raw).trim();
+            const d = new Date(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+            if (Number.isNaN(d.getTime())) return s;
+            return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        };
         const unreadCnt = Number(data.unreadCount || 0);
         const pickIcon = (title = '') => {
             const t = title.toLowerCase();
@@ -1850,6 +1881,7 @@
                                 <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:#dbeafe;color:#1e40af;">${esc(a.audience || 'Announcement')}</span>
                             </div>
                             <div style="font-size:12px;color:#334155;margin-top:3px;line-height:1.4;">${esc(a.message)}</div>
+                            ${a.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(a.createdAt))}</div>` : ''}
                         </div>
                     `).join('')}
                 </div>
@@ -1870,6 +1902,7 @@
                             ${n.read ? '<span style="font-size:11px;color:#64748b;font-weight:600;">Read</span>' : `<button type="button" class="ew-notif-readone" data-id="${n.id}">Mark Read</button>`}
                         </div>
                         <div style="font-size:12px;color:#475569;margin-top:3px;line-height:1.4;">${esc(n.message)}</div>
+                        ${n.createdAt ? `<div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(fmtHubTs(n.createdAt))}</div>` : ''}
                     </div>
                 </div>
             `).join('') : '<p style="color:#64748b;text-align:center;padding:18px 0;">No workflow notifications yet.</p>'}
@@ -2076,7 +2109,7 @@
         if (!iso) return '';
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
     }
 
     function formatTimeLabel(iso) {
@@ -2087,9 +2120,10 @@
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
-        if (diffDays === 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (diffDays === 1) return 'Yesterday';
-        return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const hm = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        if (diffDays === 0) return hm;
+        if (diffDays === 1) return `Yesterday, ${hm}`;
+        return `${d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}, ${hm}`;
     }
 
     async function renderMessages(body, isPoll) {
@@ -2237,7 +2271,7 @@
                 });
             };
 
-            if (isPoll && document.getElementById('ew-wf-chat-search') && document.getElementById('ew-wf-chat-rows')) {
+            if (document.getElementById('ew-wf-chat-search') && document.getElementById('ew-wf-chat-rows')) {
                 renderChatRows();
                 return;
             }
@@ -2537,10 +2571,10 @@
         const countEl = document.getElementById('ew-wf-thread-search-count');
         if (clearBtn) clearBtn.style.display = wfThreadSearchQuery ? 'inline-flex' : 'none';
 
-        const visibleMsgs = q
+        const visibleMsgs = (q
             ? list.filter(m => String(m.messageText || '').toLowerCase().includes(q)
                 || String(m.attachmentName || '').toLowerCase().includes(q))
-            : list;
+            : [...list]).sort((a, b) => (Date.parse(b.sentAt || '') - Date.parse(a.sentAt || '')) || (Number(b.id || 0) - Number(a.id || 0)));
 
         if (countEl) {
             if (q) {
@@ -2599,7 +2633,7 @@
             : (q
                 ? `<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages matched &ldquo;${esc(wfThreadSearchQuery)}&rdquo;.</p>`
                 : '<p style="color:#54656f;text-align:center;margin:28px 0;font-size:12.5px;">No messages yet. Say hello! 👋</p>');
-        box.scrollTop = box.scrollHeight;
+        box.scrollTop = 0;
     }
 
     async function loadThread(isPoll) {

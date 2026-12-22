@@ -1,20 +1,30 @@
 package com.talentplatform.brand.service;
 
+import com.example.demo.model.SubscriptionPlan;
+import com.example.demo.model.UserRole;
+import com.example.demo.repository.SubscriptionPlanRepository;
 import com.talentplatform.brand.enums.PlanType;
 import com.talentplatform.brand.model.BrandProfile;
 import com.talentplatform.brand.repository.BrandProfileRepository;
 import com.talentplatform.brand.repository.CampaignRepository;
 import com.talentplatform.brand.repository.HireRequestRepository;
 import com.talentplatform.brand.repository.TeamMemberRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Optional;
 
 @Service
 public class SubscriptionGuardService {
     private final BrandProfileRepository brands;
     private final CampaignRepository campaigns;
     private final TeamMemberRepository members;
+
+    @Autowired(required = false)
+    private SubscriptionPlanRepository subscriptionPlanRepository;
+
     public SubscriptionGuardService(BrandProfileRepository brands, CampaignRepository campaigns,
             TeamMemberRepository members, HireRequestRepository requests) {
         this.brands = brands; this.campaigns = campaigns; this.members = members;
@@ -24,6 +34,41 @@ public class SubscriptionGuardService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand profile not found."));
     }
     public PlanType plan(Long brandId) { return profile(brandId).getSubscriptionTier(); }
+
+    public Optional<SubscriptionPlan> resolveDbPlan(PlanType planType) {
+        if (subscriptionPlanRepository == null || planType == null) {
+            return Optional.empty();
+        }
+        return subscriptionPlanRepository.findByDashboardRoleAndTier(UserRole.BRAND, planType.name());
+    }
+
+    public Optional<SubscriptionPlan> resolveDbPlan(BrandProfile profile) {
+        if (profile == null) return Optional.empty();
+        Optional<SubscriptionPlan> byPlanType = resolveDbPlan(profile.getPlanType());
+        if (byPlanType.isPresent()) return byPlanType;
+        return resolveDbPlan(profile.getSubscriptionTier());
+    }
+
+    public int resolveCampaignLimit(BrandProfile profile) {
+        if (profile == null) return 1;
+        Optional<SubscriptionPlan> dbPlan = resolveDbPlan(profile);
+        if (dbPlan.isPresent() && dbPlan.get().getUsageLimit() != null) {
+            int val = dbPlan.get().getUsageLimit();
+            return (val < 0 || val >= 999999) ? Integer.MAX_VALUE : val;
+        }
+        return profile.getActiveCampaignLimit();
+    }
+
+    public int resolveTeamSeatsLimit(BrandProfile profile) {
+        if (profile == null) return 1;
+        Optional<SubscriptionPlan> dbPlan = resolveDbPlan(profile);
+        if (dbPlan.isPresent() && dbPlan.get().getTeamAccountsLimit() != null) {
+            int val = dbPlan.get().getTeamAccountsLimit();
+            return (val < 0 || val >= 999999) ? Integer.MAX_VALUE : val;
+        }
+        return profile.getTeamSeatsLimit();
+    }
+
     public void requireFeature(Long brandId, String featureKey) {
         if (!plan(brandId).allowsFeature(featureKey))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, featureKey.replace('_', ' ') + " is available on Pro and Enterprise plans.");
@@ -37,22 +82,25 @@ public class SubscriptionGuardService {
     }
     public void requireCampaignSlot(Long brandId) {
         BrandProfile profile = profile(brandId);
+        int limit = resolveCampaignLimit(profile);
         long active = campaigns.findByBrandId(brandId).stream()
                 .filter(c -> "LIVE".equalsIgnoreCase(c.getStatus())
                         || "ACTIVE".equalsIgnoreCase(c.getStatus())
                         || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus()))
                 .count();
-        if (active >= profile.getActiveCampaignLimit())
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Your plan's active campaign limit has been reached.");
+        if (active >= limit)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your plan's active campaign limit (" + limit + ") has been reached.");
     }
     public void requireTeamSeat(Long brandId) {
         BrandProfile profile = profile(brandId);
+        int limit = resolveTeamSeatsLimit(profile);
         long usedSeats = members.findByBrandId(brandId).stream()
                 .filter(m -> !"REVOKED".equalsIgnoreCase(m.getStatus()) && !"CANCELLED".equalsIgnoreCase(m.getStatus()))
                 .count();
-        if (usedSeats >= profile.getTeamSeatsLimit())
+        if (usedSeats >= limit)
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Your plan's team seat limit (" + profile.getTeamSeatsLimit() + ") has been reached.");
+                    "Your plan's team seat limit (" + limit + ") has been reached.");
     }
     public int aiMatchLimit(Long brandId) { return plan(brandId).getAiMatchesPerCampaign(); }
 }

@@ -285,7 +285,9 @@ public class CastingCoordinationService {
                                 return em;
                             }).toList();
                     int eventsCount = orgEvents.size();
-                    int postsCount = eventPostRepo.findByOrganizerOrderByIdDesc(u).size();
+                    int postsCount = (int) eventPostRepo.findByOrganizerOrderByIdDesc(u).stream()
+                            .filter(p -> p.getEventDate() == null || !p.getEventDate().isBefore(LocalDate.now()))
+                            .count();
                     String logoUrl = prof != null && notBlank(prof.getLogoFileName())
                             ? "/api/organizer/media/" + prof.getLogoFileName()
                             : (prof != null && notBlank(prof.getCoverImageFileName())
@@ -1592,6 +1594,7 @@ public class CastingCoordinationService {
                 works.add(w);
             }
             for (EventPost p : eventPostRepo.findByOrganizerOrderByIdDesc(partner)) {
+                if (p.getEventDate() != null && p.getEventDate().isBefore(LocalDate.now())) continue;
                 String rawMedia = p.getMediaFileName();
                 String mediaUrl = notBlank(rawMedia)
                         ? (rawMedia.startsWith("/") || rawMedia.startsWith("http") ? rawMedia : "/api/organizer/media/" + rawMedia)

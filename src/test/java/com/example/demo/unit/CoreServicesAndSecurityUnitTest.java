@@ -114,8 +114,15 @@ class CoreServicesAndSecurityUnitTest {
 
         actor.setSuspended(false);
         actor.setVerificationStatus(VerificationStatus.PENDING);
+        assertEquals(actor, sessionAuthService.requireUser(request, UserRole.ACTOR));
+
+        UserAccount vendor = new UserAccount("Vendor", "vendor@test.com", "pw", UserRole.VENDOR);
+        ReflectionTestUtils.setField(vendor, "id", 16L);
+        vendor.setVerificationStatus(VerificationStatus.PENDING);
+        when(session.getAttribute(SessionAuthService.SESSION_USER_ID)).thenReturn(16L);
+        when(userAccountRepository.findById(16L)).thenReturn(Optional.of(vendor));
         ResponseStatusException pending = assertThrows(ResponseStatusException.class,
-                () -> sessionAuthService.requireUser(request, UserRole.ACTOR));
+                () -> sessionAuthService.requireUser(request, UserRole.VENDOR));
         assertEquals(HttpStatus.FORBIDDEN, pending.getStatusCode());
     }
 }

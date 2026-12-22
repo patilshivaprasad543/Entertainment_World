@@ -419,9 +419,15 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
                 .andExpect(jsonPath("$.payments[*].invoiceLabel", hasItems("Tax Invoice Ready", "Proforma / Pending")))
                 .andExpect(jsonPath("$.payments[*].invoiceAvailable", hasItems(true, false)));
 
-        // Ensure Professional Dashboard UI markup & scripts preserve compatibility and render new modules
+        // Ensure Unified Professional + Users Dashboard UI markup & scripts preserve compatibility and render new modules
         mvc.perform(get("/dashboards/actors.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/dashboards/unified.html")));
+
+        mvc.perform(get("/dashboards/unified.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
+                .andExpect(content().string(not(containsString("actors-special.css"))))
                 .andExpect(content().string(containsString("id=\"apps-command-deck\"")))
                 .andExpect(content().string(containsString("id=\"apps-funnel-strip\"")))
                 .andExpect(content().string(containsString("id=\"apps-scope-tabs\"")))
@@ -466,12 +472,22 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
 
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/dashboards/unified.html")));
+
+        mvc.perform(get("/dashboards/unified.html"))
+                .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/images/ew-logo.png")))
                 .andExpect(content().string(containsString("/js/ew-logo-lightbox.js")))
                 .andExpect(content().string(containsString("data-view=\"support\"")))
                 .andExpect(content().string(containsString("id=\"user-support-root\"")))
                 .andExpect(content().string(not(containsString("data-view=\"comms\""))))
                 .andExpect(content().string(not(containsString("user-comms-subtabs"))));
+
+        mvc.perform(get("/unified-login.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/images/ew-logo.png")))
+                .andExpect(content().string(containsString("/js/ew-logo-lightbox.js")))
+                .andExpect(content().string(containsString("Sign In to Professional Dashboard")));
 
         mvc.perform(get("/actors-login.html"))
                 .andExpect(status().isOk())

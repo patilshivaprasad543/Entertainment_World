@@ -29,7 +29,7 @@
                 <h4 class="mb-2 text-xs font-bold text-[#F5B841]">Workspaces</h4>
                 <ul class="space-y-1 text-xs">
                     <li><a href="${pageContext.request.contextPath}/admin-login.html" class="hover:text-white">Admin</a></li>
-                    <li><a href="${pageContext.request.contextPath}/actors-login.html" class="hover:text-white">Professionals</a></li>
+                    <li><a href="${pageContext.request.contextPath}/unified-login.html" class="hover:text-white">Professionals &amp; Users</a></li>
                     <li><a href="${pageContext.request.contextPath}/vendors-login.html" class="hover:text-white">Vendors Management</a></li>
                     <li><a href="${pageContext.request.contextPath}/events-login" class="hover:text-white">Event Management</a></li>
                 </ul>
@@ -41,7 +41,6 @@
                     <li><a href="${pageContext.request.contextPath}/login.html" class="hover:text-white">Casting Productions</a></li>
                     <li><a href="${pageContext.request.contextPath}/production-house-login.html" class="hover:text-white">Production Houses</a></li>
                     <li><a href="${pageContext.request.contextPath}/brands-login" class="hover:text-white">Brand Promotions</a></li>
-                    <li><a href="${pageContext.request.contextPath}/users-login.html" class="hover:text-white">Users</a></li>
                     <li><a href="${pageContext.request.contextPath}/investor-login.html" class="hover:text-white">Investors</a></li>
                 </ul>
             </div>

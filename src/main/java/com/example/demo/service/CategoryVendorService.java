@@ -315,7 +315,7 @@ public class CategoryVendorService {
         res.put("monthlyRevenue", monthlyRev);
         res.put("pendingPayments", pendingPay);
         res.put("conversionRate", convRate);
-        res.put("currentPlan", sub != null && sub.getPlan() != null ? sub.getPlan().getPlanName() : "Vendors Free");
+        res.put("currentPlan", sub != null && sub.getPlan() != null ? sub.getPlan().getPlanName() : "Vendors Basic");
         res.put("monthlyChart", monthlyChart);
         res.put("recentBookings", bookings.stream().limit(6).map(this::toBookingMap).toList());
         res.put("topServices", services.stream().limit(5).map(this::toServiceMap).toList());

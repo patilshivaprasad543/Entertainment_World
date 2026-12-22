@@ -92,7 +92,7 @@ public class ProfessionalPlanGuardService {
 
     public PlanLimits resolveLimits(UserAccount user) {
         String tier = "FREE";
-        String planName = "Professional Free";
+        String planName = "Professional Basic";
         SubscriptionPlan plan = null;
         if (user != null) {
             UserSubscription active = subscriptionService.ensureActiveOrDefaultFree(user);

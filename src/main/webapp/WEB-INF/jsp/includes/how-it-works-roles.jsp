@@ -90,7 +90,7 @@
                     <span class="mb-2 inline-block text-xs font-extrabold tracking-widest text-[#D97706]">ENTERTAINMENT PROFESSIONALS</span>
                     <h3 class="mb-3 text-2xl font-extrabold text-[#0B132B] sm:text-3xl">Showcase Profiles, Skills, Portfolios &amp; Experience</h3>
                     <p class="mb-5 text-slate-600">Actors, directors, singers, makeup artists, and cinematographers maintain a verified digital portfolio, upload showreels, and respond to auditions and brand invites.</p>
-                    <a href="${pageContext.request.contextPath}/actors-login.html" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#6C3CE9] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-purple-700/20 transition hover:-translate-y-0.5">Open Professionals Portal &rarr;</a>
+                    <a href="${pageContext.request.contextPath}/unified-login.html?type=pro" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#5B21B6] to-[#6C3CE9] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-purple-700/20 transition hover:-translate-y-0.5">Open Unified Portal &rarr;</a>
                 </div>
             </article>
 

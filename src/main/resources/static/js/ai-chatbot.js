@@ -13,11 +13,11 @@
         },
         {
             name: 'Professionals',
-            href: '/actors-login.html',
+            href: '/unified-login.html',
             hasPlans: true,
             planKey: 'Professionals',
-            summary: 'Build your digital portfolio, upload showreels, apply to casting auditions, pitch directly to Brand & Event campaigns, join Influencer Team group chats, and track payouts.',
-            plans: '• **Professional Free**: ₹0/mo — Profile, 5 portfolio uploads, audition applications & calendar\n• **Professional Premium**: ₹199/mo — 20 portfolio uploads, AI Portfolio Builder, analytics & AI Audition Practice (5/mo)\n• **Professional Pro**: ₹399/mo — 50 portfolio uploads, AI Audition Practice (20/mo), priority support & 500 wishlist items'
+            summary: 'One unified portal for Professionals, Creators & Audience — stream movies, book live event passes, build digital portfolios, apply to auditions, and pitch Brand campaigns.',
+            plans: '• **Professional Basic**: ₹0/mo — Profile, 5 portfolio uploads, trailers, promos & public event discovery\n• **Professional Premium**: ₹199/mo — 20 portfolio uploads, AI Portfolio Builder & analytics\n• **Professional Pro**: ₹399/mo — Priority passes, 50 portfolio uploads & AI Audition Practice'
         },
         {
             name: 'Vendors Management',
@@ -25,7 +25,7 @@
             hasPlans: true,
             planKey: 'Vendors',
             summary: 'List shooting venues, studios, lighting, sound & production gear across categories, manage bookings & quotations, and pitch to Brand & Event shoots.',
-            plans: '• **Vendors Free**: ₹0/mo — 1 listing, 5 photos/listing, availability calendar & booking enquiries\n• **Vendors Premium**: ₹999/mo — 3 listings, 20 photos/listing, 360° venue tour, multi-location, analytics & 3 team accounts\n• **Vendors Pro**: ₹2,499/mo — 10 listings, 50 photos/listing, expanded multi-location, report export & 10 team accounts'
+            plans: '• **Vendors Basic**: ₹0/mo — 1 listing, 5 photos/listing, availability calendar & booking enquiries\n• **Vendors Premium**: ₹999/mo — 3 listings, 20 photos/listing, 360° venue tour, multi-location, analytics & 3 team accounts\n• **Vendors Pro**: ₹2,499/mo — 10 listings, 50 photos/listing, expanded multi-location, report export & 10 team accounts'
         },
         {
             name: 'Event Management',
@@ -33,7 +33,7 @@
             hasPlans: true,
             planKey: 'Event Management',
             summary: 'Organize live shows, concerts & award nights, sell audience passes via Razorpay, book venues & talent, and pitch sponsorships to Brands.',
-            plans: '• **Event Management Free**: ₹0/mo — 1 active event, basic professional/vendor search & booking requests\n• **Event Management Premium**: ₹799/mo — 5 active events, Event Team Builder, AI matching (20/mo), budget planner & 3 team accounts\n• **Event Management Pro**: ₹1,999/mo — 20 active events, AI matching (100/mo), detailed event reports & 10 team accounts'
+            plans: '• **Event Management Basic**: ₹0/mo — 1 active event, basic professional/vendor search & booking requests\n• **Event Management Premium**: ₹799/mo — 5 active events, Event Team Builder, AI matching (20/mo), budget planner & 3 team accounts\n• **Event Management Pro**: ₹1,999/mo — 20 active events, AI matching (100/mo), detailed event reports & 10 team accounts'
         },
         {
             name: 'Casting Productions',
@@ -52,20 +52,12 @@
             plans: '• **Brand Starter / Starter**: ₹1,999/mo (₹19,990/yr) — 5 campaigns/mo, 50 searches, 30 unlocks, 1 seat\n• **Brand Growth / Pro**: ₹4,999/mo (₹49,990/yr) — 20 campaigns/mo, 500 searches, 150 unlocks, 5 seats\n• **Agency / Enterprise**: ₹9,999/mo (₹99,990/yr) — Unlimited campaigns, searches & unlocks, dedicated support, 10 seats'
         },
         {
-            name: 'Users',
-            href: '/users-login.html',
-            hasPlans: true,
-            planKey: 'Users',
-            summary: 'Stream movies & trailers, explore Brand Promotional Videos, book live event passes, follow favorite stars & brands, and manage your wishlist.',
-            plans: '• **Free**: ₹0/mo — Trailers, promos & public event discovery\n• **Premium**: ₹199/mo — Full streaming access, downloads & event pass perks\n• **Pro**: ₹399/mo — Unlimited streaming, priority passes & VIP features'
-        },
-        {
             name: 'Investors',
             href: '/investor-login.html',
             hasPlans: true,
             planKey: 'Investors',
             summary: 'Discover funding-open film slates, review studio pitches & financial projections, and manage active Deal Rooms with Casting Studios.',
-            plans: '• **Investor Free**: ₹0/mo — Max 3 outgoing requests/mo, basic profile & public project summaries\n• **Investor Pro**: ₹3,999/mo — Unlimited funding requests, verified badge, NDA-gated pitch decks, advanced filters & direct messaging\n• **Investor Enterprise**: ₹14,999/mo — Milestone & tranche funding tracker, ROI analytics charts, priority placement & 10 team seats'
+            plans: '• **Investor Basic**: ₹0/mo — Max 3 outgoing requests/mo, basic profile & public project summaries\n• **Investor Premium**: ₹3,999/mo — Unlimited funding requests, verified badge, NDA-gated pitch decks, advanced filters & direct messaging\n• **Investor Pro**: ₹14,999/mo — Milestone & tranche funding tracker, ROI analytics charts, priority placement & 10 team seats'
         }
     ];
 

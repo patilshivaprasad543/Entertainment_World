@@ -34,7 +34,7 @@ export function Footer({ onOpenContact }) {
             <h4 className="mb-3 text-sm font-bold text-[#F5B841]">Workspaces</h4>
             <ul className="space-y-2 text-xs">
               <li><a href="/admin-login.html" className="hover:text-white">Admin</a></li>
-              <li><a href="/actors-login.html" className="hover:text-white">Professionals</a></li>
+              <li><a href="/unified-login.html" className="hover:text-white">Professionals &amp; Users</a></li>
               <li><a href="/vendors-login.html" className="hover:text-white">Vendors Management</a></li>
               <li><a href="/events-login.html" className="hover:text-white">Event Management</a></li>
             </ul>
@@ -45,7 +45,6 @@ export function Footer({ onOpenContact }) {
             <ul className="space-y-2 text-xs">
               <li><a href="/login.html" className="hover:text-white">Casting Productions</a></li>
               <li><a href="/brands-login.html" className="hover:text-white">Brand Promotions</a></li>
-              <li><a href="/users-login.html" className="hover:text-white">Users</a></li>
               <li><a href="/investor-login.html" className="hover:text-white">Investors</a></li>
             </ul>
           </div>

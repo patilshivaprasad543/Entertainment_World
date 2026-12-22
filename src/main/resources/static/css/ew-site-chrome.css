@@ -1,0 +1,249 @@
+/* ==========================================================================
+   Entertainment World — Shared Index Header & Footer Chrome
+   Scoped under .ew-site-header and .ew-site-footer so it never collides
+   with dashboard .ew-topbar / .ew-shell styles.
+   ========================================================================== */
+
+.ew-site-header {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(255, 253, 249, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(139, 26, 26, 0.16);
+    box-shadow: 0 2px 10px rgba(139, 26, 26, 0.05);
+}
+
+.ew-site-header .ew-site-navbar {
+    background: transparent;
+    border-bottom: 0;
+}
+
+.ew-site-header .ew-site-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 72px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+}
+
+.ew-site-header .ew-site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+}
+
+.ew-site-header .ew-site-brand-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1.5px solid rgba(139, 26, 26, 0.25);
+    flex-shrink: 0;
+}
+
+.ew-site-header .ew-site-brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block !important;
+}
+
+.ew-site-header .ew-site-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ew-site-header .ew-site-brand-text strong {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #8b1a1a !important;
+    line-height: 1.15;
+}
+
+.ew-site-header .ew-site-brand-text small {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #6b4440 !important;
+}
+
+.ew-site-header .ew-site-nav-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ew-site-header .ew-site-nav-links a {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #4a2c2a !important;
+    text-decoration: none;
+}
+
+.ew-site-header .ew-site-nav-links a:hover {
+    background: #fee2e2;
+    color: #8b1a1a !important;
+}
+
+.ew-site-header .ew-site-nav-links li:last-child a {
+    background: #b91c1c;
+    color: #ffffff !important;
+    margin-left: 4px;
+}
+
+.ew-site-header .ew-site-nav-links li:last-child a:hover {
+    background: #8b1a1a;
+    color: #ffffff !important;
+}
+
+/* Shared Index Footer */
+.ew-site-footer {
+    width: 100%;
+    background: #5e0b0b;
+    color: #f9ebe0;
+    padding: 48px 0 24px;
+    margin-top: auto;
+    border-top: 3px solid #8b1a1a;
+    position: relative;
+    z-index: 20;
+}
+
+.ew-site-footer-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr 1.1fr;
+    gap: 24px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 960px) {
+    .ew-site-footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 580px) {
+    .ew-site-footer-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ew-site-footer-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ew-site-footer-logo-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ew-site-footer-logo-row img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block !important;
+    background: #ffffff;
+}
+
+.ew-site-footer-logo-row strong {
+    color: #ffffff !important;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.ew-site-footer-brand p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: rgba(253, 243, 231, 0.82) !important;
+}
+
+.ew-site-footer-col h4 {
+    margin: 0 0 12px;
+    color: #fde68a !important;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.ew-site-footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 0.82rem;
+}
+
+.ew-site-footer-col a,
+.ew-site-footer-col span {
+    color: rgba(253, 243, 231, 0.88) !important;
+    text-decoration: none;
+}
+
+.ew-site-footer-col a:hover {
+    color: #ffffff !important;
+    text-decoration: underline;
+}
+
+.ew-site-footer-bottom {
+    padding-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: rgba(253, 243, 231, 0.78) !important;
+}
+
+.ew-site-footer-bottom a {
+    color: #fde68a !important;
+    text-decoration: none;
+}
+
+/* Login pages: flex column so header is top, card centered, footer bottom */
+body.ew-has-site-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    padding: 0 !important;
+    min-height: 100svh;
+}
+
+body.ew-has-site-header > main,
+body.ew-has-site-header > .shell,
+body.ew-has-site-header > .sn-shell,
+body.ew-has-site-header > .sn-content,
+body.ew-has-site-header > .auth-shell,
+body.ew-has-site-header > .login-shell,
+body.ew-has-site-header > .pro-auth-shell,
+body.ew-has-site-header > .ew-admin-book-shell {
+    margin: 56px auto 64px !important;
+    padding: 0 20px !important;
+    flex: 1 0 auto;
+}

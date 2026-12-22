@@ -499,6 +499,19 @@ public class ProfessionalWorkspaceController {
                 .toList();
     }
 
+    @GetMapping("/availability/check")
+    public Map<String, Object> checkAvailability(
+            @RequestParam("date") String date,
+            @RequestParam(value = "purpose", required = false) String purpose,
+            HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        LocalDate targetDate = LocalDate.parse(date.trim());
+        if (availabilitySyncService != null) {
+            return availabilitySyncService.checkAvailabilityForPurpose(me, targetDate, purpose);
+        }
+        return Map.of("date", targetDate.toString(), "available", true, "promotionAvailable", true, "status", "AVAILABLE");
+    }
+
     @PutMapping("/availability")
     public Map<String, Object> saveAvailability(@RequestBody Map<String, String> body, HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
@@ -589,7 +602,9 @@ public class ProfessionalWorkspaceController {
 
         return artistIds.stream()
                 .flatMap(aid -> auditionRepo.findByArtistIdOrderByAuditionDateAscIdDesc(aid).stream())
-                .sorted(Comparator.comparing(AuditionSchedule::getAuditionDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                .sorted(Comparator.comparing(
+                        (AuditionSchedule s) -> s.getCreatedAt() != null ? s.getCreatedAt() : s.getUpdatedAt(),
+                        Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(AuditionSchedule::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(s -> {
                     CastingProject proj = projects.get(s.getProjectId());
@@ -626,6 +641,9 @@ public class ProfessionalWorkspaceController {
                     m.put("backupCandidate", linkedApp != null && linkedApp.isBackupCandidate());
                     m.put("projectStatus", proj != null && proj.getStatus() != null ? proj.getStatus() : "");
                     m.put("projectStage", proj != null && proj.getProjectStage() != null ? proj.getProjectStage() : "");
+                    java.time.LocalDateTime invitedTs = s.getCreatedAt() != null ? s.getCreatedAt() : s.getUpdatedAt();
+                    m.put("createdAt", invitedTs != null ? invitedTs.toString() : "");
+                    m.put("invitedAt", invitedTs != null ? invitedTs.toString() : "");
                     m.put("updatedAt", s.getUpdatedAt() != null ? s.getUpdatedAt().toString() : "");
                     boolean attended = "CONFIRMED".equalsIgnoreCase(s.getStatus())
                             || "ACCEPTED".equalsIgnoreCase(s.getStatus())
@@ -852,7 +870,8 @@ public class ProfessionalWorkspaceController {
             m.put("hasDateConflict", !conflictDateStrs.isEmpty());
             m.put("conflictDates", new ArrayList<>(conflictDateStrs));
             m.put("conflictMessage", conflictDetails.isEmpty() ? "" : "Date conflict detected: " + String.join("; ", conflictDetails.stream().distinct().limit(4).toList()));
-            m.put("createdAt", o.getCreatedAt() != null ? o.getCreatedAt().toLocalDate().toString() : "");
+            m.put("createdAt", o.getCreatedAt() != null ? o.getCreatedAt().toString() : "");
+            m.put("respondedAt", o.getRespondedAt() != null ? o.getRespondedAt().toString() : "");
             return m;
         }).toList();
     }
@@ -997,6 +1016,7 @@ public class ProfessionalWorkspaceController {
             m.put("projectType", p != null && p.getProjectType() != null ? p.getProjectType() : "Movie");
             m.put("companyId", c.getCompanyId());
             m.put("companyName", co != null ? co.getCompanyName() : "Casting Studio");
+            m.put("companyLogoPath", co != null && co.getCompanyLogoPath() != null ? co.getCompanyLogoPath() : "");
             m.put("applicationId", c.getApplicationId());
             m.put("offerId", c.getOfferId());
             m.put("roleName", c.getRoleName());
@@ -1334,6 +1354,19 @@ public class ProfessionalWorkspaceController {
         UserAccount me = requireProfessional(request);
         List<Map<String, Object>> items = new ArrayList<>();
 
+        Map<String, String> castingLogoByEmail = new HashMap<>();
+        for (CastingCompany cc : castingCompanyRepo.findAll()) {
+            if (cc.getCompanyEmail() != null && !cc.getCompanyEmail().isBlank() && cc.getCompanyLogoPath() != null && !cc.getCompanyLogoPath().isBlank()) {
+                castingLogoByEmail.putIfAbsent(cc.getCompanyEmail().trim().toLowerCase(Locale.ROOT), cc.getCompanyLogoPath().trim());
+            }
+        }
+        Map<String, String> brandLogoByEmail = new HashMap<>();
+        for (BrandProfile bp : brandProfileRepo.findAll()) {
+            if (bp.getAccountEmail() != null && !bp.getAccountEmail().isBlank() && bp.getLogoUrl() != null && !bp.getLogoUrl().isBlank()) {
+                brandLogoByEmail.putIfAbsent(bp.getAccountEmail().trim().toLowerCase(Locale.ROOT), bp.getLogoUrl().trim());
+            }
+        }
+
         Set<Long> trackedEventBookingIds = new HashSet<>();
         List<PlatformPaymentRecord> platformRecords = platformPaymentRecordRepo.findByParticipantId(me.getId()).stream()
                 .filter(p -> p.getReceiver() != null && Objects.equals(p.getReceiver().getId(), me.getId()))
@@ -1446,6 +1479,7 @@ public class ProfessionalWorkspaceController {
             row.put("relatedModule", mod);
             row.put("reference", p.getTransactionReference());
             row.put("payerName", p.getPayer() != null ? p.getPayer().getFullName() : sourceLabel + " Client");
+            row.put("companyLogoPath", resolvePaymentPayerLogo(p.getPayer(), source, castingLogoByEmail, brandLogoByEmail));
             row.put("title", p.getDescription() != null && !p.getDescription().isBlank() ? p.getDescription() : (sourceLabel + " Payment"));
             row.put("paymentType", paymentType);
             row.put("totalAmount", total);
@@ -1562,6 +1596,7 @@ public class ProfessionalWorkspaceController {
             row.put("relatedModule", "EVENT_BOOKING");
             row.put("reference", b.getBookingCode() != null ? b.getBookingCode() : ("EVT-" + b.getId()));
             row.put("payerName", b.getOrganizer() != null ? b.getOrganizer().getFullName() : "Event Organizer");
+            row.put("companyLogoPath", resolvePaymentPayerLogo(b.getOrganizer(), "EVENTS", castingLogoByEmail, brandLogoByEmail));
             row.put("title", b.getEvent() != null ? b.getEvent().getEventName() : "Event Assignment");
             row.put("paymentType", payType);
             row.put("totalAmount", fee);
@@ -1616,6 +1651,7 @@ public class ProfessionalWorkspaceController {
                 row.put("relatedModule", "EVENT_PAYMENT");
                 row.put("reference", !epRef.isEmpty() ? ep.getBookingReference() : ("EVT-PAY-" + ep.getId()));
                 row.put("payerName", ep.getOrganizer() != null ? ep.getOrganizer().getFullName() : "Event Organizer");
+                row.put("companyLogoPath", resolvePaymentPayerLogo(ep.getOrganizer(), "EVENTS", castingLogoByEmail, brandLogoByEmail));
                 row.put("title", ep.getEvent() != null ? ep.getEvent().getEventName() : "Event Assignment");
                 row.put("paymentType", payType);
                 row.put("totalAmount", fee);
@@ -1706,6 +1742,7 @@ public class ProfessionalWorkspaceController {
                 row.put("relatedModule", "CASTING_EXPENSE");
                 row.put("reference", "EXP-" + e.getId());
                 row.put("payerName", co != null ? co.getCompanyName() : "Casting Studio");
+                row.put("companyLogoPath", co != null && co.getCompanyLogoPath() != null ? co.getCompanyLogoPath() : "");
                 row.put("title", (pr != null ? pr.getProjectTitle() + " — " : "") + (e.getTitle() != null ? e.getTitle() : "Actor Fee"));
                 row.put("paymentType", paymentType);
                 row.put("totalAmount", amt);
@@ -1761,6 +1798,7 @@ public class ProfessionalWorkspaceController {
                         row.put("relatedModule", "BRAND_INVITATION_MONTHLY");
                         row.put("reference", !mInv.isBlank() ? mInv : (!mRzp.isBlank() ? mRzp : ("INV-" + hr.getId() + "-M" + (idx + 1))));
                         row.put("payerName", brandName);
+                        row.put("companyLogoPath", bp != null && bp.getLogoUrl() != null ? bp.getLogoUrl() : "");
                         row.put("title", campTitle + " (" + mLabel + ")");
                         row.put("paymentType", "Monthly Retainer Paid");
                         row.put("totalAmount", mAmt);
@@ -1790,6 +1828,7 @@ public class ProfessionalWorkspaceController {
                         row.put("relatedModule", "BRAND_INVITATION_PAYOUT");
                         row.put("reference", !invNo.isBlank() ? invNo : (!rzpId.isBlank() ? rzpId : ("INV-" + hr.getId())));
                         row.put("payerName", brandName);
+                        row.put("companyLogoPath", bp != null && bp.getLogoUrl() != null ? bp.getLogoUrl() : "");
                         row.put("title", campTitle);
                         row.put("paymentType", "Full Payment Paid");
                         row.put("totalAmount", amt);
@@ -1842,6 +1881,7 @@ public class ProfessionalWorkspaceController {
                     row.put("relatedModule", mNum != null ? "BRAND_INVITATION_MONTHLY" : "BRAND_INVITATION_PAYOUT");
                     row.put("reference", tx.getRazorpayPaymentId() != null ? tx.getRazorpayPaymentId() : rcpt);
                     row.put("payerName", brandName);
+                    row.put("companyLogoPath", bp != null && bp.getLogoUrl() != null ? bp.getLogoUrl() : "");
                     row.put("title", mNum != null ? (campTitle + " (Month " + mNum + ")") : campTitle);
                     row.put("paymentType", mNum != null ? "Monthly Retainer Paid" : "Full Payment Paid");
                     row.put("totalAmount", amt);
@@ -1946,6 +1986,25 @@ public class ProfessionalWorkspaceController {
         return val != null ? val : BigDecimal.ZERO;
     }
 
+    private static String resolvePaymentPayerLogo(
+            UserAccount payer,
+            String source,
+            Map<String, String> castingLogoByEmail,
+            Map<String, String> brandLogoByEmail
+    ) {
+        if (payer == null) return "";
+        String email = payer.getEmail() != null ? payer.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+        if (!email.isEmpty()) {
+            if ("BRANDS".equals(source) && brandLogoByEmail.containsKey(email)) {
+                return brandLogoByEmail.get(email);
+            }
+            if ("MOVIES".equals(source) && castingLogoByEmail.containsKey(email)) {
+                return castingLogoByEmail.get(email);
+            }
+        }
+        return PortalBridgeService.buildPhotoUrl(payer.getProfilePhotoFileName());
+    }
+
     @GetMapping("/event-invitations")
     public List<Map<String, Object>> eventInvitations(HttpServletRequest request) {
         UserAccount me = requireProfessional(request);
@@ -1978,6 +2037,9 @@ public class ProfessionalWorkspaceController {
                     m.put("completed", completed);
                     m.put("attended", attended);
                     m.put("reviewEligible", completed);
+                    m.put("createdAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
+                    m.put("invitedAt", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "");
+                    m.put("updatedAt", b.getUpdatedAt() != null ? b.getUpdatedAt().toString() : "");
                     m.put("imageUrl", com.example.demo.service.EventManagementService.resolveCoverUrl(b.getEvent()));
                     m.put("photos", com.example.demo.service.EventManagementService.toPhotoUrls(b.getEvent()));
                     m.put("videos", com.example.demo.service.EventManagementService.toVideoUrls(b.getEvent()));
@@ -2080,7 +2142,8 @@ public class ProfessionalWorkspaceController {
                     }
                     m.put("includeGst", includeGst);
                     m.put("status", r.getStatus().name());
-                    m.put("sentAt", r.getSentAt() != null ? r.getSentAt().toLocalDate().toString() : "");
+                    m.put("sentAt", r.getSentAt() != null ? r.getSentAt().toString() : "");
+                    m.put("createdAt", r.getSentAt() != null ? r.getSentAt().toString() : "");
                     Object brandUserIdObj = company.get("brandUserId");
                     if (brandUserIdObj instanceof Long brandUserId && chatMessageRepository != null) {
                         userAccountRepository.findById(brandUserId).ifPresent(brandUser -> {
@@ -2112,6 +2175,7 @@ public class ProfessionalWorkspaceController {
                             if (!conv.isEmpty()) {
                                 ChatMessage last = conv.get(conv.size() - 1);
                                 m.put("latestChatMessage", last.getSender().getFullName() + ": " + last.getMessageText());
+                                m.put("latestChatSentAt", last.getSentAt() != null ? last.getSentAt().toString() : "");
                             }
                         });
                     }
@@ -2515,7 +2579,7 @@ public class ProfessionalWorkspaceController {
     }
 
     private UserAccount requireProfessional(HttpServletRequest request) {
-        return sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        return sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
     }
 
     private List<Long> findAllArtistIdsForUser(UserAccount me) {

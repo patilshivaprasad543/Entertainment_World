@@ -114,7 +114,7 @@ public class WorkspaceGovernanceController {
         out.put("seatsUsed", seatsUsed);
         out.put("activeSeats", activeCount);
         out.put("pendingInvites", pendingCount);
-        out.put("seatsLimit", brand.getTeamSeatsLimit());
+        out.put("seatsLimit", guard.resolveTeamSeatsLimit(brand));
         out.put("teamsUsed", teamsUsed);
         out.put("maxTeamsLimit", maxTeamsLimit);
         out.put("adminSeatsUsed", accessService.countAdminSeats(brandId));
@@ -202,9 +202,7 @@ public class WorkspaceGovernanceController {
         if (selectedRoles.isEmpty()) {
             selectedRoles.add(targetRole.name());
         }
-        int maxPlanRoles = membership.brand().getPlanType() != null
-                ? membership.brand().getPlanType().getTeamSeatsLimit()
-                : 1;
+        int maxPlanRoles = guard.resolveTeamSeatsLimit(membership.brand());
         if (selectedRoles.size() > maxPlanRoles) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Your current subscription plan allows selecting up to " + maxPlanRoles + " roles.");
@@ -243,9 +241,7 @@ public class WorkspaceGovernanceController {
     }
 
     private void enforceTeamCountLimit(BrandProfile brand) {
-        int maxSeats = brand.getTeamSeatsLimit() > 0
-                ? brand.getTeamSeatsLimit()
-                : (brand.getPlanType() != null ? brand.getPlanType().getMaxTeamsLimit() : 1);
+        int maxSeats = guard.resolveTeamSeatsLimit(brand);
         long activeSeats = members.findByBrandIdOrderByCreatedAtAscIdAsc(brand.getId()).stream()
                 .filter(m -> !"REVOKED".equalsIgnoreCase(m.getStatus()) && !"CANCELLED".equalsIgnoreCase(m.getStatus()))
                 .count();

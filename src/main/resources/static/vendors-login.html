@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -640,6 +640,9 @@
         .blast { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
     </style>
     <noscript><style>.slate, .blast { display: none; } .shell { opacity: 1; }</style></noscript>
+    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
+    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
+    <script src="/js/ew-site-chrome.js?v=2" defer></script>
 </head>
 <body data-role="VENDOR" data-endpoint="/api/auth/vendors" data-mode="document-verification">
     <div class="bg" aria-hidden="true">
@@ -1037,8 +1040,10 @@
             var slate = $('slate'), cv = $('blast'), shell = document.querySelector('.shell'), bag = $('vault');
             var ctx = cv.getContext('2d');
             function reveal() { document.body.classList.add('ready'); try { shell.inert = false; } catch (e) { } }
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ctx) { slate.hidden = true; cv.hidden = true; reveal(); return; }
-            try { shell.inert = true; } catch (e) { }
+            if (slate) slate.hidden = true;
+            if (cv) cv.hidden = true;
+            reveal();
+            return;
 
             var COL = ['#d7a967', '#818cf8', '#fbbf24', '#38bdf8', '#c084fc'];
             var W = 1, H = 1, parts = [], puffs = [], rings = [], raf = 0, last = 0, ac, emit = 0, acc = 0, M = { x: 0, y: 0 };
@@ -1201,7 +1206,7 @@
     <script src="/js/email-otp-verification.js?v=3"></script>
     <script src="/js/module-auth.js?v=7"></script>
     <script src="/js/forgot-password.js?v=1"></script>
-    <script src="/js/ew-terms.js?v=1"></script>
+    <script src="/js/ew-terms.js?v=2"></script>
     <script>
         (() => {
             const box = document.getElementById('vendor-auth-box');

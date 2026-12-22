@@ -43,7 +43,7 @@ public class ProfessionalVendorController {
             @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
-        sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return categoryVendorService.searchServiceVendorsForOrganizer(category, city, maxPrice, q);
     }
 
@@ -53,7 +53,7 @@ public class ProfessionalVendorController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         Map<String, Object> safeBody = new java.util.LinkedHashMap<>(body);
         safeBody.remove("eventId"); // Professionals do not link Event Organizer events
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -62,13 +62,13 @@ public class ProfessionalVendorController {
 
     @GetMapping("/enquiries")
     public List<Map<String, Object>> myEnquiries(HttpServletRequest request) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return categoryVendorService.listOrganizerServiceBookings(actor);
     }
 
     @GetMapping("/quotations")
     public List<Map<String, Object>> myQuotations(HttpServletRequest request) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return categoryVendorService.listOrganizerServiceQuotations(actor);
     }
 
@@ -78,7 +78,7 @@ public class ProfessionalVendorController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return categoryVendorService.respondToServiceQuotation(actor, id, body);
     }
 
@@ -87,7 +87,7 @@ public class ProfessionalVendorController {
             @PathVariable("bookingId") Long bookingId,
             HttpServletRequest request
     ) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return categoryVendorService.listBookingMessages(actor, bookingId);
     }
 
@@ -97,14 +97,14 @@ public class ProfessionalVendorController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(categoryVendorService.sendBookingMessage(actor, bookingId, body.get("message")));
     }
 
     @PostMapping("/wishlist")
     public ResponseEntity<SavedWishlistItem> shortlistVendor(@RequestBody Map<String, Object> body, HttpServletRequest request) {
-        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        UserAccount actor = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.USER);
         Long targetId = Long.valueOf(String.valueOf(body.get("targetId")));
         if (wishlistRepository.existsByUserAndItemTypeAndTargetId(actor, "SERVICE_VENDOR", targetId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Vendor already shortlisted.");

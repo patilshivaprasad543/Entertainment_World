@@ -2,17 +2,26 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0;url=/dashboards/unified.html">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Professional Dashboard - Entertainment World</title>
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=21">
-    <link rel="stylesheet" href="/css/actors-special.css?v=57">
+    <title>Redirecting to Unified Dashboard — Entertainment World</title>
+    <link rel="stylesheet" href="/css/users-dashboard.css?v=14">
+    <script>
+        (() => {
+            const url = new URL('/dashboards/unified.html', window.location.origin);
+            const cur = new URLSearchParams(window.location.search);
+            cur.forEach((v, k) => url.searchParams.set(k, v));
+            if (!url.searchParams.has('role')) url.searchParams.set('role', 'ACTOR');
+            url.hash = window.location.hash || '';
+            window.location.replace(url.pathname + url.search + url.hash);
+        })();
+    </script>
 </head>
-<body data-role="ACTOR" data-login="/actors-login.html">
-    <div class="ew-cinematic-bg" aria-hidden="true">
-        <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
-        <span class="beam b1"></span><span class="beam b2"></span><span class="beam b3"></span>
-        <span class="float f1"></span><span class="float f2"></span><span class="float f3"></span><span class="float f4"></span><span class="float f5"></span>
+<body data-role="ACTOR" style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;">
+    <div>
+        <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img" style="width:48px;height:48px;margin:0 auto 12px;">
+        <p>Redirecting to <a href="/dashboards/unified.html">Unified Workspace</a>...</p>
     </div>
     <!-- Top Header -->
     <header class="ew-topbar">
@@ -1794,6 +1803,6 @@
   }
 })();
 </script>
-<script src="/js/ew-logo-lightbox.js?v=3"></script>
+<script src="/js/ew-logo-lightbox.js?v=5"></script>
 </body>
 </html>

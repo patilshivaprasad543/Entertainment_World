@@ -341,6 +341,11 @@ public class FundraisingComplianceService {
             row.put("kycReviewedBy", nonBlank(ip.getKycReviewedBy(), ""));
             row.put("kycReviewedByAdminAt", ip.getKycReviewedByAdminAt() != null ? ip.getKycReviewedByAdminAt().toString() : "");
             row.put("verified", ip.isVerified());
+            row.put("documentType", u != null ? nonBlank(u.getDocumentType(), "") : "");
+            row.put("documentNumber", u != null ? nonBlank(u.getDocumentNumber(), "") : "");
+            row.put("documentFileName", u != null ? nonBlank(u.getDocumentFileName(), "") : "");
+            row.put("documentUrl", (u != null && u.getDocumentFileName() != null && !u.getDocumentFileName().isBlank())
+                    ? ("/api/admin/verifications/" + u.getId() + "/document") : "");
             kycQueue.add(row);
         }
 
@@ -369,9 +374,32 @@ public class FundraisingComplianceService {
             }
         }
 
+        List<Map<String, Object>> uploadedDocuments = userAccountRepo.findAll().stream()
+                .filter(u -> u.getRole() != null && u.getRole() != UserRole.ADMIN)
+                .filter(u -> u.getDocumentFileName() != null && !u.getDocumentFileName().isBlank())
+                .sorted(Comparator.comparing(UserAccount::getId).reversed())
+                .map(u -> {
+                    Map<String, Object> doc = new LinkedHashMap<>();
+                    doc.put("userId", u.getId());
+                    doc.put("fullName", nonBlank(u.getFullName(), "User"));
+                    doc.put("organizationName", nonBlank(u.getOrganizationName(), ""));
+                    doc.put("email", nonBlank(u.getEmail(), ""));
+                    doc.put("role", u.getRole().name());
+                    doc.put("roleLabel", (u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.USER)
+                            ? "Professionals & Users" : u.getRole().getDisplayName());
+                    doc.put("documentType", nonBlank(u.getDocumentType(), "Verification Document"));
+                    doc.put("documentNumber", nonBlank(u.getDocumentNumber(), ""));
+                    doc.put("documentFileName", u.getDocumentFileName());
+                    doc.put("documentUrl", "/api/admin/verifications/" + u.getId() + "/document");
+                    doc.put("verificationStatus", u.getVerificationStatus() != null ? u.getVerificationStatus().name() : "APPROVED");
+                    return doc;
+                })
+                .toList();
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("investorKycQueue", kycQueue);
         out.put("castingPitchProfiles", pitchQueue);
+        out.put("uploadedDocuments", uploadedDocuments);
         out.put("pendingInvestorKycCount", pendingKyc);
         out.put("pendingPitchProfilesCount", pendingPitches);
         return out;

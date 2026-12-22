@@ -47,7 +47,19 @@ public class CastingPostService {
         this.fileStorageService = fileStorageService;
     }
 
+    @Transactional
+    public int purgeExpiredPosts() {
+        List<CastingPost> expired = postRepository.findByPostDateBefore(LocalDate.now());
+        if (expired.isEmpty()) {
+            return 0;
+        }
+        postRepository.deleteAll(expired);
+        return expired.size();
+    }
+
+    @Transactional
     public List<Map<String, Object>> listPostsForCompany(CastingCompany company) {
+        purgeExpiredPosts();
         return postRepository.findByCastingCompanyIdOrderByIdDesc(company.getId()).stream()
                 .sorted(Comparator.comparing(CastingPost::isPinned).reversed())
                 .map(p -> toPostMap(p, company))
@@ -56,6 +68,7 @@ public class CastingPostService {
 
     @Transactional
     public List<Map<String, Object>> listPromotionalPostsForDashboard(UserAccount viewer, String roleOverride) {
+        purgeExpiredPosts();
         String viewerRole = isNotBlank(roleOverride)
                 ? roleOverride.trim().toUpperCase(Locale.ROOT)
                 : (viewer != null && viewer.getRole() != null ? viewer.getRole().name() : "USER");
@@ -88,6 +101,7 @@ public class CastingPostService {
 
     @Transactional
     public Map<String, Object> createPost(CastingCompany company, Map<String, Object> body) {
+        purgeExpiredPosts();
         CastingPost p = new CastingPost();
         p.setCastingCompanyId(company.getId());
         applyPostFields(company, p, body);
@@ -205,6 +219,7 @@ public class CastingPostService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a Movie / Project or enter a Movie Title for your poster.");
         }
         long existingCount = postRepository.findByCastingCompanyIdOrderByIdDesc(companyId).stream()
+                .filter(existing -> existing.getPostDate() == null || !existing.getPostDate().isBefore(LocalDate.now()))
                 .filter(this::isMoviePosterPost)
                 .filter(existing -> !Objects.equals(existing.getId(), candidate.getId()))
                 .filter(existing -> {

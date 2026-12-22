@@ -225,9 +225,41 @@
 
     // ==================== RAZORPAY UPGRADE & PROMOTION MODALS ====================
 
+    let liveInvestorPlans = null;
+    async function loadLiveInvestorPlans() {
+        try {
+            const res = await fetch('/api/subscriptions/plans?role=INVESTOR', { cache: 'no-store' });
+            if (!res.ok) return null;
+            const list = await res.json();
+            if (Array.isArray(list) && list.length) {
+                liveInvestorPlans = list;
+                return list;
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function getInvestorPlanMeta(tier) {
+        const key = String(tier || 'FREE').toUpperCase();
+        const dbMatch = Array.isArray(liveInvestorPlans)
+            ? liveInvestorPlans.find((p) => String(p.tier || '').toUpperCase() === key)
+            : null;
+        if (dbMatch) {
+            return {
+                tier: key,
+                name: dbMatch.planName || key,
+                price: Number(dbMatch.monthlyPrice ?? 0),
+                features: Array.isArray(dbMatch.features) ? dbMatch.features : []
+            };
+        }
+        return null;
+    }
+
     async function startPlanUpgradeCheckout(tier, buttonEl) {
         const cleanTier = String(tier || 'PRO').toUpperCase() === 'ENTERPRISE' ? 'ENTERPRISE' : 'PRO';
-        const amount = cleanTier === 'ENTERPRISE' ? 14999 : 3999;
+        await loadLiveInvestorPlans();
+        const dbMeta = getInvestorPlanMeta(cleanTier);
+        const amount = dbMeta && dbMeta.price > 0 ? dbMeta.price : (cleanTier === 'ENTERPRISE' ? 14999 : 3999);
         if (!window.EWRazorpay) {
             showToast('Razorpay Checkout utility is not loaded.');
             return;
@@ -237,7 +269,7 @@
                 amount,
                 currency: 'INR',
                 receipt: `inv_sub_${cleanTier}_${Date.now()}`,
-                description: `Entertainment World Investor ${cleanTier} Plan (30 Days)`,
+                description: `Entertainment World ${dbMeta?.name || ('Investor ' + cleanTier)} Plan (30 Days)`,
                 buttonEl,
                 metadata: {
                     moduleType: 'INVESTOR_SUBSCRIPTION',
@@ -247,7 +279,7 @@
             });
             if (res && res.verified) {
                 closeModal();
-                showToast(`Investor ${cleanTier} unlocked via Razorpay! Verified Investor badge active.`);
+                showToast(`${dbMeta?.name || ('Investor ' + cleanTier)} unlocked via Razorpay! Verified Investor badge active.`);
                 await refreshDashboard();
             }
         } catch (err) {
@@ -256,54 +288,53 @@
         }
     }
 
-    function openSubscriptionUpgradeModal(highlightTier = 'PRO', bannerNote = '') {
+    async function openSubscriptionUpgradeModal(highlightTier = 'PRO', bannerNote = '') {
         const curTier = effectiveTier();
+        await loadLiveInvestorPlans();
+        const freeDb = getInvestorPlanMeta('FREE');
+        const proDb = getInvestorPlanMeta('PRO');
+        const entDb = getInvestorPlanMeta('ENTERPRISE');
+        const freePrice = freeDb ? freeDb.price : 0;
+        const proPrice = proDb ? proDb.price : 3999;
+        const entPrice = entDb ? entDb.price : 14999;
+        const renderFeats = (feats, fallback) => (feats && feats.length ? feats : fallback).map((f) => `<li>${esc(f)}</li>`).join('');
         openModal('Investor Subscription Plans (Razorpay INR)', `
             ${bannerNote ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">${esc(bannerNote)}</div>` : ''}
             <div class="ew-plan-grid">
                 <div class="ew-plan-card">
-                    <span class="ew-tier-badge ew-tier-FREE">FREE</span>
-                    <strong style="font-size:1.35rem;">₹0 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-FREE">${esc(freeDb?.name || 'Investor Basic')}</span>
+                    <strong style="font-size:1.35rem;">₹${freePrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Preview-only Dashboard access</li>
-                        <li>Projects &amp; pitches remain blurred</li>
-                        <li>0 outgoing requests before taking a pass</li>
-                        <li>Take PRO or ENTERPRISE pass anytime</li>
+                        ${renderFeats(freeDb?.features, ['Preview-only Dashboard access', 'Projects & pitches remain blurred', '0 outgoing requests before taking a pass', 'Take PRO or ENTERPRISE pass anytime'])}
                     </ul>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">
                         ${curTier === 'FREE' ? 'Current Plan' : 'Included Base Tier'}
                     </button>
                 </div>
 
+                ${(!Array.isArray(liveInvestorPlans) || proDb) ? `
                 <div class="ew-plan-card ${highlightTier === 'PRO' ? 'recommended' : ''}">
-                    <span class="ew-tier-badge ew-tier-PRO">PRO • RECOMMENDED</span>
-                    <strong style="font-size:1.35rem;">₹3,999 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-PRO">${esc(proDb?.name || 'Investor Premium')} • RECOMMENDED</span>
+                    <strong style="font-size:1.35rem;">₹${proPrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Unlimited outgoing funding requests</li>
-                        <li>"Verified Investor" badge &amp; HIGH priority requests</li>
-                        <li>NDA-gated Pitch Decks &amp; Financial Breakdowns</li>
-                        <li>Advanced filters (genre, budget, expected ROI)</li>
-                        <li>Direct Deal Room messaging</li>
+                        ${renderFeats(proDb?.features, ['Unlimited outgoing funding requests', '"Verified Investor" badge & HIGH priority requests', 'NDA-gated Pitch Decks & Financial Breakdowns', 'Advanced filters (genre, budget, expected ROI)', 'Direct Deal Room messaging'])}
                     </ul>
                     ${curTier === 'PRO'
                         ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">✓ Active Plan</button>'
-                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="PRO" style="margin-top:auto;">Upgrade via Razorpay (₹3,999)</button>`}
-                </div>
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="PRO" style="margin-top:auto;">Upgrade via Razorpay (₹${proPrice.toLocaleString('en-IN')})</button>`}
+                </div>` : ''}
 
+                ${(!Array.isArray(liveInvestorPlans) || entDb) ? `
                 <div class="ew-plan-card ${highlightTier === 'ENTERPRISE' ? 'recommended' : ''}">
-                    <span class="ew-tier-badge ew-tier-ENTERPRISE">ENTERPRISE</span>
-                    <strong style="font-size:1.35rem;">₹14,999 <small style="font-weight:500;color:#64748b;">/month</small></strong>
+                    <span class="ew-tier-badge ew-tier-ENTERPRISE">${esc(entDb?.name || 'Investor Pro')}</span>
+                    <strong style="font-size:1.35rem;">₹${entPrice.toLocaleString('en-IN')} <small style="font-weight:500;color:#64748b;">/month</small></strong>
                     <ul style="font-size:12.5px;padding-left:18px;margin:4px 0;display:grid;gap:4px;">
-                        <li>Everything in PRO</li>
-                        <li>Milestone / Tranche Funding Tracker</li>
-                        <li>ROI &amp; Portfolio Analytics charts</li>
-                        <li>VIP top-of-list placement on Production House Dashboards</li>
-                        <li>Multi-member Team Access (10 seats)</li>
+                        ${renderFeats(entDb?.features, ['Everything in PRO', 'Milestone / Tranche Funding Tracker', 'ROI & Portfolio Analytics charts', 'VIP top-of-list placement on Production House Dashboards', 'Multi-member Team Access (10 seats)'])}
                     </ul>
                     ${curTier === 'ENTERPRISE'
                         ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled style="margin-top:auto;">✓ Active Plan</button>'
-                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="ENTERPRISE" style="margin-top:auto;">Upgrade via Razorpay (₹14,999)</button>`}
-                </div>
+                        : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-rzp-upgrade="ENTERPRISE" style="margin-top:auto;">Upgrade via Razorpay (₹${entPrice.toLocaleString('en-IN')})</button>`}
+                </div>` : ''}
             </div>
         `);
     }

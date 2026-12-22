@@ -102,17 +102,41 @@ public class VenueManagementService {
 
     public PlanLimits getVendorPlanLimits(UserAccount vendor) {
         UserSubscription sub = subscriptionService.ensureActiveOrDefaultFree(vendor);
-        String tier = sub != null && sub.getPlan() != null ? sub.getPlan().getTier().toUpperCase() : "FREE";
-        String planName = sub != null && sub.getPlan() != null ? sub.getPlan().getPlanName() : "Vendors Free";
+        SubscriptionPlan plan = sub != null ? sub.getPlan() : null;
+        String tier = plan != null && plan.getTier() != null ? plan.getTier().toUpperCase(Locale.ROOT) : "FREE";
+        String planName = plan != null && plan.getPlanName() != null ? plan.getPlanName() : "Vendors Basic";
         String status = sub != null ? sub.getStatus() : "ACTIVE";
         LocalDate start = sub != null ? sub.getStartDate() : LocalDate.now();
         LocalDate end = sub != null ? sub.getEndDate() : LocalDate.now().plusDays(30);
 
-        return switch (tier) {
+        PlanLimits defaults = switch (tier) {
             case "PRO" -> new PlanLimits(tier, planName, 10, 50, 10, 10, true, true, true, true, "DETAILED", status, start, end);
             case "PREMIUM" -> new PlanLimits(tier, planName, 3, 20, 3, 3, true, true, true, false, "DETAILED", status, start, end);
             default -> new PlanLimits("FREE", planName, 1, 5, 1, 0, false, false, false, false, "BASIC", status, start, end);
         };
+        if (plan == null) {
+            return defaults;
+        }
+        int maxVenues = plan.getUsageLimit() == null ? defaults.maxVenues()
+                : (plan.getUsageLimit() < 0 ? Integer.MAX_VALUE : plan.getUsageLimit());
+        int maxTeam = plan.getTeamAccountsLimit() == null ? defaults.maxTeamAccounts()
+                : (plan.getTeamAccountsLimit() < 0 ? Integer.MAX_VALUE : plan.getTeamAccountsLimit());
+        return new PlanLimits(
+                tier,
+                planName,
+                maxVenues,
+                defaults.maxPhotosPerVenue(),
+                maxTeam,
+                defaults.maxLocations(),
+                defaults.allow360Tour(),
+                defaults.allowAdvancedBooking(),
+                defaults.allowMultipleLocations() || maxTeam > 1,
+                defaults.allowReportExport(),
+                defaults.analyticsLevel(),
+                status,
+                start,
+                end
+        );
     }
 
     // ==================== DASHBOARD OVERVIEW ====================
