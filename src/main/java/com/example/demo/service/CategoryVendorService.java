@@ -806,6 +806,8 @@ public class CategoryVendorService {
             bookingRepository.findByIdAndVendor(q.getBookingId(), vendor).ifPresent(b -> {
                 if (b.getOrganizer() != null) q.setOrganizerId(b.getOrganizer().getId());
                 if (b.getEventId() != null) q.setEventId(b.getEventId());
+                if (isNotBlank(b.getRequestingModule())) q.setRequestingModule(b.getRequestingModule());
+                else if (b.getOrganizer() != null && b.getOrganizer().getRole() != null) q.setRequestingModule(b.getOrganizer().getRole().name());
                 if (q.getServiceDate() == null) q.setServiceDate(b.getEventDate());
                 if ("SENT".equals(newStatus)) {
                     b.setStatus("QUOTATION_SENT");
@@ -827,9 +829,14 @@ public class CategoryVendorService {
     public byte[] generateQuotationPdf(UserAccount vendor, Long id) {
         CategoryVendorQuotation q = quotationRepository.findByIdAndVendor(id, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found."));
+        String qMod = resolveQuotationModule(q);
+        String clientType = "PRODUCTION_HOUSE".equalsIgnoreCase(qMod)
+                ? "Production Company (Verified Production Company)"
+                : ("CASTING".equalsIgnoreCase(qMod) ? "Casting Company (Verified Casting Company)" : "Client");
         return SimplePdfGenerator.buildSimplePdf("Entertainment World - Service Quotation", List.of(
                 "Quotation Code: " + q.getQuotationCode(),
                 "Status: " + q.getStatus(),
+                "Client Type: " + clientType,
                 "Customer: " + q.getCustomerName() + " (" + (q.getCustomerEmail() == null ? "" : q.getCustomerEmail()) + ")",
                 "Service: " + q.getServiceName() + " x " + q.getQuantity(),
                 "Unit Price: INR " + q.getUnitPrice(),
@@ -878,8 +885,23 @@ public class CategoryVendorService {
     // ==================== INVOICES & PAYMENTS ====================
 
     public List<Map<String, Object>> listInvoices(UserAccount vendor) {
+        return listInvoices(vendor, null);
+    }
+
+    public List<Map<String, Object>> listInvoices(UserAccount vendor, String requesterRole) {
         requireCategoryProfile(vendor);
-        return invoiceRepository.findByVendorOrderByIdDesc(vendor).stream().map(this::toInvoiceMap).toList();
+        String filter = isNotBlank(requesterRole) ? requesterRole.trim().toUpperCase(Locale.ROOT) : null;
+        return invoiceRepository.findByVendorOrderByIdDesc(vendor).stream()
+                .map(this::toInvoiceMap)
+                .filter(m -> {
+                    if (filter == null || "ALL".equals(filter)) return true;
+                    String actual = String.valueOf(m.getOrDefault("requestingModule", ""));
+                    if ("GENERAL".equals(filter) || "NON_PRODUCTION".equals(filter)) {
+                        return !"PRODUCTION_HOUSE".equalsIgnoreCase(actual);
+                    }
+                    return filter.equalsIgnoreCase(actual);
+                })
+                .toList();
     }
 
     @Transactional
@@ -894,6 +916,9 @@ public class CategoryVendorService {
             inv.setCreatedAt(LocalDateTime.now());
         }
         inv.setVendor(vendor);
+        if (body.get("bookingId") != null) {
+            inv.setBookingId(toLong(body.get("bookingId")));
+        }
         inv.setCustomerName(isNotBlank(str(body.get("customerName"))) ? str(body.get("customerName")).trim() : "Client");
         inv.setCustomerEmail(str(body.get("customerEmail")));
         inv.setServiceName(isNotBlank(str(body.get("serviceName"))) ? str(body.get("serviceName")).trim() : "Service");
@@ -920,9 +945,14 @@ public class CategoryVendorService {
     public byte[] generateInvoicePdf(UserAccount vendor, Long id) {
         CategoryVendorInvoice inv = invoiceRepository.findByIdAndVendor(id, vendor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found."));
+        String invMod = resolveInvoiceModule(inv);
+        String clientType = "PRODUCTION_HOUSE".equalsIgnoreCase(invMod)
+                ? "Production Company (Verified Production Company)"
+                : ("CASTING".equalsIgnoreCase(invMod) ? "Casting Company (Verified Casting Company)" : "Client");
         return SimplePdfGenerator.buildSimplePdf("Entertainment World - Service Invoice", List.of(
                 "Invoice Number: " + inv.getInvoiceNumber(),
                 "Invoice Date: " + inv.getInvoiceDate(),
+                "Client Type: " + clientType,
                 "Customer: " + inv.getCustomerName(),
                 "Service: " + inv.getServiceName(),
                 "Subtotal: INR " + inv.getSubtotal(),
@@ -1211,6 +1241,14 @@ public class CategoryVendorService {
         m.put("bookingCode", b.getBookingCode());
         m.put("vendorId", b.getVendor() != null ? b.getVendor().getId() : null);
         m.put("vendorName", b.getVendor() != null ? (b.getVendor().getOrganizationName() != null ? b.getVendor().getOrganizationName() : b.getVendor().getFullName()) : "");
+        String reqMod = isNotBlank(b.getRequestingModule())
+                ? b.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                : (b.getOrganizer() != null && b.getOrganizer().getRole() != null ? b.getOrganizer().getRole().name() : "EVENT_MANAGEMENT");
+        m.put("requestingModule", reqMod);
+        m.put("requesterRole", reqMod);
+        m.put("requesterTypeLabel", "PRODUCTION_HOUSE".equals(reqMod) ? "Production Company" : ("CASTING".equals(reqMod) ? "Casting Company" : "Event Manager"));
+        m.put("requesterVerifiedBadge", "PRODUCTION_HOUSE".equals(reqMod) ? "Verified Production Company" : ("CASTING".equals(reqMod) ? "Verified Casting Company" : "Verified Organizer"));
+        m.put("requesterVerified", b.getOrganizer() != null && b.getOrganizer().getVerificationStatus() == VerificationStatus.APPROVED);
         m.put("organizerId", b.getOrganizer() != null ? b.getOrganizer().getId() : null);
         m.put("eventId", b.getEventId());
         m.put("vendorCategory", b.getVendorCategory());
@@ -1314,6 +1352,24 @@ public class CategoryVendorService {
         m.put("notes", q.getNotes());
         m.put("revisionNote", q.getRevisionNote());
         m.put("status", q.getStatus());
+        String qReqMod = isNotBlank(q.getRequestingModule()) ? q.getRequestingModule().trim().toUpperCase(Locale.ROOT) : "";
+        if (qReqMod.isBlank() && q.getBookingId() != null) {
+            CategoryVendorBooking bMod = bookingRepository.findById(q.getBookingId()).orElse(null);
+            if (bMod != null) {
+                qReqMod = isNotBlank(bMod.getRequestingModule())
+                        ? bMod.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                        : (bMod.getOrganizer() != null && bMod.getOrganizer().getRole() != null ? bMod.getOrganizer().getRole().name() : "");
+            }
+        }
+        if (qReqMod.isBlank() && q.getOrganizerId() != null) {
+            qReqMod = userAccountRepository.findById(q.getOrganizerId())
+                    .map(u -> u.getRole() != null ? u.getRole().name() : "EVENT_MANAGEMENT")
+                    .orElse("EVENT_MANAGEMENT");
+        }
+        m.put("requestingModule", qReqMod);
+        m.put("requesterRole", qReqMod);
+        m.put("requesterTypeLabel", "PRODUCTION_HOUSE".equals(qReqMod) ? "Production Company" : ("CASTING".equals(qReqMod) ? "Casting Company" : "Event Manager"));
+        m.put("requesterVerifiedBadge", "PRODUCTION_HOUSE".equals(qReqMod) ? "Verified Production Company" : ("CASTING".equals(qReqMod) ? "Verified Casting Company" : "Verified Organizer"));
         m.put("pdfUrl", "/api/category-vendors/quotations/" + q.getId() + "/pdf");
         return m;
     }
@@ -1333,12 +1389,41 @@ public class CategoryVendorService {
         return m;
     }
 
+    private String resolveQuotationModule(CategoryVendorQuotation q) {
+        if (q == null) return "";
+        if (isNotBlank(q.getRequestingModule())) return q.getRequestingModule().trim().toUpperCase(Locale.ROOT);
+        if (q.getBookingId() != null) {
+            return bookingRepository.findById(q.getBookingId())
+                    .map(b -> isNotBlank(b.getRequestingModule())
+                            ? b.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                            : (b.getOrganizer() != null && b.getOrganizer().getRole() != null ? b.getOrganizer().getRole().name() : ""))
+                    .orElse("");
+        }
+        return "";
+    }
+
+    private String resolveInvoiceModule(CategoryVendorInvoice i) {
+        if (i == null || i.getBookingId() == null) return "";
+        return bookingRepository.findById(i.getBookingId())
+                .map(b -> isNotBlank(b.getRequestingModule())
+                        ? b.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                        : (b.getOrganizer() != null && b.getOrganizer().getRole() != null ? b.getOrganizer().getRole().name() : ""))
+                .orElse("");
+    }
+
     private Map<String, Object> toInvoiceMap(CategoryVendorInvoice i) {
+        String invMod = resolveInvoiceModule(i);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", i.getId());
         m.put("invoiceNumber", i.getInvoiceNumber());
+        m.put("bookingId", i.getBookingId());
         m.put("customerName", i.getCustomerName());
+        m.put("customerEmail", i.getCustomerEmail());
         m.put("serviceName", i.getServiceName());
+        m.put("requestingModule", invMod);
+        m.put("requesterRole", invMod);
+        m.put("requesterTypeLabel", "PRODUCTION_HOUSE".equals(invMod) ? "Production Company" : ("CASTING".equals(invMod) ? "Casting Company" : "Client"));
+        m.put("requesterVerifiedBadge", "PRODUCTION_HOUSE".equals(invMod) ? "Verified Production Company" : ("CASTING".equals(invMod) ? "Verified Casting Company" : "Verified Partner"));
         m.put("totalAmount", i.getTotalAmount());
         m.put("paidAmount", i.getPaidAmount());
         m.put("paymentStatus", i.getPaymentStatus());
@@ -1465,6 +1550,10 @@ public class CategoryVendorService {
         b.setBookingCode("SVE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         b.setVendor(vendor);
         b.setOrganizer(organizer);
+        String resolvedReqModule = isNotBlank(str(body.get("requestingModule")))
+                ? str(body.get("requestingModule")).trim().toUpperCase(Locale.ROOT)
+                : (organizer.getRole() != null ? organizer.getRole().name() : "EVENT_MANAGEMENT");
+        b.setRequestingModule(resolvedReqModule);
         b.setEventId(ev != null ? ev.getId() : null);
         b.setVendorCategory(vp.getVendorCategory());
 
@@ -1549,12 +1638,33 @@ public class CategoryVendorService {
         b.setUpdatedAt(LocalDateTime.now());
         CategoryVendorBooking saved = bookingRepository.save(b);
 
+        String enqTitle = "PRODUCTION_HOUSE".equals(resolvedReqModule)
+                ? "New Production Request (" + saved.getBookingCode() + ")"
+                : ("CASTING".equals(resolvedReqModule)
+                        ? "New Casting Request (" + saved.getBookingCode() + ")"
+                        : "New Event Enquiry (" + saved.getBookingCode() + ")");
+        String senderSuffix = "PRODUCTION_HOUSE".equals(resolvedReqModule) ? " (Production Company)"
+                : ("CASTING".equals(resolvedReqModule) ? " (Casting Company)" : "");
         createNotification(vendor, "NEW_SERVICE_ENQUIRY",
-                "New Event Enquiry (" + saved.getBookingCode() + ")",
-                b.getCustomerName() + " sent an enquiry for " + saved.getEventName() + " on " + eventDate + ".");
+                enqTitle,
+                b.getCustomerName() + senderSuffix + " sent an enquiry for " + saved.getEventName() + " on " + eventDate + ".");
         auditLogService.record(organizer, "ENQUIRY_CREATED", "CATEGORY_VENDOR", saved.getId(), null, "ENQUIRY",
                 "Organizer sent enquiry " + saved.getBookingCode() + " to vendor #" + vendor.getId());
         return toBookingMap(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public long countVendorRequestsByModule(UserAccount vendor, String module) {
+        if (vendor == null || !isNotBlank(module)) return 0L;
+        String target = module.trim().toUpperCase(Locale.ROOT);
+        return bookingRepository.findByVendorOrderByIdDesc(vendor).stream()
+                .filter(b -> {
+                    String mod = isNotBlank(b.getRequestingModule())
+                            ? b.getRequestingModule().trim().toUpperCase(Locale.ROOT)
+                            : (b.getOrganizer() != null && b.getOrganizer().getRole() != null ? b.getOrganizer().getRole().name() : "");
+                    return target.equals(mod);
+                })
+                .count();
     }
 
     public List<Map<String, Object>> listOrganizerServiceBookings(UserAccount organizer) {

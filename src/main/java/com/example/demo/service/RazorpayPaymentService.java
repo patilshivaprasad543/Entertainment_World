@@ -77,6 +77,13 @@ public class RazorpayPaymentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.EventPaymentRecordRepository eventPaymentRecordRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private RazorpayWebhookLogRepository webhookLogRepository;
+
+    @org.springframework.context.annotation.Lazy
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FaceRequestPaymentGatewayCallback faceRequestPaymentCallback;
+
     public RazorpayPaymentService(
             Environment environment,
             RazorpayGatewayClient gatewayClient,
@@ -191,6 +198,18 @@ public class RazorpayPaymentService {
         tx.setRazorpayOrderId(order.orderId());
         tx.setModuleType(moduleType);
         tx.setReferenceId(referenceId);
+        if ("FACE_REQUEST_PAYMENT".equalsIgnoreCase(moduleType)) {
+            Long prId = parseLong(metadata.get("paymentRequestId"));
+            if (prId == null) prId = referenceId;
+            Long frId = parseLong(metadata.get("faceRequestId"));
+            tx.setPaymentRequestId(prId);
+            tx.setFaceRequestId(frId);
+            if (referenceId == null && prId != null) tx.setReferenceId(prId);
+        }
+        String hintMethod = nonBlank(str(metadata.get("paymentMethod")), str(body.get("paymentMethod")));
+        if (!hintMethod.isBlank()) {
+            tx.setPaymentMethod(truncate(hintMethod.trim().toUpperCase(Locale.ROOT), 40));
+        }
         tx.setPayerUserId(payer.user() != null ? payer.user().getId() : null);
         tx.setPayerCompanyId(payer.company() != null ? payer.company().getId() : null);
         tx.setPayerRole(payer.role());
@@ -281,9 +300,13 @@ public class RazorpayPaymentService {
         tx.setFailureReason(null);
         tx.setVerifiedAt(LocalDateTime.now());
         tx.setUpdatedAt(LocalDateTime.now());
+        Map<String, Object> metadata = parseJsonMap(tx.getMetadataJson());
+        String resolvedMethod = resolvePaymentMethodFromGatewayOrMetadata(keySecret, keyId(), paymentId, metadata, tx.getPaymentMethod());
+        if (!resolvedMethod.isBlank()) {
+            tx.setPaymentMethod(truncate(resolvedMethod, 40));
+        }
         RazorpayPaymentTransaction savedTx = transactionRepository.save(tx);
 
-        Map<String, Object> metadata = parseJsonMap(savedTx.getMetadataJson());
         Object fulfillmentResult = executeDomainFulfillment(payer, savedTx, metadata);
 
         return buildVerifyResponse(savedTx, true, "Payment verified successfully via Razorpay.", fulfillmentResult);
@@ -309,12 +332,20 @@ public class RazorpayPaymentService {
             tx.setFailureReason(truncate(nonBlank(reason, "Payment failed or cancelled by user."), 490));
             tx.setUpdatedAt(LocalDateTime.now());
             transactionRepository.save(tx);
+            if ("FACE_REQUEST_PAYMENT".equalsIgnoreCase(tx.getModuleType()) && faceRequestPaymentCallback != null) {
+                faceRequestPaymentCallback.onRazorpayPaymentFailed(tx, tx.getFailureReason());
+            }
         }
         return toTransactionMap(tx);
     }
 
     @Transactional
     public Map<String, Object> handleWebhook(String rawBody, String signatureHeader) {
+        return handleWebhook(rawBody, signatureHeader, null);
+    }
+
+    @Transactional
+    public Map<String, Object> handleWebhook(String rawBody, String signatureHeader, String eventIdHeader) {
         String webhookSecret = resolveWebhookSecretOptional();
         if (webhookSecret.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -330,29 +361,108 @@ public class RazorpayPaymentService {
         Map<String, Object> payload = asMap(root.get("payload"));
         Map<String, Object> paymentWrapper = asMap(payload.get("payment"));
         Map<String, Object> paymentEntity = asMap(paymentWrapper.get("entity"));
-        String orderId = str(paymentEntity.get("order_id"));
-        String paymentId = str(paymentEntity.get("id"));
-        String errorDescription = str(paymentEntity.get("error_description"));
+        Map<String, Object> refundWrapper = asMap(payload.get("refund"));
+        Map<String, Object> refundEntity = asMap(refundWrapper.get("entity"));
 
-        if (!orderId.isBlank()) {
+        String orderId = str(paymentEntity.get("order_id"));
+        String paymentId = nonBlank(str(paymentEntity.get("id")), str(refundEntity.get("payment_id")));
+        String refundId = str(refundEntity.get("id"));
+        String errorDescription = str(paymentEntity.get("error_description"));
+        String method = nonBlank(str(paymentEntity.get("method")), "").toUpperCase(Locale.ROOT);
+
+        String entityId = nonBlank(refundId, nonBlank(paymentId, orderId));
+        String eventKey = (eventIdHeader != null && !eventIdHeader.isBlank())
+                ? truncate(eventIdHeader.trim(), 155)
+                : truncate(event + ":" + entityId + ":" + sha256Hex(rawBody).substring(0, 16), 155);
+
+        if (webhookLogRepository != null && webhookLogRepository.findByEventKey(eventKey).isPresent()) {
+            return Map.of("received", true, "duplicate", true, "event", event, "eventKey", eventKey);
+        }
+
+        String processingStatus = "PROCESSED";
+        String processingNote = "Handled webhook event " + event;
+
+        if ("refund.processed".equalsIgnoreCase(event) || "refund.created".equalsIgnoreCase(event)) {
+            long refundPaise = refundEntity.get("amount") != null
+                    ? parseLongOrZero(refundEntity.get("amount")) : 0L;
+            String refStatus = nonBlank(str(refundEntity.get("status")), "processed");
+            if (!paymentId.isBlank()) {
+                transactionRepository.findByRazorpayPaymentId(paymentId).ifPresent(tx -> {
+                    tx.setRefundId(truncate(refundId, 80));
+                    tx.setRefundStatus(truncate(refStatus.toUpperCase(Locale.ROOT), 40));
+                    BigDecimal refInr = BigDecimal.valueOf(refundPaise).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                    BigDecimal prevRef = tx.getRefundedAmountInr() != null ? tx.getRefundedAmountInr() : BigDecimal.ZERO;
+                    BigDecimal updatedRef = prevRef.max(refInr);
+                    tx.setRefundedAmountInr(updatedRef);
+                    if (tx.getAmountInr() != null && updatedRef.compareTo(tx.getAmountInr()) >= 0) {
+                        tx.setStatus("REFUNDED");
+                    } else if (updatedRef.compareTo(BigDecimal.ZERO) > 0) {
+                        tx.setStatus("PARTIALLY_REFUNDED");
+                    }
+                    tx.setLastWebhookEvent(truncate(event, 80));
+                    tx.setWebhookPayloadJson(truncate(rawBody, 4000));
+                    tx.setUpdatedAt(LocalDateTime.now());
+                    transactionRepository.save(tx);
+                });
+            }
+            if (faceRequestPaymentCallback != null && !paymentId.isBlank()) {
+                faceRequestPaymentCallback.onRazorpayRefundProcessed(paymentId, refundId, refundPaise, refStatus, rawBody);
+            }
+        } else if (!orderId.isBlank()) {
             transactionRepository.findByRazorpayOrderId(orderId).ifPresent(tx -> {
                 tx.setWebhookEventId(truncate(event + ":" + paymentId, 118));
+                tx.setLastWebhookEvent(truncate(event, 80));
+                tx.setWebhookPayloadJson(truncate(rawBody, 4000));
+                if (!method.isBlank()) {
+                    tx.setPaymentMethod(truncate(method, 40));
+                }
                 if ("payment.captured".equalsIgnoreCase(event) || "order.paid".equalsIgnoreCase(event)) {
-                    if (!"PAID".equalsIgnoreCase(tx.getStatus())) {
+                    boolean newlyCaptured = !"PAID".equalsIgnoreCase(tx.getStatus());
+                    if (newlyCaptured) {
                         tx.setStatus("PAID");
                         tx.setRazorpayPaymentId(paymentId);
+                        tx.setFailureReason(null);
                         tx.setVerifiedAt(LocalDateTime.now());
+                    }
+                    tx.setUpdatedAt(LocalDateTime.now());
+                    RazorpayPaymentTransaction saved = transactionRepository.save(tx);
+                    if ("FACE_REQUEST_PAYMENT".equalsIgnoreCase(saved.getModuleType()) && faceRequestPaymentCallback != null) {
+                        faceRequestPaymentCallback.onRazorpayPaymentCaptured(saved, saved.getPaymentMethod());
                     }
                 } else if ("payment.failed".equalsIgnoreCase(event) && !"PAID".equalsIgnoreCase(tx.getStatus())) {
                     tx.setStatus("FAILED");
                     if (!paymentId.isBlank()) tx.setRazorpayPaymentId(paymentId);
                     tx.setFailureReason(truncate(nonBlank(errorDescription, "Webhook reported payment.failed"), 490));
+                    tx.setUpdatedAt(LocalDateTime.now());
+                    RazorpayPaymentTransaction saved = transactionRepository.save(tx);
+                    if ("FACE_REQUEST_PAYMENT".equalsIgnoreCase(saved.getModuleType()) && faceRequestPaymentCallback != null) {
+                        faceRequestPaymentCallback.onRazorpayPaymentFailed(saved, saved.getFailureReason());
+                    }
+                } else {
+                    tx.setUpdatedAt(LocalDateTime.now());
+                    transactionRepository.save(tx);
                 }
-                tx.setUpdatedAt(LocalDateTime.now());
-                transactionRepository.save(tx);
             });
+        } else {
+            processingNote = "No matching order_id/payment_id in payload";
         }
-        return Map.of("received", true, "event", event);
+
+        if (webhookLogRepository != null) {
+            RazorpayWebhookLog whLog = new RazorpayWebhookLog();
+            whLog.setEventKey(eventKey);
+            whLog.setEventName(truncate(nonBlank(event, "unknown"), 80));
+            whLog.setRazorpayOrderId(truncate(orderId, 80));
+            whLog.setRazorpayPaymentId(truncate(paymentId, 80));
+            whLog.setRazorpayRefundId(truncate(refundId, 80));
+            whLog.setVerifiedSignature(true);
+            whLog.setProcessingStatus(processingStatus);
+            whLog.setProcessingNote(truncate(processingNote, 500));
+            whLog.setPayloadJson(truncate(rawBody, 4000));
+            whLog.setReceivedAt(LocalDateTime.now());
+            webhookLogRepository.save(whLog);
+        }
+
+        return Map.of("received", true, "event", event, "eventKey", eventKey);
     }
 
     public List<Map<String, Object>> listMyTransactions(HttpServletRequest request) {
@@ -394,6 +504,13 @@ public class RazorpayPaymentService {
         m.put("amountPaise", t.getAmountPaise());
         m.put("currency", t.getCurrency());
         m.put("receipt", t.getReceipt());
+        m.put("paymentMethod", t.getPaymentMethod());
+        m.put("paymentRequestId", t.getPaymentRequestId());
+        m.put("faceRequestId", t.getFaceRequestId());
+        m.put("refundId", t.getRefundId());
+        m.put("refundedAmountInr", t.getRefundedAmountInr());
+        m.put("refundStatus", t.getRefundStatus());
+        m.put("lastWebhookEvent", t.getLastWebhookEvent());
         m.put("status", t.getStatus());
         m.put("failureReason", t.getFailureReason());
         m.put("createdAt", t.getCreatedAt());
@@ -667,6 +784,20 @@ public class RazorpayPaymentService {
                     }
                 }
                 yield requestedAmount;
+            }
+            case "FACE_REQUEST_PAYMENT" -> {
+                if (payer.user() == null || payer.user().getRole() != UserRole.PRODUCTION_HOUSE) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the Production House can pay this Payment Request.");
+                }
+                if (faceRequestPaymentCallback == null) {
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Face Request Payment service unavailable.");
+                }
+                Long prId = parseLong(metadata.get("paymentRequestId"));
+                if (prId == null) prId = parseLong(metadata.get("referenceId"));
+                if (prId == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "metadata.paymentRequestId is required.");
+                }
+                yield faceRequestPaymentCallback.resolveAuthoritativePayableInr(payer.user().getId(), prId);
             }
             default -> requestedAmount;
         };
@@ -1074,6 +1205,12 @@ public class RazorpayPaymentService {
                 );
                 yield Map.of("razorpayPaymentId", tx.getRazorpayPaymentId(), "campaignId", recId);
             }
+            case "FACE_REQUEST_PAYMENT" -> {
+                if (faceRequestPaymentCallback != null) {
+                    yield faceRequestPaymentCallback.onRazorpayPaymentCaptured(tx, tx.getPaymentMethod());
+                }
+                yield Map.of("razorpayPaymentId", tx.getRazorpayPaymentId());
+            }
             default -> Map.of("razorpayPaymentId", tx.getRazorpayPaymentId());
         };
     }
@@ -1341,6 +1478,44 @@ public class RazorpayPaymentService {
         String m = rawMethod == null ? "" : String.valueOf(rawMethod).trim().toUpperCase(Locale.ROOT);
         if (m.isBlank()) return "RAZORPAY";
         return truncate("RAZORPAY_" + m.replaceAll("[^A-Z0-9_]", "_"), maxLen);
+    }
+
+    private String keyId() {
+        return resolveKeyIdOptional();
+    }
+
+    private String resolvePaymentMethodFromGatewayOrMetadata(
+            String keySecret,
+            String keyId,
+            String paymentId,
+            Map<String, Object> metadata,
+            String existingMethod
+    ) {
+        try {
+            if (gatewayClient != null && keyId != null && !keyId.isBlank()) {
+                Optional<RazorpayGatewayClient.RazorpayPaymentInfo> info = gatewayClient.fetchPayment(keyId, keySecret, paymentId);
+                if (info != null && info.isPresent() && info.get().method() != null && !info.get().method().isBlank()) {
+                    return info.get().method().trim().toUpperCase(Locale.ROOT);
+                }
+            }
+        } catch (Exception ignored) {}
+        String fromMeta = str(metadata.get("paymentMethod")).trim();
+        if (!fromMeta.isBlank()) return fromMeta.toUpperCase(Locale.ROOT);
+        return existingMethod != null ? existingMethod : "RAZORPAY";
+    }
+
+    private static long parseLongOrZero(Object v) {
+        Long val = parseLong(v);
+        return val != null ? val : 0L;
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest((input == null ? "" : input).getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            return UUID.randomUUID().toString().replace("-", "");
+        }
     }
 
     private record PayerIdentity(

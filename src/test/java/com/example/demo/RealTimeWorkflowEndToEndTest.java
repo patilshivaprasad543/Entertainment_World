@@ -56,6 +56,12 @@ class RealTimeWorkflowEndToEndTest {
     @Autowired
     private UserSubscriptionRepository userSubscriptionRepository;
 
+    @Autowired
+    private in.sp.main.repository.CastingCompanyRepository castingCompanyRepository;
+
+    @Autowired
+    private in.sp.main.repository.CastingProjectRepository castingProjectRepository;
+
     private void ensureSubscribed(UserAccount u) {
         if (subscriptionService.ensureActiveOrDefaultFree(u) != null) return;
         SubscriptionPlan plan = subscriptionPlanRepository
@@ -208,15 +214,35 @@ class RealTimeWorkflowEndToEndTest {
         MockHttpSession actorSession = loginAs(mockMvc, "/api/auth/actors/login", actorEmail, "pass123");
         MockHttpSession influencerSession = loginAs(mockMvc, "/api/auth/influencer/login", influencerEmail, "pass123");
 
-        // 4. Casting Studio posts a casting call -> Actor & Influencer see it -> Actor applies -> Audition scheduled & confirmed
+        // 4. CC project creation is blocked on server (403); seed a legacy/accepted CastingProject -> Actor & Influencer see it -> Actor applies -> Audition scheduled & confirmed
         MockHttpSession castingSession = loginAs(mockMvc, "/api/auth/casting/login", castingEmail, "pass123");
         String projectTitle = "Monsoon Horizon " + suffix;
-        MvcResult projRes = mockMvc.perform(post("/api/casting/portal/projects").session(castingSession)
+        mockMvc.perform(post("/api/casting/portal/projects").session(castingSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectTitle\":\"" + projectTitle + "\",\"projectType\":\"Feature Film\",\"targetCategory\":\"Actor\",\"characterName\":\"Lead\",\"budget\":\"₹75,000\"}"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        Long projectId = readLong(projRes, "$.id");
+                .andExpect(status().isForbidden());
+
+        in.sp.main.entity.CastingCompany ccEntity = castingCompanyRepository.findByCompanyEmailIgnoreCase(castingEmail).orElseThrow();
+        ccEntity.setAccountStatus("Approved");
+        ccEntity.setAccountSuspension("Active");
+        ccEntity.setVerifiedBadge(true);
+        ccEntity.setSubscriptionActive(true);
+        ccEntity.setSubscriptionExpiry(LocalDate.now().plusDays(30));
+        ccEntity = castingCompanyRepository.save(ccEntity);
+
+        in.sp.main.entity.CastingProject projEntity = new in.sp.main.entity.CastingProject();
+        projEntity.setCompanyId(ccEntity.getId());
+        projEntity.setProjectTitle(projectTitle);
+        projEntity.setProjectType("Feature Film");
+        projEntity.setProductionHouseName(ccEntity.getCompanyName());
+        projEntity.setCastingCompanyName(ccEntity.getCompanyName());
+        projEntity.setProjectDetails("Real-time E2E casting call");
+        projEntity.setTargetCategory("Actor");
+        projEntity.setCharacterName("Lead");
+        projEntity.setBudget("₹75,000");
+        projEntity.setProjectSource("LEGACY_CC");
+        projEntity.setStatus("ACTIVE");
+        Long projectId = castingProjectRepository.save(projEntity).getId();
 
         mockMvc.perform(get("/api/workflow/opportunities").session(actorSession))
                 .andExpect(status().isOk())

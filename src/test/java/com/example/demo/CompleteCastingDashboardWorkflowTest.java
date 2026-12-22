@@ -2,6 +2,8 @@ package com.example.demo;
 
 import com.example.demo.model.CategoryVendorProfile;
 import com.example.demo.model.InvestorProfile;
+import com.example.demo.model.ProductionHouse;
+import com.example.demo.model.ProductionProject;
 import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
@@ -10,6 +12,8 @@ import com.example.demo.model.Venue;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.CategoryVendorProfileRepository;
 import com.example.demo.repository.InvestorProfileRepository;
+import com.example.demo.repository.ProductionHouseRepository;
+import com.example.demo.repository.ProductionProjectRepository;
 import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.UserSubscriptionRepository;
@@ -66,6 +70,10 @@ class CompleteCastingDashboardWorkflowTest {
     private SubscriptionService subscriptionService;
     @Autowired
     private InvestorProfileRepository investorProfileRepository;
+    @Autowired
+    private ProductionHouseRepository productionHouseRepository;
+    @Autowired
+    private ProductionProjectRepository productionProjectRepository;
     @Autowired
     private SubscriptionPlanRepository subscriptionPlanRepository;
     @Autowired
@@ -248,11 +256,49 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")]").isEmpty());
 
-        // 3. Submit Section 42 Certificates + Fundraising Request -> Admin Approves BOTH -> Reflects in Investor Marketplace
-        MvcResult cppRes = mockMvc.perform(post("/api/dashboard/investments/pitch-profile")
-                        .session(castSession)
+        // 3. Fundraising moved to Approved Production House: Casting gets 403; PH submits Section 42 + Fundraising Request -> Admin Approves BOTH -> Investor Marketplace
+        mockMvc.perform(get("/api/dashboard/investments/investors").session(castSession))
+                .andExpect(status().isForbidden());
+
+        String phEmail = "ph-cc-" + suffix + "@example.org";
+        UserAccount phUser = new UserAccount("PH Exec " + suffix, phEmail, passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Vanguard Pictures " + suffix);
+        phUser = userAccountRepository.save(phUser);
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Vanguard Pictures " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2021);
+        ph.setRegisteredOfficeAddress("Indiranagar");
+        ph.setCity("Bengaluru");
+        ph.setState("Karnataka");
+        ph.setOfficialEmail(phEmail);
+        ph.setPhoneNumber("+91 9845001122");
+        ph.setWhatsappNumber("+91 9845001122");
+        ph.setContactPersonName("PH Exec " + suffix);
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9845001122");
+        ph.setContactPersonEmail(phEmail);
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
+        MockHttpSession phSession = loginJson(mockMvc, "/api/auth/production-house/login", phEmail);
+
+        MvcResult phProjRes = mockMvc.perform(post("/api/production-house/investments/projects")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + movieId
+                        .content("{\"projectTitle\":\"Vanguard Slate " + suffix + "\",\"projectType\":\"Feature Film\",\"genre\":\"Sci-Fi\",\"projectLanguage\":\"Kannada\",\"totalEstimatedBudget\":50000000,\"fundingGoal\":20000000,\"expectedReturns\":\"20% Equity + OTT First Recoup\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long phProjectId = objectMapper.readTree(phProjRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult cppRes = mockMvc.perform(post("/api/production-house/investments/pitch-profile")
+                        .session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + phProjectId
                                 + ",\"incorporationCertificateUrl\":\"https://docs.example.org/incorp-" + suffix + ".pdf\""
                                 + ",\"registeredValuerReportUrl\":\"https://docs.example.org/valuer-" + suffix + ".pdf\""
                                 + ",\"boardResolutionUrl\":\"https://docs.example.org/board-" + suffix + ".pdf\"}"))
@@ -261,10 +307,10 @@ class CompleteCastingDashboardWorkflowTest {
                 .andReturn();
         Long pitchProfileId = objectMapper.readTree(cppRes.getResponse().getContentAsString()).get("id").asLong();
 
-        MvcResult frRes = mockMvc.perform(post("/api/dashboard/investments/fundraising-requests")
-                        .session(castSession)
+        MvcResult frRes = mockMvc.perform(post("/api/production-house/investments/fundraising-requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + movieId + ",\"requiredInvestmentAmount\":20000000,\"investmentPurpose\":\"Shoot & VFX\",\"expectedReturns\":\"20% Equity\"}"))
+                        .content("{\"projectId\":" + phProjectId + ",\"requiredInvestmentAmount\":20000000,\"investmentPurpose\":\"Shoot & VFX\",\"expectedReturns\":\"20% Equity\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"))
                 .andReturn();
@@ -280,7 +326,7 @@ class CompleteCastingDashboardWorkflowTest {
         // Still hidden until Admin also approves Section 42 Pitch Profile certificates!
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")]").isEmpty());
+                .andExpect(jsonPath("$[?(@.projectId==" + phProjectId + ")]").isEmpty());
 
         mockMvc.perform(post("/api/admin/compliance/pitch-profiles/" + pitchProfileId + "/approve")
                         .session(admSession)
@@ -291,7 +337,7 @@ class CompleteCastingDashboardWorkflowTest {
 
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle").value("Vanguard Horizon " + suffix));
+                .andExpect(jsonPath("$[?(@.projectId==" + phProjectId + ")].projectTitle").value("Vanguard Slate " + suffix));
 
         // 4. Create multiple Acting Requirements -> Reflect in Artist Opportunities -> Apply -> Portfolio PDF Download
         MvcResult req1 = mockMvc.perform(post("/api/dashboard/projects/" + movieId + "/requirements")
@@ -488,15 +534,10 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(post("/api/dashboard/investments/fundraising-requests")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + movieId + ",\"requiredInvestmentAmount\":5000000,\"investmentModel\":\"Equity\",\"proposedTerms\":\"12% equity\",\"pitchSummary\":\"Pan-India theatrical release\"}"))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(get("/api/dashboard/investments/fundraising-requests").session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")].projectTitle", org.hamcrest.Matchers.hasItem("Vanguard Horizon " + suffix)));
-        mockMvc.perform(get("/api/dashboard/investments/requests").session(castSession)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/dashboard/investments/deals").session(castSession)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/dashboard/investments/projects/" + movieId + "/budget-breakdown").session(castSession)).andExpect(status().isOk());
+                        .content("{\"projectId\":" + movieId + ",\"requiredInvestmentAmount\":5000000}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/investments/requests").session(castSession)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/investments/deals").session(castSession)).andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/dashboard/comms/threads/" + eventMgr.getId())
                         .session(castSession)
@@ -998,7 +1039,7 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
                 .andExpect(status().isForbidden());
 
-        // Grant EVENT_MODULE and INVESTOR_MODULE -> Event & Investor Coordination also open
+        // Grant EVENT_MODULE and INVESTOR_MODULE -> Event opens while Casting Company Investor routes remain 403 Forbidden (moved to Production House)
         mockMvc.perform(put("/api/dashboard/ops/team/" + memberId)
                         .session(companySession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1007,7 +1048,7 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(memberSession))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
 
         // Disable team member -> active session & login are both blocked (403 Forbidden)
         mockMvc.perform(put("/api/dashboard/ops/team/" + memberId)

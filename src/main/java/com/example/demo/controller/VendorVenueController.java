@@ -47,7 +47,12 @@ public class VendorVenueController {
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard(HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return venueService.getDashboardOverview(vendor);
+        Map<String, Object> out = venueService.getDashboardOverview(vendor);
+        long venCasting = out.get("castingRequestsCount") instanceof Number n ? n.longValue() : 0L;
+        long venProd = out.get("productionRequestsCount") instanceof Number n ? n.longValue() : 0L;
+        out.put("castingRequestsCount", venCasting + categoryVendorService.countVendorRequestsByModule(vendor, "CASTING"));
+        out.put("productionRequestsCount", venProd + categoryVendorService.countVendorRequestsByModule(vendor, "PRODUCTION_HOUSE"));
+        return out;
     }
 
     @GetMapping("/category-profile")
@@ -197,9 +202,12 @@ public class VendorVenueController {
     // ==================== ENQUIRIES ====================
 
     @GetMapping("/enquiries")
-    public List<Map<String, Object>> listEnquiries(HttpServletRequest request) {
+    public List<Map<String, Object>> listEnquiries(
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
+            HttpServletRequest request
+    ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return venueService.listVendorEnquiries(vendor);
+        return venueService.listVendorEnquiries(vendor, requesterRole);
     }
 
     @PatchMapping("/enquiries/{id}")
@@ -215,9 +223,12 @@ public class VendorVenueController {
     // ==================== QUOTATIONS ====================
 
     @GetMapping("/quotations")
-    public List<Map<String, Object>> listQuotations(HttpServletRequest request) {
+    public List<Map<String, Object>> listQuotations(
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
+            HttpServletRequest request
+    ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return venueService.listVendorQuotations(vendor);
+        return venueService.listVendorQuotations(vendor, requesterRole);
     }
 
     @PostMapping("/quotations")
@@ -255,9 +266,12 @@ public class VendorVenueController {
     // ==================== VENUE BOOKINGS ====================
 
     @GetMapping("/bookings")
-    public List<Map<String, Object>> listBookings(HttpServletRequest request) {
+    public List<Map<String, Object>> listBookings(
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
+            HttpServletRequest request
+    ) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return venueService.listVendorBookings(vendor);
+        return venueService.listVendorBookings(vendor, requesterRole);
     }
 
     @PostMapping("/bookings")
@@ -280,6 +294,16 @@ public class VendorVenueController {
     public Map<String, Object> prepareBookingInvoice(@PathVariable("id") Long id, HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
         return venueService.getOrPrepareBookingInvoice(vendor, id);
+    }
+
+    @GetMapping("/bookings/{id}/invoice/pdf")
+    public ResponseEntity<byte[]> downloadBookingInvoicePdf(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
+        byte[] pdf = venueService.generateBookingInvoicePdf(vendor, id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"venue-invoice-" + id + ".pdf\"")
+                .body(pdf);
     }
 
     // ==================== MULTIPLE LOCATIONS ====================

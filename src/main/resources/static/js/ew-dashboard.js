@@ -158,7 +158,6 @@
     const has = (...req) => req.some(p => perms.has(p));
     const allowed = new Set(['dashboard', 'projects', 'comms', 'notifications', 'messages']);
     if (has('MANAGE_PROJECTS')) {
-      allowed.add('post-project');
       allowed.add('casting-posts');
       allowed.add('company-reviews');
     }
@@ -179,7 +178,8 @@
     if (has('MANAGE_CONTRACTS', 'SHORTLIST_ARTISTS')) allowed.add('my-cast-actors');
     if (has('VENDOR_MODULE')) allowed.add('vendor-coordination');
     if (has('EVENT_MODULE')) allowed.add('event-coordination');
-    if (has('INVESTOR_MODULE')) allowed.add('investors');
+    allowed.add('face-requests');
+    allowed.add('face-messages');
     return allowed;
   }
 
@@ -233,15 +233,19 @@
         ${c.verifiedBadge ? '<span class="blue-tick" title="Verified by Entertainment World">✓</span>' : ''}
         ${tm ? `<span style="margin-left:8px; font-size:0.74rem; padding:2px 8px; border-radius:999px; background:rgba(229,169,60,0.18); color:#FCD34D; font-weight:700;">Team: ${EW.esc(tm.fullName)} (${EW.esc(tm.roleTitle || 'Member')})</span>` : ''}`;
       document.getElementById('notif-badge').textContent = ov.unreadNotifications;
+      const bOther = document.getElementById('side-badge-other');
+      if (bOther) bOther.textContent = ov.unreadNotifications ?? 0;
       const bp = document.getElementById('side-badge-projects');
       const ba = document.getElementById('side-badge-apps');
       const bau = document.getElementById('side-badge-auds');
       const baur = document.getElementById('side-badge-aud-reqs');
+      const bfr = document.getElementById('side-badge-face-reqs');
       const br = document.getElementById('side-badge-reels');
       if (bp) bp.textContent = ov.activeProjectsCount ?? 0;
       if (ba) ba.textContent = ov.totalApplicationsCount ?? 0;
       if (bau) bau.textContent = ov.upcomingAuditionsCount ?? 0;
       if (baur) baur.textContent = ov.upcomingAuditionsCount ?? 0;
+      if (bfr) bfr.textContent = ov.incomingFaceRequestsCount ?? 0;
       if (br) {
         let reelsCount = 0;
         try { reelsCount = (JSON.parse(c.showreelVideosJson || '[]') || []).length; } catch (_) {}
@@ -495,39 +499,69 @@
       if (mainPane && mainPane.scrollTop > 0) mainPane.scrollTop = 0;
       if (window.scrollY > 0) window.scrollTo(0, 0);
     };
+    // Redirect old/merged route aliases to new canonical section names
+    const ALIASES = {
+      'applications': 'requests-received',
+      'audition-requests': 'requests-sent',
+      'search': 'explore-artist',
+      'contracts': 'my-cast-actors',
+      'face-messages': 'other',
+      'notifications': 'other',
+      'comms': 'other',
+      'team': 'other',
+      'settings': 'other'
+    };
+    let subParam = param;
+    if (sec === 'contracts') subParam = 'agreements';
+    else if (sec === 'notifications') subParam = 'notifications';
+    else if (sec === 'comms' || sec === 'face-messages') subParam = 'comms';
+    else if (sec === 'team') subParam = 'team';
+    else if (sec === 'settings') subParam = 'settings';
+    if (ALIASES[sec]) {
+      sec = ALIASES[sec];
+      param = subParam;
+    }
+
     state.activeSection = sec;
     state.selectedArtistIds.clear();
     document.querySelectorAll('.side-link').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+    document.querySelectorAll('.ew-nav-links a[data-nav-sec]').forEach(a => a.classList.toggle('active', a.dataset.navSec === sec));
     scrollRightPaneTop();
     try {
-      if (sec === 'dashboard') await renderDashboardHome();
-      else if (sec === 'post-project') renderPostProject();
-      else if (sec === 'projects') await renderProjects();
-      else if (sec === 'applications') await renderApplications();
-      else if (sec === 'movies-reels') await renderMoviesReels();
+      const MOVED_TO_PC = new Set(['cast-board', 'production-schedule', 'budget', 'movie-promotions', 'casting-posts', 'movies-reels']);
+      if (MOVED_TO_PC.has(sec)) {
+        EW.toast('This module has moved to the Production Company dashboard.', 'error');
+        document.getElementById('dash-view').innerHTML = `
+          <div class="card" style="padding:36px; text-align:center;">
+            <h3 style="margin:0 0 8px;">Moved to Production Company Dashboard</h3>
+            <p style="color:var(--text-muted); margin:0 0 16px;">This tool is now managed directly by Production Companies in their dashboard. Your existing records remain preserved.</p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('projects')">Go to Casting Projects</button>
+          </div>`;
+      }
+      else if (sec === 'dashboard') await renderDashboardHome();
+      else if (sec === 'projects') await renderProjects('ALL', '', param);
+      else if (sec === 'post-project') {
+        EW.toast('Casting Companies cannot create movie projects. Projects are received when you accept a Face Request.', 'error');
+        await renderProjects('ALL', '', null);
+      }
+      else if (sec === 'requests-received') await renderApplications();
       else if (sec === 'auditions') await EW_OPS.renderAuditions();
-      else if (sec === 'audition-requests') await EW_OPS.renderAuditionRequestsTracker();
+      else if (sec === 'requests-sent') await EW_OPS.renderAuditionRequestsTracker();
       else if (sec === 'selection') await EW_OPS.renderSelectionPipeline();
-      else if (sec === 'cast-board') await window.EW_CAST_BOARD.render(param);
+      else if (sec === 'send-to-production') await window.EW_FACE_REQUESTS.renderSendToProductionHub(param);
+      else if (sec === 'confirmed-by-production') await window.EW_FACE_REQUESTS.renderConfirmedByProductionHub(param);
+      else if (sec === 'bookings-payments') await window.EW_FACE_REQUESTS.renderBookingsAndPaymentsHub(param);
       else if (sec === 'my-artists') await renderMyArtists();
-      else if (sec === 'search') await renderSearchArtists();
+      else if (sec === 'explore-artist') await renderSearchArtists();
       else if (sec === 'recommended') await renderRecommended();
       else if (sec === 'event-coordination') await window.EW_CASTING_MODULES.renderEventCoordination();
       else if (sec === 'vendor-coordination') await window.EW_CASTING_MODULES.renderVendorCoordination();
-      else if (sec === 'production-schedule') await window.EW_CASTING_MODULES.renderProductionSchedule();
-      else if (sec === 'budget') await window.EW_CASTING_MODULES.renderBudgetManagement();
-      else if (sec === 'messages') await EW_OPS.renderMessages();
-      else if (sec === 'comms') await window.EW_CASTING_MODULES.renderCommunicationCenter();
-      else if (sec === 'investors') await renderInvestorsSection();
-      else if (sec === 'movie-promotions') await window.EW_MOVIE_PROMOS.render();
-      else if (sec === 'casting-posts') await window.EW_CASTING_POSTS.render();
+      else if (sec === 'messages') await renderOtherHub('comms');
+      else if (sec === 'face-requests') await window.EW_FACE_REQUESTS.render(param);
       else if (sec === 'company-reviews') await window.EW_CASTING_REVIEWS.render();
       else if (sec === 'reports') await EW_OPS.renderReports();
-      else if (sec === 'notifications') await window.EW_CASTING_MODULES.renderNotificationsCenter();
-      else if (sec === 'team') await EW_OPS.renderTeam();
-      else if (sec === 'settings') await window.EW_CASTING_MODULES.renderSettingsSection();
-      else if (sec === 'contracts') await EW_OPS.renderContractsAndExpenses();
-      else if (sec === 'my-cast-actors') await EW_OPS.renderMyCastActorsHub();
+      else if (sec === 'other') await renderOtherHub(param || 'notifications');
+      else if (sec === 'my-cast-actors') await EW_OPS.renderMyCastActorsHub(param);
       else if (sec === 'active-plan') await renderActivePlanSection();
       else if (sec === 'transactions') await renderTransactions();
     } catch (err) {
@@ -536,6 +570,52 @@
     applyCastingPassGates();
     scrollRightPaneTop();
   };
+
+  // ==================== OTHER HUB (Notifications, Communication Center, Team, Settings) ====================
+  let otherActiveTab = 'notifications';
+  async function renderOtherHub(activeTab) {
+    otherActiveTab = ['notifications', 'comms', 'team', 'settings'].includes(activeTab) ? activeTab : 'notifications';
+    const root = document.getElementById('dash-view');
+    if (!root) return;
+    const tabs = [
+      { id: 'notifications', label: '🔔 Notifications' },
+      { id: 'comms', label: '💬 Communication Center' },
+      { id: 'team', label: '👥 Team Management' },
+      { id: 'settings', label: '⚙ Settings' }
+    ];
+    const navBarHtml = `
+      <div class="card" style="padding:14px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 style="margin:0;">Other Studio Tools</h3>
+          <p class="dash-sub" style="margin:2px 0 0;">Notifications, Communication Center (including Face Request threads), Team Management &amp; Settings.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${tabs.map(t => `<button type="button" class="btn ${otherActiveTab === t.id ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="switchSection('other', '${t.id}')">${t.label}</button>`).join('')}
+        </div>
+      </div>`;
+    if (otherActiveTab === 'notifications') {
+      await window.EW_CASTING_MODULES.renderNotificationsCenter();
+    } else if (otherActiveTab === 'comms') {
+      await window.EW_CASTING_MODULES.renderCommunicationCenter();
+    } else if (otherActiveTab === 'team') {
+      await EW_OPS.renderTeam();
+    } else if (otherActiveTab === 'settings') {
+      await window.EW_CASTING_MODULES.renderSettingsSection();
+    }
+    const existingHtml = root.innerHTML;
+    root.innerHTML = navBarHtml + existingHtml;
+    if (otherActiveTab === 'comms') {
+      const frBar = document.createElement('div');
+      frBar.className = 'card';
+      frBar.style.cssText = 'padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;';
+      frBar.innerHTML = `
+        <span style="font-size:0.86rem; font-weight:700;">🎬 Looking for Production Face Request message threads?</span>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.renderMessagesHub()">Open Face Request Message Threads →</button>`;
+      const firstCard = root.firstElementChild;
+      if (firstCard && firstCard.nextSibling) root.insertBefore(frBar, firstCard.nextSibling);
+      else root.appendChild(frBar);
+    }
+  }
 
   // ================= 1. DASHBOARD OVERVIEW + KPIs + CHARTS =================
   async function renderDashboardHome() {
@@ -588,6 +668,7 @@
         <div>
           <strong>🔔 Latest Update:</strong>
           ${EW.esc(latestUpdateText)}
+          ${/face request/i.test(latestUpdateText) ? `<button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm" style="margin-left:8px;padding:3px 10px;font-size:0.74rem;">Open Face Request &rarr;</button>` : ''}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           ${c.subscriptionActive
@@ -634,7 +715,7 @@
           ${!ov.teamMember ? `<button type="button" onclick="openEditProfileModal()" class="btn btn-outline-dark btn-sm">✏️ Edit Profile</button>
           <button type="button" onclick="switchSection('movies-reels')" class="btn btn-outline-dark btn-sm">🎬 Add Movies &amp; Reels</button>` : ''}
           ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-dark btn-sm">+ Schedule Audition</button>` : ''}
-          ${hasTeamPerm('MANAGE_PROJECTS') ? `<button type="button" onclick="switchSection('post-project')" class="btn btn-primary btn-sm">+ Post Casting Call</button>` : ''}
+          <button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm">Incoming Face Requests (${ov.incomingFaceRequestsCount ?? 0})</button>
         </div>
       </div>
 
@@ -652,15 +733,15 @@
         </div>` : ''}
 
       <div class="kpi-grid">
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('projects')">
-          <div class="kpi-label">${ov.teamMember ? 'Assigned Projects' : 'Total Movie Projects'}</div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('cast-board')">
+          <div class="kpi-label">${ov.teamMember ? 'Assigned Cast Boards' : 'Total Casting Briefs'}</div>
           <div class="kpi-val mono">${ov.totalProjectsCount ?? 0}</div>
-          <div class="kpi-sub">${ov.activeProjectsCount ?? 0} active projects</div>
+          <div class="kpi-sub">${ov.activeProjectsCount ?? 0} active boards</div>
         </div>
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('projects')">
-          <div class="kpi-label">Active Projects</div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('cast-board')">
+          <div class="kpi-label">Active Cast Boards</div>
           <div class="kpi-val mono" style="color:var(--crimson);">${ov.activeProjectsCount ?? 0}</div>
-          <div class="kpi-sub">In casting &amp; production</div>
+          <div class="kpi-sub">In active casting</div>
         </div>
         ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `
         <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('applications')">
@@ -698,22 +779,11 @@
           <div class="kpi-val mono">₹${Number(ov.totalProjectBudget || 0).toLocaleString()}</div>
           <div class="kpi-sub">Estimated across all films</div>
         </div>` : ''}
-        ${hasTeamPerm('INVESTOR_MODULE') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('investors')">
-          <div class="kpi-label">Investment Required</div>
-          <div class="kpi-val mono" style="color:var(--crimson);">₹${Number(ov.totalInvestmentRequired || 0).toLocaleString()}</div>
-          <div class="kpi-sub">External capital target</div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('face-requests')">
+          <div class="kpi-label">Incoming Face Requests</div>
+          <div class="kpi-val mono" style="color:var(--crimson);">${ov.incomingFaceRequestsCount ?? 0}</div>
+          <div class="kpi-sub">From Production Houses</div>
         </div>
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('investors')">
-          <div class="kpi-label">Amount Raised</div>
-          <div class="kpi-val mono" style="color:#0D7F44;">₹${Number(ov.totalAmountRaised || 0).toLocaleString()}</div>
-          <div class="kpi-sub">Committed &amp; funded</div>
-        </div>
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('investors')">
-          <div class="kpi-label">Pending Fundraising Approvals</div>
-          <div class="kpi-val mono" style="color:#B45309;">${ov.pendingFundraisingApprovalsCount ?? 0}</div>
-          <div class="kpi-sub">Awaiting Admin clearance</div>
-        </div>` : ''}
       </div>
 
       <div style="display:grid; grid-template-columns:1.1fr 0.9fr 1fr; gap:18px; margin-bottom:20px;">
@@ -853,21 +923,24 @@
 
         <div class="card" style="padding:22px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3>Posted Projects</h3>
+            <h3>Casting Projects</h3>
             <button type="button" onclick="switchSection('projects')" class="btn btn-outline-dark btn-sm">View All</button>
           </div>
           ${ov.recentProjects.map(p => `
             <div style="padding:12px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:10px;">
-              <div style="display:flex; justify-content:space-between; gap:6px; align-items:center;">
-                <div style="font-weight:800; font-size:0.92rem;">${EW.esc(p.projectTitle)}</div>
-                <span class="badge ${EW_OPS.opBadge(p.status)}" style="font-size:0.65rem;">${EW.esc(p.status)}</span>
+              <div style="display:flex; justify-content:space-between; gap:6px; align-items:center; flex-wrap:wrap;">
+                <div style="font-weight:800; font-size:0.92rem; cursor:pointer;" onclick="openProjectWorkspace(${p.id})">${EW.esc(p.projectTitle)}</div>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  <span class="badge ${p.projectSource === 'FACE_REQUEST' || p.sourceFaceRequestId ? 'badge-approved' : 'badge-pending'}" style="font-size:0.62rem;">${p.projectSource === 'FACE_REQUEST' || p.sourceFaceRequestId ? 'From PC' : 'Legacy'}</span>
+                  <span class="badge ${EW_OPS.opBadge(p.workflowStatus || p.status)}" style="font-size:0.65rem;">${EW.esc(String(p.workflowStatus || p.status || '').replace(/_/g, ' '))}</span>
+                </div>
               </div>
-              <div style="font-size:0.78rem; color:var(--text-muted); margin:3px 0 8px;">Posted ${EW.esc(p.postedDate)} · ${p.applicationsCount} Applications</div>
-              <div style="display:flex; gap:8px;">
-                <button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">View Apps</button>
-                <span class="badge badge-neutral">${EW.esc(p.targetCategory)}</span>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin:3px 0 8px;">${p.productionHouseName ? EW.esc(p.productionHouseName) + ' · ' : ''}${p.applicationsCount || 0} Applications</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="openProjectWorkspace(${p.id})" class="btn btn-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">Open Project</button>
+                <button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-outline-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">Apps (${p.applicationsCount || 0})</button>
               </div>
-            </div>`).join('') || '<p style="color:var(--text-muted);">No projects posted yet.</p>'}
+            </div>`).join('') || '<p style="color:var(--text-muted);">Accept a Face Request to receive your first working project.</p>'}
         </div>
       </div>`;
   }
@@ -1380,633 +1453,247 @@
     } catch (err) { EW.toast(err.message, 'error'); }
   });
 
-  // ================= 2. POST PROJECT (8-SECTION CASTING BRIEF + MEDIA) =================
+  // ================= 2. PROJECTS COME FROM ACCEPTED FACE REQUESTS =================
   function renderPostProject() {
-    const c = state.overview.company;
-    const secHead = (num, title, subtitle) => `
-      <div id="pp-sec-${num}" style="grid-column:span 2; margin-top:14px; padding:10px 14px; background:var(--bg-ivory); border-left:4px solid var(--crimson); border-radius:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong style="font-size:1rem; color:var(--bg-obsidian);">${num}. ${title}</strong>
-        <span style="font-size:0.76rem; color:var(--text-muted); font-weight:600;">${subtitle}</span>
-      </div>`;
-
-    document.getElementById('dash-view').innerHTML = `
-      <div style="display:grid; grid-template-columns:1.65fr 0.75fr; gap:22px; align-items:start;">
-        <div class="card" style="padding:28px;">
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid var(--border-light); font-size:0.78rem; font-weight:700;">
-            ${[
-              [1, '1. Basic Info'], [2, '2. Talent'], [3, '3. Location & Schedule'], [4, '4. Payment'],
-              [5, '5. Audition'], [6, '6. Application'], [7, '7. Contact'], [8, '8. Media']
-            ].map(([n, lbl]) => `<a href="#pp-sec-${n}" class="badge badge-neutral" style="text-decoration:none;">${lbl}</a>`).join('')}
-          </div>
-          <h2 style="margin-bottom:6px;">Add Your Project Details</h2>
-          <p style="margin:0 0 18px; color:var(--text-muted); font-size:0.88rem;">Complete all casting post sections below to publish a verified brief with media and script attachments.</p>
-
-          <form id="post-project-form" enctype="multipart/form-data">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
-
-              ${secHead(1, 'Basic Project Information', 'Required')}
-              <div style="grid-column:span 2;">
-                <label class="form-label">Project title <span class="req">*</span></label>
-                <input class="form-control" name="projectTitle" required placeholder="e.g. Royal Horizon Feature Film">
-              </div>
-              <div>
-                <label class="form-label">Project type <span class="req">*</span></label>
-                <select class="form-select" name="projectType" required>
-                  <option>Movie</option>
-                  <option>Short Film</option>
-                  <option>Web Series</option>
-                  <option>TV Serial</option>
-                  <option>Advertisement</option>
-                  <option>Music Video</option>
-                  <option>Photoshoot</option>
-                  <option>Casting Call</option>
-                  <option>Audition</option>
-                  <option>Event</option>
-                  <option>Freelance Project</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Project language <span class="req">*</span></label>
-                <select class="form-select" name="projectLanguage" required>
-                  <option>Kannada</option>
-                  <option>Tamil</option>
-                  <option>Telugu</option>
-                  <option>Hindi</option>
-                  <option>English</option>
-                  <option>Malayalam</option>
-                  <option>Marathi</option>
-                  <option>Bengali</option>
-                  <option>Punjabi</option>
-                  <option>Multi-lingual</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Production house / Banner name <span class="req">*</span></label>
-                <input class="form-control" name="productionHouseName" required placeholder="e.g. Starlight Pictures Banner">
-              </div>
-              <div>
-                <label class="form-label">Casting company name <span class="req">*</span></label>
-                <input class="form-control" name="castingCompanyName" required value="${EW.esc(c.companyName)}">
-              </div>
-              <div>
-                <label class="form-label">Project status <span class="req">*</span></label>
-                <select class="form-select" name="projectStage" required>
-                  <option>Pre-production</option>
-                  <option selected>Casting Open</option>
-                  <option>Shooting Started</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Tags <span class="opt">(Optional keywords)</span></label>
-                <input class="form-control" name="tags" placeholder="e.g. ott, lead, drama, bengaluru">
-              </div>
-              <div>
-                <label class="form-label">Movie Category / Genre <span class="req">*</span></label>
-                <select class="form-select" name="genre" id="pp-genre" required onchange="const o = document.getElementById('pp-genre-custom'); if (o) { o.style.display = this.value === 'Other' ? 'block' : 'none'; o.required = this.value === 'Other'; }">
-                  <option value="Action">Action</option>
-                  <option value="Drama">Drama</option>
-                  <option value="Comedy">Comedy</option>
-                  <option value="Action Drama">Action Drama</option>
-                  <option value="Romantic Comedy">Romantic Comedy</option>
-                  <option value="Romance">Romance</option>
-                  <option value="Thriller">Thriller</option>
-                  <option value="Crime">Crime</option>
-                  <option value="Horror">Horror</option>
-                  <option value="Sci-Fi">Sci-Fi</option>
-                  <option value="Mystery">Mystery</option>
-                  <option value="Adventure">Adventure</option>
-                  <option value="Fantasy">Fantasy</option>
-                  <option value="Family">Family</option>
-                  <option value="Historical">Historical</option>
-                  <option value="Biography">Biography</option>
-                  <option value="Musical">Musical</option>
-                  <option value="Documentary">Documentary</option>
-                  <option value="Animation">Animation</option>
-                  <option value="Psychological Thriller">Psychological Thriller</option>
-                  <option value="Other">Other (Specify)</option>
-                </select>
-                <input class="form-control" id="pp-genre-custom" placeholder="Enter custom movie genre / category..." style="display:none; margin-top:6px;">
-              </div>
-              <div>
-                <label class="form-label">Director name</label>
-                <input class="form-control" name="directorName" placeholder="e.g. R. Narayan">
-              </div>
-              <div>
-                <label class="form-label">Producer name</label>
-                <input class="form-control" name="producerName" placeholder="e.g. A. Deshmukh">
-              </div>
-              <div>
-                <label class="form-label">Total estimated budget (INR)</label>
-                <input type="number" min="0" class="form-control" name="totalEstimatedBudget" id="pp-total-budget" placeholder="e.g. 25000000">
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Storyline / Synopsis <span class="opt">(Narrative arc)</span></label>
-                <textarea class="form-textarea" name="storyline" placeholder="Full storyline, key themes, and cinematic tone..."></textarea>
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Project description <span class="req">*</span></label>
-                <textarea class="form-textarea" name="projectDetails" required placeholder="Describe story premise, production scale, shooting schedule, and key highlights..."></textarea>
-              </div>
-
-              ${secHead(2, 'Talent Requirements', 'Role & Artist Criteria')}
-              <div>
-                <label class="form-label">Required talent <span class="req">*</span></label>
-                <select class="form-select" name="targetCategory" required>
-                  <option>Actor</option>
-                  <option>Actress</option>
-                  <option>Model</option>
-                  <option>Dancer</option>
-                  <option>Singer</option>
-                  <option>Child Artist</option>
-                  <option>Supporting Artist</option>
-                  <option>Voice-over Artist</option>
-                  <option>Stand-up Comedian</option>
-                  <option>Musician</option>
-                  <option>Writer</option>
-                  <option>Photographer</option>
-                  <option>Filmmaker</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Gender <span class="req">*</span></label>
-                <select class="form-select" name="targetGender" required>
-                  <option>Any</option>
-                  <option>Male</option>
-                  <option>Female</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Age range (Min – Max) <span class="req">*</span></label>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                  <input type="number" class="form-control" name="ageMin" min="1" max="90" value="18" required placeholder="Min (e.g. 18)">
-                  <input type="number" class="form-control" name="ageMax" min="1" max="95" value="25" required placeholder="Max (e.g. 25)">
-                </div>
-              </div>
-              <div>
-                <label class="form-label">Height <span class="opt">(Optional)</span></label>
-                <input class="form-control" name="heightRequirement" placeholder="e.g. 5'6&quot; - 6'0&quot;">
-              </div>
-              <div>
-                <label class="form-label">Preferred appearance <span class="req">*</span></label>
-                <input class="form-control" name="preferredAppearance" required placeholder="e.g. Urban athletic, expressive screen presence">
-              </div>
-              <div>
-                <label class="form-label">Experience <span class="req">*</span></label>
-                <select class="form-select" name="experienceLevel" required>
-                  <option>Fresher</option>
-                  <option>Experienced</option>
-                  <option selected>Both</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Number of artists required <span class="req">*</span></label>
-                <input type="number" class="form-control" name="artistsRequiredCount" min="1" value="1" required>
-              </div>
-              <div>
-                <label class="form-label">Character name <span class="opt">(Optional)</span></label>
-                <input class="form-control" name="characterName" placeholder="e.g. Arjun / Kavya">
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Role description <span class="req">*</span></label>
-                <textarea class="form-textarea" name="roleDescription" required placeholder="Describe character personality, dialogue skills, stunts, dance or dialect needs..."></textarea>
-              </div>
-
-              ${secHead(3, 'Project Location and Schedule', 'Dates & Availability')}
-              <div>
-                <label class="form-label">Shooting location <span class="req">*</span></label>
-                <input class="form-control" name="location" required value="${EW.esc(c.city)}">
-              </div>
-              <div>
-                <label class="form-label">Audition location <span class="req">*</span></label>
-                <input class="form-control" name="auditionLocation" required placeholder="e.g. Online / Studio Hub, Indiranagar">
-              </div>
-              <div>
-                <label class="form-label">Audition date <span class="req">*</span></label>
-                <input type="date" class="form-control" name="auditionDate" required>
-              </div>
-              <div>
-                <label class="form-label">Audition type <span class="req">*</span></label>
-                <select class="form-select" name="auditionType" required>
-                  <option>Online</option>
-                  <option>Offline</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Shooting start date <span class="req">*</span></label>
-                <input type="date" class="form-control" name="shootingStartDate" required>
-              </div>
-              <div>
-                <label class="form-label">Shooting end date <span class="opt">(Optional)</span></label>
-                <input type="date" class="form-control" name="shootingEndDate">
-              </div>
-              <div>
-                <label class="form-label">Shooting duration <span class="req">*</span></label>
-                <input class="form-control" name="shootingDuration" required placeholder="e.g. 20 Days / 2 Months">
-              </div>
-              <div>
-                <label class="form-label">Schedule type</label>
-                <select class="form-select" name="durationType">
-                  <option>Full-Time</option>
-                  <option>Part-Time</option>
-                  <option>Date-specific</option>
-                </select>
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Availability requirements <span class="req">*</span></label>
-                <input class="form-control" name="availabilityRequirements" required placeholder="e.g. Full-day shoot availability including weekends & outdoor travel">
-              </div>
-
-              ${secHead(4, 'Payment Details', 'Compensation & Logistics')}
-              <div>
-                <label class="form-label">Payment type <span class="req">*</span></label>
-                <select class="form-select" name="paymentType" required>
-                  <option>Paid</option>
-                  <option>Unpaid</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Salary / Compensation <span class="req">*</span></label>
-                <input class="form-control" name="budget" required placeholder="e.g. Rs. 15,000 / Rs. 1,50,000">
-              </div>
-              <div>
-                <label class="form-label">Payment basis <span class="req">*</span></label>
-                <select class="form-select" name="paymentBasis" required>
-                  <option>Per day</option>
-                  <option>Per project</option>
-                  <option>Per episode</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Accommodation provided <span class="req">*</span></label>
-                <select class="form-select" name="accommodationProvided" required>
-                  <option>Yes</option>
-                  <option>No</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Food provided <span class="req">*</span></label>
-                <select class="form-select" name="foodProvided" required>
-                  <option>Yes</option>
-                  <option>No</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Travel expenses covered <span class="req">*</span></label>
-                <select class="form-select" name="travelExpensesCovered" required>
-                  <option>Yes</option>
-                  <option>No</option>
-                </select>
-              </div>
-
-              ${secHead(5, 'Audition Details', 'Process & Instructions')}
-              <div style="grid-column:span 2;">
-                <label class="form-label">Audition process <span class="req">*</span></label>
-                <input class="form-control" name="auditionProcess" required placeholder="e.g. Round 1: Self-tape screening · Round 2: Director look test">
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Audition instructions <span class="req">*</span></label>
-                <textarea class="form-textarea" name="auditionInstructions" required placeholder="Framing guidelines, wardrobe suggestions, lighting & audio clarity instructions..."></textarea>
-              </div>
-              <div>
-                <label class="form-label">Self-introduction video required <span class="req">*</span></label>
-                <select class="form-select" name="selfIntroVideoRequired" required>
-                  <option>Yes</option>
-                  <option>No</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Portfolio required <span class="req">*</span></label>
-                <select class="form-select" name="portfolioRequired" required>
-                  <option>Yes</option>
-                  <option>No</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Last date to apply <span class="req">*</span></label>
-                <input type="date" class="form-control" name="lastDateToApply" required>
-              </div>
-              <div style="display:flex; align-items:flex-end; padding-bottom:10px;">
-                <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.86rem;">
-                  <input type="checkbox" name="onlineAuditionEnabled" value="true" checked>
-                  Accept Online Video Auditions
-                </label>
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Audition script / Dialogue <span class="opt">(Optional)</span></label>
-                <textarea class="form-textarea" name="auditionScript" placeholder="Paste audition script lines or dialogue prompt for self-tape submissions..."></textarea>
-              </div>
-
-              ${secHead(6, 'Application Requirements', 'What Artists Must Submit')}
-              <div>
-                <label class="form-label">Required photographs <span class="req">*</span></label>
-                <input class="form-control" name="requiredPhotographs" required placeholder="e.g. 2 Headshots + 1 Full-length unedited photo">
-              </div>
-              <div>
-                <label class="form-label">Introduction video <span class="req">*</span></label>
-                <input class="form-control" name="introVideoRequirement" required placeholder="e.g. 30-45 sec video stating name, age, city & height">
-              </div>
-              <div>
-                <label class="form-label">Acting portfolio <span class="req">*</span></label>
-                <input class="form-control" name="actingPortfolioRequirement" required placeholder="e.g. PDF portfolio or performance reel">
-              </div>
-              <div>
-                <label class="form-label">Previous work links <span class="req">*</span></label>
-                <input class="form-control" name="previousWorkLinksReq" required placeholder="e.g. YouTube / IMDb / Google Drive showreel link">
-              </div>
-              <div>
-                <label class="form-label">Contact information <span class="req">*</span></label>
-                <input class="form-control" name="applicantContactReq" required placeholder="e.g. Phone number, WhatsApp & Email">
-              </div>
-              <div>
-                <label class="form-label">Additional documents <span class="opt">(Optional)</span></label>
-                <input class="form-control" name="additionalDocumentsReq" placeholder="e.g. Passport / Parent NOC for minors">
-              </div>
-
-              ${secHead(7, 'Contact Information', 'Casting Desk Details')}
-              <div>
-                <label class="form-label">Casting director name <span class="req">*</span></label>
-                <input class="form-control" name="castingDirectorName" required value="${EW.esc(c.representativeName)}">
-              </div>
-              <div>
-                <label class="form-label">Official email <span class="req">*</span></label>
-                <input type="email" class="form-control" name="contactEmail" required value="${EW.esc(c.companyEmail)}">
-              </div>
-              <div>
-                <label class="form-label">Contact number <span class="req">*</span></label>
-                <input type="tel" class="form-control" name="contactNumber" required value="${EW.esc(c.contactNumber)}">
-              </div>
-              <div>
-                <label class="form-label">WhatsApp number <span class="req">*</span></label>
-                <input type="tel" class="form-control" name="whatsappNumber" required value="${EW.esc(c.contactNumber)}">
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Website / Social media links <span class="opt">(Optional)</span></label>
-                <input class="form-control" name="websiteOrSocialLinks" value="${EW.esc(c.website || '')}" placeholder="https://yourstudio.in · Instagram / LinkedIn">
-              </div>
-
-              ${secHead(8, 'Media and Attachments', 'Posters, Looks & Script PDF')}
-              <div>
-                <label class="form-label">Project poster</label>
-                <input type="file" class="form-control" name="projectPoster" accept="image/*">
-              </div>
-              <div>
-                <label class="form-label">Project promotional image</label>
-                <input type="file" class="form-control" name="projectPromotionalImage" accept="image/*">
-              </div>
-              <div>
-                <label class="form-label">Reference images <span class="opt">(Multiple allowed)</span></label>
-                <input type="file" class="form-control" name="referenceImages" accept="image/*" multiple>
-              </div>
-              <div>
-                <label class="form-label">Character look references <span class="opt">(Multiple allowed)</span></label>
-                <input type="file" class="form-control" name="characterLookReferences" accept="image/*" multiple>
-              </div>
-              <div style="grid-column:span 2;">
-                <label class="form-label">Audition script PDF <span class="opt">(PDF or DOC)</span></label>
-                <input type="file" class="form-control" name="auditionScriptPdf" accept=".pdf,.doc,.docx,image/*">
-              </div>
-
-              ${secHead(9, 'External Investment & Fundraising Control', 'Admin Finance Approval Required')}
-              <div style="grid-column:span 2; padding:14px; background:#FFFDF8; border:1px solid #EADCC5; border-radius:12px;">
-                <label class="form-label" style="margin-bottom:8px;">Does this project require external investment? <span class="req">*</span></label>
-                <div style="display:flex; gap:18px; flex-wrap:wrap;">
-                  <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;">
-                    <input type="radio" name="requiresExternalInvestment" value="false" checked onchange="window.toggleInvestmentRequirementFields(false)">
-                    <span>No — Self-Funded (Do not create an investor listing)</span>
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;">
-                    <input type="radio" name="requiresExternalInvestment" value="true" onchange="window.toggleInvestmentRequirementFields(true)">
-                    <span>Yes — External Investment Required (Submit for Admin Finance Approval)</span>
-                  </label>
-                </div>
-                <p style="font-size:0.78rem; color:var(--text-muted); margin:8px 0 0;">Note: Selecting Yes does NOT auto-publish to the Investor Dashboard. Admin / finance approval is mandatory before listing.</p>
-              </div>
-              <div id="pp-investment-fields" style="grid-column:span 2; display:none; grid-template-columns:1fr 1fr; gap:14px;">
-                <div>
-                  <label class="form-label">Amount Already Raised (INR)</label>
-                  <input type="number" min="0" class="form-control" name="alreadyRaisedAmount" value="0" placeholder="e.g. 5000000">
-                </div>
-                <div>
-                  <label class="form-label">Required Investment Amount / Funding Goal (INR) <span class="req">*</span></label>
-                  <input type="number" min="0" class="form-control" name="requiredInvestmentAmount" id="pp-req-inv-amt" placeholder="e.g. 15000000">
-                </div>
-                <div>
-                  <label class="form-label">Investment Purpose</label>
-                  <input class="form-control" name="investmentPurpose" placeholder="e.g. Principal photography, VFX &amp; theatrical print">
-                </div>
-                <div>
-                  <label class="form-label">Funding Deadline</label>
-                  <input type="date" class="form-control" name="fundingDeadline">
-                </div>
-                <div>
-                  <label class="form-label">Production Stage (Funding)</label>
-                  <select class="form-select" name="productionStage">
-                    <option value="Pre-production">Pre-production</option>
-                    <option value="Casting Open">Casting Open</option>
-                    <option value="Production">Production</option>
-                    <option value="Post-production">Post-production</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="form-label">Investment Visibility</label>
-                  <select class="form-select" name="investmentVisibility">
-                    <option value="ADMIN_APPROVED_ONLY">Approved Investors Only</option>
-                    <option value="VERIFIED_INVESTORS">Verified Institutional &amp; Angel Investors</option>
-                    <option value="PRIVATE_INVITE">Private Invite After Admin Approval</option>
-                  </select>
-                </div>
-                <div style="grid-column:span 2;">
-                  <label class="form-label">Expected Returns / Proposed Investment Terms</label>
-                  <input class="form-control" name="expectedReturns" placeholder="e.g. 18% Equity / Priority OTT &amp; Theatrical Revenue Share">
-                </div>
-                <div style="grid-column:span 2;">
-                  <label class="form-label">Investment Proposal &amp; Commercial Hook</label>
-                  <textarea class="form-textarea" name="investmentProposal" placeholder="Outline distribution strategy, projected ROI timeline, and recoupment structure..."></textarea>
-                </div>
-                <div>
-                  <label class="form-label">Expected Release / ROI Timeline</label>
-                  <input class="form-control" name="expectedTimeline" placeholder="e.g. Q4 2026 OTT + Theatrical">
-                </div>
-                <div>
-                  <label class="form-label">Pitch Deck URL</label>
-                  <input type="url" class="form-control" name="pitchDeckUrl" placeholder="https://...">
-                </div>
-                <div style="grid-column:span 2; padding:10px 14px; background:#FEF3C7; border:1px solid #F59E0B; border-radius:10px;">
-                  <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer; font-size:0.86rem;">
-                    <input type="checkbox" id="pp-submit-fundraising" name="submitFundraisingRequest" value="true" checked>
-                    <span>Immediately submit Fundraising Request to Admin for review (remains hidden from Investor Dashboard until Admin approves)</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; margin-top:22px;">
-              <button type="submit" id="publish-project-btn" class="btn btn-primary" style="padding:13px 28px;">Publish Movie Project →</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card" style="padding:22px; position:sticky; top:90px;">
-          <h3 style="margin-bottom:12px;">Posted Projects</h3>
-          ${(state.overview.recentProjects || []).map(p => `
-            <div style="padding:12px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:10px; cursor:pointer;" onclick="openProjectBriefModal(${p.id})">
-              <div style="font-weight:700;">${EW.esc(p.projectTitle)}</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">${EW.esc(p.projectType)} · ${EW.esc(p.projectLanguage || '')} · ${p.applicationsCount} apps</div>
-            </div>`).join('')}
-        </div>
-      </div>`;
-
-    window.toggleInvestmentRequirementFields = (show) => {
-      const box = document.getElementById('pp-investment-fields');
-      if (box) box.style.display = show ? 'grid' : 'none';
-    };
-
-    document.getElementById('post-project-form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const btn = document.getElementById('publish-project-btn');
-      btn.disabled = true;
-      btn.textContent = 'Saving Project...';
-      try {
-        const fd = new FormData(ev.target);
-        if (fd.get('genre') === 'Other') {
-          const customGenre = document.getElementById('pp-genre-custom')?.value.trim();
-          if (customGenre) fd.set('genre', customGenre);
-        }
-        if (!fd.has('onlineAuditionEnabled')) {
-          fd.set('onlineAuditionEnabled', 'false');
-        }
-        const requiresInv = ev.target.querySelector('input[name="requiresExternalInvestment"]:checked')?.value === 'true';
-        fd.set('requiresExternalInvestment', requiresInv ? 'true' : 'false');
-        fd.set('openForInvestment', 'false');
-        if (requiresInv) {
-          fd.set('fundingGoal', fd.get('requiredInvestmentAmount') || '0');
-          fd.set('equityOrRevShareTerms', fd.get('expectedReturns') || '');
-          fd.set('logline', fd.get('investmentProposal') || '');
-        }
-        fd.set('submitFundraisingRequest', (requiresInv && document.getElementById('pp-submit-fundraising')?.checked) ? 'true' : 'false');
-        const created = await EW.api('/api/dashboard/projects', {
-          method: 'POST',
-          body: fd
-        });
-        if (requiresInv && fd.get('submitFundraisingRequest') !== 'true' && created?.id) {
-          EW.toast('Project created. Submit a Fundraising Request when ready for Admin approval.');
-        } else {
-          EW.toast(requiresInv
-            ? 'Movie project created and submitted for Admin finance approval!'
-            : 'Self-funded movie project published with full casting brief!');
-        }
-        await refreshOverview();
-        switchSection('projects');
-      } catch (err) {
-        EW.toast(err.message, 'error');
-        btn.disabled = false;
-        btn.textContent = 'Publish Movie Project →';
-      }
-    });
+    renderProjects('ALL', '', null);
   }
 
-  // ================= 3. PROJECTS / PROJECT HISTORY =================
+  // ================= 3. CASTING PROJECTS & UNIFIED WORKSPACE =================
   let cachedProjects = [];
 
-  async function renderProjects(filter = 'ALL', genreFilter = '') {
+  async function renderProjects(filter = 'ALL', genreFilter = '', openProjectId = null) {
     showDashLoading('Loading casting projects...');
     try {
       const allProjects = await EW.api(`/api/dashboard/projects?filter=${encodeURIComponent(filter)}`);
       cachedProjects = allProjects;
+      if (openProjectId) {
+        const match = allProjects.find(x => Number(x.id) === Number(openProjectId));
+        if (match) {
+          renderProjectWorkspace(match);
+          return;
+        }
+      }
       const gLow = (genreFilter || '').trim().toLowerCase();
       const projects = gLow ? allProjects.filter(p => `${p.genre || ''} ${p.tags || ''}`.toLowerCase().includes(gLow)) : allProjects;
-    document.getElementById('dash-view').innerHTML = `
+      document.getElementById('dash-view').innerHTML = `
       <div class="dash-page-head">
         <div>
-          <h2>Casting Project Management</h2>
-          <p class="dash-sub">Edit briefs, publish/pause/close casting calls, promote reach, or review incoming applications.</p>
+          <h2>Casting Projects (From Production Houses)</h2>
+          <p class="dash-sub">Movies belong to Production Houses. Accepting a Face Request creates your working project here; pre-existing studio projects remain preserved with a Legacy tag.</p>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <label style="font-size:0.84rem; font-weight:700;">Status:</label>
-          <select id="proj-status-filter" class="form-select" style="width:155px;" onchange="renderProjectsFilter(this.value, document.getElementById('proj-genre-filter')?.value || '')">
-            <option value="ALL" ${filter === 'ALL' ? 'selected' : ''}>All Projects</option>
-            <option value="ACTIVE" ${filter === 'ACTIVE' ? 'selected' : ''}>Active (Published)</option>
+          <label style="font-size:0.84rem; font-weight:700;">Filter:</label>
+          <select id="proj-status-filter" class="form-select" style="width:210px;" onchange="renderProjectsFilter(this.value, document.getElementById('proj-genre-filter')?.value || '')">
+            <option value="ALL" ${filter === 'ALL' ? 'selected' : ''}>All Projects (Received + Legacy)</option>
+            <option value="FACE_REQUEST" ${filter === 'FACE_REQUEST' ? 'selected' : ''}>From Production House Only</option>
+            <option value="LEGACY_CC" ${filter === 'LEGACY_CC' ? 'selected' : ''}>Legacy Projects Only</option>
+            <option value="ACTIVE" ${filter === 'ACTIVE' ? 'selected' : ''}>Active / Call Published</option>
+            <option value="ACCEPTED" ${filter === 'ACCEPTED' ? 'selected' : ''}>Accepted (Pre-Call)</option>
             <option value="PAUSED" ${filter === 'PAUSED' ? 'selected' : ''}>Paused</option>
             <option value="CLOSED" ${filter === 'CLOSED' ? 'selected' : ''}>Closed</option>
-            <option value="PROMOTED" ${filter === 'PROMOTED' ? 'selected' : ''}>Promoted</option>
+            <option value="COMPLETED" ${filter === 'COMPLETED' ? 'selected' : ''}>Completed</option>
           </select>
           <select id="proj-genre-filter" class="form-select" style="width:165px;" onchange="renderProjectsFilter(document.getElementById('proj-status-filter')?.value || 'ALL', this.value)">
             <option value="">All Movie Genres</option>
             ${renderGenreOptions(genreFilter, false)}
           </select>
-          ${hasTeamPerm('MANAGE_PROJECTS') ? `<button type="button" onclick="switchSection('post-project')" class="btn btn-primary btn-sm">+ Post Casting Call</button>` : ''}
+          <button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm">Production Face Requests &rarr;</button>
         </div>
       </div>
-      ${projects.map(p => `
+      ${projects.map(p => {
+        const isFr = p.projectSource === 'FACE_REQUEST' || !!p.sourceFaceRequestId;
+        const wfLabel = String(p.workflowStatus || p.status || 'ACCEPTED').replace(/_/g, ' ');
+        return `
         <div class="card" style="padding:22px; margin-bottom:16px;">
           <div style="display:grid; grid-template-columns:1.7fr 0.85fr; gap:18px;">
             <div>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
-                <span class="badge ${EW_OPS.opBadge(p.status)}">${EW.esc(p.status)}</span>
+                <span class="badge ${isFr ? 'badge-approved' : 'badge-pending'}">${isFr ? 'From Production House' : 'Legacy (created by Casting Company)'}</span>
+                <span class="badge ${EW_OPS.opBadge(p.workflowStatus || p.status)}">${EW.esc(wfLabel)}</span>
                 <span class="badge badge-neutral">${EW.esc(p.projectType)}</span>
-                <span class="badge badge-neutral">${EW.esc(p.targetCategory)}</span>
                 ${p.projectLanguage ? `<span class="badge badge-neutral">${EW.esc(p.projectLanguage)}</span>` : ''}
-                ${p.genre ? `<span class="badge badge-neutral">${EW.esc(p.genre)}</span>` : ''}
-                ${p.projectStage ? `<span class="badge badge-pending">${EW.esc(p.projectStage)}</span>` : ''}
-                ${p.promoted ? '<span class="badge badge-showcase">★ PROMOTED</span>' : ''}
-                ${p.onlineAuditionEnabled ? '<span class="badge badge-approved">Online Auditions</span>' : ''}
-                ${p.requiresExternalInvestment
-                  ? `<span class="badge ${p.fundraisingApprovalStatus === 'APPROVED' ? 'badge-approved' : p.fundraisingApprovalStatus === 'REJECTED' ? 'badge-rejected' : 'badge-pending'}">Fundraising: ${EW.esc(p.fundraisingApprovalStatus || 'NOT_SUBMITTED')}</span>`
-                  : '<span class="badge badge-neutral">Self-Funded</span>'}
-                ${p.openForInvestment ? `<span class="badge badge-showcase">Investor Live · ${EW.formatInr(p.amountRaised)} / ${EW.formatInr(p.fundingGoal)}</span>` : ''}
+                ${p.updatedByProductionNotice ? '<span class="badge badge-showcase">Updated by Production Company</span>' : ''}
               </div>
-              <h3 style="font-size:1.3rem; margin-bottom:6px;">${EW.esc(p.projectTitle)}</h3>
+              <h3 style="font-size:1.3rem; margin-bottom:6px; cursor:pointer;" onclick="openProjectWorkspace(${p.id})">${EW.esc(p.projectTitle)}</h3>
               <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
-                Posted: ${EW.esc(p.postedDate)} &nbsp;|&nbsp; Apply By: ${EW.esc(p.lastDateToApply || p.expiryDate)} &nbsp;|&nbsp; Shoot: ${EW.esc(p.shootingStartDate || 'TBD')}
-                ${p.totalEstimatedBudget && !window.EW_TEAM_SCOPE?.isTeamMember ? ` &nbsp;|&nbsp; Est. Budget: <strong>${EW.formatInr(p.totalEstimatedBudget)}</strong>` : ''}
+                Received / Posted: ${EW.esc(p.postedDate)} &nbsp;|&nbsp; Auditions: ${EW.esc(p.auditionDate || 'TBD')} &nbsp;|&nbsp; Shoot: ${EW.esc(p.shootingStartDate || 'TBD')}
               </div>
               <p style="font-size:0.9rem; color:var(--text-body); margin-bottom:10px;">${EW.esc(p.projectDetails)}</p>
-              <div style="font-size:0.82rem; color:var(--text-muted);">
-                Banner: <strong style="color:var(--text-dark);">${EW.esc(p.productionHouseName || p.companyName)}</strong>
-                · Casting: <strong style="color:var(--text-dark);">${EW.esc(p.castingCompanyName || p.companyName)}</strong>
-                ${p.directorName ? ` · Director: <strong style="color:var(--text-dark);">${EW.esc(p.directorName)}</strong>` : ''}
-                ${p.companyVerified ? '<span class="blue-tick" style="width:15px; height:15px; font-size:9px; vertical-align:middle;">✓</span>' : ''}
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+                Production Company: <strong style="color:var(--text-dark);">${EW.esc(p.productionHouseName || 'Production House')}</strong>
+                ${p.productionHouseVerified ? '<span class="badge badge-approved" style="font-size:0.68rem; margin-left:4px;">✓ Verified PC</span>' : ''}
+                · Casting Studio: <strong style="color:var(--text-dark);">${EW.esc(p.castingCompanyName || p.companyName)}</strong>
               </div>
+              ${p.castingNotes ? `<div style="font-size:0.8rem; color:#fde68a; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.25); padding:6px 10px; border-radius:8px;">Studio Casting Notes: ${EW.esc(p.castingNotes)}</div>` : ''}
             </div>
-            <div style="border-left:1px solid var(--border-light); padding-left:18px; font-size:0.86rem;">
-              ${p.projectPosterPath ? `<img src="${EW.esc(p.projectPosterPath)}" style="width:100%; height:94px; object-fit:cover; border-radius:10px; margin-bottom:8px;">` : ''}
-              <strong>${EW.esc(p.targetCategory)} (${p.artistsRequiredCount || 1} needed)</strong>
-              <div style="color:var(--text-muted);">${EW.esc(p.targetGender)}, ${p.ageMin} - ${p.ageMax} Yrs · ${EW.esc(p.experienceLevel || 'Both')}</div>
-              <div style="color:var(--text-muted); margin-top:4px;">📍 ${EW.esc(p.location || 'Pan-India')} · ${EW.esc(p.auditionType || 'Online')}</div>
-              <div style="color:var(--crimson-dark); font-weight:700; margin-top:4px;">${EW.esc(p.paymentType || 'Paid')}: ${EW.esc(p.budget || 'Negotiable')} (${EW.esc(p.paymentBasis || 'Per project')})</div>
+            <div style="border-left:1px solid var(--border-light); padding-left:18px; font-size:0.85rem; display:flex; flex-direction:column; gap:6px;">
+              <strong>Project Pipeline Counts</strong>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.8rem;">
+                <div>Characters: <strong>${p.actingRequirementsCount || 0}</strong></div>
+                <div>Invites: <strong>${p.invitesCount || 0}</strong></div>
+                <div>Applications: <strong>${p.applicationsCount || 0}</strong></div>
+                <div>Shortlisted: <strong>${p.shortlistedCount || 0}</strong></div>
+                <div>Bookings: <strong>${p.bookingsCount || 0}</strong></div>
+                <div>Location: <strong>${EW.esc(p.location || 'TBD')}</strong></div>
+              </div>
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-light);">
-            ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `<button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-primary btn-sm">Applications (${p.applicationsCount})</button>` : ''}
-            ${hasTeamPerm('MANAGE_PROJECTS', 'SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS') ? `<button type="button" onclick="switchSection('cast-board', ${p.id})" class="btn btn-dark btn-sm">Cast Board &amp; Roles</button>` : ''}
-            <button type="button" onclick="openProjectBriefModal(${p.id})" class="btn btn-outline-dark btn-sm">Full Brief &amp; Media</button>
-            ${hasTeamPerm('MANAGE_PROJECTS') ? `
-              <button type="button" onclick="openEditProjectModal(${p.id})" class="btn btn-outline-dark btn-sm">✏️ Edit</button>
+            <button type="button" onclick="openProjectWorkspace(${p.id})" class="btn btn-primary btn-sm">Open Project Workspace</button>
+            ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `<button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-dark btn-sm">Applications (${p.applicationsCount || 0})</button>` : ''}
+            ${isFr && !['CANCELLED', 'REJECTED'].includes(String(p.workflowStatus || p.status || '').toUpperCase()) && hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal('', ${p.id})" class="btn btn-outline-dark btn-sm">+ Send Audition Request</button>` : ''}
+            ${isFr && p.sourceFaceRequestId ? (() => {
+              const cSt = String(p.castingCallPostStatus || 'DRAFT').toUpperCase();
+              if (cSt === 'LIVE') {
+                return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;color:#34d399;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.45);cursor:default;user-select:none;"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;box-shadow:0 0 6px #ef4444;"></span>Casting Call LIVE</span>`;
+              }
+              return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:700;color:#94a3b8;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.3);cursor:default;user-select:none;">Casting Call (${EW.esc(cSt)})</span>`;
+            })() : ''}
+            ${hasTeamPerm('MANAGE_PROJECTS') ? `<button type="button" onclick="openEditProjectModal(${p.id})" class="btn btn-outline-dark btn-sm">${isFr ? '📝 Casting Notes' : '✏️ Edit Legacy Project'}</button>` : ''}
+            ${!isFr && hasTeamPerm('MANAGE_PROJECTS') ? `
               ${p.status === 'ACTIVE'
                 ? `<button type="button" onclick="setProjectLifecycleStatus(${p.id}, 'PAUSED')" class="btn btn-outline-dark btn-sm">⏸ Pause</button>`
                 : `<button type="button" onclick="setProjectLifecycleStatus(${p.id}, 'ACTIVE')" class="btn btn-outline-dark btn-sm">▶ Publish</button>`}
-              ${p.status !== 'CLOSED'
-                ? `<button type="button" onclick="setProjectLifecycleStatus(${p.id}, 'CLOSED')" class="btn btn-outline-dark btn-sm">Close Call</button>` : ''}
-              ${p.status !== 'COMPLETED'
-                ? `<button type="button" onclick="setProjectLifecycleStatus(${p.id}, 'COMPLETED')" class="btn btn-outline-dark btn-sm">✓ Mark Completed</button>` : ''}
-              <button type="button" onclick="promoteProject(${p.id})" class="btn btn-outline-dark btn-sm">${p.promoted ? '✓ Promoted' : ((getPlanCaps().tierLevel || 3) < 2 ? '🔒 Promote (Pass 2+)' : (Number(state.overview?.company?.projectPromotionsRemaining || 0) <= 0 ? '★ Promote (0 left)' : '★ Promote'))}</button>
+              ${p.status !== 'CLOSED' ? `<button type="button" onclick="setProjectLifecycleStatus(${p.id}, 'CLOSED')" class="btn btn-outline-dark btn-sm">Close Call</button>` : ''}
             ` : ''}
-            <button type="button" onclick="openShareModal(${p.id}, '${EW.esc(p.projectTitle)}')" class="btn btn-outline-dark btn-sm">Share</button>
-            ${hasTeamPerm('INVESTOR_MODULE') ? `<button type="button" onclick="openInvestorPitchFromProject(${p.id})" class="btn btn-outline-dark btn-sm">💰 Fundraising &amp; Investors</button>` : ''}
-            ${hasTeamPerm('MANAGE_PROJECTS') ? `<button type="button" onclick="deleteProjectById(${p.id})" class="btn btn-outline-dark btn-sm" style="color:#9B1C1C; margin-left:auto;">🗑 Delete</button>` : ''}
           </div>
-        </div>`).join('') || '<div class="card" style="padding:36px; text-align:center;">No projects found in your assigned scope.</div>'}`;
+        </div>`;
+      }).join('') || '<div class="card" style="padding:36px; text-align:center;"><h3>No Casting Projects Yet</h3><p style="color:var(--text-muted);">Projects appear here automatically when you accept a Production House Face Request.</p><button type="button" class="btn btn-primary btn-sm" onclick="switchSection(\'face-requests\')">Open Production Face Requests &rarr;</button></div>'}`;
     } catch (err) {
       showDashError('Unable to Load Casting Projects', err);
     }
   }
   window.renderProjectsFilter = renderProjects;
 
+  window.openProjectWorkspace = async (pid) => {
+    if (!cachedProjects.length) cachedProjects = await EW.api('/api/dashboard/projects?filter=ALL');
+    const p = cachedProjects.find(x => Number(x.id) === Number(pid));
+    if (!p) { EW.toast('Project not found.', 'error'); return; }
+    renderProjectWorkspace(p);
+  };
+
+  function renderProjectWorkspace(p) {
+    const isFr = p.projectSource === 'FACE_REQUEST' || !!p.sourceFaceRequestId;
+    const wfLabel = String(p.workflowStatus || p.status || 'ACCEPTED').replace(/_/g, ' ');
+    const chars = p.characters || [];
+    document.getElementById('dash-view').innerHTML = `
+      <div class="dash-page-head">
+        <div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('projects')">&larr; Back to Casting Projects</button>
+            <span class="badge ${isFr ? 'badge-approved' : 'badge-pending'}">${isFr ? 'From Production House' : 'Legacy (created by Casting Company)'}</span>
+            <span class="badge ${EW_OPS.opBadge(p.workflowStatus || p.status)}">${EW.esc(wfLabel)}</span>
+            ${p.updatedByProductionNotice ? '<span class="badge badge-showcase">Updated by Production Company</span>' : ''}
+          </div>
+          <h2>${EW.esc(p.projectTitle)} <span style="font-size:0.9rem; font-weight:600; color:var(--text-muted);">(${EW.esc(p.projectType)})</span></h2>
+          <p class="dash-sub">Production Company: <strong>${EW.esc(p.productionHouseName || 'Production House')}</strong> ${p.productionHouseVerified ? '✓ Verified' : ''} · ${EW.esc(p.location || 'TBD')}</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${isFr ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal('', ${p.id})">+ Send Audition Request</button>` : ''}
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 14px; margin-bottom:16px; display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openProjectWorkspace(${p.id})">1. Details (Read-Only)</button>
+        ${isFr && p.sourceFaceRequestId ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.openTab(${p.sourceFaceRequestId}, 'casting-call')">2. Casting Call Post</button>` : ''}
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openProjectReqTracker(${p.id})">3. Audition Requests (${p.invitesCount || 0})</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="openProjectApplications(${p.id})">4. Applications (${p.applicationsCount || 0})</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openProjectAuditions(${p.id})">5. Auditions</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openProjectSelection(${p.id})">6. Shortlist (${p.shortlistedCount || 0})</button>
+        ${isFr && p.sourceFaceRequestId ? `
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.openTab(${p.sourceFaceRequestId}, 'shortlist')">7. Sent to Production</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.openTab(${p.sourceFaceRequestId}, 'confirmed')">8. Confirmed Actors</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.openTab(${p.sourceFaceRequestId}, 'finance')">9. Bookings &amp; Payments (${p.bookingsCount || 0})</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.openTab(${p.sourceFaceRequestId}, 'messages')">10. Messages</button>
+        ` : `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openProjectMessages(${p.id})">10. Messages</button>`}
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:18px; align-items:start;">
+        <div class="card" style="padding:22px;">
+          <h3 style="margin:0 0 8px;">Movie Details ${isFr ? '(Read-Only — Owned by Production Company)' : '(Legacy Project)'}</h3>
+          <p style="font-size:0.9rem; color:var(--text-body); margin:0 0 12px;">${EW.esc(p.projectDetails || p.storyline || 'No synopsis provided.')}</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.84rem; margin-bottom:16px;">
+            <div><span style="color:var(--text-muted);">Language:</span> <strong>${EW.esc(p.projectLanguage || '—')}</strong></div>
+            <div><span style="color:var(--text-muted);">Location:</span> <strong>${EW.esc(p.location || '—')}</strong></div>
+            <div><span style="color:var(--text-muted);">Audition Dates:</span> <strong>${EW.esc(p.auditionDate || 'TBD')} – ${EW.esc(p.lastDateToApply || 'TBD')}</strong></div>
+            <div><span style="color:var(--text-muted);">Shoot Dates:</span> <strong>${EW.esc(p.shootingStartDate || 'TBD')} – ${EW.esc(p.shootingEndDate || 'TBD')}</strong></div>
+          </div>
+
+          <h4 style="margin:14px 0 8px;">Characters &amp; Requirements (${chars.length})</h4>
+          ${chars.length ? chars.map(ch => `
+            <div style="padding:10px 12px; border:1px solid var(--border-light); border-radius:10px; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+                <strong>${EW.esc(ch.characterName)}</strong>
+                <span class="badge badge-neutral">${ch.artistsRequiredCount || 1} needed · ${EW.esc(ch.genderPreference || 'Any')} · Age ${ch.ageMin || 18}-${ch.ageMax || 45}</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">${EW.esc(ch.description || 'No description')} ${ch.requiredSkills ? `· Skills: ${EW.esc(ch.requiredSkills)}` : ''}</div>
+            </div>`).join('') : `<p style="color:var(--text-muted); font-size:0.84rem;">Target role: ${EW.esc(p.targetCategory || 'Actor')} (${EW.esc(p.targetGender || 'Any')}, ${p.ageMin || 18}-${p.ageMax || 45})</p>`}
+        </div>
+
+        <div class="card" style="padding:22px;">
+          <h3 style="margin:0 0 8px;">Studio Casting Notes</h3>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">Your internal studio casting notes (movie details above remain read-only from the Production Company).</p>
+          <form id="proj-casting-notes-form" style="display:flex; flex-direction:column; gap:10px;">
+            <textarea name="castingNotes" class="form-textarea" rows="5" placeholder="Add internal studio casting notes, shortlist strategy, or venue notes...">${EW.esc(p.castingNotes || '')}</textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Save Casting Notes</button>
+          </form>
+        </div>
+      </div>`;
+
+    document.getElementById('proj-casting-notes-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        const notes = ev.target.castingNotes.value;
+        await EW.api(`/api/dashboard/projects/${p.id}/casting-notes`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ castingNotes: notes })
+        });
+        EW.toast('Casting notes saved!');
+        p.castingNotes = notes;
+      } catch (err) { EW.toast(err.message, 'error'); }
+    });
+  }
+  window.renderProjectWorkspace = renderProjectWorkspace;
+
   window.openEditProjectModal = async (pid) => {
     if (!cachedProjects.length) cachedProjects = await EW.api('/api/dashboard/projects?filter=ALL');
-    const p = cachedProjects.find(x => x.id === pid);
+    const p = cachedProjects.find(x => Number(x.id) === Number(pid));
     if (!p) return;
-    document.getElementById('am-title').textContent = `Edit Project — ${p.projectTitle}`;
+    const isFr = p.projectSource === 'FACE_REQUEST' || !!p.sourceFaceRequestId;
+    if (isFr) {
+      document.getElementById('am-title').textContent = `Studio Casting Notes — ${p.projectTitle}`;
+      document.getElementById('am-body').innerHTML = `
+        <div class="card" style="padding:12px 14px; margin-bottom:14px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); font-size:0.84rem;">
+          <strong>Read-Only Production Company Movie:</strong> Movie title, synopsis, language, shoot dates, and characters belong to <strong>${EW.esc(p.productionHouseName || 'Production House')}</strong> and cannot be edited by the Casting Company.
+        </div>
+        <form id="edit-fr-notes-form" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="form-label">Studio Casting Notes</label>
+            <textarea name="castingNotes" class="form-textarea" rows="4" placeholder="Add internal studio notes or casting instructions...">${EW.esc(p.castingNotes || '')}</textarea>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" onclick="closeArtistModal()" class="btn btn-outline-dark btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Casting Notes</button>
+          </div>
+        </form>`;
+      document.getElementById('artist-modal').classList.add('open');
+      document.getElementById('edit-fr-notes-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          await EW.api(`/api/dashboard/projects/${pid}/casting-notes`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ castingNotes: ev.target.castingNotes.value })
+          });
+          closeArtistModal();
+          EW.toast('Casting notes updated!');
+          renderProjects();
+        } catch (err) { EW.toast(err.message, 'error'); }
+      });
+      return;
+    }
+    document.getElementById('am-title').textContent = `Edit Legacy Project — ${p.projectTitle}`;
     document.getElementById('am-body').innerHTML = `
       <form id="edit-proj-form" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div style="grid-column:span 2;">
@@ -2275,24 +1962,11 @@
     const tabList = ['ALL', 'APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INVITED', 'AUDITION_COMPLETED', 'SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONFIRMED', 'REJECTED', 'BACKUPS'];
 
     document.getElementById('dash-view').innerHTML = `
-      <div class="split-2">
-        <div class="filter-panel">
-          <h3 style="margin-bottom:12px;">Casting Projects</h3>
-          ${projects.map(p => `
-            <div onclick="selectAppProject(${p.id})" style="padding:12px; border-radius:12px; margin-bottom:8px; cursor:pointer; border:1px solid ${active && active.id === p.id ? 'var(--crimson)' : 'var(--border-light)'}; background:${active && active.id === p.id ? 'var(--crimson-soft)' : '#FFF'};">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                <strong style="font-size:0.86rem;">${EW.esc(p.projectTitle)}</strong>
-                <span class="badge badge-rejected">${p.applicationsCount}</span>
-              </div>
-              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${EW.esc(p.status)} · ${EW.esc(p.postedDate)}</div>
-            </div>`).join('') || '<p style="color:var(--text-muted); font-size:0.86rem;">No projects created yet.</p>'}
-        </div>
-
-        <div>
+      <div>
           <div style="background:linear-gradient(90deg, #16151E, #321C2A); color:#FFFFFF; border-radius:16px; padding:18px 22px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div>
-              <div style="font-size:0.72rem; color:var(--gold); font-weight:800;">APPLICATION PIPELINE &amp; PANEL REVIEWS</div>
-              <div style="font-size:1.15rem; font-weight:800;">${active ? EW.esc(active.projectTitle) : 'No Active Project'}</div>
+              <div style="font-size:0.72rem; color:var(--gold); font-weight:800;">REQUESTS RECEIVED</div>
+              <div style="font-size:1.15rem; font-weight:800;">${active ? EW.esc(active.projectTitle) : 'All Casting Projects'}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" onclick="switchSection('selection')" class="btn btn-outline-light btn-sm">Compare / Final Cast</button>
@@ -2301,41 +1975,82 @@
             </div>
           </div>
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
-            <input class="form-control" style="max-width:200px;" placeholder="Search actor/influencer..." value="${EW.esc(state.appQuery)}" onchange="setAppQuery(this.value)">
-            <select class="form-select" style="width:205px;" onchange="setAppFilter('appProfType', this.value)">
-              ${renderProfessionalTypeOptions(state.appProfType)}
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <select class="form-select" style="width:240px;" onchange="selectAppProject(this.value ? Number(this.value) : null)" aria-label="Filter by Casting Project">
+              <option value="" ${!active ? 'selected' : ''}>All Casting Projects</option>
+              ${projects.map(p => `<option value="${p.id}" ${active && active.id === p.id ? 'selected' : ''}>${EW.esc(p.projectTitle)} (${p.applicationsCount})</option>`).join('')}
             </select>
-            <select class="form-select" style="width:165px;" onchange="setAppRole(this.value)">
-              <option value="ALL">All Roles</option>
-              ${(data.roles || []).map(r => `<option value="${EW.esc(r)}" ${state.appRole === r ? 'selected' : ''}>${EW.esc(r)}</option>`).join('')}
-            </select>
-            <input type="number" class="form-control" style="width:88px;" placeholder="Age min" value="${EW.esc(state.appAgeMin)}" onchange="setAppFilter('appAgeMin', this.value)">
-            <input type="number" class="form-control" style="width:88px;" placeholder="Age max" value="${EW.esc(state.appAgeMax)}" onchange="setAppFilter('appAgeMax', this.value)">
-            <input class="form-control" style="max-width:130px;" placeholder="Language..." value="${EW.esc(state.appLanguage)}" onchange="setAppFilter('appLanguage', this.value)">
-            <input class="form-control" style="max-width:130px;" placeholder="Location..." value="${EW.esc(state.appLocation)}" onchange="setAppFilter('appLocation', this.value)">
-            <select class="form-select" style="width:140px;" onchange="setAppFilter('appExperience', this.value)">
-              <option value="">Any Exp</option>
-              ${['Fresher', 'Beginner', 'Intermediate', 'Experienced', 'Celebrity'].map(e => `<option value="${e}" ${state.appExperience === e ? 'selected' : ''}>${e}</option>`).join('')}
-            </select>
-            <select class="form-select" style="width:150px;" onchange="setAppSort(this.value)">
-              <option value="RELEVANCE" ${state.appSort === 'RELEVANCE' ? 'selected' : ''}>Sort: Recent</option>
-              <option value="POPULAR" ${state.appSort === 'POPULAR' ? 'selected' : ''}>Sort: Most Viewed</option>
-            </select>
-            <button type="button" class="btn btn-outline-dark btn-sm" onclick="clearAppFilters()">Clear</button>
+            <button type="button" class="btn btn-outline-dark btn-sm"
+              onclick="const p=document.getElementById('apps-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
+          </div>
+          <div id="apps-filter-panel" class="card" style="display:none; padding:14px 16px; margin-bottom:14px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
+              <input class="form-control" style="max-width:200px;" placeholder="Search actor/influencer..." value="${EW.esc(state.appQuery)}" onchange="setAppQuery(this.value)">
+              <select class="form-select" style="width:205px;" onchange="setAppFilter('appProfType', this.value)">
+                ${renderProfessionalTypeOptions(state.appProfType)}
+              </select>
+              <select class="form-select" style="width:165px;" onchange="setAppRole(this.value)">
+                <option value="ALL">All Roles</option>
+                ${(data.roles || []).map(r => `<option value="${EW.esc(r)}" ${state.appRole === r ? 'selected' : ''}>${EW.esc(r)}</option>`).join('')}
+              </select>
+              <input type="number" class="form-control" style="width:88px;" placeholder="Age min" value="${EW.esc(state.appAgeMin)}" onchange="setAppFilter('appAgeMin', this.value)">
+              <input type="number" class="form-control" style="width:88px;" placeholder="Age max" value="${EW.esc(state.appAgeMax)}" onchange="setAppFilter('appAgeMax', this.value)">
+              <input class="form-control" style="max-width:130px;" placeholder="Language..." value="${EW.esc(state.appLanguage)}" onchange="setAppFilter('appLanguage', this.value)">
+              <input class="form-control" style="max-width:130px;" placeholder="Location..." value="${EW.esc(state.appLocation)}" onchange="setAppFilter('appLocation', this.value)">
+              <select class="form-select" style="width:140px;" onchange="setAppFilter('appExperience', this.value)">
+                <option value="">Any Exp</option>
+                ${['Fresher', 'Beginner', 'Intermediate', 'Experienced', 'Celebrity'].map(e => `<option value="${e}" ${state.appExperience === e ? 'selected' : ''}>${e}</option>`).join('')}
+              </select>
+              <select class="form-select" style="width:150px;" onchange="setAppSort(this.value)">
+                <option value="RELEVANCE" ${state.appSort === 'RELEVANCE' ? 'selected' : ''}>Sort: Recent</option>
+                <option value="POPULAR" ${state.appSort === 'POPULAR' ? 'selected' : ''}>Sort: Most Viewed</option>
+              </select>
+              <button type="button" class="btn btn-outline-dark btn-sm" onclick="clearAppFilters()">Clear</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${tabList.map(t => `
+                <button class="btn btn-sm ${state.appTab === t ? 'btn-dark' : 'btn-outline-dark'}" onclick="setAppTab('${t}')">
+                  ${t === 'ALL' ? 'ALL' : t.replace(/_/g, ' ').replace(/\b\w/g, c => c)} (${counts[t] ?? 0})
+                </button>`).join('')}
+            </div>
           </div>
 
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
-            ${tabList.map(t => `
-              <button class="btn btn-sm ${state.appTab === t ? 'btn-dark' : 'btn-outline-dark'}" onclick="setAppTab('${t}')">
-                ${t === 'ALL' ? 'ALL' : t.replace(/_/g, ' ').replace(/\b\w/g, c => c)} (${counts[t] ?? 0})
-              </button>`).join('')}
+          <div style="display:grid; gap:10px;">
+            ${apps.map(item => {
+              const a = item.artist || {};
+              const st = String(item.status || 'APPLIED').toUpperCase();
+              const lockedPre = new Set(['SELECTED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED', 'CONFIRMED']).has(st);
+              return `
+              <div class="card" style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:12px; min-width:260px; flex:1;">
+                  <input type="checkbox" class="artist-check" onchange="toggleArtistCheck(${a.id}, this.checked)" ${state.selectedArtistIds.has(a.id) ? 'checked' : ''} style="flex-shrink:0;">
+                  <img src="${EW.safeImg(a.avatarUrl, a.fullName)}" alt="${EW.esc(a.fullName)}" onclick="viewArtistPortfolio(${a.id})" style="width:56px; height:56px; border-radius:12px; object-fit:cover; object-position:center top; cursor:pointer; flex-shrink:0; border:1px solid var(--border-light);">
+                  <div style="min-width:0; flex:1;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong onclick="viewArtistPortfolio(${a.id})" style="font-size:0.98rem; cursor:pointer; color:#f8fafc;">${EW.esc(a.fullName)}</strong>
+                      <span class="badge ${EW.badgeClass(st)}">${EW.esc(st.replace(/_/g, ' '))}</span>
+                      <span class="badge badge-neutral">${EW.esc(a.category || 'Actor')}</span>
+                      ${a.profileVerified ? '<span class="badge badge-approved">✓ Verified</span>' : ''}
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">
+                      <span>Project: <strong style="color:#e2e8f0;">${EW.esc(item.projectTitle || (active ? active.projectTitle : '—'))}</strong></span>
+                      <span>Role: <strong style="color:#34d399;">${EW.esc(item.assignedRole || item.roleName || '—')}</strong></span>
+                      <span>${EW.esc(a.city || '—')} · ${a.age || '—'} yrs</span>
+                    </div>
+                    ${item.internalComment ? `<div style="font-size:0.77rem; color:#cbd5e1; margin-top:3px; font-style:italic;">"${EW.esc(item.internalComment)}"</div>` : ''}
+                  </div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="openAppReviewModal(${item.applicationId})">Review / Rate</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SHORTLISTED')" ${lockedPre ? 'disabled' : ''}>Shortlist</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SELECTED')">Select</button>
+                  <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openSendOfferModal({applicationId:${item.applicationId}, artistName:'${EW.esc(a.fullName)}', projectTitle:'${EW.esc(item.projectTitle || (active ? active.projectTitle : ''))}', assignedRole:'${EW.esc(item.assignedRole || item.roleName || '')}'})">Offer</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171;" onclick="quickAppStatus(${item.applicationId}, 'REJECTED')">Reject</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="viewArtistPortfolio(${a.id})">Portfolio</button>
+                </div>
+              </div>`;
+            }).join('') || '<div class="card" style="padding:28px; text-align:center;">No applications matched in this tab.</div>'}
           </div>
-
-          <div class="artists-grid">
-            ${apps.map(item => renderArtistCard(item.artist, item)).join('') || '<div class="card" style="grid-column:1 / -1; padding:28px; text-align:center;">No applications matched in this tab.</div>'}
-          </div>
-        </div>
       </div>`;
     } catch (err) {
       showDashError('Unable to Load Applications', err);
@@ -2875,41 +2590,73 @@
       const data = await EW.api(`/api/dashboard/folders?${qs}`);
 
     document.getElementById('dash-view').innerHTML = `
-      <div class="split-2">
-        <div class="filter-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3>MY ARTISTS</h3>
-            <button type="button" onclick="promptNewFolder()" class="btn btn-primary btn-sm">+ Folder</button>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="margin:0 0 2px; font-size:1.25rem;">My Saved Artists</h2>
+            <p class="dash-sub" style="margin:0;">Manage saved artist folders and send audition requests directly to saved talent.</p>
           </div>
-          <div class="folder-item ${state.myFolderId === 0 ? 'active' : ''}" onclick="selectMyFolder(0)">
-            <span>📁 All Artists</span><span>${data.totalSaved}</span>
-          </div>
-          ${data.folders.map(f => `
-            <div class="folder-item ${state.myFolderId === f.id ? 'active' : ''}" onclick="selectMyFolder(${f.id})">
-              <span>📂 ${EW.esc(f.folderName)}</span>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <span>${f.count}</span>
-                <button type="button" onclick="event.stopPropagation(); deleteFolder(${f.id})" style="border:none; background:transparent; cursor:pointer; color:var(--text-muted);">🗑</button>
-              </div>
-            </div>`).join('')}
-        </div>
-
-        <div>
-          <div class="card" style="padding:14px 18px; margin-bottom:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <select id="my-prof-filter" class="form-select" style="width:215px;">
-              ${renderProfessionalTypeOptions(professionalType)}
-            </select>
-            <select id="my-cat-filter" class="form-select" style="width:180px;">
-              ${['All', 'Actor', 'Influencer', 'Model', 'Singer', 'Dancer', 'Voice-over Artist', 'Photographer'].map(c =>
-                `<option ${category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-            <input id="my-city-filter" class="form-control" style="width:180px;" value="${EW.esc(city)}" placeholder="Filter by location">
-            <button type="button" onclick="applyMyArtistsFilter()" class="btn btn-dark btn-sm">FILTER</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="promptNewFolder()" class="btn btn-primary btn-sm">+ New Folder</button>
             <button type="button" onclick="downloadSelectedExcel()" class="btn btn-outline-dark btn-sm">Download Excel</button>
           </div>
-          <div class="artists-grid">
-            ${data.artists.map(a => renderArtistCard(a)).join('') || '<div class="card" style="grid-column:1 / -1; padding:28px; text-align:center;">No shortlisted artists in this folder yet.</div>'}
-          </div>
+        </div>
+
+        <div class="card" style="padding:12px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-sm ${state.myFolderId === 0 ? 'btn-primary' : 'btn-outline-dark'}" onclick="selectMyFolder(0)">
+            📁 All Artists (${data.totalSaved})
+          </button>
+          ${data.folders.map(f => `
+            <span style="display:inline-flex; align-items:center; gap:2px;">
+              <button type="button" class="btn btn-sm ${state.myFolderId === f.id ? 'btn-primary' : 'btn-outline-dark'}" onclick="selectMyFolder(${f.id})">
+                📂 ${EW.esc(f.folderName)} (${f.count})
+              </button>
+              <button type="button" title="Delete folder" onclick="event.stopPropagation(); deleteFolder(${f.id})" style="border:none; background:transparent; cursor:pointer; color:#94a3b8; font-size:0.85rem; padding:2px 4px;">✕</button>
+            </span>`).join('')}
+        </div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline-dark btn-sm"
+            onclick="const p=document.getElementById('my-artists-filter-panel');const open=p.style.display==='none';p.style.display=open?'flex':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
+        </div>
+        <div id="my-artists-filter-panel" class="card" style="display:none; padding:12px 16px; gap:10px; align-items:center; flex-wrap:wrap;">
+          <select id="my-prof-filter" class="form-select" style="flex:1; min-width:190px; max-width:240px;">
+            ${renderProfessionalTypeOptions(professionalType)}
+          </select>
+          <select id="my-cat-filter" class="form-select" style="flex:1; min-width:160px; max-width:200px;">
+            ${['All', 'Actor', 'Influencer', 'Model', 'Singer', 'Dancer', 'Voice-over Artist', 'Photographer'].map(c =>
+              `<option ${category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+          <input id="my-city-filter" class="form-control" style="flex:1; min-width:170px; max-width:220px;" value="${EW.esc(city)}" placeholder="Filter by location...">
+          <button type="button" onclick="applyMyArtistsFilter()" class="btn btn-dark btn-sm">Apply Filter</button>
+        </div>
+
+        <div style="display:grid; gap:10px;">
+          ${(data.artists || []).map(a => `
+            <div class="card" style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:12px; min-width:260px; flex:1;">
+                <input type="checkbox" class="artist-check" onchange="toggleArtistCheck(${a.id}, this.checked)" ${state.selectedArtistIds.has(a.id) ? 'checked' : ''} style="flex-shrink:0;">
+                <img src="${EW.safeImg(a.avatarUrl, a.fullName)}" alt="${EW.esc(a.fullName)}" onclick="viewArtistPortfolio(${a.id})" style="width:56px; height:56px; border-radius:12px; object-fit:cover; object-position:center top; cursor:pointer; flex-shrink:0; border:1px solid var(--border-light);">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong onclick="viewArtistPortfolio(${a.id})" style="font-size:0.98rem; cursor:pointer; color:#f8fafc;">${EW.esc(a.fullName)}</strong>
+                    <span class="badge badge-neutral">${EW.esc(a.category || 'Actor')}</span>
+                    ${a.profileVerified ? '<span class="badge badge-approved">✓ Verified</span>' : ''}
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <span>📍 ${EW.esc(a.city || '—')}</span>
+                    <span>${a.age || '—'} yrs</span>
+                    ${a.expertise ? `<span>${EW.esc(a.expertise)}</span>` : ''}
+                    ${a.languages ? `<span>${EW.esc(a.languages)}</span>` : ''}
+                  </div>
+                  ${a.skills ? `<div style="font-size:0.76rem; color:#94a3b8; margin-top:3px;">Skills: ${EW.esc(a.skills)}</div>` : ''}
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal(${a.id})">+ Send Audition Request</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" onclick="viewArtistPortfolio(${a.id})">View Portfolio</button>
+              </div>
+            </div>`).join('') || '<div class="card" style="padding:28px; text-align:center; color:var(--text-muted);">No saved artists in this folder yet. Save artists from Explore Artist.</div>'}
         </div>
       </div>`;
     } catch (err) {

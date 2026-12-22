@@ -306,12 +306,12 @@
             <h2>Character Breakdown &amp; Cast Board</h2>
             <p class="dash-sub">Define character roles and drag shortlisted actors onto role slots.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('post-project')">+ Create Movie Project</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('face-requests')">Incoming Face Requests &rarr;</button>
         </div>
         <div class="card" style="padding:40px; text-align:center;">
-          <h3 style="margin-bottom:8px;">No Movie Projects Yet</h3>
-          <p style="color:var(--text-muted); margin-bottom:16px;">Create your first movie project to start adding Lead, Villain, Comedian, and supporting character slots.</p>
-          <button type="button" class="btn btn-primary" onclick="switchSection('post-project')">+ Post Casting Call</button>
+          <h3 style="margin-bottom:8px;">No Accepted Projects Yet</h3>
+          <p style="color:var(--text-muted); margin-bottom:16px;">Projects appear automatically when you accept a Face Request from a Production House.</p>
+          <button type="button" class="btn btn-primary" onclick="switchSection('face-requests')">Open Incoming Face Requests &rarr;</button>
         </div>`;
       return;
     }

@@ -7631,6 +7631,7 @@
             navBadge.hidden = count === 0;
         }
         renderMyPayments();
+        window.ACTOR_FACE_PAYMENTS?.render?.().catch(() => {});
         if (showFeedback) showToast('Payments ledger refreshed.');
     }
 

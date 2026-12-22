@@ -55,6 +55,8 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
     @Autowired private SubscriptionPlanRepository subscriptionPlanRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
+    @Autowired private ProductionHouseRepository productionHouseRepository;
+    @Autowired private ProductionProjectRepository productionProjectRepository;
     @Autowired private CastingPitchProfileRepository pitchProfileRepository;
     @Autowired private PasswordService passwordService;
 
@@ -67,31 +69,23 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
         return HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private CastingProject createOpenProject(CastingCompany studio, String title) {
-        CastingProject p = new CastingProject();
-        p.setCompanyId(studio.getId());
+    private ProductionProject createOpenProject(ProductionHouse ph, String title) {
+        ProductionProject p = new ProductionProject();
+        p.setProductionHouse(ph);
         p.setProjectTitle(title);
-        p.setProjectType("Thriller");
+        p.setProjectType("Feature Film");
         p.setGenre("Thriller");
-        p.setProductionHouseName(studio.getCompanyName());
-        p.setCastingCompanyName(studio.getCompanyName());
         p.setProjectDetails("Confidential synopsis & financial breakdown");
         p.setLogline("Public summary logline for " + title);
         p.setProjectLanguage("Hindi");
         p.setProductionStage("Pre-production");
-        p.setProjectStage("Pre-production");
-        p.setTargetCategory("Actor");
-        p.setRequiresExternalInvestment(true);
         p.setOpenForInvestment(true);
         p.setFundraisingApprovalStatus("APPROVED");
-        p.setInvestmentVisibility("PUBLIC");
         p.setTotalEstimatedBudget(new BigDecimal("10000000"));
         p.setFundingGoal(new BigDecimal("4000000"));
-        p.setRequiredInvestmentAmount(new BigDecimal("4000000"));
         p.setExpectedReturns("22% IRR + Streaming Rev Share");
-        p.setEquityOrRevShareTerms("22% Equity");
-        p.setPitchDeckUrl("https://example.org/decks/" + title.replaceAll("\\s+", "_") + ".pdf");
-        return castingProjectRepository.save(p);
+        p.setProposedTerms("22% Equity");
+        return productionProjectRepository.save(p);
     }
 
     @Test
@@ -126,43 +120,49 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andReturn();
         MockHttpSession invSession = (MockHttpSession) invLogin.getRequest().getSession(false);
 
-        // Approved studio + 4 open projects
-        CastingCompany studio = new CastingCompany();
-        studio.setRepresentativeName("Studio Rep " + suffix);
-        studio.setOrganizationType("Production House");
-        studio.setCompanyName("Nakshatra Studios " + suffix);
-        studio.setCompanyLogoPath("/uploads/logos/test.png");
-        studio.setCompanyEmail("cast-tier-" + suffix + "@example.org");
-        studio.setContactNumber("+91 9845098450");
-        studio.setPasswordHash(passwordService.hash("Secret123!"));
-        studio.setCompanyAddress("Mumbai");
-        studio.setCity("Mumbai");
-        studio.setState("Maharashtra");
-        studio.setCountry("India");
-        studio.setCompanyDescription("Film production studio");
-        studio.setAccountStatus("Approved");
-        studio.setVerifiedBadge(true);
-        studio.setSubscriptionActive(true);
-        studio.setSubscriptionExpiry(LocalDate.now().plusDays(30));
-        studio.setActivePassCode("PASS_3_SUBSCRIPTION");
-        studio = castingCompanyRepository.save(studio);
+        // Approved Production House + 4 open projects
+        String phEmail = "ph-tier-" + suffix + "@example.org";
+        UserAccount phUser = new UserAccount("PH Rep " + suffix, phEmail, passwordService.hash("Secret123!"), UserRole.PRODUCTION_HOUSE);
+        phUser.setVerificationStatus(VerificationStatus.APPROVED);
+        phUser.setOrganizationName("Nakshatra Studios " + suffix);
+        phUser = userAccountRepository.save(phUser);
+        ProductionHouse ph = new ProductionHouse();
+        ph.setUserAccount(phUser);
+        ph.setCompanyName("Nakshatra Studios " + suffix);
+        ph.setCompanyType("Private Limited");
+        ph.setYearEstablished(2020);
+        ph.setRegisteredOfficeAddress("Mumbai");
+        ph.setCity("Mumbai");
+        ph.setState("Maharashtra");
+        ph.setOfficialEmail(phEmail);
+        ph.setPhoneNumber("+91 9845098450");
+        ph.setWhatsappNumber("+91 9845098450");
+        ph.setContactPersonName("PH Rep " + suffix);
+        ph.setContactPersonDesignation("Producer");
+        ph.setContactPersonMobile("+91 9845098450");
+        ph.setContactPersonEmail(phEmail);
+        ph.setVerificationStatus("APPROVED");
+        ph.setVerifiedBadge(true);
+        ph.setTermsAccepted(true);
+        ph.setNoActorFeeDeclared(true);
+        ph = productionHouseRepository.save(ph);
 
-        MvcResult castLogin = mockMvc.perform(post("/api/auth/login")
+        MvcResult phLogin = mockMvc.perform(post("/api/auth/production-house/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + studio.getCompanyEmail() + "\",\"password\":\"Secret123!\",\"portal\":\"COMPANY\"}"))
+                        .content("{\"email\":\"" + phEmail + "\",\"password\":\"Secret123!\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
-        MockHttpSession castSession = (MockHttpSession) castLogin.getRequest().getSession(false);
+        MockHttpSession phSession = (MockHttpSession) phLogin.getRequest().getSession(false);
 
-        CastingProject p1 = createOpenProject(studio, "Project One " + suffix);
-        CastingProject p2 = createOpenProject(studio, "Project Two " + suffix);
-        CastingProject p3 = createOpenProject(studio, "Project Three " + suffix);
-        CastingProject p4 = createOpenProject(studio, "Project Four " + suffix);
+        ProductionProject p1 = createOpenProject(ph, "Project One " + suffix);
+        ProductionProject p2 = createOpenProject(ph, "Project Two " + suffix);
+        ProductionProject p3 = createOpenProject(ph, "Project Three " + suffix);
+        ProductionProject p4 = createOpenProject(ph, "Project Four " + suffix);
 
-        // Seed Admin-approved Section 42 Pitch Profile for the studio (required alongside project fundraising approval)
+        // Seed Admin-approved Section 42 Pitch Profile for the Production House
         CastingPitchProfile approvedPitchProfile = new CastingPitchProfile();
-        approvedPitchProfile.setCastingCompanyId(studio.getId());
-        approvedPitchProfile.setProjectId(p1.getId());
+        approvedPitchProfile.setProductionHouseId(ph.getId());
+        approvedPitchProfile.setProductionProjectId(p1.getId());
         approvedPitchProfile.setFinancialYear(com.example.demo.service.FundraisingComplianceService.currentFinancialYear());
         approvedPitchProfile.setIncorporationCertificateUrl("https://docs.example.org/incorp-" + suffix + ".pdf");
         approvedPitchProfile.setRegisteredValuerReportUrl("https://docs.example.org/valuer-" + suffix + ".pdf");
@@ -276,29 +276,29 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(jsonPath("$.subscription.subscriptionTier").value("ENTERPRISE"))
                 .andExpect(jsonPath("$.analytics.unlocked").value(true));
 
-        // Casting Company requests list puts PRO/HIGH priority request at top before FREE/NORMAL requests & can accept/respond directly
-        MvcResult castReqs = mockMvc.perform(get("/api/dashboard/investments/requests").session(castSession))
+        // Production House requests list puts PRO/HIGH priority request at top before FREE/NORMAL requests & can accept/respond directly
+        MvcResult castReqs = mockMvc.perform(get("/api/production-house/investments/requests").session(phSession))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode reqList = objectMapper.readTree(castReqs.getResponse().getContentAsString());
         assertEquals("HIGH", reqList.get(0).get("priorityLevel").asString());
         long incomingReqId = reqList.get(0).get("requestId").asLong();
-        mockMvc.perform(post("/api/dashboard/investments/requests/" + incomingReqId + "/respond").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/requests/" + incomingReqId + "/respond").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"ACCEPT\",\"note\":\"Proceeding with diligence\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.request.status").value("ACCEPTED"));
 
-        // 6. Brand Promotion / Spotlight Boost for Casting Project (7D ₹1,499) + Investor (30D ₹4,999)
-        MvcResult projPromoOrder = mockMvc.perform(post("/api/payments/create-order").session(castSession)
+        // 6. Brand Promotion / Spotlight Boost for Production Project (7D ₹1,499) + Investor (30D ₹4,999)
+        MvcResult projPromoOrder = mockMvc.perform(post("/api/payments/create-order").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":1,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"BRAND_PROMOTION\",\"targetType\":\"CASTING_PROJECT\",\"projectId\":" + p2.getId() + ",\"packageCode\":\"SPOTLIGHT_7D\"}}"))
+                        .content("{\"amount\":1,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"BRAND_PROMOTION\",\"targetType\":\"PRODUCTION_PROJECT\",\"projectId\":" + p2.getId() + ",\"packageCode\":\"SPOTLIGHT_7D\"}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountInr").value(1499.0))
                 .andReturn();
         String pPromoOid = objectMapper.readTree(projPromoOrder.getResponse().getContentAsString()).get("orderId").asString();
         String pPromoPid = "pay_promo_proj_" + suffix;
-        mockMvc.perform(post("/api/payments/verify").session(castSession)
+        mockMvc.perform(post("/api/payments/verify").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"razorpay_order_id\":\"" + pPromoOid + "\",\"razorpay_payment_id\":\"" + pPromoPid
                                 + "\",\"razorpay_signature\":\"" + hmacHex(pPromoOid + "|" + pPromoPid, TEST_SECRET) + "\"}"))
@@ -313,7 +313,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
         assertEquals(p2.getId().longValue(), mpJson.get(0).get("projectId").asLong());
         assertTrue(mpJson.get(0).get("isPromoted").asBoolean());
 
-        // Investor 30-Day Brand Promotion (₹4,999) floats investor to top of Casting Company directory
+        // Investor 30-Day Brand Promotion (₹4,999) floats investor to top of Production House directory
         MvcResult invPromoOrder = mockMvc.perform(post("/api/payments/create-order").session(invSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":1,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"BRAND_PROMOTION\",\"targetType\":\"INVESTOR\",\"packageCode\":\"PROMO_30D\"}}"))
@@ -329,28 +329,25 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fulfillmentResult.isPromoted").value(true));
 
-        MvcResult dirRes = mockMvc.perform(get("/api/dashboard/investments/investors").session(castSession))
+        MvcResult dirRes = mockMvc.perform(get("/api/production-house/investments/investors").session(phSession))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode dirJson = objectMapper.readTree(dirRes.getResponse().getContentAsString());
         assertEquals(investor.getId().longValue(), dirJson.get(0).get("investorUserId").asLong());
         assertTrue(dirJson.get(0).get("isPromoted").asBoolean());
 
-        // 7. Fundraising Request submission works even when project starts with requiresExternalInvestment=false & Admin queue receives it with requestCode + castingCompanyName
-        CastingProject draftProj = new CastingProject();
-        draftProj.setCompanyId(studio.getId());
+        // 7. Fundraising Request submission works even when project starts unflagged & Admin queue receives it with requestCode + productionHouseName
+        ProductionProject draftProj = new ProductionProject();
+        draftProj.setProductionHouse(ph);
         draftProj.setProjectTitle("Unflagged Project " + suffix);
         draftProj.setProjectType("Drama");
-        draftProj.setProductionHouseName(studio.getCompanyName());
-        draftProj.setCastingCompanyName(studio.getCompanyName());
         draftProj.setProjectDetails("Drama project");
         draftProj.setProjectLanguage("Hindi");
-        draftProj.setProjectStage("Pre-production");
-        draftProj.setTargetCategory("Actor");
-        draftProj.setRequiresExternalInvestment(false);
-        draftProj = castingProjectRepository.save(draftProj);
+        draftProj.setProductionStage("Pre-production");
+        draftProj.setTotalEstimatedBudget(new BigDecimal("100000000"));
+        draftProj = productionProjectRepository.save(draftProj);
 
-        MvcResult frSubmitRes = mockMvc.perform(post("/api/dashboard/investments/fundraising-requests").session(castSession)
+        MvcResult frSubmitRes = mockMvc.perform(post("/api/production-house/investments/fundraising-requests").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + draftProj.getId()
                                 + ",\"totalProjectBudget\":100000000,\"alreadyRaisedAmount\":10000,\"requiredInvestmentAmount\":50000000,"
@@ -359,14 +356,13 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                                 + "\"targetInvestorUserId\":" + investor.getId() + "}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"))
-                .andExpect(jsonPath("$.castingCompanyName").value(studio.getCompanyName()))
-                .andExpect(jsonPath("$.pitchDeckUrl").value("https://example.org/unflagged-deck.pdf"))
+                .andExpect(jsonPath("$.companyName").value(ph.getCompanyName()))
                 .andExpect(jsonPath("$.targetInvestorUserId").value(investor.getId()))
                 .andExpect(jsonPath("$.requestCode").isNotEmpty())
                 .andReturn();
         Long newFrId = objectMapper.readTree(frSubmitRes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/dashboard/investments/projects/" + draftProj.getId() + "/budget-breakdown").session(castSession))
+        mockMvc.perform(get("/api/production-house/investments/projects/" + draftProj.getId() + "/budget-breakdown").session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.projectTitle").value("Unflagged Project " + suffix))
                 .andExpect(jsonPath("$.totalEstimatedBudget").value(100000000));
@@ -384,10 +380,10 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
         mockMvc.perform(get("/api/admin/fundraising-requests").session(admSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + newFrId + ")].requestCode").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.id==" + newFrId + ")].castingCompanyName").value(studio.getCompanyName()));
+                .andExpect(jsonPath("$[?(@.id==" + newFrId + ")].companyName").value(ph.getCompanyName()));
 
         // Direct investor pitch MUST be blocked (409 Conflict) while fundraising approval is PENDING_APPROVAL
-        mockMvc.perform(post("/api/dashboard/investments/requests").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/requests").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + draftProj.getId()
                                 + ",\"investorUserId\":" + investor.getId()
@@ -407,7 +403,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + draftProj.getId() + ")].pitchMessage").value("15%equity"));
 
-        mockMvc.perform(post("/api/dashboard/investments/requests").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/requests").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + draftProj.getId()
                                 + ",\"investorUserId\":" + investor.getId()
@@ -418,7 +414,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(jsonPath("$.projectId").value(draftProj.getId()));
 
         // 8. Term Sheet & E-Sign, Milestone Proof -> Razorpay Tranche Release, Syndicate Progress, Readiness, & ROI Payout Ledger
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/term-sheet").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/term-sheet").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"termSheetTitle\":\"Senior Co-Production Term Sheet\",\"equityOrSharePercent\":15,\"recoupmentPriority\":\"1st Priority OTT Recoupment\"}"))
                 .andExpect(status().isOk())
@@ -431,7 +427,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(jsonPath("$.termSheetStatus").value("SIGNED"))
                 .andExpect(jsonPath("$.termSheetSignedBy").value("Rohan Kapoor"));
 
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/tranches/TR-3/submit-proof").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/tranches/TR-3/submit-proof").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"proofTitle\":\"DI & Master Screener\",\"proofUrl\":\"https://example.org/master-cut.mp4\"}"))
                 .andExpect(status().isOk())
@@ -455,7 +451,7 @@ class InvestorSubscriptionAndPromotionIntegrationTest {
                 .andExpect(jsonPath("$.fulfillmentResult.tranches[2].status").value("RELEASED"))
                 .andExpect(jsonPath("$.fulfillmentResult.tranches[2].razorpayPaymentId").value(trPayId));
 
-        mockMvc.perform(post("/api/dashboard/investments/deals/" + dealId + "/payouts").session(castSession)
+        mockMvc.perform(post("/api/production-house/investments/deals/" + dealId + "/payouts").session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"revenueSource\":\"OTT_STREAMING\",\"grossCollectionInr\":2000000,\"investorPayoutInr\":400000}"))
                 .andExpect(status().isCreated())

@@ -557,10 +557,13 @@
           </div>
 
           <div class="ew-cp-field">
-            <label for="cp-project-id">Link Studio Project (Optional)</label>
+            <label for="cp-project-id">Link Accepted Project <span style="font-weight:400;color:#64748b;">(Required for Casting Calls)</span></label>
             <select id="cp-project-id" class="form-select">
-              <option value="">Studio-Wide Announcement (No specific project)</option>
-              ${cpState.projects.map(pr => `<option value="${pr.id}" data-title="${esc(pr.projectTitle)}" data-city="${esc(pr.location || '')}" data-cat="${esc(pr.targetCategory || '')}" data-desc="${esc(pr.projectDetails || '')}">${esc(pr.projectTitle)} (${esc(pr.projectType || 'Project')})</option>`).join('')}
+              <option value="">Studio-Wide Announcement (General Only)</option>
+              ${cpState.projects.map(pr => {
+                const srcTag = pr.projectSource === 'FACE_REQUEST' ? '[From PC]' : '[Legacy]';
+                return `<option value="${pr.id}" data-title="${esc(pr.projectTitle)}" data-city="${esc(pr.location || '')}" data-cat="${esc(pr.targetCategory || '')}" data-desc="${esc(pr.projectDetails || '')}">${esc(pr.projectTitle)} (${esc(pr.projectType || 'Project')}) ${srcTag}</option>`;
+              }).join('')}
             </select>
             <div id="cp-poster-quota" style="font-size:11.5px;margin-top:4px;color:#475569;font-weight:600;"></div>
           </div>

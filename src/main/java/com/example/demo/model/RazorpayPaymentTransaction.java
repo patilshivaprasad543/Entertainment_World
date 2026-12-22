@@ -76,6 +76,30 @@ public class RazorpayPaymentTransaction {
     @Column(name = "webhook_event_id", length = 120)
     private String webhookEventId;
 
+    @Column(name = "payment_method", length = 40)
+    private String paymentMethod;
+
+    @Column(name = "last_webhook_event", length = 80)
+    private String lastWebhookEvent;
+
+    @Column(name = "webhook_payload_json", columnDefinition = "TEXT")
+    private String webhookPayloadJson;
+
+    @Column(name = "refunded_amount_inr", precision = 14, scale = 2)
+    private BigDecimal refundedAmountInr = BigDecimal.ZERO;
+
+    @Column(name = "refund_id", length = 80)
+    private String refundId;
+
+    @Column(name = "refund_status", length = 40)
+    private String refundStatus;
+
+    @Column(name = "payment_request_id")
+    private Long paymentRequestId;
+
+    @Column(name = "face_request_id")
+    private Long faceRequestId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -127,6 +151,22 @@ public class RazorpayPaymentTransaction {
     public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
     public String getWebhookEventId() { return webhookEventId; }
     public void setWebhookEventId(String webhookEventId) { this.webhookEventId = webhookEventId; }
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public String getLastWebhookEvent() { return lastWebhookEvent; }
+    public void setLastWebhookEvent(String lastWebhookEvent) { this.lastWebhookEvent = lastWebhookEvent; }
+    public String getWebhookPayloadJson() { return webhookPayloadJson; }
+    public void setWebhookPayloadJson(String webhookPayloadJson) { this.webhookPayloadJson = webhookPayloadJson; }
+    public BigDecimal getRefundedAmountInr() { return refundedAmountInr == null ? BigDecimal.ZERO : refundedAmountInr; }
+    public void setRefundedAmountInr(BigDecimal refundedAmountInr) { this.refundedAmountInr = refundedAmountInr; }
+    public String getRefundId() { return refundId; }
+    public void setRefundId(String refundId) { this.refundId = refundId; }
+    public String getRefundStatus() { return refundStatus; }
+    public void setRefundStatus(String refundStatus) { this.refundStatus = refundStatus; }
+    public Long getPaymentRequestId() { return paymentRequestId; }
+    public void setPaymentRequestId(Long paymentRequestId) { this.paymentRequestId = paymentRequestId; }
+    public Long getFaceRequestId() { return faceRequestId; }
+    public void setFaceRequestId(Long faceRequestId) { this.faceRequestId = faceRequestId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

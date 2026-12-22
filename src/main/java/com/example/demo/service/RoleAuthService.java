@@ -897,7 +897,7 @@ public class RoleAuthService {
                     "Your account has been suspended by Admin. Please contact support.");
         }
         VerificationStatus status = user.getVerificationStatus();
-        if (role != UserRole.ADMIN) {
+        if (role != UserRole.ADMIN && role != UserRole.PRODUCTION_HOUSE) {
             if (status == VerificationStatus.PENDING) {
                 return error(HttpStatus.FORBIDDEN,
                         "Your registration is waiting for Admin approval.");

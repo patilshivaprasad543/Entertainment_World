@@ -73,6 +73,7 @@
         if (view === 'team') loadTeam();
         if (view === 'settings') loadNotifications();
         if (view === 'casting-studios') loadVendorCastingStudios(true);
+        if (view === 'casting-requests' || view === 'production-requests') window.EWMCRenderRequesterView?.(view);
         if (view === 'vendor-categories') loadVendorCategories();
     }
 
@@ -198,6 +199,10 @@
             document.getElementById('kpi-total-revenue').textContent = `₹${Number(d.totalRevenue || 0).toLocaleString('en-IN')}`;
             document.getElementById('kpi-available-venues').textContent = d.availableVenues;
             document.getElementById('kpi-current-plan').textContent = d.planLimits?.tier || 'FREE';
+            const kCastReq = document.getElementById('kpi-casting-requests');
+            if (kCastReq) kCastReq.textContent = d.castingRequestsCount ?? 0;
+            const kProdReq = document.getElementById('kpi-production-requests');
+            if (kProdReq) kProdReq.textContent = d.productionRequestsCount ?? 0;
 
             const enqBadge = document.getElementById('enq-badge');
             if (enqBadge) {
@@ -1116,7 +1121,7 @@
     async function loadEnquiries() {
         try {
             const [rows, studios] = await Promise.all([
-                api('/api/vendor/enquiries'),
+                api('/api/vendor/enquiries?requesterRole=GENERAL'),
                 (window.EWCastingShowcase ? window.EWCastingShowcase.fetchStudios(false).catch(() => []) : Promise.resolve([]))
             ]);
             const tbody = document.getElementById('enquiries-tbody');
@@ -1193,7 +1198,7 @@
     // ==================== 8. BOOKINGS ====================
     async function loadBookings() {
         await populateVenueSelects();
-        const rows = await api('/api/vendor/bookings');
+        const rows = await api('/api/vendor/bookings?requesterRole=GENERAL');
         const tbody = document.getElementById('bookings-tbody');
         if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No bookings yet.</td></tr>'; return; }
         tbody.innerHTML = '';
@@ -1352,7 +1357,7 @@
         if (tbody) tbody.innerHTML = '<tr><td colspan="7">Loading quotations...</td></tr>';
         try {
             await populateVenueSelects();
-            const rows = await api('/api/vendor/quotations');
+            const rows = await api('/api/vendor/quotations?requesterRole=GENERAL');
             if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No quotations created yet.</td></tr>'; return; }
             tbody.innerHTML = '';
             rows.forEach((q) => {
@@ -2010,8 +2015,8 @@
         box.innerHTML = '<p style="color:#6E6A85;">Loading invoices...</p>';
         try {
             const [svcInvoices, venueBookings] = await Promise.all([
-                api('/api/category-vendors/invoices').catch(() => []),
-                api('/api/vendor/bookings').catch(() => [])
+                api('/api/category-vendors/invoices?requesterRole=GENERAL').catch(() => []),
+                api('/api/vendor/bookings?requesterRole=GENERAL').catch(() => [])
             ]);
             const rows = [];
             (svcInvoices || []).forEach((i) => {

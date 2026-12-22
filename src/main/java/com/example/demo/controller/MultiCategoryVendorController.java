@@ -144,9 +144,10 @@ public class MultiCategoryVendorController {
             @RequestParam(name = "status", required = false) String status,
             @RequestParam(name = "paymentStatus", required = false) String paymentStatus,
             @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return multiService.listUnifiedBookings(vendor, categoryKey, status, paymentStatus, q);
+        return multiService.listUnifiedBookings(vendor, categoryKey, status, paymentStatus, q, requesterRole);
     }
 
     @PatchMapping("/bookings/{source}/{id}/status")
@@ -193,9 +194,10 @@ public class MultiCategoryVendorController {
     @GetMapping("/quotations")
     public List<Map<String, Object>> listQuotations(
             @RequestParam(name = "categoryKey", required = false) String categoryKey,
+            @RequestParam(name = "requesterRole", required = false) String requesterRole,
             HttpServletRequest request) {
         UserAccount vendor = sessionAuthService.requireUser(request, UserRole.VENDOR);
-        return multiService.listUnifiedQuotations(vendor, categoryKey);
+        return multiService.listUnifiedQuotations(vendor, categoryKey, requesterRole);
     }
 
     @GetMapping("/analytics")

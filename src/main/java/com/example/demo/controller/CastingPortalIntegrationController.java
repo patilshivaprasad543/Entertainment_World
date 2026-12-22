@@ -49,8 +49,11 @@ public class CastingPortalIntegrationController {
 
     @PostMapping("/api/casting/portal/projects")
     public ResponseEntity<Map<String, Object>> createCastingProject(@RequestBody Map<String, Object> body, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(bridgeService.saveProject(sessionAuthService.requireUser(request, UserRole.CASTING), null, body));
+        sessionAuthService.requireUser(request, UserRole.CASTING);
+        throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Casting Companies cannot create movie projects. Projects come from accepted Production House Face Requests."
+        );
     }
 
     @PutMapping("/api/casting/portal/projects/{id}")

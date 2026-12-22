@@ -19,11 +19,17 @@ public class InvestmentDeal {
     @Column(nullable = false, unique = true, length = 40)
     private String dealCode;
 
-    @Column(name = "project_id", nullable = false)
+    @Column(name = "project_id")
     private Long projectId;
 
-    @Column(name = "casting_company_id", nullable = false)
+    @Column(name = "casting_company_id")
     private Long castingCompanyId;
+
+    @Column(name = "production_house_id")
+    private Long productionHouseId;
+
+    @Column(name = "production_project_id")
+    private Long productionProjectId;
 
     @Column(name = "investor_user_id", nullable = false)
     private Long investorUserId;
@@ -121,6 +127,10 @@ public class InvestmentDeal {
     public void setProjectId(Long projectId) { this.projectId = projectId; }
     public Long getCastingCompanyId() { return castingCompanyId; }
     public void setCastingCompanyId(Long castingCompanyId) { this.castingCompanyId = castingCompanyId; }
+    public Long getProductionHouseId() { return productionHouseId; }
+    public void setProductionHouseId(Long productionHouseId) { this.productionHouseId = productionHouseId; }
+    public Long getProductionProjectId() { return productionProjectId; }
+    public void setProductionProjectId(Long productionProjectId) { this.productionProjectId = productionProjectId; }
     public Long getInvestorUserId() { return investorUserId; }
     public void setInvestorUserId(Long investorUserId) { this.investorUserId = investorUserId; }
     public Long getInvestmentRequestId() { return investmentRequestId; }

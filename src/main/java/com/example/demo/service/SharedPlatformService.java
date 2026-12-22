@@ -67,6 +67,9 @@ public class SharedPlatformService {
     private final ArtistProfileRepository artistProfileRepository;
     private final AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepository;
+
     public SharedPlatformService(
             VendorNotificationRepository notificationRepository,
             ChatMessageRepository chatMessageRepository,
@@ -246,16 +249,23 @@ public class SharedPlatformService {
         campaignPartRepository.findByBrandOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getProfessional()));
         campaignPartRepository.findByProfessionalOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getBrand()));
 
-        // Casting Studio <-> Event Manager Production Coordination Requests
+        // Casting Studio / Production House <-> Event Manager Production Coordination Requests
         if (me.getRole() == UserRole.CASTING && me.getEmail() != null) {
             castingCompanyRepository.findByCompanyEmailIgnoreCase(me.getEmail()).ifPresent(company ->
                     productionCoordinationRequestRepository.findByCompanyIdOrderByCreatedAtDescIdDesc(company.getId())
                             .forEach(r -> addPartnerId(ids, me, r.getEventManager())));
         }
+        if (me.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+            productionHouseRepository.findByUserAccountId(me.getId()).ifPresent(ph ->
+                    productionCoordinationRequestRepository.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())
+                            .forEach(r -> addPartnerId(ids, me, r.getEventManager())));
+        }
         if (me.getRole() == UserRole.EVENT_MANAGEMENT) {
             productionCoordinationRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(me.getId())
                     .forEach(r -> {
-                        if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
+                        if (r.getProductionHouse() != null) {
+                            addPartnerId(ids, me, r.getProductionHouse().getUserAccount());
+                        } else if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
                             userAccountRepository.findByEmailAndRole(r.getCompany().getCompanyEmail(), UserRole.CASTING)
                                     .ifPresent(cu -> addPartnerId(ids, me, cu));
                         }

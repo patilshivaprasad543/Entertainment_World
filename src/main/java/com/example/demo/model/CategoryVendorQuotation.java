@@ -24,6 +24,9 @@ public class CategoryVendorQuotation {
     private Long organizerId;
     private Long eventId;
 
+    @Column(name = "requesting_module", length = 40)
+    private String requestingModule;
+
     @Column(precision = 12, scale = 2)
     private BigDecimal advanceAmount = BigDecimal.ZERO;
 
@@ -121,6 +124,8 @@ public class CategoryVendorQuotation {
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
     public Long getOrganizerId() { return organizerId; }
     public void setOrganizerId(Long organizerId) { this.organizerId = organizerId; }
+    public String getRequestingModule() { return requestingModule; }
+    public void setRequestingModule(String requestingModule) { this.requestingModule = requestingModule; }
     public Long getEventId() { return eventId; }
     public void setEventId(Long eventId) { this.eventId = eventId; }
     public BigDecimal getAdvanceAmount() { return advanceAmount; }

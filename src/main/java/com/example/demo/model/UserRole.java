@@ -7,6 +7,7 @@ public enum UserRole {
     VENDOR("Vendors Management", "/dashboards/vendors.html"),
     EVENT_MANAGEMENT("Event Management", "/dashboards/events.html"),
     CASTING("Casting Productions", "/dashboard.html"),
+    PRODUCTION_HOUSE("Production House", "/dashboards/production-house.html"),
     BRAND("Brand Promotions", "/dashboards/brands.html"),
     USER("Users & Audience", "/dashboards/users.html"),
     INVESTOR("Investors", "/dashboards/investor.html");

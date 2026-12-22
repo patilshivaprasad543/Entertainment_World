@@ -105,17 +105,17 @@
     const CASTING_ACTIONS = [
         {
             label: '🎬 Projects & Casting',
-            keywords: ['project', 'create project', 'movie project', 'application', 'audition', 'screen test', 'shortlist', 'selection'],
-            reply: '**Movie Projects, Auditions & Selection:**\n'
-                + '1. **Create New Project** — Publish a movie/web-series project with roles & requirements.\n'
-                + '2. **My Movie Projects** — Manage active productions and casting calls.\n'
+            keywords: ['project', 'face request', 'movie project', 'application', 'audition', 'screen test', 'shortlist', 'selection'],
+            reply: '**Casting Projects, Face Requests, Auditions & Selection:**\n'
+                + '1. **Production Face Requests** — Accept incoming movie requirements from Production Houses.\n'
+                + '2. **Casting Projects** — Manage accepted working projects and legacy projects.\n'
                 + '3. **Talent Applications** — Review incoming artist applications.\n'
                 + '4. **Auditions & Screen Tests** — Schedule in-person, live-video, or self-tape auditions.\n'
                 + '5. **Shortlisted Artists** — Finalize and compare shortlisted candidates.',
-            sec: 'post-project',
-            pageLabel: 'Create New Project →',
+            sec: 'projects',
+            pageLabel: 'Casting Projects →',
             extraPages: [
-                { sec: 'projects', label: 'My Movie Projects →' },
+                { sec: 'face-requests', label: 'Production Face Requests →' },
                 { sec: 'applications', label: 'Talent Applications →' },
                 { sec: 'auditions', label: 'Auditions & Screen Tests →' },
                 { sec: 'selection', label: 'Shortlisted Artists →' }

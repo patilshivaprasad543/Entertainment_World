@@ -111,7 +111,7 @@ public class SessionAuthService {
         if (user.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is currently suspended by Admin.");
         }
-        if (user.getRole() != UserRole.ADMIN) {
+        if (user.getRole() != UserRole.ADMIN && user.getRole() != UserRole.PRODUCTION_HOUSE) {
             if (user.getVerificationStatus() == VerificationStatus.PENDING) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your registration is waiting for Admin approval.");
             }

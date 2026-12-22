@@ -13,4 +13,8 @@ public interface InvestmentDealRepository extends JpaRepository<InvestmentDeal, 
     Optional<InvestmentDeal> findByProjectIdAndInvestorUserId(Long projectId, Long investorUserId);
     Optional<InvestmentDeal> findByIdAndInvestorUserId(Long id, Long investorUserId);
     Optional<InvestmentDeal> findByIdAndCastingCompanyId(Long id, Long castingCompanyId);
+    List<InvestmentDeal> findByProductionHouseIdOrderByUpdatedAtDescIdDesc(Long productionHouseId);
+    List<InvestmentDeal> findByProductionProjectId(Long productionProjectId);
+    Optional<InvestmentDeal> findByProductionProjectIdAndInvestorUserId(Long productionProjectId, Long investorUserId);
+    Optional<InvestmentDeal> findByIdAndProductionHouseId(Long id, Long productionHouseId);
 }

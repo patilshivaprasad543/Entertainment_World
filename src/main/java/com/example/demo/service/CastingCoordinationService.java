@@ -11,6 +11,7 @@ import in.sp.main.repository.CastingProjectRepository;
 import in.sp.main.service.CastingMediaJsonHelper;
 import in.sp.main.service.FileStorageService;
 import in.sp.main.service.NotificationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -56,11 +57,20 @@ public class CastingCoordinationService {
     private final CastingMediaJsonHelper mediaJsonHelper;
     private final FileStorageService fileStorage;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private PlatformContractRepository platformContractRepository;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private PlatformContractService platformContractService;
+
+    @Autowired(required = false)
+    private ProductionProjectRepository productionProjectRepo;
+
+    @Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepo;
+
+    @Autowired(required = false)
+    private ProductionHouseVerificationService productionHouseVerificationService;
 
     public CastingCoordinationService(
             ProductionCoordinationRequestRepository coordRepo,
@@ -117,6 +127,117 @@ public class CastingCoordinationService {
     // ==================== 1. EVENT MANAGER COORDINATION ====================
 
     private static final Set<String> ACTIVE_BOOKED_STATUSES = Set.of("ACCEPTED", "IN_PROGRESS");
+
+    public record RequesterContext(String role, CastingCompany castingCompany, ProductionHouse productionHouse) {
+        public static RequesterContext of(CastingCompany c) {
+            return new RequesterContext("CASTING", c, null);
+        }
+        public static RequesterContext of(ProductionHouse ph) {
+            return new RequesterContext("PRODUCTION_HOUSE", null, ph);
+        }
+        public boolean isProductionHouse() {
+            return "PRODUCTION_HOUSE".equalsIgnoreCase(role) && productionHouse != null;
+        }
+        public Long entityId() {
+            return isProductionHouse() ? productionHouse.getId() : castingCompany.getId();
+        }
+        public String displayName() {
+            return isProductionHouse() ? productionHouse.getCompanyName() : castingCompany.getCompanyName();
+        }
+        public String email() {
+            return isProductionHouse() ? productionHouse.getOfficialEmail() : castingCompany.getCompanyEmail();
+        }
+        public String contactPhone() {
+            return isProductionHouse() ? productionHouse.getPhoneNumber() : castingCompany.getContactNumber();
+        }
+        public String city() {
+            return isProductionHouse() ? productionHouse.getCity() : castingCompany.getCity();
+        }
+        public String requesterTypeLabel() {
+            return isProductionHouse() ? "Production Company" : "Casting Company";
+        }
+        public boolean isVerified() {
+            if (isProductionHouse()) {
+                return "APPROVED".equalsIgnoreCase(productionHouse.getVerificationStatus()) && !productionHouse.isSuspended();
+            }
+            return castingCompany != null
+                    && "Approved".equalsIgnoreCase(castingCompany.getAccountStatus())
+                    && !"Suspended".equalsIgnoreCase(castingCompany.getAccountSuspension());
+        }
+    }
+
+    private UserAccount resolveRequesterUserAccount(RequesterContext ctx) {
+        if (ctx.isProductionHouse()) {
+            UserAccount acc = ctx.productionHouse().getUserAccount();
+            if (acc == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Production Company user account not linked.");
+            }
+            return acc;
+        }
+        return resolveCastingUserAccount(ctx.castingCompany());
+    }
+
+    private static String requesterRoleOf(ProductionCoordinationRequest req) {
+        if (req == null) return "CASTING";
+        if ("PRODUCTION_HOUSE".equalsIgnoreCase(req.getRequesterRole()) || req.getProductionHouse() != null) {
+            return "PRODUCTION_HOUSE";
+        }
+        return "CASTING";
+    }
+
+    private static String requesterTypeLabel(ProductionCoordinationRequest req) {
+        return "PRODUCTION_HOUSE".equals(requesterRoleOf(req)) ? "Production Company" : "Casting Company";
+    }
+
+    private static String requesterDisplayName(ProductionCoordinationRequest req) {
+        if (req == null) return "Company";
+        if (req.getProductionHouse() != null) return req.getProductionHouse().getCompanyName();
+        return req.getCompany() != null ? req.getCompany().getCompanyName() : "Casting Company";
+    }
+
+    private static boolean isRequesterVerified(ProductionCoordinationRequest req) {
+        if (req == null) return false;
+        if ("PRODUCTION_HOUSE".equals(requesterRoleOf(req))) {
+            ProductionHouse ph = req.getProductionHouse();
+            return ph != null && "APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) && !ph.isSuspended();
+        }
+        CastingCompany c = req.getCompany();
+        return c != null && "Approved".equalsIgnoreCase(c.getAccountStatus()) && !"Suspended".equalsIgnoreCase(c.getAccountSuspension());
+    }
+
+    private ProductionCoordinationRequest findByIdForRequester(Long requestId, RequesterContext ctx) {
+        if (ctx.isProductionHouse()) {
+            return coordRepo.findByIdAndProductionHouseId(requestId, ctx.entityId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        }
+        return coordRepo.findByIdAndCompanyId(requestId, ctx.entityId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+    }
+
+    private void assertOrganizerRequestRole(ProductionCoordinationRequest req, String expectedRole) {
+        if (notBlank(expectedRole) && !expectedRole.equalsIgnoreCase(requesterRoleOf(req))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found.");
+        }
+    }
+
+    private void notifyRequester(ProductionCoordinationRequest req, String title, String message, String type) {
+        if (req == null) return;
+        if ("PRODUCTION_HOUSE".equals(requesterRoleOf(req)) && req.getProductionHouse() != null) {
+            if (productionHouseVerificationService != null) {
+                productionHouseVerificationService.notifyProductionHouse(
+                        req.getProductionHouse(),
+                        title,
+                        message,
+                        notBlank(type) ? type : "PRODUCTION_COORDINATION_UPDATE",
+                        req.getId()
+                );
+            }
+            return;
+        }
+        if (req.getCompany() != null) {
+            companyNotificationService.notifyCompany(req.getCompany().getId(), req.getCompany().getCompanyEmail(), title, message);
+        }
+    }
 
     @Transactional
     public List<Map<String, Object>> searchEventManagers(String q, String city) {
@@ -343,6 +464,20 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> createEventCoordinationRequest(CastingCompany company, Map<String, Object> body) {
+        return createEventCoordinationRequestInternal(RequesterContext.of(company), body);
+    }
+
+    @Transactional
+    public Map<String, Object> createEventCoordinationRequest(ProductionHouse ph, Map<String, Object> body) {
+        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
+            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
+        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Event requests.");
+        }
+        return createEventCoordinationRequestInternal(RequesterContext.of(ph), body);
+    }
+
+    private Map<String, Object> createEventCoordinationRequestInternal(RequesterContext ctx, Map<String, Object> body) {
         autoCompleteExpiredCoordinationRequests();
         Long projectId = parseLong(body.get("projectId"));
         Long eventId = parseLong(body.get("eventId"));
@@ -350,8 +485,38 @@ public class CastingCoordinationService {
         if (projectId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "projectId is required.");
         }
-        CastingProject project = projectRepo.findByIdAndCompanyId(projectId, company.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found for your casting company."));
+        CastingProject castingProject = null;
+        ProductionProject productionProject = null;
+        String projTitle;
+        String projType;
+        String projGenre;
+        String projDetails;
+        LocalDate projShootStart;
+        LocalDate projShootEnd = null;
+        String projLocFallback = ctx.city();
+
+        if (ctx.isProductionHouse()) {
+            if (productionProjectRepo == null) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Production project repository unavailable.");
+            }
+            productionProject = productionProjectRepo.findByIdAndProductionHouseId(projectId, ctx.entityId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found for your production company."));
+            projTitle = productionProject.getProjectTitle();
+            projType = productionProject.getProjectType();
+            projGenre = nonBlank(productionProject.getGenre(), "");
+            projDetails = nonBlank(productionProject.getProjectDetails(), nonBlank(productionProject.getLogline(), ""));
+            projShootStart = productionProject.getShootingStartDate();
+        } else {
+            castingProject = projectRepo.findByIdAndCompanyId(projectId, ctx.entityId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found for your casting company."));
+            projTitle = castingProject.getProjectTitle();
+            projType = castingProject.getProjectType();
+            projGenre = nonBlank(castingProject.getGenre(), "");
+            projDetails = nonBlank(castingProject.getProjectDetails(), "");
+            projShootStart = castingProject.getShootingStartDate();
+            projShootEnd = castingProject.getShootingEndDate();
+            projLocFallback = nonBlank(castingProject.getLocation(), ctx.city());
+        }
 
         Event hostedEvent = null;
         if (eventId != null) {
@@ -383,8 +548,11 @@ public class CastingCoordinationService {
 
         ProductionCoordinationRequest req = new ProductionCoordinationRequest();
         req.setRequestCode("PCR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
-        req.setProject(project);
-        req.setCompany(company);
+        req.setRequesterRole(ctx.role());
+        req.setProject(castingProject);
+        req.setCompany(ctx.castingCompany());
+        req.setProductionProject(productionProject);
+        req.setProductionHouse(ctx.productionHouse());
         req.setEventManager(manager);
         req.setHostedEvent(hostedEvent);
         String reqType = nonBlank(str(body.get("requestType")), "Shooting Arrangement");
@@ -392,14 +560,14 @@ public class CastingCoordinationService {
             reqType = reqType.substring(0, 80);
         }
         req.setRequestType(reqType);
-        String defaultTitle = (hostedEvent != null ? hostedEvent.getEventName() + " — " : "") + project.getProjectTitle() + " (" + req.getRequestType() + ")";
+        String defaultTitle = (hostedEvent != null ? hostedEvent.getEventName() + " — " : "") + projTitle + " (" + req.getRequestType() + ")";
         String resolvedTitle = nonBlank(str(body.get("title")), defaultTitle);
         if (resolvedTitle.length() > 200) {
             resolvedTitle = resolvedTitle.substring(0, 200);
         }
         req.setTitle(resolvedTitle);
         req.setProjectDetailsSnapshot(nonBlank(str(body.get("projectDetailsSnapshot")),
-                project.getProjectTitle() + " (" + project.getProjectType() + ", " + nonBlank(project.getGenre(), "") + ") — " + project.getProjectDetails()));
+                projTitle + " (" + projType + ", " + projGenre + ") — " + projDetails));
         req.setRequirements(str(body.get("requirements")));
 
         String rawLocType = str(body.get("locationType")).toUpperCase(Locale.ROOT);
@@ -414,7 +582,8 @@ public class CastingCoordinationService {
         String rawLocation = str(body.get("location"));
         if ("OUR_LAND".equals(resolvedLocType)) {
             if (!notBlank(rawLocation)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your casting company's decided location.");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        ctx.isProductionHouse() ? "Please enter your production company's decided location." : "Please enter your casting company's decided location.");
             }
             req.setLocation(rawLocation.length() > 180 ? rawLocation.substring(0, 180) : rawLocation);
         } else if ("EVENT_OWN_LOCATION".equals(resolvedLocType)) {
@@ -423,7 +592,7 @@ public class CastingCoordinationService {
             req.setLocation(locText.length() > 180 ? locText.substring(0, 180) : locText);
         } else {
             String fallbackLoc = nonBlank(rawLocation,
-                    hostedEvent != null ? nonBlank(hostedEvent.getCity(), company.getCity()) : nonBlank(project.getLocation(), company.getCity()));
+                    hostedEvent != null ? nonBlank(hostedEvent.getCity(), ctx.city()) : projLocFallback);
             req.setLocation(fallbackLoc != null && fallbackLoc.length() > 180 ? fallbackLoc.substring(0, 180) : fallbackLoc);
         }
         req.setVenueRequirements(str(body.get("venueRequirements")));
@@ -431,9 +600,9 @@ public class CastingCoordinationService {
 
         String startStr = str(body.get("shootingStartDate"));
         LocalDate fallbackStart = !startStr.isBlank() ? LocalDate.parse(startStr)
-                : (hostedEvent != null && hostedEvent.getEventDate() != null ? hostedEvent.getEventDate() : project.getShootingStartDate());
+                : (hostedEvent != null && hostedEvent.getEventDate() != null ? hostedEvent.getEventDate() : projShootStart);
         String endStr = str(body.get("shootingEndDate"));
-        LocalDate fallbackEnd = !endStr.isBlank() ? LocalDate.parse(endStr) : project.getShootingEndDate();
+        LocalDate fallbackEnd = !endStr.isBlank() ? LocalDate.parse(endStr) : projShootEnd;
         if (fallbackStart != null && fallbackEnd != null && fallbackEnd.isBefore(fallbackStart)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Shooting End Date cannot be before Shooting Start Date.");
         }
@@ -464,20 +633,25 @@ public class CastingCoordinationService {
 
         String targetLabel = hostedEvent != null ? " for hosted event '" + hostedEvent.getEventName() + "'" : "";
         String locNotifSuffix = "EVENT_OWN_LOCATION".equals(saved.getLocationType())
-                ? " [Location Type: Your Event Own Location — Please share location with Casting Company]"
+                ? " [Location Type: Your Event Own Location — Please share location with " + ctx.requesterTypeLabel() + "]"
                 : ("OUR_LAND".equals(saved.getLocationType())
                         ? " [Location Type: Our Land — " + saved.getLocation() + "]"
                         : "");
+        String notifTitle = ctx.isProductionHouse()
+                ? "New Production Request: " + projTitle
+                : "New Production Coordination Request: " + projTitle;
+        String notifType = ctx.isProductionHouse() ? "PRODUCTION_COORDINATION" : "CASTING_COORDINATION";
         vendorNotificationRepo.save(new VendorNotification(
                 manager,
-                "New Production Coordination Request: " + project.getProjectTitle(),
-                company.getCompanyName() + " sent a " + saved.getRequestType() + " request" + targetLabel + " (" + saved.getRequestCode() + ")." + locNotifSuffix,
-                "CASTING_COORDINATION",
+                notifTitle,
+                ctx.displayName() + " (" + ctx.requesterTypeLabel() + ") sent a " + saved.getRequestType() + " request" + targetLabel + " (" + saved.getRequestCode() + ")." + locNotifSuffix,
+                notifType,
                 saved.getId()
         ));
-        companyNotificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+        notifyRequester(saved,
                 "Event Coordination Request Sent",
-                "Sent " + saved.getRequestType() + " request" + targetLabel + " to " + manager.getFullName() + " for '" + project.getProjectTitle() + "'.");
+                "Sent " + saved.getRequestType() + " request" + targetLabel + " to " + manager.getFullName() + " for '" + projTitle + "'.",
+                "EVENT_COORD_SENT");
 
         return toCoordMap(saved);
     }
@@ -493,18 +667,43 @@ public class CastingCoordinationService {
     }
 
     @Transactional
-    public List<Map<String, Object>> listOrganizerEventRequests(UserAccount organizer) {
+    public List<Map<String, Object>> listCompanyEventRequests(ProductionHouse ph, Long projectId, String status) {
         autoCompleteExpiredCoordinationRequests();
+        return coordRepo.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId()).stream()
+                .filter(r -> projectId == null || (r.getProductionProject() != null && projectId.equals(r.getProductionProject().getId())))
+                .filter(r -> !notBlank(status) || "ALL".equalsIgnoreCase(status) || status.equalsIgnoreCase(r.getStatus()))
+                .map(this::toCoordMap)
+                .toList();
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listOrganizerEventRequests(UserAccount organizer) {
+        return listOrganizerEventRequests(organizer, null);
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listOrganizerEventRequests(UserAccount organizer, String requesterRoleFilter) {
+        autoCompleteExpiredCoordinationRequests();
+        String rf = notBlank(requesterRoleFilter) ? requesterRoleFilter.trim().toUpperCase(Locale.ROOT) : null;
         return coordRepo.findByEventManagerIdOrderByCreatedAtDescIdDesc(organizer.getId()).stream()
+                .filter(r -> rf == null || rf.equalsIgnoreCase(requesterRoleOf(r)))
                 .map(this::toCoordMap)
                 .toList();
     }
 
     @Transactional
     public Map<String, Object> updateEventRequestStatusAsCompany(CastingCompany company, Long requestId, Map<String, Object> body) {
+        return updateEventRequestStatusInternal(RequesterContext.of(company), requestId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> updateEventRequestStatusAsCompany(ProductionHouse ph, Long requestId, Map<String, Object> body) {
+        return updateEventRequestStatusInternal(RequesterContext.of(ph), requestId, body);
+    }
+
+    private Map<String, Object> updateEventRequestStatusInternal(RequesterContext ctx, Long requestId, Map<String, Object> body) {
         autoCompleteExpiredCoordinationRequests();
-        ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        ProductionCoordinationRequest req = findByIdForRequester(requestId, ctx);
         String nextStatus = str(body.get("status")).toUpperCase(Locale.ROOT);
         if (notBlank(nextStatus) && Set.of("PENDING", "QUOTED", "ACCEPTED", "IN_PROGRESS", "REJECTED", "COMPLETED", "CANCELLED").contains(nextStatus)) {
             if ("ACCEPTED".equals(nextStatus) && !hasPaidRequiredAdvance(req)) {
@@ -544,8 +743,8 @@ public class CastingCoordinationService {
         vendorNotificationRepo.save(new VendorNotification(
                 saved.getEventManager(),
                 "Coordination Updated: " + saved.getRequestCode(),
-                company.getCompanyName() + " updated request status to " + saved.getStatus() + ".",
-                "CASTING_COORDINATION_UPDATE",
+                ctx.displayName() + " (" + ctx.requesterTypeLabel() + ") updated request status to " + saved.getStatus() + ".",
+                ctx.isProductionHouse() ? "PRODUCTION_COORDINATION_UPDATE" : "CASTING_COORDINATION_UPDATE",
                 saved.getId()
         ));
         return toCoordMap(saved);
@@ -564,9 +763,15 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> respondEventRequestAsOrganizer(UserAccount organizer, Long requestId, Map<String, Object> body) {
+        return respondEventRequestAsOrganizer(organizer, requestId, null, body);
+    }
+
+    @Transactional
+    public Map<String, Object> respondEventRequestAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole, Map<String, Object> body) {
         autoCompleteExpiredCoordinationRequests();
         ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        assertOrganizerRequestRole(req, expectedRequesterRole);
         String action = nonBlank(str(body.get("action")), str(body.get("status"))).toUpperCase(Locale.ROOT);
         String nextStatus = switch (action) {
             case "ACCEPT", "ACCEPTED" -> "ACCEPTED";
@@ -578,7 +783,8 @@ public class CastingCoordinationService {
         };
         if ("ACCEPTED".equals(nextStatus) && !hasPaidRequiredAdvance(req)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "You cannot accept directly without sending a quote and receiving advance payment. Use 'Send Quote' first; once the Casting Company pays the advance, the request will be accepted automatically.");
+                    "You cannot accept directly without sending a quote and receiving advance payment. Use 'Send Quote' first; once the "
+                            + requesterTypeLabel(req) + " pays the advance, the request will be accepted automatically.");
         }
         if ("COMPLETED".equals(nextStatus) && "COMPLETED".equalsIgnoreCase(req.getStatus())) {
             return toCoordMap(req);
@@ -624,17 +830,21 @@ public class CastingCoordinationService {
         String notifMsg = "COMPLETED".equals(nextStatus)
                 ? organizer.getFullName() + " marked request " + saved.getRequestCode() + " as COMPLETED. The venue/event slot is now released."
                 : organizer.getFullName() + " marked request " + saved.getRequestCode() + " as " + nextStatus + ".";
-        companyNotificationService.notifyCompany(saved.getCompany().getId(), saved.getCompany().getCompanyEmail(),
-                "Event Coordination " + nextStatus,
-                notifMsg);
+        notifyRequester(saved, "Event Coordination " + nextStatus, notifMsg, "EVENT_COORD_" + nextStatus);
         return toCoordMap(saved);
     }
 
     @Transactional
     public Map<String, Object> sendEventQuoteAsOrganizer(UserAccount organizer, Long requestId, Map<String, Object> body) {
+        return sendEventQuoteAsOrganizer(organizer, requestId, null, body);
+    }
+
+    @Transactional
+    public Map<String, Object> sendEventQuoteAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole, Map<String, Object> body) {
         autoCompleteExpiredCoordinationRequests();
         ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        assertOrganizerRequestRole(req, expectedRequesterRole);
         String curStatus = req.getStatus() == null ? "PENDING" : req.getStatus().toUpperCase(Locale.ROOT);
         if (!Set.of("PENDING", "QUOTED", "ON_HOLD").contains(curStatus)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -696,19 +906,28 @@ public class CastingCoordinationService {
         ProductionCoordinationRequest saved = coordRepo.save(req);
 
         String orgLabel = nonBlank(organizer.getOrganizationName(), organizer.getFullName());
-        companyNotificationService.notifyCompany(saved.getCompany().getId(), saved.getCompany().getCompanyEmail(),
+        notifyRequester(saved,
                 "Event Quotation Received: " + saved.getRequestCode(),
                 orgLabel + " sent a quotation of ₹" + grandTotal.toPlainString()
                         + " (Advance Required: ₹" + advance.toPlainString() + ") for '"
-                        + saved.getTitle() + "'. Pay the advance to accept and confirm booking.");
+                        + saved.getTitle() + "'. Pay the advance to accept and confirm booking.",
+                "EVENT_COORD_QUOTED");
         return toCoordMap(saved);
     }
 
     @Transactional
     public Map<String, Object> payEventRequestAdvanceAsCompany(CastingCompany company, Long requestId, Map<String, Object> body) {
+        return payEventRequestAdvanceInternal(RequesterContext.of(company), requestId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> payEventRequestAdvanceAsCompany(ProductionHouse ph, Long requestId, Map<String, Object> body) {
+        return payEventRequestAdvanceInternal(RequesterContext.of(ph), requestId, body);
+    }
+
+    private Map<String, Object> payEventRequestAdvanceInternal(RequesterContext ctx, Long requestId, Map<String, Object> body) {
         autoCompleteExpiredCoordinationRequests();
-        ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        ProductionCoordinationRequest req = findByIdForRequester(requestId, ctx);
         String curStatus = req.getStatus() == null ? "PENDING" : req.getStatus().toUpperCase(Locale.ROOT);
         if (Set.of("REJECTED", "CANCELLED").contains(curStatus)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -767,8 +986,8 @@ public class CastingCoordinationService {
         req.setUpdatedAt(LocalDateTime.now());
         ProductionCoordinationRequest saved = coordRepo.save(req);
 
-        UserAccount castingUser = resolveCastingUserAccount(company);
-        List<Map<String, Object>> existingPayRecs = platformPaymentService.listForUser(castingUser, "EVENT_COORDINATION", saved.getId());
+        UserAccount requesterUser = resolveRequesterUserAccount(ctx);
+        List<Map<String, Object>> existingPayRecs = platformPaymentService.listForUser(requesterUser, "EVENT_COORDINATION", saved.getId());
         String desc = "Event coordination " + saved.getRequestCode()
                 + (notBlank(rzpPaymentId) ? " [Razorpay: " + rzpPaymentId + "]" : "")
                 + (notBlank(note) ? " — " + note : "");
@@ -776,7 +995,7 @@ public class CastingCoordinationService {
             Map<String, Object> payBody = new LinkedHashMap<>();
             payBody.put("relatedModule", "EVENT_COORDINATION");
             payBody.put("relatedRecordId", saved.getId());
-            payBody.put("payerId", castingUser.getId());
+            payBody.put("payerId", requesterUser.getId());
             payBody.put("receiverId", saved.getEventManager().getId());
             payBody.put("totalAmount", saved.getGrandTotal());
             payBody.put("advanceAmount", requiredAdvance);
@@ -784,7 +1003,7 @@ public class CastingCoordinationService {
             payBody.put("paymentMethod", paymentMethod);
             payBody.put("paymentStatus", payStatus);
             payBody.put("description", desc.length() > 500 ? desc.substring(0, 500) : desc);
-            platformPaymentService.createRecord(castingUser, payBody);
+            platformPaymentService.createRecord(requesterUser, payBody);
         } else {
             Long recId = parseLong(existingPayRecs.get(0).get("id"));
             if (recId != null) {
@@ -793,23 +1012,24 @@ public class CastingCoordinationService {
                 updBody.put("paymentMethod", paymentMethod);
                 updBody.put("paymentStatus", payStatus);
                 updBody.put("description", desc.length() > 500 ? desc.substring(0, 500) : desc);
-                platformPaymentService.updatePaymentStatus(castingUser, recId, updBody);
+                platformPaymentService.updatePaymentStatus(requesterUser, recId, updBody);
             }
         }
 
         vendorNotificationRepo.save(new VendorNotification(
                 saved.getEventManager(),
                 newlyAccepted ? "Advance Paid & Request Accepted: " + saved.getRequestCode() : "Balance Payment Received: " + saved.getRequestCode(),
-                company.getCompanyName() + " paid ₹" + payNow.toPlainString() + " via " + paymentMethod
+                ctx.displayName() + " (" + ctx.requesterTypeLabel() + ") paid ₹" + payNow.toPlainString() + " via " + paymentMethod
                         + " (Total Paid: ₹" + cumulativePaid.toPlainString() + " / ₹" + saved.getGrandTotal().toPlainString() + ")."
                         + (newlyAccepted ? " Request is now ACCEPTED." : ""),
-                "CASTING_COORDINATION_PAYMENT",
+                ctx.isProductionHouse() ? "PRODUCTION_COORDINATION_PAYMENT" : "CASTING_COORDINATION_PAYMENT",
                 saved.getId()
         ));
-        companyNotificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+        notifyRequester(saved,
                 newlyAccepted ? "Advance Paid & Event Request Accepted: " + saved.getRequestCode() : "Event Payment Recorded: " + saved.getRequestCode(),
                 "Paid ₹" + payNow.toPlainString() + " to " + nonBlank(saved.getEventManager().getOrganizationName(), saved.getEventManager().getFullName())
-                        + " for " + saved.getRequestCode() + ". Status: " + saved.getStatus() + ".");
+                        + " for " + saved.getRequestCode() + ". Status: " + saved.getStatus() + ".",
+                "EVENT_COORD_PAYMENT");
 
         return toCoordMap(saved);
     }
@@ -823,8 +1043,14 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> deleteEventRequestAsOrganizer(UserAccount organizer, Long requestId) {
+        return deleteEventRequestAsOrganizer(organizer, requestId, null);
+    }
+
+    @Transactional
+    public Map<String, Object> deleteEventRequestAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole) {
         ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        assertOrganizerRequestRole(req, expectedRequesterRole);
         String reqCode = req.getRequestCode();
         coordMsgRepo.deleteByRequestId(req.getId());
         coordRepo.delete(req);
@@ -833,9 +1059,24 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> uploadCoordinationDocument(CastingCompany company, UserAccount organizer, Long requestId, MultipartFile file) {
-        ProductionCoordinationRequest req = company != null
-                ? coordRepo.findByIdAndCompanyId(requestId, company.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."))
+        return uploadCoordinationDocumentInternal(company != null ? RequesterContext.of(company) : null, organizer, requestId, null, file);
+    }
+
+    @Transactional
+    public Map<String, Object> uploadCoordinationDocument(ProductionHouse ph, UserAccount organizer, Long requestId, MultipartFile file) {
+        return uploadCoordinationDocumentInternal(ph != null ? RequesterContext.of(ph) : null, organizer, requestId, null, file);
+    }
+
+    @Transactional
+    public Map<String, Object> uploadCoordinationDocumentAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole, MultipartFile file) {
+        return uploadCoordinationDocumentInternal(null, organizer, requestId, expectedRequesterRole, file);
+    }
+
+    private Map<String, Object> uploadCoordinationDocumentInternal(RequesterContext ctx, UserAccount organizer, Long requestId, String expectedRequesterRole, MultipartFile file) {
+        ProductionCoordinationRequest req = ctx != null
+                ? findByIdForRequester(requestId, ctx)
                 : coordRepo.findByIdAndEventManagerId(requestId, organizer.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."));
+        if (ctx == null) assertOrganizerRequestRole(req, expectedRequesterRole);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Document file is required.");
         }
@@ -849,9 +1090,24 @@ public class CastingCoordinationService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listCoordinationMessages(CastingCompany company, UserAccount organizer, Long requestId) {
-        ProductionCoordinationRequest req = company != null
-                ? coordRepo.findByIdAndCompanyId(requestId, company.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."))
+        return listCoordinationMessagesInternal(company != null ? RequesterContext.of(company) : null, organizer, requestId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listCoordinationMessages(ProductionHouse ph, UserAccount organizer, Long requestId) {
+        return listCoordinationMessagesInternal(ph != null ? RequesterContext.of(ph) : null, organizer, requestId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listCoordinationMessagesAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole) {
+        return listCoordinationMessagesInternal(null, organizer, requestId, expectedRequesterRole);
+    }
+
+    private List<Map<String, Object>> listCoordinationMessagesInternal(RequesterContext ctx, UserAccount organizer, Long requestId, String expectedRequesterRole) {
+        ProductionCoordinationRequest req = ctx != null
+                ? findByIdForRequester(requestId, ctx)
                 : coordRepo.findByIdAndEventManagerId(requestId, organizer.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."));
+        if (ctx == null) assertOrganizerRequestRole(req, expectedRequesterRole);
         return coordMsgRepo.findByRequestIdOrderBySentAtAscIdAsc(req.getId()).stream()
                 .map(this::toCoordMsgMap)
                 .toList();
@@ -859,19 +1115,34 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> postCoordinationMessage(CastingCompany company, UserAccount organizer, Long requestId, Map<String, String> body) {
-        ProductionCoordinationRequest req = company != null
-                ? coordRepo.findByIdAndCompanyId(requestId, company.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."))
+        return postCoordinationMessageInternal(company != null ? RequesterContext.of(company) : null, organizer, requestId, null, body);
+    }
+
+    @Transactional
+    public Map<String, Object> postCoordinationMessage(ProductionHouse ph, UserAccount organizer, Long requestId, Map<String, String> body) {
+        return postCoordinationMessageInternal(ph != null ? RequesterContext.of(ph) : null, organizer, requestId, null, body);
+    }
+
+    @Transactional
+    public Map<String, Object> postCoordinationMessageAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole, Map<String, String> body) {
+        return postCoordinationMessageInternal(null, organizer, requestId, expectedRequesterRole, body);
+    }
+
+    private Map<String, Object> postCoordinationMessageInternal(RequesterContext ctx, UserAccount organizer, Long requestId, String expectedRequesterRole, Map<String, String> body) {
+        ProductionCoordinationRequest req = ctx != null
+                ? findByIdForRequester(requestId, ctx)
                 : coordRepo.findByIdAndEventManagerId(requestId, organizer.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found."));
-        String text = str(body.get("messageText"));
+        if (ctx == null) assertOrganizerRequestRole(req, expectedRequesterRole);
+        String text = nonBlank(str(body.get("messageText")), str(body.get("message")));
         if (text.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "messageText is required.");
 
         ProductionCoordinationMessage msg = new ProductionCoordinationMessage();
         msg.setRequest(req);
-        if (company != null) {
-            UserAccount cu = resolveCastingUserAccount(company);
-            msg.setSenderUserId(cu.getId());
-            msg.setSenderName(company.getCompanyName());
-            msg.setSenderRole("CASTING");
+        if (ctx != null) {
+            UserAccount ru = resolveRequesterUserAccount(ctx);
+            msg.setSenderUserId(ru.getId());
+            msg.setSenderName(ctx.displayName());
+            msg.setSenderRole(ctx.role());
         } else {
             msg.setSenderUserId(organizer.getId());
             msg.setSenderName(organizer.getFullName());
@@ -882,18 +1153,19 @@ public class CastingCoordinationService {
         msg.setSentAt(LocalDateTime.now());
         ProductionCoordinationMessage saved = coordMsgRepo.save(msg);
 
-        if (company != null) {
+        if (ctx != null) {
             vendorNotificationRepo.save(new VendorNotification(
                     req.getEventManager(),
-                    "Message from " + company.getCompanyName() + " (" + req.getRequestCode() + ")",
+                    "Message from " + ctx.displayName() + " (" + ctx.requesterTypeLabel() + " • " + req.getRequestCode() + ")",
                     text,
-                    "CASTING_COORDINATION_MSG",
+                    ctx.isProductionHouse() ? "PRODUCTION_COORDINATION_MSG" : "CASTING_COORDINATION_MSG",
                     req.getId()
             ));
         } else {
-            companyNotificationService.notifyCompany(req.getCompany().getId(), req.getCompany().getCompanyEmail(),
+            notifyRequester(req,
                     "Message from Event Manager (" + req.getRequestCode() + ")",
-                    organizer.getFullName() + ": " + text);
+                    organizer.getFullName() + ": " + text,
+                    "EVENT_COORD_MESSAGE");
         }
         return toCoordMsgMap(saved);
     }
@@ -989,21 +1261,45 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> sendVendorEnquiry(CastingCompany company, Long vendorId, Map<String, Object> body) {
-        UserAccount castingUser = resolveCastingUserAccount(company);
+        return sendVendorEnquiryInternal(RequesterContext.of(company), vendorId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> sendVendorEnquiry(ProductionHouse ph, Long vendorId, Map<String, Object> body) {
+        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
+            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
+        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Vendor enquiries.");
+        }
+        return sendVendorEnquiryInternal(RequesterContext.of(ph), vendorId, body);
+    }
+
+    private Map<String, Object> sendVendorEnquiryInternal(RequesterContext ctx, Long vendorId, Map<String, Object> body) {
+        UserAccount requesterUser = resolveRequesterUserAccount(ctx);
         Map<String, Object> payload = new LinkedHashMap<>(body);
         Long projectId = parseLong(body.get("projectId"));
         if (projectId != null) {
-            projectRepo.findByIdAndCompanyId(projectId, company.getId()).ifPresent(p -> {
-                payload.putIfAbsent("eventName", p.getProjectTitle());
-                if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
-                    payload.put("eventDate", p.getShootingStartDate().toString());
-                }
-            });
+            if (ctx.isProductionHouse() && productionProjectRepo != null) {
+                productionProjectRepo.findByIdAndProductionHouseId(projectId, ctx.entityId()).ifPresent(p -> {
+                    payload.putIfAbsent("eventName", p.getProjectTitle());
+                    if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
+                        payload.put("eventDate", p.getShootingStartDate().toString());
+                    }
+                });
+            } else if (!ctx.isProductionHouse()) {
+                projectRepo.findByIdAndCompanyId(projectId, ctx.entityId()).ifPresent(p -> {
+                    payload.putIfAbsent("eventName", p.getProjectTitle());
+                    if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
+                        payload.put("eventDate", p.getShootingStartDate().toString());
+                    }
+                });
+            }
         }
         if (!notBlank(str(payload.get("eventDate")))) {
             payload.put("eventDate", LocalDate.now().plusDays(7).toString());
         }
-        return categoryVendorService.sendServiceVendorEnquiry(castingUser, vendorId, payload);
+        payload.putIfAbsent("requestingModule", ctx.role());
+        return categoryVendorService.sendServiceVendorEnquiry(requesterUser, vendorId, payload);
     }
 
     @Transactional
@@ -1012,8 +1308,18 @@ public class CastingCoordinationService {
     }
 
     @Transactional
+    public List<Map<String, Object>> listVendorBookings(ProductionHouse ph) {
+        return categoryVendorService.listOrganizerServiceBookings(resolveRequesterUserAccount(RequesterContext.of(ph)));
+    }
+
+    @Transactional
     public List<Map<String, Object>> listVendorQuotations(CastingCompany company) {
         return categoryVendorService.listOrganizerServiceQuotations(resolveCastingUserAccount(company));
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listVendorQuotations(ProductionHouse ph) {
+        return categoryVendorService.listOrganizerServiceQuotations(resolveRequesterUserAccount(RequesterContext.of(ph)));
     }
 
     @Transactional
@@ -1027,17 +1333,38 @@ public class CastingCoordinationService {
     }
 
     @Transactional
+    public Map<String, Object> respondVendorQuotation(ProductionHouse ph, Long quotationId, Map<String, Object> body) {
+        return categoryVendorService.respondToServiceQuotation(resolveRequesterUserAccount(RequesterContext.of(ph)), quotationId, body);
+    }
+
+    @Transactional
     public List<Map<String, Object>> listVendorPayments(CastingCompany company) {
-        UserAccount castingUser = resolveCastingUserAccount(company);
-        return platformPaymentService.listForUser(castingUser, null, null).stream()
+        return listVendorPaymentsForUser(resolveCastingUserAccount(company));
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listVendorPayments(ProductionHouse ph) {
+        return listVendorPaymentsForUser(resolveRequesterUserAccount(RequesterContext.of(ph)));
+    }
+
+    private List<Map<String, Object>> listVendorPaymentsForUser(UserAccount user) {
+        return platformPaymentService.listForUser(user, null, null).stream()
                 .filter(p -> "CATEGORY_VENDOR_BOOKING".equalsIgnoreCase(String.valueOf(p.get("relatedModule"))))
                 .toList();
     }
 
     @Transactional
     public Map<String, Object> recordVendorPayment(CastingCompany company, Long paymentId, Map<String, Object> body) {
-        UserAccount castingUser = resolveCastingUserAccount(company);
-        Map<String, Object> updated = platformPaymentService.updatePaymentStatus(castingUser, paymentId, body);
+        return recordVendorPaymentForUser(resolveCastingUserAccount(company), paymentId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> recordVendorPayment(ProductionHouse ph, Long paymentId, Map<String, Object> body) {
+        return recordVendorPaymentForUser(resolveRequesterUserAccount(RequesterContext.of(ph)), paymentId, body);
+    }
+
+    private Map<String, Object> recordVendorPaymentForUser(UserAccount user, Long paymentId, Map<String, Object> body) {
+        Map<String, Object> updated = platformPaymentService.updatePaymentStatus(user, paymentId, body);
         categoryVendorService.syncBookingPaymentFromRecord(paymentId);
         return updated;
     }
@@ -1089,26 +1416,50 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> sendVenueEnquiry(CastingCompany company, Long venueId, Map<String, Object> body) {
-        UserAccount castingUser = resolveCastingUserAccount(company);
+        return sendVenueEnquiryInternal(RequesterContext.of(company), venueId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> sendVenueEnquiry(ProductionHouse ph, Long venueId, Map<String, Object> body) {
+        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
+            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
+        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Venue enquiries.");
+        }
+        return sendVenueEnquiryInternal(RequesterContext.of(ph), venueId, body);
+    }
+
+    private Map<String, Object> sendVenueEnquiryInternal(RequesterContext ctx, Long venueId, Map<String, Object> body) {
+        UserAccount requesterUser = resolveRequesterUserAccount(ctx);
         Map<String, Object> payload = new LinkedHashMap<>(body);
         Long projectId = parseLong(body.get("projectId"));
         if (projectId != null) {
-            projectRepo.findByIdAndCompanyId(projectId, company.getId()).ifPresent(p -> {
-                payload.putIfAbsent("eventName", p.getProjectTitle());
-                payload.putIfAbsent("eventType", nonBlank(p.getProjectType(), "Film Shoot"));
-                if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
-                    payload.put("eventDate", p.getShootingStartDate().toString());
-                }
-            });
+            if (ctx.isProductionHouse() && productionProjectRepo != null) {
+                productionProjectRepo.findByIdAndProductionHouseId(projectId, ctx.entityId()).ifPresent(p -> {
+                    payload.putIfAbsent("eventName", p.getProjectTitle());
+                    payload.putIfAbsent("eventType", nonBlank(p.getProjectType(), "Film Shoot"));
+                    if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
+                        payload.put("eventDate", p.getShootingStartDate().toString());
+                    }
+                });
+            } else if (!ctx.isProductionHouse()) {
+                projectRepo.findByIdAndCompanyId(projectId, ctx.entityId()).ifPresent(p -> {
+                    payload.putIfAbsent("eventName", p.getProjectTitle());
+                    payload.putIfAbsent("eventType", nonBlank(p.getProjectType(), "Film Shoot"));
+                    if (!notBlank(str(payload.get("eventDate"))) && p.getShootingStartDate() != null) {
+                        payload.put("eventDate", p.getShootingStartDate().toString());
+                    }
+                });
+            }
         }
-        payload.putIfAbsent("customerName", company.getCompanyName());
-        payload.putIfAbsent("customerEmail", company.getCompanyEmail());
-        payload.putIfAbsent("customerMobile", company.getContactNumber());
-        payload.putIfAbsent("requestingModule", "CASTING");
+        payload.putIfAbsent("customerName", ctx.displayName());
+        payload.putIfAbsent("customerEmail", ctx.email());
+        payload.putIfAbsent("customerMobile", ctx.contactPhone());
+        payload.putIfAbsent("requestingModule", ctx.role());
         if (!notBlank(str(payload.get("eventDate")))) {
             payload.put("eventDate", LocalDate.now().plusDays(7).toString());
         }
-        return venueManagementService.submitPublicEnquiry(venueId, castingUser, payload);
+        return venueManagementService.submitPublicEnquiry(venueId, requesterUser, payload);
     }
 
     @Transactional
@@ -1117,8 +1468,18 @@ public class CastingCoordinationService {
     }
 
     @Transactional
+    public List<Map<String, Object>> listVenueEnquiries(ProductionHouse ph) {
+        return venueManagementService.listRequesterEnquiries(resolveRequesterUserAccount(RequesterContext.of(ph)));
+    }
+
+    @Transactional
     public List<Map<String, Object>> listVenueQuotations(CastingCompany company) {
         return venueManagementService.listOrganizerQuotations(resolveCastingUserAccount(company));
+    }
+
+    @Transactional
+    public List<Map<String, Object>> listVenueQuotations(ProductionHouse ph) {
+        return venueManagementService.listOrganizerQuotations(resolveRequesterUserAccount(RequesterContext.of(ph)));
     }
 
     @Transactional
@@ -1148,13 +1509,37 @@ public class CastingCoordinationService {
     }
 
     @Transactional
+    public Map<String, Object> respondVenueQuotation(
+            ProductionHouse ph,
+            Long quotationId,
+            String action,
+            BigDecimal counterOfferAmount,
+            String note,
+            BigDecimal advancePaidAmount,
+            String paymentMethod
+    ) {
+        return venueManagementService.respondToVenueQuotation(
+                resolveRequesterUserAccount(RequesterContext.of(ph)), quotationId, action, counterOfferAmount, note, advancePaidAmount, paymentMethod);
+    }
+
+    @Transactional
     public List<Map<String, Object>> listVenueBookings(CastingCompany company) {
         return venueManagementService.listOrganizerBookings(resolveCastingUserAccount(company));
     }
 
     @Transactional
+    public List<Map<String, Object>> listVenueBookings(ProductionHouse ph) {
+        return venueManagementService.listOrganizerBookings(resolveRequesterUserAccount(RequesterContext.of(ph)));
+    }
+
+    @Transactional
     public Map<String, Object> confirmVenueBooking(CastingCompany company, Long bookingId) {
         return venueManagementService.confirmVenueBookingByOrganizer(resolveCastingUserAccount(company), bookingId);
+    }
+
+    @Transactional
+    public Map<String, Object> confirmVenueBooking(ProductionHouse ph, Long bookingId) {
+        return venueManagementService.confirmVenueBookingByOrganizer(resolveRequesterUserAccount(RequesterContext.of(ph)), bookingId);
     }
 
     // ==================== 2C. PARTNER PROFILE PICTURES, WORKS PORTFOLIO & RATINGS ====================
@@ -1379,6 +1764,15 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> submitPartnerWorkReview(CastingCompany company, Long partnerUserId, Map<String, Object> body) {
+        return submitPartnerWorkReviewInternal(RequesterContext.of(company), partnerUserId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> submitPartnerWorkReview(ProductionHouse ph, Long partnerUserId, Map<String, Object> body) {
+        return submitPartnerWorkReviewInternal(RequesterContext.of(ph), partnerUserId, body);
+    }
+
+    private Map<String, Object> submitPartnerWorkReviewInternal(RequesterContext ctx, Long partnerUserId, Map<String, Object> body) {
         UserAccount partner = userRepo.findById(partnerUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner company not found."));
         String partnerType = resolvePartnerType(partner, str(body.get("partnerType")));
@@ -1403,8 +1797,8 @@ public class CastingCoordinationService {
         r.setWorkType(workType);
         r.setWorkId(workId);
         r.setWorkTitle(workTitle);
-        r.setReviewerCompanyId(company.getId());
-        r.setReviewerCompanyName(company.getCompanyName());
+        r.setReviewerCompanyId(ctx.entityId());
+        r.setReviewerCompanyName(ctx.displayName());
         r.setRating(rating);
         r.setCommentText(comment);
         r.setCreatedAt(LocalDateTime.now());
@@ -1412,8 +1806,8 @@ public class CastingCoordinationService {
 
         vendorNotificationRepo.save(new VendorNotification(
                 partner,
-                "New Casting Rating & Review",
-                company.getCompanyName() + (rating != null ? " rated '" + workTitle + "' " + rating + "★" : " commented on '" + workTitle + "'")
+                "New " + ctx.requesterTypeLabel() + " Rating & Review",
+                ctx.displayName() + (rating != null ? " rated '" + workTitle + "' " + rating + "★" : " commented on '" + workTitle + "'")
                         + (comment.isBlank() ? "" : ": \"" + (comment.length() > 80 ? comment.substring(0, 80) + "..." : comment) + "\""),
                 "PARTNER_WORK_REVIEW",
                 saved.getId()
@@ -1460,9 +1854,17 @@ public class CastingCoordinationService {
 
     // ==================== 3. CENTRALIZED COMMUNICATION CENTER ====================
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listUnifiedContacts(CastingCompany company, String roleFilter, String q) {
-        UserAccount castingUser = resolveCastingUserAccount(company);
+        return listUnifiedContactsForUser(resolveCastingUserAccount(company), roleFilter, q);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listUnifiedContacts(ProductionHouse ph, String roleFilter, String q) {
+        return listUnifiedContactsForUser(resolveRequesterUserAccount(RequesterContext.of(ph)), roleFilter, q);
+    }
+
+    private List<Map<String, Object>> listUnifiedContactsForUser(UserAccount actorUser, String roleFilter, String q) {
         String rNorm = str(roleFilter).toUpperCase(Locale.ROOT);
         String qNorm = str(q).toLowerCase(Locale.ROOT);
 
@@ -1477,7 +1879,7 @@ public class CastingCoordinationService {
         };
 
         return userRepo.findByRoleInOrderByIdDesc(allowed).stream()
-                .filter(u -> !u.getId().equals(castingUser.getId()) && !u.isSuspended())
+                .filter(u -> !u.getId().equals(actorUser.getId()) && !u.isSuspended())
                 .filter(u -> u.getVerificationStatus() != VerificationStatus.REJECTED)
                 .filter(u -> qNorm.isBlank()
                         || str(u.getFullName()).toLowerCase(Locale.ROOT).contains(qNorm)
@@ -1505,13 +1907,28 @@ public class CastingCoordinationService {
     }
 
     @Transactional
+    public List<Map<String, Object>> listUnifiedConversations(ProductionHouse ph) {
+        return sharedPlatformService.listConversations(resolveRequesterUserAccount(RequesterContext.of(ph)));
+    }
+
+    @Transactional
     public List<Map<String, Object>> getUnifiedConversation(CastingCompany company, Long partnerId) {
         return sharedPlatformService.getConversationWith(resolveCastingUserAccount(company), partnerId);
     }
 
     @Transactional
+    public List<Map<String, Object>> getUnifiedConversation(ProductionHouse ph, Long partnerId) {
+        return sharedPlatformService.getConversationWith(resolveRequesterUserAccount(RequesterContext.of(ph)), partnerId);
+    }
+
+    @Transactional
     public Map<String, Object> sendUnifiedMessage(CastingCompany company, Long partnerId, Map<String, Object> body) {
         return sharedPlatformService.sendMessageTo(resolveCastingUserAccount(company), partnerId, body);
+    }
+
+    @Transactional
+    public Map<String, Object> sendUnifiedMessage(ProductionHouse ph, Long partnerId, Map<String, Object> body) {
+        return sharedPlatformService.sendMessageTo(resolveRequesterUserAccount(RequesterContext.of(ph)), partnerId, body);
     }
 
     // ==================== SLOT AVAILABILITY & AUTO-COMPLETION ====================
@@ -1533,17 +1950,16 @@ public class CastingCoordinationService {
                 r.setUpdatedAt(now);
                 coordRepo.save(r);
                 completedCount++;
-                if (r.getCompany() != null) {
-                    companyNotificationService.notifyCompany(r.getCompany().getId(), r.getCompany().getCompanyEmail(),
-                            "Booking Completed (Date Expired): " + r.getRequestCode(),
-                            "Booking " + r.getRequestCode() + " automatically marked COMPLETED after " + end + ". The slot is now open.");
-                }
+                notifyRequester(r,
+                        "Booking Completed (Date Expired): " + r.getRequestCode(),
+                        "Booking " + r.getRequestCode() + " automatically marked COMPLETED after " + end + ". The slot is now open.",
+                        "EVENT_COORD_COMPLETED");
                 if (r.getEventManager() != null) {
                     vendorNotificationRepo.save(new VendorNotification(
                             r.getEventManager(),
                             "Slot Auto-Completed (" + r.getRequestCode() + ")",
                             "Booking " + r.getRequestCode() + " expired after " + end + " and was automatically marked COMPLETED. The slot is now available.",
-                            "CASTING_COORDINATION_COMPLETED",
+                            "PRODUCTION_HOUSE".equals(requesterRoleOf(r)) ? "PRODUCTION_COORDINATION_COMPLETED" : "CASTING_COORDINATION_COMPLETED",
                             r.getId()
                     ));
                 }
@@ -1615,14 +2031,25 @@ public class CastingCoordinationService {
     private Map<String, Object> toCoordMap(ProductionCoordinationRequest r) {
         CastingProject p = r.getProject();
         CastingCompany c = r.getCompany();
+        ProductionProject pp = r.getProductionProject();
+        ProductionHouse ph = r.getProductionHouse();
+        boolean isPh = "PRODUCTION_HOUSE".equals(requesterRoleOf(r));
         UserAccount m = r.getEventManager();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", r.getId());
         out.put("requestCode", r.getRequestCode());
-        out.put("projectId", p != null ? p.getId() : null);
-        out.put("projectTitle", p != null ? p.getProjectTitle() : "");
+        out.put("requesterRole", isPh ? "PRODUCTION_HOUSE" : "CASTING");
+        out.put("requesterTypeLabel", isPh ? "Production Company" : "Casting Company");
+        out.put("requesterVerifiedBadge", isPh ? "Verified Production Company" : "Verified Casting Company");
+        out.put("requesterVerified", isRequesterVerified(r));
+        out.put("projectId", isPh && pp != null ? pp.getId() : (p != null ? p.getId() : null));
+        out.put("projectTitle", isPh && pp != null ? pp.getProjectTitle() : (p != null ? p.getProjectTitle() : ""));
         out.put("companyId", c != null ? c.getId() : null);
-        out.put("companyName", c != null ? c.getCompanyName() : "");
+        out.put("productionHouseId", ph != null ? ph.getId() : null);
+        out.put("requesterCompanyId", isPh && ph != null ? ph.getId() : (c != null ? c.getId() : null));
+        out.put("companyName", isPh && ph != null ? ph.getCompanyName() : (c != null ? c.getCompanyName() : ""));
+        out.put("requesterCompanyName", isPh && ph != null ? ph.getCompanyName() : (c != null ? c.getCompanyName() : ""));
+        out.put("requesterCity", isPh && ph != null ? nonBlank(ph.getCity(), "") : (c != null ? nonBlank(c.getCity(), "") : ""));
         out.put("eventManagerUserId", m != null ? m.getId() : null);
         out.put("eventManagerName", m != null ? m.getFullName() : "");
         out.put("eventManagerOrg", m != null ? nonBlank(m.getOrganizationName(), m.getFullName()) : "");
@@ -1729,10 +2156,18 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> createCoordinationContractAsOrganizer(UserAccount organizer, Long requestId, Map<String, Object> body) {
+        return createCoordinationContractAsOrganizer(organizer, requestId, null, body);
+    }
+
+    @Transactional
+    public Map<String, Object> createCoordinationContractAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole, Map<String, Object> body) {
         ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
-        UserAccount castingUser = resolveCastingUserAccount(req.getCompany());
-        return createCoordinationContractInternal(organizer, req, castingUser, body);
+        assertOrganizerRequestRole(req, expectedRequesterRole);
+        UserAccount counterparty = "PRODUCTION_HOUSE".equals(requesterRoleOf(req)) && req.getProductionHouse() != null
+                ? req.getProductionHouse().getUserAccount()
+                : resolveCastingUserAccount(req.getCompany());
+        return createCoordinationContractInternal(organizer, req, counterparty, body);
     }
 
     @Transactional
@@ -1740,6 +2175,14 @@ public class CastingCoordinationService {
         ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
         UserAccount actor = resolveCastingUserAccount(company);
+        return createCoordinationContractInternal(actor, req, req.getEventManager(), body);
+    }
+
+    @Transactional
+    public Map<String, Object> createCoordinationContractAsCompany(ProductionHouse ph, Long requestId, Map<String, Object> body) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndProductionHouseId(requestId, ph.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        UserAccount actor = resolveRequesterUserAccount(RequesterContext.of(ph));
         return createCoordinationContractInternal(actor, req, req.getEventManager(), body);
     }
 
@@ -1759,9 +2202,10 @@ public class CastingCoordinationService {
         if (existing != null) {
             return toCoordMap(req);
         }
+        boolean isPh = "PRODUCTION_HOUSE".equals(requesterRoleOf(req));
         Map<String, Object> cBody = new LinkedHashMap<>();
         cBody.put("secondPartyId", counterparty.getId());
-        cBody.put("contractType", "CASTING_EVENT_COORDINATION");
+        cBody.put("contractType", isPh ? "PRODUCTION_EVENT_COORDINATION" : "CASTING_EVENT_COORDINATION");
         cBody.put("relatedModule", "EVENT_COORDINATION");
         cBody.put("relatedRecordId", req.getId());
         cBody.put("serviceDetails", nonBlank(req.getTitle(), "Event Coordination") + " (" + req.getRequestCode() + ")");
@@ -1769,7 +2213,7 @@ public class CastingCoordinationService {
         if (req.getShootingStartDate() != null) cBody.put("startDate", req.getShootingStartDate().toString());
         if (req.getShootingEndDate() != null) cBody.put("endDate", req.getShootingEndDate().toString());
         String customTerms = body != null ? str(body.get("termsAndConditions")) : "";
-        String defaultTerms = "Standard Casting & Event Management Coordination Contract. Grand Total: ₹"
+        String defaultTerms = "Standard " + (isPh ? "Production Company" : "Casting") + " & Event Management Coordination Contract. Grand Total: ₹"
                 + req.getGrandTotal().toPlainString()
                 + ", Advance Required: ₹" + (req.getAdvanceAmount() != null ? req.getAdvanceAmount().toPlainString() : "0")
                 + ". Payment unlocks only after both parties sign/accept this contract.";
@@ -1781,8 +2225,14 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> signCoordinationContractAsOrganizer(UserAccount organizer, Long requestId) {
+        return signCoordinationContractAsOrganizer(organizer, requestId, null);
+    }
+
+    @Transactional
+    public Map<String, Object> signCoordinationContractAsOrganizer(UserAccount organizer, Long requestId, String expectedRequesterRole) {
         ProductionCoordinationRequest req = coordRepo.findByIdAndEventManagerId(requestId, organizer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        assertOrganizerRequestRole(req, expectedRequesterRole);
         return signCoordinationContractInternal(organizer, req);
     }
 
@@ -1791,6 +2241,14 @@ public class CastingCoordinationService {
         ProductionCoordinationRequest req = coordRepo.findByIdAndCompanyId(requestId, company.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
         UserAccount actor = resolveCastingUserAccount(company);
+        return signCoordinationContractInternal(actor, req);
+    }
+
+    @Transactional
+    public Map<String, Object> signCoordinationContractAsCompany(ProductionHouse ph, Long requestId) {
+        ProductionCoordinationRequest req = coordRepo.findByIdAndProductionHouseId(requestId, ph.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Coordination request not found."));
+        UserAccount actor = resolveRequesterUserAccount(RequesterContext.of(ph));
         return signCoordinationContractInternal(actor, req);
     }
 

@@ -72,6 +72,9 @@ public class EventManagementService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ProfessionalAvailabilitySyncService availabilitySyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ProductionCoordinationRequestRepository coordRequestRepository;
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -167,6 +170,16 @@ public class EventManagementService {
         List<VendorNotification> notifs = notificationRepository.findByRecipientOrderByCreatedAtDesc(org);
         long unreadNotifs = notifs.stream().filter(n -> !n.isReadFlag()).count();
 
+        List<ProductionCoordinationRequest> coordReqs = coordRequestRepository != null
+                ? coordRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(org.getId())
+                : List.of();
+        long castingRequestsCount = coordReqs.stream()
+                .filter(r -> !"PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) && r.getProductionHouse() == null)
+                .count();
+        long productionRequestsCount = coordReqs.stream()
+                .filter(r -> "PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) || r.getProductionHouse() != null)
+                .count();
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("totalEvents", events.size());
         res.put("upcomingEvents", upcoming);
@@ -179,6 +192,8 @@ public class EventManagementService {
         res.put("totalEventBudget", totalBudget);
         res.put("totalPayments", totalPayments);
         res.put("unreadNotifications", unreadNotifs);
+        res.put("castingRequestsCount", castingRequestsCount);
+        res.put("productionRequestsCount", productionRequestsCount);
         res.put("planLimits", limits);
         res.put("upcomingEventsList", events.stream().filter(e -> !e.getEventDate().isBefore(today)).limit(5).map(this::toEventMap).toList());
         res.put("pendingRequests", profBookings.stream()
