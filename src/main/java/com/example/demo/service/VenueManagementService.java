@@ -121,6 +121,11 @@ public class VenueManagementService {
                 : (plan.getUsageLimit() < 0 ? Integer.MAX_VALUE : plan.getUsageLimit());
         int maxTeam = plan.getTeamAccountsLimit() == null ? defaults.maxTeamAccounts()
                 : (plan.getTeamAccountsLimit() < 0 ? Integer.MAX_VALUE : plan.getTeamAccountsLimit());
+        boolean allowMultiLoc = plan.getTeamAccountsLimit() != null ? maxTeam > 1 : defaults.allowMultipleLocations();
+        String featLow = plan.getFeaturesSummary() != null ? plan.getFeaturesSummary().toLowerCase(Locale.ROOT) : "";
+        boolean hasCustomFeats = !featLow.isBlank();
+        boolean allow360 = hasCustomFeats ? featLow.contains("360") : defaults.allow360Tour();
+        boolean allowExport = hasCustomFeats ? featLow.contains("report export") : defaults.allowReportExport();
         return new PlanLimits(
                 tier,
                 planName,
@@ -128,10 +133,10 @@ public class VenueManagementService {
                 defaults.maxPhotosPerVenue(),
                 maxTeam,
                 defaults.maxLocations(),
-                defaults.allow360Tour(),
+                allow360,
                 defaults.allowAdvancedBooking(),
-                defaults.allowMultipleLocations() || maxTeam > 1,
-                defaults.allowReportExport(),
+                allowMultiLoc,
+                allowExport,
                 defaults.analyticsLevel(),
                 status,
                 start,

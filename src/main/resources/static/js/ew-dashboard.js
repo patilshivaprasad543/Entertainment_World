@@ -422,11 +422,19 @@
         <strong>Notifications</strong>
         <button type="button" onclick="markAllRead()" class="btn btn-outline-dark btn-sm" style="padding:3px 9px; font-size:0.72rem;">Mark read</button>
       </div>
-      ${notifs.length ? notifs.map(n => `
-        <div style="padding:9px; border-radius:10px; margin-bottom:6px; background:${n.readFlag ? '#FAF7F2' : '#FDF0F3'}; font-size:0.82rem;">
-          <div style="font-weight:700;">${EW.esc(n.title)}</div>
-          <div style="color:var(--text-body);">${EW.esc(n.message)}</div>
+      ${notifs.length ? notifs.map((n, idx) => `
+        <div class="ew-cc-notif-item" data-notif-idx="${idx}" title="Click to open" style="padding:9px; border-radius:10px; margin-bottom:6px; cursor:pointer; background:${n.readFlag ? '#fdf3e7' : '#fee2e2'}; border:1px solid rgba(139,26,26,0.16); font-size:0.82rem;">
+          <div style="font-weight:700; color:#6e1111;">${EW.esc(n.title)}</div>
+          <div style="color:#1c100f;">${EW.esc(n.message)}</div>
+          <div style="font-size:0.72rem; color:#b91c1c; font-weight:700; margin-top:3px;">Open &rarr;</div>
         </div>`).join('') : '<div style="color:var(--text-muted); font-size:0.84rem;">No notifications yet.</div>'}`;
+    panel.querySelectorAll('.ew-cc-notif-item[data-notif-idx]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const item = notifs[Number(el.dataset.notifIdx)];
+        panel.classList.remove('open');
+        if (window.EWNotifNavigate && item) window.EWNotifNavigate(item);
+      });
+    });
   }
 
   window.toggleNotifications = (ev) => {
@@ -695,14 +703,14 @@
               ${EW.esc(c.organizationType || 'Casting Director')} · 📍 ${EW.esc(c.city)}, ${EW.esc(c.state)}
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
-              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
-              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
-              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fff1f2; border:1px solid #fda4af; color:#9f1239;' : 'background:var(--bg-ivory); border:1px solid var(--border-light); color:inherit;'} border-radius:999px; padding:4px 12px; font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fee2e2; border:1px solid #f87171; color:#991b1b;' : 'background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); color:#3d2422;'} border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
               <div><strong class="mono" style="color:var(--crimson);">${ov.activeProjectsCount} Active projects</strong></div>
               <div><strong class="mono">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</div>
@@ -1963,13 +1971,13 @@
 
     document.getElementById('dash-view').innerHTML = `
       <div>
-          <div style="background:linear-gradient(90deg, #16151E, #321C2A); color:#FFFFFF; border-radius:16px; padding:18px 22px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div class="ew-pipeline-banner">
             <div>
-              <div style="font-size:0.72rem; color:var(--gold); font-weight:800;">REQUESTS RECEIVED</div>
-              <div style="font-size:1.15rem; font-weight:800;">${active ? EW.esc(active.projectTitle) : 'All Casting Projects'}</div>
+              <div class="ew-pipeline-eyebrow">REQUESTS RECEIVED</div>
+              <div class="ew-pipeline-title">${active ? EW.esc(active.projectTitle) : 'All Casting Projects'}</div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" onclick="switchSection('selection')" class="btn btn-outline-light btn-sm">Compare / Final Cast</button>
+            <div class="ew-pipeline-actions">
+              <button type="button" onclick="switchSection('selection')" class="btn btn-outline-dark btn-sm">Compare / Final Cast</button>
               <button type="button" onclick="downloadSelectedExcel()" class="btn btn-gold btn-sm">Download Excel</button>
               <button type="button" onclick="bulkInviteSelected(${active ? active.id : null})" class="btn btn-primary btn-sm">Invite to Audition</button>
             </div>

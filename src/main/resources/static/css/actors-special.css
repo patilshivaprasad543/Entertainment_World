@@ -2495,90 +2495,100 @@ body::after {
     color: #6ee7b7 !important;
 }
 
-/* Brand Promotions Module & Modals (#influencer-brand-promotions-root) */
+/* Brand Promotions Module & Modals (#influencer-brand-promotions-root) — Cream & Crimson */
 .ew-main #influencer-brand-promotions-root .ibp-tabs {
-    background: rgba(24, 9, 12, 0.52) !important;
-    border: 1px solid rgba(255, 214, 170, 0.20) !important;
-    border-radius: 999px !important;
+    background: #f9ebe0 !important;
+    border: 1px solid rgba(139, 26, 26, 0.20) !important;
+    border-radius: 12px !important;
     padding: 5px !important;
+    width: fit-content;
+    max-width: 100%;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tab {
     background: transparent !important;
-    color: #f3dcd4 !important;
+    color: #3d2422 !important;
     border: 1px solid transparent !important;
-    border-radius: 999px !important;
+    border-radius: 8px !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tab:hover {
-    background: rgba(220, 38, 38, 0.42) !important;
-    color: #ffffff !important;
-    border-color: rgba(255, 214, 170, 0.44) !important;
+    background: #fee2e2 !important;
+    color: #6e1111 !important;
+    border-color: rgba(185, 28, 28, 0.24) !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tab.active {
-    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+    background: #b91c1c !important;
     color: #ffffff !important;
-    border-color: rgba(255, 214, 170, 0.54) !important;
-    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.38) !important;
+    border-color: #8b1a1a !important;
+    box-shadow: 0 3px 10px rgba(139, 26, 26, 0.22) !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-kpi-card,
 .ew-main #influencer-brand-promotions-root .ibp-card,
 .ew-main #influencer-brand-promotions-root .ibp-surface-box,
 .ew-main #influencer-brand-promotions-root .ibp-cal-cell:not(.is-empty) {
-    background: rgba(24, 9, 12, 0.60) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    border-color: rgba(255, 214, 170, 0.22) !important;
-    color: #f3e6e0 !important;
+    background: #fffdf9 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid rgba(139, 26, 26, 0.20) !important;
+    color: #1c100f !important;
+    box-shadow: 0 4px 12px rgba(139, 26, 26, 0.06) !important;
+}
+
+.ew-main #influencer-brand-promotions-root .ibp-kpi-card,
+.ew-main #influencer-brand-promotions-root .ibp-card,
+.ew-main #influencer-brand-promotions-root .ibp-surface-box {
+    border-top: 3px solid #b91c1c !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-card.is-boosted {
-    background: rgba(44, 18, 10, 0.72) !important;
-    border-color: rgba(251, 191, 36, 0.68) !important;
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-cal-cell.is-empty {
-    background: rgba(14, 5, 7, 0.34) !important;
-    border-color: rgba(255, 214, 170, 0.10) !important;
+    background: #faf5f0 !important;
+    border-color: rgba(139, 26, 26, 0.08) !important;
 }
 
 .ew-main #influencer-brand-promotions-root h1,
 .ew-main #influencer-brand-promotions-root h2,
 .ew-main #influencer-brand-promotions-root h3,
 .ew-main #influencer-brand-promotions-root strong {
-    color: #ffffff !important;
+    color: #6e1111 !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-kpi-label {
-    color: #fde68a !important;
+    color: #7c5652 !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tx-table th {
-    color: #fde68a !important;
-    border-bottom: 1px solid rgba(255, 214, 170, 0.22) !important;
+    background: #f9ebe0 !important;
+    color: #6e1111 !important;
+    border-bottom: 1.5px solid rgba(139, 26, 26, 0.20) !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tx-table td {
-    color: #f3e6e0 !important;
-    border-bottom: 1px solid rgba(255, 214, 170, 0.12) !important;
+    color: #1c100f !important;
+    border-bottom: 1px solid rgba(139, 26, 26, 0.10) !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-tx-table tbody tr:hover td {
-    background: rgba(255, 255, 255, 0.04) !important;
+    background: rgba(254, 226, 226, 0.28) !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-modal {
-    background: rgba(24, 9, 12, 0.96) !important;
-    border: 1px solid rgba(255, 214, 170, 0.28) !important;
-    border-top: 3px solid #dc2626 !important;
-    color: #f3e6e0 !important;
+    background: #fffdf9 !important;
+    border: 1px solid rgba(139, 26, 26, 0.24) !important;
+    border-top: 4px solid #b91c1c !important;
+    color: #1c100f !important;
 }
 
 .ew-main #influencer-brand-promotions-root .ibp-modal label,
 .ew-main #influencer-brand-promotions-root .ibp-modal .ibp-field > span {
-    color: #fde68a !important;
+    color: #6e1111 !important;
 }
 
 /* Summary KPI Tiles (.ew-inv-stat) & Audition Stat Pills */

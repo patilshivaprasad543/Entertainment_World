@@ -5,6 +5,7 @@ import com.example.demo.model.UserRole;
 import com.example.demo.service.SessionAuthService;
 import com.example.demo.service.SubscriptionService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,13 +24,15 @@ public class SubscriptionController {
     }
 
     @GetMapping("/plans")
-    public List<Map<String, Object>> publicPlans(@RequestParam(value = "role", required = false) String role) {
+    public List<Map<String, Object>> publicPlans(@RequestParam(value = "role", required = false) String role, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         UserRole parsed = (role == null || role.isBlank()) ? null : UserRole.valueOf(role.trim().toUpperCase());
         return subscriptionService.getPublicPlans(parsed);
     }
 
     @GetMapping("/my")
-    public Map<String, Object> mySubscription(HttpServletRequest request) {
+    public Map<String, Object> mySubscription(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         UserAccount user = sessionAuthService.requireUser(request);
         return subscriptionService.getMySubscriptionDashboard(user);
     }

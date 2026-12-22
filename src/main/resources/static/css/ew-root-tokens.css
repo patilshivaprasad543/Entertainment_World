@@ -1,4 +1,155 @@
 /* ==========================================================================
+   Entertainment World — Canonical Root Design Tokens (v1)
+   --------------------------------------------------------------------------
+   SINGLE SOURCE OF TRUTH for the entire platform:
+     • Home Page       -> /css/ew-home-template.css
+     • Login Portals   -> /css/ew-login-template.css
+     • Dashboards      -> /css/ew-root-template.css
+
+   Change a brand color, font, radius, or shadow here and every Home page,
+   Login portal, and Dashboard updates together.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Raleway:wght@500;600;700;800&display=swap');
+
+:root {
+  /* ---- Core Brand & Accent Palette (Cream & Crimson) ---- */
+  --ew-primary: #b91c1c;
+  --ew-primary-hover: #8b1a1a;
+  --ew-primary-deep: #6e1111;
+  --ew-primary-dark: #5e0b0b;
+  --ew-primary-soft: #fee2e2;
+  --ew-primary-ring: rgba(185, 28, 28, 0.18);
+  --ew-primary-grad: linear-gradient(135deg, #b91c1c 0%, #8b1a1a 100%);
+
+  --ew-accent-gold: #b45309;
+  --ew-accent-gold-dark: #92400e;
+  --ew-accent-gold-light: #fde68a;
+  --ew-accent-gold-soft: #fef3c7;
+
+  /* ---- Backgrounds & Surfaces ---- */
+  --ew-bg-page: linear-gradient(135deg, #f6e2cc 0%, #fdf3e7 52%, #eed4b8 100%);
+  --ew-bg-ivory: #fdf3e7;
+  --ew-bg-surface: #fffdf9;
+  --ew-bg-warm: #f9ebe0;
+  --ew-bg-white: #ffffff;
+  --ew-bg-glass: rgba(255, 253, 249, 0.96);
+
+  /* ---- High-Contrast Typography ---- */
+  --ew-text-heading: #6e1111;
+  --ew-text-body: #1c100f;
+  --ew-text-muted: #3d2422;
+  --ew-text-placeholder: #7c5652;
+  --ew-font-heading: 'Raleway', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --ew-font-body: 'Raleway', 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* ---- Borders, Radii, Shadows ---- */
+  --ew-border-subtle: rgba(139, 26, 26, 0.16);
+  --ew-border-default: rgba(139, 26, 26, 0.22);
+  --ew-border-strong: rgba(139, 26, 26, 0.34);
+  --ew-radius-sm: 8px;
+  --ew-radius-md: 12px;
+  --ew-radius-lg: 16px;
+  --ew-radius-xl: 20px;
+  --ew-radius-pill: 999px;
+  --ew-shadow-card: 0 6px 20px rgba(139, 26, 26, 0.08);
+  --ew-shadow-elevated: 0 14px 34px rgba(139, 26, 26, 0.12);
+  --ew-shadow-btn: 0 4px 12px rgba(139, 26, 26, 0.22);
+
+  /* ---- Layout Constants ---- */
+  --ew-topbar-height: 68px;
+  --ew-header-gap: 24px;
+  --ew-sidebar-width: 260px;
+  --ew-container-max: 1280px;
+
+  /* ---- Status Colors ---- */
+  --ew-status-ok-bg: #dcfce7;
+  --ew-status-ok-border: #86efac;
+  --ew-status-ok-ink: #166534;
+  --ew-status-warn-bg: #fef3c7;
+  --ew-status-warn-border: #f59e0b;
+  --ew-status-warn-ink: #92400e;
+  --ew-status-bad-bg: #fee2e2;
+  --ew-status-bad-border: #fca5a5;
+  --ew-status-bad-ink: #991b1b;
+
+  /* ---- Backward-Compatible Legacy Token Aliases ---- */
+  --ew-crimson: var(--ew-primary);
+  --ew-crimson-hover: var(--ew-primary-hover);
+  --ew-crimson-dark: var(--ew-primary-deep);
+  --ew-bg-light: var(--ew-bg-ivory);
+  --ew-text: var(--ew-text-body);
+  --ew-muted: var(--ew-text-muted);
+  --ew-border: var(--ew-border-default);
+
+  color-scheme: light;
+}
+
+/* ---- Universal Scrollbars ---- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(139, 26, 26, 0.06);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 26, 26, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 26, 26, 0.45);
+}
+
+/* ---- Universal Status Pills ---- */
+.ew-pill-ok {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ew-status-ok-bg);
+  color: var(--ew-status-ok-ink);
+  border: 1px solid var(--ew-status-ok-border);
+  border-radius: var(--ew-radius-pill);
+  padding: 2px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ew-pill-warn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ew-status-warn-bg);
+  color: var(--ew-status-warn-ink);
+  border: 1px solid var(--ew-status-warn-border);
+  border-radius: var(--ew-radius-pill);
+  padding: 2px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ew-pill-danger {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ew-status-bad-bg);
+  color: var(--ew-status-bad-ink);
+  border: 1px solid var(--ew-status-bad-border);
+  border-radius: var(--ew-radius-pill);
+  padding: 2px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* ---- Universal Keyboard Focus Ring ---- */
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ew-primary);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Merged from ew-site-chrome.css (Shared Header, Footer & Login Flex Shell)
+   ========================================================================== */
+
+/* ==========================================================================
    Entertainment World — Shared Index Header & Footer Chrome
    Scoped under .ew-site-header and .ew-site-footer so it never collides
    with dashboard .ew-topbar / .ew-shell styles.
@@ -247,3 +398,4 @@ body.ew-has-site-header > .ew-admin-book-shell {
     padding: 0 20px !important;
     flex: 1 0 auto;
 }
+

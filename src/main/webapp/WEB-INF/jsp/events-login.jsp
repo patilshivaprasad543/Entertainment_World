@@ -1,4 +1,4 @@
-﻿<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,11 +7,10 @@
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
     <title>Event Management Login — Entertainment World</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
-    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
-    <script src="/js/ew-site-chrome.js?v=2" defer></script>
+    <link rel="stylesheet" href="/css/ew-login-template.css?v=4">
+    <script src="/js/ew-site-chrome.js?v=7" defer></script>
 </head>
-<body data-role="EVENT_MANAGEMENT" data-endpoint="/api/auth/events" data-mode="document-verification">
+<body data-ew-login data-role="EVENT_MANAGEMENT" data-endpoint="/api/auth/events" data-mode="document-verification">
     <main class="pro-auth-shell">
         <!-- Left Cinema Showcase Panel (Matches Professional Login Design) -->
         <aside class="pro-showcase" aria-label="Event Management portal overview">

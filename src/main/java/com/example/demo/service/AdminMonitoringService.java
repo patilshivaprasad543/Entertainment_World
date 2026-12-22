@@ -68,6 +68,9 @@ public class AdminMonitoringService {
     @Autowired(required = false) private com.talentplatform.brand.repository.BrandProfileRepository brandProfileRepository;
     @Autowired(required = false) private OrganizerProfileRepository organizerProfileRepository;
     @Autowired(required = false) private VendorProfileRepository vendorProfileRepository;
+    @Autowired(required = false) private VendorBookingAgreementRepository vendorBookingAgreementRepository;
+    @Autowired(required = false) private com.talentplatform.brand.repository.BrandProfessionalContractRepository brandProfessionalContractRepository;
+    @Autowired(required = false) private com.talentplatform.brand.repository.DirectContractRepository directContractRepository;
 
     public AdminMonitoringService(
             UserAccountRepository userAccountRepository,
@@ -380,6 +383,8 @@ public class AdminMonitoringService {
                     m.put("razorpayOrderId", t.getRazorpayOrderId());
                     m.put("razorpayPaymentId", t.getRazorpayPaymentId());
                     m.put("moduleType", t.getModuleType());
+                    m.put("referenceId", t.getReferenceId());
+                    m.put("payerUserId", t.getPayerUserId());
                     m.put("payerRole", t.getPayerRole());
                     m.put("payerName", t.getPayerName());
                     m.put("payerEmail", t.getPayerEmail());
@@ -932,6 +937,228 @@ public class AdminMonitoringService {
         return rep;
     }
 
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listAllContractsAndAgreements(List<Map<String, Object>> platformContracts) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        Set<String> seenNumbers = new HashSet<>();
+
+        // 1. PlatformContract records
+        if (platformContracts != null) {
+            for (Map<String, Object> raw : platformContracts) {
+                Map<String, Object> m = new LinkedHashMap<>(raw);
+                String num = String.valueOf(m.getOrDefault("contractNumber", ""));
+                if (!num.isBlank()) seenNumbers.add(num);
+                boolean firstSigned = Boolean.TRUE.equals(m.get("acceptedByFirstParty"));
+                boolean secondSigned = Boolean.TRUE.equals(m.get("acceptedBySecondParty"));
+                String st = String.valueOf(m.getOrDefault("contractStatus", "")).toUpperCase(Locale.ROOT);
+                if (!firstSigned && ("SENT".equals(st) || "ACCEPTED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st))) {
+                    firstSigned = true;
+                }
+                if (!secondSigned && ("ACCEPTED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st))) {
+                    secondSigned = true;
+                }
+                m.put("uid", "PLATFORM-" + m.get("id"));
+                m.put("source", "PLATFORM_CONTRACT");
+                m.put("title", nvl(String.valueOf(m.getOrDefault("serviceDetails", "Platform Agreement"))));
+                m.put("acceptedByFirstParty", firstSigned);
+                m.put("acceptedBySecondParty", secondSigned);
+                m.put("firstPartySignedAt", firstSigned ? nvl(String.valueOf(m.getOrDefault("createdAt", ""))) : "");
+                m.put("secondPartySignedAt", secondSigned ? nvl(String.valueOf(m.getOrDefault("acceptedAt", m.getOrDefault("updatedAt", "")))) : "");
+                m.put("firstPartySignatureName", firstSigned ? nvl(String.valueOf(m.getOrDefault("firstPartyName", ""))) : "");
+                m.put("secondPartySignatureName", secondSigned ? nvl(String.valueOf(m.getOrDefault("secondPartyName", ""))) : "");
+                out.add(m);
+            }
+        }
+
+        // 2. BrandProfessionalContract records (both parties' digital signatures & full terms)
+        if (brandProfessionalContractRepository != null) {
+            brandProfessionalContractRepository.findAll().forEach(bc -> {
+                String code = notBlank(bc.getContractCode()) ? bc.getContractCode() : ("BPC-" + bc.getId());
+                if (!seenNumbers.add(code)) return;
+                boolean brandSigned = notBlank(bc.getBrandSignatureData()) || notBlank(bc.getBrandSignatureName()) || bc.getBrandCountersignedAt() != null;
+                boolean profSigned = notBlank(bc.getProfessionalSignatureData()) || bc.getProfessionalSignedAt() != null;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "BRAND-" + bc.getId());
+                m.put("id", bc.getId());
+                m.put("source", "BRAND_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", notBlank(bc.getContractType()) ? bc.getContractType() : "BRAND_PROFESSIONAL");
+                m.put("relatedModule", "BRAND_PROMOTIONS");
+                m.put("relatedRecordId", bc.getId());
+                m.put("title", notBlank(bc.getTitle()) ? bc.getTitle() : "Brand Collaboration Agreement");
+                m.put("firstPartyId", bc.getBrandId());
+                m.put("firstPartyName", nvl(bc.getBrandName()));
+                m.put("firstPartyRole", "BRAND");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", bc.getProfessionalUserId());
+                m.put("secondPartyName", notBlank(bc.getProfessionalName()) ? bc.getProfessionalName() : nvl(bc.getRecipientName()));
+                m.put("secondPartyRole", notBlank(bc.getPartyType()) ? bc.getPartyType() : "PROFESSIONAL");
+                m.put("secondPartyEmail", nvl(bc.getProfessionalEmail()));
+                m.put("serviceDetails", notBlank(bc.getScopeOfWork()) ? bc.getScopeOfWork() : nvl(bc.getDeliverables()));
+                m.put("deliverables", nvl(bc.getDeliverables()));
+                m.put("termsAndConditions", nvl(bc.getLegalTerms()));
+                m.put("terminationTerms", nvl(bc.getTerminationTerms()));
+                m.put("paymentTerms", nvl(bc.getPaymentMilestones()));
+                m.put("agreedAmount", bc.getPaymentAmount() != null ? bc.getPaymentAmount() : BigDecimal.ZERO);
+                m.put("startDate", bc.getStartDate() != null ? bc.getStartDate().toString() : "");
+                m.put("endDate", bc.getEndDate() != null ? bc.getEndDate().toString() : "");
+                m.put("contractStatus", nvl(bc.getStatus()));
+                m.put("acceptedByFirstParty", brandSigned);
+                m.put("acceptedBySecondParty", profSigned);
+                m.put("firstPartySignedAt", bc.getBrandCountersignedAt() != null ? bc.getBrandCountersignedAt().toString() : "");
+                m.put("secondPartySignedAt", bc.getProfessionalSignedAt() != null ? bc.getProfessionalSignedAt().toString() : "");
+                m.put("firstPartySignatureName", notBlank(bc.getBrandSignatureName()) ? bc.getBrandSignatureName() : (brandSigned ? nvl(bc.getBrandName()) : ""));
+                m.put("secondPartySignatureName", profSigned ? nvl(bc.getProfessionalName()) : "");
+                m.put("firstPartySignatureData", nvl(bc.getBrandSignatureData()));
+                m.put("secondPartySignatureData", nvl(bc.getProfessionalSignatureData()));
+                m.put("acceptedAt", bc.getBrandCountersignedAt() != null ? bc.getBrandCountersignedAt().toString()
+                        : (bc.getProfessionalSignedAt() != null ? bc.getProfessionalSignedAt().toString() : ""));
+                m.put("createdAt", bc.getCreatedAt() != null ? bc.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 3. VendorBookingAgreement records
+        if (vendorBookingAgreementRepository != null) {
+            vendorBookingAgreementRepository.findAll().forEach(va -> {
+                String code = notBlank(va.getAgreementCode()) ? va.getAgreementCode() : ("VBA-" + va.getId());
+                if (!seenNumbers.add(code)) return;
+                String relMod = "CATEGORY_BOOKING".equalsIgnoreCase(va.getBookingSource()) ? "CATEGORY_VENDOR_BOOKING" : "VENUE_BOOKING";
+                UserAccount vendor = va.getVendor();
+                UserAccount client = va.getClient();
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "VENDOR-" + va.getId());
+                m.put("id", va.getId());
+                m.put("source", "VENDOR_AGREEMENT");
+                m.put("contractNumber", code);
+                m.put("contractType", nvl(va.getBookingSource()));
+                m.put("relatedModule", relMod);
+                m.put("relatedRecordId", va.getBookingId());
+                m.put("bookingCode", nvl(va.getBookingCode()));
+                m.put("title", notBlank(va.getTitle()) ? va.getTitle() : "Vendor Booking Agreement");
+                m.put("firstPartyId", vendor != null ? vendor.getId() : null);
+                m.put("firstPartyName", vendor != null ? nvl(vendor.getFullName()) : "Vendor");
+                m.put("firstPartyRole", "VENDOR");
+                m.put("firstPartyEmail", vendor != null ? nvl(vendor.getEmail()) : "");
+                m.put("secondPartyId", client != null ? client.getId() : null);
+                m.put("secondPartyName", client != null ? nvl(client.getFullName()) : "Client");
+                m.put("secondPartyRole", client != null && client.getRole() != null ? client.getRole().name() : "CLIENT");
+                m.put("secondPartyEmail", client != null ? nvl(client.getEmail()) : "");
+                m.put("serviceDetails", notBlank(va.getTitle()) ? (va.getTitle() + " (" + nvl(va.getBookingCode()) + ")") : nvl(va.getBookingCode()));
+                m.put("termsAndConditions", nvl(va.getTermsText()));
+                m.put("terminationTerms", nvl(va.getCancellationPolicy()));
+                m.put("agreedAmount", BigDecimal.ZERO);
+                m.put("contractStatus", nvl(va.getStatus()));
+                m.put("acceptedByFirstParty", va.isVendorSigned());
+                m.put("acceptedBySecondParty", va.isClientSigned());
+                m.put("firstPartySignedAt", va.getVendorSignedAt() != null ? va.getVendorSignedAt().toString() : "");
+                m.put("secondPartySignedAt", va.getClientSignedAt() != null ? va.getClientSignedAt().toString() : "");
+                m.put("firstPartySignatureName", va.isVendorSigned() && vendor != null ? nvl(vendor.getFullName()) : "");
+                m.put("secondPartySignatureName", va.isClientSigned() && client != null ? nvl(client.getFullName()) : "");
+                m.put("acceptedAt", va.isVendorSigned() && va.isClientSigned()
+                        ? (va.getClientSignedAt() != null ? va.getClientSignedAt().toString() : (va.getVendorSignedAt() != null ? va.getVendorSignedAt().toString() : ""))
+                        : "");
+                m.put("createdAt", va.getCreatedAt() != null ? va.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 4. DirectContract records (Brand Direct Hire)
+        if (directContractRepository != null) {
+            directContractRepository.findAll().forEach(dc -> {
+                String code = notBlank(dc.getContractNumber()) ? dc.getContractNumber() : ("DHC-" + dc.getId());
+                if (!seenNumbers.add(code)) return;
+                String brandName = brandProfileRepository != null && dc.getBrandId() != null
+                        ? brandProfileRepository.findById(dc.getBrandId()).map(b -> nvl(b.getBrandName())).orElse("Brand #" + dc.getBrandId())
+                        : "Brand #" + dc.getBrandId();
+                String st = dc.getContractStatus() != null ? dc.getContractStatus().name() : "";
+                boolean secondSigned = dc.getAcceptedAt() != null || "ACCEPTED".equalsIgnoreCase(st) || "ACTIVE".equalsIgnoreCase(st) || "LOCKED".equalsIgnoreCase(st) || "COMPLETED".equalsIgnoreCase(st);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "DIRECT-" + dc.getId());
+                m.put("id", dc.getId());
+                m.put("source", "DIRECT_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", "BRAND_DIRECT_HIRE");
+                m.put("relatedModule", "BRAND_DIRECT_HIRE");
+                m.put("relatedRecordId", dc.getCampaignId() != null ? dc.getCampaignId() : dc.getId());
+                m.put("title", "Direct Hire Contract (" + code + ")");
+                m.put("firstPartyId", dc.getBrandId());
+                m.put("firstPartyName", brandName);
+                m.put("firstPartyRole", "BRAND");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", dc.getProfessionalId());
+                m.put("secondPartyName", nvl(dc.getProfessionalName()));
+                m.put("secondPartyRole", "PROFESSIONAL");
+                m.put("secondPartyEmail", "");
+                m.put("serviceDetails", notBlank(dc.getUsageRights()) ? ("Usage Rights: " + dc.getUsageRights()) : "Direct Hire Collaboration");
+                m.put("termsAndConditions", nvl(dc.getContractTerms()));
+                m.put("agreedAmount", dc.getAgreedRateInr() != null ? dc.getAgreedRateInr() : BigDecimal.ZERO);
+                m.put("contractStatus", st);
+                m.put("acceptedByFirstParty", true);
+                m.put("acceptedBySecondParty", secondSigned);
+                m.put("firstPartySignedAt", dc.getGeneratedAt() != null ? dc.getGeneratedAt().toString() : "");
+                m.put("secondPartySignedAt", dc.getAcceptedAt() != null ? dc.getAcceptedAt().toString() : "");
+                m.put("firstPartySignatureName", brandName);
+                m.put("secondPartySignatureName", secondSigned ? nvl(dc.getProfessionalName()) : "");
+                m.put("acceptedAt", dc.getAcceptedAt() != null ? dc.getAcceptedAt().toString() : "");
+                m.put("createdAt", dc.getGeneratedAt() != null ? dc.getGeneratedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        // 5. ArtistContract records (Casting Studio ↔ Artist)
+        if (artistContractRepository != null) {
+            artistContractRepository.findAll().forEach(ac -> {
+                String code = "CAST-" + ac.getId();
+                if (!seenNumbers.add(code)) return;
+                String companyName = castingCompanyRepository.findById(ac.getCompanyId())
+                        .map(co -> nvl(co.getCompanyName())).orElse("Casting Studio #" + ac.getCompanyId());
+                String projectTitle = castingProjectRepository.findById(ac.getProjectId())
+                        .map(pr -> nvl(pr.getProjectTitle())).orElse("Project #" + ac.getProjectId());
+                String st = nvl(ac.getContractStatus()).toUpperCase(Locale.ROOT);
+                boolean actorSigned = ac.getActorSignedAt() != null || notBlank(ac.getActorSignatureData()) || "SIGNED".equals(st) || "ACTIVE".equals(st) || "COMPLETED".equals(st);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("uid", "CASTING-" + ac.getId());
+                m.put("id", ac.getId());
+                m.put("source", "CASTING_CONTRACT");
+                m.put("contractNumber", code);
+                m.put("contractType", "CASTING_ARTIST");
+                m.put("relatedModule", "CASTING_CONTRACT");
+                m.put("relatedRecordId", ac.getId());
+                m.put("title", notBlank(ac.getContractTitle()) ? ac.getContractTitle() : ("Casting Contract — " + projectTitle));
+                m.put("firstPartyId", ac.getCompanyId());
+                m.put("firstPartyName", companyName);
+                m.put("firstPartyRole", "CASTING");
+                m.put("firstPartyEmail", "");
+                m.put("secondPartyId", ac.getArtistId());
+                m.put("secondPartyName", notBlank(ac.getActorSignatureName()) ? ac.getActorSignatureName() : ("Artist #" + ac.getArtistId()));
+                m.put("secondPartyRole", notBlank(ac.getRoleName()) ? ac.getRoleName() : "ARTIST");
+                m.put("secondPartyEmail", "");
+                m.put("serviceDetails", projectTitle + (notBlank(ac.getRoleName()) ? " • Role: " + ac.getRoleName() : "") + (notBlank(ac.getShootingDates()) ? " • Dates: " + ac.getShootingDates() : ""));
+                m.put("termsAndConditions", notBlank(ac.getWorkingConditions()) ? ac.getWorkingConditions() : nvl(ac.getNotes()));
+                m.put("paymentTerms", nvl(ac.getPaymentTerms()));
+                m.put("agreedAmount", ac.getCompensationAmount() != null ? ac.getCompensationAmount() : BigDecimal.ZERO);
+                m.put("startDate", ac.getStartDate() != null ? ac.getStartDate().toString() : "");
+                m.put("endDate", ac.getEndDate() != null ? ac.getEndDate().toString() : "");
+                m.put("contractStatus", st);
+                m.put("acceptedByFirstParty", true);
+                m.put("acceptedBySecondParty", actorSigned);
+                m.put("firstPartySignedAt", ac.getCreatedAt() != null ? ac.getCreatedAt().toString() : "");
+                m.put("secondPartySignedAt", ac.getActorSignedAt() != null ? ac.getActorSignedAt().toString() : "");
+                m.put("firstPartySignatureName", companyName);
+                m.put("secondPartySignatureName", notBlank(ac.getActorSignatureName()) ? ac.getActorSignatureName() : "");
+                m.put("secondPartySignatureData", nvl(ac.getActorSignatureData()));
+                m.put("acceptedAt", ac.getActorSignedAt() != null ? ac.getActorSignedAt().toString() : "");
+                m.put("createdAt", ac.getCreatedAt() != null ? ac.getCreatedAt().toString() : "");
+                out.add(m);
+            });
+        }
+
+        out.sort((a, b) -> String.valueOf(b.getOrDefault("createdAt", "")).compareTo(String.valueOf(a.getOrDefault("createdAt", ""))));
+        return out;
+    }
+
+    @Transactional(readOnly = true)
     public Map<String, Object> getAccountActivity(Long userId, String email) {
         UserAccount u = null;
         if (userId != null) {

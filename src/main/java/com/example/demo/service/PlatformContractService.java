@@ -173,11 +173,15 @@ public class PlatformContractService {
         m.put("relatedRecordId", c.getRelatedRecordId());
         m.put("firstPartyId", c.getFirstParty().getId());
         m.put("firstPartyName", c.getFirstParty().getFullName());
+        m.put("firstPartyEmail", c.getFirstParty().getEmail() == null ? "" : c.getFirstParty().getEmail());
+        m.put("firstPartyRole", c.getFirstParty().getRole() == null ? "" : c.getFirstParty().getRole().name());
         String fpLogo = resolveFirstPartyLogo(c);
         m.put("firstPartyLogoUrl", fpLogo);
         m.put("companyLogoPath", fpLogo);
         m.put("secondPartyId", c.getSecondParty().getId());
         m.put("secondPartyName", c.getSecondParty().getFullName());
+        m.put("secondPartyEmail", c.getSecondParty().getEmail() == null ? "" : c.getSecondParty().getEmail());
+        m.put("secondPartyRole", c.getSecondParty().getRole() == null ? "" : c.getSecondParty().getRole().name());
         m.put("serviceDetails", c.getServiceDetails());
         m.put("agreedAmount", c.getAgreedAmount());
         m.put("startDate", c.getStartDate() == null ? null : c.getStartDate().toString());
@@ -188,6 +192,7 @@ public class PlatformContractService {
         m.put("acceptedBySecondParty", c.isAcceptedBySecondParty());
         m.put("acceptedAt", c.getAcceptedAt() == null ? null : c.getAcceptedAt().toString());
         m.put("createdAt", c.getCreatedAt() == null ? "" : c.getCreatedAt().toString());
+        m.put("updatedAt", c.getUpdatedAt() == null ? "" : c.getUpdatedAt().toString());
         return m;
     }
 

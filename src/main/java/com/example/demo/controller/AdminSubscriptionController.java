@@ -37,7 +37,8 @@ public class AdminSubscriptionController {
     }
 
     @GetMapping("/subscriptions/plans")
-    public List<Map<String, Object>> listPlans(HttpServletRequest request) {
+    public List<Map<String, Object>> listPlans(HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         sessionAuthService.requireUser(request, UserRole.ADMIN);
         return subscriptionService.adminListAllPlans();
     }

@@ -93,6 +93,11 @@
 
     function ensureWorkflowChatWidgets() {
         injectWorkflowChat3dStyles();
+        // Delegate chat widget rendering to shared-platform-hub.js when present
+        // (avoids calling undefined renderMessages/loadThread in this split helper).
+        if (window.EWWorkflowChat || document.querySelector('script[src*="shared-platform-hub.js"]')) {
+            return;
+        }
         if (document.getElementById('ew-wf-chat-btn')) return;
 
         const chatBtn = document.createElement('button');

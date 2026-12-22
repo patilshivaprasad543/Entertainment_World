@@ -201,8 +201,8 @@ class AdminTargetedAnnouncementIntegrationTest {
 
         mvc.perform(get("/dashboards/admin.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("admin-dashboard.js?v=14")))
-                .andExpect(content().string(containsString("admin-monitoring.js?v=13")))
+                .andExpect(content().string(containsString("admin-dashboard.js?v=16")))
+                .andExpect(content().string(containsString("admin-monitoring.js?v=15")))
                 .andExpect(content().string(not(containsString("<option value=\"ADMIN\">Admin</option>"))));
 
         mvc.perform(get("/js/admin-monitoring.js"))
