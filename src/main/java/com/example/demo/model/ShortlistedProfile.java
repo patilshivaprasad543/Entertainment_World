@@ -69,6 +69,16 @@ public class ShortlistedProfile {
 
     private Long replacedFromProfileId;
 
+    @Column(nullable = false, length = 30)
+    private String consentStatus = "NOT_REQUESTED"; // NOT_REQUESTED, REQUESTED, ALLOWED, DECLINED
+
+    @Column(nullable = false)
+    private boolean contactReleased = false;
+
+    private LocalDateTime contactReleasedAt;
+
+    private Long contactReleasePaymentId;
+
     private LocalDateTime sharedAt;
     private LocalDateTime decidedAt;
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -129,6 +139,18 @@ public class ShortlistedProfile {
 
     public Long getReplacedFromProfileId() { return replacedFromProfileId; }
     public void setReplacedFromProfileId(Long replacedFromProfileId) { this.replacedFromProfileId = replacedFromProfileId; }
+
+    public String getConsentStatus() { return consentStatus == null ? "NOT_REQUESTED" : consentStatus; }
+    public void setConsentStatus(String consentStatus) { this.consentStatus = consentStatus; }
+
+    public boolean isContactReleased() { return contactReleased; }
+    public void setContactReleased(boolean contactReleased) { this.contactReleased = contactReleased; }
+
+    public LocalDateTime getContactReleasedAt() { return contactReleasedAt; }
+    public void setContactReleasedAt(LocalDateTime contactReleasedAt) { this.contactReleasedAt = contactReleasedAt; }
+
+    public Long getContactReleasePaymentId() { return contactReleasePaymentId; }
+    public void setContactReleasePaymentId(Long contactReleasePaymentId) { this.contactReleasePaymentId = contactReleasePaymentId; }
 
     public LocalDateTime getSharedAt() { return sharedAt; }
     public void setSharedAt(LocalDateTime sharedAt) { this.sharedAt = sharedAt; }

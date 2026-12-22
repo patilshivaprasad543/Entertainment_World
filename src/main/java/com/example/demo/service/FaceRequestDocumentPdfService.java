@@ -300,6 +300,49 @@ public class FaceRequestDocumentPdfService {
         );
     }
 
+    public byte[] buildOfferLetterPdf(OfferLetter offer, FaceRequest fr) {
+        List<SimplePdfExportService.PdfSection> sections = new ArrayList<>();
+        sections.add(new SimplePdfExportService.PdfSection("Legal Disclaimer", List.of(
+                "Sample terms. Please have these reviewed by a lawyer before use.",
+                "Offer Number: " + nvl(offer.getOfferNumber()) + " | Version: v" + offer.getVersion() + " | Status: " + nvl(offer.getStatus())
+        )));
+        sections.add(new SimplePdfExportService.PdfSection("1. Parties & Role Details", List.of(
+                "Project          : " + nvl(offer.getProjectName()) + (fr != null ? " (" + nvl(fr.getRequestCode()) + ")" : ""),
+                "Production House : " + (fr != null && fr.getProductionHouse() != null ? nvl(fr.getProductionHouse().getCompanyName()) : "-"),
+                "Actor / Artist   : " + nvl(offer.getActorName()),
+                "Character / Role : " + nvl(offer.getRoleName()),
+                "Offer Valid Until: " + (offer.getValidUntil() != null ? offer.getValidUntil().toString() : "-")
+        )));
+        sections.add(new SimplePdfExportService.PdfSection("2. Compensation & Payment Terms (Direct PC to Actor)", List.of(
+                "Offer Type       : " + nvl(offer.getOfferType()),
+                "Fee Amount       : " + nvl(offer.getCurrency()) + " " + fmt(offer.getFeeAmount()) + " x " + offer.getUnitCount(),
+                "Total Fee        : " + nvl(offer.getCurrency()) + " " + fmt(offer.getTotalFeeAmount()),
+                "Advance          : " + nvl(offer.getCurrency()) + " " + fmt(offer.getAdvanceAmount()) + " (" + fmt(offer.getAdvancePercent()) + "%)",
+                "Balance Due Date : " + (offer.getBalanceDueDate() != null ? offer.getBalanceDueDate().toString() : "-"),
+                "TDS Applicable   : " + (offer.isTdsApplicable() ? "YES (" + fmt(offer.getTdsRatePercent()) + "%)" : "NO"),
+                "Zero Fee Policy  : No platform or casting fee is charged to the actor."
+        )));
+        sections.add(new SimplePdfExportService.PdfSection("3. Shoot Schedule & Logistics", List.of(
+                "Shoot Dates      : " + (offer.getShootStartDate() != null ? offer.getShootStartDate() : "-") + " to " + (offer.getShootEndDate() != null ? offer.getShootEndDate() : "-"),
+                "Location         : " + nonEmpty(offer.getShootLocation(), "-"),
+                "Call Time        : " + nonEmpty(offer.getCallTime(), "-"),
+                "Working Hours    : " + nonEmpty(offer.getWorkingHours(), "-"),
+                "OT/Travel/Food   : " + nonEmpty(offer.getOvertimeTravelStayFoodTerms(), "As mutually agreed")
+        )));
+        sections.add(new SimplePdfExportService.PdfSection("4. Rights, Cancellation & Confidentiality", List.of(
+                "Cancellation/Kill Fee : " + nonEmpty(offer.getCancellationKillFeeTerms(), "Standard kill-fee policy applies."),
+                "Usage / Rights        : " + nonEmpty(offer.getUsageRightsTerms(), "As agreed for project distribution."),
+                "Credit Terms          : " + nonEmpty(offer.getCreditTerms(), "Standard on-screen credit."),
+                "Confidentiality       : " + nonEmpty(offer.getConfidentialityTerms(), "Project script and details remain confidential."),
+                "Notes                 : " + nonEmpty(offer.getNotes(), "-")
+        )));
+        return pdfExportService.buildReportPdf(
+                "ACTOR OFFER LETTER - " + nvl(offer.getOfferNumber()) + " (v" + offer.getVersion() + ")",
+                "Direct Production House Offer | Entertainment World",
+                sections
+        );
+    }
+
     public byte[] buildInvoicesZip(List<Invoice> invoices, Map<Long, FaceRequest> faceRequestsById) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
              ZipOutputStream zos = new ZipOutputStream(baos)) {

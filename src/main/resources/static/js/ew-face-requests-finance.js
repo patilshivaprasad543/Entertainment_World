@@ -10,7 +10,7 @@
   async function renderFinancePanel(reqId) {
     const host = document.getElementById('fr-cc-finance-box');
     if (!host) return;
-    host.innerHTML = '<div class="card" style="padding:16px;">Loading Agreement, Payment Requests, Actor Payouts &amp; Escrow Ledger...</div>';
+    host.innerHTML = '<div class="card" style="padding:16px;">Loading Agreement, Payment Requests &amp; Ledger...</div>';
     try {
       const data = await EW.api(`/api/dashboard/face-requests/${reqId}/finance`);
       st.financeData = data;
@@ -23,13 +23,12 @@
         <div class="card" style="padding:20px;margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div>
-              <h4 style="margin:0;">4. Agreement, Payment Request, Actor Payouts &amp; Escrow Ledger</h4>
-              <small style="color:var(--text-muted);">${overdueCount ? '<span style="color:#f87171;font-weight:700;">⚠ ' + overdueCount + ' Overdue Actor Advance(s)</span>' : 'Server-enforced Agreement, GST/TDS, Countdown SLA &amp; Immutable Ledger'}</small>
+              <h4 style="margin:0;">4. Agreement, Payment Request &amp; Ledger</h4>
+              <small style="color:var(--text-muted);">Finding Fee + GST Only · Actor payments are handled directly by the Production Company</small>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn ${st.activeTab === 'agreement' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="window.EW_FACE_FINANCE.switchTab(${reqId}, 'agreement')">Agreement (${esc(agr.status)})</button>
               <button type="button" class="btn ${st.activeTab === 'payments' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="window.EW_FACE_FINANCE.switchTab(${reqId}, 'payments')">Payment Request ${pr ? '(' + esc(pr.status) + ')' : ''}</button>
-              <button type="button" class="btn ${st.activeTab === 'actors' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="window.EW_FACE_FINANCE.switchTab(${reqId}, 'actors')">Pay Actors (${aps.length})</button>
               <button type="button" class="btn ${st.activeTab === 'ledger' ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="window.EW_FACE_FINANCE.switchTab(${reqId}, 'ledger')">Ledger &amp; Refunds</button>
             </div>
           </div>
@@ -39,7 +38,6 @@
       const inner = document.getElementById('fr-cc-fin-inner');
       if (st.activeTab === 'agreement') renderAgreement(inner, data);
       else if (st.activeTab === 'payments') renderPayments(inner, data);
-      else if (st.activeTab === 'actors') renderActors(inner, data);
       else renderLedgerAndCancel(inner, data);
     } catch (err) {
       host.innerHTML = `<div class="card" style="padding:16px;color:#f87171;">${esc(err.message)}</div>`;
@@ -55,9 +53,9 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:0.84rem;margin-bottom:10px;align-items:start;">
         <div style="padding:10px;border:1px solid var(--border-light);border-radius:10px;">
           <div><strong>Code:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
-          <div><strong>Service Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) : esc(a.feeValue) + '% of advances'}</div>
-          <div><strong>Actor Payout Deadline:</strong> ${a.actorPayoutDays} days after confirmation</div>
-          <div><strong>PH Accepted:</strong> ${a.phAccepted ? '✅ ' + esc(a.phAcceptedByName) : '⏳ Waiting'}</div>
+          <div><strong>Service / Finding Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) : esc(a.feeValue) + '% of actor budget'}</div>
+          <div><strong>Payment Model:</strong> <span style="color:#34d399;font-weight:700;">Finding Fee + GST Only</span> (Actors paid directly by Production Company)</div>
+          <div><strong>PH Accepted:</strong> ${a.phAccepted ? '✅ ' + esc(a.phAcceptedByName) : '⏳ Waiting for Production Company'}</div>
           <div><strong>CC Accepted:</strong> ${a.ccAccepted ? '✅ ' + esc(a.ccAcceptedByName) : '⏳ Pending Your Acceptance'}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border-light);border-radius:10px;">
@@ -65,7 +63,8 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${!a.ccAccepted ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_FINANCE.acceptAgreement(${data.faceRequestId})">✓ Accept Agreement</button>` : '<span class="badge badge-approved">✓ Accepted by Casting Company</span>'}
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_FINANCE.acceptAgreement(${data.faceRequestId})">${a.ccAccepted ? '↻ Re-confirm Agreement Terms' : '✓ Accept Agreement'}</button>
+        ${a.ccAccepted ? '<span class="badge badge-approved">✓ Accepted by Casting Company</span>' : ''}
         <a class="btn btn-outline-dark btn-sm" style="text-decoration:none;" href="/api/dashboard/face-requests/${data.faceRequestId}/agreement/pdf">⬇ Agreement PDF</a>
       </div>`;
   }
@@ -93,9 +92,9 @@
             <strong>${esc(pr.paymentRequestCode)}</strong>
             <span class="badge ${EW.badgeClass(pr.status)}">${esc(pr.status)}</span>
           </div>
-          <div>Actor Advances (Pass-Through): <strong>${inr(pr.actorAdvancesTotal)}</strong></div>
-          <div>Casting Service Fee: <strong>${inr(pr.serviceFeeAmount)}</strong> · GST (${esc(pr.gstRatePercent)}% ${esc(pr.gstSupplyType)}): <strong>${inr(pr.gstAmount)}</strong></div>
-          <div style="font-size:1.05rem;color:#34d399;">Total Payable: <strong>${inr(pr.totalPayableAmount)}</strong> (Due ${esc(pr.dueDate || '—')})</div>
+          <div style="color:#93c5fd;font-size:0.8rem;margin-bottom:4px;">ℹ Actor Payments: <strong>Handled directly by Production Company</strong> (not charged through Casting Company)</div>
+          <div>Casting Service / Finding Fee: <strong>${inr(pr.serviceFeeAmount)}</strong> · GST (${esc(pr.gstRatePercent)}% ${esc(pr.gstSupplyType)}): <strong>${inr(pr.gstAmount)}</strong></div>
+          <div style="font-size:1.05rem;color:#34d399;">Total Payable to Casting Company: <strong>${inr(pr.totalPayableAmount)}</strong> (Due ${esc(pr.dueDate || '—')})</div>
           ${pr.latestRazorpayPaymentId ? `<div>Razorpay Payment ID: <code>${esc(pr.latestRazorpayPaymentId)}</code> (${esc(pr.latestPaymentMethod)})</div>` : ''}
           ${pr.offlineReferenceNo ? `<div>Offline ${esc(pr.offlineMethod)} Ref: <code>${esc(pr.offlineReferenceNo)}</code></div>` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
@@ -257,6 +256,19 @@
       });
       toast('Dispute raised.');
       await renderFinancePanel(reqId);
-    }
+    },
+    sendContactReleasePaymentRequest: async (reqId) => {
+      const dueDays = Number(prompt('Payment due in how many days?', '5') || '5');
+      try {
+        const res = await EW.api(`/api/casting/contact-release/${reqId}/payment-request`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dueDays })
+        });
+        toast(`Contact Release Payment Request ${res.paymentRequestCode} sent for INR ${res.totalPayableAmount}`);
+        await renderFinancePanel(reqId);
+      } catch (err) { toast(err.message || 'Unable to send Contact Release Payment Request.'); }
+    },
+    listSelectedByProduction: (reqId) => EW.api(`/api/casting/contact-release/selected${reqId ? '?faceRequestId=' + reqId : ''}`),
+    listFollowUpStatuses: (reqId) => EW.api(`/api/casting/contact-release/follow-up-statuses${reqId ? '?faceRequestId=' + reqId : ''}`)
   };
 })();

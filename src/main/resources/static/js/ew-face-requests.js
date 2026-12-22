@@ -505,25 +505,41 @@
   }
 
   function renderSubConfirmed(r, confirmations, offers) {
-    const offerBySp = new Map((offers || []).map(o => [o.shortlistedProfileId, o]));
+    const spById = new Map((r.shortlistedProfiles || []).map(sp => [Number(sp.id), sp]));
     return `
       <div class="card" style="padding:20px;">
         <h4 style="margin:0 0 6px;">7. Confirmed by Production (${confirmations.length})</h4>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px;">Booking Offers can ONLY be sent to candidates confirmed by Production Company (enforced on server).</p>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px;">After receiving your fee, ask each confirmed actor for permission to share their contact details with the Production Company. Production pays actors directly.</p>
         ${confirmations.length ? confirmations.map(c => {
-          const existingOffer = offerBySp.get(c.shortlistedProfileId);
+          const sp = spById.get(Number(c.shortlistedProfileId)) || {};
+          const consentSt = String(sp.consentStatus || c.consentStatus || 'NOT_REQUESTED').toUpperCase();
+          const released = Boolean(sp.contactReleased || c.contactReleased);
+          let badgeText = 'Consent Not Asked';
+          let badgeCls = 'badge-neutral';
+          if (released) { badgeText = '✓ Contact Released to PC'; badgeCls = 'badge-approved'; }
+          else if (consentSt === 'ALLOWED') { badgeText = '✓ Actor Allowed'; badgeCls = 'badge-approved'; }
+          else if (consentSt === 'REQUESTED') { badgeText = '⏳ Awaiting Actor Permission'; badgeCls = 'badge-pending'; }
+          else if (consentSt === 'DECLINED') { badgeText = '✕ Actor Declined'; badgeCls = 'badge-rejected'; }
           return `
           <div style="padding:12px 14px;border:1px solid var(--border-light);border-radius:12px;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
             <div>
               <strong>${esc(c.actorName)}</strong> · Role: <strong>${esc(c.characterName)}</strong>
               <span class="badge ${EW.badgeClass(c.status)}">${esc(c.status)}</span>
-              <div style="font-size:0.78rem;color:var(--text-muted);">Confirmed Advance: <strong>${inr(c.confirmedAdvanceAmount || c.characterBudget)}</strong> ${c.notes ? '· Note: ' + esc(c.notes) : ''}</div>
-              ${existingOffer ? `<div style="font-size:0.78rem;color:#93c5fd;">Offer: Fee ${inr(existingOffer.totalFeeAmount)} · Advance ${inr(existingOffer.advanceAmount)} · Status: <strong>${esc(existingOffer.status)}</strong></div>` : ''}
+              <span class="badge ${badgeCls}">${esc(badgeText)}</span>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+                ${released
+                  ? 'Contact details are now unlocked for Production Company. Actor pays/offer handled directly by PC.'
+                  : (consentSt === 'REQUESTED'
+                      ? 'Waiting for actor to click Allow or Decline in their dashboard.'
+                      : 'Ask the actor for permission before releasing their contact details to the Production Company.')}
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${!existingOffer || existingOffer.status === 'DECLINED'
-                ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_REQUESTS.sendBookingOffer(${r.id}, ${c.shortlistedProfileId}, '${esc(c.characterName)}', ${Number(c.confirmedAdvanceAmount || c.characterBudget || 10000)})">📩 Send Booking Offer</button>`
-                : `<button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.setTab('finance')">View in Bookings &amp; Payments &rarr;</button>`}
+              ${released
+                ? `<span class="badge badge-approved">Shared with PC ✓</span>`
+                : (consentSt === 'NOT_REQUESTED'
+                    ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_REQUESTS.askActorPermission(${c.shortlistedProfileId})">🔐 Ask Actor Permission</button>`
+                    : `<button type="button" class="btn btn-outline-dark btn-sm" disabled>${consentSt === 'REQUESTED' ? '⏳ Permission Sent' : esc(consentSt)}</button>`)}
             </div>
           </div>`;
         }).join('') : '<p style="margin:0;color:var(--text-muted);font-size:0.84rem;">Production Company has not sent its Confirmed Actors list yet.</p>'}
@@ -861,6 +877,14 @@
       });
       toast('Shortlisted profiles sent to Production!');
       await render();
+    },
+    askActorPermission: async (shortlistedProfileId) => {
+      if (!confirm('Ask this actor: "Allow sharing your contact details with the Production Company?"')) return;
+      try {
+        await EW.api(`/api/casting/contact-release/${shortlistedProfileId}/request-consent`, { method: 'POST' });
+        toast('Permission request sent to actor! Contact details will be released automatically once they Allow (after fee is paid).');
+        await render();
+      } catch (err) { toast(err.message || 'Unable to send permission request.', true); }
     },
     sendBookingOffer: async (reqId, spId, roleName, defaultAdv) => {
       const totalFee = prompt('Total Actor Fee (INR) for ' + roleName + ':', String(defaultAdv * 2));

@@ -310,7 +310,7 @@ class FaceRequestPaymentWorkflowTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.gstSupplyType").value("IGST"))
                 .andExpect(jsonPath("$.igstAmount").value(720.0))
-                .andExpect(jsonPath("$.totalPayableAmount").value(44720.0))
+                .andExpect(jsonPath("$.totalPayableAmount").value(4720.0))
                 .andReturn();
         Long prId = objectMapper.readTree(prRes.getResponse().getContentAsString()).get("id").asLong();
 

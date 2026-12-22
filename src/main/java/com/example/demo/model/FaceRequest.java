@@ -85,6 +85,14 @@ public class FaceRequest {
     @Column(precision = 14, scale = 2)
     private java.math.BigDecimal cancellationRefundAmount;
 
+    @Column(nullable = false, length = 30)
+    private String paymentModel = "CONTACT_RELEASE"; // CONTACT_RELEASE or LEGACY_ESCROW
+
+    @Column(nullable = false)
+    private boolean antiBypassAccepted = false;
+
+    private LocalDateTime antiBypassAcceptedAt;
+
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -183,6 +191,15 @@ public class FaceRequest {
 
     public java.math.BigDecimal getCancellationRefundAmount() { return cancellationRefundAmount; }
     public void setCancellationRefundAmount(java.math.BigDecimal cancellationRefundAmount) { this.cancellationRefundAmount = cancellationRefundAmount; }
+
+    public String getPaymentModel() { return paymentModel == null ? "CONTACT_RELEASE" : paymentModel; }
+    public void setPaymentModel(String paymentModel) { this.paymentModel = paymentModel; }
+
+    public boolean isAntiBypassAccepted() { return antiBypassAccepted; }
+    public void setAntiBypassAccepted(boolean antiBypassAccepted) { this.antiBypassAccepted = antiBypassAccepted; }
+
+    public LocalDateTime getAntiBypassAcceptedAt() { return antiBypassAcceptedAt; }
+    public void setAntiBypassAcceptedAt(LocalDateTime antiBypassAcceptedAt) { this.antiBypassAcceptedAt = antiBypassAcceptedAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

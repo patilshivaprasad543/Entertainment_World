@@ -381,9 +381,33 @@ public class FaceRequestWorkflowService {
         sp.setPhDecision(decision);
         sp.setPhNotes(trimOrNull(note));
         sp.setDecidedAt(LocalDateTime.now());
+        if ("SELECTED".equals(decision)) {
+            sp.setConfirmationSent(true);
+        }
         sp = shortlistRepo.save(sp);
 
         FaceRequest fr = sp.getFaceRequest();
+        if ("SELECTED".equals(decision) && confirmationRepo != null) {
+            ProductionConfirmation conf = confirmationRepo
+                    .findFirstByFaceRequestIdAndShortlistedProfileId(fr.getId(), sp.getId())
+                    .orElseGet(ProductionConfirmation::new);
+            conf.setFaceRequest(fr);
+            conf.setProjectId(sp.getProjectId());
+            conf.setShortlistedProfile(sp);
+            conf.setCharacter(sp.getCharacter());
+            conf.setArtist(sp.getArtist());
+            if (conf.getConfirmedAdvanceAmount() == null) {
+                conf.setConfirmedAdvanceAmount(sp.getAgreedAdvanceAmount() != null
+                        ? sp.getAgreedAdvanceAmount()
+                        : sp.getCharacter().getBudgetPerActor());
+            }
+            if (notBlank(note)) conf.setNotes(note.trim());
+            if (conf.getStatus() == null || "CANCELLED".equalsIgnoreCase(conf.getStatus())) {
+                conf.setStatus("CONFIRMED");
+            }
+            conf.setSentToCastingAt(LocalDateTime.now());
+            confirmationRepo.save(conf);
+        }
         if ("MORE_REQUESTED".equals(decision) && "PROFILES_SHARED".equalsIgnoreCase(fr.getStatus())) {
             fr.setStatus("AUDITIONS_IN_PROGRESS");
             fr.setUpdatedAt(LocalDateTime.now());
@@ -1653,11 +1677,24 @@ public class FaceRequestWorkflowService {
         m.put("totalFeeAmount", sp.getTotalFeeAmount() != null ? sp.getTotalFeeAmount() : sp.getCharacter().getBudgetPerActor());
         m.put("confirmationSent", sp.isConfirmationSent());
         m.put("bookingStatus", sp.getBookingStatus());
+        m.put("consentStatus", sp.getConsentStatus());
+        m.put("contactReleased", sp.isContactReleased());
+        m.put("contactReleasedAt", sp.getContactReleasedAt() != null ? sp.getContactReleasedAt().toString() : null);
+        m.put("contactReleasePaymentId", sp.getContactReleasePaymentId());
+        m.put("contactAvailableMessage", sp.isContactReleased()
+                ? "Contact released"
+                : "Contact available after actor consent and payment");
         m.put("sharedAt", sp.getSharedAt() != null ? sp.getSharedAt().toString() : null);
         m.put("decidedAt", sp.getDecidedAt() != null ? sp.getDecidedAt().toString() : null);
-        // Never expose direct actor phone/email to Production House
-        if (!redactDirectContact) {
+        // Never expose direct actor phone/email/address to Production House before consent + verified payment
+        if (!redactDirectContact || sp.isContactReleased()) {
             m.put("artistCity", a.getCity());
+        }
+        if (sp.isContactReleased()) {
+            m.put("phone", a.getPhone());
+            m.put("email", a.getEmail());
+            m.put("releasedPhone", a.getPhone());
+            m.put("releasedEmail", a.getEmail());
         }
         UserAccount ua = (userAccountRepo != null && notBlank(a.getEmail()))
                 ? userAccountRepo.findFirstByEmailIgnoreCase(a.getEmail().trim()).orElse(null)

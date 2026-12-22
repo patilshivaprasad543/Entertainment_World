@@ -25,7 +25,7 @@ public class ActorPayment {
     @Column(name = "face_request_id", nullable = false)
     private Long faceRequestId;
 
-    @Column(name = "payment_request_id", nullable = false)
+    @Column(name = "payment_request_id", nullable = true)
     private Long paymentRequestId;
 
     @Column(name = "shortlisted_profile_id", nullable = false)
@@ -106,6 +106,16 @@ public class ActorPayment {
     @Column(length = 1000)
     private String actorFeedbackNote;
 
+    @Column(nullable = false, length = 30)
+    private String payerRole = "PRODUCTION_HOUSE"; // PRODUCTION_HOUSE or CASTING_COMPANY
+
+    private Long offerLetterId;
+
+    @Column(nullable = false, length = 20)
+    private String paymentStage = "ADVANCE"; // ADVANCE or BALANCE
+
+    private LocalDate balanceDueDate;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -175,6 +185,14 @@ public class ActorPayment {
     public void setActorConfirmedAt(LocalDateTime actorConfirmedAt) { this.actorConfirmedAt = actorConfirmedAt; }
     public String getActorFeedbackNote() { return actorFeedbackNote; }
     public void setActorFeedbackNote(String actorFeedbackNote) { this.actorFeedbackNote = actorFeedbackNote; }
+    public String getPayerRole() { return payerRole == null ? "PRODUCTION_HOUSE" : payerRole; }
+    public void setPayerRole(String payerRole) { this.payerRole = payerRole; }
+    public Long getOfferLetterId() { return offerLetterId; }
+    public void setOfferLetterId(Long offerLetterId) { this.offerLetterId = offerLetterId; }
+    public String getPaymentStage() { return paymentStage == null ? "ADVANCE" : paymentStage; }
+    public void setPaymentStage(String paymentStage) { this.paymentStage = paymentStage; }
+    public LocalDate getBalanceDueDate() { return balanceDueDate; }
+    public void setBalanceDueDate(LocalDate balanceDueDate) { this.balanceDueDate = balanceDueDate; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

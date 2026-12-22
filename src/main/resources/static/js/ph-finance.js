@@ -300,10 +300,11 @@
       <div class="ph-grid-2" style="margin-bottom:12px;font-size:0.84rem;line-height:1.7;">
         <div style="padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
           <div><strong>Agreement Code:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
-          <div><strong>Casting Service Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) + ' Fixed' : esc(a.feeValue) + '% of Actor Advances'}</div>
+          <div><strong>Payment Model:</strong> <span style="color:#34d399;font-weight:700;">Finding Fee + GST Only</span></div>
+          <div><strong>Actor Payments:</strong> Handled directly by Production Company</div>
+          <div><strong>Casting Finding Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) + ' Fixed' : esc(a.feeValue) + '% of confirmed role budget'}</div>
           <div><strong>PH Payment Window:</strong> Due within ${a.paymentDueDays} day(s)</div>
-          <div><strong>Actor Payout Deadline:</strong> ${a.actorPayoutDays} day(s) after confirmation</div>
-          <div><strong>Tax Terms:</strong> GST ${esc(a.gstRatePercent)}% on Service Fee; TDS ${esc(a.tdsRatePercent)}% on Actor Advances per Admin tax rules</div>
+          <div><strong>Tax Terms:</strong> GST ${esc(a.gstRatePercent)}% on Finding Fee only</div>
         </div>
         <div style="padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
           <div><strong>Before Actors Booked Refund:</strong> ${a.beforeBookingAdvanceRefundPercent}% Advances, ${a.beforeBookingServiceFeeRefundPercent}% Fee</div>
@@ -317,7 +318,7 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${!a.phAccepted ? `<button type="button" class="ph-btn" onclick="window.PH_FINANCE.acceptAgreement(${data.faceRequestId})">✓ Accept Agreement</button>` : '<span class="ph-pill ph-pill-green">✓ You Accepted</span>'}
+          <button type="button" class="ph-btn" onclick="window.PH_FINANCE.acceptAgreement(${data.faceRequestId})">${a.phAccepted ? '↻ Re-accept Agreement Terms' : '✓ Accept Agreement'}</button>
           ${!data.selectedListSubmitted && a.status === 'BOTH_ACCEPTED'
             ? `<button type="button" class="ph-btn" onclick="window.PH_FINANCE.submitFinalList(${data.faceRequestId})">✓ Submit Final Selected List</button>`
             : (data.selectedListSubmitted ? '<span class="ph-pill ph-pill-green">✓ Final Selected List Submitted</span>' : '<span class="ph-pill ph-pill-amber">Both parties must accept before submitting Final Selected List</span>')}
@@ -353,13 +354,12 @@
         </div>
         <div class="ph-grid-2" style="font-size:0.86rem;line-height:1.7;">
           <div>
-            <div>Actor Advances (Pass-Through): <strong>${inr(pr.actorAdvancesTotal)}</strong></div>
-            <div>Casting Service Fee (${esc(pr.serviceFeeType)} ${esc(pr.serviceFeeRate)}): <strong>${inr(pr.serviceFeeAmount)}</strong></div>
+            <div style="color:#93c5fd;font-size:0.8rem;margin-bottom:4px;">ℹ Actor Payments: <strong>Handled directly by your Production Company</strong></div>
+            <div>Casting Finding Fee (${esc(pr.serviceFeeType)} ${esc(pr.serviceFeeRate)}): <strong>${inr(pr.serviceFeeAmount)}</strong></div>
             <div>GST (${esc(pr.gstRatePercent)}% · ${esc(pr.gstSupplyType)}): <strong>${inr(pr.gstAmount)}</strong></div>
-            <div>Estimated TDS (for Actor Advances): <strong>${inr(pr.estimatedTdsAmount)}</strong></div>
           </div>
           <div>
-            <div style="font-size:1.25rem;font-weight:900;color:#34d399;">Total Payable: ${inr(pr.totalPayableAmount)}</div>
+            <div style="font-size:1.25rem;font-weight:900;color:#34d399;">Total Payable (Razorpay): ${inr(pr.totalPayableAmount)}</div>
             ${pr.latestRazorpayPaymentId ? `<div>Razorpay Payment ID: <code>${esc(pr.latestRazorpayPaymentId)}</code> (${esc(pr.latestPaymentMethod)})</div>` : ''}
             ${pr.offlineReferenceNo ? `<div>Offline Ref (${esc(pr.offlineMethod)}): <code>${esc(pr.offlineReferenceNo)}</code></div>` : ''}
             ${pr.actorPayoutDeadlineAt ? `<div style="color:#fde68a;">Actor Payout Deadline: ${esc(String(pr.actorPayoutDeadlineAt).replace('T', ' ').slice(0, 16))}</div>` : ''}
@@ -576,18 +576,22 @@
       window.location.href = '/api/production-house/invoices/export-zip?' + p.toString();
     },
     acceptAgreement: async (reqId) => {
-      await api(`/api/production-house/face-requests/${reqId}/agreement/accept`, { method: 'POST' });
-      toast('Agreement accepted!');
-      window.PH?.refreshActiveSection?.().catch(() => {});
-      await openFaceRequestFinance(reqId, 'agreement');
+      try {
+        await api(`/api/production-house/face-requests/${reqId}/agreement/accept`, { method: 'POST' });
+        toast('Agreement accepted!');
+        window.PH?.refreshActiveSection?.().catch(() => {});
+        await openFaceRequestFinance(reqId, 'agreement');
+      } catch (err) { toast(err?.message || 'Unable to accept agreement.', true); }
     },
     submitFinalList: async (reqId) => {
-      await api(`/api/production-house/face-requests/${reqId}/final-select`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
-      });
-      toast('Final Selected List submitted to Casting Company!');
-      window.PH?.refreshActiveSection?.().catch(() => {});
-      await openFaceRequestFinance(reqId, 'payment');
+      try {
+        await api(`/api/production-house/face-requests/${reqId}/final-select`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+        });
+        toast('Final Selected List submitted to Casting Company!');
+        window.PH?.refreshActiveSection?.().catch(() => {});
+        await openFaceRequestFinance(reqId, 'payment');
+      } catch (err) { toast(err?.message || 'Unable to submit Final Selected List.', true); }
     },
     payViaRazorpay: async (reqId, prId, amountInr) => {
       if (!window.EWRazorpay) { toast('Razorpay checkout library not loaded.', true); return; }
@@ -595,7 +599,7 @@
         await window.EWRazorpay.checkout({
           amount: amountInr,
           currency: 'INR',
-          description: `Face Request #${reqId} — Actor Advances + Fee + GST`,
+          description: `Face Request #${reqId} — Contact Release Fee + GST`,
           metadata: { moduleType: 'FACE_REQUEST_PAYMENT', paymentRequestId: prId, faceRequestId: reqId },
           onSuccess: async () => {
             toast('Payment verified & invoice generated!');
@@ -610,6 +614,27 @@
         if (!err || !err.cancelled) toast(err?.message || 'Payment not completed.', true);
         await openFaceRequestFinance(reqId, 'payment');
       }
-    }
+    },
+    requestConsents: async (reqId) => {
+      if (!confirm('Confirm anti-bypass platform terms and request contact release consent from selected actors?')) return;
+      try {
+        const res = await api(`/api/ph/contact-release/${reqId}/request-consents`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ acceptAntiBypass: true })
+        });
+        toast(`Consent requested for ${res.requestedCount || 0} candidate(s).`);
+        window.PH?.refreshActiveSection?.().catch(() => {});
+      } catch (err) { toast(err.message, true); }
+    },
+    listReleasedContacts: (reqId) => api(`/api/ph/contact-release/released-contacts${reqId ? '?faceRequestId=' + reqId : ''}`),
+    saveOffer: (payload, sendNow) => api(`/api/ph/contact-release/offers?sendNow=${sendNow ? 'true' : 'false'}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }),
+    recordDirectPayment: (payload) => api('/api/ph/contact-release/direct-payments', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }),
+    scheduleShoot: (payload) => api('/api/ph/contact-release/schedules', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    })
   };
 })();

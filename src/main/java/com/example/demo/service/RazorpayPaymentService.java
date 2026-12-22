@@ -1287,6 +1287,10 @@ public class RazorpayPaymentService {
                 && (user == null || (user.getRole() != UserRole.EVENT_MANAGEMENT && user.getRole() != UserRole.ADMIN))) {
             user = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
         }
+        if ("FACE_REQUEST_PAYMENT".equalsIgnoreCase(moduleType)
+                && (user == null || user.getRole() != UserRole.PRODUCTION_HOUSE)) {
+            user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        }
         CastingCompany company = null;
 
         HttpSession session = request.getSession(false);

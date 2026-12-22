@@ -46,6 +46,7 @@
           <button type="button" class="ew-chip ${st.tab === 'tx' ? 'active' : ''}" onclick="window.ADM_FR_FIN.setTab('tx')">Transactions &amp; Invoices (${prs.length})</button>
           <button type="button" class="ew-chip ${st.tab === 'logs' ? 'active' : ''}" onclick="window.ADM_FR_FIN.setTab('logs')">Failed &amp; Webhook Logs (${wh.length})</button>
           <button type="button" class="ew-chip ${st.tab === 'monthly' ? 'active' : ''}" onclick="window.ADM_FR_FIN.setTab('monthly')">Accountant Monthly Tax</button>
+          <button type="button" class="ew-chip ${st.tab === 'anomalies' ? 'active' : ''}" onclick="window.ADM_FR_FIN.setTab('anomalies')">PC Anomaly Flags</button>
         </div>
         <div id="adm-fr-fin-inner"></div>`;
 
@@ -55,6 +56,7 @@
       else if (st.tab === 'disputes') renderDisputes(inner, disputes);
       else if (st.tab === 'tx') renderTxAndInvoices(inner, prs, invs);
       else if (st.tab === 'logs') renderLogs(inner, failed, wh, logs);
+      else if (st.tab === 'anomalies') await renderAnomalies(inner);
       else await renderMonthly(inner);
     } catch (err) {
       root.innerHTML = `<div class="ew-panel" style="color:#b91c1c;">${esc(err.message)}</div>`;
@@ -97,6 +99,13 @@
           <div><label class="ew-app-meta">Platform GSTIN</label><input name="platformGstin" class="ew-input" value="${esc(tax.platformGstin || '')}"></div>
           <div><label class="ew-app-meta">Platform PAN</label><input name="platformPan" class="ew-input" value="${esc(tax.platformPan || '')}"></div>
           <div><label class="ew-app-meta">Platform State</label><input name="platformState" class="ew-input" value="${esc(tax.platformState || 'Karnataka')}"></div>
+          <div><label class="ew-app-meta">Contact Release Fee Type</label><select name="contactReleaseFeeType" class="ew-select"><option value="FIXED" ${tax.contactReleaseFeeType !== 'PERCENTAGE' ? 'selected' : ''}>Fixed per Candidate (INR)</option><option value="PERCENTAGE" ${tax.contactReleaseFeeType === 'PERCENTAGE' ? 'selected' : ''}>Percentage (%)</option></select></div>
+          <div><label class="ew-app-meta">Contact Release Fee Value</label><input name="contactReleaseFeeValue" type="number" step="0.01" class="ew-input" value="${esc(tax.contactReleaseFeeValue ?? 1500)}"></div>
+          <div><label class="ew-app-meta">Replacement Window (Days)</label><input name="replacementWindowDays" type="number" min="1" class="ew-input" value="${esc(tax.replacementWindowDays ?? 7)}"></div>
+          <div><label class="ew-app-meta">Declined Policy</label><select name="refundOrReplacementPolicy" class="ew-select"><option value="REPLACEMENT_OR_REFUND" ${tax.refundOrReplacementPolicy === 'REPLACEMENT_OR_REFUND' ? 'selected' : ''}>Replacement or Refund</option><option value="REPLACEMENT_ONLY" ${tax.refundOrReplacementPolicy === 'REPLACEMENT_ONLY' ? 'selected' : ''}>Replacement Only</option><option value="REFUND_ONLY" ${tax.refundOrReplacementPolicy === 'REFUND_ONLY' ? 'selected' : ''}>Refund Only</option></select></div>
+          <div><label class="ew-app-meta">Default Offer Expiry (Days)</label><input name="defaultOfferExpiryDays" type="number" min="1" class="ew-input" value="${esc(tax.defaultOfferExpiryDays ?? 5)}"></div>
+          <div><label class="ew-app-meta">Offer Expiry Reminder (Hours)</label><input name="offerExpiryReminderHours" type="number" min="1" class="ew-input" value="${esc(tax.offerExpiryReminderHours ?? 24)}"></div>
+          <div><label class="ew-app-meta">Balance Reminder (Days)</label><input name="balanceReminderDays" type="number" min="1" class="ew-input" value="${esc(tax.balanceReminderDays ?? 2)}"></div>
           <div style="grid-column:1/-1;display:flex;justify-content:flex-end;"><button type="submit" class="ew-btn ew-btn-primary ew-btn-sm">Save Tax &amp; SLA Settings</button></div>
         </form>
       </div>
@@ -257,7 +266,19 @@
         ${msgs.map(m => `<div style="font-size:0.78rem;padding:4px 0;border-bottom:1px solid #e2e8f0;"><strong>${esc(m.senderName)}</strong> (${esc(m.senderRole)})${m.systemMessage ? ' [SYSTEM]' : ''}: ${esc(m.body)} <small style="color:#64748b;">${esc(String(m.sentAt).replace('T', ' ').slice(0, 16))}</small></div>`).join('') || '<p style="font-size:0.78rem;">No messages recorded on this request.</p>'}
       </div>`;
     }
-      await render();
-    }
   };
+
+  async function renderAnomalies(el) {
+    const flags = await api('/api/admin/contact-release/anomalies').catch(() => []);
+    el.innerHTML = `
+      <div class="ew-panel">
+        <h3 style="margin:0 0 10px;">Flagged Production House Patterns (${flags.length})</h3>
+        <div class="ew-table-wrap"><table class="ew-table">
+          <thead><tr><th>Production House</th><th>Selected</th><th>Unpaid Selected</th><th>Released w/o Offer</th><th>Flag Reason</th></tr></thead>
+          <tbody>
+            ${flags.length ? flags.map(f => `<tr><td><strong>${esc(f.productionHouseName)}</strong></td><td>${f.selectedCount}</td><td style="color:#b91c1c;">${f.unpaidSelectedCount}</td><td>${f.releasedWithoutOfferCount}</td><td>${esc(f.reason)}</td></tr>`).join('') : '<tr><td colspan="5">No unusual patterns detected.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>`;
+  }
 })();

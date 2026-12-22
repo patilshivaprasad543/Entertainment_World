@@ -10,7 +10,7 @@
     activeSection: 'dashboard',
     selectedArtistIds: new Set(),
     appProjectId: null,
-    appTab: 'ALL',
+    appTab: 'APPLIED',
     appRole: 'ALL',
     appProfType: 'ALL',
     appQuery: '',
@@ -1955,7 +1955,12 @@
       const data = await EW.api(`/api/dashboard/applications?${qs}`);
     const projects = data.projects || [];
     const active = data.activeProject;
-    const apps = data.applications || [];
+    const apps = [...(data.applications || [])].sort((x, y) => {
+      const tx = Date.parse(x.appliedAt || x.createdAt || x.updatedAt || '') || 0;
+      const ty = Date.parse(y.appliedAt || y.createdAt || y.updatedAt || '') || 0;
+      if (ty !== tx) return ty - tx;
+      return Number(y.id || 0) - Number(x.id || 0);
+    });
     const counts = data.statusCounts || {};
     state.cachedApplications = apps;
 
@@ -1976,10 +1981,14 @@
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <select class="form-select" style="width:240px;" onchange="selectAppProject(this.value ? Number(this.value) : null)" aria-label="Filter by Casting Project">
-              <option value="" ${!active ? 'selected' : ''}>All Casting Projects</option>
-              ${projects.map(p => `<option value="${p.id}" ${active && active.id === p.id ? 'selected' : ''}>${EW.esc(p.projectTitle)} (${p.applicationsCount})</option>`).join('')}
-            </select>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select class="form-select" style="width:230px;" onchange="selectAppProject(this.value ? Number(this.value) : null)" aria-label="Filter by Casting Project">
+                <option value="" ${!active ? 'selected' : ''}>All Casting Projects</option>
+                ${projects.map(p => `<option value="${p.id}" ${active && active.id === p.id ? 'selected' : ''}>${EW.esc(p.projectTitle)} (${p.applicationsCount})</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-sm ${state.appTab === 'APPLIED' ? 'btn-primary' : 'btn-outline-dark'}" onclick="setAppTab('APPLIED')">Recent Requests (${counts.APPLIED ?? 0})</button>
+              <button type="button" class="btn btn-sm ${state.appTab === 'ALL' ? 'btn-primary' : 'btn-outline-dark'}" onclick="setAppTab('ALL')">All Requests (${counts.ALL ?? 0})</button>
+            </div>
             <button type="button" class="btn btn-outline-dark btn-sm"
               onclick="const p=document.getElementById('apps-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
           </div>
@@ -2041,11 +2050,12 @@
                   </div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal(${a.id}, ${item.projectId}, ${item.applicationId}, '${EW.esc(String(item.assignedRole || item.roleName || '').replace(/'/g, ''))}')">🎥 Take Audition</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="openAppReviewModal(${item.applicationId})">Review / Rate</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SHORTLISTED')" ${lockedPre ? 'disabled' : ''}>Shortlist</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SELECTED')">Select</button>
-                  <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openSendOfferModal({applicationId:${item.applicationId}, artistName:'${EW.esc(a.fullName)}', projectTitle:'${EW.esc(item.projectTitle || (active ? active.projectTitle : ''))}', assignedRole:'${EW.esc(item.assignedRole || item.roleName || '')}'})">Offer</button>
+                  <button type="button" class="btn btn-dark btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SELECTED')">Select</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171;" onclick="quickAppStatus(${item.applicationId}, 'REJECTED')">Reject</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171; border-color:rgba(248,113,113,0.4);" onclick="deleteApplicationRow(${item.applicationId}, '${EW.esc(String(a.fullName || 'this artist').replace(/'/g, ''))}')">🗑 Delete</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="viewArtistPortfolio(${a.id})">Portfolio</button>
                 </div>
               </div>`;
@@ -2067,13 +2077,23 @@
     state.appQuery = '';
     state.appRole = 'ALL';
     state.appProfType = 'ALL';
-    state.appTab = 'ALL';
+    state.appTab = 'APPLIED';
     state.appAgeMin = '';
     state.appAgeMax = '';
     state.appLanguage = '';
     state.appLocation = '';
     state.appExperience = '';
     renderApplications();
+  };
+
+  window.deleteApplicationRow = async (appId, artistName) => {
+    if (!confirm(`Remove ${artistName || 'this application'} permanently?`)) return;
+    try {
+      await EW.api(`/api/dashboard/applications/${appId}`, { method: 'DELETE' });
+      EW.toast(`${artistName || 'Application'} deleted!`);
+      await refreshOverview();
+      renderApplications();
+    } catch (err) { EW.toast(err.message || 'Unable to delete application.', 'error'); }
   };
 
   window.quickAppStatus = async (appId, status) => {
