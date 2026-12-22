@@ -1164,6 +1164,7 @@
                         });
                     }
                     showHubMsg('Subscription updated!');
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId: Number(btn.dataset.id) } }));
                     await renderSubscriptions(body);
                 } catch (err) {
                     if (err && err.cancelled) return;

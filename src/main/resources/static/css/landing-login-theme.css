@@ -139,8 +139,34 @@ img.pro-tour-thumb,
 .sn-sheen,
 .sn-orbit,
 .sn-dots,
-.sn-mode {
+.sn-mode,
+.orb,
+.sp,
+.sn-tk-done,
+.ew-book-cover,
+.ew-book-spine-3d,
+.ew-book-thickness-side,
+.ew-book-thickness-bottom,
+.ew-book-flip-leaf,
+.ew-book-left-page {
     display: none !important;
+}
+
+.ew-book-stage,
+.ew-admin-book,
+.ew-book-pages-base,
+.ew-book-right-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    position: static !important;
+    transform: none !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 .shell,
@@ -277,7 +303,7 @@ body > .auth-shell,
 body > .login-shell,
 body > .pro-auth-shell,
 body > .ew-admin-book-shell {
-    margin: 56px auto 64px !important;
+    margin: 24px auto 32px !important;
     padding: 0 20px !important;
     flex: 1 0 auto;
     align-content: center;
@@ -337,7 +363,7 @@ body[data-role] .pro-auth-card,
     border-top: 4px solid var(--nk-primary) !important;
     border-radius: 16px !important;
     box-shadow: 0 12px 32px rgba(94, 11, 11, 0.08), 0 2px 6px rgba(94, 11, 11, 0.04) !important;
-    padding: 32px 36px 30px !important;
+    padding: 24px 28px 22px !important;
     transform: none !important;
     opacity: 1 !important;
     filter: none !important;
@@ -767,6 +793,52 @@ button[type="submit"]:hover,
 
 .sn-tk-stub {
     display: none;
+}
+
+.sn-or {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--nk-muted);
+}
+
+.sn-or::before,
+.sn-or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--nk-border);
+}
+
+.sn-sso {
+    display: flex;
+    justify-content: center;
+}
+
+.sn-sso a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(139, 26, 26, 0.22);
+    background: var(--nk-surface-alt);
+    color: var(--nk-ink) !important;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.sn-sso a:hover {
+    background: var(--nk-primary-soft);
+    border-color: rgba(185, 28, 28, 0.36);
 }
 
 /* Modals */

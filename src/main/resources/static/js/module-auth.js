@@ -130,6 +130,7 @@
             (data) => {
                 const savedPhoto = data.profilePhotoUrl || '';
                 const effectiveRole = data.role || curRole;
+                try { sessionStorage.setItem('ew_tab_portal_role', String(effectiveRole || '').toUpperCase()); } catch (_) {}
 
                 sessionStorage.setItem(`ew_session_${effectiveRole}`, JSON.stringify({
                     fullName: data.fullName,

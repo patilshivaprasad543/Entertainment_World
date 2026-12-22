@@ -1,7 +1,13 @@
 (() => {
     'use strict';
 
+    function isDashboardPage() {
+        const path = (window.location.pathname || '').toLowerCase();
+        return path.startsWith('/dashboards/') || path === '/dashboard.html' || path.startsWith('/admin/');
+    }
+
     function injectSiteHeader() {
+        if (isDashboardPage()) return;
         if (document.querySelector('.ew-site-header')) return;
         const hasDashboardTopbar = Boolean(document.querySelector('.ew-topbar, .topbar, .ew-navbar, .studio-topbar, header.ew-header, header.ew-navbar'));
         if (hasDashboardTopbar) return;
@@ -35,6 +41,7 @@
     }
 
     function injectSiteFooter() {
+        if (isDashboardPage()) return;
         if (document.querySelector('.ew-site-footer, footer.ew-footer')) return;
         const footer = document.createElement('footer');
         footer.className = 'ew-site-footer';

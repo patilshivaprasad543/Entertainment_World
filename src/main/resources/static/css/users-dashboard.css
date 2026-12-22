@@ -462,9 +462,9 @@ body.ew-unified-booting [data-ew-role-scope] {
 
 /* ── Shell & Frosted Glass Surfaces ──────────────────────────────────────── */
 .ew-shell {
-    max-width: 1440px;
+    max-width: 100%;
     gap: clamp(14px, 2vw, 24px);
-    padding: calc(var(--ew-topbar-h) + 22px) clamp(14px, 2vw, 24px) 52px;
+    padding: calc(var(--ew-topbar-h) + 18px) clamp(14px, 2vw, 24px) 84px;
 }
 
 @media (min-width: 1025px) {
@@ -483,7 +483,9 @@ body.ew-unified-booting [data-ew-role-scope] {
 
 .ew-sidebar {
     position: sticky;
-    top: calc(var(--ew-topbar-h) + 22px);
+    top: calc(var(--ew-topbar-h) + 18px);
+    max-height: calc(100vh - var(--ew-topbar-h) - 28px);
+    overflow-y: auto;
     background: var(--ew-bg-white);
     border: 1px solid var(--ew-border);
     border-radius: 18px;

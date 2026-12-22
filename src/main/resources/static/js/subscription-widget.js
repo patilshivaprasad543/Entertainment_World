@@ -7,12 +7,28 @@
     let activeChatUserId = null;
 
     async function api(url, options = {}) {
-        const res = await fetch(url, options);
+        const res = await fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options));
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
             throw new Error(err.message || `Request failed (${res.status})`);
         }
         return res.json();
+    }
+
+    async function assertWidgetSessionRole(expectedRole) {
+        if (!expectedRole) return;
+        const sRes = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!sRes.ok) {
+            throw new Error('Your login session expired. Please sign in again.');
+        }
+        const sData = await sRes.json().catch(() => null);
+        const actual = String(sData?.role || '').toUpperCase();
+        const exp = String(expectedRole || '').toUpperCase();
+        const actualEff = actual === 'INFLUENCER' ? 'ACTOR' : actual;
+        const expEff = exp === 'INFLUENCER' ? 'ACTOR' : exp;
+        if (actual && exp && actualEff !== expEff) {
+            throw new Error(`Your browser session switched to ${sData?.displayName || actual} in another tab. Refresh or sign in to this dashboard again (use an Incognito/separate profile for two roles at once).`);
+        }
     }
 
     function esc(t) {
@@ -132,6 +148,7 @@
                 btn.addEventListener('click', async () => {
                     const banner = subRoot.querySelector('#ew-sub-banner');
                     try {
+                        await assertWidgetSessionRole(data.role);
                         let activated;
                         if (totalInclGst > 0) {
                             if (!window.EWRazorpay) {
@@ -158,7 +175,7 @@
                             });
                         }
                         await loadSubscriptions();
-                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: res }));
+                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: activated }));
                         const b2 = subRoot.querySelector('#ew-sub-banner');
                         if (b2) {
                             b2.textContent = `Activated ${activated.planName || p.planName} (${activated.invoiceNumber || 'Paid'})!`;
@@ -183,8 +200,19 @@
             subRoot.querySelector('#ew-sub-h')?.addEventListener('click', () => { billingCycle = 'HALF_YEARLY'; loadSubscriptions(); });
             subRoot.querySelector('#ew-sub-a')?.addEventListener('click', () => { billingCycle = 'ANNUAL'; loadSubscriptions(); });
             subRoot.querySelector('#ew-sub-cancel')?.addEventListener('click', async () => {
-                await api('/api/subscriptions/cancel', { method: 'POST' });
-                loadSubscriptions();
+                const banner = subRoot.querySelector('#ew-sub-banner');
+                try {
+                    await assertWidgetSessionRole(data.role);
+                    await api('/api/subscriptions/cancel', { method: 'POST' });
+                    await loadSubscriptions();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { cancelled: true } }));
+                } catch (err) {
+                    if (banner) {
+                        banner.textContent = err.message;
+                        banner.className = 'status-banner error';
+                        banner.hidden = false;
+                    }
+                }
             });
         } catch (err) {
             subRoot.innerHTML = `<section class="panel-card"><p class="brand-subtitle">${esc(err.message)}</p></section>`;
@@ -345,6 +373,7 @@
         box.scrollTop = box.scrollHeight;
     }
 
+    window.EWSubscriptionWidget = { reload: loadSubscriptions };
     loadSubscriptions();
     loadSocial();
 })();

@@ -93,14 +93,38 @@
         toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
     }
 
+    async function assertProSessionRole() {
+        const res = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Your session expired. Please sign in as Professional again.');
+        }
+        const sessionUser = await res.json().catch(() => null);
+        const role = String(sessionUser?.role || '').trim().toUpperCase();
+        if (role && role !== 'ACTOR' && role !== 'INFLUENCER') {
+            throw new Error(`Your browser session switched to ${sessionUser?.displayName || role} in another tab. Please sign in as Professional again (or use an Incognito window for multiple portals at once).`);
+        }
+        return sessionUser;
+    }
+
     async function api(url, options = {}) {
-        const res = await fetch(url, { credentials: 'same-origin', ...options });
+        const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...options });
         if (res.status === 401) {
             window.location.href = document.body.dataset.login || '/unified-login.html';
             throw new Error('Authentication required');
         }
         const ct = res.headers.get('content-type') || '';
         const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        if (res.status === 403) {
+            const msg = String(data.message || data.error || '');
+            const isAuthBlock = /access denied for role|suspended|waiting for admin approval|rejected by admin|please sign in/i.test(msg);
+            if (isAuthBlock) {
+                window.location.href = document.body.dataset.login || '/unified-login.html';
+                throw new Error(msg || 'Authentication required');
+            }
+            const err = new Error(msg || 'Action restricted by current plan or permissions');
+            err.status = res.status;
+            throw err;
+        }
         if (!res.ok) {
             const err = new Error(data.message || data.error || `Request failed (${res.status})`);
             err.status = res.status;
@@ -5530,9 +5554,20 @@
         const history = state.subData?.history || [];
 
         const bannerTitle = $('#plans-banner-title');
+        const bannerSub = $('#plans-banner-subtitle');
         const activeStatus = $('#plans-active-status');
         if (bannerTitle && active) bannerTitle.textContent = `You are on ${active.planName}`;
         if (activeStatus && active) activeStatus.textContent = `Active: ${active.planName}`;
+        if (bannerSub && active) {
+            const tierUp = String(active.tier || '').toUpperCase();
+            if (tierUp === 'PRO') {
+                bannerSub.textContent = 'Pro Elite active: Unlimited applications, Unlimited promotions, and 15 VIP Priority Event Passes unlocked.';
+            } else if (tierUp === 'PREMIUM') {
+                bannerSub.textContent = 'Premium active: 25 applications/mo, AI Career Tools, and 10 Early-Access Event Passes unlocked (upgrade to Pro for Unlimited & VIP Event Passes).';
+            } else {
+                bannerSub.textContent = 'Upgrade to Premium (₹199/mo) or Pro Elite (₹399/mo) to unlock Event Pass bookings (10-15 passes), unlimited applications, AI tools & priority visibility.';
+            }
+        }
 
         const todayIso = new Date().toISOString().slice(0, 10);
         const isActiveNotExpired = Boolean(
@@ -5594,6 +5629,7 @@
                         : (price > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : 'Activate Plan'));
                 const pLimitText = Number(p.projectApplicationsLimit) < 0 ? 'Unlimited' : `${p.projectApplicationsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 25 : 5)}/mo`;
                 const promoLimitText = Number(p.promotionsLimit) < 0 ? 'Unlimited' : `${p.promotionsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 10 : 2)}/mo`;
+                const passQuotaText = p.tier === 'PRO' ? '15 VIP Priority' : (p.tier === 'PREMIUM' ? '10 Early Access' : 'Locked (Upgrade)');
                 card.innerHTML = `
                     <span class="module-tag">${escapeHtml(p.tier)}${isDowngradeLocked ? ' · Locked' : ''}</span>
                     <h3>${escapeHtml(p.planName)}</h3>
@@ -5602,6 +5638,7 @@
                         <span class="ew-plan-qpill">Projects: <strong>${escapeHtml(String(pLimitText))}</strong></span>
                         <span class="ew-plan-qpill">Promotions: <strong>${escapeHtml(String(promoLimitText))}</strong></span>
                         <span class="ew-plan-qpill">Videos: <strong>${escapeHtml(String(p.usageLimit ?? 5))}</strong></span>
+                        <span class="ew-plan-qpill">Event Passes: <strong>${escapeHtml(passQuotaText)}</strong></span>
                     </div>
                     <ul class="ew-plan-features">${(p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
                     <button type="button" class="ew-btn ${(isCurrent || isDowngradeLocked) ? 'ew-btn-outline' : 'ew-btn-primary'} ew-btn-sm" ${(isCurrent || isDowngradeLocked) ? 'disabled' : ''}>
@@ -5612,6 +5649,7 @@
                 btn.addEventListener('click', async () => {
                     if (isDowngradeLocked) return;
                     try {
+                        await assertProSessionRole();
                         if (totalInclGst > 0) {
                             if (!window.EWRazorpay) {
                                 throw new Error('Razorpay Checkout utility is not loaded.');
@@ -5635,12 +5673,16 @@
                                 body: JSON.stringify({ planId: p.id, billingCycle: proBillingCycle })
                             });
                         }
-                        state.subData = await api('/api/subscriptions/my');
+                        state.subData = await api('/api/subscriptions/my', { cache: 'no-store' });
                         await loadOverview().catch(() => {});
                         renderPlans();
                         renderKpisAndUsage();
                         renderOpportunities();
                         renderCareerTools();
+                        await window.EWProEventPasses?.load?.().catch(() => {});
+                        window.dispatchEvent(new CustomEvent('ew:subscription-changed', {
+                            detail: state.subData?.activeSubscription || p
+                        }));
                         showToast(`Switched to ${p.planName}`);
                     } catch (err) {
                         if (err && err.cancelled) return;
@@ -7349,6 +7391,19 @@
                 renderAvailabilityCalendar();
                 syncBookingAvailabilityFromCalendar();
             }
+        } catch {
+            // ignore
+        }
+    });
+
+    window.addEventListener('ew:subscription-changed', async () => {
+        try {
+            state.subData = await api('/api/subscriptions/my', { cache: 'no-store' });
+            await loadOverview().catch(() => {});
+            renderPlans();
+            renderKpisAndUsage();
+            renderOpportunities();
+            renderCareerTools();
         } catch {
             // ignore
         }

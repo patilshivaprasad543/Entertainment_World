@@ -179,8 +179,11 @@ body[data-role="VENDOR"] #vendor-sidebar.ew-sidebar {
   right: auto !important;
   width: var(--ew-sidebar-w) !important;
   min-width: var(--ew-sidebar-w) !important;
-  max-height: none !important;
+  height: calc(100vh - var(--ew-topbar-h)) !important;
+  max-height: calc(100vh - var(--ew-topbar-h)) !important;
   overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   z-index: 105 !important;
   background: var(--ew-sidebar-bg) !important;
   color: var(--ew-text) !important;

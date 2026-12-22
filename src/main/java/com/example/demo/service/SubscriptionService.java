@@ -137,6 +137,10 @@ public class SubscriptionService {
         return activateSubscriptionInternal(user, plan, cycle, baseAmount, tax, total, razorpayPaymentId);
     }
 
+    public SubscriptionPlan validatePlanSelection(UserAccount user, Long planId) {
+        return resolveAndValidatePlan(user, planId);
+    }
+
     private SubscriptionPlan resolveAndValidatePlan(UserAccount user, Long planId) {
         SubscriptionPlan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subscription plan not found."));
@@ -180,6 +184,13 @@ public class SubscriptionService {
                     prev.setStatus("CANCELLED");
                     subscriptionRepository.save(prev);
                 });
+        List<UserSubscription> extraActiveSubs = subscriptionRepository.findByUserOrderByIdDesc(user).stream()
+                .filter(prev -> "ACTIVE".equalsIgnoreCase(prev.getStatus()))
+                .toList();
+        for (UserSubscription prev : extraActiveSubs) {
+            prev.setStatus("CANCELLED");
+            subscriptionRepository.save(prev);
+        }
 
         UserSubscription sub = new UserSubscription();
         sub.setUser(user);
@@ -413,9 +424,12 @@ public class SubscriptionService {
         int reqGuests = Math.max(1, guestCount);
         int maxPasses = maxEventPassesForUser(user);
         if (maxPasses <= 0) {
+            String requiredPlans = (user != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER))
+                    ? "Professional Premium or Pro plan"
+                    : "Audience Standard, Premium, or VIP Pro plan";
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Event pass booking requires Audience Standard, Premium, or VIP Pro plan. Upgrade your plan to unlock passes."
+                    "Event pass booking requires " + requiredPlans + ". Upgrade your plan to unlock passes."
             );
         }
         if (userActivePasses + reqGuests > maxPasses) {
@@ -444,9 +458,12 @@ public class SubscriptionService {
             long remainingAfter = remaining - reqGuests;
             boolean hasPriorityAccess = "VIP_PRIORITY".equals(priority) || "EARLY_ACCESS".equals(priority);
             if (vipReserved > 0 && remainingAfter < vipReserved && !hasPriorityAccess) {
+                String priorityPlans = (user != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER))
+                        ? "Professional Premium or Pro"
+                        : "Audience Premium or VIP Pro";
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
-                        "Only the final " + vipReserved + " VIP / Premium Priority passes remain for this event. Upgrade to Audience Premium or VIP Pro for priority booking."
+                        "Only the final " + vipReserved + " VIP / Premium Priority passes remain for this event. Upgrade to " + priorityPlans + " for priority booking."
                 );
             }
         }

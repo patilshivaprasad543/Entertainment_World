@@ -1856,6 +1856,14 @@
                 const totalInclGst = Number(btn.dataset.total || 0);
                 const planName = btn.dataset.planName || 'Subscription';
                 try {
+                    const sRes = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+                    if (sRes.ok) {
+                        const sUser = await sRes.json().catch(() => null);
+                        const sRole = String(sUser?.role || '').toUpperCase();
+                        if (sRole && sRole !== 'USER') {
+                            throw new Error(`Your browser session switched to ${sUser?.displayName || sRole} in another tab. Sign in as User again before upgrading.`);
+                        }
+                    }
                     if (totalInclGst > 0) {
                         if (!window.EWRazorpay) throw new Error('Razorpay checkout script is not loaded.');
                         await window.EWRazorpay.checkout({
@@ -1875,6 +1883,7 @@
                     }
                     showToast(`Upgraded to ${planName}!`);
                     await loadOverview();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId, planName } }));
                 } catch (err) {
                     if (!err || !err.cancelled) showToast(err.message || 'Upgrade failed.');
                 }
@@ -4014,6 +4023,7 @@
                     showToast(`${planName} activated! Welcome to Entertainment World.`);
                     setDashboardVisible(true);
                     await loadOverview();
+                    window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { planId, planName } }));
                 } catch (err) {
                     if (!err || !err.cancelled) showToast(err.message || 'Subscription failed.');
                 }

@@ -436,8 +436,7 @@ public class RazorpayPaymentService {
                 if (planId == null) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "metadata.planId is required.");
                 }
-                SubscriptionPlan plan = subscriptionPlanRepository.findById(planId)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subscription plan not found."));
+                SubscriptionPlan plan = subscriptionService.validatePlanSelection(payer.user(), planId);
                 String cycle = SubscriptionService.normalizeBillingCycle(str(metadata.get("billingCycle")));
                 BigDecimal base = "ANNUAL".equals(cycle) && plan.getAnnualPrice() != null
                         ? plan.getAnnualPrice()
@@ -549,25 +548,34 @@ public class RazorpayPaymentService {
                 yield breakdown[2];
             }
             case "EVENT_PASS" -> {
+                if (payer.user() == null) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in as User or Professional before booking event passes.");
+                }
+                UserRole payerRole = payer.user().getRole();
+                if (payerRole != UserRole.USER && payerRole != UserRole.ACTOR && payerRole != UserRole.INFLUENCER) {
+                    throw new ResponseStatusException(
+                            HttpStatus.FORBIDDEN,
+                            "Event pass bookings are available from User or Professional accounts (current session: " + payerRole.getDisplayName() + ")."
+                    );
+                }
                 int guestCount = Math.max(1, parseInt(metadata.get("guestCount"), 1));
                 Long eventId = parseLong(metadata.get("targetId"));
                 Event ev = eventId != null ? eventRepository.findById(eventId).orElse(null) : null;
-                if (payer.user() != null) {
-                    long activePasses = audienceBookingRepository.findByUserAccountOrderByIdDesc(payer.user()).stream()
-                            .filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                            .mapToLong(SubscriptionService::extractEventPassGuestCount)
-                            .sum();
-                    long eventSoldPasses = ev != null
-                            ? audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", ev.getId()).stream()
-                                    .filter(b -> !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                                    .mapToLong(SubscriptionService::extractEventPassGuestCount)
-                                    .sum()
-                            : 0L;
-                    subscriptionService.validateEventPassQuotaAndPriority(
-                            payer.user(), ev, guestCount, activePasses, eventSoldPasses
-                    );
+                if (ev == null) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found for pass booking.");
                 }
-                if (ev != null && ev.getPassPrice() != null && ev.getPassPrice().compareTo(BigDecimal.ZERO) > 0) {
+                long activePasses = audienceBookingRepository.findByUserAccountOrderByIdDesc(payer.user()).stream()
+                        .filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
+                        .mapToLong(SubscriptionService::extractEventPassGuestCount)
+                        .sum();
+                long eventSoldPasses = audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", ev.getId()).stream()
+                        .filter(b -> !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
+                        .mapToLong(SubscriptionService::extractEventPassGuestCount)
+                        .sum();
+                subscriptionService.validateEventPassQuotaAndPriority(
+                        payer.user(), ev, guestCount, activePasses, eventSoldPasses
+                );
+                if (ev.getPassPrice() != null && ev.getPassPrice().compareTo(BigDecimal.ZERO) > 0) {
                     yield ev.getPassPrice().multiply(BigDecimal.valueOf(guestCount)).setScale(2, RoundingMode.HALF_UP);
                 }
                 yield requestedAmount;
@@ -1153,7 +1161,9 @@ public class RazorpayPaymentService {
         CastingCompany company = null;
 
         HttpSession session = request.getSession(false);
-        if (session != null) {
+        List<UserRole> hintRoles = sessionAuthService.resolvePortalHintRoles(request);
+        if (session != null && (user == null || user.getRole() == UserRole.CASTING)
+                && (hintRoles.isEmpty() || hintRoles.contains(UserRole.CASTING))) {
             Object roleAttr = session.getAttribute(SessionAuthHelper.SESSION_ROLE);
             Object idAttr = session.getAttribute(SessionAuthHelper.SESSION_USER_ID);
             if (SessionAuthHelper.ROLE_COMPANY.equals(roleAttr) && idAttr instanceof Number cidNum) {

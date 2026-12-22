@@ -1128,3 +1128,342 @@ body[data-role="ADMIN"] .ew-modal-card {
     border-radius: 16px !important;
     color: #4a2c2a !important;
 }
+
+/* ==========================================================================
+   Screen-Fit Workspace, Fixed Sidebar & High-Contrast Cleanup
+   ========================================================================== */
+html,
+body {
+    overflow-x: clip !important;
+}
+
+.ew-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: calc(var(--ew-topbar-h, 64px) + 18px) 20px 84px !important;
+    gap: 18px !important;
+    box-sizing: border-box !important;
+}
+
+.app-layout,
+body[data-role="BRAND"] .brand-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 16px 20px 84px !important;
+    gap: 18px !important;
+    box-sizing: border-box !important;
+}
+
+@media (min-width: 1025px) {
+    .ew-shell,
+    .app-layout,
+    body[data-role="INVESTOR"] .ew-shell {
+        grid-template-columns: 256px minmax(0, 1fr) !important;
+    }
+
+    body[data-role="BRAND"] .brand-shell {
+        display: grid !important;
+        grid-template-columns: 282px minmax(0, 1fr) !important;
+        align-items: start !important;
+    }
+
+    .ew-sidebar,
+    .app-layout > .sidebar {
+        position: sticky !important;
+        top: 76px !important;
+        max-height: calc(100vh - 90px) !important;
+        overflow-y: auto !important;
+        align-self: start !important;
+    }
+
+    body[data-role="BRAND"] .side,
+    body[data-role="BRAND"] #workspaceSide {
+        position: sticky !important;
+        top: 16px !important;
+        width: 282px !important;
+        max-height: calc(100vh - 32px) !important;
+        overflow-y: auto !important;
+        align-self: start !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .ew-shell {
+        display: block !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding: calc(var(--ew-topbar-h, 64px) + 14px) 14px 92px !important;
+    }
+
+    .app-layout,
+    body[data-role="BRAND"] .brand-shell {
+        display: block !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding: 14px 14px 112px !important;
+    }
+
+    .ew-main,
+    .app-layout > .main-area,
+    body[data-role="BRAND"] .content {
+        width: 100% !important;
+        margin-left: 0 !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+    }
+
+    body[data-role="BRAND"] #ew-wf-chat-btn,
+    body[data-role="BRAND"] #ew-ai-fab {
+        bottom: 66px !important;
+    }
+}
+
+.ew-main,
+.app-layout > .main-area,
+body[data-role="BRAND"] .content {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding-bottom: 84px !important;
+}
+
+.ew-topbar,
+body.vendor-shell .ew-navbar {
+    padding: 0 20px !important;
+    gap: 12px !important;
+}
+
+.ew-topbar-right,
+.ew-nav-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+}
+
+.ew-topbar-signout,
+.ew-btn-signout,
+.signout-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+.ew-avatar-name,
+.ew-user-chip strong {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ew-avatar-fallback,
+.ew-hero-avatar-fallback {
+    background: linear-gradient(135deg, #b91c1c, #8b1a1a) !important;
+    color: #ffffff !important;
+    border: 1.5px solid rgba(139, 26, 26, 0.28) !important;
+    box-shadow: none !important;
+}
+
+.ew-hero-avatar-box {
+    background: #fee2e2 !important;
+    border-color: rgba(139, 26, 26, 0.25) !important;
+    box-shadow: 0 4px 12px rgba(139, 26, 26, 0.14) !important;
+}
+
+.ew-sidebar,
+.ew-main {
+    text-shadow: none !important;
+}
+
+.ew-hero-card,
+.ew-plan-quota-card,
+.ew-featured-banner,
+.ew-compact-strip,
+.ew-soft-lock-panel,
+.vp-promo-banner,
+.ew-inv-pass-banner {
+    background: linear-gradient(135deg, #fffdf9 0%, #fef4e8 100%) !important;
+    border: 1px solid rgba(139, 26, 26, 0.22) !important;
+    color: #4a2c2a !important;
+    box-shadow: 0 8px 24px rgba(139, 26, 26, 0.08) !important;
+    text-shadow: none !important;
+}
+
+.ew-hero-card h1,
+.ew-hero-card h2,
+.ew-hero-card h3,
+#hero-investor-name,
+.ew-inv-pass-banner h2,
+.ew-inv-pass-banner h3,
+.ew-inv-pass-banner strong,
+.vp-promo-banner h2,
+.vp-promo-banner h3,
+.vp-promo-banner strong,
+.ew-plan-quota-card strong {
+    color: #8b1a1a !important;
+    text-shadow: none !important;
+}
+
+.ew-hero-meta,
+.ew-hero-sub,
+.ew-hero-card p,
+.ew-inv-pass-banner p,
+.ew-inv-pass-banner span,
+.vp-promo-banner p,
+.ew-page-subtitle,
+.brand-subtitle {
+    color: #6b4440 !important;
+    text-shadow: none !important;
+}
+
+.ew-stat-card {
+    background: #fffdf9 !important;
+    border: 1px solid rgba(139, 26, 26, 0.18) !important;
+    box-shadow: 0 4px 14px rgba(139, 26, 26, 0.06) !important;
+}
+
+.ew-stat-card::after {
+    display: none !important;
+}
+
+.ew-stat-label {
+    color: #6b4440 !important;
+}
+
+.ew-stat-value,
+.ew-stat-card strong,
+.ew-stat-card b,
+.vp-kpi-value {
+    color: #8b1a1a !important;
+    text-shadow: none !important;
+}
+
+body[data-role="INVESTOR"] .ew-nav-item {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-left: 3px solid transparent !important;
+    color: #4a2c2a !important;
+    box-shadow: none !important;
+}
+
+body[data-role="INVESTOR"] .ew-nav-item:hover {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+}
+
+body[data-role="INVESTOR"] .ew-nav-item.active {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    border-color: #b91c1c !important;
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.22) !important;
+}
+
+body[data-role="INVESTOR"] .ew-nav-item.active span,
+body[data-role="INVESTOR"] .ew-nav-item.active .ew-nav-badge {
+    color: #ffffff !important;
+}
+
+#side-model-pill,
+.ew-sidebar-footer .ew-category-pill,
+.ew-badge-verified,
+.ew-badge-unverified,
+.ew-tier-badge {
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(185, 28, 28, 0.26) !important;
+}
+
+.ew-badge-verified {
+    background: #ecfdf5 !important;
+    color: #15803d !important;
+    border-color: #86efac !important;
+}
+
+.ew-deal-thread {
+    background: #fdf8f2 !important;
+    border: 1px solid rgba(139, 26, 26, 0.16) !important;
+}
+
+.ew-thread-msg {
+    background: #ffffff !important;
+    border: 1px solid rgba(139, 26, 26, 0.14) !important;
+    color: #4a2c2a !important;
+}
+
+body.vendor-shell .ew-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.vendor-shell .ew-main select,
+body.vendor-shell .ew-main textarea,
+body.vendor-shell .ew-modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.vendor-shell .ew-modal-card select,
+body.vendor-shell .ew-modal-card textarea {
+    background: #ffffff !important;
+    color: #4a2c2a !important;
+    border: 1px solid rgba(139, 26, 26, 0.24) !important;
+}
+
+body.vendor-shell table th,
+body.vendor-shell .vp-table th,
+body.vendor-shell .ew-table th {
+    background: #fdf3e7 !important;
+    color: #6b4440 !important;
+    border-bottom: 1px solid rgba(139, 26, 26, 0.18) !important;
+}
+
+body.vendor-shell table td,
+body.vendor-shell .vp-table td,
+body.vendor-shell .ew-table td {
+    color: #4a2c2a !important;
+    border-top: 1px solid rgba(139, 26, 26, 0.10) !important;
+}
+
+body.vendor-shell .vp-cat-card h4,
+body.vendor-shell .vp-panel-head h3,
+body.vendor-shell .vp-header-row h2 {
+    color: #8b1a1a !important;
+}
+
+body.vendor-shell .vp-cat-count,
+body.vendor-shell .vp-kpi-label,
+body.vendor-shell .vp-header-row p {
+    color: #6b4440 !important;
+}
+
+body[data-role="BRAND"] .side .nav {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+body[data-role="BRAND"] .side .nav > svg {
+    flex-shrink: 0 !important;
+}
+
+body[data-role="BRAND"] .side .nav > span:first-of-type {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+body[data-role="BRAND"] .side .nav-plan-badge {
+    flex-shrink: 0 !important;
+    max-width: 84px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    padding: 2px 6px !important;
+    font-size: 9.5px !important;
+}
+
+body[data-role="VENDOR"] #vendor-sidebar.ew-sidebar {
+    position: fixed !important;
+    top: var(--ew-topbar-h, 64px) !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    height: calc(100vh - var(--ew-topbar-h, 64px)) !important;
+    max-height: calc(100vh - var(--ew-topbar-h, 64px)) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+}
