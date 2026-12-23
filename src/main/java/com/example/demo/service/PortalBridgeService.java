@@ -339,6 +339,27 @@ public class PortalBridgeService {
         talentRepo.save(talent);
     }
 
+    public void syncInfluencerStats(UserAccount user, Long followerCount, String influencerPlatform) {
+        if (user == null || user.getEmail() == null) return;
+        String cat = user.getProfessionalCategory() == null ? "" : user.getProfessionalCategory().toLowerCase(Locale.ROOT);
+        boolean isInfluencer = user.getRole() == UserRole.INFLUENCER
+                || cat.contains("influencer") || cat.contains("creator") || cat.contains("ugc");
+        if (!isInfluencer) return;
+        String email = normalizeEmail(user.getEmail());
+        TalentProfile talent = talentRepo.findByAccountEmailIgnoreCase(email).orElse(null);
+        if (talent == null) return;
+        if (followerCount != null && followerCount >= 0) {
+            talent.setFollowerCount(followerCount);
+        }
+        if (influencerPlatform != null && !influencerPlatform.isBlank()) {
+            String bio = talent.getBio() == null ? "" : talent.getBio();
+            if (!bio.toLowerCase(Locale.ROOT).contains(influencerPlatform.toLowerCase(Locale.ROOT))) {
+                talent.setBio((bio.isBlank() ? "" : bio + "\n") + "Platform: " + influencerPlatform.trim());
+            }
+        }
+        talentRepo.save(talent);
+    }
+
     public SuperAdmin ensureSuperAdminForUser(UserAccount adminUser, String rawPassword) {
         String email = normalizeEmail(adminUser.getEmail());
         return adminRepo.findByEmailIgnoreCase(email).orElseGet(() -> {
@@ -445,6 +466,11 @@ public class PortalBridgeService {
         m.put("emailAlerts", user.isEmailAlerts());
         m.put("auditionReminders", user.isAuditionReminders());
         m.put("availabilityLabel", user.getAvailabilityLabel());
+        if (user.getEmail() != null) {
+            talentRepo.findByAccountEmailIgnoreCase(normalizeEmail(user.getEmail())).ifPresent(tp -> {
+                m.put("followerCount", tp.getFollowerCount() != null ? tp.getFollowerCount() : 0L);
+            });
+        }
         populateReferralFields(user, userAccountRepository, m);
         return m;
     }

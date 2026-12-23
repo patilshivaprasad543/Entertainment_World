@@ -74,6 +74,18 @@
         return s.charAt(0).toUpperCase() + s.slice(1);
     }
 
+    function matchesAlertTypeFilter(n, filter) {
+        const comb = `${n?.type || ''} ${n?.message || ''}`.toUpperCase();
+        if (filter === 'all') return true;
+        if (filter === 'unread') return !isNotifRead(n);
+        if (filter === 'invitations') return comb.includes('INVIT') || comb.includes('COLLAB') || comb.includes('NEGOTIAT') || comb.includes('DECLIN') || comb.includes('ACCEPT');
+        if (filter === 'messages') return comb.includes('MESSAGE') || comb.includes('CHAT');
+        if (filter === 'deliverables') return comb.includes('APPLICATION') || comb.includes('APPLIED') || comb.includes('PITCH') || comb.includes('DELIVERABLE') || comb.includes('DRAFT') || comb.includes('PROMO');
+        if (filter === 'contracts') return isContractOrSponsorshipNotif(n) || comb.includes('PAYMENT') || comb.includes('PAYOUT') || comb.includes('RELEASED') || comb.includes('ESCROW');
+        if (filter === 'deadlines') return comb.includes('DEADLINE') || comb.includes('EXPIR') || comb.includes('REMINDER');
+        return true;
+    }
+
     function isContractOrSponsorshipNotif(n) {
         const typeStr = `${n?.type || ''} ${n?.message || ''}`.toUpperCase();
         return typeStr.includes('CONTRACT') || typeStr.includes('SPONSORSHIP') || typeStr.includes('EW-CON-');
@@ -88,22 +100,26 @@
         const unreadCount = state.notifications.filter((n) => !isNotifRead(n)).length;
         const allCount = state.requests.length + state.notifications.length;
         const requestsCount = state.requests.length;
-        const contractsCount = state.notifications.filter(isContractOrSponsorshipNotif).length;
 
         if ($('#ovNotificationCount')) $('#ovNotificationCount').textContent = String(unreadCount);
         if ($('#sidebarNotificationCount')) {
             $('#sidebarNotificationCount').textContent = String(unreadCount);
             $('#sidebarNotificationCount').hidden = false;
         }
+        window.ewBrandPortal?.syncCollabUnreadBadge?.();
         if ($('#raMarkAllReadBtn')) {
             $('#raMarkAllReadBtn').disabled = unreadCount === 0;
         }
 
         const pillCounts = {
             all: `All (${allCount})`,
-            requests: `Campaign Requests (${requestsCount})`,
-            contracts: `Contracts & Sponsorships (${contractsCount})`,
-            unread: `Unread (${unreadCount})`
+            unread: `Unread (${unreadCount})`,
+            invitations: `Invitations (${state.notifications.filter((n) => matchesAlertTypeFilter(n, 'invitations')).length})`,
+            messages: `Messages (${state.notifications.filter((n) => matchesAlertTypeFilter(n, 'messages')).length})`,
+            deliverables: `Applications & Deliverables (${state.notifications.filter((n) => matchesAlertTypeFilter(n, 'deliverables')).length})`,
+            contracts: `Payments & Contracts (${state.notifications.filter((n) => matchesAlertTypeFilter(n, 'contracts')).length})`,
+            deadlines: `Deadlines (${state.notifications.filter((n) => matchesAlertTypeFilter(n, 'deadlines')).length})`,
+            requests: `Campaign Requests (${requestsCount})`
         };
         $$('.ra-pill').forEach((pill) => {
             const key = pill.dataset.raFilter;
@@ -116,7 +132,7 @@
         const wrap = $('#raRequestsWrap');
         if (!box || !wrap) return;
 
-        if (state.filter === 'contracts' || state.filter === 'unread') {
+        if (state.filter !== 'all' && state.filter !== 'requests') {
             wrap.hidden = true;
             return;
         }
@@ -222,8 +238,17 @@
         if (typeStr.includes('INVITATION_ACCEPTED') || (combined.includes('ACCEPTED') && (combined.includes('INVIT') || combined.includes('COLLAB')))) {
             return { page: 'brand-promotions', invitationId: invId, label: 'Open in Brand Promotions →' };
         }
+        if (combined.includes('DECLIN') || combined.includes('REJECT')) {
+            return { page: 'invitations', invitationFilter: 'REJECTED', label: 'View Invitations →' };
+        }
         if (typeStr.includes('INVITATION_NEGOTIATED') || typeStr.includes('COUNTER_OFFER') || combined.includes('NEGOTIAT') || combined.includes('COUNTER-OFFER') || combined.includes('COUNTER OFFER')) {
             return { page: 'invitations', invitationFilter: 'NEGOTIATED', label: 'Review Negotiation →' };
+        }
+        if (combined.includes('PAYMENT') || combined.includes('PAYOUT') || combined.includes('RELEASED') || combined.includes('ESCROW')) {
+            return { page: 'billing', label: 'Open Payments & Escrow →' };
+        }
+        if (combined.includes('APPLICATION') || combined.includes('APPLIED') || combined.includes('PITCH') || combined.includes('DEADLINE')) {
+            return { page: 'campaigns', label: 'Open Campaigns →' };
         }
         if (typeStr.includes('PRODUCT_RECEIVED') || typeStr.includes('SHIPMENT_UPDATE') || combined.includes('SHIPMENT') || combined.includes('PRODUCT RECEIVED') || combined.includes('SEEDING') || combined.includes('DELIVERED')) {
             return { page: 'logistics', label: 'Open Logistics & Seeding →' };
@@ -234,8 +259,8 @@
         if (typeStr.includes('CONTRACT_SIGNED') || combined.includes('CONTRACT') || combined.includes('EW-CON-')) {
             return { page: 'contracts', label: 'Open Contracts →' };
         }
-        if (combined.includes('DRAFT') || combined.includes('PROMO')) {
-            return { page: 'brand-promotions', invitationId: invId, label: 'Open Brand Promotions →' };
+        if (combined.includes('DELIVERABLE') || combined.includes('DRAFT') || combined.includes('PROMO')) {
+            return { page: 'brand-promotions', invitationId: invId, label: 'Open Deliverable →' };
         }
         if (combined.includes('MESSAGE') || combined.includes('CHAT')) {
             return { page: 'messages', label: 'Open Messages →' };
@@ -278,13 +303,7 @@
         }
         wrap.hidden = false;
 
-        const filtered = state.notifications.filter((n) => {
-            if (state.filter === 'unread') return !isNotifRead(n);
-            if (state.filter === 'contracts') {
-                return isContractOrSponsorshipNotif(n);
-            }
-            return true;
-        });
+        const filtered = state.notifications.filter((n) => matchesAlertTypeFilter(n, state.filter));
 
         if (!filtered.length) {
             box.innerHTML = '<div class="empty">No notifications match this filter.</div>';
@@ -392,8 +411,9 @@
         const brandId = getBrandId();
         const reqBox = $('#requestResults');
         const noticeBox = $('#notificationResults');
-        if (reqBox) reqBox.innerHTML = '<div class="empty">Loading requests…</div>';
-        if (noticeBox) noticeBox.innerHTML = '<div class="empty">Loading notifications…</div>';
+        const skelHtml = Array.from({ length: 3 }, () => '<div class="ew-skeleton-card"><div class="ew-skeleton-line" style="width:40%"></div><div class="ew-skeleton-line" style="width:80%"></div></div>').join('');
+        if (reqBox) reqBox.innerHTML = skelHtml;
+        if (noticeBox) noticeBox.innerHTML = skelHtml;
 
         try {
             const [requests, notifications, talents, campaigns, contractsRes] = await Promise.all([
@@ -412,8 +432,8 @@
 
             renderAll();
         } catch (err) {
-            if (reqBox) reqBox.innerHTML = `<div class="empty">Could not load requests: ${esc(err.message)}</div>`;
-            if (noticeBox) noticeBox.innerHTML = `<div class="empty">Could not load notifications: ${esc(err.message)}</div>`;
+            if (reqBox) reqBox.innerHTML = `<div class="empty" style="display:grid;gap:8px;justify-items:center"><span>Could not load requests: ${esc(err.message)}</span><button type="button" class="button secondary" onclick="window.ewBrandRequestsAlerts?.load?.()">Retry</button></div>`;
+            if (noticeBox) noticeBox.innerHTML = `<div class="empty" style="display:grid;gap:8px;justify-items:center"><span>Could not load alerts: ${esc(err.message)}</span><button type="button" class="button secondary" onclick="window.ewBrandRequestsAlerts?.load?.()">Retry</button></div>`;
         }
     }
 

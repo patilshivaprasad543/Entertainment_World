@@ -6,6 +6,7 @@ import com.example.demo.repository.SubscriptionPlanRepository;
 import com.talentplatform.brand.enums.PlanType;
 import com.talentplatform.brand.model.BrandProfile;
 import com.talentplatform.brand.repository.BrandProfileRepository;
+import com.talentplatform.brand.repository.BrandPromotionalVideoRepository;
 import com.talentplatform.brand.repository.CampaignRepository;
 import com.talentplatform.brand.repository.HireRequestRepository;
 import com.talentplatform.brand.repository.TeamMemberRepository;
@@ -21,13 +22,14 @@ public class SubscriptionGuardService {
     private final BrandProfileRepository brands;
     private final CampaignRepository campaigns;
     private final TeamMemberRepository members;
+    private final BrandPromotionalVideoRepository videos;
 
     @Autowired(required = false)
     private SubscriptionPlanRepository subscriptionPlanRepository;
-
     public SubscriptionGuardService(BrandProfileRepository brands, CampaignRepository campaigns,
-            TeamMemberRepository members, HireRequestRepository requests) {
-        this.brands = brands; this.campaigns = campaigns; this.members = members;
+            TeamMemberRepository members, HireRequestRepository requests,
+            BrandPromotionalVideoRepository videos) {
+        this.brands = brands; this.campaigns = campaigns; this.members = members; this.videos = videos;
     }
     public BrandProfile profile(Long brandId) {
         return brands.findById(brandId)
@@ -107,13 +109,23 @@ public class SubscriptionGuardService {
         BrandProfile profile = profile(brandId);
         int limit = resolveCampaignLimit(profile);
         long active = campaigns.findByBrandId(brandId).stream()
-                .filter(c -> "LIVE".equalsIgnoreCase(c.getStatus())
-                        || "ACTIVE".equalsIgnoreCase(c.getStatus())
-                        || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> {
+                    String st = c.getStatus() == null ? "ACTIVE" : c.getStatus().trim().toUpperCase();
+                    return !"CANCELLED".equals(st) && !"COMPLETED".equals(st) && !"COMPLETED_PAID".equals(st);
+                })
                 .count();
-        if (active >= limit)
+        if (limit < Integer.MAX_VALUE && active >= limit)
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Your plan's active campaign limit (" + limit + ") has been reached.");
+    }
+    public void requirePromoVideoSlot(Long brandId) {
+        BrandProfile profile = profile(brandId);
+        PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
+        int limit = effective.getEffectivePromoVideoLimit(profile.getBillingCycle());
+        long used = videos.findByBrandIdOrderByCreatedAtDescIdDesc(brandId).size();
+        if (limit < Integer.MAX_VALUE && used >= limit)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your plan's promotional video limit (" + limit + ") has been reached. Upgrade your plan or billing cycle to upload more.");
     }
     public void requireTeamSeat(Long brandId) {
         BrandProfile profile = profile(brandId);
@@ -121,7 +133,7 @@ public class SubscriptionGuardService {
         long usedSeats = members.findByBrandId(brandId).stream()
                 .filter(m -> !"REVOKED".equalsIgnoreCase(m.getStatus()) && !"CANCELLED".equalsIgnoreCase(m.getStatus()))
                 .count();
-        if (usedSeats >= limit)
+        if (limit < Integer.MAX_VALUE && usedSeats >= limit)
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Your plan's team seat limit (" + limit + ") has been reached.");
     }

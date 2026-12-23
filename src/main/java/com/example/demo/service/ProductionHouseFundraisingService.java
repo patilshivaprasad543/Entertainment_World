@@ -151,6 +151,25 @@ public class ProductionHouseFundraisingService {
         if (isCreate || body.containsKey("expectedReturns")) p.setExpectedReturns(str(body.get("expectedReturns")));
         if (isCreate || body.containsKey("proposedTerms")) p.setProposedTerms(str(body.get("proposedTerms")));
         if (isCreate || body.containsKey("investmentProposal")) p.setInvestmentProposal(str(body.get("investmentProposal")));
+        if (body.containsKey("openForBrandSponsorship")) {
+            p.setOpenForBrandSponsorship(Boolean.parseBoolean(str(body.get("openForBrandSponsorship"))));
+        }
+        if (body.containsKey("sponsorshipTier")) {
+            p.setSponsorshipTier(truncate(str(body.get("sponsorshipTier")), 80));
+        }
+        if (body.containsKey("sponsorshipTargetBudget")) {
+            BigDecimal sb = parseBigDecimal(body.get("sponsorshipTargetBudget"));
+            if (sb != null) p.setSponsorshipTargetBudget(sb);
+        }
+        if (body.containsKey("productPlacementOpportunity")) {
+            p.setProductPlacementOpportunity(truncate(str(body.get("productPlacementOpportunity")), 1200));
+        }
+        if (body.containsKey("pitchedBrandId")) {
+            p.setPitchedBrandId(parseLong(body.get("pitchedBrandId")));
+        }
+        if (body.containsKey("pitchedBrandName")) {
+            p.setPitchedBrandName(truncate(str(body.get("pitchedBrandName")), 200));
+        }
     }
 
     @Transactional
@@ -562,6 +581,12 @@ public class ProductionHouseFundraisingService {
         m.put("fundraisingApprovalStatus", p.getFundraisingApprovalStatus());
         m.put("openForInvestment", p.isOpenForInvestment());
         m.put("promotedForInvestors", p.isPromotedForInvestors());
+        m.put("openForBrandSponsorship", p.isOpenForBrandSponsorship());
+        m.put("sponsorshipTier", p.getSponsorshipTier());
+        m.put("sponsorshipTargetBudget", p.getSponsorshipTargetBudget());
+        m.put("productPlacementOpportunity", p.getProductPlacementOpportunity());
+        m.put("pitchedBrandId", p.getPitchedBrandId());
+        m.put("pitchedBrandName", p.getPitchedBrandName());
         m.put("directorName", p.getDirectorName());
         m.put("producerName", p.getProducerName());
         m.put("shootingStartDate", p.getShootingStartDate() != null ? p.getShootingStartDate().toString() : "");

@@ -152,18 +152,20 @@ public class BrandEventVenueController {
 
             // Apply search & pill filters
             if (!qLower.isEmpty()) {
-                String haystack = (companyName + " " + companyEmail + " " + serviceAreas + " " + String.join(" ", specialties)
-                        + " " + listedVenues.stream().map(v -> v.get("venueName") + " " + v.get("areaLocality")).collect(Collectors.joining(" ")))
+                String haystack = (companyName + " " + companyEmail + " " + serviceAreas + " " + rawSpec + " " + String.join(" ", specialties)
+                        + " " + listedVenues.stream().map(v -> v.get("venueName") + " " + v.get("city") + " " + v.get("areaLocality") + " " + v.get("venueCategory")).collect(Collectors.joining(" ")))
                         .toLowerCase(Locale.ROOT);
-                if (!haystack.contains(qLower)) continue;
+                if (!matchesWithCityAliases(haystack, qLower)) continue;
             }
             if (!cityLower.isEmpty()) {
                 String locStack = (serviceAreas + " " + listedVenues.stream().map(v -> v.get("city") + " " + v.get("areaLocality")).collect(Collectors.joining(" ")))
                         .toLowerCase(Locale.ROOT);
-                if (!locStack.contains(cityLower)) continue;
+                if (!matchesWithCityAliases(locStack, cityLower)) continue;
             }
             if (!specLower.isEmpty()) {
-                String specStack = (rawSpec + " " + String.join(" ", specialties)).toLowerCase(Locale.ROOT);
+                String specStack = (rawSpec + " " + String.join(" ", specialties)
+                        + " " + listedVenues.stream().map(v -> String.valueOf(v.getOrDefault("venueCategory", ""))).collect(Collectors.joining(" ")))
+                        .toLowerCase(Locale.ROOT);
                 if (!specStack.contains(specLower)) continue;
             }
 
@@ -781,6 +783,24 @@ public class BrandEventVenueController {
         if (!city.isBlank()) parts.add(city);
         if (!state.isBlank()) parts.add(state);
         return String.join(", ", parts);
+    }
+
+    private boolean matchesWithCityAliases(String haystackLower, String needleLower) {
+        if (haystackLower.contains(needleLower)) return true;
+        if ("bengaluru".equals(needleLower) || "bangalore".equals(needleLower)) {
+            return haystackLower.contains("bengaluru") || haystackLower.contains("bangalore");
+        }
+        if ("delhi ncr".equals(needleLower) || "delhi".equals(needleLower)) {
+            return haystackLower.contains("delhi") || haystackLower.contains("noida")
+                    || haystackLower.contains("gurugram") || haystackLower.contains("gurgaon");
+        }
+        if ("mumbai".equals(needleLower) || "bombay".equals(needleLower)) {
+            return haystackLower.contains("mumbai") || haystackLower.contains("bombay");
+        }
+        if ("chennai".equals(needleLower) || "madras".equals(needleLower)) {
+            return haystackLower.contains("chennai") || haystackLower.contains("madras");
+        }
+        return false;
     }
 
     private String joinListOrString(Object val) {

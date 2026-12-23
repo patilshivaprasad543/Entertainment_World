@@ -38,8 +38,8 @@
         root.innerHTML = `
             <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
                 <div>
-                    <h2 style="margin:0;">Brand Campaigns, Direct Hire &amp; Product Seeding</h2>
-                    <span class="ew-bridge-sub" style="font-size:0.88rem;color:#fde68a;">Apply to Brand Direct Hire slots &amp; posted campaigns, submit campaign deliverables, and track physical product seeding shipments</span>
+                    <h2 style="margin:0;">Brand Campaigns &amp; Direct Hire</h2>
+                    <span class="ew-bridge-sub" style="font-size:0.88rem;color:#57534e;">Apply to Brand Direct Hire slots &amp; posted campaigns and submit campaign deliverables</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" id="pro-br-refresh-btn" class="btn-sm btn-secondary">Refresh Brand Campaigns</button>
@@ -69,8 +69,8 @@
                 <h3 style="margin:0 0 0.5rem;">3. Contracts, Disputes &amp; Payouts</h3>
                 <div id="pro-br-contracts-list"></div>
             </div>
-            <div style="margin-top:1.25rem;">
-                <h3 style="margin:0 0 0.5rem;">4. Physical Product Seeding &amp; Deliveries</h3>
+            <div style="margin-top:1.25rem;" hidden>
+                <h3 style="margin:0 0 0.5rem;">4. Physical Product Deliveries</h3>
                 <div id="pro-br-shipments-list"></div>
             </div>
             <div class="ew-panel" style="margin-top:1.25rem;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -118,7 +118,7 @@
 
         if (oppsBox) {
             if (!opps.length) {
-                oppsBox.innerHTML = '<p style="color:#f3dcd4;">No open multi-slot Brand Direct Hire campaigns available right now.</p>';
+                oppsBox.innerHTML = '<p style="color:#57534e;">No open multi-slot Brand Direct Hire campaigns available right now.</p>';
             } else {
                 oppsBox.innerHTML = opps.map(c => `
                     <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.9rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
@@ -172,7 +172,7 @@
 
         if (appsBox) {
             if (!apps.length) {
-                appsBox.innerHTML = '<p style="color:#f3dcd4;">No Brand Direct Hire applications or offers yet.</p>';
+                appsBox.innerHTML = '<p style="color:#57534e;">No Brand Direct Hire applications or offers yet.</p>';
             } else {
                 appsBox.innerHTML = `<h4 style="margin:0.35rem 0 0.5rem;">My Direct Hire Offers, Contracts &amp; Deliverables (${apps.length})</h4>` + apps.map(a => {
                     const dc = a.contract;
@@ -263,19 +263,16 @@
     async function loadSummary() {
         const box = document.getElementById('pro-br-kpis');
         if (!box) return;
-        const [s, dhOpps, wfCamps, ships] = await Promise.all([
+        const [s, dhOpps, wfCamps] = await Promise.all([
             api('/api/professional/campaigns/summary').catch(() => ({})),
             api('/api/v1/brand/direct-hire/professional/opportunities').catch(() => []),
-            api('/api/workflow/brand-campaigns').catch(() => []),
-            api('/api/professional/shipments').catch(() => [])
+            api('/api/workflow/brand-campaigns').catch(() => [])
         ]);
         const openCamps = (Array.isArray(wfCamps) ? wfCamps.length : 0) || Number(s.openCampaigns || 0);
         const dhCount = Array.isArray(dhOpps) ? dhOpps.length : 0;
-        const shipList = Array.isArray(ships) ? ships : [];
         const items = [
             ['Direct Hire Campaigns', dhCount],
             ['Open Brand Campaigns', openCamps],
-            ['Active Shipments', shipList.length],
             ['My Applications', Number(s.myApplications || 0)],
             ['Deliverables', Number(s.assignedDeliverables || 0)]
         ];
@@ -285,6 +282,234 @@
                 <div class="ew-inv-stat-lbl">${esc(k)}</div>
             </div>
         `).join('');
+    }
+
+    function isLightCampaignBg(bgType, bgVal, overlayOpacity) {
+        const val = String(bgVal || '').trim().toLowerCase();
+        if (bgType === 'image') return Number(overlayOpacity ?? 55) < 30;
+        if (/^#[0-9a-f]{6}$/i.test(val)) {
+            const r = parseInt(val.slice(1, 3), 16);
+            const g = parseInt(val.slice(3, 5), 16);
+            const b = parseInt(val.slice(5, 7), 16);
+            return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+        }
+        return ['#faf6f0', '#f1f5f9', '#eef2ff', '#ecfdf5', '#fef3c7', '#e0e7ff', '#d1fae5'].some((h) => val.includes(h));
+    }
+
+    function fmtCampDate(raw) {
+        if (!raw) return 'TBD';
+        const d = new Date(String(raw) + (String(raw).length === 10 ? 'T00:00:00' : ''));
+        if (Number.isNaN(d.getTime())) return String(raw);
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatCampWorkLoc(execMode, loc) {
+        const mode = String(execMode || '');
+        if (mode.includes('Hybrid')) return loc && loc !== 'Remote' ? `Hybrid • ${loc}` : 'Hybrid';
+        if (mode.includes('On-Site') || mode.includes('Live Event')) return loc && loc !== 'Remote' ? `On-site • ${loc}` : 'On-site';
+        if (mode.includes('Remote') || String(loc).toLowerCase() === 'remote') return 'Remote';
+        return loc || 'Remote';
+    }
+
+    function renderBrandPosterCard(c) {
+        const bgType = String(c.backgroundType || (c.backgroundImageUrl ? 'image' : 'gradient')).toLowerCase();
+        const bgVal = String(c.backgroundValue || c.backgroundImageUrl || '').trim();
+        const overlayOpacity = Math.max(0, Math.min(80, Number(c.overlayOpacity ?? (c.overlayDarkness === 'medium70' ? 45 : 58))));
+        const template = String(c.layoutTemplate || 'editorial').toLowerCase();
+        let bgStyle = template === 'spotlight'
+            ? 'background:linear-gradient(135deg,#0B0F19 0%,#1E1B4B 55%,#4C1D95 100%);'
+            : 'background:linear-gradient(135deg,#0B1120 0%,#1E1B4B 52%,#4C1D95 100%);';
+        if (bgType === 'image' && bgVal) {
+            const alpha = (overlayOpacity / 100).toFixed(2);
+            const zoom = Math.max(100, Math.min(160, Number(c.backgroundZoom || 100)));
+            const size = zoom > 100 ? `${zoom}%` : 'cover';
+            const scrim = template === 'spotlight'
+                ? `linear-gradient(180deg, rgba(10,10,18,${Math.max(0.45, Number(alpha))}) 0%, rgba(15,12,24,0.88) 100%)`
+                : `linear-gradient(180deg, rgba(15,23,42,${(Number(alpha) * 0.72).toFixed(2)}) 0%, rgba(15,23,42,${alpha}) 100%)`;
+            bgStyle = `background-image:${scrim}, url('${esc(bgVal)}');background-size:${size};background-position:${esc(c.backgroundPosition || 'center')};background-attachment:${esc(c.backgroundAttachment || 'scroll')};`;
+        } else if ((bgType === 'color' || bgType === 'gradient') && bgVal) {
+            bgStyle = `background:${bgVal};`;
+        }
+
+        const explicitTheme = String(c.textTheme || 'auto').toLowerCase();
+        const isDarkText = explicitTheme === 'dark'
+            ? true
+            : (explicitTheme === 'light' ? false : (template === 'spotlight' ? false : isLightCampaignBg(bgType, bgVal, overlayOpacity)));
+        const fg = isDarkText ? '#0F172A' : '#FFFFFF';
+        const subFg = isDarkText ? '#334155' : 'rgba(226,232,240,0.92)';
+        const mutedFg = isDarkText ? '#475569' : 'rgba(203,213,225,0.85)';
+        const borderCol = isDarkText ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.18)';
+        const pillBg = isDarkText ? 'rgba(255,255,255,0.86)' : 'rgba(255,255,255,0.13)';
+        const pillBorder = isDarkText ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.24)';
+        const badgeStyle = `display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:${fg};background:${pillBg};border:1px solid ${pillBorder};backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);`;
+
+        const execLabel = c.executionMode === 'Others' && c.executionModeCustom ? c.executionModeCustom : (c.executionMode || 'Creator Sends Video (Remote / UGC)');
+        const rawLoc = c.shootCity || c.location || 'Remote';
+        const workLoc = formatCampWorkLoc(execLabel, rawLoc);
+        const categoryLabel = c.shootType || 'Advertisement';
+        const campTypeLabel = c.professionalTypes ? `${execLabel} • ${c.professionalTypes}` : execLabel;
+        const dateRange = c.startDate || c.endDate ? `${fmtCampDate(c.startDate)} → ${fmtCampDate(c.endDate)}` : 'Dates TBD';
+        const fee = Number(c.budgetMin || c.budgetPerTalent || 0);
+        const posterImg = String(c.backgroundImageUrl || (bgType === 'image' ? bgVal : '') || '').trim();
+        const titleFont = template === 'editorial' ? "Georgia,'Times New Roman',serif" : 'inherit';
+
+        const decorHtml = `
+            <div aria-hidden="true" style="position:absolute;top:-48px;right:-42px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,0.34) 0%,rgba(99,102,241,0.08) 60%,transparent 75%);pointer-events:none;"></div>
+            <div aria-hidden="true" style="position:absolute;bottom:-56px;left:-36px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.22) 0%,transparent 70%);pointer-events:none;"></div>
+            <div aria-hidden="true" style="position:absolute;top:16px;right:18px;width:54px;height:54px;border-radius:14px;border:1px solid ${isDarkText ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.1)'};transform:rotate(14deg);pointer-events:none;"></div>
+        `;
+        const posterThumbHtml = posterImg ? `
+            <div style="width:100%;height:128px;border-radius:14px;overflow:hidden;border:1px solid ${borderCol};position:relative;z-index:1;background:#0f172a;">
+                <img src="${esc(posterImg)}" alt="Campaign poster" style="width:100%;height:100%;object-fit:cover;object-position:${esc(c.backgroundPosition || 'center')};display:block;">
+            </div>` : '';
+
+        return `
+            <article style="${bgStyle}border-radius:20px;padding:22px;color:${fg};min-height:280px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;border:1px solid ${borderCol};box-shadow:0 18px 40px rgba(15,23,42,0.20);position:relative;overflow:hidden;box-sizing:border-box;">
+                ${decorHtml}
+                <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span style="${badgeStyle}">✦ Brand Campaign &bull; ${esc(categoryLabel)}</span>
+                    </div>
+                    ${posterThumbHtml}
+                    <h3 style="margin:0;font-family:${titleFont};font-size:21px;line-height:1.22;font-weight:800;color:${fg} !important;word-break:break-word;">${esc(c.title || 'Untitled Brand Campaign')}</h3>
+                    <div style="padding:9px 12px;border-radius:12px;background:${pillBg};border:1px solid ${pillBorder};font-size:12.5px;color:${subFg};line-height:1.45;">
+                        <span style="font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${mutedFg};display:block;margin-bottom:2px;">Deliverables</span>
+                        <strong style="color:${fg};font-weight:700;">${esc(c.deliverables || 'Reels, Stories, Photos, Videos')}</strong>
+                    </div>
+                    <div style="display:grid;gap:7px;font-size:12.5px;color:${subFg};">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">💰</span>
+                            <span><strong style="color:${fg};font-size:14px;">₹${esc(fee.toLocaleString('en-IN'))}</strong> <span style="color:${mutedFg};">/ talent</span></span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">📅</span>
+                            <span>${esc(dateRange)}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">📍</span>
+                            <span>${esc(workLoc)}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">🎬</span>
+                            <span style="color:${mutedFg};">Type: <strong style="color:${fg};font-weight:700;">${esc(campTypeLabel)}</strong></span>
+                        </div>
+                    </div>
+                </div>
+                <div style="position:relative;z-index:1;padding-top:10px;border-top:1px solid ${borderCol};display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:12px;font-weight:700;color:${mutedFg};">${esc(c.brandName || 'Brand Partner')}</span>
+                    ${c.alreadyApplied
+                        ? `<span style="display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;background:#dcfce7;color:#166534;">✓ Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
+                        : `<button type="button" class="btn-sm pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${fee}" data-title="${esc(c.title || 'Brand Campaign')}" style="padding:8px 18px;border-radius:999px;border:0;background:${isDarkText ? '#991b1b' : '#FFFFFF'};color:${isDarkText ? '#FFFFFF' : '#0F172A'};font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,0.18);">Apply Now →</button>`}
+                </div>
+            </article>`;
+    }
+
+    function openApplyCampaignModal({ id, src, fee, title }) {
+        let modal = document.getElementById('pro-br-apply-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'pro-br-apply-modal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.innerHTML = `
+                <div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,0.28);font-family:inherit;color:#0f172a;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">
+                        <h3 id="pro-br-apply-modal-title" style="margin:0;font-size:1.05rem;">Apply to Campaign</h3>
+                        <button type="button" id="pro-br-apply-modal-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+                    </div>
+                    <form id="pro-br-apply-modal-form" style="display:flex;flex-direction:column;gap:12px;">
+                        <input type="hidden" id="pro-br-apply-id">
+                        <input type="hidden" id="pro-br-apply-src">
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Proposed Quote (₹) *
+                            <input id="pro-br-apply-quote" type="number" min="1" step="any" required style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.95rem;">
+                            <span id="pro-br-apply-budget-hint" style="font-size:0.78rem;font-weight:400;color:#64748b;"></span>
+                        </label>
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Concept Pitch / Message *
+                            <textarea id="pro-br-apply-msg" rows="3" required placeholder="Describe your creative angle and availability..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.9rem;resize:vertical;"></textarea>
+                        </label>
+                        <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;font-weight:600;color:#334155;">
+                            Portfolio / Sample Video URL (optional)
+                            <input id="pro-br-apply-portfolio" type="url" placeholder="https://..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:0.9rem;">
+                        </label>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                            <button type="button" id="pro-br-apply-modal-cancel" class="btn-sm btn-secondary">Cancel</button>
+                            <button type="submit" id="pro-br-apply-modal-submit" class="btn-sm btn-primary">Submit Application</button>
+                        </div>
+                    </form>
+                </div>`;
+            document.body.appendChild(modal);
+
+            const closeModal = () => { modal.hidden = true; modal.style.display = 'none'; };
+            document.getElementById('pro-br-apply-modal-close')?.addEventListener('click', closeModal);
+            document.getElementById('pro-br-apply-modal-cancel')?.addEventListener('click', closeModal);
+            modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+
+            document.getElementById('pro-br-apply-modal-form')?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const cid = document.getElementById('pro-br-apply-id').value;
+                const csrc = document.getElementById('pro-br-apply-src').value;
+                const quoteAmount = Number(document.getElementById('pro-br-apply-quote').value || 0);
+                const message = document.getElementById('pro-br-apply-msg').value.trim();
+                const portfolioUrl = document.getElementById('pro-br-apply-portfolio').value.trim();
+                const submitBtn = document.getElementById('pro-br-apply-modal-submit');
+                if (!Number.isFinite(quoteAmount) || quoteAmount <= 0) {
+                    showMsg('Please enter a valid Proposed Quote (₹) greater than 0.', true);
+                    return;
+                }
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    if (csrc === 'workflow') {
+                        await api(`/api/workflow/brand-campaigns/${cid}/pitch`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                quoteAmount,
+                                quoteInr: quoteAmount,
+                                proposedQuoteInr: quoteAmount,
+                                proposedFeeInr: quoteAmount,
+                                pitchMessage: message || 'Available for this brand campaign.',
+                                message: message || 'Available for this brand campaign.',
+                                portfolioUrl
+                            })
+                        });
+                    } else {
+                        await api(`/api/professional/campaigns/${cid}/apply`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                quoteAmount,
+                                expectedCompensation: quoteAmount,
+                                coverMessage: message || 'Available for this brand campaign.',
+                                portfolioReference: portfolioUrl
+                            })
+                        });
+                    }
+                    closeModal();
+                    showMsg('Applied to brand campaign!');
+                    await loadAll();
+                    window.EWProPlanSync?.refresh?.();
+                } catch (err) {
+                    showMsg(err.message, true);
+                    if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
+        const budgetVal = Number(fee || 0);
+        document.getElementById('pro-br-apply-modal-title').textContent = `Apply to Campaign: ${title || 'Brand Campaign'}`;
+        document.getElementById('pro-br-apply-id').value = id || '';
+        document.getElementById('pro-br-apply-src').value = src || 'workflow';
+        const quoteInput = document.getElementById('pro-br-apply-quote');
+        quoteInput.value = budgetVal > 0 ? String(budgetVal) : '';
+        document.getElementById('pro-br-apply-budget-hint').textContent = budgetVal > 0
+            ? `Listed campaign budget: ₹${budgetVal.toLocaleString('en-IN')}. Submit as-is or enter a custom counter-quote.`
+            : 'Enter your proposed fee in INR for this campaign.';
+        document.getElementById('pro-br-apply-msg').value = 'Available for this brand campaign.';
+        document.getElementById('pro-br-apply-portfolio').value = '';
+        modal.hidden = false;
+        modal.style.display = 'flex';
+        quoteInput.focus();
     }
 
     async function loadCampaigns() {
@@ -297,63 +522,41 @@
         const merged = [];
         const seen = new Set();
         (Array.isArray(discoverRows) ? discoverRows : []).forEach((c) => {
-            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}`;
+            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}::${c.id || ''}`;
             seen.add(key);
             merged.push({ ...c, _source: 'discover' });
         });
-        (Array.isArray(workflowRows) ? workflowRows : []).forEach((c) => {
-            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}`;
+        const wfSorted = (Array.isArray(workflowRows) ? [...workflowRows] : [])
+            .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+        wfSorted.forEach((c) => {
+            const key = `${String(c.title || '').toLowerCase()}::${c.brandName || ''}::${c.id || ''}`;
             if (seen.has(key)) return;
             seen.add(key);
             merged.push({
-                id: c.id,
-                title: c.title,
-                brandName: c.brandName || 'Brand Partner',
-                targetPlatforms: c.shootType || c.professionalTypes || 'Brand Campaign',
+                ...c,
                 budgetMin: Number(c.budgetPerTalent || 0),
                 budgetMax: Number(c.budgetPerTalent || 0),
                 alreadyApplied: Boolean(c.alreadyPitched),
-                myApplicationStatus: c.alreadyPitched ? 'PITCHED' : '',
+                myApplicationStatus: c.alreadyPitched ? (c.pitchStatus || 'PITCHED') : '',
                 _source: 'workflow'
             });
         });
         if (!merged.length) {
-            box.innerHTML = '<p style="color:#f3dcd4;">No open brand campaigns available right now.</p>';
+            box.innerHTML = '<p style="color:#57534e;">No open brand campaigns available right now.</p>';
             return;
         }
-        box.innerHTML = merged.map(c => `
-            <div class="ew-stage-subcard" style="border:1px solid rgba(255,214,170,0.20);border-radius:12px;padding:0.9rem;background:rgba(24,9,12,0.56);color:#f3e6e0;">
-                <strong>${esc(c.title)}</strong>
-                <div style="font-size:0.84rem;color:#f3dcd4;margin:0.35rem 0;">
-                    ${esc(c.brandName)} &bull; ${esc(c.targetPlatforms || 'Social')} &bull; ₹${esc(c.budgetMin)}${c.budgetMax && c.budgetMax !== c.budgetMin ? ' - ₹' + esc(c.budgetMax) : ''}
-                </div>
-                ${c.alreadyApplied
-                    ? `<span style="font-size:0.82rem;font-weight:600;color:#93c5fd;">Applied (${esc(c.myApplicationStatus || 'PITCHED')})</span>`
-                    : `<button type="button" class="btn-sm btn-primary pro-br-apply" data-id="${c.id}" data-src="${c._source}" data-fee="${c.budgetMin}">Apply</button>`}
-            </div>
-        `).join('');
+        box.style.gridTemplateColumns = 'repeat(auto-fit,minmax(310px,1fr))';
+        box.style.gap = '16px';
+        box.innerHTML = merged.map(c => renderBrandPosterCard(c)).join('');
 
         box.querySelectorAll('.pro-br-apply').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                try {
-                    if (btn.dataset.src === 'workflow') {
-                        await api(`/api/workflow/brand-campaigns/${btn.dataset.id}/pitch`, {
-                            method: 'POST',
-                            body: JSON.stringify({ proposedFeeInr: Number(btn.dataset.fee || 0), message: 'Available for this brand campaign.' })
-                        });
-                    } else {
-                        await api(`/api/professional/campaigns/${btn.dataset.id}/apply`, {
-                            method: 'POST',
-                            body: JSON.stringify({ expectedCompensation: Number(btn.dataset.fee || 0), coverMessage: 'Available for this brand campaign.' })
-                        });
-                    }
-                    showMsg('Applied to brand campaign!');
-                    await loadAll();
-                    window.EWProPlanSync?.refresh?.();
-                } catch (err) {
-                    showMsg(err.message, true);
-                    if (/limit|upgrade|plan/i.test(err?.message || '')) window.EWProPlanSync?.handlePlanError?.(err);
-                }
+            btn.addEventListener('click', () => {
+                openApplyCampaignModal({
+                    id: btn.dataset.id,
+                    src: btn.dataset.src,
+                    fee: Number(btn.dataset.fee || 0),
+                    title: btn.dataset.title || 'Brand Campaign'
+                });
             });
         });
     }
@@ -410,23 +613,11 @@
                     <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         ${(d.submissionStatus === 'PENDING' || d.submissionStatus === 'IN_PROGRESS' || d.submissionStatus === 'REVISION_REQUESTED' || d.submissionStatus === 'REJECTED')
                             ? `<button type="button" class="btn-sm btn-primary pro-br-sub" data-id="${d.id}">Submit Content URL</button>` : ''}
-                        ${d.campaignId ? `<button type="button" class="btn-sm btn-secondary pro-br-dispute" data-camp-id="${d.campaignId}" data-title="${esc(d.campaignTitle || d.title)}" style="color:#fda4af;border-color:rgba(252,165,165,0.45);">⚖ Raise Dispute</button>` : ''}
                     </div>
                 </div>
                 ${d.reviewComments ? `<div style="font-size:0.82rem;color:#fde68a;margin-top:0.3rem;">Review: ${esc(d.reviewComments)}</div>` : ''}
             </div>
         `).join('');
-
-        box.querySelectorAll('.pro-br-dispute').forEach(btn => {
-            btn.addEventListener('click', () => {
-                window.EWDisputeCenter?.openRaiseModal({
-                    role: 'PROFESSIONAL',
-                    campaignId: Number(btn.dataset.campId),
-                    title: btn.dataset.title || 'Brand Campaign',
-                    onSuccess: loadAll
-                });
-            });
-        });
 
         box.querySelectorAll('.pro-br-sub').forEach(btn => {
             btn.addEventListener('click', async () => {
@@ -445,31 +636,18 @@
 
     async function loadContractsAndPayments() {
         const box = document.getElementById('pro-br-contracts-list');
-        const [contracts, disputes] = await Promise.all([
-            api('/api/professional/campaigns/contracts').catch(() => []),
-            box ? api('/api/professional/disputes').catch(() => []) : Promise.resolve([])
-        ]);
+        const contracts = await api('/api/professional/campaigns/contracts').catch(() => []);
         syncBrandContractsToUnifiedStore(contracts);
         if (!box) return;
 
-        const disputeCards = disputes.map(d => `
-            <div style="border:1px solid rgba(252,165,165,0.38);border-radius:10px;padding:0.75rem;margin-top:0.5rem;background:rgba(220,38,38,0.18);color:#fee2e2;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div><strong>${esc(d.caseCode)}</strong> · ${esc(d.contextTitle || 'Dispute')} [<b>${esc(d.status)}</b>] — ${esc(d.reason)}</div>
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm pro-dsp-open" data-id="${d.id}">View Mediation Case</button>
-            </div>
-        `).join('');
         box.innerHTML = `
             <div class="ew-panel" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span>Campaign Contracts: <b>${contracts.length}</b> &bull; Open/Tracked Disputes: <b>${disputes.length}</b></span>
+                <span>Campaign Contracts: <b>${contracts.length}</b></span>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="brand-contracts">Review Brand Contracts &rarr;</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="my-payments">View Brand Payments &rarr;</button>
                 </div>
-            </div>
-            ${disputeCards}`;
-        box.querySelectorAll('.pro-dsp-open').forEach(btn => {
-            btn.addEventListener('click', () => window.EWDisputeCenter?.openCaseModal(btn.dataset.id));
-        });
+            </div>`;
     }
 
     async function loadShipments() {
@@ -810,8 +988,8 @@
                 `);
             }
 
-            // 2. Product Seeding Tracker
-            if (!hideSeeding && (cat === 'PRODUCT_LAUNCH' || cat === 'PRODUCT_REVIEW' || pay === 'PRODUCT_BARTER' || pay === 'HYBRID_CASH_PRODUCT' || item.requiresPhysicalShipment)) {
+            // 2. Product Seeding Tracker (removed)
+            if (false) {
                 const shStatus = matchedShipment ? String(matchedShipment.status || 'PENDING_DISPATCH').toUpperCase() : 'PENDING_DISPATCH';
                 const isDelivered = shStatus === 'DELIVERED' || shStatus === 'RECEIVED';
                 blocks.push(`
@@ -1134,7 +1312,7 @@
             renderShell();
             bindBrandChatEvents();
             bindSquadGroupEvents();
-            await Promise.all([loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadShipments(), loadBrandChatThreads(), loadSquadGroups()]);
+            await Promise.all([loadDirectHireSection(), loadSummary(), loadCampaigns(), loadInvitations(), loadDeliverables(), loadContractsAndPayments(), loadBrandChatThreads(), loadSquadGroups()]);
         } catch (err) {
             console.warn('Phase 7 pro brands bridge:', err.message);
         }

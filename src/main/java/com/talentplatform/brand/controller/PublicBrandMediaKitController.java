@@ -116,8 +116,21 @@ public class PublicBrandMediaKitController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a short collaboration pitch.");
         }
         BigDecimal quote = BigDecimal.ZERO;
-        if (body.get("quoteInr") != null && !String.valueOf(body.get("quoteInr")).isBlank()) {
-            quote = new BigDecimal(String.valueOf(body.get("quoteInr")).trim());
+        for (String key : java.util.List.of("quoteAmount", "proposedQuote", "proposedQuoteInr", "quoteInr", "proposedFeeInr")) {
+            Object raw = body.get(key);
+            if (raw == null || String.valueOf(raw).isBlank()) continue;
+            try {
+                BigDecimal candidate = new BigDecimal(String.valueOf(raw).replace(",", "").trim());
+                if (candidate.compareTo(BigDecimal.ZERO) > 0) {
+                    quote = candidate;
+                    break;
+                }
+            } catch (Exception ignored) {}
+        }
+        if (quote.compareTo(BigDecimal.ZERO) <= 0
+                && campaign.getBudgetPerTalent() != null
+                && campaign.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
+            quote = campaign.getBudgetPerTalent();
         }
 
         BrandCampaignPitch pitch = new BrandCampaignPitch();

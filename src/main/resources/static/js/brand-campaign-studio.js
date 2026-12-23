@@ -13,6 +13,7 @@
         campaigns: [],
         uploadedBgUrl: '',
         activeCampaignId: null,
+        activeCampaignBudget: 0,
         activeTab: 'ALL'
     };
 
@@ -55,39 +56,180 @@
         return 'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.88) 100%)';
     }
 
-    function renderLayeredCardHtml(c, isPreview = false) {
-        const bgUrl = c.backgroundImageUrl || '';
-        const scrim = getScrimGradient(c.overlayDarkness || 'dark85');
-        const bgStyle = bgUrl
-            ? `background-image:${scrim}, url('${esc(bgUrl)}');background-size:cover;background-position:center;background-attachment:${esc(c.backgroundAttachment || 'scroll')};`
-            : `background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#881337 100%);`;
+    function isLightHexOrBg(bgType, bgVal, overlayOpacity) {
+        const val = String(bgVal || '').trim().toLowerCase();
+        if (bgType === 'image') {
+            return Number(overlayOpacity ?? 55) < 30;
+        }
+        if (/^#[0-9a-f]{6}$/i.test(val)) {
+            const r = parseInt(val.slice(1, 3), 16);
+            const g = parseInt(val.slice(3, 5), 16);
+            const b = parseInt(val.slice(5, 7), 16);
+            return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+        }
+        if (val.includes('#faf6f0') || val.includes('#f1f5f9') || val.includes('#eef2ff') || val.includes('#ecfdf5') || val.includes('#fef3c7') || val.includes('#e0e7ff') || val.includes('#d1fae5')) {
+            return true;
+        }
+        return false;
+    }
+
+    function resolveTextTheme(c) {
+        const explicit = String(c.textTheme || 'auto').toLowerCase();
+        if (explicit === 'dark') return 'dark';
+        if (explicit === 'light') return 'light';
+        if (String(c.layoutTemplate || '').toLowerCase() === 'spotlight') return 'light';
+        const bgType = c.backgroundType || (c.backgroundImageUrl ? 'image' : 'gradient');
+        const bgVal = c.backgroundValue || c.backgroundImageUrl || '';
+        return isLightHexOrBg(bgType, bgVal, c.overlayOpacity ?? 55) ? 'dark' : 'light';
+    }
+
+    function buildCardBackgroundStyle(c) {
+        const bgType = String(c.backgroundType || (c.backgroundImageUrl ? 'image' : 'gradient')).toLowerCase();
+        const bgVal = String(c.backgroundValue || c.backgroundImageUrl || '').trim();
+        const opacityPct = Math.max(0, Math.min(80, Number(c.overlayOpacity ?? (c.overlayDarkness === 'medium70' ? 45 : 58))));
+        const alpha = (opacityPct / 100).toFixed(2);
+        const template = String(c.layoutTemplate || 'editorial').toLowerCase();
+        if (bgType === 'image' && (bgVal || c.backgroundImageUrl)) {
+            const url = bgVal || c.backgroundImageUrl;
+            const pos = esc(c.backgroundPosition || 'center');
+            const zoom = Math.max(100, Math.min(160, Number(c.backgroundZoom || 100)));
+            const size = zoom > 100 ? `${zoom}%` : 'cover';
+            const scrim = template === 'spotlight'
+                ? `linear-gradient(180deg, rgba(10,10,18,${Math.max(0.45, Number(alpha))}) 0%, rgba(15,12,24,0.88) 100%)`
+                : `linear-gradient(180deg, rgba(15,23,42,${(Number(alpha) * 0.72).toFixed(2)}) 0%, rgba(15,23,42,${alpha}) 100%)`;
+            return `background-image:${scrim}, url('${esc(url)}');background-size:${size};background-position:${pos};background-attachment:${esc(c.backgroundAttachment || 'scroll')};`;
+        }
+        if ((bgType === 'color' || bgType === 'gradient') && bgVal) {
+            return `background:${bgVal};`;
+        }
+        if (template === 'spotlight') {
+            return `background:linear-gradient(135deg,#0B0F19 0%,#1E1B4B 55%,#4C1D95 100%);`;
+        }
+        return `background:linear-gradient(135deg,#0B1120 0%,#1E1B4B 52%,#4C1D95 100%);`;
+    }
+
+    function fmtPreviewDate(raw) {
+        if (!raw) return 'TBD';
+        const d = new Date(String(raw) + (String(raw).length === 10 ? 'T00:00:00' : ''));
+        if (Number.isNaN(d.getTime())) return String(raw);
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatWorkLocation(execMode, loc) {
+        const mode = String(execMode || '');
+        if (mode.includes('Hybrid')) return loc && loc !== 'Remote' ? `Hybrid • ${loc}` : 'Hybrid';
+        if (mode.includes('On-Site') || mode.includes('Live Event')) return loc && loc !== 'Remote' ? `On-site • ${loc}` : 'On-site';
+        if (mode.includes('Remote') || String(loc).toLowerCase() === 'remote') return 'Remote';
+        return loc || 'Remote';
+    }
+
+    function renderLayeredCardHtml(c, isPreview = false, opts = {}) {
+        const bgStyle = buildCardBackgroundStyle(c);
+        const theme = resolveTextTheme(c);
+        const isDarkText = theme === 'dark';
+        const template = String(c.layoutTemplate || 'editorial').toLowerCase();
         const execLabel = c.executionMode === 'Others' && c.executionModeCustom ? c.executionModeCustom : (c.executionMode || 'Creator Sends Video (Remote / UGC)');
-        const badgeStyle = 'padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);';
+        const rawLoc = c.shootCity || c.location || c.locationCity || 'Remote';
+        const workLoc = formatWorkLocation(execLabel, rawLoc);
+        const fee = c.budgetPerTalent ?? c.budgetAmount ?? 0;
+        const categoryLabel = c.shootType || 'Advertisement';
+        const campaignTypeLabel = c.professionalTypes ? `${execLabel} • ${c.professionalTypes}` : execLabel;
+        const dateRange = c.startDate || c.endDate
+            ? `${fmtPreviewDate(c.startDate)} → ${fmtPreviewDate(c.endDate)}`
+            : 'Dates TBD';
+        const posterImg = String(c.backgroundImageUrl || (c.backgroundType === 'image' ? c.backgroundValue : '') || '').trim();
+
+        const fg = isDarkText ? '#0F172A' : '#FFFFFF';
+        const subFg = isDarkText ? '#334155' : 'rgba(226,232,240,0.92)';
+        const mutedFg = isDarkText ? '#475569' : 'rgba(203,213,225,0.85)';
+        const borderCol = isDarkText ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.18)';
+        const pillBg = isDarkText ? 'rgba(255,255,255,0.86)' : 'rgba(255,255,255,0.13)';
+        const pillBorder = isDarkText ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.24)';
+        const badgeStyle = `display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:${fg};background:${pillBg};border:1px solid ${pillBorder};backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);`;
+
+        const decorHtml = `
+            <div aria-hidden="true" style="position:absolute;top:-48px;right:-42px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,0.34) 0%,rgba(99,102,241,0.08) 60%,transparent 75%);pointer-events:none;"></div>
+            <div aria-hidden="true" style="position:absolute;bottom:-56px;left:-36px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.22) 0%,transparent 70%);pointer-events:none;"></div>
+            <div aria-hidden="true" style="position:absolute;top:16px;right:18px;width:54px;height:54px;border-radius:14px;border:1px solid ${isDarkText ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.1)'};transform:rotate(14deg);pointer-events:none;"></div>
+        `;
+
+        const posterThumbHtml = posterImg ? `
+            <div style="width:100%;height:132px;border-radius:14px;overflow:hidden;border:1px solid ${borderCol};position:relative;z-index:1;background:#0f172a;">
+                <img src="${esc(posterImg)}" alt="Campaign poster" style="width:100%;height:100%;object-fit:cover;object-position:${esc(c.backgroundPosition || 'center')};display:block;">
+                <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(11,17,32,0.55) 100%);pointer-events:none;"></div>
+            </div>
+        ` : '';
+
+        const ctaBtnStyle = isDarkText
+            ? 'display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 18px;border-radius:999px;border:0;background:#0F172A;color:#FFFFFF;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.18);transition:transform .15s ease,box-shadow .15s ease;'
+            : 'display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 18px;border-radius:999px;border:0;background:#FFFFFF;color:#0F172A;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 22px rgba(15,23,42,0.24);transition:transform .15s ease,box-shadow .15s ease;';
+
+        const footerActions = isPreview
+            ? `<button type="button" class="cp-preview-cta-btn" style="${ctaBtnStyle}" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'" onclick="document.getElementById('campaignForm')?.scrollIntoView({behavior:'smooth',block:'nearest'})">View Campaign Details →</button>`
+            : (opts.actionsHtml || `
+                <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
+                    <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="flex:1;padding:8px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:1px solid rgba(15,23,42,0.12);border-radius:999px;font-weight:700;">✎ Edit</button>
+                    <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" data-budget="${esc(fee)}" style="flex:1.4;padding:8px 12px;font-size:12px;background:#FFFFFF;color:#0F172A;border-radius:999px;font-weight:800;">View Campaign Details →</button>
+                </div>`);
+
+        const titleSize = template === 'spotlight' ? '23px' : '22px';
+        const titleFont = template === 'editorial' ? "Georgia,'Times New Roman',serif" : 'inherit';
 
         return `
-            <article style="${bgStyle}border-radius:18px;padding:20px;color:#ffffff;min-height:245px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;box-shadow:0 14px 34px rgba(15,23,42,0.22);position:relative;overflow:hidden;">
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                    <span style="${badgeStyle}">${esc(execLabel)}</span>
-                    <span style="${badgeStyle}">${esc(c.shootType || 'Brand Ad')}</span>
-                    <span style="${badgeStyle}background:rgba(190,18,60,0.72);border-color:rgba(253,164,175,0.5);">${inr(c.budgetPerTalent)} / talent</span>
-                </div>
-                <div>
-                    <h3 style="margin:0 0 6px;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.4);">${esc(c.title || 'Untitled Campaign')}</h3>
-                    <div style="font-size:13px;color:rgba(255,255,255,0.9);line-height:1.5;"><strong>Deliverables:</strong> ${esc(c.deliverables || '1 Reel + 2 Stories')}</div>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.2);">
-                    <div style="font-size:12px;color:rgba(255,255,255,0.88);">
-                        📍 ${esc(c.location || 'Remote')} &nbsp;&bull;&nbsp; 📅 ${esc(c.startDate || 'TBD')}${c.endDate ? ' → ' + esc(c.endDate) : ''}
+            <article style="${bgStyle}border-radius:20px;padding:22px;color:${fg};min-height:280px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;border:1px solid ${template === 'spotlight' ? 'rgba(251,191,36,0.36)' : borderCol};box-shadow:0 18px 40px rgba(15,23,42,0.22);position:relative;overflow:hidden;box-sizing:border-box;">
+                ${decorHtml}
+                <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;">
+                    <!-- 1. Campaign Category Badge -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span style="${badgeStyle}">✦ Brand Campaign &bull; ${esc(categoryLabel)}</span>
+                        ${template === 'spotlight' ? `<span style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#FBBF24;text-transform:uppercase;">★ Featured</span>` : ''}
                     </div>
-                    ${isPreview ? '<span style="font-size:11.5px;opacity:.85;">Live Preview</span>' : `
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="button secondary bcs-edit-btn" data-id="${esc(c.id)}" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.92);color:#0f172a;border:none;">✎ Edit Campaign</button>
-                        <button type="button" class="button bcs-applicants-btn" data-id="${esc(c.id)}" data-title="${esc(c.title)}" style="padding:7px 12px;font-size:12px;background:#be123c;color:#fff;">View Applicants</button>
-                    </div>`}
+
+                    ${posterThumbHtml}
+
+                    <!-- 2. Campaign Title -->
+                    <h3 style="margin:0;font-family:${titleFont};font-size:${titleSize};line-height:1.22;font-weight:800;color:${fg} !important;word-break:break-word;">${esc(c.title || 'Untitled Brand Campaign')}</h3>
+
+                    <!-- 3. Deliverables -->
+                    <div style="padding:9px 12px;border-radius:12px;background:${pillBg};border:1px solid ${pillBorder};font-size:12.5px;color:${subFg};line-height:1.45;">
+                        <span style="font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${mutedFg};display:block;margin-bottom:2px;">Deliverables</span>
+                        <strong style="color:${fg};font-weight:700;">${esc(c.deliverables || 'Reels, Stories, Photos, Videos')}</strong>
+                    </div>
+
+                    <!-- 4-7. Budget, Dates, Work Location, Campaign Type -->
+                    <div style="display:grid;gap:7px;font-size:12.5px;color:${subFg};">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">💰</span>
+                            <span><strong style="color:${fg};font-size:14px;">${inr(fee)}</strong> <span style="color:${mutedFg};">/ talent</span></span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">📅</span>
+                            <span>${esc(dateRange)}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">📍</span>
+                            <span>${esc(workLoc)}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;line-height:1;">🎬</span>
+                            <span style="color:${mutedFg};">Type: <strong style="color:${fg};font-weight:700;">${esc(campaignTypeLabel)}</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Call-to-Action Button -->
+                <div style="position:relative;z-index:1;padding-top:10px;border-top:1px solid ${borderCol};">
+                    ${footerActions}
                 </div>
             </article>
         `;
     }
+
+    window.EWCampaignCardRenderer = {
+        render: renderLayeredCardHtml,
+        resolveTextTheme,
+        buildCardBackgroundStyle
+    };
 
     function injectStudioContainers() {
         if (document.getElementById('bcs-studio-grid')) return;
@@ -192,9 +334,6 @@
                                     <label class="field">Max Duration<input id="bcs-vid-dur" value="60 seconds"></label>
                                 </div>
                                 <label class="field">Script / Brief<textarea id="bcs-vid-brief" rows="2" placeholder="Hook in first 3 seconds, show product label clearly..."></textarea></label>
-                                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;">
-                                    <input type="checkbox" id="bcs-shipping"> Requires Product Shipping (Triggers Logistics &amp; Seeding)
-                                </label>
                             </div>
 
                             <div id="bcs-location-specs" hidden style="padding:12px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;display:flex;flex-direction:column;gap:8px;">
@@ -259,6 +398,13 @@
             </div>
         `;
         dhSection.appendChild(wrap);
+        // Ensure modals/drawers are mounted on document.body so they work even when #page-direct-hire is hidden
+        ['bcs-create-modal', 'bcs-apply-modal', 'bcs-applicants-drawer'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && el.parentElement !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
     }
 
     function updateDynamicFormAndPreview() {
@@ -317,6 +463,24 @@
         }
     }
 
+    function resolveApplicantQuote(p) {
+        const candidates = [
+            p?.quoteAmount,
+            p?.quoteInr,
+            p?.quote,
+            p?.proposedQuote,
+            p?.proposedQuoteInr,
+            p?.campaignBudget,
+            state.activeCampaignBudget,
+            state.campaigns.find(c => String(c.id) === String(p?.campaignId ?? state.activeCampaignId))?.budgetPerTalent
+        ];
+        for (const val of candidates) {
+            const num = Number(val);
+            if (Number.isFinite(num) && num > 0) return num;
+        }
+        return 0;
+    }
+
     async function loadApplicants() {
         const box = document.getElementById('bcs-applicants-list');
         if (!box || !state.activeCampaignId) return;
@@ -327,7 +491,7 @@
                     <div>
                         <strong>${esc(p.applicantName)}</strong> <span class="muted" style="font-size:12px;">(${esc(p.applicantRole)} · ${esc(p.status)})</span>
                         <div style="font-size:12.5px;color:#334155;margin-top:3px;">${esc(p.pitchMessage || '')}</div>
-                        <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(p.quoteInr)}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
+                        <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(resolveApplicantQuote(p))}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                         ${p.status === 'APPLIED' ? `<button type="button" class="button secondary bcs-shortlist-btn" data-pid="${esc(p.id)}">Shortlist</button>` : ''}
@@ -403,7 +567,7 @@
                     videoMaxDuration: document.getElementById('bcs-vid-dur').value.trim(),
                     videoScriptBrief: document.getElementById('bcs-vid-brief').value.trim(),
                     brief: document.getElementById('bcs-vid-brief').value.trim(),
-                    productShippingRequired: document.getElementById('bcs-shipping').checked,
+                    productShippingRequired: false,
                     location: showLoc ? (document.getElementById('bcs-location').value.trim() || 'On-Site') : 'Remote',
                     shootCity: showLoc ? (document.getElementById('bcs-location').value.trim() || 'On-Site') : 'Remote',
                     locationPinUrl: showLoc ? document.getElementById('bcs-maps-pin').value.trim() : '',
@@ -461,12 +625,18 @@
         if (applyBtn) {
             document.getElementById('bcs-apply-cid').value = applyBtn.dataset.id;
             document.getElementById('bcs-apply-title').textContent = `Apply: ${applyBtn.dataset.title}`;
+            const matched = state.campaigns.find(c => String(c.id) === String(applyBtn.dataset.id));
+            const defaultBudget = Number(applyBtn.dataset.budget || matched?.budgetPerTalent || 0);
+            const quoteInput = document.getElementById('bcs-apply-quote');
+            if (quoteInput && defaultBudget > 0) quoteInput.value = String(defaultBudget);
             document.getElementById('bcs-apply-modal').hidden = false;
             return;
         }
         const appDrawerBtn = e.target.closest('.bcs-applicants-btn');
         if (appDrawerBtn) {
             state.activeCampaignId = appDrawerBtn.dataset.id;
+            const matched = state.campaigns.find(c => String(c.id) === String(appDrawerBtn.dataset.id));
+            state.activeCampaignBudget = Number(appDrawerBtn.dataset.budget || matched?.budgetPerTalent || 0);
             state.activeTab = 'ALL';
             document.getElementById('bcs-drawer-title').textContent = `Applicants: ${appDrawerBtn.dataset.title}`;
             document.getElementById('bcs-applicants-drawer').hidden = false;
@@ -506,7 +676,9 @@
                 body: JSON.stringify({
                     conceptPitch: document.getElementById('bcs-apply-pitch').value.trim(),
                     sampleVideoUrl: document.getElementById('bcs-apply-url').value.trim(),
+                    quoteAmount: Number(document.getElementById('bcs-apply-quote').value || 0),
                     proposedQuoteInr: Number(document.getElementById('bcs-apply-quote').value || 0),
+                    quoteInr: Number(document.getElementById('bcs-apply-quote').value || 0),
                     availabilityConfirmed: document.getElementById('bcs-apply-avail').checked
                 })
             });
@@ -557,19 +729,35 @@
 
         const preview = document.getElementById('cp-live-preview');
         if (preview) {
+            const titleVal = (document.getElementById('cp-title')?.value || '').trim();
+            const budgetRaw = document.getElementById('cp-budget')?.value;
+            const budgetVal = budgetRaw !== undefined && budgetRaw !== '' ? Number(budgetRaw) : 0;
+            const startVal = document.getElementById('cp-start')?.value || '';
+            const endVal = document.getElementById('cp-end')?.value || '';
+            const delivVal = (delivInput?.value || delivSel || '').trim();
+            const locVal = (locInput?.value || '').trim();
+
             preview.innerHTML = renderLayeredCardHtml({
-                title: document.getElementById('cp-title')?.value || 'Summer launch creator campaign',
+                title: titleVal || 'Untitled Brand Campaign',
                 backgroundImageUrl: document.getElementById('cp-bg-url')?.value || '',
+                backgroundType: document.getElementById('cp-bg-type')?.value || 'gradient',
+                backgroundValue: document.getElementById('cp-bg-value')?.value || '',
+                overlayOpacity: Number(document.getElementById('cp-overlay-slider')?.value ?? 55),
+                layoutTemplate: document.getElementById('cp-layout-template')?.value || 'editorial',
+                textTheme: document.getElementById('cp-text-theme')?.value || 'auto',
+                backgroundPosition: document.getElementById('cp-bg-pos')?.value || 'center',
+                backgroundZoom: Number(document.getElementById('cp-bg-zoom')?.value ?? 100),
                 backgroundAttachment: document.getElementById('cp-bg-attach')?.value || 'scroll',
                 overlayDarkness: document.getElementById('cp-overlay')?.value || 'dark85',
                 executionMode: mode,
                 executionModeCustom: document.getElementById('cp-exec-custom')?.value || '',
                 shootType: projType === 'Others' ? (document.getElementById('cp-proj-custom')?.value || 'Others') : projType,
-                deliverables: delivInput?.value || delivSel || '1 Reel, 3 Stories, 5 photos',
-                budgetPerTalent: Number(document.getElementById('cp-budget')?.value || 25000),
-                location: showLoc ? (locInput?.value || 'Bengaluru') : 'Remote',
-                startDate: document.getElementById('cp-start')?.value || '2026-12-20',
-                endDate: document.getElementById('cp-end')?.value || '2026-12-25'
+                professionalTypes: proType === 'Others' ? (document.getElementById('cp-pro-custom')?.value || 'Creators') : proType,
+                deliverables: delivVal || 'Reels, Stories, Photos, Videos',
+                budgetPerTalent: budgetVal,
+                location: showLoc ? (locVal || 'On-site') : (locVal || 'Remote'),
+                startDate: startVal,
+                endDate: endVal
             }, true);
         }
     }
@@ -588,14 +776,74 @@
             const res = await api('/api/v1/brand/campaigns/upload-bg', { method: 'POST', body: fd });
             const urlInput = document.getElementById('cp-bg-url');
             if (urlInput) urlInput.value = res.imageUrl || '';
+            const tInp = document.getElementById('cp-bg-type');
+            const vInp = document.getElementById('cp-bg-value');
+            if (tInp) tInp.value = 'image';
+            if (vInp) vInp.value = res.imageUrl || '';
             syncMainCampaignFormPreview();
             showToast('Background image uploaded!');
         } catch (err) { showToast(err.message, true); }
     });
 
+    // Visual & Poster Builder tabs, swatches, custom color, slider, and templates
+    document.querySelectorAll('#cpBuilderTabs [data-cp-btab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.cpBtab;
+            document.querySelectorAll('#cpBuilderTabs [data-cp-btab]').forEach(b => b.classList.toggle('is-active', b === btn));
+            document.querySelectorAll('#cpVisualBuilder [data-cp-bpanel]').forEach(p => {
+                p.hidden = p.dataset.cpBpanel !== tab;
+            });
+        });
+    });
+
+    document.querySelectorAll('#cpSwatches [data-swatch-val]').forEach(sw => {
+        sw.addEventListener('click', () => {
+            document.querySelectorAll('#cpSwatches [data-swatch-val]').forEach(x => x.classList.remove('is-selected'));
+            sw.classList.add('is-selected');
+            const tInp = document.getElementById('cp-bg-type');
+            const vInp = document.getElementById('cp-bg-value');
+            if (tInp) tInp.value = sw.dataset.swatchType || 'color';
+            if (vInp) vInp.value = sw.dataset.swatchVal || '';
+            syncMainCampaignFormPreview();
+        });
+    });
+
+    document.getElementById('cp-custom-color')?.addEventListener('input', (e) => {
+        const tInp = document.getElementById('cp-bg-type');
+        const vInp = document.getElementById('cp-bg-value');
+        if (tInp) tInp.value = 'color';
+        if (vInp) vInp.value = e.target.value;
+        syncMainCampaignFormPreview();
+    });
+
+    document.querySelectorAll('#cpTemplates [data-tpl]').forEach(card => {
+        card.addEventListener('click', () => {
+            document.querySelectorAll('#cpTemplates [data-tpl]').forEach(x => x.classList.remove('is-selected'));
+            card.classList.add('is-selected');
+            const tplInp = document.getElementById('cp-layout-template');
+            if (tplInp) tplInp.value = card.dataset.tpl || 'editorial';
+            syncMainCampaignFormPreview();
+        });
+    });
+
+    document.getElementById('cp-overlay-slider')?.addEventListener('input', (e) => {
+        const lbl = document.getElementById('cp-overlay-val');
+        if (lbl) lbl.textContent = e.target.value + '%';
+        syncMainCampaignFormPreview();
+    });
+
+    document.getElementById('cp-bg-zoom')?.addEventListener('input', (e) => {
+        const lbl = document.getElementById('cp-bg-zoom-val');
+        if (lbl) lbl.textContent = e.target.value + '%';
+        syncMainCampaignFormPreview();
+    });
+
+    window.syncMainCampaignFormPreview = syncMainCampaignFormPreview;
+
     ['cp-title', 'cp-proj-type', 'cp-proj-custom', 'cp-exec-mode', 'cp-exec-custom',
      'cp-inc-loc', 'cp-req-vid', 'cp-bg-attach', 'cp-overlay', 'cp-pro-type', 'cp-pro-custom',
-     'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables'].forEach(id => {
+     'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables',
+     'cp-text-theme', 'cp-bg-pos'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', syncMainCampaignFormPreview);
         document.getElementById(id)?.addEventListener('change', syncMainCampaignFormPreview);
     });
