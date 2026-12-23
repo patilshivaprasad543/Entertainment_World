@@ -445,14 +445,25 @@ public class PortalWorkflowController {
         return Map.of("ok", true, "message", "Interest sent to brand!");
     }
 
+    private UserAccount requireNonVendorShowcaseUser(HttpServletRequest request) {
+        UserAccount caller = sessionAuthService.requireUser(request);
+        if (caller.getRole() == UserRole.VENDOR) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Casting Studio and Production House showcases are disabled for Vendors."
+            );
+        }
+        return caller;
+    }
+
     /**
      * Exposes approved Casting Company profiles, their uploaded Movies & Reels, portfolio photos,
-     * and active casting requirements to Professionals, Event Organizers, and Vendors.
+     * and active casting requirements to Professionals and Event Organizers.
      */
     @GetMapping("/casting-studios")
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listApprovedCastingStudios(HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
+        requireNonVendorShowcaseUser(request);
 
         Map<String, Long> castingUserIdsByEmail = userAccountRepo.findByRoleInOrderByIdDesc(List.of(UserRole.CASTING)).stream()
                 .filter(u -> u.getEmail() != null)
@@ -474,7 +485,7 @@ public class PortalWorkflowController {
     @GetMapping("/casting-studios/{companyId}")
     @Transactional(readOnly = true)
     public Map<String, Object> getCastingStudioProfile(@PathVariable("companyId") Long companyId, HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
+        requireNonVendorShowcaseUser(request);
         CastingCompany company = companyRepo.findById(companyId)
                 .filter(this::isApprovedActiveCompany)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting studio profile not found."));
@@ -500,7 +511,7 @@ public class PortalWorkflowController {
     @GetMapping("/production-companies")
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listApprovedProductionCompanies(HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
+        requireNonVendorShowcaseUser(request);
         if (productionHouseRepo == null) return List.of();
         return productionHouseRepo.findAllByOrderBySubmittedAtDescIdDesc().stream()
                 .filter(this::isApprovedActiveProductionHouse)
@@ -516,7 +527,7 @@ public class PortalWorkflowController {
     @GetMapping("/production-companies/{companyId}")
     @Transactional(readOnly = true)
     public Map<String, Object> getProductionCompanyProfile(@PathVariable("companyId") Long companyId, HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
+        requireNonVendorShowcaseUser(request);
         if (productionHouseRepo == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Production company directory unavailable.");
         }

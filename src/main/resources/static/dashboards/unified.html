@@ -61,7 +61,6 @@
             <div class="ew-role-scope-group" data-ew-role-scope="USER" style="display:contents">
                 <button type="button" class="ew-topbar-link active" data-goto-view="home"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect></svg>Home</button>
                 <button type="button" class="ew-topbar-link" data-goto-view="movies"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg>Movies</button>
-                <button type="button" class="ew-topbar-link" data-goto-view="events"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><circle cx="9" cy="15" r="1.6" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.6" fill="#fde68a"></circle></svg>Events</button>
                 <button type="button" class="ew-topbar-link" data-goto-view="talent"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.24" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg>Talent</button>
                 <button type="button" class="ew-topbar-link" data-goto-view="bookings"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect></svg>Bookings</button>
             </div>
@@ -133,7 +132,7 @@
             <!-- 1. Home Dashboard -->
             <section class="ew-view active" data-view-panel="home">
                 <div class="ew-pass-banner">
-                    <button type="button" class="ew-pass-pill" data-goto-view="events">
+                    <button type="button" class="ew-pass-pill" data-goto-view="subscription">
                         <span class="ew-plan-dot"></span>
                         <span>Audience Pass — Active Member</span>
                     </button>
@@ -151,7 +150,7 @@
                                 <h1 id="hero-user-name">Welcome back!</h1>
                                 <span class="ew-verified-pill">User Member</span>
                             </div>
-                            <p id="hero-user-meta" class="ew-hero-meta">Explore featured premieres, book event passes, and follow your favorite stars.</p>
+                            <p id="hero-user-meta" class="ew-hero-meta">Explore featured premieres, stream movies, and follow your favorite stars.</p>
                         </div>
                     </div>
                     <div class="ew-hero-right">
@@ -199,7 +198,7 @@
                             </span>
                             <h3>Trending Entertainment</h3>
                         </span>
-                        <button type="button" class="ew-link-btn" data-goto-view="events">Upcoming Events &rarr;</button>
+                        <button type="button" class="ew-link-btn" data-goto-view="promotions">Explore Promotions &rarr;</button>
                     </div>
                     <div id="home-trending-grid" class="ew-cards-grid"></div>
                 </div>
@@ -386,30 +385,6 @@
                 <div id="promotions-grid" class="ew-cards-grid"></div>
             </section>
 
-            <!-- 4. Events & Passes -->
-            <section class="ew-view" data-view-panel="events">
-                <div class="ew-page-header">
-                    <div class="ew-page-brand">
-                        <span class="ew-page-svg-badge" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg>
-                        </span>
-                        <div>
-                            <h1>Events &amp; Passes</h1>
-                            <p class="ew-page-subtitle">Discover upcoming premieres &amp; live shows, book passes, and download your event tickets</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="ew-subtabs" id="events-subtabs">
-                    <button type="button" class="ew-subtab active" data-event-tab="explore">Explore Events</button>
-                    <button type="button" class="ew-subtab" data-event-tab="upcoming">Upcoming Events</button>
-                    <button type="button" class="ew-subtab" data-event-tab="tickets">My Event Tickets</button>
-                </div>
-                <div class="ew-toolbar">
-                    <input id="event-search-input" class="ew-input ew-search-input" type="search" placeholder="Search events, venues, or cities...">
-                </div>
-                <div id="events-grid" class="ew-cards-grid"></div>
-            </section>
-
             <!-- 5. Influencers & Actors -->
             <section class="ew-view" data-view-panel="talent">
                 <div class="ew-page-header">
@@ -475,14 +450,13 @@
                         </span>
                         <div>
                             <h1>My Bookings</h1>
-                            <p class="ew-page-subtitle">Track movie bookings, event pass bookings, event management enquiries, and refunds</p>
+                            <p class="ew-page-subtitle">Track movie bookings, event management enquiries, and refunds</p>
                         </div>
                     </div>
                 </div>
                 <div class="ew-subtabs" id="bookings-subtabs">
                     <button type="button" class="ew-subtab active" data-booking-tab="all">All Bookings</button>
                     <button type="button" class="ew-subtab" data-booking-tab="movie">Movie Bookings</button>
-                    <button type="button" class="ew-subtab" data-booking-tab="event">Event Pass Bookings</button>
                     <button type="button" class="ew-subtab" data-booking-tab="enquiry">Event Enquiries</button>
                     <button type="button" class="ew-subtab" data-booking-tab="refund">Cancellation &amp; Refund History</button>
                 </div>
@@ -734,7 +708,7 @@
                         </span>
                         <div>
                             <h1>Support</h1>
-                            <p class="ew-page-subtitle">Create and track support tickets for event passes, bookings, billing, or playback help</p>
+                            <p class="ew-page-subtitle">Create and track support tickets for bookings, billing, or playback help</p>
                         </div>
                     </div>
                     <button type="button" id="user-support-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Tickets</button>
@@ -751,7 +725,7 @@
                         </span>
                         <div>
                             <h1>Viewing Insights &amp; Activity</h1>
-                            <p class="ew-page-subtitle">Track watch history, download storage &amp; event pass quotas, favorite genres, and export your activity</p>
+                            <p class="ew-page-subtitle">Track watch history, download storage, favorite genres, and export your activity</p>
                         </div>
                     </div>
                     <button type="button" id="user-activity-export-btn" class="ew-btn ew-btn-primary ew-btn-sm">⬇ Export Bookings &amp; Activity (.csv)</button>
@@ -768,7 +742,7 @@
                         </span>
                         <div>
                             <h1>Transactions &amp; Invoices</h1>
-                            <p class="ew-page-subtitle">Unified ledger of Razorpay gateway payments, subscription receipts, event passes, enquiry deposits, and refunds</p>
+                            <p class="ew-page-subtitle">Unified ledger of Razorpay gateway payments, subscription receipts, enquiry deposits, and refunds</p>
                         </div>
                     </div>
                     <button type="button" id="user-tx-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Transactions</button>
@@ -779,7 +753,7 @@
                         <button type="button" class="ew-subtab active" data-tx-tab="all">All Transactions</button>
                         <button type="button" class="ew-subtab" data-tx-tab="razorpay">Razorpay Payments</button>
                         <button type="button" class="ew-subtab" data-tx-tab="subscription">Subscriptions</button>
-                        <button type="button" class="ew-subtab" data-tx-tab="booking">Event Passes &amp; Enquiries</button>
+                        <button type="button" class="ew-subtab" data-tx-tab="booking">Event Enquiries</button>
                         <button type="button" class="ew-subtab" data-tx-tab="refund">Refunds</button>
                     </div>
                     <select id="user-tx-status-filter" class="ew-select" style="max-width:190px;" aria-label="Filter transactions by status">
@@ -1831,28 +1805,6 @@
                 <div id="ppv-videos-grid" class="ew-cards-grid"></div>
             </section>
 
-            <!-- Events & Passes (Professional Ticket Booking) -->
-            <section class="ew-view" data-view-panel="buy-event-passes">
-                <div class="ew-page-header">
-                    <div>
-                        <span class="ew-pay-eyebrow">Live Shows &bull; Premieres &bull; Award Nights</span>
-                        <h1>Events &amp; Passes</h1>
-                        <p class="ew-page-subtitle">Discover upcoming premieres &amp; live shows, book passes, and download your digital event tickets</p>
-                    </div>
-                    <button type="button" id="pep-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Events</button>
-                </div>
-                <div id="pep-quota-banner"></div>
-                <div class="ew-subtabs" id="pep-subtabs">
-                    <button type="button" class="ew-subtab active" data-pep-tab="explore">Explore Events</button>
-                    <button type="button" class="ew-subtab" data-pep-tab="upcoming">Upcoming Events</button>
-                    <button type="button" class="ew-subtab" data-pep-tab="tickets">My Event Tickets (<span id="pep-tickets-count">0</span>)</button>
-                </div>
-                <div class="ew-toolbar">
-                    <input id="pep-search-input" class="ew-input ew-search-input" type="search" placeholder="Search events, venues, cities, or organizers...">
-                </div>
-                <div id="pep-events-grid" class="ew-cards-grid"></div>
-            </section>
-
             <!-- 7. My Career -->
             <section class="ew-view" data-view-panel="career">
                 <div class="ew-page-header">
@@ -2114,17 +2066,6 @@
                 </button>
 
                 <div class="ew-nav-group-label">Events &amp; Talent</div>
-                <button type="button" class="ew-nav-item" data-view="events">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect>
-                        <rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect>
-                        <line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line>
-                        <line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line>
-                        <circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle>
-                        <circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle>
-                    </svg>
-                    <span>Events &amp; Passes</span>
-                </button>
                 <button type="button" class="ew-nav-item" data-view="talent">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle>
@@ -2314,16 +2255,6 @@
                     </svg>
                     <span>Event &amp; Brand Invitations</span>
                     <span id="event-inv-nav-badge" class="ew-nav-badge">0</span>
-                </button>
-
-                <button type="button" class="ew-nav-item" data-view="buy-event-passes">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4V8z" fill="#b91c1c"></path>
-                        <line x1="9" y1="6.5" x2="9" y2="17.5" stroke="#fde68a" stroke-width="1.8" stroke-dasharray="2 2"></line>
-                        <circle cx="15" cy="12" r="2" fill="#fde68a"></circle>
-                    </svg>
-                    <span>Buy Event Passes</span>
-                    <span id="pep-nav-badge" class="ew-nav-badge" hidden>0</span>
                 </button>
 
                 <button type="button" class="ew-nav-item" data-view="promo-videos-hub">
@@ -2545,7 +2476,6 @@
                             <option value="General Networking">Context: General</option>
                         </select>
                         <span id="ew-chat-security-badge" class="ew-badge accepted">Protected - Authorized</span>
-                        <button type="button" id="ew-chat-block-btn" class="ew-btn ew-btn-outline ew-btn-sm" style="padding:3px 10px;font-size:0.76rem;">Block</button>
                     </div>
                 </div>
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; padding-right: 28px;">
@@ -2713,7 +2643,7 @@
     <script id="ew-unified-boot" src="/js/unified-dashboard-boot.js?v=7"
         data-common-before="/js/dashboard.js?v=7"
         data-user-scripts="/js/users-dashboard.js?v=48"
-        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=78,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=14,/js/professional-brand-promotions.js?v=6,/js/professional-brand-contracts.js?v=14,/js/professional-modules.js?v=4,/js/professional-event-passes.js?v=2,/js/professional-promo-videos.js?v=1"
+        data-pro-scripts="/js/casting-showcase-widget.js?v=2,/js/professional-dashboard.js?v=78,/js/professional-casting-bridge.js?v=19,/js/professional-events-bridge.js?v=7,/js/professional-brands-bridge.js?v=14,/js/professional-brand-promotions.js?v=6,/js/professional-brand-contracts.js?v=14,/js/professional-modules.js?v=4,/js/professional-promo-videos.js?v=1"
         data-common-after="/js/shared-platform-hub.js?v=40,/js/ai-chatbot.js?v=4"></script>
     <script>
         (() => {

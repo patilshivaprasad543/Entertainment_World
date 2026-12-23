@@ -49,6 +49,9 @@ public class VenueManagementService {
     private final EventPaymentRecordRepository paymentRecordRepository;
     private final EventRepository eventRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PartnerWorkReviewRepository partnerWorkReviewRepository;
+
     public VenueManagementService(
             VenueRepository venueRepository,
             VenueMediaRepository mediaRepository,
@@ -2020,6 +2023,25 @@ public class VenueManagementService {
                 .map(VendorProfile::getCompanyName)
                 .orElse(v.getVendor().getOrganizationName() != null ? v.getVendor().getOrganizationName() : "Verified Venue Partner");
         m.put("vendorCompanyName", company);
+        List<Integer> ratingScores = new ArrayList<>();
+        if (partnerWorkReviewRepository != null && v.getVendor() != null) {
+            partnerWorkReviewRepository.findByPartnerUserIdOrderByCreatedAtDescIdDesc(v.getVendor().getId()).stream()
+                    .filter(r -> r.getRating() != null
+                            && "VENUE".equalsIgnoreCase(r.getWorkType())
+                            && Objects.equals(v.getId(), r.getWorkId()))
+                    .map(PartnerWorkReview::getRating)
+                    .forEach(ratingScores::add);
+        }
+        if (reviewRepository != null) {
+            reviewRepository.findByTargetTypeAndTargetIdOrderByIdDesc("VENUE", v.getId()).stream()
+                    .map(BookingReview::getRating)
+                    .filter(Objects::nonNull)
+                    .forEach(ratingScores::add);
+        }
+        double avgRating = ratingScores.isEmpty() ? 0.0
+                : Math.round(ratingScores.stream().mapToInt(Integer::intValue).average().orElse(0.0) * 10.0) / 10.0;
+        m.put("avgRating", avgRating);
+        m.put("ratingCount", ratingScores.size());
         return m;
     }
 

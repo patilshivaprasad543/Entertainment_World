@@ -1456,6 +1456,18 @@
   let vcCoordState = { dirFilter: 'ALL', companyUserId: '', category: '', city: '', maxPrice: '', q: '' };
 
   async function renderVendorCoordination() {
+    const viewBox = getViewBox();
+    if (!viewBox) return;
+    viewBox.innerHTML = `
+      ${typeof modCtx.topBannerHtml === 'function' ? modCtx.topBannerHtml() : ''}
+      <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 8px;">Coordinate Vendors via Event Management</h3>
+        <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">Direct Vendor coordination is disabled. Send shoot or event coordination requests through <strong>Event Coordination</strong> so Event Organizers manage venues and service vendors for you.</p>
+      </div>`;
+    return;
+  }
+
+  async function _legacyRenderVendorCoordinationDisabled() {
     const [
       { optionsHtml },
       vendors,

@@ -115,10 +115,12 @@
         }
     }
 
-    async function loadOpportunities() {
+    async function loadOpportunities(silent = false) {
         const grid = document.getElementById('spnOpenEventsGrid');
         if (!grid) return;
-        grid.innerHTML = '<div class="empty">Loading open sponsorship events...</div>';
+        if (!silent && !state.opportunities.length) {
+            grid.innerHTML = '<div class="empty">Loading open sponsorship events...</div>';
+        }
         try {
             const params = new URLSearchParams();
             const city = (document.getElementById('spnFilterCity')?.value || '').trim();
@@ -147,13 +149,20 @@
             grid.innerHTML = '<div class="empty">No matching open events seeking sponsors right now.</div>';
             return;
         }
-        grid.innerHTML = state.opportunities.map(o => `
+        grid.innerHTML = state.opportunities.map(o => {
+            const existingApps = (state.applications || []).filter(a => a.opportunityCode === o.opportunityCode);
+            const appBadgesHtml = existingApps.map(a => {
+                const stMeta = formatStatusBadge(a);
+                return `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${stMeta.bg};color:${stMeta.color};margin-right:4px;margin-top:2px;">✓ ${esc(a.referenceCode)} · ${esc(a.selectedTier)}: ${esc(stMeta.label)}</div>`;
+            }).join('');
+            return `
             <article class="profile-card" style="display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <span class="nav-plan-badge" style="background:#fff1f2;color:#be123c;">${esc(o.opportunityCode)}</span>
                     <span class="muted" style="font-size:12px;">${esc(o.city)}${o.venueLocality ? ' · ' + esc(o.venueLocality) : ''} &bull; ${esc(o.category)}</span>
                 </div>
                 <h3 style="margin:0;font-size:17px;">${esc(o.eventTitle)}</h3>
+                ${appBadgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${appBadgesHtml}</div>` : ''}
                 <div style="font-size:13px;color:#334155;">
                     <strong>${esc(o.event_company_name)}</strong>
                     <div class="muted" style="font-size:12px;">${esc(o.event_company_email)}</div>
@@ -180,7 +189,8 @@
                     <button type="button" class="button secondary spn-decline-opp-btn" data-code="${esc(o.opportunityCode)}" style="color:#b91c1c;border-color:#fecaca;">Decline</button>
                 </div>
             </article>
-        `).join('');
+        `;
+        }).join('');
     }
 
     async function loadApplications() {
@@ -190,6 +200,7 @@
             const badge = document.getElementById('sidebarSponsorEventsCount');
             if (badge) badge.textContent = String(state.applications.length);
             renderTrackingTables();
+            if (state.opportunities.length) renderOpportunities();
             ensureWorkspaceSidebarLocked();
         } catch (err) {
             const tb1 = document.getElementById('spnTrackingTbodyOverview');
@@ -373,6 +384,10 @@
             sel.innerHTML = (opp.tiers || []).map(t => `<option value="${esc(t.tierName)}" data-rate="${Number(t.rateInr || 0)}">${esc(t.tierName)} (${inr(t.rateInr)})</option>`).join('');
             const firstRate = (opp.tiers && opp.tiers[0]) ? Number(opp.tiers[0].rateInr || 0) : 0;
             document.getElementById('spnNegAmount').value = firstRate;
+            sel.onchange = () => {
+                const chosen = sel.options[sel.selectedIndex];
+                if (chosen) document.getElementById('spnNegAmount').value = Number(chosen.dataset.rate || 0);
+            };
             document.getElementById('spnNegotiateModal').hidden = false;
             return;
         }
@@ -641,7 +656,7 @@
 
     setInterval(() => {
         if (!document.hidden) {
-            loadOpportunities();
+            loadOpportunities(true);
             loadApplications();
         }
     }, 10000);
@@ -660,7 +675,7 @@
 
     document.addEventListener('click', (e) => {
         if (e.target.closest('[data-page="sponsor-events"]')) {
-            loadOpportunities();
+            loadOpportunities(true);
             loadApplications();
         }
     });

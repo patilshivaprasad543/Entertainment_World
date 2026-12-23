@@ -666,36 +666,9 @@ public class RazorpayPaymentService {
             }
             case "EVENT_PASS" -> {
                 if (payer.user() == null) {
-                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in as User or Professional before booking event passes.");
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in first.");
                 }
-                UserRole payerRole = payer.user().getRole();
-                if (payerRole != UserRole.USER && payerRole != UserRole.ACTOR && payerRole != UserRole.INFLUENCER) {
-                    throw new ResponseStatusException(
-                            HttpStatus.FORBIDDEN,
-                            "Event pass bookings are available from User or Professional accounts (current session: " + payerRole.getDisplayName() + ")."
-                    );
-                }
-                int guestCount = Math.max(1, parseInt(metadata.get("guestCount"), 1));
-                Long eventId = parseLong(metadata.get("targetId"));
-                Event ev = eventId != null ? eventRepository.findById(eventId).orElse(null) : null;
-                if (ev == null) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found for pass booking.");
-                }
-                long activePasses = audienceBookingRepository.findByUserAccountOrderByIdDesc(payer.user()).stream()
-                        .filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                        .mapToLong(SubscriptionService::extractEventPassGuestCount)
-                        .sum();
-                long eventSoldPasses = audienceBookingRepository.findByBookingTypeIgnoreCaseAndTargetId("EVENT_PASS", ev.getId()).stream()
-                        .filter(b -> !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                        .mapToLong(SubscriptionService::extractEventPassGuestCount)
-                        .sum();
-                subscriptionService.validateEventPassQuotaAndPriority(
-                        payer.user(), ev, guestCount, activePasses, eventSoldPasses
-                );
-                if (ev.getPassPrice() != null && ev.getPassPrice().compareTo(BigDecimal.ZERO) > 0) {
-                    yield ev.getPassPrice().multiply(BigDecimal.valueOf(guestCount)).setScale(2, RoundingMode.HALF_UP);
-                }
-                yield requestedAmount;
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organizer Event Passes workflow is disabled.");
             }
             case "BRAND_PRO_PAYMENT", "EVENT_PRO_PAYMENT" -> {
                 Long recId = parseLong(metadata.get("paymentRecordId"));

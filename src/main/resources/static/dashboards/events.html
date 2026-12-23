@@ -119,13 +119,6 @@
                             </svg>
                             <span class="nav-item-label">Event Posts</span>
                         </button>
-                        <button type="button" class="nav-item" data-view="organizer-passes">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" fill="#8b5cf6"></path>
-                                <circle cx="12" cy="12" r="2.5" fill="#fde68a"></circle>
-                            </svg>
-                            <span class="nav-item-label">Organizer Passes</span>
-                        </button>
                         <button type="button" class="nav-item" data-view="schedule">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0ea5e9"></circle><polyline points="12 7 12 12 15.5 14" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></polyline></svg>
                             <span class="nav-item-label">Event Schedule</span>
@@ -179,7 +172,7 @@
                                 <path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"></path>
                                 <rect x="9" y="17" width="6" height="3" rx="1" fill="#1e3a8a"></rect>
                             </svg>
-                            <span class="nav-item-label">Sponsorship Opportunities</span>
+                            <span class="nav-item-label">Sponsorship Opportunities</span><span id="org-spn-badge" class="badge-count" hidden>0</span>
                         </button>
                         <button type="button" class="nav-item" data-view="shortlist">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -310,6 +303,7 @@
                     <div class="kpi-card"><span>Confirmed Venue Bookings</span><strong id="k-conf-ven">0</strong></div>
                     <div class="kpi-card"><span>Casting Requests</span><strong id="k-casting-reqs">0</strong></div>
                     <div class="kpi-card"><span>Production Requests</span><strong id="k-prod-reqs">0</strong></div>
+                    <div class="kpi-card"><span>Brand Sponsorships</span><strong id="k-brand-collabs">0</strong></div>
                     <div class="kpi-card"><span>Total Event Budget</span><strong id="k-budget">₹0</strong></div>
                 </div>
                 <div class="dashboard-grid">
@@ -488,6 +482,10 @@
                                 <div class="field-group"><label for="ev-ci-format">Tone &amp; Format</label><select id="ev-ci-format"><option value="WhatsApp Message">WhatsApp Message</option><option value="Email Brochure">Email Brochure</option><option value="Website Listing">Website Listing</option><option value="Checklist">Checklist</option></select></div>
                             </div>
                         </div>
+                        <div style="grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
+                            <input type="checkbox" id="ev-seek-sponsor-after" style="width:16px;height:16px;cursor:pointer;">
+                            <label for="ev-seek-sponsor-after" style="margin:0;cursor:pointer;font-size:13px;font-weight:600;color:#92400e;">Also request Brand Sponsorship (4-Tier Collaborations) after saving — sends your event to Brand Dashboard &rarr; Sponsor Events</label>
+                        </div>
                         <div style="grid-column:1/-1;" class="btn-row">
                             <button type="button" id="ev-save-draft" class="btn-sm btn-secondary">Save as Draft</button>
                             <button type="submit" id="ev-publish-btn" class="btn-sm btn-primary">Publish Event</button>
@@ -511,19 +509,6 @@
                         <div style="display:flex;align-items:flex-end;gap:8px;"><button type="button" id="me-clear-btn" class="btn-sm btn-secondary">Clear Filters</button></div>
                     </form>
                     <div id="manage-events-grid" class="dashboard-grid"></div>
-                </div>
-            </section>
-
-            <!-- 5b. ORGANIZER PASSES -->
-            <section id="view-organizer-passes" class="view-section" hidden>
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <div>
-                            <h2>Organizer Passes - Issue &amp; Publish Event Passes</h2>
-                            <p class="brand-subtitle" style="margin:4px 0 0;">Publish passes for your saved events here. Only events published from Organizer Passes appear in the User Dashboard under Events &amp; Passes for booking.</p>
-                        </div>
-                    </div>
-                    <div id="organizer-passes-grid" class="dashboard-grid"></div>
                 </div>
             </section>
 
@@ -717,10 +702,6 @@
                 <div id="org-sponsorship-root"></div>
             </section>
 
-            <section id="view-sponsorship-opportunities" class="view-section" hidden>
-                <div id="org-sponsorship-root"></div>
-            </section>
-
             <!-- 11. EVENT TEAM BUILDER -->
             <section id="view-team-builder" class="view-section" hidden>
                 <div class="panel-card">
@@ -831,9 +812,9 @@
     <script src="/js/subscription-widget.js?v=6"></script>
     <script src="/js/casting-showcase-widget.js?v=4"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/events-dashboard.js?v=47"></script>
-    <script src="/js/events-sponsorships.js?v=1"></script>
-    <script src="/js/brand-pitch-bridge.js?v=7"></script>
+    <script src="/js/events-dashboard.js?v=48"></script>
+    <script src="/js/events-sponsorships.js?v=2"></script>
+    <script src="/js/brand-pitch-bridge.js?v=8"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>
     <script src="/js/brand-follow-network.js?v=1"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>

@@ -365,9 +365,6 @@
             if ($('mc-sidebar-status')) $('mc-sidebar-status').textContent = data.verificationStatus === 'PENDING_APPROVAL' ? 'Pending' : 'Active';
             if ($('mc-sidebar-code-pill')) $('mc-sidebar-code-pill').textContent = `${data.vendorCode || 'VND'} • Multi-Category`;
             if ($('mc-vendor-code-pill')) $('mc-vendor-code-pill').textContent = data.vendorCode || 'VND1001';
-            if ($('kpi-casting-requests') && data.castingRequestsCount != null) $('kpi-casting-requests').textContent = data.castingRequestsCount;
-            if ($('kpi-production-requests') && data.productionRequestsCount != null) $('kpi-production-requests').textContent = data.productionRequestsCount;
-            refreshRequesterNavBadges().catch(() => {});
 
             const onboardScreen = $('mc-onboarding-screen');
             const dashContent = $('mc-dashboard-content');
@@ -479,10 +476,7 @@
         if (q) params.set('q', q);
 
         try {
-            const [rows, studios] = await Promise.all([
-                api(`/api/vendor/multi/bookings?${params.toString()}`),
-                (window.EWCastingShowcase ? window.EWCastingShowcase.fetchStudios(false).catch(() => []) : Promise.resolve([]))
-            ]);
+            const rows = await api(`/api/vendor/multi/bookings?${params.toString()}`);
             state.bookings = rows;
             if (!rows.length) {
                 host.innerHTML = '<p style="color:#6E6A85;">No bookings match the selected filters.</p>';
@@ -491,16 +485,11 @@
             host.innerHTML = `<table class="vp-table">
                 <thead><tr><th>Code</th><th>Category</th><th>Service</th><th>Client</th><th>Dates &amp; Meeting Details</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead>
                 <tbody>
-                    ${rows.map((r) => {
-                        const emailLower = String(r.customerEmail || '').trim().toLowerCase();
-                        const studio = (studios || []).find((s) =>
-                            String(s.companyEmail || '').trim().toLowerCase() === emailLower
-                            || String(s.companyName || '').trim().toLowerCase() === String(r.customerName || '').trim().toLowerCase());
-                        return `<tr>
-                        <td><strong>${esc(r.bookingCode)}</strong>${studio ? '<br><span style="font-size:11px;color:#7C3AED;font-weight:700;">Casting Studio</span>' : ''}</td>
+                    ${rows.map((r) => `<tr>
+                        <td><strong>${esc(r.bookingCode)}</strong></td>
                         <td>${esc(r.categoryName)}</td>
                         <td><strong>${esc(r.serviceTitle)}</strong></td>
-                        <td>${esc(r.customerName)}<br><small style="color:#6E6A85;">${esc(r.customerEmail || '')}</small>${studio ? `<br><button type="button" class="vp-btn-outline mc-open-studio-btn" data-sid="${studio.id}" style="padding:2px 8px;font-size:0.72rem;margin-top:4px;">Explore Company →</button>` : ''}</td>
+                        <td>${esc(r.customerName)}<br><small style="color:#6E6A85;">${esc(r.customerEmail || '')}</small></td>
                         <td>${esc(r.eventDate || '-')}${r.endDate ? ` → ${esc(r.endDate)}` : ''}${r.projectLocation ? `<br><small>📍 ${esc(r.projectLocation)}</small>` : ''}${r.meetingScheduledAt ? `<br><small>📅 Meet: ${esc(r.meetingScheduledAt.replace('T', ' ').slice(0, 16))}</small>` : ''}${r.meetingLinkOrPlace ? `<br><small>🔗 ${formatLinkInline(r.meetingLinkOrPlace)}</small>` : ''}${r.requirements ? `<br><small style="color:#475569;">${esc(r.requirements).slice(0, 90)}</small>` : ''}</td>
                         <td><strong>${money(r.amount)}</strong>${Number(r.advancePaid || 0) > 0 ? `<br><small style="color:#059669;">Paid: ${money(r.advancePaid)}</small>` : ''}<br><span class="vp-status-pill ${statusPillClass(r.paymentStatus)}" style="font-size:0.68rem;">${esc(r.paymentStatus || 'PENDING')}</span></td>
                         <td><span class="vp-status-pill ${statusPillClass(r.status)}">${esc(r.status)}</span></td>
@@ -530,17 +519,9 @@
                                 return selHtml + qtnHtml + balHtml + opsHtml;
                             })()}
                         </td>
-                    </tr>`; }).join('')}
+                    </tr>`).join('')}
                 </tbody>
             </table>`;
-
-            host.querySelectorAll('.mc-open-studio-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    if (window.EWCastingShowcase?.openStudioProfileById) {
-                        window.EWCastingShowcase.openStudioProfileById(Number(btn.dataset.sid));
-                    }
-                });
-            });
 
             host.querySelectorAll('.mc-bk-status-sel').forEach((sel) => {
                 sel.addEventListener('change', async () => {
@@ -1278,8 +1259,6 @@
             if (target === 'venues' && window.EWVendorDashboard?.loadVenues) window.EWVendorDashboard.loadVenues();
             if (target === 'unified-bookings') loadUnifiedBookings();
             if (target === 'booking-requests') loadBookingRequests();
-            if (target === 'casting-requests') loadRequesterRequestsView('casting-requests');
-            if (target === 'production-requests') loadRequesterRequestsView('production-requests');
             if (target === 'all-listings') loadAllListings();
             if (target === 'unified-quotations') loadUnifiedQuotations();
             if (target === 'inventory') loadInventory();
@@ -1535,10 +1514,7 @@
         const host = $('mc-booking-requests-table');
         if (!host) return;
         try {
-            const [rows, studios] = await Promise.all([
-                fetchCombinedBookingRequests(),
-                (window.EWCastingShowcase ? window.EWCastingShowcase.fetchStudios(false).catch(() => []) : Promise.resolve([]))
-            ]);
+            const rows = await fetchCombinedBookingRequests();
             if (!rows.length) {
                 host.innerHTML = '<p style="color:#6E6A85;">No pending booking requests right now.</p>';
                 return;
@@ -1548,15 +1524,11 @@
                 <tbody>
                     ${rows.map((r) => {
                         const st = String(r.status || '').toUpperCase();
-                        const emailLower = String(r.customerEmail || '').trim().toLowerCase();
-                        const studio = (studios || []).find((s) =>
-                            String(s.companyEmail || '').trim().toLowerCase() === emailLower
-                            || String(s.companyName || '').trim().toLowerCase() === String(r.customerName || '').trim().toLowerCase());
                         return `<tr>
                         <td><strong>${esc(r.bookingCode)}</strong>${r.source === 'VENUE_ENQUIRY' ? '<br><small style="color:#7C3AED;">Venue Enquiry</small>' : ''}</td>
                         <td>${esc(r.categoryName)}</td>
                         <td><strong>${esc(r.serviceTitle)}</strong>${r.eventName ? `<br><small>🎬 ${esc(r.eventName)}</small>` : ''}</td>
-                        <td>${esc(r.customerName)}${r.customerEmail ? `<br><small style="color:#64748b;">${esc(r.customerEmail)}</small>` : ''}${studio ? `<br><button type="button" class="vp-btn-outline mc-req-studio-btn" data-sid="${studio.id}" style="padding:2px 8px;font-size:0.72rem;margin-top:4px;">Explore Company →</button>` : ''}</td>
+                        <td>${esc(r.customerName)}${r.customerEmail ? `<br><small style="color:#64748b;">${esc(r.customerEmail)}</small>` : ''}</td>
                         <td>${esc(r.eventDate || '-')}${r.endDate ? ` → ${esc(r.endDate)}` : ''}${r.guestCount ? ` · ${r.guestCount} guests` : ''}${r.projectLocation ? `<br><small>📍 ${esc(r.projectLocation)}</small>` : ''}${r.meetingScheduledAt ? `<br><small>📅 Meet: ${esc(r.meetingScheduledAt.replace('T', ' ').slice(0, 16))}</small>` : ''}${r.meetingLinkOrPlace ? `<br><small>🔗 ${formatLinkInline(r.meetingLinkOrPlace)}</small>` : ''}${r.requirements ? `<br><small style="color:#475569;">${esc(r.requirements).slice(0, 90)}</small>` : ''}</td>
                         <td><strong>${money(r.amount)}</strong></td>
                         <td><span class="vp-status-pill ${statusPillClass(r.status)}">${esc(r.status)}</span></td>
@@ -1573,13 +1545,6 @@
                 </tbody>
             </table>`;
 
-            host.querySelectorAll('.mc-req-studio-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    if (window.EWCastingShowcase?.openStudioProfileById) {
-                        window.EWCastingShowcase.openStudioProfileById(Number(btn.dataset.sid));
-                    }
-                });
-            });
             host.querySelectorAll('.mc-req-send-quote').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const row = rows.find((x) => String(x.id) === btn.dataset.id && x.source === 'CATEGORY_BOOKING');
@@ -2384,11 +2349,8 @@
         if (cfg) renderRequesterRequestsDashboard(cfg);
     }
 
-    window.EWMCRenderRequesterView = loadRequesterRequestsView;
-
     document.addEventListener('DOMContentLoaded', () => {
         bindEvents();
         loadOverview();
-        refreshRequesterNavBadges().catch(() => {});
     });
 })();

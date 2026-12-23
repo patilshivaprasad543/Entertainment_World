@@ -306,9 +306,6 @@
         if (viewName === 'career') {
             renderCareerTools();
         }
-        if (viewName === 'buy-event-passes') {
-            window.EWProEventPasses?.load?.();
-        }
         if (viewName === 'promo-videos-hub') {
             window.EWProPromoVideos?.load?.();
         }
@@ -5561,11 +5558,11 @@
         if (bannerSub && active) {
             const tierUp = String(active.tier || '').toUpperCase();
             if (tierUp === 'PRO') {
-                bannerSub.textContent = 'Pro Elite active: Unlimited applications, Unlimited promotions, and 15 VIP Priority Event Passes unlocked.';
+                bannerSub.textContent = 'Pro Elite active: Unlimited applications, Unlimited promotions, and priority casting visibility unlocked.';
             } else if (tierUp === 'PREMIUM') {
-                bannerSub.textContent = 'Premium active: 25 applications/mo, AI Career Tools, and 10 Early-Access Event Passes unlocked (upgrade to Pro for Unlimited & VIP Event Passes).';
+                bannerSub.textContent = 'Premium active: 25 applications/mo, AI Career Tools, and analytics unlocked (upgrade to Pro for Unlimited applications & priority visibility).';
             } else {
-                bannerSub.textContent = 'Upgrade to Premium (₹199/mo) or Pro Elite (₹399/mo) to unlock Event Pass bookings (10-15 passes), unlimited applications, AI tools & priority visibility.';
+                bannerSub.textContent = 'Upgrade to Premium (₹199/mo) or Pro Elite (₹399/mo) for unlimited applications, AI tools & priority visibility.';
             }
         }
 
@@ -5629,7 +5626,6 @@
                         : (price > 0 ? `Pay ₹${totalInclGst.toLocaleString('en-IN')} via Razorpay` : 'Activate Plan'));
                 const pLimitText = Number(p.projectApplicationsLimit) < 0 ? 'Unlimited' : `${p.projectApplicationsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 25 : 5)}/mo`;
                 const promoLimitText = Number(p.promotionsLimit) < 0 ? 'Unlimited' : `${p.promotionsLimit ?? (p.tier === 'PRO' ? 'Unlimited' : p.tier === 'PREMIUM' ? 10 : 2)}/mo`;
-                const passQuotaText = p.tier === 'PRO' ? '15 VIP Priority' : (p.tier === 'PREMIUM' ? '10 Early Access' : 'Locked (Upgrade)');
                 card.innerHTML = `
                     <span class="module-tag">${escapeHtml(p.tier)}${isDowngradeLocked ? ' · Locked' : ''}</span>
                     <h3>${escapeHtml(p.planName)}</h3>
@@ -5638,7 +5634,6 @@
                         <span class="ew-plan-qpill">Projects: <strong>${escapeHtml(String(pLimitText))}</strong></span>
                         <span class="ew-plan-qpill">Promotions: <strong>${escapeHtml(String(promoLimitText))}</strong></span>
                         <span class="ew-plan-qpill">Videos: <strong>${escapeHtml(String(p.usageLimit ?? 5))}</strong></span>
-                        <span class="ew-plan-qpill">Event Passes: <strong>${escapeHtml(passQuotaText)}</strong></span>
                     </div>
                     <ul class="ew-plan-features">${(p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
                     <button type="button" class="ew-btn ${(isCurrent || isDowngradeLocked) ? 'ew-btn-outline' : 'ew-btn-primary'} ew-btn-sm" ${(isCurrent || isDowngradeLocked) ? 'disabled' : ''}>
@@ -5679,7 +5674,6 @@
                         renderKpisAndUsage();
                         renderOpportunities();
                         renderCareerTools();
-                        await window.EWProEventPasses?.load?.().catch(() => {});
                         window.dispatchEvent(new CustomEvent('ew:subscription-changed', {
                             detail: state.subData?.activeSubscription || p
                         }));

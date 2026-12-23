@@ -75,6 +75,12 @@ public class EventManagementService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ProductionCoordinationRequestRepository coordRequestRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.EventSponsorshipOpportunityRepository sponsorshipOpportunityRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.EventSponsorshipApplicationRepository sponsorshipApplicationRepository;
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -255,6 +261,7 @@ public class EventManagementService {
             np.setUserAccount(org);
             return np;
         });
+        String previousEmail = trimOrNull(p.getEmail());
         p.setCompanyName(strOrDefault(body.get("companyName"), org.getFullName()));
         p.setAboutUs(trimOrNull(str(body.get("aboutUs"))));
         p.setBio(trimOrNull(str(body.get("bio"))));
@@ -265,7 +272,9 @@ public class EventManagementService {
         p.setArea(trimOrNull(str(body.get("area"))));
         p.setAddress(trimOrNull(str(body.get("address"))));
         p.setContactNumber(trimOrNull(str(body.get("contactNumber"))));
-        p.setEmail(strOrDefault(body.get("email"), org.getEmail()));
+        String nextEmail = strOrDefault(body.get("email"), org.getEmail());
+        p.setEmail(nextEmail);
+        syncSponsorshipCompanyEmail(previousEmail, nextEmail, p.getCompanyName());
         p.setWebsite(trimOrNull(str(body.get("website"))));
         p.setSocialLinks(trimOrNull(str(body.get("socialLinks"))));
         BigDecimal budgetMin = body.get("budgetMin") != null && !str(body.get("budgetMin")).isBlank()
@@ -283,6 +292,33 @@ public class EventManagementService {
         p.setBudgetMax(budgetMax);
         p.setUpdatedAt(LocalDateTime.now());
         return toProfileMap(profileRepository.save(p), org);
+    }
+
+    private void syncSponsorshipCompanyEmail(String previousEmail, String nextEmail, String companyName) {
+        if (previousEmail == null || nextEmail == null || nextEmail.isBlank() || previousEmail.equalsIgnoreCase(nextEmail)) {
+            return;
+        }
+        String normalizedNext = nextEmail.trim().toLowerCase(Locale.ROOT);
+        if (sponsorshipOpportunityRepository != null) {
+            var opps = sponsorshipOpportunityRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(previousEmail);
+            if (!opps.isEmpty()) {
+                opps.forEach(o -> {
+                    o.setEventCompanyEmail(normalizedNext);
+                    if (isNotBlank(companyName)) o.setEventCompanyName(companyName);
+                });
+                sponsorshipOpportunityRepository.saveAll(opps);
+            }
+        }
+        if (sponsorshipApplicationRepository != null) {
+            var apps = sponsorshipApplicationRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(previousEmail);
+            if (!apps.isEmpty()) {
+                apps.forEach(a -> {
+                    a.setEventCompanyEmail(normalizedNext);
+                    if (isNotBlank(companyName)) a.setEventCompanyName(companyName);
+                });
+                sponsorshipApplicationRepository.saveAll(apps);
+            }
+        }
     }
 
     @Transactional

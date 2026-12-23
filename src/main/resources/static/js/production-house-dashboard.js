@@ -113,9 +113,7 @@
     document.getElementById('nav-lock-req').style.display = verified ? 'none' : 'inline-block';
     document.getElementById('nav-lock-inv').style.display = verified ? 'none' : 'inline-block';
     const lockEv = document.getElementById('nav-lock-ev');
-    const lockVnd = document.getElementById('nav-lock-vnd');
     if (lockEv) lockEv.style.display = verified ? 'none' : 'inline-block';
-    if (lockVnd) lockVnd.style.display = verified ? 'none' : 'inline-block';
   }
 
   async function switchSection(sec) {
@@ -145,10 +143,6 @@
       else if (sec === 'event-coordination' && window.EW_CASTING_MODULES) {
         configureSharedCoordModules();
         await window.EW_CASTING_MODULES.renderEventCoordination();
-      }
-      else if (sec === 'vendor-coordination' && window.EW_CASTING_MODULES) {
-        configureSharedCoordModules();
-        await window.EW_CASTING_MODULES.renderVendorCoordination();
       }
       else if (sec === 'investments') await renderInvestments(root);
       else if (sec === 'messages') await renderMessages(root);

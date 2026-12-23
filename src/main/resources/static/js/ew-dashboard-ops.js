@@ -1747,7 +1747,6 @@ window.EW_OPS = (() => {
     { code: 'MANAGE_PROJECTS', label: 'MANAGE PROJECTS' },
     { code: 'VERIFY_ACTORS', label: 'VERIFY ACTORS' },
     { code: 'MANAGE_CONTRACTS', label: 'MANAGE CONTRACTS' },
-    { code: 'VENDOR_MODULE', label: 'VENDOR MODULE' },
     { code: 'EVENT_MODULE', label: 'EVENT MODULE' },
     { code: 'INVESTOR_MODULE', label: 'INVESTOR MODULE' }
   ];

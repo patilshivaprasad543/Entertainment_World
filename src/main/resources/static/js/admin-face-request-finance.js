@@ -257,7 +257,5 @@
         ${msgs.map(m => `<div style="font-size:0.78rem;padding:4px 0;border-bottom:1px solid #e2e8f0;"><strong>${esc(m.senderName)}</strong> (${esc(m.senderRole)})${m.systemMessage ? ' [SYSTEM]' : ''}: ${esc(m.body)} <small style="color:#64748b;">${esc(String(m.sentAt).replace('T', ' ').slice(0, 16))}</small></div>`).join('') || '<p style="font-size:0.78rem;">No messages recorded on this request.</p>'}
       </div>`;
     }
-      await render();
-    }
   };
 })();

@@ -251,6 +251,9 @@ public class UserPortalController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Booking title is required.");
         }
         String bookingType = String.valueOf(body.getOrDefault("type", "event")).trim();
+        if (!"enquiry".equalsIgnoreCase(bookingType)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organizer Event Passes workflow is disabled.");
+        }
         String venue = String.valueOf(body.getOrDefault("venue", "")).trim();
         String eventDate = String.valueOf(body.getOrDefault("date", "")).trim();
         String amount = String.valueOf(body.getOrDefault("amount", "₹999")).trim();

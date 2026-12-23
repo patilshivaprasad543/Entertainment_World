@@ -63,6 +63,17 @@ class VendorCastingFeaturesIntegrationTest {
         });
     }
 
+    private UserAccount ensureOrganizer(String name, String email) {
+        return userAccountRepository.findByEmailAndRole(email, UserRole.EVENT_MANAGEMENT).orElseGet(() -> {
+            UserAccount u = new UserAccount(name, email, "Pass@123", UserRole.EVENT_MANAGEMENT);
+            u.setVerificationStatus(VerificationStatus.APPROVED);
+            u.setOrganizationName(name + " Events");
+            u.setCity("Mumbai");
+            u.setPhone("+91 9820088777");
+            return userAccountRepository.save(u);
+        });
+    }
+
     private MockHttpSession loginAs(MockMvc mockMvc, String loginUrl, String email) throws Exception {
         MvcResult res = mockMvc.perform(post(loginUrl)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -81,6 +92,7 @@ class VendorCastingFeaturesIntegrationTest {
         try {
             UserAccount venueVendor = ensureVendor("Studio Stage " + suffix, "vstage-" + suffix + "@ew.com");
             UserAccount svcVendor = ensureVendor("Lens Rig " + suffix, "vlens-" + suffix + "@ew.com");
+            UserAccount organizer = ensureOrganizer("Event Planner " + suffix, "org-" + suffix + "@ew.com");
 
             CastingCompany studio = new CastingCompany();
             studio.setRepresentativeName("Prod Lead " + suffix);
@@ -102,6 +114,7 @@ class VendorCastingFeaturesIntegrationTest {
 
             MockHttpSession vvSession = loginAs(mockMvc, "/api/auth/vendors/login", venueVendor.getEmail());
             MockHttpSession svSession = loginAs(mockMvc, "/api/auth/vendors/login", svcVendor.getEmail());
+            MockHttpSession orgSession = loginAs(mockMvc, "/api/auth/events/login", organizer.getEmail());
             MockHttpSession castSession = new MockHttpSession();
             castSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
             castSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studio.getId());
@@ -152,17 +165,26 @@ class VendorCastingFeaturesIntegrationTest {
                     .andExpect(jsonPath("$.customerUpdateInfo.technicalPowerAv").value("125 kVA silent generator, 3-phase power"));
 
             mockMvc.perform(get("/api/dashboard/vendor-coordination/venues").session(castSession))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(get("/api/organizer/venues/search").session(orgSession))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[?(@.id==" + venueId + ")].customerUpdateInfo.hasInfo", hasItem(true)))
                     .andExpect(jsonPath("$[?(@.id==" + venueId + ")].customerUpdateInfo.parkingAccessSecurity", hasItem("8 vanity bays + CCTV guards")));
 
-            // Venue enquiry with Recce date & Zoom link reflects in Vendor Dashboard
+            // Venue enquiry with Recce date & Zoom link via Event Organizer reflects in Vendor Dashboard (Casting direct blocked 403)
             String shootDate = LocalDate.now().plusDays(12).toString();
             String endDate = LocalDate.now().plusDays(15).toString();
             mockMvc.perform(post("/api/dashboard/vendor-coordination/venues/" + venueId + "/enquiries")
                             .session(castSession)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"projectId\":" + projectId + ",\"eventDate\":\"" + shootDate + "\",\"eventEndDate\":\"" + endDate + "\",\"meetingScheduledAt\":\"2026-12-10T11:30\",\"meetingLinkOrPlace\":\"https://meet.google.com/recce-venue\",\"guestCount\":85,\"message\":\"Need 2 generators + night rigging\"}"))
+                            .content("{\"projectId\":" + projectId + ",\"eventDate\":\"" + shootDate + "\",\"message\":\"Blocked direct\"}"))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(post("/api/organizer/venues/" + venueId + "/enquiries")
+                            .session(orgSession)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"eventDate\":\"" + shootDate + "\",\"eventEndDate\":\"" + endDate + "\",\"meetingScheduledAt\":\"2026-12-10T11:30\",\"meetingLinkOrPlace\":\"https://meet.google.com/recce-venue\",\"guestCount\":85,\"message\":\"Need 2 generators + night rigging\"}"))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.meetingLinkOrPlace").value("https://meet.google.com/recce-venue"));
 
@@ -211,14 +233,19 @@ class VendorCastingFeaturesIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.customerUpdateInfo.hasInfo").value(true));
 
-            // Reflected in Casting Vendor Services endpoint & Partner Works
+            // Direct Casting Vendor Services/Enquiries blocked (403); Organizer Search & Partner Works remain intact
             mockMvc.perform(get("/api/dashboard/vendor-coordination/services")
                             .param("companyUserId", String.valueOf(svcVendor.getId()))
                             .session(castSession))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(get("/api/organizer/service-vendors/search")
+                            .param("q", "ARRI Alexa Cinema Unit " + suffix)
+                            .session(orgSession))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[?(@.serviceId==" + serviceId + ")].imageUrl", hasItem(photoUrl)))
-                    .andExpect(jsonPath("$[?(@.serviceId==" + serviceId + ")].videos", not(empty())))
-                    .andExpect(jsonPath("$[?(@.serviceId==" + serviceId + ")].customerUpdateInfo.technicalPowerAv", hasItem("Dual V-Lock battery station + Teradek")));
+                    .andExpect(jsonPath("$[?(@.vendorId==" + svcVendor.getId() + ")].services[?(@.id==" + serviceId + ")].imageUrl", hasItem(photoUrl)))
+                    .andExpect(jsonPath("$[?(@.vendorId==" + svcVendor.getId() + ")].services[?(@.id==" + serviceId + ")].videos", not(empty())))
+                    .andExpect(jsonPath("$[?(@.vendorId==" + svcVendor.getId() + ")].services[?(@.id==" + serviceId + ")].customerUpdateInfo.technicalPowerAv", hasItem("Dual V-Lock battery station + Teradek")));
 
             mockMvc.perform(get("/api/dashboard/partners/" + svcVendor.getId() + "/works")
                             .param("partnerType", "SERVICE_VENDOR")
@@ -227,18 +254,23 @@ class VendorCastingFeaturesIntegrationTest {
                     .andExpect(jsonPath("$.works[?(@.workId==" + serviceId + ")].customerUpdateInfo.hasInfo", hasItem(true)))
                     .andExpect(jsonPath("$.works[?(@.workId==" + serviceId + ")].imageUrl", hasItem(photoUrl)));
 
-            // 3. Blind request without serviceItemId when requireServiceSelection=true is rejected (400 Bad Request)
+            // 3. Direct Casting -> Vendor enquiry blocked (403); Event Organizer targeted selection & Meeting Link succeeds
             mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + svcVendor.getId())
                             .session(castSession)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"projectId\":" + projectId + ",\"eventDate\":\"" + shootDate + "\",\"requireServiceSelection\":true,\"requirements\":\"Need camera kit\"}"))
+                            .content("{\"projectId\":" + projectId + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate + "\",\"requirements\":\"Blocked direct\"}"))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(post("/api/organizer/service-vendors/" + svcVendor.getId() + "/enquiries")
+                            .session(orgSession)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"eventDate\":\"" + shootDate + "\",\"requireServiceSelection\":true,\"requirements\":\"Need camera kit\"}"))
                     .andExpect(status().isBadRequest());
 
-            // Targeted service request with Meeting Time & Link succeeds and reflects in Multi-Category Vendor Bookings
-            mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + svcVendor.getId())
-                            .session(castSession)
+            mockMvc.perform(post("/api/organizer/service-vendors/" + svcVendor.getId() + "/enquiries")
+                            .session(orgSession)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"projectId\":" + projectId + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate + "\",\"endDate\":\"" + endDate + "\",\"meetingScheduledAt\":\"2026-12-11T16:00\",\"meetingLinkOrPlace\":\"https://meet.google.com/cam-test\",\"expectedBudget\":45000,\"requireServiceSelection\":true,\"requirements\":\"Anamorphic prime test\"}"))
+                            .content("{\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate + "\",\"endDate\":\"" + endDate + "\",\"meetingScheduledAt\":\"2026-12-11T16:00\",\"meetingLinkOrPlace\":\"https://meet.google.com/cam-test\",\"expectedBudget\":45000,\"requireServiceSelection\":true,\"requirements\":\"Anamorphic prime test\"}"))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.serviceItemId").value(serviceId))
                     .andExpect(jsonPath("$.meetingLinkOrPlace").value("https://meet.google.com/cam-test"));

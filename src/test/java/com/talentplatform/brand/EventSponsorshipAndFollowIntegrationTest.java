@@ -1,9 +1,11 @@
 package com.talentplatform.brand;
 
 import com.example.demo.EntertainmentWorldApplication;
+import com.example.demo.model.OrganizerProfile;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
 import com.example.demo.model.VerificationStatus;
+import com.example.demo.repository.OrganizerProfileRepository;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.VendorNotificationRepository;
 import com.example.demo.service.SessionAuthService;
@@ -40,6 +42,7 @@ class EventSponsorshipAndFollowIntegrationTest {
 
     @Autowired private WebApplicationContext wac;
     @Autowired private UserAccountRepository userRepo;
+    @Autowired private OrganizerProfileRepository organizerProfileRepo;
     @Autowired private BrandProfileRepository brandRepo;
     @Autowired private BrandPromotionalVideoRepository videoRepo;
     @Autowired private VendorNotificationRepository vendorNotifRepo;
@@ -272,5 +275,103 @@ class EventSponsorshipAndFollowIntegrationTest {
         assertFalse(aiJson.get("reply").asText().isBlank());
         assertTrue(aiJson.get("contextSummary").asText().contains(spnRef));
         assertTrue(aiJson.get("contextSummary").asText().contains("Followers: 4 total"));
+    }
+
+    @Test
+    void negotiateDeclineAndOrganizerProfileEmailSyncWorkEndToEnd() throws Exception {
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(wac).build();
+        long ts = System.nanoTime();
+
+        UserAccount brandUser = new UserAccount("Helios Energy", "helios-" + ts + "@brand.test", "Pass@123", UserRole.BRAND);
+        brandUser.setOrganizationName("Helios Energy Drink");
+        brandUser.setVerificationStatus(VerificationStatus.APPROVED);
+        brandUser = userRepo.save(brandUser);
+
+        BrandProfile brand = new BrandProfile();
+        brand.setBrandName("Helios Energy Drink");
+        brand.setAccountEmail(brandUser.getEmail());
+        brand.setPlanType(PlanType.BRAND_GROWTH);
+        brand = brandRepo.save(brand);
+
+        UserAccount orgUser = new UserAccount("Apex Live", "apex-login-" + ts + "@events.test", "Pass@123", UserRole.EVENT_MANAGEMENT);
+        orgUser.setOrganizationName("Apex Live Productions");
+        orgUser.setVerificationStatus(VerificationStatus.APPROVED);
+        orgUser = userRepo.save(orgUser);
+
+        // Organizer saves a different public Company Profile email than their login email
+        OrganizerProfile orgProf = new OrganizerProfile();
+        orgProf.setUserAccount(orgUser);
+        orgProf.setCompanyName("Apex Live Productions");
+        orgProf.setEmail("apex-company-" + ts + "@events.test");
+        organizerProfileRepo.save(orgProf);
+
+        MockHttpSession brandSession = sessionFor(brandUser);
+        MockHttpSession orgSession = sessionFor(orgUser);
+
+        // Organizer publishes sponsorship opportunity
+        MvcResult oppRes = mvc.perform(post("/api/organizer/sponsorships/opportunities")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventTitle": "Hyderabad Film & Music Carnival",
+                                  "category": "Music & Live Concert",
+                                  "city": "Hyderabad",
+                                  "venueLocality": "Hitex Grounds",
+                                  "startDate": "2026-12-28",
+                                  "endDate": "2026-12-29",
+                                  "expectedFootfall": 4000,
+                                  "tiers": [
+                                    {"tierName": "Gold Sponsor", "enabled": true, "rateType": "INR", "rateInr": 120000, "deliverables": "Stage branding"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String oppCode = objectMapper.readTree(oppRes.getResponse().getContentAsString()).get("opportunityCode").asText();
+
+        // Even if company profile email is updated later via Organizer Profile, Organizer must still see opportunities & Brand applications
+        mvc.perform(put("/api/organizer/profile")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "companyName", "Apex Live Productions",
+                                "email", "apex-updated-" + ts + "@events.test"
+                        ))))
+                .andExpect(status().isOk());
+
+        // Brand clicks Negotiate (/respond action=NEGOTIATE)
+        MvcResult negRes = mvc.perform(post("/api/brand/sponsorships/respond")
+                        .session(brandSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "opportunityCode", oppCode,
+                                "action", "NEGOTIATE",
+                                "selectedTier", "Gold Sponsor",
+                                "proposedAmountInr", 95000,
+                                "notes", "Can sponsor Gold tier at Rs 95,000 with VIP tasting booth"
+                        ))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("NEGOTIATING"))
+                .andExpect(jsonPath("$.tierRateInr").value(95000))
+                .andReturn();
+        String negRef = objectMapper.readTree(negRes.getResponse().getContentAsString()).get("referenceCode").asText();
+
+        // Organizer sees both the Opportunity and the Brand's NEGOTIATING application + notification
+        mvc.perform(get("/api/organizer/sponsorships/opportunities").session(orgSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].opportunityCode").value(oppCode));
+
+        mvc.perform(get("/api/organizer/sponsorships/applications").session(orgSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].referenceCode").value(negRef))
+                .andExpect(jsonPath("$[0].status").value("NEGOTIATING"));
+
+        assertFalse(vendorNotifRepo.findByRecipientOrderByCreatedAtDesc(orgUser).isEmpty());
+
+        // Organizer accepts counter-offer even with updated profile email
+        mvc.perform(post("/api/organizer/sponsorships/applications/" + negRef + "/accept").session(orgSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
     }
 }

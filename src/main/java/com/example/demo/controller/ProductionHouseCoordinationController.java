@@ -167,6 +167,14 @@ public class ProductionHouseCoordinationController {
         return coordService.postCoordinationMessage(requireProductionHouse(request, true), null, id, body);
     }
 
+    private <T> T rejectDirectVendorCoordination(HttpServletRequest request) {
+        requireProductionHouse(request, false);
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Direct coordination with Vendors is disabled. Please coordinate via Event Management."
+        );
+    }
+
     // ==================== VENDOR COORDINATION ====================
 
     @GetMapping("/vendor-coordination/vendors")
@@ -177,8 +185,7 @@ public class ProductionHouseCoordinationController {
             @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
-        requireProductionHouse(request, false);
-        return coordService.searchVendors(category, city, maxPrice, q);
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/vendors/{vendorId}/availability")
@@ -188,8 +195,7 @@ public class ProductionHouseCoordinationController {
             @RequestParam(name = "end", required = false) LocalDate end,
             HttpServletRequest request
     ) {
-        requireProductionHouse(request, false);
-        return coordService.getServiceVendorAvailability(vendorId, start, end);
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/services")
@@ -201,51 +207,49 @@ public class ProductionHouseCoordinationController {
             @RequestParam(name = "q", required = false) String q,
             HttpServletRequest request
     ) {
-        requireProductionHouse(request, false);
-        return coordService.listVendorServices(category, city, maxPrice, companyUserId, q);
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/enquiries/{vendorId}")
     public ResponseEntity<Map<String, Object>> sendVendorEnquiry(
             @PathVariable("vendorId") Long vendorId,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(coordService.sendVendorEnquiry(requireProductionHouse(request, true), vendorId, body));
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/bookings")
     public List<Map<String, Object>> listVendorBookings(HttpServletRequest request) {
-        return coordService.listVendorBookings(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/quotations")
     public List<Map<String, Object>> listVendorQuotations(HttpServletRequest request) {
-        return coordService.listVendorQuotations(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/quotations/{id}/respond")
     public Map<String, Object> respondVendorQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        return coordService.respondVendorQuotation(requireProductionHouse(request, true), id, body);
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/payments")
     public List<Map<String, Object>> listVendorPayments(HttpServletRequest request) {
-        return coordService.listVendorPayments(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/payments/{id}/pay")
     public Map<String, Object> recordVendorPayment(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        return coordService.recordVendorPayment(requireProductionHouse(request, true), id, body);
+        return rejectDirectVendorCoordination(request);
     }
 
     // ==================== VENUE VENDOR COORDINATION ====================
@@ -259,53 +263,40 @@ public class ProductionHouseCoordinationController {
             @RequestParam(name = "query", required = false) String query,
             HttpServletRequest request
     ) {
-        requireProductionHouse(request, false);
-        return coordService.searchVenues(city, venueType, guests, maxBudget, query);
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/venues/{venueId}/enquiries")
     public ResponseEntity<Map<String, Object>> sendVenueEnquiry(
             @PathVariable("venueId") Long venueId,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(coordService.sendVenueEnquiry(requireProductionHouse(request, true), venueId, body));
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/venues/enquiries")
     public List<Map<String, Object>> listVenueEnquiries(HttpServletRequest request) {
-        return coordService.listVenueEnquiries(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/venues/quotations")
     public List<Map<String, Object>> listVenueQuotations(HttpServletRequest request) {
-        return coordService.listVenueQuotations(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/venues/quotations/{id}/respond")
     public Map<String, Object> respondVenueQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        String action = String.valueOf(body.getOrDefault("action", ""));
-        BigDecimal counter = body.get("counterOfferAmount") != null && !String.valueOf(body.get("counterOfferAmount")).isBlank()
-                ? new BigDecimal(String.valueOf(body.get("counterOfferAmount")))
-                : null;
-        String note = body.get("note") != null ? String.valueOf(body.get("note")) : null;
-        BigDecimal advancePaid = body.get("advancePaidAmount") != null && !String.valueOf(body.get("advancePaidAmount")).isBlank()
-                ? new BigDecimal(String.valueOf(body.get("advancePaidAmount")))
-                : (body.get("paidAmount") != null && !String.valueOf(body.get("paidAmount")).isBlank()
-                        ? new BigDecimal(String.valueOf(body.get("paidAmount"))) : null);
-        String paymentMethod = body.get("paymentMethod") != null ? String.valueOf(body.get("paymentMethod")) : null;
-        return coordService.respondVenueQuotation(
-                requireProductionHouse(request, true), id, action, counter, note, advancePaid, paymentMethod);
+        return rejectDirectVendorCoordination(request);
     }
 
     @GetMapping("/vendor-coordination/venues/bookings")
     public List<Map<String, Object>> listVenueBookings(HttpServletRequest request) {
-        return coordService.listVenueBookings(requireProductionHouse(request, false));
+        return rejectDirectVendorCoordination(request);
     }
 
     @PostMapping("/vendor-coordination/venues/bookings/{id}/confirm")
@@ -313,7 +304,7 @@ public class ProductionHouseCoordinationController {
             @PathVariable("id") Long id,
             HttpServletRequest request
     ) {
-        return coordService.confirmVenueBooking(requireProductionHouse(request, true), id);
+        return rejectDirectVendorCoordination(request);
     }
 
     // ==================== PARTNER SHOWCASE, WORKS PORTFOLIO & RATINGS ====================
