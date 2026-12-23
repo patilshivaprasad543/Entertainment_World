@@ -130,11 +130,25 @@
     root.innerHTML = '<div class="ph-card">Loading...</div>';
     try {
       await refreshOverview();
-      if (sec === 'overview') await renderOverview(root);
+      if (window.PH_SUB?.fetchSummary) await window.PH_SUB.fetchSummary();
+      if (sec === 'subscription' && window.PH_SUB) await window.PH_SUB.render(root);
+      else if (sec === 'overview') await renderOverview(root);
       else if (sec === 'my-projects') await renderMyProjects(root);
-      else if (sec === 'create-project') await renderCreateProject(root);
+      else if (sec === 'create-project') {
+        if (window.PH_SUB && !window.PH_SUB.hasActivePass()) {
+          root.innerHTML = window.PH_SUB.buildLockBannerHtml();
+        } else {
+          await renderCreateProject(root);
+        }
+      }
       else if (sec === 'casting-companies') await renderCastingCompanies(root);
-      else if (sec === 'create-request') await renderCreateRequest(root);
+      else if (sec === 'create-request') {
+        if (window.PH_SUB && !window.PH_SUB.hasActivePass()) {
+          root.innerHTML = window.PH_SUB.buildLockBannerHtml();
+        } else {
+          await renderCreateRequest(root);
+        }
+      }
       else if (sec === 'face-requests') await renderFaceRequests(root);
       else if (sec === 'shortlisted') await renderShortlisted(root, false);
       else if (sec === 'confirmed') await renderShortlisted(root, true);
@@ -498,10 +512,12 @@
               <button type="button" class="ph-btn" ${isApproved() ? '' : 'disabled'} onclick="window.PH.switchSection('create-project')">+ Create New Project</button>
               <button type="button" class="ph-btn" ${isApproved() ? '' : 'disabled'} onclick="window.PH.switchSection('create-request')">+ Create Face Request</button>
               <button type="button" class="ph-btn-amber" onclick="window.PH.switchSection('face-requests')">My Face Requests (${k.activeProjects ?? 0})</button>
+              <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('subscription')">💎 Subscription Pass</button>
             </div>
           </div>
         </div>
       </div>
+      ${window.PH_SUB ? window.PH_SUB.buildLockBannerHtml() : ''}
 
       <div class="ph-kpi-grid">
         <div class="ph-card" style="cursor:pointer;" onclick="window.PH.switchSection('my-projects')">
@@ -1532,7 +1548,11 @@
       const bk = String(sp.bookingStatus || '').toUpperCase();
       return dec === 'SELECTED' || Boolean(sp.contactReleased) || ['OFFER_SENT', 'OFFER_ACCEPTED', 'ADVANCE_PAID', 'CONFIRMED'].includes(bk);
     };
-    const baseList = confirmedOnly ? all.filter(isConfirmedLike) : all;
+    const baseList = confirmedOnly ? all.filter(isConfirmedLike) : all.filter(sp => !isConfirmedLike(sp));
+    const badgeShort = document.getElementById('badge-shortlisted');
+    const badgeConf = document.getElementById('badge-confirmed');
+    if (badgeShort) badgeShort.textContent = String(all.filter(sp => !isConfirmedLike(sp)).length);
+    if (badgeConf) badgeConf.textContent = String(all.filter(isConfirmedLike).length);
     const movieNames = Array.from(new Set(baseList.map(sp => sp.projectName).filter(Boolean)));
     const filterKey = confirmedOnly ? 'confirmedMovieFilter' : 'shortlistedMovieFilter';
     const selectedMovie = state[filterKey] || 'ALL';
@@ -1559,16 +1579,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
             <h2 style="margin:0 0 4px;">${confirmedOnly ? 'Confirmed &amp; Booked Actors' : 'Shortlisted Profiles Received from Casting Companies'}</h2>
-            <p style="margin:0;font-size:0.84rem;color:#94a3b8;">${confirmedOnly ? 'Send your Confirmed Actors list back to the Casting Company and track booking offers &amp; advance status.' : 'Review shared profiles only — full actor database &amp; direct actor contact remain private to Casting Companies.'}</p>
+            <p style="margin:0;font-size:0.84rem;color:#94a3b8;">${confirmedOnly ? 'Confirmed actors are automatically sent to the Casting Company. Use Agreement &amp; Pay Fee on each profile below.' : 'Review shared profiles only — full actor database &amp; direct actor contact remain private to Casting Companies.'}</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <select class="ph-select" style="width:auto;min-width:190px;" onchange="window.PH.filterMovieList('${filterKey}', this.value)">
               <option value="ALL" ${selectedMovie === 'ALL' ? 'selected' : ''}>All Movies (${baseList.length})</option>
               ${movieNames.map(name => `<option value="${esc(name)}" ${selectedMovie === name ? 'selected' : ''}>${esc(name)} (${baseList.filter(sp => sp.projectName === name).length})</option>`).join('')}
             </select>
-            ${confirmedOnly && confirmableReqs.length && isApproved() ? `
-              ${confirmableReqs.map(r => `<button type="button" class="ph-btn" onclick="window.PH.sendConfirmedList(${r.id})">📤 Send Confirmed List (${esc(r.projectName)})</button>`).join('')}
-              ${confirmableReqs.map(r => `<button type="button" class="ph-btn-outline" style="border-color:rgba(52,211,153,0.5);color:#34d399;" onclick="window.PH_FINANCE?.openFaceRequestFinance(${r.id}, 'agreement')">💳 Agreement &amp; Pay Fee (${esc(r.projectName)})</button>`).join('')}` : ''}
           </div>
         </div>
       </div>
@@ -1619,11 +1636,27 @@
                   <div><strong>Casting Company Note:</strong> ${esc(sp.castingNotes || 'Recommended by ' + sp.castingCompanyName)}</div>
                   ${sp.phNotes ? `<div style="color:#fde68a;"><strong>Your Note:</strong> ${esc(sp.phNotes)}</div>` : ''}
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                ${confirmedOnly && isApproved() ? (() => {
+                  const parentFr = (reqs || []).find(r => r.id === sp.faceRequestId);
+                  const prStatus = String(parentFr?.paymentStatus || sp.paymentStatus || '').toUpperCase();
+                  const bk = String(sp.bookingStatus || '').toUpperCase();
+                  const consent = String(sp.consentStatus || '').toUpperCase();
+                  const feePaid = ['PAID', 'FUNDS_CONFIRMED', 'OFFLINE_PENDING_APPROVAL', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(prStatus) || sp.contactReleasePaymentId != null;
+                  const contactLocked = Boolean(sp.contactReleased) || consent === 'ALLOWED' || ['OFFER_SENT', 'OFFER_ACCEPTED', 'ADVANCE_PAID', 'CONFIRMED', 'COMPLETED'].includes(bk) || feePaid;
+                  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <button type="button" class="ph-btn-outline" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;" onclick="window.PH.openShortlistedArtistModal(${sp.id}, true)">👤 View Full Profile, Posts &amp; Works</button>
+                    ${sp.showreelUrl ? `<a href="${esc(sp.showreelUrl)}" target="_blank" rel="noopener noreferrer" class="ph-btn-outline" style="text-decoration:none;">🎬 Showreel ↗</a>` : ''}
+                    ${sp.auditionVideoUrl ? `<a href="${esc(sp.auditionVideoUrl)}" target="_blank" rel="noopener noreferrer" class="ph-btn-outline" style="text-decoration:none;">🎥 Audition Video ↗</a>` : ''}
+                    ${sp.faceRequestId ? `<button type="button" class="ph-btn" onclick="window.PH_FINANCE?.openFaceRequestFinance(${sp.faceRequestId}, 'agreement')">💳 Agreement &amp; Pay Fee</button>` : ''}
+                    ${contactLocked
+                      ? `<span class="ph-badge ph-badge-emerald" style="align-self:center;padding:5px 10px;">🔒 ${sp.contactReleased ? 'Contact Released — Locked' : 'Fee Paid — Locked'}</span>`
+                      : `<button type="button" class="ph-btn-danger" onclick="window.PH.revertToShortlist(${sp.id}, '${esc(sp.actorName)}')">↩ Move Back to Shortlist</button>`}
+                  </div>`;
+                })() : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                   <button type="button" class="ph-btn-outline" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;" onclick="window.PH.openShortlistedArtistModal(${sp.id}, ${confirmedOnly ? 'true' : 'false'})">👤 View Full Profile, Posts &amp; Works</button>
                   ${sp.showreelUrl ? `<a href="${esc(sp.showreelUrl)}" target="_blank" rel="noopener noreferrer" class="ph-btn-outline" style="text-decoration:none;">🎬 Showreel ↗</a>` : ''}
                   ${sp.auditionVideoUrl ? `<a href="${esc(sp.auditionVideoUrl)}" target="_blank" rel="noopener noreferrer" class="ph-btn-outline" style="text-decoration:none;">🎥 Audition Video ↗</a>` : ''}
-                </div>
+                </div>`}
                 ${!confirmedOnly && isApproved() ? `
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="ph-btn" onclick="window.PH.decideProfile(${sp.id}, 'SELECT')">✓ Confirm</button>
@@ -1655,6 +1688,14 @@
         </div>` : ''}`;
   }
 
+  window.PH.revertToShortlist = async (spId, actorName) => {
+    if (!confirm(`Move ${actorName || 'this actor'} back to Shortlisted Profiles? This removes the confirmation from Casting Company as well.`)) return;
+    try {
+      await api(`/api/ph/contact-release/confirmed/${spId}/revert`, { method: 'POST' });
+      toast(`${actorName || 'Actor'} moved back to Shortlisted Profiles!`);
+      await window.PH.refreshActiveSection();
+    } catch (err) { toast(err.message || 'Unable to move actor back to shortlist.', true); }
+  };
   window.PH.sendConfirmedList = async (faceRequestId) => {
     try {
       await api(`/api/production-house/face-requests/${faceRequestId}/confirmed-list`, {

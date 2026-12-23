@@ -93,6 +93,14 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
                 new PlanSeed(UserRole.CASTING, "PRO", "Casting Pro", 2499, 20, 10,
                         "20 Active Audition Posts|AI Talent Matching (100/mo)|Emergency Talent Search|10 Team Accounts|Detailed Recruitment Analytics"),
 
+                // 4b. Production House (Admin-configurable passes; no free tier — pass required before creating projects / face requests)
+                new PlanSeed(UserRole.PRODUCTION_HOUSE, "BASIC", "Production Basic", 999, 2, 1, 3, null, null, null,
+                        "2 Active Movie Projects|3 Face Requests / month|Shortlist & Confirm Actors|Contact Release & Offer Letters|Basic Production Schedule|1 Team Account"),
+                new PlanSeed(UserRole.PRODUCTION_HOUSE, "PREMIUM", "Production Premium", 2499, 10, 3, 15, null, null, null,
+                        "10 Active Movie Projects|15 Face Requests / month|Priority Casting Responses|Full Contact Release, Offers & Agreements|Movie Promotion & Influencer Hub|Movies & Reels Library|Production Schedule & Attendance|3 Team Accounts"),
+                new PlanSeed(UserRole.PRODUCTION_HOUSE, "PRO", "Production Pro", 4999, -1, 10, -1, null, null, null,
+                        "Unlimited Movie Projects|Unlimited Face Requests|Priority Casting & VIP Support|Full Contact Release, Offers & Agreements|Movie Promotion & Influencer Hub|Movies & Reels & Casting Posts|Full Schedule, Attendance & Analytics|10 Team Accounts"),
+
                 // 5. Brands & Advertisement Agencies (Basic / Premium / Pro mapped to live PlanType tiers)
                 new PlanSeed(UserRole.BRAND, "BRAND_STARTER", "Brand Basic", 1999, 5, 1,
                         "5 Campaigns/month (2 Ad / Shoot)|50 Influencer searches/month|30 Talent contact unlocks/month|20 Collaboration invitations/month|Basic Campaign Management & Analytics|5 Promotional Listings|0% Booking Commission"),

@@ -37,6 +37,13 @@ public class SubscriptionController {
         return subscriptionService.getMySubscriptionDashboard(user);
     }
 
+    @GetMapping("/live-summary")
+    public Map<String, Object> liveSummary(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        UserAccount user = sessionAuthService.requireUser(request);
+        return subscriptionService.getLivePortalSubscribersSummary(user);
+    }
+
     @PostMapping("/subscribe")
     public Map<String, Object> subscribe(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         UserAccount user = sessionAuthService.requireUser(request);

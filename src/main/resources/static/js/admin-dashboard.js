@@ -539,6 +539,8 @@
             Professionals: 'ACTOR',
             Influencers: 'INFLUENCER',
             Casting: 'CASTING',
+            'Production Houses': 'PRODUCTION_HOUSE',
+            'Production House': 'PRODUCTION_HOUSE',
             Brands: 'BRAND',
             Events: 'EVENT_MANAGEMENT',
             Vendors: 'VENDOR',
@@ -554,6 +556,7 @@
             ACTOR: ['FREE', 'PREMIUM', 'PRO'],
             VENDOR: ['FREE', 'PREMIUM', 'PRO'],
             CASTING: ['FREE', 'PREMIUM', 'PRO'],
+            PRODUCTION_HOUSE: ['BASIC', 'PREMIUM', 'PRO'],
             EVENT_MANAGEMENT: ['FREE', 'PREMIUM', 'PRO'],
             BRAND: ['BRAND_STARTER', 'BRAND_GROWTH', 'BRAND_AGENCY'],
             INVESTOR: ['FREE', 'PRO', 'ENTERPRISE']
@@ -566,7 +569,7 @@
             if (role === 'INVESTOR') {
                 return { FREE: 'Basic', PRO: 'Premium', ENTERPRISE: 'Pro' }[t] || tier;
             }
-            return { FREE: 'Basic', PREMIUM: 'Premium', PRO: 'Pro' }[t] || tier;
+            return { FREE: 'Basic', BASIC: 'Basic', PREMIUM: 'Premium', PRO: 'Pro' }[t] || tier;
         };
         const isHiddenPlan = (p) => {
             if (p.dashboardRole === 'ADMIN' || p.dashboardRole === 'USER' || p.dashboardRole === 'INFLUENCER') return true;
@@ -604,6 +607,7 @@
             EVENT_MANAGEMENT: 'Active Events',
             VENDOR: 'Listings',
             CASTING: 'Audition Posts',
+            PRODUCTION_HOUSE: 'Movie Projects',
             INVESTOR: 'Requests/mo'
         }[role] || 'Limit');
 

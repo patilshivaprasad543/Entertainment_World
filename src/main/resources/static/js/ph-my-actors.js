@@ -73,10 +73,12 @@
     const latestOffer = actorOffers[0] || null;
     const actorPayments = st.payments.filter(p => latestOffer && Number(p.offerLetterId) === Number(latestOffer.id));
     const advancePaid = actorPayments.find(p => String(p.paymentStage).toUpperCase() === 'ADVANCE');
+    const balancePaid = actorPayments.find(p => String(p.paymentStage).toUpperCase() === 'BALANCE');
     const actorSchedules = st.schedules.filter(s => Number(s.shortlistedProfileId) === Number(c.shortlistedProfileId));
     const acceptedOffer = actorOffers.find(o => o.status === 'ACCEPTED') || null;
     const salary = Number((acceptedOffer || latestOffer)?.totalFeeAmount || 0);
     const adv25 = Number((acceptedOffer || latestOffer)?.advanceAmount || (salary * 0.25));
+    const remainingBalance = Math.max(0, salary - Number(advancePaid?.grossAmount || adv25));
 
     return `
       <div class="ph-card" style="border-color:rgba(52,211,153,0.34);">
@@ -115,8 +117,12 @@
               💬 Chat with Actor
             </button>
             ${acceptedOffer && !advancePaid ? `
-              <button type="button" class="ph-btn-amber" onclick="window.PH_MY_ACTORS.openAdvanceModal(${acceptedOffer.id}, ${salary}, ${adv25}, '${esc(c.actorName)}')">
-                💸 Pay 25% Advance (${inr(adv25)})
+              <button type="button" class="ph-btn-amber" onclick="window.PH_MY_ACTORS.openAdvanceModal(${acceptedOffer.id}, ${salary}, ${adv25}, '${esc(c.actorName)}', 'ADVANCE')">
+                💳 Pay 25% Advance (${inr(adv25)})
+              </button>` : ''}
+            ${acceptedOffer && advancePaid && !balancePaid && remainingBalance > 0 ? `
+              <button type="button" class="ph-btn-amber" onclick="window.PH_MY_ACTORS.openAdvanceModal(${acceptedOffer.id}, ${salary}, ${remainingBalance}, '${esc(c.actorName)}', 'BALANCE')">
+                💳 Pay Balance (${inr(remainingBalance)})
               </button>` : ''}
             ${advancePaid ? `
               <button type="button" class="ph-btn-outline" onclick="window.PH_MY_ACTORS.openScheduleModal(${acceptedOffer.id}, '${esc(c.actorName)}', '${esc(acceptedOffer.shootStartDate || '')}', '${esc(acceptedOffer.shootLocation || c.city || '')}', '${esc(acceptedOffer.callTime || '07:00 AM')}')">
@@ -159,8 +165,10 @@
                 <div>📅 <strong>${esc(s.shootDate)}</strong> @ ${esc(s.callTime)} · ${esc(s.location)} <span class="ph-pill ph-pill-blue">${esc(s.attendanceStatus)} · ${esc(s.bookingStage)}</span>
                   ${s.actorConfirmedSchedule ? '<span class="ph-pill ph-pill-green">Actor Confirmed ✓</span>' : '<span class="ph-pill ph-pill-amber">Awaiting Actor Confirm</span>'}</div>
                 <div style="display:flex;gap:6px;">
-                  <button type="button" class="ph-btn-outline" style="padding:4px 8px;font-size:0.72rem;" onclick="window.PH_MY_ACTORS.markAtt(${s.id}, 'JOINED', 'SHOOTING')">✓ Joined</button>
-                  <button type="button" class="ph-btn-outline" style="padding:4px 8px;font-size:0.72rem;" onclick="window.PH_MY_ACTORS.markAtt(${s.id}, 'ABSENT', 'SCHEDULED')">✕ Absent</button>
+                  ${['JOINED', 'ABSENT'].includes(String(s.attendanceStatus || '').toUpperCase())
+                    ? ''
+                    : `<button type="button" class="ph-btn-outline" style="padding:4px 8px;font-size:0.72rem;" onclick="window.PH_MY_ACTORS.markAtt(${s.id}, 'JOINED', 'SHOOTING')">✓ Joined</button>
+                       <button type="button" class="ph-btn-outline" style="padding:4px 8px;font-size:0.72rem;" onclick="window.PH_MY_ACTORS.markAtt(${s.id}, 'ABSENT', 'SCHEDULED')">✕ Absent</button>`}
                 </div>
               </div>
             `).join('')}
@@ -239,21 +247,29 @@
     });
   }
 
-  function openAdvanceModal(offerId, salary, adv25, actorName) {
+  function openAdvanceModal(offerId, salary, payAmt, actorName, stage = 'ADVANCE') {
+    const isBalance = String(stage || 'ADVANCE').toUpperCase() === 'BALANCE';
+    const stageLabel = isBalance ? 'Balance Payment' : '25% Advance';
     const host = document.getElementById('ph-my-actors-modal-host');
     const today = new Date().toISOString().slice(0, 10);
     host.innerHTML = `
       <div class="ph-modal-bg open" id="ph-adv-modal-bg">
-        <div class="ph-modal" style="max-width:520px;">
+        <div class="ph-modal" style="max-width:540px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;">💸 Pay 25% Advance — ${esc(actorName)}</h3>
+            <h3 style="margin:0;">💳 Pay ${stageLabel} — ${esc(actorName)}</h3>
             <button type="button" class="ph-btn-outline" onclick="document.getElementById('ph-adv-modal-bg').remove()">✕</button>
           </div>
-          <div style="font-size:0.84rem;margin-bottom:12px;color:#cbd5e1;">
-            Offer Salary: <strong>${inr(salary)}</strong> · 25% Advance: <strong style="color:#34d399;">${inr(adv25)}</strong> (TDS calculated automatically per Admin tax settings)
+          <div style="font-size:0.84rem;margin-bottom:12px;">
+            Offer Salary: <strong>${inr(salary)}</strong> · ${stageLabel}: <strong style="color:#8b1a1a;">${inr(payAmt)}</strong> <small>(TDS deducted automatically per Admin tax settings)</small>
           </div>
+          <div style="padding:12px;border:1px solid rgba(139,26,26,0.2);border-radius:12px;margin-bottom:14px;background:#fdf6ec;">
+            <div style="font-size:0.82rem;margin-bottom:8px;"><strong>Recommended: Pay Online with Razorpay</strong> (UPI, Cards, NetBanking, Wallets)</div>
+            <button type="button" id="ph-rzp-actor-pay-btn" class="ph-btn" style="width:100%;padding:11px 16px;">💳 Pay ${inr(payAmt)} via Razorpay</button>
+            <div style="font-size:0.72rem;color:#6e5250;margin-top:6px;">Note: Collected via existing Razorpay Checkout; automated direct bank payouts require RazorpayX/Route.</div>
+          </div>
+          <div style="font-size:0.78rem;font-weight:800;color:#6e5250;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Or Record Offline Payment (UPI / NEFT / Cheque)</div>
           <form id="ph-adv-form" class="ph-grid-2">
-            <div><label class="ph-lbl">Advance Gross Amount (INR)</label><input name="grossAmount" type="number" step="0.01" class="ph-input" value="${Number(adv25).toFixed(2)}" required></div>
+            <div><label class="ph-lbl">Gross Amount (INR)</label><input name="grossAmount" type="number" step="0.01" class="ph-input" value="${Number(payAmt).toFixed(2)}" required></div>
             <div><label class="ph-lbl">Payment Method</label>
               <select name="paymentMethod" class="ph-select">
                 <option value="UPI">UPI</option>
@@ -265,25 +281,61 @@
             </div>
             <div><label class="ph-lbl">Payment Date</label><input name="paymentDate" type="date" class="ph-input" value="${today}" required></div>
             <div><label class="ph-lbl">UTR / Reference ID *</label><input name="referenceId" class="ph-input" required placeholder="e.g. UPI12345678"></div>
-            <div style="grid-column:1/-1;"><label class="ph-lbl">Notes</label><input name="notes" class="ph-input" placeholder="25% advance as per accepted offer letter"></div>
+            <div style="grid-column:1/-1;"><label class="ph-lbl">Notes</label><input name="notes" class="ph-input" placeholder="${stageLabel} as per accepted offer letter"></div>
             <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
               <button type="button" class="ph-btn-outline" onclick="document.getElementById('ph-adv-modal-bg').remove()">Cancel</button>
-              <button type="submit" class="ph-btn">✓ Record Advance Payment</button>
+              <button type="submit" class="ph-btn-outline">✓ Record Offline ${stageLabel}</button>
             </div>
           </form>
         </div>
       </div>`;
+
+    document.getElementById('ph-rzp-actor-pay-btn')?.addEventListener('click', async () => {
+      if (!window.EWRazorpay) { toast('Razorpay checkout library not loaded.', true); return; }
+      const grossAmt = Number(document.querySelector('#ph-adv-form input[name="grossAmount"]')?.value || payAmt);
+      try {
+        await window.EWRazorpay.checkout({
+          amount: grossAmt,
+          currency: 'INR',
+          description: `${stageLabel} — ${actorName}`,
+          metadata: { moduleType: 'GENERAL', offerLetterId: offerId, paymentStage: isBalance ? 'BALANCE' : 'ADVANCE' },
+          onSuccess: async (resp) => {
+            const payId = resp?.razorpay_payment_id || resp?.paymentId || ('RZP-' + Date.now());
+            await api('/api/ph/contact-release/direct-payments', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                offerLetterId: offerId,
+                paymentStage: isBalance ? 'BALANCE' : 'ADVANCE',
+                grossAmount: grossAmt,
+                paymentMethod: 'RAZORPAY',
+                paymentDate: today,
+                referenceId: payId,
+                notes: `${stageLabel} paid via Razorpay (${payId})`,
+                autoAcceptAgreement: true
+              })
+            });
+            toast(`${stageLabel} paid via Razorpay for ${actorName}!`);
+            document.getElementById('ph-adv-modal-bg')?.remove();
+            await renderMyActorsSection();
+          },
+          onFailure: () => { toast('Razorpay payment cancelled or failed.', true); }
+        });
+      } catch (err) {
+        if (!err || !err.cancelled) toast(err?.message || 'Razorpay payment failed.', true);
+      }
+    });
+
     document.getElementById('ph-adv-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const body = Object.fromEntries(new FormData(ev.target).entries());
       body.offerLetterId = offerId;
-      body.paymentStage = 'ADVANCE';
+      body.paymentStage = isBalance ? 'BALANCE' : 'ADVANCE';
       body.autoAcceptAgreement = true;
       try {
         await api('/api/ph/contact-release/direct-payments', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
         });
-        toast(`25% Advance recorded for ${actorName}!`);
+        toast(`${stageLabel} recorded for ${actorName}!`);
         document.getElementById('ph-adv-modal-bg')?.remove();
         await renderMyActorsSection();
       } catch (err) { toast(err.message, true); }

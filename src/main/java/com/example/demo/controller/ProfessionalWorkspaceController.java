@@ -109,6 +109,9 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.talentplatform.brand.service.BrandProfessionalContractService brandContractService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.CastingCharacterRepository frCharRepo;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -621,6 +624,35 @@ public class ProfessionalWorkspaceController {
                     m.put("projectType", proj != null && proj.getProjectType() != null ? proj.getProjectType() : "Movie");
                     m.put("roleName", s.getRoleName() != null ? s.getRoleName() : (proj != null ? proj.getTargetCategory() : "Cast"));
                     m.put("studioName", studio != null ? studio.getCompanyName() : "Casting Studio");
+                    // Resolve actor payment budget from Face Request character (or project budget if non-confidential)
+                    java.math.BigDecimal actorBudgetAmt = null;
+                    String actorBudgetNote = null;
+                    if (frCharRepo != null && proj != null && proj.getSourceFaceRequestId() != null) {
+                        String targetRole = (linkedApp != null && linkedApp.getAssignedRole() != null && !linkedApp.getAssignedRole().isBlank())
+                                ? linkedApp.getAssignedRole() : s.getRoleName();
+                        List<com.example.demo.model.CastingCharacter> frChars =
+                                frCharRepo.findByFaceRequestIdOrderByIdAsc(proj.getSourceFaceRequestId());
+                        com.example.demo.model.CastingCharacter matched = frChars.stream()
+                                .filter(c -> targetRole != null && c.getName() != null
+                                        && c.getName().trim().equalsIgnoreCase(targetRole.trim()))
+                                .findFirst()
+                                .orElse(frChars.size() == 1 ? frChars.get(0) : null);
+                        if (matched != null) {
+                            actorBudgetAmt = matched.getBudgetPerActor();
+                            actorBudgetNote = matched.getBudgetNote();
+                        }
+                    }
+                    String projBudgetStr = proj != null && proj.getBudget() != null ? proj.getBudget().trim() : "";
+                    if (actorBudgetAmt != null && actorBudgetAmt.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                        m.put("actorPaymentBudget", actorBudgetAmt);
+                        m.put("actorPaymentBudgetLabel", "₹" + String.format(java.util.Locale.ENGLISH, "%,.0f", actorBudgetAmt));
+                    } else if (!projBudgetStr.isEmpty() && !projBudgetStr.toLowerCase(java.util.Locale.ROOT).contains("confidential")) {
+                        m.put("actorPaymentBudgetLabel", projBudgetStr);
+                    }
+                    if (actorBudgetNote != null && !actorBudgetNote.isBlank()) {
+                        m.put("actorPaymentBudgetNote", actorBudgetNote);
+                    }
+                    m.put("paymentBasis", proj != null && proj.getPaymentBasis() != null ? proj.getPaymentBasis() : "Per project");
                     m.put("auditionMode", s.getAuditionMode());
                     m.put("auditionDate", s.getAuditionDate() != null ? s.getAuditionDate().toString() : "");
                     m.put("auditionTime", s.getAuditionTime());

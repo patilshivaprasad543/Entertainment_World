@@ -57,6 +57,15 @@ public class ContactReleaseController {
         return contactReleaseService.requestConsentsForSelected(user, faceRequestId, acceptAntiBypass);
     }
 
+    @PostMapping("/api/ph/contact-release/confirmed/{shortlistedProfileId}/revert")
+    public Map<String, Object> revertConfirmedToShortlist(
+            HttpServletRequest request,
+            @PathVariable Long shortlistedProfileId
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        return contactReleaseService.revertConfirmationToShortlist(user, shortlistedProfileId);
+    }
+
     @GetMapping("/api/ph/contact-release/released-contacts")
     public List<Map<String, Object>> listReleasedContacts(
             HttpServletRequest request,
@@ -312,6 +321,62 @@ public class ContactReleaseController {
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR);
         return contactReleaseService.sendPcActorMessageFromActor(user, shortlistedProfileId, String.valueOf(body.getOrDefault("body", "")));
+    }
+
+    // ==================== AUDITION TAPE UPLOAD (CC -> PC) ====================
+
+    private static final java.nio.file.Path AUDITION_TAPES_DIR = java.nio.file.Paths.get("uploads", "audition-tapes").toAbsolutePath().normalize();
+    private static final java.util.Set<String> ALLOWED_VIDEO_EXT = java.util.Set.of("mp4", "webm", "mov", "m4v");
+
+    @PostMapping(value = "/api/dashboard/face-requests/upload-audition-tape", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> uploadAuditionTape(
+            HttpSession session,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file
+    ) {
+        authHelper.requireApprovedActiveCompany(session);
+        if (file == null || file.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please choose an audition tape video file.");
+        }
+        String orig = file.getOriginalFilename() == null ? "tape.mp4" : file.getOriginalFilename();
+        String ext = orig.contains(".") ? orig.substring(orig.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT) : "mp4";
+        if (!ALLOWED_VIDEO_EXT.contains(ext)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Allowed video formats: MP4, WebM, MOV, M4V.");
+        }
+        if (file.getSize() > 100L * 1024L * 1024L) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Video file must be under 100 MB.");
+        }
+        try {
+            java.nio.file.Files.createDirectories(AUDITION_TAPES_DIR);
+            String storedName = "tape-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "." + ext;
+            java.nio.file.Path dest = AUDITION_TAPES_DIR.resolve(storedName).normalize();
+            if (!dest.startsWith(AUDITION_TAPES_DIR)) {
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid file path.");
+            }
+            java.nio.file.Files.copy(file.getInputStream(), dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return Map.of("auditionVideoUrl", "/api/face-request-tapes/" + storedName, "fileName", storedName);
+        } catch (java.io.IOException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, "Unable to save audition tape video.");
+        }
+    }
+
+    @GetMapping("/api/face-request-tapes/{fileName}")
+    public ResponseEntity<org.springframework.core.io.Resource> streamAuditionTape(@PathVariable String fileName) {
+        if (fileName == null || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid file name.");
+        }
+        try {
+            java.nio.file.Path p = AUDITION_TAPES_DIR.resolve(fileName).normalize();
+            if (!p.startsWith(AUDITION_TAPES_DIR) || !java.nio.file.Files.exists(p)) {
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Audition tape not found.");
+            }
+            String contentType = fileName.endsWith(".webm") ? "video/webm" : (fileName.endsWith(".mov") ? "video/quicktime" : "video/mp4");
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                    .body(new org.springframework.core.io.UrlResource(p.toUri()));
+        } catch (java.io.IOException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, "Unable to read audition tape.");
+        }
     }
 
     // ==================== ADMIN ENDPOINTS ====================

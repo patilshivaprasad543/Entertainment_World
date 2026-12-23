@@ -535,6 +535,65 @@ public class SubscriptionService {
         }
     }
 
+    public UserSubscription getActivePaidSubscription(UserAccount user) {
+        if (user == null) return null;
+        Optional<UserSubscription> existing = subscriptionRepository.findFirstByUserAndStatusOrderByIdDesc(user, "ACTIVE");
+        if (existing.isEmpty()) return null;
+        UserSubscription active = existing.get();
+        if (active.getEndDate() != null && active.getEndDate().isBefore(LocalDate.now())) {
+            active.setStatus("EXPIRED");
+            subscriptionRepository.save(active);
+            return null;
+        }
+        return active;
+    }
+
+    @Transactional
+    public UserSubscription requireActiveProductionHouseSubscription(UserAccount user, String actionLabel) {
+        UserSubscription active = getActivePaidSubscription(user);
+        if (active == null || active.getPlan() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYMENT_REQUIRED,
+                    "Subscription Pass required to " + actionLabel + ". Please activate a Production House Subscription Pass (1, 3, 6, or 12 months) via Razorpay first."
+            );
+        }
+        return active;
+    }
+
+    public Map<String, Object> getLivePortalSubscribersSummary(UserAccount currentUser) {
+        LocalDate today = LocalDate.now();
+        List<UserSubscription> allActive = subscriptionRepository.findAllByOrderByIdDesc().stream()
+                .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
+                .filter(s -> s.getEndDate() == null || !s.getEndDate().isBefore(today))
+                .toList();
+        Map<String, Long> countsByPortal = new LinkedHashMap<>();
+        countsByPortal.put("PRODUCTION_HOUSE", 0L);
+        countsByPortal.put("CASTING", 0L);
+        countsByPortal.put("ACTOR", 0L);
+        countsByPortal.put("BRAND", 0L);
+        countsByPortal.put("EVENT_MANAGEMENT", 0L);
+        countsByPortal.put("VENDOR", 0L);
+        countsByPortal.put("INVESTOR", 0L);
+        for (UserSubscription s : allActive) {
+            if (s.getUser() == null || s.getUser().getRole() == null) continue;
+            String key = effectivePlanRole(s.getUser().getRole()).name();
+            if (countsByPortal.containsKey(key)) {
+                countsByPortal.put(key, countsByPortal.get(key) + 1L);
+            }
+        }
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("totalActiveSubscribers", allActive.size());
+        res.put("countsByPortal", countsByPortal);
+        res.put("updatedAt", LocalDateTime.now().toString());
+        if (currentUser != null) {
+            UserSubscription active = getActivePaidSubscription(currentUser);
+            res.put("hasActivePass", active != null);
+            res.put("activePass", active == null ? null : toSubscriptionMap(active));
+            res.put("subscriptionRequired", currentUser.getRole() == UserRole.PRODUCTION_HOUSE && active == null);
+        }
+        return res;
+    }
+
     public UserSubscription ensureActiveOrDefaultFree(UserAccount user) {
         Optional<UserSubscription> existing = subscriptionRepository.findFirstByUserAndStatusOrderByIdDesc(user, "ACTIVE");
         if (existing.isPresent()) {
@@ -633,6 +692,17 @@ public class SubscriptionService {
                 if (p.getUsageLimit() != null && low.contains("active audition post")) {
                     int u = p.getUsageLimit();
                     line = (u < 0 ? "Unlimited" : u) + (u == 1 ? " Active Audition Post" : " Active Audition Posts");
+                } else if (p.getTeamAccountsLimit() != null && low.contains("team account")) {
+                    int t = p.getTeamAccountsLimit();
+                    line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Account" : " Team Accounts");
+                }
+            } else if (role == UserRole.PRODUCTION_HOUSE) {
+                if (p.getUsageLimit() != null && low.contains("active movie project")) {
+                    int u = p.getUsageLimit();
+                    line = (u < 0 ? "Unlimited" : u) + (u == 1 ? " Active Movie Project" : " Active Movie Projects");
+                } else if (p.getProjectApplicationsLimit() != null && low.contains("face request")) {
+                    int f = p.getProjectApplicationsLimit();
+                    line = (f < 0 ? "Unlimited" : f) + " Face Requests / month";
                 } else if (p.getTeamAccountsLimit() != null && low.contains("team account")) {
                     int t = p.getTeamAccountsLimit();
                     line = (t < 0 ? "Unlimited" : t) + (t == 1 ? " Team Account" : " Team Accounts");

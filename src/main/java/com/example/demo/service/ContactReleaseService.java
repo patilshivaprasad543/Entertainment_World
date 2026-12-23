@@ -71,6 +71,9 @@ public class ContactReleaseService {
     @Autowired(required = false)
     private MessageRepository messageRepo;
 
+    @Autowired(required = false)
+    private ProductionConfirmationRepository confirmationRepo;
+
     public ContactReleaseService(
             FaceRequestRepository faceRequestRepo,
             ShortlistedProfileRepository shortlistRepo,
@@ -1024,6 +1027,75 @@ public class ContactReleaseService {
         out.put("body", m.getBody());
         out.put("sentAt", m.getSentAt() != null ? m.getSentAt().toString() : null);
         return out;
+    }
+
+    // ==================== REVERT CONFIRMED -> SHORTLISTED ====================
+
+    @Transactional
+    public Map<String, Object> revertConfirmationToShortlist(UserAccount phUser, Long shortlistedProfileId) {
+        ProductionHouse ph = phVerificationService.requireApprovedProductionHouse(phUser);
+        ShortlistedProfile sp = shortlistRepo.findById(shortlistedProfileId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Candidate not found."));
+        FaceRequest fr = sp.getFaceRequest();
+        if (!Objects.equals(fr.getProductionHouse().getId(), ph.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized for this candidate.");
+        }
+        // Server-side guard: cannot move back to shortlist after fee payment, consent approval, contact release, offer, or actor payment.
+        if (sp.isContactReleased()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move back to Shortlist: contact details have already been released to your Production House.");
+        }
+        if ("ALLOWED".equalsIgnoreCase(sp.getConsentStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move back to Shortlist: the actor has already allowed sharing their contact details.");
+        }
+        if (sp.getContactReleasePaymentId() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move back to Shortlist: the Casting Company fee has already been paid for this candidate.");
+        }
+        PaymentRequest latestPr = paymentRequestRepo.findFirstByFaceRequestIdOrderByIdDesc(fr.getId()).orElse(null);
+        if (latestPr != null) {
+            String prStatus = latestPr.getStatus() == null ? "" : latestPr.getStatus().toUpperCase(Locale.ROOT);
+            if (latestPr.isFundsConfirmed() || Set.of("PAID", "FUNDS_CONFIRMED", "OFFLINE_PENDING_APPROVAL", "PARTIALLY_REFUNDED", "REFUNDED").contains(prStatus)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Cannot move back to Shortlist: payment for this Face Request is already completed (" + prStatus + ").");
+            }
+        }
+        if (!offerLetterRepo.findByShortlistedProfileIdOrderByVersionDescIdDesc(sp.getId()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move back to Shortlist: an Offer Letter has already been created for this actor.");
+        }
+        boolean hasActorPayment = actorPaymentRepo.findByFaceRequestIdOrderByIdAsc(fr.getId()).stream()
+                .anyMatch(ap -> Objects.equals(ap.getShortlistedProfileId(), sp.getId()));
+        if (hasActorPayment) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move back to Shortlist: payments have already been recorded for this actor.");
+        }
+        sp.setPhDecision("PENDING");
+        sp.setConfirmationSent(false);
+        sp.setBookingStatus("NONE");
+        sp.setConsentStatus("NOT_REQUESTED");
+        sp.setContactReleased(false);
+        sp.setContactReleasedAt(null);
+        sp.setDecidedAt(null);
+        shortlistRepo.save(sp);
+
+        if (confirmationRepo != null) {
+            confirmationRepo.findFirstByFaceRequestIdAndShortlistedProfileId(fr.getId(), sp.getId())
+                    .ifPresent(confirmationRepo::delete);
+        }
+        consentRepo.findByShortlistedProfileId(sp.getId()).ifPresent(consentRepo::delete);
+
+        companyAndActorNotifService.notifyCompany(
+                fr.getCastingCompany().getId(),
+                fr.getCastingCompany().getCompanyEmail(),
+                "Candidate Moved Back to Shortlist — " + fr.getProjectName(),
+                ph.getCompanyName() + " moved " + sp.getArtist().getFullName() + " (" + sp.getCharacter().getName() + ") back to Shortlisted Profiles."
+        );
+        postSystemMsg(fr, ph.getCompanyName() + " moved " + sp.getArtist().getFullName() + " back from Confirmed to Shortlisted.");
+        logActivity(fr.getId(), "CONFIRMATION_REVERTED", "PRODUCTION_HOUSE", ph.getCompanyName(),
+                "Moved " + sp.getArtist().getFullName() + " back to Shortlisted Profiles.");
+        return Map.of("shortlistedProfileId", sp.getId(), "phDecision", "PENDING", "message", "Moved back to Shortlisted Profiles.");
     }
 
     // ==================== 5. SHOOT SCHEDULE & ATTENDANCE ====================
