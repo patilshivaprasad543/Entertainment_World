@@ -440,26 +440,13 @@ class RazorpayIntegrationTest {
                         .session(audSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookingType\":\"EVENT_PASS\",\"targetId\":" + paidEvent.getId() + ",\"title\":\"Premiere Pass\",\"amount\":499}"))
-                .andExpect(status().isPaymentRequired());
+                .andExpect(status().isForbidden());
 
-        MvcResult evtOrder = mockMvc.perform(post("/api/payments/create-order")
+        mockMvc.perform(post("/api/payments/create-order")
                         .session(audSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":499,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + paidEvent.getId() + ",\"title\":\"Premiere Night " + suffix + "\"}}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.amount").value(49900L))
-                .andReturn();
-        String evtOrderId = objectMapper.readTree(evtOrder.getResponse().getContentAsString()).get("orderId").asString();
-        String evtPayId = "pay_evt_" + suffix;
-        String evtSig = hmacHex(evtOrderId + "|" + evtPayId, TEST_SECRET);
-
-        mockMvc.perform(post("/api/payments/verify")
-                        .session(audSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"razorpay_order_id\":\"" + evtOrderId + "\",\"razorpay_payment_id\":\"" + evtPayId + "\",\"razorpay_signature\":\"" + evtSig + "\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.verified").value(true))
-                .andExpect(jsonPath("$.fulfillmentResult.ticketCode").exists());
+                .andExpect(status().isForbidden());
 
         // Webhook HMAC-SHA256 verification test
         String webhookBody = "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_wh_" + suffix + "\",\"order_id\":\"" + orderId + "\"}}}}";
@@ -586,12 +573,12 @@ class RazorpayIntegrationTest {
                 .andReturn();
         Long eventId = objectMapper.readTree(createEv.getResponse().getContentAsString()).get("id").asLong();
 
+        // Organizer Passes publish is blocked (403 Forbidden)
         mockMvc.perform(post("/api/events/" + eventId + "/passes/publish")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"published\":true,\"passPrice\":500,\"totalQuantity\":50,\"mapLink\":\"17.3850,78.4867\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passesPublished").value(true));
+                .andExpect(status().isForbidden());
 
         // 2. Organizer session trying to buy ACTOR plan or EVENT_PASS fails BEFORE Razorpay order creation
         SubscriptionPlan proPremium = subscriptionPlanRepository
@@ -613,7 +600,7 @@ class RazorpayIntegrationTest {
         verify(razorpayGatewayClient, never())
                 .createOrder(anyString(), anyString(), anyLong(), anyString(), anyString(), anyMap());
 
-        // 3. Professional (ACTOR) logs in on FREE plan -> sees event but locked from booking
+        // 3. Professional (ACTOR) logs in -> overview has no Organizer Pass events & EVENT_PASS checkout is blocked (403)
         UserAccount pro = new UserAccount("Pro Talent " + suffix, "pro-ep-" + suffix + "@example.org", "Secret123!", UserRole.ACTOR);
         pro.setVerificationStatus(VerificationStatus.APPROVED);
         pro.setEmailVerified(true);
@@ -630,7 +617,7 @@ class RazorpayIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventPassLimit").value(0))
                 .andExpect(jsonPath("$.eventPriorityLevel").value("LOCKED"))
-                .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].title").value(org.hamcrest.Matchers.hasItem("Film Premiere " + suffix)));
+                .andExpect(jsonPath("$.events", org.hamcrest.Matchers.hasSize(0)));
 
         mockMvc.perform(post("/api/payments/create-order")
                         .session(proSession)
@@ -638,7 +625,7 @@ class RazorpayIntegrationTest {
                         .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"guestCount\":1}}"))
                 .andExpect(status().isForbidden());
 
-        // 4. Professional upgrades via Razorpay SUBSCRIPTION -> unlocks Event Passes -> books 2 paid passes
+        // 4. Professional upgrades via Razorpay SUBSCRIPTION -> EVENT_PASS remains blocked (403)
         MvcResult subOrder = mockMvc.perform(post("/api/payments/create-order")
                         .session(proSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -656,34 +643,11 @@ class RazorpayIntegrationTest {
                 .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.fulfillmentResult.tier").value("PREMIUM"));
 
-        mockMvc.perform(get("/api/users/dashboard/overview").session(proSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.eventPassLimit").value(10))
-                .andExpect(jsonPath("$.eventPriorityLevel").value("EARLY_ACCESS"))
-                .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].canBookWithPlan").value(org.hamcrest.Matchers.hasItem(true)));
-
-        MvcResult passOrder = mockMvc.perform(post("/api/payments/create-order")
+        mockMvc.perform(post("/api/payments/create-order")
                         .session(proSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":1000,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"title\":\"Film Premiere " + suffix + "\",\"guestCount\":2,\"notes\":\"Guests: 2 | Attendee: Pro Talent\"}}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.amount").value(100000L))
-                .andReturn();
-        String passOrderId = objectMapper.readTree(passOrder.getResponse().getContentAsString()).get("orderId").asString();
-        String passPayId = "pay_propass_" + suffix;
-        mockMvc.perform(post("/api/payments/verify")
-                        .session(proSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"razorpay_order_id\":\"" + passOrderId + "\",\"razorpay_payment_id\":\"" + passPayId
-                                + "\",\"razorpay_signature\":\"" + hmacHex(passOrderId + "|" + passPayId, TEST_SECRET) + "\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.verified").value(true))
-                .andExpect(jsonPath("$.fulfillmentResult.priorityLevel").value("EARLY_ACCESS"))
-                .andExpect(jsonPath("$.fulfillmentResult.ticketCode").exists());
-
-        mockMvc.perform(get("/api/events/" + eventId).session(orgSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.passesSold").value(2));
+                        .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"title\":\"Film Premiere " + suffix + "\",\"guestCount\":1}}"))
+                .andExpect(status().isForbidden());
 
         // 5. Coexisting Organizer + Actor tabs in one shared HttpSession still resolve separately via X-EW-Portal-Role
         mockMvc.perform(post("/api/auth/events/login")
@@ -692,14 +656,14 @@ class RazorpayIntegrationTest {
                         .content("{\"email\":\"" + organizer.getEmail() + "\",\"password\":\"Secret123!\"}"))
                 .andExpect(status().isOk());
 
-        MvcResult sharedActorPass = mockMvc.perform(post("/api/payments/create-order")
+        MvcResult sharedActorSub = mockMvc.perform(post("/api/payments/create-order")
                         .session(proSession)
                         .header("X-EW-Portal-Role", "ACTOR")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":500,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"EVENT_PASS\",\"targetId\":" + eventId + ",\"title\":\"Film Premiere " + suffix + "\",\"guestCount\":1,\"notes\":\"Guests: 1 | Attendee: Pro Shared Tab\"}}"))
+                        .content("{\"amount\":234.82,\"currency\":\"INR\",\"metadata\":{\"moduleType\":\"SUBSCRIPTION\",\"planId\":" + proPremium.getId() + ",\"billingCycle\":\"QUARTERLY\"}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.prefill.email").value(pro.getEmail()))
                 .andReturn();
-        assertNotNull(objectMapper.readTree(sharedActorPass.getResponse().getContentAsString()).get("orderId").asString());
+        assertNotNull(objectMapper.readTree(sharedActorSub.getResponse().getContentAsString()).get("orderId").asString());
     }
 }

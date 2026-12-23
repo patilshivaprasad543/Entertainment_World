@@ -56,7 +56,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <div>
             <strong class="ew-cal-title" style="font-size:0.9rem; color:#0f172a;">${escHtml(opts.title || 'Availability Calendar')}</strong>
-            <div class="ew-cal-sub" style="font-size:0.78rem; color:#64748b;">${escHtml(opts.subtitle || '1st click = Start Date · 2nd click = End Date · Extend with + Add Date Range')}</div>
+            <div class="ew-cal-sub" style="font-size:0.78rem; color:#64748b;">${escHtml(opts.subtitle || (opts.readOnly ? 'View available (green) and booked/unavailable (red) dates' : '1st click = Start Date · 2nd click = End Date · Extend with + Add Date Range'))}</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <button type="button" class="ew-cal-prev btn btn-outline-dark btn-sm btn-secondary" style="padding:4px 9px; font-size:0.8rem;">&larr;</button>
@@ -64,7 +64,7 @@
             <button type="button" class="ew-cal-next btn btn-outline-dark btn-sm btn-secondary" style="padding:4px 9px; font-size:0.8rem;">&rarr;</button>
           </div>
         </div>
-        <div class="ew-cal-ranges-panel" style="padding:8px 10px; border-radius:9px; background:#fff; border:1px solid #e2e8f0; margin-bottom:9px;">
+        <div class="ew-cal-ranges-panel" style="${opts.readOnly ? 'display:none;' : ''} padding:8px 10px; border-radius:9px; background:#fff; border:1px solid #e2e8f0; margin-bottom:9px;">
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
             <span class="ew-cal-step-hint" style="color:#0f766e; font-weight:700; font-size:0.76rem;">Range 1 — 1st click: Select Start Date</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -80,7 +80,7 @@
         <div class="ew-cal-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px;"></div>
         <div class="ew-cal-warn" style="display:none; margin-top:8px; padding:7px 10px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:0.78rem; font-weight:600;"></div>
         <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:10px; font-size:0.76rem; color:#475569;">
-          <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:11px; height:11px; border-radius:3px; background:#16a34a; display:inline-block;"></span> Available (Click to select)</span>
+          <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:11px; height:11px; border-radius:3px; background:#16a34a; display:inline-block;"></span> ${opts.readOnly ? 'Available' : 'Available (Click to select)'}</span>
           <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:11px; height:11px; border-radius:3px; background:#dc2626; display:inline-block;"></span> Booked / Unavailable</span>
           <span class="ew-cal-counts" style="margin-left:auto; font-weight:600;"></span>
         </div>
@@ -283,7 +283,10 @@
             color = '#b91c1c';
             border = '1px solid #f87171';
             cursor = 'not-allowed';
-            cell.title = `${iso}: Booked${entry?.note ? ' — ' + entry.note : ''}`;
+            const fmtNote = typeof opts.formatBookedNote === 'function'
+              ? opts.formatBookedNote(entry)
+              : (typeof window.EW_FORMAT_BOOKED_NOTE === 'function' ? window.EW_FORMAT_BOOKED_NOTE(entry) : (entry?.note || ''));
+            cell.title = `${iso}: ${fmtNote || 'Unavailable'}`;
           } else if (isAnyEdge) {
             bg = '#15803d';
             color = '#ffffff';
@@ -317,12 +320,19 @@
         if (!isPast) {
           cell.addEventListener('click', () => {
             if (booked) {
-              const msg = `⚠️ ${iso} is already booked/unavailable${entry?.note ? ` (${entry.note})` : ''}. Pick a green date to avoid rejection.`;
+              const fmtNote = typeof opts.formatBookedNote === 'function'
+                ? opts.formatBookedNote(entry)
+                : (typeof window.EW_FORMAT_BOOKED_NOTE === 'function' ? window.EW_FORMAT_BOOKED_NOTE(entry) : (entry?.note || ''));
+              const msg = `⚠️ ${iso} — ${fmtNote || 'Unavailable'}. Pick a green date to avoid rejection.`;
               showWarn(warnEl, msg);
               if (typeof opts.onBlockedClick === 'function') opts.onBlockedClick(iso, entry);
               return;
             }
             showWarn(warnEl, '');
+            if (opts.readOnly) {
+              if (typeof opts.onDateSelect === 'function') opts.onDateSelect(iso);
+              return;
+            }
             if (!ranges[activeIdx]) ranges[activeIdx] = { startDate: '', endDate: '' };
             const cur = ranges[activeIdx];
             if (opts.endInput && pickTarget === 'end' && cur.startDate) {

@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/ew-theme.css">
   <link rel="stylesheet" href="/css/casting-stage-theme.css?v=21">
+  <link rel="stylesheet" href="/css/bph-module.css?v=1">
   <style>
     :root {
       --ph-cream: #fcf3e6;
@@ -317,6 +318,7 @@
     <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window.PH.switchSection('confirmed')">CONFIRMED</button>
     <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');document.querySelector('.ph-nav-btn[data-sec=&quot;my-actors&quot;]')?.click()">MY ACTORS</button>
     <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window.PH.switchSection('production-schedule')">SCHEDULE</button>
+    <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window.PH.switchSection('brand-promotions')">BRAND PROMOTIONS</button>
     <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window.PH.switchSection('messages')">MESSAGES</button>
     <button type="button" class="ph-quick-btn" onclick="document.querySelectorAll('.ph-quick-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window.PH.switchSection('subscription')">💎 PASS</button>
   </nav>
@@ -352,6 +354,9 @@
       </button>
       <button type="button" class="ph-nav-btn" data-sec="production-schedule">
         <span>Production Schedule</span>
+      </button>
+      <button type="button" class="ph-nav-btn" data-sec="brand-promotions">
+        <span>Brand Promotions</span>
       </button>
       <button type="button" class="ph-nav-btn" data-sec="movie-promotions">
         <span>Movie Promotion / Influencer</span>
@@ -429,6 +434,7 @@
   <script src="/js/ew-casting-modules.js?v=21"></script>
   <script src="/js/ph-finance.js?v=2"></script>
   <script src="/js/ph-my-actors.js?v=2"></script>
+  <script src="/js/bph-production-house.js?v=1"></script>
   <script src="/js/ph-subscription.js?v=3"></script>
   <script src="/js/production-house-dashboard.js?v=8"></script>
   <script>

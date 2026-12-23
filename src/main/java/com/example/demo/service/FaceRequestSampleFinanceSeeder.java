@@ -433,6 +433,7 @@ public class FaceRequestSampleFinanceSeeder {
         fr.setAuditionEndDate(LocalDate.now().plusDays(4));
         fr.setShootStartDate(LocalDate.now().plusDays(15));
         fr.setShootEndDate(LocalDate.now().plusDays(30));
+        fr.setPaymentModel("LEGACY_ESCROW");
         fr.setStatus("PROFILES_SHARED");
         return faceRequestRepo.save(fr);
     }

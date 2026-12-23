@@ -76,7 +76,6 @@
         if (view === 'profile') loadProfile();
         if (view === 'posts') loadPosts();
         if (view === 'manage-events') loadEvents();
-        if (view === 'organizer-passes') loadOrganizerPasses();
         if (view === 'professionals') loadProfessionals();
         if (view === 'casting-studios') loadCastingStudios(true);
         if (view === 'production-requests') loadProductionRequestsView(true);
@@ -92,6 +91,7 @@
         if (view === 'payments') loadPayments();
         if (view === 'reports') loadReports();
         if (view === 'settings') loadSettings();
+        if (view === 'sponsorship-opportunities') window.EWEventsSponsorships?.reload?.();
         if (view === 'subscription') window.EWSubscriptionWidget?.reload?.();
     }
     navItems.forEach((b) => b.addEventListener('click', () => openSection(b.dataset.view)));
@@ -107,6 +107,19 @@
             if (cur) sel.value = cur;
         });
         return eventsCache;
+    }
+
+    function updateSponsorshipSummaryUi(spnRows) {
+        const list = Array.isArray(spnRows) ? spnRows : [];
+        const pendingCount = list.filter((r) => ['APPLIED', 'NEGOTIATING'].includes(String(r.status || '').toUpperCase())).length;
+        const activeCount = list.filter((r) => !['DECLINED', 'OPEN_OFFER'].includes(String(r.status || '').toUpperCase())).length;
+        const spBadge = document.getElementById('org-spn-badge');
+        if (spBadge) {
+            spBadge.textContent = String(pendingCount);
+            spBadge.hidden = pendingCount <= 0;
+        }
+        const kBrandEl = document.getElementById('k-brand-collabs');
+        if (kBrandEl) kBrandEl.textContent = String(activeCount);
     }
 
     // 1. OVERVIEW
@@ -150,6 +163,9 @@
                     prBadge.textContent = String(pendingCount);
                     prBadge.hidden = pendingCount <= 0;
                 }
+            }).catch(() => {});
+            api('/api/organizer/sponsorships/applications').then((spnRows) => {
+                updateSponsorshipSummaryUi(spnRows);
             }).catch(() => {});
 
             document.getElementById('ov-events').innerHTML = (d.upcomingEventsList || []).map((e) => `
@@ -1595,6 +1611,8 @@
         renderEventPhotosPreview();
         renderEventVideosPreview();
         populateCustomerInfoForm({});
+        const seekSpnEl = document.getElementById('ev-seek-sponsor-after');
+        if (seekSpnEl) seekSpnEl.checked = false;
     }
 
     function populateCustomerInfoForm(info) {
@@ -1816,12 +1834,19 @@
                 if (videoUrlInput) vfd.append('videoUrl', videoUrlInput);
                 await api(`/api/events/${savedEv.id}/videos`, { method: 'POST', body: vfd });
             }
+            const seekSponsorAfter = Boolean(document.getElementById('ev-seek-sponsor-after')?.checked);
             const rCount = Number(savedEv?.rescheduleNotifiedCount || 0);
-            notify(rCount > 0
-                ? `Event saved (${status}). ${rCount} participant(s) and related dashboards notified of the new date/time.`
-                : `Event saved (${status}).`);
             resetEventFormState();
-            openSection('manage-events');
+            if (seekSponsorAfter && savedEv) {
+                openSection('sponsorship-opportunities');
+                window.EWEventsSponsorships?.prefillFromEvent?.(savedEv);
+                notify(`Event saved (${status})! Configure your 4 sponsorship tiers below and click Publish Sponsorship Opportunity so Brands see it in Sponsor Events.`);
+            } else {
+                notify(rCount > 0
+                    ? `Event saved (${status}). ${rCount} participant(s) and related dashboards notified of the new date/time.`
+                    : `Event saved (${status}).`);
+                openSection('manage-events');
+            }
         } catch (err) { notify(err.message, 'error'); }
     }
     document.getElementById('event-form')?.addEventListener('submit', (e) => { e.preventDefault(); saveEventWithStatus('PUBLISHED'); });
@@ -1886,7 +1911,8 @@
                 <div class="btn-row">
                     <button type="button" class="btn-sm btn-primary ev-det">Details</button>
                     ${(ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED')
-                        ? `<button type="button" class="btn-sm btn-secondary ev-info">📋 Update Event Info</button>
+                        ? `<button type="button" class="btn-sm btn-secondary ev-sponsor">🤝 Seek Sponsorship</button>
+                           <button type="button" class="btn-sm btn-secondary ev-info">📋 Update Event Info</button>
                            <button type="button" class="btn-sm btn-secondary ev-edit">Edit / Media</button>`
                         : `<button type="button" class="btn-sm btn-secondary" disabled>${esc(ev.status)} (Locked)</button>`}
                     ${ev.status === 'DRAFT' ? '<button type="button" class="btn-sm btn-secondary ev-pub">Publish</button>' : ''}
@@ -1894,6 +1920,10 @@
                     <button type="button" class="btn-sm btn-danger ev-del">Delete</button>
                 </div>
             `;
+            c.querySelector('.ev-sponsor')?.addEventListener('click', () => {
+                openSection('sponsorship-opportunities');
+                window.EWEventsSponsorships?.prefillFromEvent?.(ev);
+            });
             c.querySelector('.ev-info')?.addEventListener('click', () => openCustomerInfoModal(ev));
             c.querySelector('.ev-edit')?.addEventListener('click', () => openEditEvent(ev));
             c.querySelector('.ev-det').addEventListener('click', async () => {
@@ -1989,143 +2019,6 @@
         if (document.getElementById('me-date-to')) document.getElementById('me-date-to').value = '';
         renderManageEventsGrid();
     });
-
-    async function loadOrganizerPasses() {
-        const list = await refreshEventsCache();
-        const grid = document.getElementById('organizer-passes-grid');
-        if (!grid) return;
-        grid.innerHTML = '';
-        if (!list.length) {
-            grid.innerHTML = '<p class="brand-subtitle">No saved events yet. Create an event first, then publish passes for it here.</p>';
-            return;
-        }
-        list.forEach((ev) => {
-            const published = Boolean(ev.passesPublished);
-            const totalQty = Number(ev.passTotalQuantity || ev.expectedGuests || 100);
-            const sold = Number(ev.passesSold || 0);
-            const remaining = ev.passesRemaining != null ? Number(ev.passesRemaining) : Math.max(0, totalQty - sold);
-            const soldOut = Boolean(ev.passesSoldOut) || (totalQty > 0 && remaining === 0);
-            const revenue = Number(ev.passRevenue || 0);
-            const pct = totalQty > 0 ? Math.min(100, Math.round((sold / totalQty) * 100)) : 0;
-            const c = document.createElement('article');
-            c.className = 'studio-work-card';
-            c.innerHTML = `
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <span class="module-tag">${esc(ev.eventType)} • ${published ? 'Passes Published ✓' : 'Not Published'}</span>
-                    ${published && soldOut ? '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;">SOLD OUT</span>' : ''}
-                </div>
-                <h3>${esc(ev.eventName)}</h3>
-                <p>${esc(ev.city)} • ${esc(ev.eventDate)} • Status: <strong>${esc(ev.status)}</strong>${ev.mapLink ? ` • <a href="${esc(ev.mapLink)}" target="_blank" rel="noopener noreferrer" style="color:#0369a1;font-weight:700;">📍 GPS Link Ready ↗</a>` : ' • <span style="color:#b45309;font-weight:700;">⚠ Add GPS Location</span>'}</p>
-                ${published ? `
-                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;">
-                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;text-align:center;">
-                        <div style="font-size:11px;color:#64748b;font-weight:700;">Total</div>
-                        <div style="font-size:14px;font-weight:800;color:#0f172a;">${totalQty}</div>
-                    </div>
-                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;text-align:center;">
-                        <div style="font-size:11px;color:#1d4ed8;font-weight:700;">Sold</div>
-                        <div style="font-size:14px;font-weight:800;color:#1e3a8a;">${sold}</div>
-                    </div>
-                    <div style="background:${soldOut ? '#fef2f2' : '#ecfdf5'};border:1px solid ${soldOut ? '#fecaca' : '#a7f3d0'};border-radius:8px;padding:6px 8px;text-align:center;">
-                        <div style="font-size:11px;color:${soldOut ? '#b91c1c' : '#047857'};font-weight:700;">Remaining</div>
-                        <div style="font-size:14px;font-weight:800;color:${soldOut ? '#991b1b' : '#065f46'};">${remaining}</div>
-                    </div>
-                    <div style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;text-align:center;">
-                        <div style="font-size:11px;color:#a16207;font-weight:700;">Revenue</div>
-                        <div style="font-size:14px;font-weight:800;color:#854d0e;">₹${revenue.toLocaleString('en-IN')}</div>
-                    </div>
-                </div>
-                <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:8px;">
-                    <div style="height:100%;width:${pct}%;background:${soldOut ? '#dc2626' : '#4f46e5'};transition:width 0.25s ease;"></div>
-                </div>` : ''}
-                <div class="form-grid" style="margin:10px 0;">
-                    <div class="field-group">
-                        <label>Pass Price (₹)</label>
-                        <input type="number" min="0" step="1" class="op-price" value="${Number(ev.passPrice || 0)}" style="width:100%;pointer-events:auto;" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>
-                    </div>
-                    <div class="field-group">
-                        <label>Total Passes</label>
-                        <input type="number" min="1" step="1" class="op-qty" value="${totalQty}" style="width:100%;pointer-events:auto;" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>
-                    </div>
-                    <div class="field-group" style="grid-column:1/-1;">
-                        <label>Event GPS Location (Google Maps Link or Lat,Lng) *</label>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <input type="text" class="op-gps" style="flex:1;min-width:220px;" placeholder="https://www.google.com/maps?q=19.0760,72.8777 or 19.0760,72.8777" value="${esc(ev.mapLink || '')}" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>
-                            <button type="button" class="btn-sm btn-secondary op-gps-detect" ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED') ? 'disabled' : ''}>📍 Use Current GPS</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="btn-row">
-                    ${(ev.status === 'COMPLETED' || ev.status === 'CANCELLED')
-                        ? `<button type="button" class="btn-sm btn-secondary" disabled>${esc(ev.status)} (Locked)</button>`
-                        : `<button type="button" class="btn-sm btn-primary op-pub">${published ? 'Update &amp; Republish Passes' : 'Publish Passes to Users'}</button>
-                           ${published ? '<button type="button" class="btn-sm btn-secondary op-unpub">Unpublish Passes</button>' : ''}`}
-                </div>
-            `;
-            c.querySelectorAll('.op-price, .op-qty').forEach((inp) => {
-                inp.addEventListener('input', () => { inp.dataset.dirty = '1'; });
-            });
-            c.querySelector('.op-gps-detect')?.addEventListener('click', () => {
-                if (!navigator.geolocation) {
-                    notify('GPS geolocation is not supported by this browser. Paste a Google Maps link or coordinates.', 'error');
-                    return;
-                }
-                const detectBtn = c.querySelector('.op-gps-detect');
-                const gpsInput = c.querySelector('.op-gps');
-                if (detectBtn) { detectBtn.disabled = true; detectBtn.textContent = 'Detecting GPS…'; }
-                navigator.geolocation.getCurrentPosition(
-                    (pos) => {
-                        const lat = Number(pos.coords.latitude).toFixed(6);
-                        const lng = Number(pos.coords.longitude).toFixed(6);
-                        if (gpsInput) gpsInput.value = `https://www.google.com/maps?q=${lat},${lng}`;
-                        if (detectBtn) { detectBtn.disabled = false; detectBtn.textContent = '📍 Use Current GPS'; }
-                        notify(`GPS coordinates captured (${lat}, ${lng}).`);
-                    },
-                    (geoErr) => {
-                        if (detectBtn) { detectBtn.disabled = false; detectBtn.textContent = '📍 Use Current GPS'; }
-                        notify(geoErr?.message || 'Could not detect GPS location. Enter Google Maps URL or coordinates.', 'error');
-                    },
-                    { enableHighAccuracy: true, timeout: 8000 }
-                );
-            });
-            c.querySelector('.op-pub')?.addEventListener('click', async () => {
-                const passPrice = Number(c.querySelector('.op-price')?.value || 0);
-                const totalQuantity = Number(c.querySelector('.op-qty')?.value || 100);
-                const gpsInput = c.querySelector('.op-gps');
-                const mapLink = (gpsInput?.value || '').trim();
-                if (!mapLink) {
-                    notify('Please upload/enter the Event GPS Location before publishing passes.', 'error');
-                    gpsInput?.focus();
-                    return;
-                }
-                try {
-                    await api(`/api/events/${ev.id}/passes/publish`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ passPrice, totalQuantity, mapLink, published: true })
-                    });
-                    notify(`Passes & GPS location published for "${ev.eventName}" — now live in User Dashboard!`);
-                    await loadOrganizerPasses();
-                } catch (err) {
-                    notify(err.message, 'error');
-                }
-            });
-            c.querySelector('.op-unpub')?.addEventListener('click', async () => {
-                try {
-                    await api(`/api/events/${ev.id}/passes/publish`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ published: false })
-                    });
-                    notify(`Passes unpublished for "${ev.eventName}".`);
-                    await loadOrganizerPasses();
-                } catch (err) {
-                    notify(err.message, 'error');
-                }
-            });
-            grid.appendChild(c);
-        });
-    }
 
     // 6, 7, 8. PROFESSIONALS, HIRE & SHORTLIST
     async function loadProfessionals() {
@@ -2613,7 +2506,7 @@
                         <div style="font-size:0.78rem;color:var(--text-muted);">✉ ${esc(b.brandEmail || '')}</div>
                         ${b.brandPhone ? `<div style="font-size:0.78rem;color:var(--text-muted);">📞 ${esc(b.brandPhone)}</div>` : ''}
                     </td>
-                    <td><div><strong>${esc(b.serviceType)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(b.selectedVenueName ? b.selectedVenueName + ' · ' : '')}${esc(b.placeLocality || '')}</div></td>
+                    <td><div><strong>${esc(b.serviceType)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(b.selectedVenueName ? b.selectedVenueName + ' · ' : '')}${esc(b.placeLocality || '')}</div>${(b.eventTypes || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${b.eventTypes.map((t) => `<span class="pill" style="font-size:0.72rem;padding:2px 8px;background:#fff1f2;color:#991b1b;border:1px solid #fecdd3">${esc(t)}</span>`).join('')}</div>` : ''}</td>
                     <td><div>${esc(dates)}</div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(timing)}${b.setupBufferHours ? ' · Buffer: ' + esc(b.setupBufferHours) : ''}</div></td>
                     <td><div>${esc(budget)}</div>${quoteText}</td>
                     <td style="max-width:260px;font-size:0.82rem;">${supportText}${videos}${b.additionalNotes ? `<div style="margin-top:4px;color:var(--text-muted);">${esc(b.additionalNotes)}</div>` : ''}</td>
@@ -4276,10 +4169,6 @@
             if (active === 'overview') loadOverview();
             else if (active === 'posts') loadPosts();
             else if (active === 'manage-events') loadEvents();
-            else if (active === 'organizer-passes') {
-                const hasDirtyPassInput = document.querySelector('#organizer-passes-grid input[data-dirty="1"]');
-                if (!hasDirtyPassInput) loadOrganizerPasses();
-            }
             else if (active === 'casting-studios') loadCastingRequests();
             else if (active === 'prof-bookings') loadProfBookings();
             else if (active === 'client-enquiries') loadClientEnquiries();
@@ -4289,6 +4178,7 @@
             else if (active === 'payments') loadPayments();
             else if (active === 'reports') loadReports();
             else if (active === 'settings') loadSettings();
+            else if (active === 'sponsorship-opportunities') window.EWEventsSponsorships?.reload?.({ silent: true });
 
             if (active !== 'overview') {
                 api('/api/organizer/dashboard').then((d) => {
@@ -4316,6 +4206,9 @@
                         ceBadge.hidden = pendingCount <= 0;
                     }
                 }).catch(() => {});
+                api('/api/organizer/sponsorships/applications').then((spnRows) => {
+                    updateSponsorshipSummaryUi(spnRows);
+                }).catch(() => {});
             }
             window.dispatchEvent(new CustomEvent('ew:events-sync', { detail: { view: active } }));
         }
@@ -4332,7 +4225,6 @@
             if (active === 'team-builder') loadTeamBuilder().catch(() => {});
             else if (active === 'settings') loadSettings().catch(() => {});
             else if (active === 'manage-events') loadEvents().catch(() => {});
-            else if (active === 'organizer-passes') loadOrganizerPasses().catch(() => {});
         });
     })();
 

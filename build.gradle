@@ -54,6 +54,8 @@ tasks.named('bootRun') {
 tasks.named('test') {
 	useJUnitPlatform()
 	systemProperty 'app.mail.enabled', 'false'
+	maxHeapSize = '2048m'
+	forkEvery = 8
 }
 
 tasks.named('war') {

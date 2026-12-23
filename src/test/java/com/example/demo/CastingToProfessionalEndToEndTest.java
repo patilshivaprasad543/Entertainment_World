@@ -8,6 +8,7 @@ import com.example.demo.repository.VendorNotificationRepository;
 import com.example.demo.service.PortalBridgeService;
 import com.talentplatform.brand.repository.TalentProfileRepository;
 import in.sp.main.entity.CastingCompany;
+import in.sp.main.entity.CastingProject;
 import in.sp.main.repository.ArtistFolderRepository;
 import in.sp.main.repository.ArtistProfileRepository;
 import in.sp.main.repository.CastingCompanyRepository;
@@ -230,12 +231,35 @@ class CastingToProfessionalEndToEndTest {
                             .build(),
                     HttpResponse.BodyHandlers.ofString()
             );
-            assertEquals(201, postRes.statusCode(), "Expected 201 Created without 413 error, got: " + postRes.body());
-            assertTrue(postRes.body().contains("\"applicationsCount\":0"), "New casting call must start with 0 fake apps: " + postRes.body());
+            assertEquals(403, postRes.statusCode(), "Expected 403 Forbidden for legacy CC direct project creation, got: " + postRes.body());
 
-            var matcher = java.util.regex.Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(postRes.body());
-            assertTrue(matcher.find(), "Missing project id in response: " + postRes.body());
-            createdProjectId = Long.parseLong(matcher.group(1));
+            // Seed CastingProject received via Production House Face Request acceptance
+            CastingProject seededProj = new CastingProject();
+            seededProj.setCompanyId(company.getId());
+            seededProj.setProjectTitle("Lead Role Coastal Mystery " + suffix);
+            seededProj.setProjectType("Web Series");
+            seededProj.setProjectLanguage("Hindi");
+            seededProj.setProductionHouseName("Horizon Productions " + suffix);
+            seededProj.setCastingCompanyName(company.getCompanyName());
+            seededProj.setProjectStage("Casting Open");
+            seededProj.setTags("ott, mystery, drama");
+            seededProj.setProjectDetails("Real casting project published via Tomcat multipart test");
+            seededProj.setTargetCategory("Actor");
+            seededProj.setTargetGender("Any");
+            seededProj.setAgeMin(20);
+            seededProj.setAgeMax(35);
+            seededProj.setCharacterName("Detective Dev");
+            seededProj.setRoleDescription("Sharp investigative lead");
+            seededProj.setLocation("Bengaluru");
+            seededProj.setAuditionLocation("Online Audition Room");
+            seededProj.setAuditionDate(LocalDate.now().plusDays(5));
+            seededProj.setAuditionType("Online");
+            seededProj.setShootingStartDate(LocalDate.now().plusDays(15));
+            seededProj.setShootingEndDate(LocalDate.now().plusDays(40));
+            seededProj.setBudget("Rs. 50,000");
+            seededProj.setProjectSource("FACE_REQUEST");
+            seededProj.setStatus("ACTIVE");
+            createdProjectId = projectRepo.save(seededProj).getId();
 
             // 1. Actor logs in and sees the posted casting call immediately in /api/workflow/opportunities
             HttpClient actorClient = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
@@ -335,9 +359,10 @@ class CastingToProfessionalEndToEndTest {
             );
             assertEquals(200, vendorLogin.statusCode(), "Vendor login failed: " + vendorLogin.body());
 
-            // 6. Actor, Influencer, Event Management, and Vendor dashboards all see Casting Company profile, movies/reels, and open requirements
+            // 6. Actor, Influencer, and Event Management dashboards see Casting Company profile, movies/reels, and open requirements;
+            // Vendor access to Casting Studios showcase is intentionally blocked (403).
             String companyId = String.valueOf(company.getId());
-            for (HttpClient client : List.of(actorClient, infClient, eventClient, vendorClient)) {
+            for (HttpClient client : List.of(actorClient, infClient, eventClient)) {
                 HttpResponse<String> studiosRes = client.send(
                         HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios"))).GET().build(),
                         HttpResponse.BodyHandlers.ofString()
@@ -354,6 +379,11 @@ class CastingToProfessionalEndToEndTest {
                 assertEquals(200, detailRes.statusCode());
                 assertTrue(detailRes.body().contains(movieTitle), "Movie/reel missing in studio detail view: " + detailRes.body());
             }
+            HttpResponse<String> vendorStudiosRes = vendorClient.send(
+                    HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios"))).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(403, vendorStudiosRes.statusCode(), "Vendor must be blocked from Casting Studios showcase");
 
             // 7. Casting Company removes the Movie / Reel and detail endpoint reflects removal
             HttpResponse<String> deleteReelRes = castingClient.send(

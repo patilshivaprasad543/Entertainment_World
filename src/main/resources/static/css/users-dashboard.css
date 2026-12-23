@@ -3121,14 +3121,41 @@ body[data-role="UNIFIED"] #ew-gep-toggle:hover {
 }
 
 /* Professional Modals & Slide-Over Inspector Drawer */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+}
+.modal-backdrop[hidden] { display: none !important; }
+
+.modal-container {
+    background: #ffffff;
+    color: #1e293b;
+    width: 100%;
+    max-width: 640px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    border: 1px solid #e2e8f0;
+    position: relative;
+}
+
 .ew-person-modal-card,
 .ew-photo-modal-card,
 #ew-deliverables-modal .ew-person-modal-card,
 #ew-accept-address-modal .ew-person-modal-card {
-    background: rgb(255 251 244 / .97) !important;
+    background: #ffffff !important;
     color: var(--ink) !important;
-    border: 1px solid var(--line) !important;
-    box-shadow: 0 28px 72px rgba(42, 26, 26, 0.28) !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25) !important;
 }
 
 #ew-deliverables-modal [style*="background:#1c1417"],

@@ -54,16 +54,37 @@
     function ensureWorkspaceSidebarLocked() {
         const lockedName = state.brandAssets?.brand_company_name;
         const lockedEmail = state.brandAssets?.brand_email;
+        const sharedLogo = window.__ewBrandProfileState?.companyLogo || state.brandAssets?.brand_logo_url || '';
         if (!lockedName) return;
         const sideName = document.getElementById('sidebarBrandName');
         const sideMark = document.getElementById('sidebarBrandMark');
+        const sideProfName = document.getElementById('sidebarProfileCompanyName');
+        const sideProfAv = document.getElementById('sidebarProfileAvatar');
         const topLabel = document.getElementById('brandLabel');
         const emailLabel = document.getElementById('accountEmailLabel');
         if (sideName && sideName.textContent.trim() !== lockedName) sideName.textContent = lockedName;
-        if (sideMark) sideMark.textContent = lockedName.charAt(0).toUpperCase();
+        if (sideMark) {
+            if (sharedLogo && typeof window.updateBrandAvatar === 'function') {
+                const existingImg = sideMark.querySelector('img');
+                if (!existingImg || existingImg.getAttribute('src') !== sharedLogo) {
+                    window.updateBrandAvatar(lockedName, sharedLogo);
+                }
+            } else if (!sideMark.querySelector('img')) {
+                sideMark.textContent = lockedName.charAt(0).toUpperCase();
+            }
+        }
+        if (sideProfName && sideProfName.textContent.trim() !== lockedName) sideProfName.textContent = lockedName;
+        if (sideProfAv && !sideProfAv.querySelector('img')) sideProfAv.textContent = lockedName.charAt(0).toUpperCase();
         if (topLabel && topLabel.textContent.trim() !== lockedName) topLabel.textContent = lockedName;
         if (emailLabel && lockedEmail && emailLabel.textContent.trim() !== lockedEmail) emailLabel.textContent = lockedEmail;
     }
+
+    document.addEventListener('ew:brand-logo-updated', (e) => {
+        if (e?.detail && state.brandAssets) {
+            state.brandAssets.brand_logo_url = e.detail.logoUrl || '';
+            if (e.detail.brandName) state.brandAssets.brand_company_name = e.detail.brandName;
+        }
+    });
 
     async function loadBrandAssets() {
         try {
@@ -96,29 +117,35 @@
 
     async function loadFollowersBreakdown() {
         const card = document.getElementById('brandFollowersBreakdownCard');
-        if (!card) return;
+        const heroFollowers = document.getElementById('ovHeroFollowers');
+        if (!card && !heroFollowers) return;
         try {
             const data = await api('/api/brand-network/brand-followers');
             state.followers = data;
-            card.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                    <div>
-                        <div class="eyebrow" style="margin-bottom:4px;">FOLLOW THE BRAND NETWORK</div>
-                        <h3 style="margin:0;font-size:20px;">Followers: <span style="color:#be123c;">${Number(data.totalFollowers || 0)}</span></h3>
-                        <p class="muted" style="margin:4px 0 0;font-size:13px;">Followers receive instant alerts when ${esc(data.brand_company_name)} uploads Promotional Videos, sponsors events, or shares VIP perks.</p>
+            if (heroFollowers) heroFollowers.textContent = String(Number(data.totalFollowers || 0));
+            if (card) {
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">FOLLOW THE BRAND NETWORK</div>
+                            <h3 style="margin:0;font-size:20px;">Followers: <span style="color:#be123c;">${Number(data.totalFollowers || 0)}</span></h3>
+                            <p class="muted" style="margin:4px 0 0;font-size:13px;">Followers receive instant alerts when ${esc(data.brand_company_name)} uploads Promotional Videos, sponsors events, or shares VIP perks.</p>
+                        </div>
+                        <button type="button" id="spnOpenPerkModalBtn" class="button" style="white-space:nowrap;">+ Send Follower Perk / VIP Invite</button>
                     </div>
-                    <button type="button" id="spnOpenPerkModalBtn" class="button" style="white-space:nowrap;">+ Send Follower Perk / VIP Invite</button>
-                </div>
-            `;
+                `;
+            }
         } catch (err) {
-            card.innerHTML = `<div class="muted">Followers unavailable: ${esc(err.message)}</div>`;
+            if (card) card.innerHTML = `<div class="muted">Followers unavailable: ${esc(err.message)}</div>`;
         }
     }
 
-    async function loadOpportunities() {
+    async function loadOpportunities(silent = false) {
         const grid = document.getElementById('spnOpenEventsGrid');
         if (!grid) return;
-        grid.innerHTML = '<div class="empty">Loading open sponsorship events...</div>';
+        if (!silent && !state.opportunities.length) {
+            grid.innerHTML = '<div class="empty">Loading open sponsorship events...</div>';
+        }
         try {
             const params = new URLSearchParams();
             const city = (document.getElementById('spnFilterCity')?.value || '').trim();
@@ -147,13 +174,20 @@
             grid.innerHTML = '<div class="empty">No matching open events seeking sponsors right now.</div>';
             return;
         }
-        grid.innerHTML = state.opportunities.map(o => `
+        grid.innerHTML = state.opportunities.map(o => {
+            const existingApps = (state.applications || []).filter(a => a.opportunityCode === o.opportunityCode);
+            const appBadgesHtml = existingApps.map(a => {
+                const stMeta = formatStatusBadge(a);
+                return `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${stMeta.bg};color:${stMeta.color};margin-right:4px;margin-top:2px;">✓ ${esc(a.referenceCode)} · ${esc(a.selectedTier)}: ${esc(stMeta.label)}</div>`;
+            }).join('');
+            return `
             <article class="profile-card" style="display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <span class="nav-plan-badge" style="background:#fff1f2;color:#be123c;">${esc(o.opportunityCode)}</span>
                     <span class="muted" style="font-size:12px;">${esc(o.city)}${o.venueLocality ? ' · ' + esc(o.venueLocality) : ''} &bull; ${esc(o.category)}</span>
                 </div>
                 <h3 style="margin:0;font-size:17px;">${esc(o.eventTitle)}</h3>
+                ${appBadgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${appBadgesHtml}</div>` : ''}
                 <div style="font-size:13px;color:#334155;">
                     <strong>${esc(o.event_company_name)}</strong>
                     <div class="muted" style="font-size:12px;">${esc(o.event_company_email)}</div>
@@ -180,7 +214,8 @@
                     <button type="button" class="button secondary spn-decline-opp-btn" data-code="${esc(o.opportunityCode)}" style="color:#b91c1c;border-color:#fecaca;">Decline</button>
                 </div>
             </article>
-        `).join('');
+        `;
+        }).join('');
     }
 
     async function loadApplications() {
@@ -190,6 +225,7 @@
             const badge = document.getElementById('sidebarSponsorEventsCount');
             if (badge) badge.textContent = String(state.applications.length);
             renderTrackingTables();
+            if (state.opportunities.length) renderOpportunities();
             ensureWorkspaceSidebarLocked();
         } catch (err) {
             const tb1 = document.getElementById('spnTrackingTbodyOverview');
@@ -373,6 +409,10 @@
             sel.innerHTML = (opp.tiers || []).map(t => `<option value="${esc(t.tierName)}" data-rate="${Number(t.rateInr || 0)}">${esc(t.tierName)} (${inr(t.rateInr)})</option>`).join('');
             const firstRate = (opp.tiers && opp.tiers[0]) ? Number(opp.tiers[0].rateInr || 0) : 0;
             document.getElementById('spnNegAmount').value = firstRate;
+            sel.onchange = () => {
+                const chosen = sel.options[sel.selectedIndex];
+                if (chosen) document.getElementById('spnNegAmount').value = Number(chosen.dataset.rate || 0);
+            };
             document.getElementById('spnNegotiateModal').hidden = false;
             return;
         }
@@ -641,7 +681,7 @@
 
     setInterval(() => {
         if (!document.hidden) {
-            loadOpportunities();
+            loadOpportunities(true);
             loadApplications();
         }
     }, 10000);
@@ -660,7 +700,7 @@
 
     document.addEventListener('click', (e) => {
         if (e.target.closest('[data-page="sponsor-events"]')) {
-            loadOpportunities();
+            loadOpportunities(true);
             loadApplications();
         }
     });

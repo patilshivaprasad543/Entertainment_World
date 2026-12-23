@@ -59,6 +59,25 @@ public class Campaign {
     @Column(columnDefinition = "TEXT")
     private String overlayDarkness = "dark85";
 
+    @Column(length = 24)
+    private String backgroundType = "gradient";
+
+    @Column(columnDefinition = "TEXT")
+    private String backgroundValue;
+
+    private Integer overlayOpacity = 55;
+
+    @Column(length = 32)
+    private String layoutTemplate = "editorial";
+
+    @Column(length = 16)
+    private String textTheme = "auto";
+
+    @Column(length = 32)
+    private String backgroundPosition = "center";
+
+    private Integer backgroundZoom = 100;
+
     @Column(columnDefinition = "TEXT")
     private String executionMode;
 
@@ -183,4 +202,18 @@ public class Campaign {
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+    public String getBackgroundType() { return backgroundType; }
+    public void setBackgroundType(String backgroundType) { this.backgroundType = backgroundType; }
+    public String getBackgroundValue() { return backgroundValue; }
+    public void setBackgroundValue(String backgroundValue) { this.backgroundValue = backgroundValue; }
+    public Integer getOverlayOpacity() { return overlayOpacity; }
+    public void setOverlayOpacity(Integer overlayOpacity) { this.overlayOpacity = overlayOpacity; }
+    public String getLayoutTemplate() { return layoutTemplate; }
+    public void setLayoutTemplate(String layoutTemplate) { this.layoutTemplate = layoutTemplate; }
+    public String getTextTheme() { return textTheme; }
+    public void setTextTheme(String textTheme) { this.textTheme = textTheme; }
+    public String getBackgroundPosition() { return backgroundPosition; }
+    public void setBackgroundPosition(String backgroundPosition) { this.backgroundPosition = backgroundPosition; }
+    public Integer getBackgroundZoom() { return backgroundZoom; }
+    public void setBackgroundZoom(Integer backgroundZoom) { this.backgroundZoom = backgroundZoom; }
 }

@@ -531,15 +531,15 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
             breakdown.add(row);
         }
 
-        // New Finding-Fee-Only Model:
-        // Production Company pays ONLY the Casting Service / Finding Fee + GST to the Casting Company via Razorpay.
-        // Actor fees/advances are handled directly by the Production Company (never added into CC's payable total).
+        boolean isLegacyEscrow = "LEGACY_ESCROW".equalsIgnoreCase(fr.getPaymentModel());
         BigDecimal totalAdvancesRef = totalAdvances;
-        BigDecimal totalAdvancesPayableToCc = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalAdvancesPayableToCc = isLegacyEscrow
+                ? totalAdvancesRef.setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal serviceFee = "FIXED".equalsIgnoreCase(agr.getFeeType())
                 ? agr.getFeeValue().setScale(2, RoundingMode.HALF_UP)
                 : totalAdvancesRef.multiply(agr.getFeeValue()).divide(HUNDRED, 2, RoundingMode.HALF_UP);
-        if (serviceFee.compareTo(BigDecimal.ZERO) <= 0 && "CONTACT_RELEASE".equalsIgnoreCase(fr.getPaymentModel())) {
+        if (serviceFee.compareTo(BigDecimal.ZERO) <= 0 && !isLegacyEscrow) {
             BigDecimal perCand = tax.getContactReleaseFeeValue() != null ? tax.getContactReleaseFeeValue() : new BigDecimal("1500.00");
             serviceFee = perCand.multiply(BigDecimal.valueOf(Math.max(1, selected.size()))).setScale(2, RoundingMode.HALF_UP);
         }
@@ -550,7 +550,7 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         BigDecimal cgst = intraState ? gstTotal.divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         BigDecimal sgst = intraState ? gstTotal.subtract(cgst) : BigDecimal.ZERO;
         BigDecimal igst = intraState ? BigDecimal.ZERO : gstTotal;
-        BigDecimal totalPayable = serviceFee.add(gstTotal).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalPayable = totalAdvancesPayableToCc.add(serviceFee).add(gstTotal).setScale(2, RoundingMode.HALF_UP);
 
         PaymentRequest pr = new PaymentRequest();
         pr.setPaymentRequestCode("PR-EW-" + fr.getId() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
@@ -558,6 +558,7 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setAgreementId(agr.getId());
         pr.setProductionHouseId(fr.getProductionHouse().getId());
         pr.setCastingCompanyId(cc.getId());
+        pr.setRequestType(isLegacyEscrow ? "LEGACY_ESCROW" : "CONTACT_RELEASE");
         pr.setActorAdvancesTotal(totalAdvancesPayableToCc);
         pr.setServiceFeeType(agr.getFeeType());
         pr.setServiceFeeRate(agr.getFeeValue());
@@ -568,7 +569,7 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setSgstAmount(sgst);
         pr.setIgstAmount(igst);
         pr.setGstAmount(gstTotal);
-        pr.setEstimatedTdsAmount(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        pr.setEstimatedTdsAmount(isLegacyEscrow ? estimatedTds.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         pr.setTotalPayableAmount(totalPayable);
         LocalDate dueDate = body != null && body.get("dueDate") != null && !str(body.get("dueDate")).isBlank()
                 ? LocalDate.parse(str(body.get("dueDate")).trim())

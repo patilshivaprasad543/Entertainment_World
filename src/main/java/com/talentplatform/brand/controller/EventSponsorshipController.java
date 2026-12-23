@@ -92,8 +92,7 @@ public class EventSponsorshipController {
     @GetMapping("/api/organizer/sponsorships/opportunities")
     public List<Map<String, Object>> listOrganizerOpportunities(HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        String orgEmail = resolveOrganizerEmail(org);
-        return opportunityRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(orgEmail).stream()
+        return findOpportunitiesForOrganizer(org).stream()
                 .map(this::toOpportunityMap)
                 .toList();
     }
@@ -153,8 +152,7 @@ public class EventSponsorshipController {
     @GetMapping("/api/organizer/sponsorships/applications")
     public List<Map<String, Object>> listOrganizerApplications(HttpServletRequest request) {
         UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        String orgEmail = resolveOrganizerEmail(org);
-        return applicationRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(orgEmail).stream()
+        return findApplicationsForOrganizer(org).stream()
                 .map(this::toApplicationMap)
                 .toList();
     }
@@ -275,7 +273,8 @@ public class EventSponsorshipController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload at least one proof photo or video.");
         }
         boolean isBarter = "Product Barter".equalsIgnoreCase(app.getSelectedTier());
-        if (!isBarter && "APPLIED".equalsIgnoreCase(app.getStatus())) {
+        String statusUpper = str(app.getStatus()).toUpperCase(Locale.ROOT);
+        if (!isBarter && ("APPLIED".equals(statusUpper) || "NEGOTIATING".equals(statusUpper) || "DECLINED".equals(statusUpper))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Application must be accepted and advance paid before uploading proof.");
         }
         if (isBarter && !"DISPATCH_CONFIRMED".equalsIgnoreCase(app.getStatus()) && !"PROOF_UPLOADED".equalsIgnoreCase(app.getStatus())) {
@@ -488,20 +487,12 @@ public class EventSponsorshipController {
             default -> "Brand Collaboration Request";
         };
         String notifMsg = switch (action) {
-            case "NEGOTIATE" -> brandName + " wants to negotiate " + saved.getSelectedTier() + " at ₹" + effectiveRate.toPlainString() + " for " + opp.getEventTitle() + " (" + saved.getReferenceCode() + "). Accept or Decline in Brand Sponsorships & Ad Campaigns.";
+            case "NEGOTIATE" -> brandName + " wants to negotiate " + saved.getSelectedTier() + " at ₹" + effectiveRate.toPlainString() + " for " + opp.getEventTitle() + " (" + saved.getReferenceCode() + "). Accept or Decline in Sponsorship Opportunities.";
             case "DECLINE" -> brandName + " declined sponsorship for " + opp.getEventTitle() + " (" + saved.getReferenceCode() + ").";
-            default -> brandName + " wants to collaborate on " + opp.getEventTitle() + " as " + saved.getSelectedTier() + " (" + saved.getReferenceCode() + "). Accept or Decline in Brand Sponsorships & Ad Campaigns.";
+            default -> brandName + " wants to collaborate on " + opp.getEventTitle() + " as " + saved.getSelectedTier() + " (" + saved.getReferenceCode() + "). Accept or Decline in Sponsorship Opportunities.";
         };
 
-        userAccountRepository.findByEmailIgnoreCase(opp.getEventCompanyEmail()).ifPresent(orgAcc -> {
-            vendorNotificationRepository.save(new VendorNotification(
-                    orgAcc,
-                    notifTitle,
-                    notifMsg,
-                    "BRAND_SPONSORSHIP_" + action,
-                    null
-            ));
-        });
+        notifyOrganizerUser(opp.getEventCompanyEmail(), notifTitle, notifMsg, "BRAND_SPONSORSHIP_" + action);
 
         return toApplicationMap(saved);
     }
@@ -586,15 +577,12 @@ public class EventSponsorshipController {
         EventSponsorshipApplication saved = applicationRepository.save(app);
 
         // Notify Event Company
-        userAccountRepository.findByEmailIgnoreCase(opp.getEventCompanyEmail()).ifPresent(orgAcc -> {
-            vendorNotificationRepository.save(new VendorNotification(
-                    orgAcc,
-                    "New Brand Sponsorship Application",
-                    brandName + " applied for " + saved.getSelectedTier() + " on " + opp.getEventTitle() + " (" + saved.getReferenceCode() + ").",
-                    "BRAND_SPONSORSHIP_APPLIED",
-                    null
-            ));
-        });
+        notifyOrganizerUser(
+                opp.getEventCompanyEmail(),
+                "New Brand Sponsorship Application",
+                brandName + " applied for " + saved.getSelectedTier() + " on " + opp.getEventTitle() + " (" + saved.getReferenceCode() + ").",
+                "BRAND_SPONSORSHIP_APPLIED"
+        );
 
         // Notify Brand Followers
         followerNotificationService.notifyFollowers(
@@ -756,15 +744,12 @@ public class EventSponsorshipController {
         app.setUpdatedAt(LocalDateTime.now());
         EventSponsorshipApplication saved = applicationRepository.save(app);
 
-        userAccountRepository.findByEmailIgnoreCase(saved.getEventCompanyEmail()).ifPresent(orgAcc -> {
-            vendorNotificationRepository.save(new VendorNotification(
-                    orgAcc,
-                    "Sponsorship Payment Received",
-                    saved.getBrandCompanyName() + " completed " + stage + " payment (" + paymentMethod + ") for " + saved.getReferenceCode() + ".",
-                    "BRAND_SPONSORSHIP_PAID",
-                    null
-            ));
-        });
+        notifyOrganizerUser(
+                saved.getEventCompanyEmail(),
+                "Sponsorship Payment Received",
+                saved.getBrandCompanyName() + " completed " + stage + " payment (" + paymentMethod + ") for " + saved.getReferenceCode() + ".",
+                "BRAND_SPONSORSHIP_PAID"
+        );
 
         return toApplicationMap(saved);
     }
@@ -793,15 +778,12 @@ public class EventSponsorshipController {
         app.setUpdatedAt(LocalDateTime.now());
         EventSponsorshipApplication saved = applicationRepository.save(app);
 
-        userAccountRepository.findByEmailIgnoreCase(saved.getEventCompanyEmail()).ifPresent(orgAcc -> {
-            vendorNotificationRepository.save(new VendorNotification(
-                    orgAcc,
-                    "Barter Products Dispatched",
-                    saved.getBrandCompanyName() + " confirmed product dispatch for " + saved.getReferenceCode() + ".",
-                    "BRAND_BARTER_DISPATCHED",
-                    null
-            ));
-        });
+        notifyOrganizerUser(
+                saved.getEventCompanyEmail(),
+                "Barter Products Dispatched",
+                saved.getBrandCompanyName() + " confirmed product dispatch for " + saved.getReferenceCode() + ".",
+                "BRAND_BARTER_DISPATCHED"
+        );
         return toApplicationMap(saved);
     }
 
@@ -874,11 +856,74 @@ public class EventSponsorshipController {
     private EventSponsorshipApplication requireOrganizerApplication(UserAccount org, String referenceCode) {
         EventSponsorshipApplication app = applicationRepository.findByReferenceCode(referenceCode)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sponsorship application not found."));
-        String orgEmail = resolveOrganizerEmail(org);
-        if (!orgEmail.equalsIgnoreCase(str(app.getEventCompanyEmail()))) {
+        Set<String> orgEmails = resolveOrganizerEmails(org);
+        String targetEmail = str(app.getEventCompanyEmail()).toLowerCase(Locale.ROOT);
+        if (targetEmail.isEmpty() || !orgEmails.contains(targetEmail)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied to another company's sponsorship.");
         }
         return app;
+    }
+
+    private void notifyOrganizerUser(String companyEmail, String title, String message, String type) {
+        resolveOrganizerAccountByEmail(companyEmail).ifPresent(orgAcc -> {
+            vendorNotificationRepository.save(new VendorNotification(
+                    orgAcc,
+                    title,
+                    message,
+                    type,
+                    null
+            ));
+        });
+    }
+
+    private Optional<UserAccount> resolveOrganizerAccountByEmail(String companyEmail) {
+        if (companyEmail == null || companyEmail.isBlank()) return Optional.empty();
+        String trimmed = companyEmail.trim();
+        Optional<UserAccount> direct = userAccountRepository.findByEmailAndRole(trimmed, UserRole.EVENT_MANAGEMENT);
+        if (direct.isPresent()) return direct;
+        Optional<UserAccount> byEmail = userAccountRepository.findByEmailIgnoreCase(trimmed);
+        if (byEmail.isPresent()) return byEmail;
+        return organizerProfileRepository.findAll().stream()
+                .filter(p -> p.getEmail() != null && p.getEmail().equalsIgnoreCase(trimmed) && p.getUserAccount() != null)
+                .map(OrganizerProfile::getUserAccount)
+                .findFirst();
+    }
+
+    private List<EventSponsorshipOpportunity> findOpportunitiesForOrganizer(UserAccount org) {
+        Map<String, EventSponsorshipOpportunity> merged = new LinkedHashMap<>();
+        for (String email : resolveOrganizerEmails(org)) {
+            for (EventSponsorshipOpportunity opp : opportunityRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(email)) {
+                merged.putIfAbsent(opp.getOpportunityCode(), opp);
+            }
+        }
+        return merged.values().stream()
+                .sorted(Comparator.comparing(EventSponsorshipOpportunity::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    private List<EventSponsorshipApplication> findApplicationsForOrganizer(UserAccount org) {
+        Map<String, EventSponsorshipApplication> merged = new LinkedHashMap<>();
+        for (String email : resolveOrganizerEmails(org)) {
+            for (EventSponsorshipApplication app : applicationRepository.findByEventCompanyEmailIgnoreCaseOrderByCreatedAtDesc(email)) {
+                merged.putIfAbsent(app.getReferenceCode(), app);
+            }
+        }
+        return merged.values().stream()
+                .sorted(Comparator.comparing(EventSponsorshipApplication::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    private Set<String> resolveOrganizerEmails(UserAccount org) {
+        Set<String> emails = new LinkedHashSet<>();
+        organizerProfileRepository.findByUserAccount(org).ifPresent(p -> {
+            if (p.getEmail() != null && !p.getEmail().isBlank()) {
+                emails.add(p.getEmail().trim().toLowerCase(Locale.ROOT));
+            }
+        });
+        if (org.getEmail() != null && !org.getEmail().isBlank()) {
+            emails.add(org.getEmail().trim().toLowerCase(Locale.ROOT));
+        }
+        return emails;
     }
 
     private EventSponsorshipApplication requireBrandApplication(UserAccount brandUser, String referenceCode) {

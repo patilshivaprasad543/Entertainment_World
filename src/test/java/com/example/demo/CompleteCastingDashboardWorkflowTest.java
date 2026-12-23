@@ -24,8 +24,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import in.sp.main.entity.ArtistProfile;
 import in.sp.main.entity.CastingCompany;
+import in.sp.main.entity.CastingProject;
 import in.sp.main.repository.ArtistProfileRepository;
 import in.sp.main.repository.CastingCompanyRepository;
+import in.sp.main.repository.CastingProjectRepository;
 import in.sp.main.service.PasswordService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +60,8 @@ class CompleteCastingDashboardWorkflowTest {
     private UserAccountRepository userAccountRepository;
     @Autowired
     private CastingCompanyRepository castingCompanyRepository;
+    @Autowired
+    private CastingProjectRepository castingProjectRepository;
     @Autowired
     private ArtistProfileRepository artistProfileRepository;
     @Autowired
@@ -194,60 +198,27 @@ class CompleteCastingDashboardWorkflowTest {
         invUser = userAccountRepository.save(invUser);
         MockHttpSession invSession = loginJson(mockMvc, "/api/auth/investors/login", invUser.getEmail());
 
-        // 2A. Create Self-Funded Movie Project -> No investor listing & NOT_REQUIRED
-        MvcResult selfRes = mockMvc.perform(multipart("/api/dashboard/projects")
+        // 2. Verify CC direct project creation is blocked (403); seed Casting Projects received via Face Request workflow
+        mockMvc.perform(multipart("/api/dashboard/projects")
                         .session(castSession)
                         .param("projectTitle", "Monsoon Echoes " + suffix)
                         .param("projectType", "Movie")
                         .param("productionHouseName", studio.getCompanyName())
                         .param("castingCompanyName", studio.getCompanyName())
                         .param("projectDetails", "Intimate coastal drama.")
-                        .param("storyline", "Two fishermen reunite after twenty years.")
-                        .param("genre", "Drama")
-                        .param("directorName", "K. Menon")
-                        .param("producerName", "S. Rao")
-                        .param("totalEstimatedBudget", "12000000")
                         .param("projectLanguage", "Kannada")
                         .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor")
-                        .param("requiresExternalInvestment", "false"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requiresExternalInvestment").value(false))
-                .andExpect(jsonPath("$.openForInvestment").value(false))
-                .andExpect(jsonPath("$.fundraisingApprovalStatus").value("NOT_REQUIRED"))
-                .andReturn();
-        Long selfProjId = objectMapper.readTree(selfRes.getResponse().getContentAsString()).get("id").asLong();
+                        .param("targetCategory", "Actor"))
+                .andExpect(status().isForbidden());
 
+        Long selfProjId = seedCastingProject(studio, "Monsoon Echoes " + suffix, "Movie",
+                "Intimate coastal drama.", "Kannada", "Pre-production", "Actor").getId();
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + selfProjId + ")]").isEmpty());
 
-        // 2B. Create External-Investment Movie Project -> must NOT auto-publish to Investor Marketplace until Admin approves
-        MvcResult extRes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castSession)
-                        .param("projectTitle", "Vanguard Horizon " + suffix)
-                        .param("projectType", "Movie")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "High-scale sci-fi thriller.")
-                        .param("genre", "Sci-Fi")
-                        .param("totalEstimatedBudget", "50000000")
-                        .param("projectLanguage", "Kannada")
-                        .param("projectStage", "Casting Open")
-                        .param("targetCategory", "Actor")
-                        .param("requiresExternalInvestment", "true")
-                        .param("requiredInvestmentAmount", "20000000")
-                        .param("investmentPurpose", "Principal photography & VFX")
-                        .param("expectedReturns", "20% Equity + OTT First Recoup")
-                        .param("investmentProposal", "Pan-India theatrical release slate")
-                        .param("openForInvestment", "true"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requiresExternalInvestment").value(true))
-                .andExpect(jsonPath("$.openForInvestment").value(false))
-                .andExpect(jsonPath("$.fundraisingApprovalStatus").value("DRAFT"))
-                .andReturn();
-        Long movieId = objectMapper.readTree(extRes.getResponse().getContentAsString()).get("id").asLong();
-
+        Long movieId = seedCastingProject(studio, "Vanguard Horizon " + suffix, "Movie",
+                "High-scale sci-fi thriller.", "Kannada", "Casting Open", "Actor").getId();
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.projectId==" + movieId + ")]").isEmpty());
@@ -330,6 +301,17 @@ class CompleteCastingDashboardWorkflowTest {
                         .content("{\"remarks\":\"All 3 Section 42 certificates verified\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.adminApprovalStatus").value("APPROVED"));
+
+        // FREE tier sees redacted title until Investor activates a PRO/ENTERPRISE pass
+        mockMvc.perform(get("/api/investor/marketplace").session(invSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.projectId==" + phProjectId + ")].projectTitle").value("Locked Project #" + phProjectId));
+
+        InvestorProfile invProfile = portalBridgeService.ensureInvestorProfileForUser(invUser);
+        invProfile.setSubscriptionTier("PRO");
+        invProfile.setSubscriptionStatus("ACTIVE");
+        invProfile.setPlanExpiryDate(LocalDateTime.now().plusDays(30));
+        investorProfileRepository.save(invProfile);
 
         mockMvc.perform(get("/api/investor/marketplace").session(invSession))
                 .andExpect(status().isOk())
@@ -458,11 +440,10 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors").session(castSession).param("category", "Lighting"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.vendorId==" + vendorOwner.getId() + ")].businessName").value("CineGrip Lights " + suffix));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors/" + vendorOwner.getId() + "/availability").session(castSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/organizer/service-vendors/" + vendorOwner.getId() + "/availability").session(evtSession))
                 .andExpect(status().isOk());
@@ -472,9 +453,9 @@ class CompleteCastingDashboardWorkflowTest {
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + movieId + ",\"eventDate\":\"" + futureDate + "\",\"eventLocation\":\"Bengaluru\",\"budget\":150000,\"requirementsNote\":\"Night exterior rig\"}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
 
-        // 5B. Venue Vendors discovery & shooting venue enquiry from Casting Dashboard
+        // 5B. Venue Vendors discovery & shooting venue enquiry blocked directly from Casting; Event Organizer bridges
         Venue shootVenue = new Venue();
         shootVenue.setVendor(vendorOwner);
         shootVenue.setVenueName("Prestige Film Stage " + suffix);
@@ -486,18 +467,22 @@ class CompleteCastingDashboardWorkflowTest {
         shootVenue = venueRepository.save(shootVenue);
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/venues").session(castSession).param("city", "Bengaluru"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + shootVenue.getId() + ")].venueName").value("Prestige Film Stage " + suffix));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/dashboard/vendor-coordination/venues/" + shootVenue.getId() + "/enquiries")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + movieId + ",\"eventDate\":\"" + futureDate + "\",\"guestCount\":75,\"requirementsNote\":\"Main climax studio floor\"}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/venues/enquiries").session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.venueName=='Prestige Film Stage " + suffix + "')]").isNotEmpty());
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/organizer/venues/" + shootVenue.getId() + "/enquiries")
+                        .session(evtSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventDate\":\"" + futureDate + "\",\"guestCount\":75,\"message\":\"Main climax studio floor via organizer\"}"))
+                .andExpect(status().isCreated());
 
         // 6. Production Schedule, Daily Updates, Budget Breakdown, Unified Comms, and 12 Overview KPIs
         mockMvc.perform(post("/api/dashboard/production/schedule")
@@ -642,6 +627,8 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.reviews[0].commentText").value("Top-notch soundproof floor and power backup!"));
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/venues").session(castSession).param("city", "Bengaluru"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/organizer/venues/search").session(evtSession).param("city", "Bengaluru"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + shootVenue.getId() + ")].avgRating").value(5.0));
 
@@ -701,22 +688,9 @@ class CompleteCastingDashboardWorkflowTest {
         artist = artistProfileRepository.save(artist);
         MockHttpSession actorSession = loginJson(mockMvc, "/api/auth/actors/login", actorUser.getEmail());
 
-        // 1. Casting creates Movie Project & publishes an Acting Requirement
-        MvcResult projRes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castSession)
-                        .param("projectTitle", "Midnight Express " + suffix)
-                        .param("projectType", "Movie")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Neo-noir thriller feature film.")
-                        .param("genre", "Thriller")
-                        .param("projectLanguage", "Hindi")
-                        .param("projectStage", "Casting Open")
-                        .param("targetCategory", "Actor")
-                        .param("requiresExternalInvestment", "false"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        Long projectId = objectMapper.readTree(projRes.getResponse().getContentAsString()).get("id").asLong();
+        // 1. Seed Movie Project for Casting Studio & publish an Acting Requirement
+        Long projectId = seedCastingProject(studio, "Midnight Express " + suffix, "Movie",
+                "Neo-noir thriller feature film.", "Hindi", "Casting Open", "Actor").getId();
 
         MvcResult reqRes = mockMvc.perform(post("/api/dashboard/projects/" + projectId + "/requirements")
                         .session(castSession)
@@ -922,33 +896,10 @@ class CompleteCastingDashboardWorkflowTest {
         MockHttpSession companySession = loginCompany(mockMvc, studio.getCompanyEmail());
 
         // Seed two projects under this studio; assign ONLY Project 1 ("hongkong") to the team member
-        MvcResult p1Res = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(companySession)
-                        .param("projectTitle", "hongkong " + suffix)
-                        .param("projectType", "Movie")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Action thriller in HK")
-                        .param("projectLanguage", "Hindi")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long assignedProjId = objectMapper.readTree(p1Res.getResponse().getContentAsString()).get("id").asLong();
-
-        MvcResult p2Res = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(companySession)
-                        .param("projectTitle", "Coastal Mystery " + suffix)
-                        .param("projectType", "Web Series")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Restricted unassigned project")
-                        .param("projectLanguage", "English")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long unassignedProjId = objectMapper.readTree(p2Res.getResponse().getContentAsString()).get("id").asLong();
+        long assignedProjId = seedCastingProject(studio, "hongkong " + suffix, "Movie",
+                "Action thriller in HK", "Hindi", "Pre-production", "Actor").getId();
+        long unassignedProjId = seedCastingProject(studio, "Coastal Mystery " + suffix, "Web Series",
+                "Restricted unassigned project", "English", "Pre-production", "Actor").getId();
 
         String memberLoginId = "deekshith." + suffix;
         MvcResult createRes = mockMvc.perform(post("/api/dashboard/ops/team")
@@ -1026,14 +977,14 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
                 .andExpect(status().isForbidden());
 
-        // Grant VENDOR_MODULE only -> Vendor Coordination opens while Event & Investor remain 403
+        // Even if legacy VENDOR_MODULE is set, direct Vendor Coordination remains blocked (403); Event Coordination opens on EVENT_MODULE
         mockMvc.perform(put("/api/dashboard/ops/team/" + memberId)
                         .session(companySession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissionsJson\":\"VIEW_APPLICATIONS,SHORTLIST_ARTISTS,VENDOR_MODULE\"}"))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors").session(memberSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(memberSession))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
@@ -1043,7 +994,7 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(put("/api/dashboard/ops/team/" + memberId)
                         .session(companySession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"permissionsJson\":\"VIEW_APPLICATIONS,VENDOR_MODULE,EVENT_MODULE,INVESTOR_MODULE\"}"))
+                        .content("{\"permissionsJson\":\"VIEW_APPLICATIONS,EVENT_MODULE,INVESTOR_MODULE\"}"))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(memberSession))
                 .andExpect(status().isOk());
@@ -1109,11 +1060,24 @@ class CompleteCastingDashboardWorkflowTest {
         vProf.setProfileVisible(true);
         categoryVendorProfileRepository.save(vProf);
 
+        UserAccount orgOwner = new UserAccount("Bridge Organizer " + suffix, "org-bridge-" + suffix + "@example.org", "Secret123!", UserRole.EVENT_MANAGEMENT);
+        orgOwner.setOrganizationName("Bridge Events " + suffix);
+        orgOwner.setVerificationStatus(VerificationStatus.APPROVED);
+        orgOwner.setCity("Bengaluru");
+        orgOwner = userAccountRepository.save(orgOwner);
+        MockHttpSession orgSession = loginJson(mockMvc, "/api/auth/events/login", orgOwner.getEmail());
+
         MockHttpSession vendorSession = loginJson(mockMvc, "/api/auth/vendors/login", vendorOwner.getEmail());
 
-        // Casting sends enquiry to service vendor
-        MvcResult enqRes = mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + vendorOwner.getId())
+        // Direct Casting -> Service Vendor enquiry is blocked (403); Event Organizer sends enquiry
+        mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + vendorOwner.getId())
                         .session(companySession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventName\":\"Feature Shoot " + suffix + "\",\"eventDate\":\"" + LocalDate.now().plusDays(14) + "\",\"requirements\":\"Blocked direct\"}"))
+                .andExpect(status().isForbidden());
+
+        MvcResult enqRes = mockMvc.perform(post("/api/organizer/service-vendors/" + vendorOwner.getId() + "/enquiries")
+                        .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"eventName\":\"Feature Shoot " + suffix + "\",\"eventDate\":\"" + LocalDate.now().plusDays(14) + "\",\"requirements\":\"ARRI Alexa + lenses\",\"expectedBudget\":20000}"))
                 .andExpect(status().isCreated())
@@ -1124,15 +1088,15 @@ class CompleteCastingDashboardWorkflowTest {
         MvcResult qRes = mockMvc.perform(post("/api/category-vendors/quotations")
                         .session(vendorSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookingId\":" + bookingId + ",\"customerName\":\"" + studio.getCompanyName() + "\",\"customerEmail\":\"" + studio.getCompanyEmail() + "\",\"serviceName\":\"MM camera\",\"quantity\":1,\"unitPrice\":20000,\"taxAmount\":0,\"advanceAmount\":5000,\"validUntil\":\"" + LocalDate.now().plusDays(7) + "\",\"notes\":\"25% advance required\",\"status\":\"SENT\"}"))
+                        .content("{\"bookingId\":" + bookingId + ",\"customerName\":\"" + orgOwner.getOrganizationName() + "\",\"customerEmail\":\"" + orgOwner.getEmail() + "\",\"serviceName\":\"MM camera\",\"quantity\":1,\"unitPrice\":20000,\"taxAmount\":0,\"advanceAmount\":5000,\"validUntil\":\"" + LocalDate.now().plusDays(7) + "\",\"notes\":\"25% advance required\",\"status\":\"SENT\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.advanceRequired").value(5000))
                 .andReturn();
         long quotationId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 1. Casting places quotation on HOLD
-        mockMvc.perform(post("/api/dashboard/vendor-coordination/quotations/" + quotationId + "/respond")
-                        .session(companySession)
+        // 1. Event Organizer places quotation on HOLD
+        mockMvc.perform(post("/api/organizer/service-vendors/quotations/" + quotationId + "/respond")
+                        .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"HOLD\",\"note\":\"Holding dates until schedule lock\"}"))
                 .andExpect(status().isOk())
@@ -1146,9 +1110,9 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + bookingId + " && @.source=='CATEGORY_BOOKING')].status").value("ON_HOLD"));
 
-        // 2. Casting confirms & pays ₹5,000 advance
-        mockMvc.perform(post("/api/dashboard/vendor-coordination/quotations/" + quotationId + "/respond")
-                        .session(companySession)
+        // 2. Event Organizer confirms & pays ₹5,000 advance
+        mockMvc.perform(post("/api/organizer/service-vendors/quotations/" + quotationId + "/respond")
+                        .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"CONFIRM_AND_PAY\",\"advancePaidAmount\":5000,\"paymentMethod\":\"UPI\",\"note\":\"Advance released\"}"))
                 .andExpect(status().isOk())
@@ -1165,23 +1129,26 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + quotationId + ")].paymentStatus").value("PARTIALLY_PAID"));
 
-        // 3. Verify Razorpay public config & Casting Company transaction endpoint
+        // 3. Verify Razorpay public config & transaction endpoint
         mockMvc.perform(get("/api/payments/config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.configured").value(true));
-        mockMvc.perform(get("/api/payments/my").session(companySession))
+        mockMvc.perform(get("/api/payments/my").session(orgSession))
                 .andExpect(status().isOk());
 
-        // 4. Casting pays remaining ₹15,000 balance via Razorpay reference
-        mockMvc.perform(post("/api/dashboard/vendor-coordination/quotations/" + quotationId + "/respond")
-                        .session(companySession)
+        // 4. Event Organizer pays remaining ₹15,000 balance via Razorpay reference
+        mockMvc.perform(post("/api/organizer/service-vendors/quotations/" + quotationId + "/respond")
+                        .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"CONFIRM_AND_PAY\",\"advancePaidAmount\":15000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_999111\",\"note\":\"Final balance settled\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paidAmount").value(20000))
                 .andExpect(jsonPath("$.paymentStatus").value("PAID"));
 
-        mockMvc.perform(get("/api/dashboard/vendor-coordination/payments").session(companySession))
+        mockMvc.perform(get("/api/platform/payments")
+                        .param("relatedModule", "CATEGORY_VENDOR_BOOKING")
+                        .param("relatedRecordId", String.valueOf(bookingId))
+                        .session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.relatedRecordId==" + bookingId + ")].paymentMethod").value("RAZORPAY"));
     }
@@ -1229,19 +1196,8 @@ class CompleteCastingDashboardWorkflowTest {
         ArtistProfile artist = artistProfileRepository.findByEmailIgnoreCase(actorUser.getEmail()).orElseThrow();
         MockHttpSession actorSession = loginJson(mockMvc, "/api/auth/actors/login", actorUser.getEmail());
 
-        MvcResult projRes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castSession)
-                        .param("projectTitle", "Silver Horizon " + suffix)
-                        .param("projectType", "Movie")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Feature drama")
-                        .param("projectLanguage", "Hindi")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long projectId = objectMapper.readTree(projRes.getResponse().getContentAsString()).get("id").asLong();
+        long projectId = seedCastingProject(studio, "Silver Horizon " + suffix, "Movie",
+                "Feature drama", "Hindi", "Pre-production", "Actor").getId();
 
         // 0. Professional blocks 2026-09-02 on calendar; Studio checks artist calendar before issuing agreement
         mockMvc.perform(put("/api/professional/availability")
@@ -1366,6 +1322,30 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(jsonPath("$.summary.bySource.EVENTS").exists())
                 .andExpect(jsonPath("$.summary.bySource.BRANDS").exists())
                 .andExpect(jsonPath("$.payments[?(@.source=='MOVIES')].paidAmount").value(50000));
+    }
+
+    private CastingProject seedCastingProject(
+            CastingCompany studio,
+            String title,
+            String type,
+            String details,
+            String language,
+            String stage,
+            String targetCategory
+    ) {
+        CastingProject p = new CastingProject();
+        p.setCompanyId(studio.getId());
+        p.setProjectTitle(title);
+        p.setProjectType(type);
+        p.setProductionHouseName(studio.getCompanyName());
+        p.setCastingCompanyName(studio.getCompanyName());
+        p.setProjectDetails(details);
+        p.setProjectLanguage(language);
+        p.setProjectStage(stage);
+        p.setTargetCategory(targetCategory);
+        p.setProjectSource("FACE_REQUEST");
+        p.setStatus("ACTIVE");
+        return castingProjectRepository.save(p);
     }
 
     private MockHttpSession loginJson(MockMvc mockMvc, String url, String email) throws Exception {

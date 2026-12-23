@@ -426,7 +426,7 @@ class ProductionHouseFaceRequestWorkflowTest {
         mockMvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dash-view\"")))
-                .andExpect(content().string(containsString("ew-face-requests.js?v=5")));
+                .andExpect(content().string(containsString("ew-face-requests.js?v=6")));
         mockMvc.perform(get("/js/ew-face-requests.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("getElementById('dash-view')")))

@@ -58,6 +58,7 @@ class FaceRequestEndToEndCastingCallAndBookingTest {
     @Autowired private UserAccountRepository userAccountRepository;
     @Autowired private ProductionHouseRepository productionHouseRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
+    @Autowired private FaceRequestRepository faceRequestRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
     @Autowired private ArtistProfileRepository artistProfileRepository;
     @Autowired private ProfessionalVideoRepository professionalVideoRepository;
@@ -235,6 +236,9 @@ class FaceRequestEndToEndCastingCallAndBookingTest {
         JsonNode frNode = objectMapper.readTree(createRes.getResponse().getContentAsString()).get(0);
         Long frId = frNode.get("id").asLong();
         Long charId = frNode.get("characters").get(0).get("id").asLong();
+        FaceRequest frEntity = faceRequestRepository.findById(frId).orElseThrow();
+        frEntity.setPaymentModel("LEGACY_ESCROW");
+        faceRequestRepository.save(frEntity);
 
         // Before Accepting (SENT): no linked CastingProject created yet; auditionRequestProjects is empty!
         mockMvc.perform(get("/api/dashboard/projects").session(ccSession).param("filter", "FACE_REQUEST"))

@@ -317,9 +317,12 @@ public class EventOrganizerController {
     }
 
     @PostMapping("/events/{id}/passes/publish")
-    public Map<String, Object> publishEventPasses(@PathVariable("id") Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
-        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
-        return eventService.publishEventPasses(org, id, body);
+    public Map<String, Object> publishEventPasses(@PathVariable("id") Long id, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
+        sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Organizer Passes workflow is disabled."
+        );
     }
 
     @DeleteMapping("/events/{id}")

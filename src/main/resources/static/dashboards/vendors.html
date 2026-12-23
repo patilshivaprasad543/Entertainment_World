@@ -613,8 +613,6 @@
                     <div class="kpi-card"><span>Pending Bookings</span><strong id="kpi-pending-bookings">0</strong></div>
                     <div class="kpi-card"><span>Available Venues</span><strong id="kpi-available-venues">0</strong></div>
                     <div class="kpi-card"><span>Current Plan</span><strong id="kpi-current-plan">FREE</strong></div>
-                    <div class="kpi-card" style="cursor:pointer;" data-jump="casting-requests"><span>Casting Requests</span><strong id="kpi-casting-requests">0</strong></div>
-                    <div class="kpi-card" style="cursor:pointer;" data-jump="production-requests"><span>Production Requests</span><strong id="kpi-production-requests">0</strong></div>
                 </div>
 
                 <!-- Unified Multi-Category Vendor Dashboard -->
@@ -1143,28 +1141,6 @@
                 <div id="ew-social-root"></div>
             </section>
 
-            <!-- 16. CASTING STUDIOS & MOVIES -->
-            <section id="view-casting-studios" class="view-section" hidden>
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <div><h2>Casting Studios, Movies &amp; Requirements</h2><span class="brand-subtitle">View verified casting studio profiles, uploaded movies/reels, and active shooting requirements</span></div>
-                        <button type="button" id="ven-studio-refresh" class="btn-sm btn-secondary">Refresh</button>
-                    </div>
-                    <div class="btn-row" style="margin-bottom:1rem;">
-                        <input type="search" id="ven-studio-search" placeholder="Search casting studio, city, movie, reel, or casting call..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #d6d0c4;">
-                    </div>
-                    <div id="ven-casting-studios-list"></div>
-                </div>
-            </section>
-
-            <section id="view-casting-requests" class="view-section" hidden>
-                <div id="mc-casting-requests-root"></div>
-            </section>
-
-            <section id="view-production-requests" class="view-section" hidden>
-                <div id="mc-production-requests-root"></div>
-            </section>
-
             <!-- 17. BRAND CAMPAIGNS & SPONSORSHIPS -->
             <section id="view-brand-campaigns" class="view-section" hidden>
                 <div id="brand-pitch-root"></div>
@@ -1186,7 +1162,6 @@
                         <button type="button" id="mc-cat-open-add-listing" class="vp-btn-primary">+ Add Listing</button>
                     </div>
                 </div>
-                <div id="mc-inv-alerts" style="margin-bottom:14px;"></div>
                 <div class="vp-panel-card" style="margin-bottom:16px;">
                     <div class="vp-panel-head">
                         <h3>Category Profile &amp; Business Details</h3>
@@ -1516,10 +1491,7 @@
                 <button type="button" class="nav-item ew-nav-item" data-view="agreements"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span>Agreements &amp; E-Sign</span></button>
                 <button type="button" class="nav-item ew-nav-item" data-view="availability"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span>Availability Calendar</span></button>
 
-                <div class="ew-nav-group-label">Casting &amp; Brands</div>
-                <button type="button" class="nav-item ew-nav-item" data-view="casting-studios"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span>Casting Studios &amp; Reels</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="casting-requests"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>Casting Requests</span><span id="ven-casting-req-badge" class="ew-nav-badge" hidden>0</span></button>
-                <button type="button" class="nav-item ew-nav-item" data-view="production-requests"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span>Production Requests</span><span id="ven-prod-req-badge" class="ew-nav-badge" hidden>0</span></button>
+                <div class="ew-nav-group-label">Brands &amp; Showcases</div>
                 <button type="button" class="nav-item ew-nav-item" data-view="brand-campaigns"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span>Brand Campaigns</span></button>
                 <button type="button" class="nav-item ew-nav-item" data-view="event-showcases"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span>Event Showcases</span></button>
 
@@ -1571,7 +1543,6 @@
     <script src="/js/ew-invoice-pdf.js?v=1"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
     <script src="/js/subscription-widget.js?v=6"></script>
-    <script src="/js/casting-showcase-widget.js?v=4"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
     <script src="/js/vendor-dashboard.js?v=24"></script>
     <script src="/js/vendor-category-management.js?v=13"></script>
@@ -1597,5 +1568,7 @@
 })();
 </script>
 <script src="/js/ew-logo-lightbox.js?v=3"></script>
+<script src="/js/offer-poster-card.js?v=2"></script>
+<script src="/js/deals-for-you.js?v=5"></script>
 </body>
 </html>

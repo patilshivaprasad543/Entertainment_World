@@ -81,8 +81,6 @@
         if (view === 'analytics') loadAnalytics('30d');
         if (view === 'team') loadTeam();
         if (view === 'settings') loadNotifications();
-        if (view === 'casting-studios') loadVendorCastingStudios(true);
-        if (view === 'casting-requests' || view === 'production-requests') window.EWMCRenderRequesterView?.(view);
         if (view === 'vendor-categories') loadVendorCategories();
     }
 
@@ -208,10 +206,6 @@
             document.getElementById('kpi-total-revenue').textContent = `₹${Number(d.totalRevenue || 0).toLocaleString('en-IN')}`;
             document.getElementById('kpi-available-venues').textContent = d.availableVenues;
             document.getElementById('kpi-current-plan').textContent = d.planLimits?.tier || 'FREE';
-            const kCastReq = document.getElementById('kpi-casting-requests');
-            if (kCastReq) kCastReq.textContent = d.castingRequestsCount ?? 0;
-            const kProdReq = document.getElementById('kpi-production-requests');
-            if (kProdReq) kProdReq.textContent = d.productionRequestsCount ?? 0;
 
             const enqBadge = document.getElementById('enq-badge');
             if (enqBadge) {
@@ -253,30 +247,10 @@
 
             if (document.getElementById('ov-revenue-chart')) renderBarChart('ov-revenue-chart', d.monthlyRevenueChart, 'month', 'revenue', '₹');
             if (document.getElementById('ov-performance-chart')) renderBarChart('ov-performance-chart', d.venuePerformanceChart, 'venueName', 'bookings');
-            loadVendorCastingStudiosOverview();
         } catch (err) {
             notify(err.message, 'error');
         }
     }
-
-    function loadVendorCastingStudiosOverview() {
-        const box = document.getElementById('ov-ven-casting-studios');
-        if (box && window.EWCastingShowcase) {
-            window.EWCastingShowcase.renderStudiosGrid(box, { limit: 3, forceRefresh: true });
-        }
-    }
-
-    function loadVendorCastingStudios(forceRefresh = false) {
-        const box = document.getElementById('ven-casting-studios-list');
-        if (box && window.EWCastingShowcase) {
-            window.EWCastingShowcase.renderStudiosGrid(box, {
-                forceRefresh,
-                searchQuery: document.getElementById('ven-studio-search')?.value || ''
-            });
-        }
-    }
-    document.getElementById('ven-studio-refresh')?.addEventListener('click', () => loadVendorCastingStudios(true));
-    document.getElementById('ven-studio-search')?.addEventListener('input', () => loadVendorCastingStudios(false));
 
     // ==================== 2. PROFILE ====================
     async function loadProfile() {
@@ -720,7 +694,7 @@
         const info = v?.customerUpdateInfo || {};
         const formats = ['WhatsApp Quote / Brief', 'Email Rate Card', 'Production Checklist'];
         openModal(`Update Venue Info — ${v.venueName}`, `
-            <p class="brand-subtitle" style="margin-top:0;">Share detailed space, generator/AV, parking, security, and booking terms. Immediately reflected in Casting Company &amp; Client dashboards.</p>
+            <p class="brand-subtitle" style="margin-top:0;">Share detailed space, generator/AV, parking, security, and booking terms. Immediately reflected in Event Organizer &amp; Client dashboards.</p>
             <form id="vn-ci-modal-form" class="form-grid" style="gap:10px;">
                 <div class="field-group"><label for="mvni-name-type">Venue / Stage Name &amp; Type</label><input type="text" id="mvni-name-type" value="${esc(info.serviceOrVenueNameType || `${v.venueName} (${v.venueType || ''})`)}"></div>
                 <div class="field-group"><label for="mvni-hours">Availability &amp; Shift Hours</label><input type="text" id="mvni-hours" value="${esc(info.availabilityAndHours || '')}" placeholder="e.g., 6:00 AM – 10:00 PM | 12-hr shift"></div>
@@ -1129,10 +1103,7 @@
 
     async function loadEnquiries() {
         try {
-            const [rows, studios] = await Promise.all([
-                api('/api/vendor/enquiries?requesterRole=GENERAL'),
-                (window.EWCastingShowcase ? window.EWCastingShowcase.fetchStudios(false).catch(() => []) : Promise.resolve([]))
-            ]);
+            const rows = await api('/api/vendor/enquiries?requesterRole=GENERAL');
             const tbody = document.getElementById('enquiries-tbody');
             if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">No booking enquiries yet.</td></tr>'; return; }
             tbody.innerHTML = '';
@@ -1142,32 +1113,20 @@
                 const canReview = !isClosed && st !== 'UNDER_REVIEW';
                 const canQuote = !isClosed;
                 const canReject = !isClosed;
-                const emailLower = String(e.customerEmail || '').trim().toLowerCase();
-                const studioMatch = (studios || []).find((s) =>
-                    String(s.companyEmail || '').trim().toLowerCase() === emailLower
-                    || String(s.companyName || '').trim().toLowerCase() === String(e.customerName || '').trim().toLowerCase());
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${esc(e.enquiryCode)}</strong>${e.requestingModule === 'CASTING' ? '<br><span class="module-tag">Casting Studio</span>' : ''}</td>
+                    <td><strong>${esc(e.enquiryCode)}</strong></td>
                     <td><strong>${esc(e.customerName)}</strong><br><small>${esc(e.customerEmail)}</small>${e.eventName ? `<br><small>🎬 ${esc(e.eventName)}</small>` : ''}</td>
                     <td>${esc(e.venueName)}</td>
                     <td>${esc(e.eventDate)}${e.eventEndDate ? ` → ${esc(e.eventEndDate)}` : ''}<br><small>${esc(e.eventType)}</small>${e.meetingScheduledAt ? `<br><small>📅 Recce/Meet: ${esc(e.meetingScheduledAt.replace('T', ' ').slice(0, 16))}</small>` : ''}${e.meetingLinkOrPlace ? `<br><small>🔗 ${formatLinkInline(e.meetingLinkOrPlace)}</small>` : ''}${e.message ? `<br><small style="color:#475569;">Note: ${esc(e.message)}</small>` : ''}</td>
                     <td>${e.guestCount || '-'} guests<br><small>₹${Number(e.budget || 0).toLocaleString('en-IN')}</small></td>
                     <td><span class="pill">${esc(e.status)}</span></td>
                     <td class="btn-row">
-                        ${studioMatch ? `<button type="button" class="btn-sm btn-secondary e-company">Explore Company →</button>` : ''}
                         <button type="button" class="btn-sm btn-secondary e-rev" ${canReview ? '' : 'disabled'}>${st === 'UNDER_REVIEW' ? 'Reviewed' : 'Review'}</button>
                         <button type="button" class="btn-sm btn-primary e-qtn" ${canQuote ? '' : 'disabled'}>${st === 'QUOTATION_SENT' ? 'Quote Sent' : 'Send Quotation'}</button>
                         <button type="button" class="btn-sm btn-danger e-rej" ${canReject ? '' : 'disabled'}>${st === 'REJECTED' ? 'Rejected' : 'Reject'}</button>
                     </td>
                 `;
-                if (studioMatch) {
-                    tr.querySelector('.e-company')?.addEventListener('click', () => {
-                        if (window.EWCastingShowcase?.openStudioProfileById) {
-                            window.EWCastingShowcase.openStudioProfileById(studioMatch.id);
-                        }
-                    });
-                }
                 const lockRowBtns = (busy) => tr.querySelectorAll('button').forEach((b) => { b.disabled = busy; });
                 tr.querySelector('.e-rev').addEventListener('click', async () => {
                     if (!canReview) return;

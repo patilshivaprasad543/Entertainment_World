@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -229,7 +230,7 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andExpect(status().isCreated()).andReturn();
         long venueId = objectMapper.readTree(venRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 6. Server-side block: unapproved PH cannot send Event / Vendor / Venue requests (403)
+        // 6. Server-side block: unapproved PH cannot send Event requests (403), and direct PH/Casting -> Vendor endpoints are blocked (403)
         mockMvc.perform(post("/api/production-house/event-coordination/requests").session(pendingPhSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + phProjId + ",\"eventManagerUserId\":" + organizer.getId() + ",\"eventId\":" + orgEventId + ",\"requestType\":\"VENUE_ARRANGEMENT\",\"title\":\"Blocked\"}"))
@@ -243,17 +244,33 @@ class ProductionHouseCoordinationAndSeparationTest {
                         .content("{\"projectId\":" + phProjId + ",\"eventDate\":\"" + shootDate1 + "\",\"message\":\"Blocked\"}"))
                 .andExpect(status().isForbidden());
 
-        // Showcase directory hides unapproved PH and shows ONLY approved PH with "Verified Production Company"
+        // Vendor access to Casting Studio & Production Company showcases is blocked (403); Event Organizer retains showcase directory
         mockMvc.perform(get("/api/workflow/production-companies").session(vndSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/production-companies/" + approvedPhId).session(vndSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/casting-studios").session(vndSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/casting-studios/" + cc.getId()).session(vndSession))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/workflow/production-companies").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + approvedPhId + ")].verifiedBadgeText").value("Verified Production Company"))
                 .andExpect(jsonPath("$[?(@.companyName=='PendingPH Pictures " + suffix + "')]").isEmpty());
-
-        // Shared Vendor & Venue directories expose identical vendor/venue to both PH and Casting
-        mockMvc.perform(get("/api/production-house/vendor-coordination/venues").session(phSession))
+        mockMvc.perform(get("/api/workflow/casting-studios").session(orgSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + venueId + ")]").isNotEmpty());
+                .andExpect(jsonPath("$[?(@.id==" + cc.getId() + ")]").isNotEmpty());
+        mockMvc.perform(get("/api/workflow/casting-studios/" + cc.getId()).session(orgSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(cc.getId()));
+
+        // Direct Vendor & Venue coordination endpoints remain blocked (403) even for approved PH & Casting; Event Organizer retains Venue search
+        mockMvc.perform(get("/api/production-house/vendor-coordination/venues").session(phSession))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/dashboard/vendor-coordination/venues").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/organizer/venues/search").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + venueId + ")]").isNotEmpty());
 
@@ -377,145 +394,128 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andReturn();
         assertTrue(new String(evtReceiptRes.getResponse().getContentAsByteArray(), StandardCharsets.US_ASCII).startsWith("%PDF"));
 
-        // 8. Vendor & Venue Coordination: PH vs Casting separate enquiries + strict Vendor isolation
-        MvcResult phSvcBkRes = mockMvc.perform(post("/api/production-house/vendor-coordination/enquiries/" + vendor.getId()).session(phSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + phProjId + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate1 + "\",\"endDate\":\"" + shootDate2 + "\",\"expectedBudget\":50000,\"requirements\":\"PH camera rig\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("PRODUCTION_HOUSE"))
-                .andExpect(jsonPath("$.requesterTypeLabel").value("Production Company"))
-                .andExpect(jsonPath("$.requesterVerifiedBadge").value("Verified Production Company"))
-                .andReturn();
-        long phSvcBkId = objectMapper.readTree(phSvcBkRes.getResponse().getContentAsString()).get("id").asLong();
-
-        MvcResult castSvcBkRes = mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + vendor.getId()).session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + cp.getId() + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + LocalDate.now().plusDays(25) + "\",\"endDate\":\"" + LocalDate.now().plusDays(26) + "\",\"expectedBudget\":40000,\"requirements\":\"Casting camera rig\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("CASTING"))
-                .andReturn();
-        long castSvcBkId = objectMapper.readTree(castSvcBkRes.getResponse().getContentAsString()).get("id").asLong();
-
-        MvcResult phVenueEnqRes = mockMvc.perform(post("/api/production-house/vendor-coordination/venues/" + venueId + "/enquiries").session(phSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + phProjId + ",\"eventDate\":\"" + shootDate1 + "\",\"message\":\"PH soundstage shoot\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("PRODUCTION_HOUSE"))
-                .andExpect(jsonPath("$.requesterTypeLabel").value("Production Company"))
-                .andReturn();
-        long phVenueEnqId = objectMapper.readTree(phVenueEnqRes.getResponse().getContentAsString()).get("id").asLong();
-
-        MvcResult castVenueEnqRes = mockMvc.perform(post("/api/dashboard/vendor-coordination/venues/" + venueId + "/enquiries").session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + cp.getId() + ",\"eventDate\":\"" + LocalDate.now().plusDays(27) + "\",\"message\":\"Casting soundstage shoot\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("CASTING"))
-                .andReturn();
-        long castVenueEnqId = objectMapper.readTree(castVenueEnqRes.getResponse().getContentAsString()).get("id").asLong();
-
-        // Tenant isolation: PH sees only PH bookings/enquiries; Casting sees only Casting bookings/enquiries
+        // 8. Direct PH & Casting <-> Vendor coordination blocked (403); Event Organizer <-> Vendor coordination works cleanly
+        mockMvc.perform(get("/api/production-house/vendor-coordination/vendors"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/production-house/vendor-coordination/vendors").session(phSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/production-house/vendor-coordination/services").session(phSession))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/production-house/vendor-coordination/bookings").session(phSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + phSvcBkId + ")]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.id==" + castSvcBkId + ")]").isEmpty());
-        mockMvc.perform(get("/api/dashboard/vendor-coordination/bookings").session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + castSvcBkId + ")]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.id==" + phSvcBkId + ")]").isEmpty());
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/production-house/vendor-coordination/quotations").session(phSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/production-house/vendor-coordination/payments").session(phSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/production-house/vendor-coordination/enquiries/" + vendor.getId()).session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + phProjId + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate1 + "\",\"requirements\":\"Blocked direct PH enquiry\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/production-house/vendor-coordination/venues/" + venueId + "/enquiries").session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + phProjId + ",\"eventDate\":\"" + shootDate1 + "\",\"message\":\"Blocked direct PH venue enquiry\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/production-house/vendor-coordination/quotations/1/respond").session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"ACCEPT\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/production-house/vendor-coordination/payments/1/pay").session(phSession)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"paidAmount\":100}"))
+                .andExpect(status().isForbidden());
 
-        // Vendor Dashboard home counts + strict requesterRole separation across Enquiries and Bookings
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/services").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/bookings").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/quotations").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/dashboard/vendor-coordination/payments").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dashboard/vendor-coordination/enquiries/" + vendor.getId()).session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + cp.getId() + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + LocalDate.now().plusDays(25) + "\",\"requirements\":\"Blocked direct Casting enquiry\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dashboard/vendor-coordination/venues/" + venueId + "/enquiries").session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + cp.getId() + ",\"eventDate\":\"" + LocalDate.now().plusDays(27) + "\",\"message\":\"Blocked direct Casting venue enquiry\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dashboard/vendor-coordination/quotations/1/respond").session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"ACCEPT\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dashboard/vendor-coordination/payments/1/pay").session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"paidAmount\":100}"))
+                .andExpect(status().isForbidden());
+
+        // Event Organizer acts as bridge to Vendor & Venue (201 Created)
+        MvcResult orgSvcBkRes = mockMvc.perform(post("/api/organizer/service-vendors/" + vendor.getId() + "/enquiries").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventId\":" + orgEventId + ",\"serviceItemId\":" + serviceId + ",\"eventDate\":\"" + shootDate1 + "\",\"endDate\":\"" + shootDate2 + "\",\"expectedBudget\":50000,\"requirements\":\"Organizer camera rig for PH Gala\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.requestingModule").value("EVENT_MANAGEMENT"))
+                .andReturn();
+        long orgSvcBkId = objectMapper.readTree(orgSvcBkRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult orgVenueEnqRes = mockMvc.perform(post("/api/organizer/venues/" + venueId + "/enquiries").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventId\":" + orgEventId + ",\"eventDate\":\"" + shootDate1 + "\",\"message\":\"Organizer soundstage booking\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.requestingModule").value("EVENT_MANAGEMENT"))
+                .andReturn();
+        long orgVenueEnqId = objectMapper.readTree(orgVenueEnqRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Vendor Dashboard home counts show zero direct Casting/Production requests; Event Organizer requests appear under GENERAL
         mockMvc.perform(get("/api/vendor/dashboard").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.castingRequestsCount").value(2))
-                .andExpect(jsonPath("$.productionRequestsCount").value(2));
+                .andExpect(jsonPath("$.castingRequestsCount").value(0))
+                .andExpect(jsonPath("$.productionRequestsCount").value(0));
         mockMvc.perform(get("/api/vendor/multi/overview").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.castingRequestsCount").value(2))
-                .andExpect(jsonPath("$.productionRequestsCount").value(2));
+                .andExpect(jsonPath("$.castingRequestsCount").value(0))
+                .andExpect(jsonPath("$.productionRequestsCount").value(0));
 
         mockMvc.perform(get("/api/vendor/enquiries").param("requesterRole", "CASTING").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(castVenueEnqId))
-                .andExpect(jsonPath("$[0].requesterTypeLabel").value("Casting Company"));
+                .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(get("/api/vendor/enquiries").param("requesterRole", "PRODUCTION_HOUSE").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(phVenueEnqId))
-                .andExpect(jsonPath("$[0].requesterTypeLabel").value("Production Company"))
-                .andExpect(jsonPath("$[0].requesterVerifiedBadge").value("Verified Production Company"));
+                .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(get("/api/vendor/enquiries").param("requesterRole", "GENERAL").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.requestingModule=='PRODUCTION_HOUSE')]").isEmpty());
+                .andExpect(jsonPath("$[?(@.id==" + orgVenueEnqId + ")]").isNotEmpty());
 
-        mockMvc.perform(get("/api/vendor/multi/bookings").param("requesterRole", "CASTING").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(castSvcBkId));
-        mockMvc.perform(get("/api/vendor/multi/bookings").param("requesterRole", "PRODUCTION_HOUSE").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(phSvcBkId))
-                .andExpect(jsonPath("$[0].requesterVerifiedBadge").value("Verified Production Company"));
         mockMvc.perform(get("/api/vendor/multi/bookings").param("requesterRole", "GENERAL").session(vndSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.requestingModule=='PRODUCTION_HOUSE')]").isEmpty());
+                .andExpect(jsonPath("$[?(@.id==" + orgSvcBkId + ")]").isNotEmpty());
 
-        // Full Vendor Quote -> PH Accept -> Pay -> Status COMPLETED -> Invoice PDF -> Transaction History
+        // Full Vendor Quote -> Event Organizer Accept & Pay -> Status COMPLETED -> Invoice PDF
         MvcResult svcQuoteRes = mockMvc.perform(post("/api/category-vendors/quotations").session(vndSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookingId\":" + phSvcBkId + ",\"customerName\":\"ApexPH Pictures " + suffix + "\",\"customerEmail\":\"" + approvedPhEmail + "\",\"serviceName\":\"RED Cinema Unit\",\"quantity\":1,\"unitPrice\":50000,\"taxAmount\":1500,\"advanceAmount\":15000,\"validUntil\":\"" + LocalDate.now().plusDays(7) + "\",\"status\":\"SENT\"}"))
+                        .content("{\"bookingId\":" + orgSvcBkId + ",\"customerName\":\"Grand Cinema Events " + suffix + "\",\"customerEmail\":\"" + organizer.getEmail() + "\",\"serviceName\":\"RED Cinema Unit\",\"quantity\":1,\"unitPrice\":50000,\"taxAmount\":1500,\"advanceAmount\":15000,\"validUntil\":\"" + LocalDate.now().plusDays(7) + "\",\"status\":\"SENT\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("PRODUCTION_HOUSE"))
                 .andReturn();
         long svcQuoteId = objectMapper.readTree(svcQuoteRes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/vendor/multi/quotations").param("requesterRole", "PRODUCTION_HOUSE").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + svcQuoteId + ")]").isNotEmpty());
-        mockMvc.perform(get("/api/vendor/multi/quotations").param("requesterRole", "CASTING").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + svcQuoteId + ")]").isEmpty());
-
-        // Production House accepts quote & pays via vendor coordination payment flow
-        mockMvc.perform(post("/api/production-house/vendor-coordination/quotations/" + svcQuoteId + "/respond").session(phSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"ACCEPT\"}"))
-                .andExpect(status().isOk());
-
-        MvcResult phPayListRes = mockMvc.perform(get("/api/production-house/vendor-coordination/payments").session(phSession))
-                .andExpect(status().isOk())
-                .andReturn();
-        JsonNode phPays = objectMapper.readTree(phPayListRes.getResponse().getContentAsString());
-        assertTrue(phPays.isArray() && phPays.size() > 0, "Payment record must be generated on PH quote acceptance");
-        long payRecId = phPays.get(0).get("id").asLong();
-        BigDecimal totalPayAmt = phPays.get(0).get("totalAmount").decimalValue();
-
-        mockMvc.perform(post("/api/production-house/vendor-coordination/payments/" + payRecId + "/pay").session(phSession)
+        mockMvc.perform(post("/api/organizer/service-vendors/quotations/" + svcQuoteId + "/respond").session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"paidAmount\":" + totalPayAmt + ",\"paymentMethod\":\"UPI\",\"paymentStatus\":\"PAID\",\"transactionReference\":\"rzp_test_ph_vnd_" + suffix + "\"}"))
+                        .content("{\"action\":\"CONFIRM_AND_PAY\",\"advancePaidAmount\":51500,\"paymentMethod\":\"UPI\"}"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"))
                 .andExpect(jsonPath("$.paymentStatus").value("PAID"));
 
-        // Vendor updates delivery status to COMPLETED and creates PDF invoice scoped strictly to PRODUCTION_HOUSE
-        mockMvc.perform(patch("/api/vendor/multi/bookings/CATEGORY_BOOKING/" + phSvcBkId + "/status").session(vndSession)
+        mockMvc.perform(patch("/api/vendor/multi/bookings/CATEGORY_BOOKING/" + orgSvcBkId + "/status").session(vndSession)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"COMPLETED\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         MvcResult invCreateRes = mockMvc.perform(post("/api/category-vendors/invoices").session(vndSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookingId\":" + phSvcBkId + ",\"customerName\":\"ApexPH Pictures " + suffix + "\",\"customerEmail\":\"" + approvedPhEmail + "\",\"serviceName\":\"RED Cinema Unit\",\"subtotal\":50000,\"taxAmount\":1500,\"discount\":0,\"paidAmount\":" + totalPayAmt + "}"))
+                        .content("{\"bookingId\":" + orgSvcBkId + ",\"customerName\":\"Grand Cinema Events " + suffix + "\",\"customerEmail\":\"" + organizer.getEmail() + "\",\"serviceName\":\"RED Cinema Unit\",\"subtotal\":50000,\"taxAmount\":1500,\"discount\":0,\"paidAmount\":51500}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requestingModule").value("PRODUCTION_HOUSE"))
                 .andReturn();
         long invId = objectMapper.readTree(invCreateRes.getResponse().getContentAsString()).get("id").asLong();
-
-        mockMvc.perform(get("/api/category-vendors/invoices").param("requesterRole", "PRODUCTION_HOUSE").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + invId + ")]").isNotEmpty());
-        mockMvc.perform(get("/api/category-vendors/invoices").param("requesterRole", "CASTING").session(vndSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + invId + ")]").isEmpty());
 
         MvcResult invPdfRes = mockMvc.perform(get("/api/category-vendors/invoices/" + invId + "/pdf").session(vndSession))
                 .andExpect(status().isOk())
@@ -523,30 +523,34 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andReturn();
         assertTrue(new String(invPdfRes.getResponse().getContentAsByteArray(), StandardCharsets.US_ASCII).startsWith("%PDF"));
 
-        // Verify Vendor payment also surfaces in PH Transaction History
-        mockMvc.perform(get("/api/production-house/transactions").session(phSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[?(@.txKey=='PP-" + payRecId + "')]").isNotEmpty());
-
-        // 9. Verify Dashboard HTML pages include all new navigation & views cleanly
+        // 9. Verify Dashboard HTML pages enforce no direct PH/Casting <-> Vendor tabs while keeping Event Coordination intact
         mockMvc.perform(get("/dashboards/production-house.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-sec=\"event-coordination\"")))
-                .andExpect(content().string(containsString("data-sec=\"vendor-coordination\"")))
+                .andExpect(content().string(not(containsString("data-sec=\"vendor-coordination\""))))
                 .andExpect(content().string(containsString("ew-casting-modules.js")));
+        mockMvc.perform(get("/dashboard.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-sec=\"event-coordination\"")))
+                .andExpect(content().string(not(containsString("data-sec=\"vendor-coordination\""))));
         mockMvc.perform(get("/dashboards/events.html"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-view=\"casting-studios\"")))
+                .andExpect(content().string(containsString("id=\"view-casting-studios\"")))
                 .andExpect(content().string(containsString("data-view=\"production-requests\"")))
                 .andExpect(content().string(containsString("id=\"view-production-requests\"")))
                 .andExpect(content().string(containsString("id=\"k-casting-reqs\"")))
                 .andExpect(content().string(containsString("id=\"k-prod-reqs\"")));
         mockMvc.perform(get("/dashboards/vendors.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-view=\"casting-requests\"")))
-                .andExpect(content().string(containsString("data-view=\"production-requests\"")))
-                .andExpect(content().string(containsString("id=\"view-casting-requests\"")))
-                .andExpect(content().string(containsString("id=\"view-production-requests\"")))
-                .andExpect(content().string(containsString("id=\"kpi-casting-requests\"")))
-                .andExpect(content().string(containsString("id=\"kpi-production-requests\"")));
+                .andExpect(content().string(not(containsString("data-view=\"casting-studios\""))))
+                .andExpect(content().string(not(containsString("id=\"view-casting-studios\""))))
+                .andExpect(content().string(not(containsString("casting-showcase-widget.js"))))
+                .andExpect(content().string(not(containsString("data-view=\"casting-requests\""))))
+                .andExpect(content().string(not(containsString("data-view=\"production-requests\""))))
+                .andExpect(content().string(not(containsString("id=\"view-casting-requests\""))))
+                .andExpect(content().string(not(containsString("id=\"view-production-requests\""))))
+                .andExpect(content().string(not(containsString("id=\"kpi-casting-requests\""))))
+                .andExpect(content().string(not(containsString("id=\"kpi-production-requests\""))));
     }
 }

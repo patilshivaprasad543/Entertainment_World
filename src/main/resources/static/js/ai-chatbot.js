@@ -16,8 +16,8 @@
             href: '/unified-login.html',
             hasPlans: true,
             planKey: 'Professionals',
-            summary: 'One unified portal for Professionals, Creators & Audience — stream movies, book live event passes, build digital portfolios, apply to auditions, and pitch Brand campaigns.',
-            plans: '• **Professional Basic**: ₹0/mo — Profile, 5 portfolio uploads, trailers, promos & public event discovery\n• **Professional Premium**: ₹199/mo — 20 portfolio uploads, AI Portfolio Builder & analytics\n• **Professional Pro**: ₹399/mo — Priority passes, 50 portfolio uploads & AI Audition Practice'
+            summary: 'One unified portal for Professionals, Creators & Audience — stream movies, build digital portfolios, apply to auditions, and pitch Brand campaigns.',
+            plans: '• **Professional Basic**: ₹0/mo — Profile, 5 portfolio uploads, trailers & promos\n• **Professional Premium**: ₹199/mo — 20 portfolio uploads, AI Portfolio Builder & analytics\n• **Professional Pro**: ₹399/mo — 50 portfolio uploads & AI Audition Practice'
         },
         {
             name: 'Vendors Management',
@@ -32,7 +32,7 @@
             href: '/events-login.html',
             hasPlans: true,
             planKey: 'Event Management',
-            summary: 'Organize live shows, concerts & award nights, sell audience passes via Razorpay, book venues & talent, and pitch sponsorships to Brands.',
+            summary: 'Organize live shows, concerts & award nights, book venues & talent, and pitch sponsorships to Brands.',
             plans: '• **Event Management Basic**: ₹0/mo — 1 active event, basic professional/vendor search & booking requests\n• **Event Management Premium**: ₹799/mo — 5 active events, Event Team Builder, AI matching (20/mo), budget planner & 3 team accounts\n• **Event Management Pro**: ₹1,999/mo — 20 active events, AI matching (100/mo), detailed event reports & 10 team accounts'
         },
         {
@@ -135,14 +135,12 @@
             label: '🤝 Partners & Budget',
             keywords: ['event', 'vendor', 'coordination', 'schedule', 'shooting', 'budget'],
             reply: '**Production Partners, Scheduling & Budget:**\n'
-                + '1. **Event Coordination** — Coordinate premieres, launch events & live shows.\n'
-                + '2. **Vendor Coordination** — Book venues, studios, lighting, sound & gear.\n'
-                + '3. **Production Scheduling** — Plan shoot dates, call sheets & timelines.\n'
-                + '4. **Project Budget Mgmt** — Track production budgets and expenses.',
+                + '1. **Event Coordination** — Coordinate premieres, launch events, venues & setups through Event Organizers.\n'
+                + '2. **Production Scheduling** — Plan shoot dates, call sheets & timelines.\n'
+                + '3. **Project Budget Mgmt** — Track production budgets and expenses.',
             sec: 'event-coordination',
             pageLabel: 'Event Coordination →',
             extraPages: [
-                { sec: 'vendor-coordination', label: 'Vendor Coordination →' },
                 { sec: 'production-schedule', label: 'Production Scheduling →' },
                 { sec: 'budget', label: 'Project Budget Mgmt →' }
             ]
@@ -287,7 +285,7 @@
             label: '📅 Bookings & Calendar',
             keywords: ['booking', 'request', 'enquir', 'availab', 'calendar', 'date', 'block'],
             reply: '**Booking Requests, Bookings & Availability:**\n'
-                + '1. **Booking Requests** — Review incoming enquiries from Event Organizers, Casting Studios & Brands.\n'
+                + '1. **Booking Requests** — Review incoming enquiries from Event Organizers & Brands.\n'
                 + '2. **All Bookings** — Track confirmed, ongoing, and completed bookings across all categories.\n'
                 + '3. **Availability Calendar** — Block or open dates for your venues and equipment.',
             view: 'booking-requests',
@@ -353,18 +351,16 @@
 
     const EVENT_ACTIONS = [
         {
-            label: '📅 Events & Passes',
-            keywords: ['create event', 'manage event', 'organizer pass', 'passes', 'ticket', 'event post', 'posts', 'publish event'],
-            reply: '**Events, Posts & Organizer Passes:**\n'
+            label: '📅 Events & Posts',
+            keywords: ['create event', 'manage event', 'event post', 'posts', 'publish event'],
+            reply: '**Events & Posts:**\n'
                 + '1. **Create Event** — Set event title, category, date, city, budget & publish or save as draft.\n'
                 + '2. **Manage Events** — Edit, publish, and track all your events.\n'
-                + '3. **Organizer Passes** — Create ticket/pass tiers, set pricing & capacity, and monitor pass sales.\n'
-                + '4. **Event Posts** — Share announcements and updates on the event feed.',
+                + '3. **Event Posts** — Share announcements and updates on the event feed.',
             view: 'create-event',
             pageLabel: 'Create Event →',
             extraPages: [
                 { view: 'manage-events', label: 'Manage Events →' },
-                { view: 'organizer-passes', label: 'Organizer Passes →' },
                 { view: 'posts', label: 'Event Posts →' }
             ]
         },
@@ -1113,13 +1109,13 @@
         function getDashboardBotMeta() {
             if (isBrandDashboard()) return { title: 'Brand Workspace AI', status: 'Online \u2022 Workspace Assistant', welcome: 'Hi! Welcome to <strong>Brand Workspace</strong>. Ask me about Campaigns &amp; Direct Hire, Brand Promotions, Past Collaborators, Contracts, Logistics &amp; Seeding, Billing &amp; GST Invoices, or Analytics:' };
             if (isProfessionalDashboard()) return { title: 'Professional Support Bot', status: 'Online \u2022 Talent Assistant', welcome: 'Hi! Welcome to <strong>Professional Dashboard Support</strong>. Choose a guide below or ask about adding photos &amp; reels, connecting with casting/brand companies &amp; actors, movie contracts, or subscriptions:' };
-            if (isEventDashboard()) return { title: 'Event Management Bot', status: 'Online \u2022 Event Assistant', welcome: 'Hi! Welcome to <strong>Event Management Bot</strong>. Pick a module group below or ask about Events, Passes, Venues, Service Vendors, Talent, Casting, Brands, Team, Budget, Schedule, Payments, Reports, or Subscription:' };
+            if (isEventDashboard()) return { title: 'Event Management Bot', status: 'Online \u2022 Event Assistant', welcome: 'Hi! Welcome to <strong>Event Management Bot</strong>. Pick a module group below or ask about Events, Venues, Service Vendors, Talent, Casting, Brands, Team, Budget, Schedule, Payments, Reports, or Subscription:' };
             if (isServiceVendorDashboard()) return { title: 'Service Vendor Bot', status: 'Online \u2022 Service Vendor Assistant', welcome: 'Hi! Welcome to <strong>Service Vendor Dashboard</strong>. Ask me about listing production &amp; event services, managing bookings, quotations, or payouts:' };
             if (isVendorDashboard()) return { title: 'Vendor Support Bot', status: 'Online \u2022 Vendor Assistant', welcome: 'Hi! Welcome to <strong>Vendor Support Bot</strong>. Pick a module group below or ask about Listings, Business Profile, Locations, Bookings, Availability, Quotations, Brand Campaigns, Inventory, Team, Payments, Reviews, Analytics, or Subscription:' };
             if (isInvestorDashboard()) return { title: 'Investor Desk Bot', status: 'Online \u2022 Investor Assistant', welcome: 'Hi! Welcome to <strong>Investor Desk Bot</strong>. Pick a module below or ask about Requests &amp; Inbox, Project Marketplace, Deal Pipeline, Tranche Tracker, ROI Analytics, Team Access, Investment Models (Equity, Revenue Share, Co-Production, Debt), or Plans:' };
             if (isCastingDashboard()) return { title: 'Casting Studio Bot', status: 'Online \u2022 Casting Assistant', welcome: 'Hi! Welcome to <strong>Casting Studio Bot</strong>. Pick a module group below or ask about Movie Projects, Applications, Auditions, Shortlisting, Talent Search, Artist Agreements, Actors &amp; Payments, Event/Vendor Coordination, Scheduling, Budget, Investors, Movie Promotions, Reels Showcase, Comms, Team, Reports, or Packages:' };
             if (isAdminDashboard()) return { title: 'Admin Control AI', status: 'Online \u2022 Admin Assistant', welcome: 'Hi! Welcome to <strong>Admin Dashboard</strong>. Ask me about account verifications, portal approvals, announcements, commissions, or enquiries &amp; support:' };
-            if (isUsersDashboard()) return { title: 'Audience & Users AI', status: 'Online \u2022 User Assistant', welcome: 'Hi! Welcome to <strong>Users Dashboard</strong>. Ask me about streaming movies &amp; trailers, Brand Promotional Videos, booking event passes, or your wishlist:' };
+            if (isUsersDashboard()) return { title: 'Audience & Users AI', status: 'Online \u2022 User Assistant', welcome: 'Hi! Welcome to <strong>Users Dashboard</strong>. Ask me about streaming movies &amp; trailers, Brand Promotional Videos, event enquiries, or your wishlist:' };
             if (isInfluencerDashboard()) return { title: 'Influencer Studio AI', status: 'Online \u2022 Influencer Assistant', welcome: 'Hi! Welcome to <strong>Influencer Dashboard</strong>. Ask me about brand campaign pitches, Influencer Team squads, deliverables, or Razorpay payouts:' };
             return { title: 'Entertainment World AI', status: 'Online \u2022 Smart Assistant', welcome: 'Hi! Welcome to <strong>Entertainment World</strong>. Choose <strong>Services</strong>, <strong>About</strong>, <strong>Plans</strong>, or <strong>Sign Up</strong> below:' };
         }
@@ -1153,7 +1149,6 @@
                 return [
                     { label: '📊 Summary', prompt: 'Give me a summary of my Event Management workspace' },
                     { label: '🎪 Events', prompt: 'Show my created events and how to manage them' },
-                    { label: '🎟️ Passes', prompt: 'How do audience passes and Razorpay ticket sales work?' },
                     { label: '📩 Enquiries', prompt: 'Show my pending Client and Brand Enquiries' },
                     { label: '🏆 Sponsors', prompt: 'How do I pitch Event Sponsorships to Brands?' },
                     { label: '🏟️ Venues', prompt: 'How do I book shooting venues and Service Vendors?' },
@@ -1210,7 +1205,6 @@
                 return [
                     { label: '🎬 Movies', prompt: 'How do I stream movies and trailers?' },
                     { label: '📣 Promos', prompt: 'Where can I watch Brand Promotional Videos?' },
-                    { label: '🎟️ Events', prompt: 'How do I book live event passes?' },
                     { label: '❤️ Wishlist', prompt: 'How do I manage my Wishlist and followed stars?' },
                     { label: '⭐ Plans', prompt: 'What are the User subscription plans?' }
                 ];
@@ -1298,10 +1292,10 @@
                     text: '**About Entertainment World**\nEntertainment World connects India\'s entertainment ecosystem across 7 collaborative dashboards:\n'
                         + '• **Professionals**: Build portfolios, upload showreels, apply to auditions & pitch to Brands.\n'
                         + '• **Vendors Management**: List venues, studios & production gear, and send quotations.\n'
-                        + '• **Event Management**: Organize live shows, sell event passes & pitch brand sponsorships.\n'
+                        + '• **Event Management**: Organize live shows, book venues & pitch brand sponsorships.\n'
                         + '• **Casting Productions**: Publish casting calls, schedule auditions & pitch film slates.\n'
                         + '• **Brand Promotions**: Post ad campaigns, hire creators, run team group chats & fund escrow.\n'
-                        + '• **Users**: Stream movies & trailers, watch brand promo videos & book event passes.\n'
+                        + '• **Users**: Stream movies & trailers & watch brand promo videos.\n'
                         + '• **Investors**: Discover funding-open film slates & manage active Deal Rooms.',
                     time: nowTime(),
                     actionType: 'open_about'
@@ -1432,7 +1426,6 @@
             if (isUsersDashboard()) {
                 [
                     { label: 'Stream Movies', prompt: 'How do I stream movies, trailers, and Brand Promotional Videos?' },
-                    { label: 'Book Event Passes', prompt: 'How do I book live event passes via Razorpay?' },
                     { label: 'User Plans', prompt: 'Compare Users subscription plans in INR.' }
                 ].forEach((act) => {
                     const btn = document.createElement('button');

@@ -145,7 +145,6 @@ class UserMovieDownloadQuotaControllerUnitTest {
     @Test
     void overviewIncludesPersistedDownloadQuotaUsage() {
         when(subscriptionService.ensureActiveOrDefaultFree(user)).thenReturn(activeSub);
-        when(subscriptionService.maxEventPassesForUser(user)).thenReturn(5);
         when(movieDownloadRepo.countByUserAccountAndSubscriptionId(user, 701L)).thenReturn(4L);
 
         Map<String, Object> overview = controller.overview(request);

@@ -72,7 +72,7 @@ class AdminTargetedAnnouncementIntegrationTest {
                 .andExpect(content().string(containsString("value=\"EVENT_MANAGEMENT\"")))
                 .andExpect(content().string(containsString("value=\"VENDOR\"")))
                 .andExpect(content().string(containsString("value=\"INVESTOR\"")))
-                .andExpect(content().string(containsString("shared-platform-hub.js?v=40")));
+                .andExpect(content().string(containsString("shared-platform-hub.js?v=41")));
 
         mvc.perform(get("/js/shared-platform-hub.js"))
                 .andExpect(status().isOk())
@@ -202,7 +202,7 @@ class AdminTargetedAnnouncementIntegrationTest {
         mvc.perform(get("/dashboards/admin.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("admin-dashboard.js?v=16")))
-                .andExpect(content().string(containsString("admin-monitoring.js?v=15")))
+                .andExpect(content().string(containsString("admin-monitoring.js?v=16")))
                 .andExpect(content().string(not(containsString("<option value=\"ADMIN\">Admin</option>"))));
 
         mvc.perform(get("/js/admin-monitoring.js"))

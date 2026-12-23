@@ -116,9 +116,7 @@
     const lockInv = document.getElementById('nav-lock-inv');
     if (lockInv) lockInv.style.display = verified ? 'none' : 'inline-block';
     const lockEv = document.getElementById('nav-lock-ev');
-    const lockVnd = document.getElementById('nav-lock-vnd');
     if (lockEv) lockEv.style.display = verified ? 'none' : 'inline-block';
-    if (lockVnd) lockVnd.style.display = verified ? 'none' : 'inline-block';
   }
 
   async function switchSection(sec) {
@@ -155,6 +153,7 @@
       else if (sec === 'production-schedule') await renderPcSchedule(root);
       else if (sec === 'budget') await renderPcBudget(root);
       else if (sec === 'cast-board') await renderPcCastBoard(root);
+      else if (sec === 'brand-promotions' && window.EW_BPH_PH) window.EW_BPH_PH.render(root);
       else if (sec === 'movie-promotions') await renderPcMoviePromotions(root);
       else if (sec === 'movies-reels') await renderPcMoviesReels(root);
       else if (sec === 'casting-posts') await renderPcCastingPosts(root);
@@ -162,10 +161,6 @@
       else if (sec === 'event-coordination' && window.EW_CASTING_MODULES) {
         configureSharedCoordModules();
         await window.EW_CASTING_MODULES.renderEventCoordination();
-      }
-      else if (sec === 'vendor-coordination' && window.EW_CASTING_MODULES) {
-        configureSharedCoordModules();
-        await window.EW_CASTING_MODULES.renderVendorCoordination();
       }
       else if (sec === 'investments') await renderInvestments(root);
       else if (sec === 'messages') await renderMessages(root);
@@ -941,7 +936,10 @@
       return;
     }
 
-    const recentProjects = state.myProjects.length ? state.myProjects : await api('/api/production-house/projects');
+    const [recentProjects, sponsorshipBrands] = await Promise.all([
+      state.myProjects.length ? Promise.resolve(state.myProjects) : api('/api/production-house/projects'),
+      api('/api/production-house/bph/brands').catch(() => [])
+    ]);
     state.myProjects = recentProjects || [];
 
     root.innerHTML = `
@@ -1000,6 +998,42 @@
               </div>
             </div>
 
+            <div style="grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.08);">
+              <strong style="color:#fbbf24;font-size:0.88rem;">Brand Sponsorship &amp; Product Placement (Optional)</strong>
+              <div class="ph-grid-2" style="margin-top:10px;">
+                <div>
+                  <label class="ph-lbl">Sponsorship Tier</label>
+                  <select name="sponsorshipTier" class="ph-select">
+                    <option value="Title Sponsor">Title Sponsor</option>
+                    <option value="Associate Sponsor" selected>Associate Sponsor</option>
+                    <option value="Product Placement">Product Placement</option>
+                    <option value="Co-Branding">Co-Branding</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="ph-lbl">Target Sponsorship Budget (₹)</label>
+                  <input type="number" min="0" name="sponsorshipTargetBudget" class="ph-input" placeholder="e.g., 500000">
+                </div>
+                <div style="grid-column:1/-1;">
+                  <label class="ph-lbl">Product Placement Opportunity</label>
+                  <textarea name="productPlacementOpportunity" rows="2" class="ph-textarea" placeholder="Describe in-film visibility, hero product scenes, logo placements, or digital tie-ins..."></textarea>
+                </div>
+                <div>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;margin-top:6px;">
+                    <input type="checkbox" name="openForBrandSponsorship" value="true">
+                    <span>Publish for Brand Sponsorship</span>
+                  </label>
+                </div>
+                <div>
+                  <label class="ph-lbl">Pitch Specific Brand (Optional)</label>
+                  <select name="pitchedBrandId" id="ph-cp-pitch-brand" class="ph-select">
+                    <option value="">— Do not pitch a specific brand —</option>
+                    ${(sponsorshipBrands || []).map((b) => `<option value="${b.id}" data-name="${esc(b.brandName)}">${esc(b.brandName)}${b.industryCategory ? ' (' + esc(b.industryCategory) + ')' : ''}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;">
               <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('my-projects')">Cancel</button>
               <button type="submit" id="ph-cp-submit" class="ph-btn">Publish Movie Project &rarr;</button>
@@ -1026,8 +1060,26 @@
       try {
         const fd = new FormData(ev.target);
         fd.set('proposedTerms', fd.get('expectedReturns') || '');
-        await api('/api/production-house/projects', { method: 'POST', body: fd });
-        toast('Movie Project created in Production House Dashboard!');
+        const brandSel = document.getElementById('ph-cp-pitch-brand');
+        const pitchedBrandId = brandSel?.value || '';
+        const pitchedBrandName = brandSel?.selectedOptions?.[0]?.dataset?.name || '';
+        if (pitchedBrandName) fd.set('pitchedBrandName', pitchedBrandName);
+        const savedProj = await api('/api/production-house/projects', { method: 'POST', body: fd });
+        if (pitchedBrandId && savedProj?.id) {
+          await api(`/api/production-house/bph/projects/${savedProj.id}/pitch-brand`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              brandId: Number(pitchedBrandId),
+              sponsorshipTier: fd.get('sponsorshipTier') || 'Associate Sponsor',
+              offeredAmount: fd.get('sponsorshipTargetBudget') || 0,
+              promotionBrief: fd.get('productPlacementOpportunity') || fd.get('logline') || ''
+            })
+          }).catch(() => {});
+          toast('Movie Project created & sponsorship pitch synced to Brand Promotions → My Pitches!');
+        } else {
+          toast('Movie Project created in Production House Dashboard!');
+        }
         await switchSection('my-projects');
       } catch (err) {
         toast(err.message, true);

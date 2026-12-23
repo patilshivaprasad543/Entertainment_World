@@ -17,7 +17,9 @@ import java.time.LocalDateTime;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import in.sp.main.entity.CastingCompany;
+import in.sp.main.entity.CastingProject;
 import in.sp.main.repository.CastingCompanyRepository;
+import in.sp.main.repository.CastingProjectRepository;
 import in.sp.main.service.SessionAuthHelper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +58,9 @@ class EventPhotosPropagationIntegrationTest {
 
     @Autowired
     private CastingCompanyRepository castingCompanyRepository;
+
+    @Autowired
+    private CastingProjectRepository castingProjectRepository;
 
     @Autowired
     private SubscriptionService subscriptionService;
@@ -194,13 +199,12 @@ class EventPhotosPropagationIntegrationTest {
                     .andReturn();
             long eventId = objectMapper.readTree(evRes.getResponse().getContentAsString()).get("id").asLong();
 
-            // Publish passes so the event also reflects in Users / Audience Dashboard
+            // Organizer Passes workflow is disabled (403 Forbidden)
             mockMvc.perform(post("/api/events/" + eventId + "/passes/publish")
                             .session(orgSession)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"published\":true,\"passPrice\":499,\"totalQuantity\":100}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.passesPublished").value(true));
+                    .andExpect(status().isForbidden());
 
             // 3. Organizer uploads 2 photos for the event
             MockMultipartFile photo1 = new MockMultipartFile("files", "stage-banner.jpg", "image/jpeg", "fake-jpg-1".getBytes(StandardCharsets.UTF_8));
@@ -231,11 +235,10 @@ class EventPhotosPropagationIntegrationTest {
                     .andExpect(jsonPath("$.imageUrl").value(coverUrl))
                     .andExpect(jsonPath("$.photos", hasSize(2)));
 
-            // 4. Reflected in Users / Audience Dashboard & User Portal
+            // 4. Organizer Passes disabled on Users/Audience Overview (empty events); hosted photos still propagate to Portal Feed
             mockMvc.perform(get("/api/users/dashboard/overview").session(userSession))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].imageUrl", hasItem(coverUrl)))
-                    .andExpect(jsonPath("$.events[?(@.id==" + eventId + ")].photos", not(empty())));
+                    .andExpect(jsonPath("$.events", hasSize(0)));
 
             mockMvc.perform(get("/api/user/portal/feed").session(userSession))
                     .andExpect(status().isOk())
@@ -364,21 +367,20 @@ class EventPhotosPropagationIntegrationTest {
         castSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
         castSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studio.getId());
 
-        // Create Casting Project
-        MvcResult projRes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castSession)
-                        .param("projectTitle", "Monsoon Chronicle " + suffix)
-                        .param("projectType", "Feature Film")
-                        .param("productionHouseName", studio.getCompanyName())
-                        .param("castingCompanyName", studio.getCompanyName())
-                        .param("projectDetails", "Outdoor concert & crowd shoot")
-                        .param("projectLanguage", "Hindi")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor")
-                        .param("status", "ACTIVE"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long projectId = objectMapper.readTree(projRes.getResponse().getContentAsString()).get("id").asLong();
+        // Seed Casting Project (CC direct /projects creation intentionally blocked -> seed project via repository)
+        CastingProject coordProj = new CastingProject();
+        coordProj.setCompanyId(studio.getId());
+        coordProj.setProjectTitle("Monsoon Chronicle " + suffix);
+        coordProj.setProjectType("Feature Film");
+        coordProj.setProductionHouseName(studio.getCompanyName());
+        coordProj.setCastingCompanyName(studio.getCompanyName());
+        coordProj.setProjectDetails("Outdoor concert & crowd shoot");
+        coordProj.setProjectLanguage("Hindi");
+        coordProj.setProjectStage("Pre-production");
+        coordProj.setTargetCategory("Actor");
+        coordProj.setProjectSource("FACE_REQUEST");
+        coordProj.setStatus("ACTIVE");
+        long projectId = castingProjectRepository.save(coordProj).getId();
 
         // Organizer creates 2 events (1 PUBLISHED hosted event, 1 DRAFT)
         String eventDate = LocalDate.now().plusDays(20).toString();
@@ -609,35 +611,33 @@ class EventPhotosPropagationIntegrationTest {
         castBSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
         castBSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studioB.getId());
 
-        MvcResult projARes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castASession)
-                        .param("projectTitle", "Slot Movie A " + suffix)
-                        .param("projectType", "Feature Film")
-                        .param("productionHouseName", studioA.getCompanyName())
-                        .param("castingCompanyName", studioA.getCompanyName())
-                        .param("projectDetails", "Shoot A")
-                        .param("projectLanguage", "Telugu")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor")
-                        .param("status", "ACTIVE"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long projectAId = objectMapper.readTree(projARes.getResponse().getContentAsString()).get("id").asLong();
+        CastingProject slotProjA = new CastingProject();
+        slotProjA.setCompanyId(studioA.getId());
+        slotProjA.setProjectTitle("Slot Movie A " + suffix);
+        slotProjA.setProjectType("Feature Film");
+        slotProjA.setProductionHouseName(studioA.getCompanyName());
+        slotProjA.setCastingCompanyName(studioA.getCompanyName());
+        slotProjA.setProjectDetails("Shoot A");
+        slotProjA.setProjectLanguage("Telugu");
+        slotProjA.setProjectStage("Pre-production");
+        slotProjA.setTargetCategory("Actor");
+        slotProjA.setProjectSource("FACE_REQUEST");
+        slotProjA.setStatus("ACTIVE");
+        long projectAId = castingProjectRepository.save(slotProjA).getId();
 
-        MvcResult projBRes = mockMvc.perform(multipart("/api/dashboard/projects")
-                        .session(castBSession)
-                        .param("projectTitle", "Slot Movie B " + suffix)
-                        .param("projectType", "Short Film")
-                        .param("productionHouseName", studioB.getCompanyName())
-                        .param("castingCompanyName", studioB.getCompanyName())
-                        .param("projectDetails", "Shoot B")
-                        .param("projectLanguage", "Telugu")
-                        .param("projectStage", "Pre-production")
-                        .param("targetCategory", "Actor")
-                        .param("status", "ACTIVE"))
-                .andExpect(status().isCreated())
-                .andReturn();
-        long projectBId = objectMapper.readTree(projBRes.getResponse().getContentAsString()).get("id").asLong();
+        CastingProject slotProjB = new CastingProject();
+        slotProjB.setCompanyId(studioB.getId());
+        slotProjB.setProjectTitle("Slot Movie B " + suffix);
+        slotProjB.setProjectType("Short Film");
+        slotProjB.setProductionHouseName(studioB.getCompanyName());
+        slotProjB.setCastingCompanyName(studioB.getCompanyName());
+        slotProjB.setProjectDetails("Shoot B");
+        slotProjB.setProjectLanguage("Telugu");
+        slotProjB.setProjectStage("Pre-production");
+        slotProjB.setTargetCategory("Actor");
+        slotProjB.setProjectSource("FACE_REQUEST");
+        slotProjB.setStatus("ACTIVE");
+        long projectBId = castingProjectRepository.save(slotProjB).getId();
 
         LocalDate slotStart = LocalDate.now().plusDays(10);
         LocalDate slotEnd = LocalDate.now().plusDays(15);

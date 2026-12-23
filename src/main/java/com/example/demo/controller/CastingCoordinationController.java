@@ -171,6 +171,14 @@ public class CastingCoordinationController {
         return coordService.postCoordinationMessage(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), null, id, body);
     }
 
+    private <T> T rejectDirectVendorCoordination(HttpServletRequest request, HttpSession session) {
+        requireCastingMemberOrCompany(request, session, false);
+        throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Direct coordination with Vendors is disabled. Please coordinate via Event Management."
+        );
+    }
+
     // ==================== VENDOR COORDINATION ====================
 
     @GetMapping("/vendor-coordination/vendors")
@@ -182,8 +190,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
-        return coordService.searchVendors(category, city, maxPrice, q);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/vendors/{vendorId}/availability")
@@ -194,8 +201,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
-        return coordService.getServiceVendorAvailability(vendorId, start, end);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/services")
@@ -208,54 +214,52 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
-        return coordService.listVendorServices(category, city, maxPrice, companyUserId, q);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/enquiries/{vendorId}")
     public ResponseEntity<Map<String, Object>> sendVendorEnquiry(
             @PathVariable("vendorId") Long vendorId,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(coordService.sendVendorEnquiry(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), vendorId, body));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/bookings")
     public List<Map<String, Object>> listVendorBookings(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorBookings(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/quotations")
     public List<Map<String, Object>> listVendorQuotations(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorQuotations(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/quotations/{id}/respond")
     public Map<String, Object> respondVendorQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.respondVendorQuotation(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), id, body);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/payments")
     public List<Map<String, Object>> listVendorPayments(HttpServletRequest request, HttpSession session) {
-        return coordService.listVendorPayments(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/payments/{id}/pay")
     public Map<String, Object> recordVendorPayment(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.recordVendorPayment(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), id, body);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     // ==================== VENUE VENDOR COORDINATION ====================
@@ -270,52 +274,42 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE");
-        return coordService.searchVenues(city, venueType, guests, maxBudget, query);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/venues/{venueId}/enquiries")
     public ResponseEntity<Map<String, Object>> sendVenueEnquiry(
             @PathVariable("venueId") Long venueId,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(coordService.sendVenueEnquiry(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), venueId, body));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/venues/enquiries")
     public List<Map<String, Object>> listVenueEnquiries(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueEnquiries(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/venues/quotations")
     public List<Map<String, Object>> listVenueQuotations(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueQuotations(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/venues/quotations/{id}/respond")
     public Map<String, Object> respondVenueQuotation(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
+            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        String action = body.get("action") == null ? "" : String.valueOf(body.get("action"));
-        BigDecimal counter = body.get("counterOfferAmount") == null || String.valueOf(body.get("counterOfferAmount")).isBlank()
-                ? null : new BigDecimal(String.valueOf(body.get("counterOfferAmount")));
-        BigDecimal advancePaid = body.get("advancePaidAmount") == null || String.valueOf(body.get("advancePaidAmount")).isBlank()
-                ? null : new BigDecimal(String.valueOf(body.get("advancePaidAmount")));
-        String paymentMethod = body.get("paymentMethod") == null ? null : String.valueOf(body.get("paymentMethod"));
-        String note = body.get("note") == null ? null : String.valueOf(body.get("note"));
-        return coordService.respondVenueQuotation(
-                requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), id, action, counter, note, advancePaid, paymentMethod);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @GetMapping("/vendor-coordination/venues/bookings")
     public List<Map<String, Object>> listVenueBookings(HttpServletRequest request, HttpSession session) {
-        return coordService.listVenueBookings(requireCastingCompanyWithPerm(request, session, false, "VENDOR_MODULE"));
+        return rejectDirectVendorCoordination(request, session);
     }
 
     @PostMapping("/vendor-coordination/venues/bookings/{id}/confirm")
@@ -324,7 +318,7 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.confirmVenueBooking(requireCastingCompanyWithPerm(request, session, "VENDOR_MODULE"), id);
+        return rejectDirectVendorCoordination(request, session);
     }
 
     // ==================== PARTNER COMPANY PROFILES, WORKS & RATINGS ====================

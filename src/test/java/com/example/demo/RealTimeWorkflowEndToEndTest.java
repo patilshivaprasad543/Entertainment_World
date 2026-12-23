@@ -388,6 +388,11 @@ class RealTimeWorkflowEndToEndTest {
                         .content("{\"brandName\":\"RT Brand House " + suffix + "\",\"legalEntityName\":\"RT Brand Pvt Ltd\",\"companyType\":\"Pvt Ltd\",\"industryCategory\":\"Fashion & Lifestyle\",\"establishedYear\":2018,\"aboutCompany\":\"Leading creator brand partner\",\"websiteUrl\":\"https://rtbrand.example.com\",\"instagramHandle\":\"@rtbrand\",\"contactDesignation\":\"Brand Lead\",\"billingState\":\"Maharashtra\",\"logoUrl\":\"https://rtbrand.example.com/logo.png\",\"permanentAddress\":\"12 Brand Avenue, Mumbai\"}"))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(put("/api/v1/brand/" + brandId + "/subscription").session(brandSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"planType\":\"FREE\"}"))
+                .andExpect(status().isOk());
+
         MvcResult campRes = mockMvc.perform(post("/api/v1/brand/" + brandId + "/campaigns").session(brandSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Festive Launch " + suffix + "\",\"brief\":\"Creator campaign\",\"deliverables\":\"2 Reels\",\"budgetPerTalent\":15000,\"shootCity\":\"Mumbai\"}"))

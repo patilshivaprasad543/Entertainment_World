@@ -176,7 +176,6 @@
     }
     if (has('MANAGE_CONTRACTS')) allowed.add('contracts');
     if (has('MANAGE_CONTRACTS', 'SHORTLIST_ARTISTS')) allowed.add('my-cast-actors');
-    if (has('VENDOR_MODULE')) allowed.add('vendor-coordination');
     if (has('EVENT_MODULE')) allowed.add('event-coordination');
     allowed.add('face-requests');
     allowed.add('face-messages');
@@ -373,7 +372,7 @@
     view.querySelectorAll('.cb-actor-chip:not([data-ew-pass-gated]), .cb-cand-card:not([data-ew-pass-gated])')
       .forEach(el => blurBox(el, 'Take Pass to Assign', true));
 
-    if (['auditions', 'audition-requests', 'selection', 'my-cast-actors', 'messages', 'contracts', 'movie-promotions', 'event-coordination', 'vendor-coordination', 'investors'].includes(sec)) {
+    if (['auditions', 'audition-requests', 'selection', 'my-cast-actors', 'messages', 'contracts', 'movie-promotions', 'event-coordination', 'investors'].includes(sec)) {
       view.querySelectorAll('table tbody tr:not([data-ew-pass-gated])').forEach(tr => {
         if (tr.querySelector('td[colspan]')) return;
         tr.dataset.ewPassGated = '1';
@@ -564,7 +563,6 @@
       else if (sec === 'explore-artist') await renderSearchArtists();
       else if (sec === 'recommended') await renderRecommended();
       else if (sec === 'event-coordination') await window.EW_CASTING_MODULES.renderEventCoordination();
-      else if (sec === 'vendor-coordination') await window.EW_CASTING_MODULES.renderVendorCoordination();
       else if (sec === 'messages') await renderOtherHub('comms');
       else if (sec === 'face-requests') await window.EW_FACE_REQUESTS.render(param);
       else if (sec === 'company-reviews') await window.EW_CASTING_REVIEWS.render();
@@ -776,12 +774,6 @@
           <div class="kpi-label">Pending Event Requests</div>
           <div class="kpi-val mono">${ov.pendingEventRequestsCount ?? 0}</div>
           <div class="kpi-sub">Event Manager coordination</div>
-        </div>` : ''}
-        ${hasTeamPerm('VENDOR_MODULE') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('vendor-coordination')">
-          <div class="kpi-label">Pending Vendor Requests</div>
-          <div class="kpi-val mono">${ov.pendingVendorRequestsCount ?? 0}</div>
-          <div class="kpi-sub">Equipment &amp; crew quotes</div>
         </div>` : ''}
         ${!ov.teamMember ? `
         <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('budget')">
@@ -2930,10 +2922,9 @@
         sort: state.txSort || 'RECENT',
         professionalType: state.txProfType || 'ALL'
       });
-      const [data, rzpRows, vendorPayRows] = await Promise.all([
+      const [data, rzpRows] = await Promise.all([
         EW.api(`/api/dashboard/transactions?${qs}`),
-        EW.api('/api/payments/my').catch(() => []),
-        EW.api('/api/dashboard/vendor-coordination/payments').catch(() => [])
+        EW.api('/api/payments/my').catch(() => [])
       ]);
       const c = data.company || {};
       const total = Math.max(1, Number(c.contactViewsTotal || 0));
@@ -2947,18 +2938,13 @@
 
       const purchases = data.purchaseHistory || [];
       const allRzp = rzpRows || [];
-      const vendorPays = Array.isArray(vendorPayRows) ? vendorPayRows : [];
       const rzpFiltered = state.txPayStatus === 'ALL'
         ? allRzp
         : allRzp.filter(r => String(r.status || '').toUpperCase() === state.txPayStatus);
-      const vendorPayFiltered = state.txPayStatus === 'ALL'
-        ? vendorPays
-        : vendorPays.filter(vp => String(vp.paymentStatus || '').toUpperCase() === state.txPayStatus);
       const totalVerifiedSpend = allRzp
         .filter(r => String(r.status || '').toUpperCase() === 'PAID')
         .reduce((s, r) => s + Number(r.amountInr || 0), 0)
-        + purchases.reduce((s, p) => s + Number(p.totalPaidInr || 0), 0)
-        + vendorPays.reduce((s, vp) => s + Number(vp.paidAmount || 0), 0);
+        + purchases.reduce((s, p) => s + Number(p.totalPaidInr || 0), 0);
 
       const viewedItems = data.viewedItems || [];
       const vc = data.viewCounts || { total: viewedItems.length, contactViews: 0, portfolioViews: 0 };
@@ -3003,7 +2989,7 @@
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-          <button type="button" class="btn btn-sm ${state.txTab === 'PAYMENTS' ? 'btn-dark' : 'btn-outline-dark'}" onclick="setTxTab('PAYMENTS')">1. Payments &amp; Invoices (${allRzp.length + purchases.length + vendorPays.length})</button>
+          <button type="button" class="btn btn-sm ${state.txTab === 'PAYMENTS' ? 'btn-dark' : 'btn-outline-dark'}" onclick="setTxTab('PAYMENTS')">1. Payments &amp; Invoices (${allRzp.length + purchases.length})</button>
           <button type="button" class="btn btn-sm ${state.txTab === 'VIEWS' ? 'btn-dark' : 'btn-outline-dark'}" onclick="setTxTab('VIEWS')">2. Portfolio &amp; Contact History (${vc.total ?? viewedItems.length})</button>
           <button type="button" class="btn btn-sm ${state.txTab === 'ACTIVITY' ? 'btn-dark' : 'btn-outline-dark'}" onclick="setTxTab('ACTIVITY')">3. Expenses &amp; Search History (${expenses.length + searches.length})</button>
         </div>
@@ -3044,28 +3030,6 @@
                       ${r.failureReason ? `<div style="font-size:0.72rem; color:#991b1b; margin-top:2px;">${EW.esc(r.failureReason)}</div>` : ''}
                     </td>
                   </tr>`).join('') : '<tr><td colspan="7" style="padding:18px; text-align:center; color:var(--text-muted);">No Razorpay transactions matched this filter.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-
-          <div class="card" style="padding:20px; margin-bottom:18px; overflow-x:auto;">
-            <h3 style="margin-bottom:12px;">Vendor &amp; Service Booking Payments (${vendorPayFiltered.length})</h3>
-            <table class="ew-table">
-              <thead>
-                <tr><th>Transaction Ref</th><th>Vendor / Payee</th><th>Description</th><th>Total Amount</th><th>Paid Amount</th><th>Method</th><th>Date</th><th>Status</th></tr>
-              </thead>
-              <tbody>
-                ${vendorPayFiltered.length ? vendorPayFiltered.map(vp => `
-                  <tr>
-                    <td class="mono"><strong>${EW.esc(vp.transactionReference)}</strong></td>
-                    <td><strong>${EW.esc(vp.receiverName || 'Vendor')}</strong></td>
-                    <td>${EW.esc(vp.description || 'Service Booking')}</td>
-                    <td>${EW.formatInr(vp.totalAmount || 0)}</td>
-                    <td><strong style="color:#0D7F44;">${EW.formatInr(vp.paidAmount || 0)}</strong></td>
-                    <td>${EW.esc(vp.paymentMethod || '—')}</td>
-                    <td class="mono" style="font-size:0.8rem;">${EW.esc(vp.paymentDate || fmtDate(vp.createdAt))}</td>
-                    <td><span class="badge ${EW_OPS.opBadge(vp.paymentStatus)}">${EW.esc(vp.paymentStatus || 'PENDING')}</span></td>
-                  </tr>`).join('') : '<tr><td colspan="8" style="padding:18px; text-align:center; color:var(--text-muted);">No vendor booking payments recorded yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -4715,7 +4679,6 @@
       else if (sec === 'movie-promotions' && window.EW_MOVIE_PROMOS?.render) await window.EW_MOVIE_PROMOS.render();
       else if (sec === 'casting-posts' && window.EW_CASTING_POSTS?.reloadPostsOnly) await window.EW_CASTING_POSTS.reloadPostsOnly();
       else if (sec === 'event-coordination' && window.EW_CASTING_MODULES?.renderEventCoordination) await window.EW_CASTING_MODULES.renderEventCoordination();
-      else if (sec === 'vendor-coordination' && window.EW_CASTING_MODULES?.renderVendorCoordination) await window.EW_CASTING_MODULES.renderVendorCoordination();
       else if (sec === 'notifications' && window.EW_CASTING_MODULES?.renderNotificationsCenter) await window.EW_CASTING_MODULES.renderNotificationsCenter();
     } catch (_) {
       // ignore background sync errors

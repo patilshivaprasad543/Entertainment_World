@@ -130,7 +130,7 @@ public class UserAudienceController {
 
         List<Map<String, Object>> movies = loadRealMovies();
         List<Map<String, Object>> promotions = loadRealPromotions();
-        List<Map<String, Object>> events = loadRealEvents(user);
+        List<Map<String, Object>> events = List.of();
         List<Map<String, Object>> talent = loadRealTalent(user);
         List<Map<String, Object>> managers = loadRealManagers();
 
@@ -138,13 +138,10 @@ public class UserAudienceController {
         List<UserAudienceBooking> bookings = bookingRepo.findByUserAccountOrderByIdDesc(user);
         List<VendorNotification> notifications = notificationRepo.findByRecipientOrderByCreatedAtDesc(user);
 
-        long eventPassUsed = bookings.stream()
-                .filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && !"CANCELLED_REFUNDED".equalsIgnoreCase(b.getStatus()))
-                .mapToLong(SubscriptionService::extractEventPassGuestCount)
-                .sum();
-        int eventPassLimit = subscriptionService.maxEventPassesForUser(user);
-        String eventPriorityLevel = subscriptionService.resolveEventBookingPriority(user);
-        String eventPriorityLabel = subscriptionService.resolveEventBookingPriorityLabel(eventPriorityLevel);
+        long eventPassUsed = 0L;
+        int eventPassLimit = 0;
+        String eventPriorityLevel = "LOCKED";
+        String eventPriorityLabel = "Disabled";
         UserSubscription activeSub = subscriptionService.ensureActiveOrDefaultFree(user);
         int downloadLimit = resolveDownloadLimit(activeSub);
         long downloadsUsed = activeSub != null
@@ -288,6 +285,9 @@ public class UserAudienceController {
         }
 
         boolean isEnquiry = "MANAGER_ENQUIRY".equals(bookingType);
+        if (!isEnquiry) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organizer Event Passes workflow is disabled.");
+        }
         String resolvedPriority = isEnquiry ? null : "STANDARD";
         BigDecimal amount = parseBigDecimal(body.get("amount"), BigDecimal.ZERO);
         if (!isEnquiry) {
@@ -574,8 +574,15 @@ public class UserAudienceController {
 
     private List<Map<String, Object>> loadRealPromotions() {
         List<BrandPromotionalPost> expired = brandPromoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
-        if (!expired.isEmpty()) {
-            brandPromoPostRepo.deleteAll(expired);
+        boolean changed = false;
+        for (BrandPromotionalPost ep : expired) {
+            if (!"EXPIRED".equalsIgnoreCase(ep.getStatus())) {
+                ep.setStatus("EXPIRED");
+                changed = true;
+            }
+        }
+        if (changed) {
+            brandPromoPostRepo.saveAll(expired);
         }
         List<Map<String, Object>> list = new ArrayList<>();
         brandPromoPostRepo.findByStatusOrderByCreatedAtDescIdDesc("ACTIVE").forEach(p -> {

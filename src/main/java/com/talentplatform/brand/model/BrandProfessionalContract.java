@@ -156,6 +156,13 @@ public class BrandProfessionalContract {
 
     private boolean executionProofApproved = false;
 
+    private Integer versionNumber = 1;
+
+    @Column(length = 128)
+    private String documentHash;
+
+    private Long parentContractId;
+
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -312,6 +319,12 @@ public class BrandProfessionalContract {
 
     public boolean isExecutionProofApproved() { return executionProofApproved; }
     public void setExecutionProofApproved(boolean executionProofApproved) { this.executionProofApproved = executionProofApproved; }
+    public Integer getVersionNumber() { return versionNumber != null ? versionNumber : 1; }
+    public void setVersionNumber(Integer versionNumber) { this.versionNumber = versionNumber; }
+    public String getDocumentHash() { return documentHash; }
+    public void setDocumentHash(String documentHash) { this.documentHash = documentHash; }
+    public Long getParentContractId() { return parentContractId; }
+    public void setParentContractId(Long parentContractId) { this.parentContractId = parentContractId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

@@ -408,7 +408,7 @@
         if (passPillText) passPillText.textContent = `${ent.planName} • Active`;
         if (passMeta) passMeta.textContent = ent.isFree
             ? 'Free Plan • Movie Promotions & Brand Promotions Unlocked'
-            : `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads • ${ent.eventLimit} Event Passes`;
+            : `${ent.streamQuality} • ${ent.downloadLimitLabel} Downloads`;
         if (heroPill) heroPill.textContent = `${ent.tier} Member`;
         syncSidebarLockState();
         const wishCount = state.savedItems.filter((s) => s.itemType.startsWith('USER_WISHLIST_')).length;
@@ -426,7 +426,6 @@
             };
             statsEl.innerHTML = [
                 { label: 'Studio Movies & Reels', val: state.movies.length, view: 'movies' },
-                { label: 'Active Events & Shows', val: state.events.length, view: 'events' },
                 { label: 'My Bookings', val: activeBookings, view: 'bookings' },
                 { label: 'Wishlist / Following', val: `${wishCount} / ${followCount}`, view: 'wishlist' }
             ].map((k) => `<article class="ew-stat-card" style="cursor:pointer;" data-home-jump="${k.view}"><div class="ew-stat-head"><span class="ew-stat-label">${esc(k.label)}</span><span class="ew-stat-svg-badge" aria-hidden="true">${kpiIcons[k.view] || ''}</span></div><strong class="ew-stat-value">${esc(k.val)}</strong></article>`).join('');
@@ -470,18 +469,9 @@
 
         const trGrid = $('#home-trending-grid');
         if (trGrid) {
-            if (ent.isFree) {
-                trGrid.innerHTML = `
-                    <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #ec4899;">
-                        <h3 style="margin:0 0 6px;">🔒 Live Events &amp; Passes</h3>
-                        <p class="ew-meta-note" style="margin:0 0 10px;">Upgrade from Audience Free to browse upcoming premieres, shows, and book event passes.</p>
-                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="subscription">Upgrade to Unlock</button>
-                    </article>`;
-            } else {
-                trGrid.innerHTML = state.events.length
-                    ? state.events.slice(0, 3).map(eventCardHtml).join('')
-                    : '<p class="ew-meta-note">No live events scheduled yet.</p>';
-            }
+            trGrid.innerHTML = state.promotions.length
+                ? state.promotions.slice(0, 3).map(promotionCardHtml).join('')
+                : '<p class="ew-meta-note">No trending promotions yet.</p>';
         }
 
         const homeBrandVideosGrid = $('#home-brand-videos-grid');
@@ -2308,7 +2298,6 @@
             <div class="ew-stats-grid" style="margin-bottom:18px;">
                 <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Titles Watched</span></div><strong class="ew-stat-value">${watchedMovies.length}</strong></article>
                 <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">In-App Downloads</span></div><strong class="ew-stat-value">${dlUsed}${dlLimit ? ' / ' + dlLimit : ''}</strong></article>
-                <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Event Passes Used</span></div><strong class="ew-stat-value">${passQuota.used} / ${passQuota.limit}</strong></article>
                 <article class="ew-stat-card"><div class="ew-stat-head"><span class="ew-stat-label">Saved &amp; Followed</span></div><strong class="ew-stat-value">${state.savedItems.length + followCount}</strong></article>
             </div>
 
@@ -2320,14 +2309,6 @@
                     </div>
                     <p class="ew-meta-note" style="margin:6px 0 8px;">${dlLimit ? `${dlUsed} of ${dlLimit} plan downloads used (${dlCount} currently saved offline)` : `${dlUsed} plan downloads used · ${dlCount} saved offline (${esc(ent.downloadLimitLabel)})`}</p>
                     <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${dlPct}%;"></div></div>
-                </div>
-                <div class="ew-panel">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                        <h3 style="margin:0;">Event Pass Quota (${esc(ent.tier)})</h3>
-                        <button type="button" class="ew-link-btn" data-goto-view="events">Browse Events →</button>
-                    </div>
-                    <p class="ew-meta-note" style="margin:6px 0 8px;">${passQuota.used} booked • ${passQuota.remaining} passes remaining this cycle</p>
-                    <div class="ew-progress-bar"><div class="ew-progress-fill" style="width:${passPct}%;"></div></div>
                 </div>
             </div>
 
@@ -3282,6 +3263,8 @@
 
         const bookBtn = e.target.closest('[data-book-event]');
         if (bookBtn) {
+            showToast('Organizer Event Passes workflow is disabled.');
+            return;
             const ev = state.events.find((x) => Number(x.id) === Number(bookBtn.dataset.bookEvent));
             if (!ev) return;
             const quota = getEventPassQuota();
