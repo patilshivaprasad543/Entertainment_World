@@ -1,7 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#dbeafe"><link rel="icon" type="image/png" href="/images/ew-logo.png"><title>Brand &amp; Co. — Creator Marketplace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/bph-module.css?v=1">
 <style>
 :root {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -550,153 +551,152 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 @media (max-width:960px){.bd-activity-grid,.bd-perf-grid{grid-template-columns:1fr}}
 @media (max-width:560px){.bd-stats-grid,.bd-actions-grid{grid-template-columns:1fr}}
 
-/* ── Billing & GST Invoices Financial Dashboard (Cream & Crimson) ── */
-#page-billing{--bf-teal:#b91c1c;--bf-teal-dark:#6e1111;--bf-teal-light:#dc2626;--bf-mint:#fee2e2;--bf-bg:#fdf8f3;--bf-card:#fffdf9;--bf-border:rgba(139,26,26,0.20);--bf-text:#1c100f;--bf-muted:#5c3a36;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
-.bf-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;padding:18px 22px;background:linear-gradient(135deg,#fffdf9 0%,#f9ebe0 62%,#fee2e2 100%);border:1px solid rgba(139,26,26,0.20);border-left:4px solid #b91c1c;border-radius:16px;box-shadow:0 6px 18px rgba(139,26,26,0.07)}
-.bf-title-wrap .eyebrow{margin-bottom:4px;color:#b91c1c;font-weight:800;letter-spacing:.10em}
-.bf-title-wrap .title{margin:0;font-size:24px;font-weight:800;color:#6e1111}
-.bf-search-actions{display:flex;align-items:center;gap:10px;flex:1;justify-content:flex-end;min-width:260px;flex-wrap:wrap}
-.bf-search-box{position:relative;flex:1;max-width:340px;min-width:200px}
-.bf-search-box input{width:100%;padding:9px 14px 9px 36px;border-radius:10px;border:1px solid rgba(139,26,26,0.24);background:#ffffff;font-size:13.5px;color:#1c100f;outline:none;transition:border-color .15s,box-shadow .15s}
-.bf-search-box input:focus{border-color:#b91c1c;box-shadow:0 0 0 3px rgba(185,28,28,.14)}
-.bf-search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#7c5652;font-size:14px;pointer-events:none}
-.bf-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;border:1px solid #8b1a1a;background:linear-gradient(135deg,#b91c1c 0%,#8b1a1a 100%);color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(139,26,26,.22);transition:transform .15s,box-shadow .15s;white-space:nowrap}
-.bf-btn-primary:hover{transform:translateY(-1px);background:linear-gradient(135deg,#991b1b 0%,#6e1111 100%);box-shadow:0 8px 20px rgba(139,26,26,.30)}
-.bf-kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
-@media(max-width:1180px){.bf-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.bf-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.bf-kpi-card{background:#fffdf9;color:#1c100f;border-radius:14px;padding:16px 15px;position:relative;overflow:hidden;box-shadow:0 6px 16px rgba(139,26,26,.07);border:1px solid rgba(139,26,26,.20);border-top:3.5px solid #b91c1c;display:flex;flex-direction:column;justify-content:space-between;min-height:112px;min-width:0}
-.bf-kpi-card::after{content:"";position:absolute;right:-18px;top:-18px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,rgba(185,28,28,.10) 0%,transparent 70%);pointer-events:none}
-.bf-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#7c5652}
-.bf-kpi-val{font-size:clamp(1.25rem,1.9vw,1.5rem);font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;color:#6e1111}
-.bf-kpi-sub{font-size:11.5px;color:#5c3a36;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.bf-trend-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#166534;font-size:10.5px;font-weight:700}
-.bf-mid-split{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:16px;margin-bottom:18px;align-items:stretch}
-@media(max-width:980px){.bf-mid-split{grid-template-columns:minmax(0,1fr)}}
-.bf-bot-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+/* ── Billing & GST Invoices Financial Dashboard Redesign ── */
+#page-billing{--bf-teal:#0d4a4c;--bf-teal-dark:#072d2f;--bf-teal-light:#136668;--bf-mint:#a7f3d0;--bf-bg:#f4f7f8;--bf-card:#ffffff;--bf-border:#e2e8f0;--bf-text:#0f172a;--bf-muted:#64748b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.bf-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.bf-title-wrap .eyebrow{margin-bottom:4px;color:#0d9488;font-weight:800;letter-spacing:.12em}
+.bf-title-wrap .title{margin:0;font-size:26px;font-weight:800;color:var(--bf-text)}
+.bf-search-actions{display:flex;align-items:center;gap:12px;flex:1;justify-content:flex-end;min-width:280px;flex-wrap:wrap}
+.bf-search-box{position:relative;flex:1;max-width:380px;min-width:220px}
+.bf-search-box input{width:100%;padding:10px 14px 10px 38px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;font-size:13.5px;color:var(--bf-text);outline:none;transition:border-color .15s,box-shadow .15s}
+.bf-search-box input:focus{border-color:#0d9488;box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.bf-search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:14px;pointer-events:none}
+.bf-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,#0f4c4e 0%,#0d7377 100%);color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(13,74,76,.22);transition:transform .15s,box-shadow .15s;white-space:nowrap}
+.bf-btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(13,74,76,.3)}
+.bf-kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.bf-kpi-card{background:linear-gradient(145deg,#0d4a4c 0%,#082f31 100%);color:#ffffff;border-radius:16px;padding:18px 16px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(8,47,49,.16);border:1px solid rgba(167,243,208,.12);display:flex;flex-direction:column;justify-content:space-between;min-height:118px}
+.bf-kpi-card::after{content:"";position:absolute;right:-18px;top:-18px;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.18) 0%,transparent 70%);pointer-events:none}
+.bf-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#99f6e4}
+.bf-kpi-val{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px;color:#ffffff}
+.bf-kpi-sub{font-size:11.5px;color:#cbd5e1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bf-trend-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.22);color:#6ee7b7;font-size:10.5px;font-weight:700}
+.bf-mid-split{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:18px;margin-bottom:20px;align-items:stretch}
+.bf-bot-split{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 @media(min-width:1360px){.bf-bot-split{grid-template-columns:minmax(0,1fr) 260px}}
-.bf-card{background:#fffdf9;border:1px solid rgba(139,26,26,.20);border-radius:16px;padding:20px;box-shadow:0 6px 18px rgba(139,26,26,.06);min-width:0;max-width:100%;box-sizing:border-box}
-.bf-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.bf-card-title{margin:0;font-size:16px;font-weight:800;color:#6e1111}
-.bf-card-sub{margin:2px 0 0;font-size:12px;color:#5c3a36}
-.bf-select{padding:7px 12px;border-radius:9px;border:1px solid rgba(139,26,26,.24);background:#ffffff;font-size:12.5px;font-weight:600;color:#1c100f;cursor:pointer}
-.bf-chart-legend{display:flex;align-items:center;gap:16px;font-size:12px;font-weight:700;color:#3d2422;margin-bottom:10px}
+.bf-card{background:var(--bf-card);border:1px solid var(--bf-border);border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(15,23,42,.04);min-width:0;max-width:100%;box-sizing:border-box}
+.bf-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.bf-card-title{margin:0;font-size:16px;font-weight:800;color:var(--bf-text)}
+.bf-card-sub{margin:2px 0 0;font-size:12px;color:var(--bf-muted)}
+.bf-select{padding:7px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12.5px;font-weight:600;color:var(--bf-text);cursor:pointer}
+.bf-chart-legend{display:flex;align-items:center;gap:16px;font-size:12px;font-weight:600;color:var(--bf-muted);margin-bottom:10px}
 .bf-legend-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.bf-chart-area{height:210px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 8px 0;border-bottom:1px solid rgba(139,26,26,.16);position:relative}
+.bf-chart-area{height:210px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 8px 0;border-bottom:1px solid #e2e8f0;position:relative}
 .bf-chart-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:8px;min-width:0}
 .bf-bar-pair{display:flex;align-items:flex-end;gap:5px;height:165px;width:100%;justify-content:center}
 .bf-bar{width:18px;max-width:42%;border-radius:6px 6px 0 0;transition:height .35s ease,opacity .15s;position:relative;cursor:pointer;min-height:4px}
-.bf-bar:hover{opacity:.88}
-.bf-bar-base{background:linear-gradient(180deg,#dc2626 0%,#8b1a1a 100%)}
-.bf-bar-tax{background:linear-gradient(180deg,#f59e0b 0%,#b45309 100%)}
-.bf-bar-label{font-size:11.5px;font-weight:700;color:#5c3a36;padding-bottom:6px;white-space:nowrap}
+.bf-bar:hover{opacity:.85}
+.bf-bar-base{background:linear-gradient(180deg,#0d9488 0%,#0f4c4e 100%)}
+.bf-bar-tax{background:linear-gradient(180deg,#f59e0b 0%,#d97706 100%)}
+.bf-bar-label{font-size:11.5px;font-weight:700;color:#475569;padding-bottom:6px;white-space:nowrap}
 .bf-feed-list{display:flex;flex-direction:column;gap:10px;max-height:260px;overflow-y:auto;padding-right:2px}
-.bf-feed-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:12px;background:#fdf3e7;border:1px solid rgba(139,26,26,.14)}
+.bf-feed-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}
 .bf-feed-left{display:flex;align-items:flex-start;gap:10px;min-width:0}
-.bf-feed-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;flex-shrink:0;background:#fee2e2;color:#991b1b;font-weight:700}
-.bf-feed-title{font-size:13px;font-weight:700;color:#1c100f;line-height:1.3}
-.bf-feed-meta{font-size:11.5px;color:#5c3a36;margin-top:2px}
-.bf-pill-tabs{display:inline-flex;align-items:center;gap:6px;background:#f9ebe0;border:1px solid rgba(139,26,26,.18);padding:4px;border-radius:10px;flex-wrap:wrap}
-.bf-pill-tab{border:0;background:transparent;padding:7px 14px;border-radius:7px;font-size:12.5px;font-weight:700;color:#3d2422;cursor:pointer;transition:all .15s}
-.bf-pill-tab:hover{background:#fee2e2;color:#6e1111}
-.bf-pill-tab.active{background:#b91c1c;color:#ffffff;box-shadow:0 3px 10px rgba(139,26,26,.22)}
-.bf-table-wrap{overflow-x:auto;overflow-y:auto;max-width:100%;margin-top:14px;-webkit-overflow-scrolling:touch;border:1px solid rgba(139,26,26,.16);border-radius:12px;scrollbar-width:thin;scrollbar-color:#b91c1c #f9ebe0}
-.bf-table-wrap::-webkit-scrollbar{width:8px;height:8px}
-.bf-table-wrap::-webkit-scrollbar-track{background:#f9ebe0;border-radius:8px}
-.bf-table-wrap::-webkit-scrollbar-thumb{background:#b91c1c;border-radius:8px}
-.bf-table-wrap::-webkit-scrollbar-thumb:hover{background:#8b1a1a}
-.bf-table{width:100%;border-collapse:collapse;font-size:13px;background:#fffdf9}
-.bf-table th{position:sticky;top:0;z-index:2;text-align:left;padding:11px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#f9ebe0;color:#6e1111;border-bottom:1.5px solid rgba(139,26,26,.20);white-space:nowrap}
-.bf-table td{padding:12px;border-bottom:1px solid rgba(139,26,26,.10);vertical-align:middle;color:#1c100f}
+.bf-feed-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;flex-shrink:0;background:#e6fffa;color:#0f766e;font-weight:700}
+.bf-feed-title{font-size:13px;font-weight:700;color:var(--bf-text);line-height:1.3}
+.bf-feed-meta{font-size:11.5px;color:var(--bf-muted);margin-top:2px}
+.bf-pill-tabs{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;flex-wrap:wrap}
+.bf-pill-tab{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .15s}
+.bf-pill-tab.active{background:#0d4a4c;color:#ffffff;box-shadow:0 2px 8px rgba(13,74,76,.22)}
+.bf-table-wrap{overflow-x:auto;max-width:100%;margin-top:14px;-webkit-overflow-scrolling:touch}
+.bf-table{width:100%;border-collapse:collapse;font-size:13px}
+.bf-table th{text-align:left;padding:10px 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.bf-table td{padding:12px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;color:var(--bf-text)}
 .bf-table th:first-child,.bf-table td:first-child{white-space:nowrap}
-.bf-table tr:hover td{background:rgba(254,226,226,.28)}
+.bf-table tr:hover td{background:#f8fafc}
 .bf-status-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.bf-st-paid{background:#dcfce7;color:#166534;border:1px solid #86efac}
-.bf-st-active{background:#fee2e2;color:#991b1b;border:1px solid rgba(185,28,28,.24)}
-.bf-st-pending{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.bf-st-paid{background:#dcfce7;color:#166534}
+.bf-st-active{background:#ccfbf1;color:#0f766e}
+.bf-st-pending{background:#fef3c7;color:#92400e}
+.bf-st-failed{background:#fee2e2;color:#991b1b}
+.bf-type-pill{display:inline-block;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;white-space:nowrap}
+.bf-filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-top:12px}
+.bf-filter-bar[hidden]{display:none!important}
+.bf-filter-bar input,.bf-filter-bar select{padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-size:12.5px;color:var(--bf-text)}
+.bf-tx-row{cursor:pointer;transition:background .12s}
+.bf-tx-row:hover td{background:#f0fdfa}
+.bf-empty-state{text-align:center;padding:32px 18px;color:#64748b}
+.bf-empty-state strong{display:block;color:#0f172a;font-size:14px;margin-bottom:4px}
 .bf-tax-pill{display:inline-block;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
-.bf-tax-gst{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
-.bf-tax-nongst{background:#f3e8e6;color:#5c3a36;border:1px solid rgba(139,26,26,.18)}
-.bf-dl-btn{padding:6px 11px;border-radius:8px;border:1px solid rgba(139,26,26,.26);background:#fffdf9;color:#6e1111;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
-.bf-dl-btn:hover{background:#fee2e2;border-color:#b91c1c}
-.bf-pay-btn{padding:6px 11px;border-radius:8px;border:1px solid #8b1a1a;background:#b91c1c;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:6px}
-.bf-pay-btn:hover{background:#8b1a1a}
+.bf-tax-gst{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.bf-tax-nongst{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
+.bf-dl-btn{padding:6px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
+.bf-dl-btn:hover{background:#f1f5f9;border-color:#94a3b8}
+.bf-pay-btn{padding:6px 11px;border-radius:8px;border:0;background:#0d4a4c;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:6px}
 .bf-actions-stack{display:flex;flex-direction:column;gap:10px}
-.bf-action-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-radius:12px;border:1px solid rgba(139,26,26,.20);background:#fdf3e7;color:#6e1111;font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;transition:all .15s}
-.bf-action-btn:hover{background:#fee2e2;border-color:#b91c1c;transform:translateX(2px)}
-.bf-action-btn.primary{background:linear-gradient(135deg,#b91c1c 0%,#8b1a1a 100%);color:#ffffff;border-color:#8b1a1a;box-shadow:0 6px 16px rgba(139,26,26,.20)}
-.bf-action-btn.primary:hover{background:linear-gradient(135deg,#991b1b 0%,#6e1111 100%)}
-.bf-modal-overlay{position:fixed;inset:0;background:rgba(45,24,22,.56);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.bf-action-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;color:var(--bf-text);font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;transition:all .15s}
+.bf-action-btn:hover{background:#f1f5f9;border-color:#0d9488;transform:translateX(2px)}
+.bf-action-btn.primary{background:linear-gradient(135deg,#0d4a4c 0%,#0f766e 100%);color:#ffffff;border-color:transparent;box-shadow:0 6px 16px rgba(13,74,76,.18)}
+.bf-action-btn.primary:hover{opacity:.95}
+.bf-modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 .bf-modal-overlay[hidden]{display:none!important}
-.bf-modal-card{background:#fffdf9;border:1px solid rgba(139,26,26,.24);border-top:4px solid #b91c1c;border-radius:16px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;padding:24px;margin:auto;color:#1c100f;box-shadow:0 24px 60px rgba(94,11,11,.26)}
-.bf-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#fdf3e7;border:1px solid rgba(139,26,26,.20);margin:10px 0}
-.bf-calc-box{background:#fdf3e7;border:1px solid rgba(139,26,26,.18);border-radius:12px;padding:14px;margin:12px 0;font-size:13px;display:flex;flex-direction:column;gap:7px;color:#1c100f}
+.bf-modal-card{background:#ffffff;border-radius:18px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,.28)}
+.bf-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#f0fdfa;border:1px solid #99f6e4;margin:10px 0}
+.bf-calc-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0;font-size:13px;display:flex;flex-direction:column;gap:7px}
 .bf-calc-row{display:flex;justify-content:space-between;align-items:center}
-.bf-calc-total{border-top:1px dashed rgba(139,26,26,.28);padding-top:8px;margin-top:4px;font-size:15px;font-weight:800;color:#6e1111}
+.bf-calc-total{border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:4px;font-size:15px;font-weight:800;color:#0d4a4c}
 @media(max-width:1200px){.bf-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bf-mid-split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.bf-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.bf-kpi-grid{grid-template-columns:1fr}}
 
-/* ── Analytics & Audience Insights (Cream & Crimson) ── */
-#page-analytics{--an-indigo:#b91c1c;--an-indigo-soft:#fee2e2;--an-violet:#f59e0b;--an-green:#166534;--an-green-bg:#dcfce7;--an-border:rgba(139,26,26,0.20);--an-text:#1c100f;--an-muted:#5c3a36;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
-.an-topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:18px 22px;background:linear-gradient(135deg,#fffdf9 0%,#f9ebe0 62%,#fee2e2 100%);border:1px solid rgba(139,26,26,0.20);border-left:4px solid #b91c1c;border-radius:16px;box-shadow:0 6px 18px rgba(139,26,26,0.07)}
-.an-topbar .eyebrow{color:#b91c1c;font-weight:800;letter-spacing:.10em;margin-bottom:4px}
-.an-topbar .title{margin:0;font-size:24px;font-weight:800;color:#6e1111}
-.an-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-radius:14px;padding:10px 14px;margin-bottom:18px;box-shadow:0 4px 12px rgba(139,26,26,0.05)}
-.an-pills{display:inline-flex;align-items:center;gap:6px;background:#f9ebe0;border:1px solid rgba(139,26,26,0.16);padding:4px;border-radius:10px;flex-wrap:wrap}
-.an-pill{border:0;background:transparent;padding:7px 13px;border-radius:7px;font-size:12.5px;font-weight:700;color:#3d2422;cursor:pointer;transition:all .15s}
-.an-pill:hover{background:#fee2e2;color:#6e1111}
-.an-pill.active{background:#b91c1c;color:#ffffff;box-shadow:0 3px 10px rgba(139,26,26,.22)}
+/* ── Analytics & Audience Insights White-Indigo SaaS Redesign ── */
+#page-analytics{--an-indigo:#4f46e5;--an-indigo-soft:#eef2ff;--an-violet:#a5b4fc;--an-green:#16a34a;--an-green-bg:#dcfce7;--an-border:#e2e8f0;--an-text:#0f172a;--an-muted:#64748b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+.an-topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.an-topbar .eyebrow{color:var(--an-indigo);font-weight:800;letter-spacing:.12em;margin-bottom:4px}
+.an-topbar .title{margin:0;font-size:26px;font-weight:800;color:var(--an-text)}
+.an-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:10px 14px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+.an-pills{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;flex-wrap:wrap}
+.an-pill{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .15s}
+.an-pill.active{background:var(--an-indigo);color:#ffffff;box-shadow:0 2px 8px rgba(79,70,229,.25)}
 .an-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.an-select{padding:8px 12px;border-radius:9px;border:1px solid rgba(139,26,26,0.24);background:#ffffff;font-size:12.5px;font-weight:600;color:#1c100f;cursor:pointer}
-.an-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:1px solid #8b1a1a;background:linear-gradient(135deg,#b91c1c 0%,#8b1a1a 100%);color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 5px 14px rgba(139,26,26,.22);white-space:nowrap;transition:background .15s,transform .15s}
-.an-btn-primary:hover{background:linear-gradient(135deg,#991b1b 0%,#6e1111 100%);transform:translateY(-1px)}
-.an-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.an-kpi-card{background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-top:3.5px solid #b91c1c;border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 16px rgba(139,26,26,0.06);min-width:0}
-.an-kpi-icon{width:46px;height:46px;border-radius:12px;background:#fee2e2;color:#b91c1c;display:grid;place-items:center;font-size:20px;font-weight:800;flex-shrink:0;border:1px solid rgba(185,28,28,0.22)}
+.an-select{padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12.5px;font-weight:600;color:var(--an-text);cursor:pointer}
+.an-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:0;background:var(--an-indigo);color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.22);white-space:nowrap;transition:background .15s}
+.an-btn-primary:hover{background:#4338ca}
+.an-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.an-kpi-card{background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:18px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(15,23,42,.03);min-width:0}
+.an-kpi-icon{width:46px;height:46px;border-radius:999px;background:var(--an-indigo-soft);color:var(--an-indigo);display:grid;place-items:center;font-size:20px;flex-shrink:0;border:1px solid #e0e7ff}
 .an-kpi-meta{min-width:0;flex:1}
-.an-kpi-label{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#7c5652;margin-bottom:4px}
+.an-kpi-label{font-size:12px;font-weight:700;color:var(--an-muted);margin-bottom:4px}
 .an-kpi-val-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.an-kpi-val{font-size:22px;font-weight:800;color:#6e1111;letter-spacing:-.02em}
-.an-up-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#166534;font-size:11px;font-weight:800}
-.an-kpi-sub{font-size:11.5px;color:#5c3a36;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-kpi-val{font-size:22px;font-weight:800;color:var(--an-text);letter-spacing:-.02em}
+.an-up-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--an-green-bg);color:var(--an-green);font-size:11px;font-weight:800}
+.an-kpi-sub{font-size:11.5px;color:var(--an-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-mid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
 .an-bot-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:18px}
-.an-card{background:#fffdf9;border:1px solid rgba(139,26,26,0.20);border-radius:16px;padding:18px;box-shadow:0 6px 18px rgba(139,26,26,0.06);min-width:0;max-width:100%;box-sizing:border-box}
+.an-card{background:#ffffff;border:1px solid var(--an-border);border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(15,23,42,.03);min-width:0;max-width:100%;box-sizing:border-box}
 .an-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-.an-card-title{margin:0;font-size:15px;font-weight:800;color:#6e1111}
-.an-card-sub{margin:2px 0 0;font-size:12px;color:#5c3a36}
-.an-legend{display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:700;color:#3d2422;margin-bottom:8px;flex-wrap:wrap}
+.an-card-title{margin:0;font-size:15px;font-weight:800;color:var(--an-text)}
+.an-card-sub{margin:2px 0 0;font-size:12px;color:var(--an-muted)}
+.an-legend{display:flex;align-items:center;gap:14px;font-size:11.5px;font-weight:600;color:var(--an-muted);margin-bottom:8px;flex-wrap:wrap}
 .an-dot{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:5px}
 .an-donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
 .an-donut-legend{display:flex;flex-direction:column;gap:8px;flex:1;min-width:140px}
-.an-donut-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#1c100f}
+.an-donut-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--an-text)}
 .an-prog-list{display:flex;flex-direction:column;gap:12px}
 .an-prog-item{display:flex;flex-direction:column;gap:5px}
 .an-prog-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;gap:8px}
-.an-prog-track{height:8px;border-radius:999px;background:#f3e8e6;overflow:hidden}
-.an-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#b91c1c 0%,#dc2626 100%)}
+.an-prog-track{height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.an-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#4f46e5 0%,#818cf8 100%)}
 .an-city-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
-.an-city-tile{padding:12px;border-radius:12px;border:1px solid rgba(139,26,26,0.18);background:#fdf3e7;cursor:pointer;transition:all .15s}
-.an-city-tile:hover,.an-city-tile.active{border-color:#b91c1c;background:#fee2e2}
-.an-city-name{font-size:13px;font-weight:800;color:#6e1111;display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.an-city-stat{font-size:11.5px;color:#5c3a36;display:flex;justify-content:space-between;margin-top:2px}
-.an-vbar-wrap{height:185px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 6px 0;border-bottom:1px solid rgba(139,26,26,0.16)}
+.an-city-tile{padding:12px;border-radius:12px;border:1px solid var(--an-border);background:#f8fafc;cursor:pointer;transition:all .15s}
+.an-city-tile:hover,.an-city-tile.active{border-color:var(--an-indigo);background:#eef2ff}
+.an-city-name{font-size:13px;font-weight:800;color:var(--an-text);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.an-city-stat{font-size:11.5px;color:#475569;display:flex;justify-content:space-between;margin-top:2px}
+.an-vbar-wrap{height:185px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 6px 0;border-bottom:1px solid #e2e8f0}
 .an-vbar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px;min-width:0}
-.an-vbar{width:28px;max-width:70%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#dc2626 0%,#8b1a1a 100%);transition:height .3s ease;min-height:6px;position:relative}
-.an-vbar-val{font-size:11px;font-weight:800;color:#b91c1c}
-.an-vbar-lbl{font-size:11px;font-weight:700;color:#5c3a36;padding-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.an-table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;border:1px solid rgba(139,26,26,0.16);border-radius:12px}
-.an-table{width:100%;border-collapse:collapse;font-size:13px;background:#fffdf9}
-.an-table th{text-align:left;padding:10px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#f9ebe0;color:#6e1111;border-bottom:1.5px solid rgba(139,26,26,0.20);white-space:nowrap}
-.an-table td{padding:11px 12px;border-bottom:1px solid rgba(139,26,26,0.10);color:#1c100f;vertical-align:middle}
-.an-table tr:hover td{background:rgba(254,226,226,0.28)}
+.an-vbar{width:28px;max-width:70%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#4f46e5 0%,#818cf8 100%);transition:height .3s ease;min-height:6px;position:relative}
+.an-vbar-val{font-size:11px;font-weight:800;color:var(--an-indigo)}
+.an-vbar-lbl{font-size:11px;font-weight:700;color:#475569;padding-bottom:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.an-table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.an-table{width:100%;border-collapse:collapse;font-size:13px}
+.an-table th{text-align:left;padding:10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--an-muted);border-bottom:1px solid var(--an-border);white-space:nowrap}
+.an-table td{padding:11px 10px;border-bottom:1px solid #f1f5f9;color:var(--an-text);vertical-align:middle}
+.an-table tr:hover td{background:#f8fafc}
 .an-type-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
-.an-type-creator{background:#fee2e2;color:#991b1b;border:1px solid rgba(185,28,28,0.22)}
-.an-type-event{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
-.an-modal-overlay{position:fixed;inset:0;background:rgba(45,24,22,.56);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.an-type-creator{background:#eef2ff;color:#4338ca}
+.an-type-event{background:#f3e8ff;color:#7e22ce}
+.an-modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 .an-modal-overlay[hidden]{display:none!important}
-.an-modal-card{background:#fffdf9;border:1px solid rgba(139,26,26,0.24);border-top:4px solid #b91c1c;border-radius:16px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;padding:22px;margin:auto;color:#1c100f;box-shadow:0 24px 60px rgba(94,11,11,.26)}
+.an-modal-card{background:#ffffff;border-radius:18px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;padding:22px;box-shadow:0 24px 60px rgba(15,23,42,.25)}
 @media(max-width:1180px){.an-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.an-mid-grid,.an-bot-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.an-kpi-grid{grid-template-columns:minmax(0,1fr)}}
 
@@ -779,26 +779,13 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 @media(max-width:1024px){.msg-shell{grid-template-columns:250px minmax(0,1fr)}.msg-header{flex-wrap:wrap}}
 @media(max-width:768px){.msg-shell{grid-template-columns:1fr;height:calc(100vh - 190px);min-height:440px;max-height:none}.msg-sidebar{border-right:0}.msg-shell .msg-main{display:none}.msg-shell.has-mobile-chat .msg-sidebar{display:none}.msg-shell.has-mobile-chat .msg-main{display:flex}.msg-mobile-back{display:inline-flex}}
 
-/* ── Requests & Alerts (Cream & Crimson) ── */
+/* ── Requests & Alerts Upgrade ── */
 #page-requests{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-.ra-header-card{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:18px 22px;margin-bottom:14px;background:linear-gradient(135deg,#fffdf9 0%,#f9ebe0 62%,#fee2e2 100%);border:1px solid rgba(139,26,26,0.20);border-left:4px solid #b91c1c;border-radius:16px;box-shadow:0 6px 18px rgba(139,26,26,0.07)}
-.ra-header-card .eyebrow{color:#b91c1c;font-weight:800;letter-spacing:.10em;margin-bottom:3px}
-.ra-header-card .title{margin:0;font-size:24px;font-weight:800;color:#6e1111}
-.ra-header-card .sub{margin:4px 0 0;color:#3d2422;font-size:13px}
-.ra-filter-pills{display:inline-flex;align-items:center;gap:6px;background:#f9ebe0;border:1px solid rgba(139,26,26,0.18);padding:5px;border-radius:12px;margin:0 0 18px;flex-wrap:wrap}
-.ra-pill{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:700;color:#3d2422;cursor:pointer;transition:all .14s}
-.ra-pill:hover{background:#fee2e2;color:#6e1111}
-.ra-pill.active{background:#b91c1c;color:#ffffff;box-shadow:0 3px 10px rgba(139,26,26,.22)}
-.ra-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px;padding-bottom:8px;border-bottom:1.5px solid rgba(139,26,26,0.16);flex-wrap:wrap}
-.ra-section-head h2{margin:0;font-size:17px;font-weight:800;color:#6e1111}
-#page-requests .campaign-list{display:flex;flex-direction:column;gap:12px}
-#page-requests .card{background:#fffdf9;border:1px solid rgba(139,26,26,0.18);border-radius:14px;padding:16px 18px;box-shadow:0 4px 12px rgba(139,26,26,0.05);transition:border-color .14s,transform .14s,box-shadow .14s}
-#page-requests .card:hover{border-color:rgba(185,28,28,0.38);transform:translateY(-1px);box-shadow:0 8px 18px rgba(139,26,26,0.10)}
-#page-requests .card h3{color:#6e1111;font-size:14.5px;font-weight:800}
-#page-requests .card .sub{color:#3d2422}
-#page-requests .card .muted{color:#7c5652;font-size:12px}
-.ra-notif-card.is-unread{border:1px solid rgba(185,28,28,0.32)!important;border-left:4px solid #b91c1c!important;background:#fdf3e7!important}
-.ra-unread-dot{width:8px;height:8px;border-radius:999px;background:#b91c1c;display:inline-block;flex-shrink:0}
+.ra-filter-pills{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;padding:4px;border-radius:999px;margin:14px 0 18px;flex-wrap:wrap}
+.ra-pill{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;transition:all .14s}
+.ra-pill.active{background:#0f172a;color:#ffffff;box-shadow:0 2px 8px rgba(15,23,42,.18)}
+.ra-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
+.ra-section-head h2{margin:0;font-size:18px;font-weight:800;color:#0f172a}
 .ra-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ra-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#334155}
 .ra-meta-pill.offer{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
@@ -878,9 +865,9 @@ body[data-role="BRAND"] .ew-ai-fab.ew-ai-has-hub { bottom: 16px !important; righ
 .talent-mode-pill{padding:8px 16px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
 .talent-mode-pill.is-active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border-color:transparent;box-shadow:0 4px 12px rgba(37,99,235,.22)}
 </style>  <link rel="stylesheet" href="/css/brands-special.css?v=9">
-<link rel="stylesheet" href="/css/landing-dashboard-theme.css?v=13">
-<link rel="stylesheet" href="/css/ew-site-chrome.css?v=2">
-<script src="/js/ew-site-chrome.js?v=3" defer></script>
+<link rel="stylesheet" href="/css/ew-root-template.css?v=30">
+<script src="/js/ew-portal-session.js?v=1"></script>
+<script src="/js/ew-site-chrome.js?v=10" defer></script>
 <style id="ew-brand-layout-contrast-fixes">
 @media (min-width: 1025px) {
   body[data-role="BRAND"] .brand-shell {
@@ -1013,6 +1000,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 <div class="nav" data-nav-group="discover" data-nav-target="talents" data-feature="FIND_CREATORS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.28" stroke="#059669" stroke-width="2.2"></circle><line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"></line></svg><span>Discover Talent</span></div>
 <div class="nav" data-nav-group="campaigns" data-nav-target="campaigns" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#b45309" stroke-width="2"></path><rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect><rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect></svg><span>Campaigns</span></div>
 <div class="nav" data-nav-group="promotions" data-nav-target="brand-promotions" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></path><path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path></svg><span>Brand Promotion</span></div>
+<div class="nav" data-nav-group="ph-promotion" data-nav-target="ph-promotion"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" fill="#be123c"></rect><path d="M8 9l8 3-8 3V9z" fill="#fde68a"></path></svg><span>Promotion</span></div>
 <div class="nav" data-nav-group="events" data-nav-target="events-venues"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg><span>Events</span></div>
 <div class="nav" data-nav-group="collaborations" data-nav-target="messages" data-feature="MESSAGES"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 14a3 3 0 0 1-3 3H7l-4 4V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z" fill="#14b8a6"></path><line x1="7" y1="8" x2="17" y2="8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line><line x1="7" y1="12" x2="13" y2="12" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line></svg><span>Collaborations &amp; Inbox</span> <span id="sidebarCollabUnreadBadge" class="nav-plan-badge" hidden>0</span></div>
 <div class="nav" data-nav-group="past" data-nav-target="past-collaborators"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle><path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path><circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle><path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path></svg><span>Past Collaborators</span> <span id="sidebarPastCollabCount" class="nav-plan-badge">0</span></div>
@@ -1050,7 +1038,6 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
       <div class="brand-hero-title">
         <h2>Welcome back, <span id="ovHeroBrandName">Your Brand</span>!</h2>
         <span class="brand-verified-pill">✓ Verified Brand</span>
-        <span id="ovHeroRoleBadge" class="brand-role-pill">Role: ADMIN</span>
       </div>
       <p class="brand-hero-sub">Here's what's happening with your campaigns.</p>
       <div class="brand-hero-stats">
@@ -1062,59 +1049,118 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
     </div>
   </div>
   <div class="brand-hero-actions">
-    <button type="button" id="ovCreateCampaignBtn" class="button" onclick="setPage('campaigns')" style="white-space:nowrap">+ New Campaign</button>
-    <button type="button" class="button secondary" onclick="setPage('company')">Edit profile</button>
-    <button type="button" id="ovHeroSignOut" class="button secondary">Sign out</button>
+    <button type="button" id="ovCreateCampaignBtn" class="button" onclick="setPage('campaigns')" style="white-space:nowrap">+ Create Campaign / Post</button>
+    <button type="button" class="button secondary" onclick="setPage('company')" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">Edit profile</button>
+    <button type="button" id="ovHeroSignOut" class="button secondary" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">Sign out</button>
   </div>
 </div>
 
-<div style="margin-bottom:14px">
-  <div class="eyebrow">BRAND WORKSPACE</div><h1 class="title" style="margin-bottom:0">Your workspace</h1>
-</div>
-<h3 class="brand-cat-heading">Brand &amp; Account <span class="brand-cat-count">4</span></h3>
-<div class="module-grid" aria-label="Brand & Account">
-<button class="module-card" type="button" data-page="overview"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect></svg></span><span class="module-count">Live</span></div><strong>Dashboard</strong><small>Overview of your brand workspace, plans, and activity.</small></button>
-<button class="module-card" type="button" data-page="company"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle><path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path></svg></span><span class="module-count" id="ovProfileStatus">Setup</span></div><strong>My Profile / Company</strong><small>View or update your brand identity, address, and industry.</small></button>
-<button class="module-card" type="button" data-page="promo-videos"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg></span><span class="module-count" id="ovPromoVideoCount">0</span></div><strong>Promotional Videos</strong><small>Publish multiple promotional videos via URL or file upload.</small></button>
-<button class="module-card" type="button" data-page="subscription"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" fill="#facc15" stroke="#d97706" stroke-width="1.4"></polygon></svg></span><span class="module-count" id="ovPlanName">No plan</span></div><strong>Subscription Plan</strong><small>View or change your chosen Brand subscription tier.</small></button>
-</div>
+<!-- 1. 4 KPI SUMMARY CARDS -->
+<section class="bd-section" aria-label="Key Performance Indicators">
+  <div class="bd-stats-grid">
+    <button type="button" class="bd-stat-card bd-stat-blue" onclick="setPage('campaigns')">
+      <div class="bd-stat-top">
+        <span class="bd-stat-label">Active Campaigns</span>
+        <span class="bd-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#1d4ed8" stroke-width="2"/><path d="M8 10h8M8 14h5" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/></svg></span>
+      </div>
+      <div>
+        <div class="bd-stat-value" id="bdStatActiveCampaigns">0</div>
+        <div class="bd-stat-meta" id="bdStatActiveCampaignsMeta">Loading campaigns…</div>
+      </div>
+    </button>
+    <button type="button" class="bd-stat-card bd-stat-amber" onclick="setPage('campaigns')">
+      <div class="bd-stat-top">
+        <span class="bd-stat-label">Total Applications</span>
+        <span class="bd-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="#b45309" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="#b45309" stroke-width="2"/><path d="M19 8v6M22 11h-6" stroke="#b45309" stroke-width="2" stroke-linecap="round"/></svg></span>
+      </div>
+      <div>
+        <div class="bd-stat-value" id="bdStatApplications">0</div>
+        <div class="bd-stat-meta" id="bdStatApplicationsMeta">Click to review applicants</div>
+      </div>
+    </button>
+    <button type="button" class="bd-stat-card bd-stat-rose" onclick="setPage('billing')">
+      <div class="bd-stat-top">
+        <span class="bd-stat-label">Campaign Spend / Escrow</span>
+        <span class="bd-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" stroke="#be123c" stroke-width="2"/><path d="M2 10h20" stroke="#be123c" stroke-width="2"/></svg></span>
+      </div>
+      <div>
+        <div class="bd-stat-value" id="bdStatSpendEscrow">₹0</div>
+        <div class="bd-stat-meta" id="bdStatSpendEscrowMeta">Committed &amp; paid</div>
+      </div>
+    </button>
+    <button type="button" class="bd-stat-card bd-stat-mint" onclick="setPage('analytics')">
+      <div class="bd-stat-top">
+        <span class="bd-stat-label">Total Reach / Engagement</span>
+        <span class="bd-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 17l6-6 4 4 8-8" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+      <div>
+        <div class="bd-stat-value" id="bdStatTotalReach">0</div>
+        <div class="bd-stat-meta" id="bdStatTotalReachMeta">Aggregated creator reach</div>
+      </div>
+    </button>
+  </div>
+</section>
 
-<h3 class="brand-cat-heading">Creators &amp; Hiring <span class="brand-cat-count">4</span></h3>
-<div class="module-grid" aria-label="Creators & Hiring">
-<button class="module-card" type="button" data-page="talents" data-feature="FIND_CREATORS"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.28" stroke="#059669" stroke-width="2.2"></circle><line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"></line></svg></span></div><strong>Find Creators</strong><small>Search and connect with professionals and influencers.</small></button>
-<button class="module-card" type="button" data-page="wishlist" data-feature="WISHLISTED"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg></span><span class="module-count" id="ovWishlistCount">0</span></div><strong>Wishlisted</strong><small>Open your saved creators and shortlists.</small></button>
-<button class="module-card" type="button" data-page="reviews" data-feature="CREATOR_REVIEW"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg></span></div><strong>Creator Review</strong><small>Review deliverables and past collaborations.</small></button>
-<button class="module-card" type="button" data-page="past-collaborators"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle><path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path><circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle><path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path></svg></span><span class="module-count" id="ovPastCollabCount">0</span></div><strong>Past Collaborators</strong><small>View reviewed creators, star ratings, internal team notes, and 1-click re-hire.</small></button>
-</div>
+<!-- 2. ACTIVE CAMPAIGNS & PROJECT POSTS TABLE -->
+<section class="bd-section" aria-label="Active Campaigns and Project Posts">
+  <div class="bd-section-head">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <h3 class="bd-section-title" style="margin:0">Active Campaigns &amp; Project Posts</h3>
+      <div class="bd-filter-pills" id="bdCampaignStatusTabs" role="tablist">
+        <button type="button" class="bd-filter-pill is-active" data-camp-filter="ALL">All</button>
+        <button type="button" class="bd-filter-pill" data-camp-filter="LIVE">Live</button>
+        <button type="button" class="bd-filter-pill" data-camp-filter="PENDING">Pending</button>
+        <button type="button" class="bd-filter-pill" data-camp-filter="COMPLETED">Completed</button>
+      </div>
+    </div>
+    <button type="button" class="bd-link-btn" onclick="setPage('campaigns')">View All →</button>
+  </div>
+  <div class="bd-table-wrap" id="bdActiveCampaignsTableWrap">
+    <div style="display:grid;gap:10px"><div class="bd-skeleton"></div><div class="bd-skeleton" style="width:85%"></div><div class="bd-skeleton" style="width:70%"></div></div>
+  </div>
+  <div id="bdVisualCampaignStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:16px"></div>
+</section>
 
-<h3 class="brand-cat-heading">Campaigns &amp; Deals <span class="brand-cat-count">3</span></h3>
-<div class="module-grid" aria-label="Campaigns & Deals">
-<button class="module-card" type="button" data-page="direct-hire" data-feature="PROJECT_POST"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#b45309" stroke-width="2"></path><rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect><rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect></svg></span><span class="module-count" id="ovPitchCount">0</span></div><strong>Brand Direct Hire &amp; Campaigns</strong><small>Post campaigns, manage multi-slot shoots, and review Applicant Inbox pitches.</small></button>
-<button class="module-card" type="button" data-page="brand-promotions" data-feature="PROJECT_POST"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"></path><path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path></svg></span></div><strong>Brand Promotions</strong><small>Invite influencers &amp; professionals for paid/barter promo deals, escrow, and boosted briefs.</small></button>
-<button class="module-card" type="button" data-page="invitations" data-feature="REQUEST_ALERTS"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#8b5cf6"></rect><path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18" cy="17" r="3" fill="#ec4899"></circle></svg></span><span class="module-count" id="ovInvitationCount">0</span></div><strong>My Invitations</strong><small>Track invited creators, negotiated prices, profiles, and accept offers.</small></button>
-</div>
-
-<h3 class="brand-cat-heading">Events &amp; Sponsorships <span class="brand-cat-count">2</span></h3>
-<div class="module-grid" aria-label="Events & Sponsorships">
-<button class="module-card" type="button" data-page="events-venues"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg></span><span class="module-count" id="ovEventVenueCount">0</span></div><strong>Events &amp; Venues</strong><small>Discover Event Management Companies, book venues, and track enquiries &amp; quotes.</small></button>
-<button class="module-card" type="button" data-page="sponsor-events"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#f59e0b"></path><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path><rect x="9" y="17" width="6" height="3" rx="1" fill="#1e3a8a"></rect></svg></span><span class="module-count">4-Tier</span></div><strong>Sponsor Events</strong><small>Apply for 4-Tier Event Sponsorships (Title, Gold, Booth, Product Barter), pay milestones, and verify proofs.</small></button>
-</div>
-
-<h3 class="brand-cat-heading">Inbox &amp; Alerts <span class="brand-cat-count">2</span></h3>
-<div class="module-grid" aria-label="Inbox & Alerts">
-<button class="module-card" type="button" data-page="messages" data-feature="MESSAGES"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M21 14a3 3 0 0 1-3 3H7l-4 4V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z" fill="#14b8a6"></path><line x1="7" y1="8" x2="17" y2="8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line><line x1="7" y1="12" x2="13" y2="12" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line></svg></span><span class="module-count" id="ovMessageCardCount">0</span></div><strong>Messages</strong><small>Discuss campaign briefs, rates, and timelines directly with creators.</small></button>
-<button class="module-card" type="button" data-page="requests" data-feature="REQUEST_ALERTS"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9z" fill="#f59e0b"></path><path d="M13.73 20a2 2 0 0 1-3.46 0" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"></path><circle cx="18" cy="5.5" r="3" fill="#ef4444"></circle></svg></span><span class="module-count" id="ovNotificationCount">0</span></div><strong>Request &amp; Alerts</strong><small>Notifications for creator requests, campaign updates, and alerts.</small></button>
-</div>
-
-<h3 class="brand-cat-heading">Operations &amp; Billing <span class="brand-cat-count">5</span></h3>
-<div class="module-grid" aria-label="Operations & Billing">
-<button class="module-card" type="button" data-page="contracts"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#f59e0b"></path><polygon points="14 2 14 8 20 8" fill="#fde68a"></polygon><path d="M9 15l2 2 4-4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="module-count" id="ovContractCount">0</span></div><strong>Contracts</strong><small>Draft, upload signed PDFs, e-sign, and manage Professional &amp; Event agreements.</small></button>
-<button class="module-card" type="button" data-page="logistics"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#0ea5e9"></path><path d="M12 12l9-5M12 12v10M12 12L3 7" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></path><path d="M7.5 4.5l9 5" stroke="#ffffff" stroke-width="1.8"></path></svg></span><span class="module-count" id="ovLogisticsCount">0</span></div><strong>Logistics &amp; Seeding</strong><small>Track product seeding, privacy-safe shipping addresses, and delivery countdowns.</small></button>
-<button class="module-card" type="button" data-page="analytics"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4" height="9" rx="1.5" fill="#0ea5e9"></rect><rect x="10" y="6" width="4" height="15" rx="1.5" fill="#8b5cf6"></rect><rect x="17" y="3" width="4" height="18" rx="1.5" fill="#10b981"></rect></svg></span><span class="module-count" id="ovAnalyticsTier">Basic</span></div><strong>Analytics &amp; Insights</strong><small>Track plan quotas, campaign reach, engagement, and audience insights.</small></button>
-<button class="module-card" type="button" data-page="billing"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg></span><span class="module-count">GST</span></div><strong>Billing &amp; GST Invoices</strong><small>View payment history, pay pending creator milestones via Razorpay, and download GST tax invoices.</small></button>
-<button class="module-card" type="button" data-page="team-seats"><div class="module-card-head"><span class="module-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#475569"></path><circle cx="12" cy="12" r="3.5" fill="#fbbf24"></circle></svg></span><span class="module-count">Team</span></div><strong>Team Seats &amp; Management</strong><small>Add team members, assign campaigns, and manage role permissions.</small></button>
-</div>
-<div id="brandFollowersBreakdownCard" class="profile-card" style="margin-top:22px;"><div class="muted">Loading Followers...</div></div>
+<!-- 3. BOTTOM SPLIT GRID (70% TOP TALENT / 30% SETUP CHECKLIST) -->
+<section class="bd-section" aria-label="Recommended Talent and Setup Checklist">
+  <div class="bd-home-split">
+    <div>
+      <div class="bd-section-head">
+        <h3 class="bd-section-title" style="margin:0">Top Performing &amp; Recommended Talent</h3>
+        <div class="bd-carousel-nav">
+          <button type="button" class="bd-carousel-btn" id="bdTalentPrevBtn" aria-label="Previous talent">‹</button>
+          <button type="button" class="bd-carousel-btn" id="bdTalentNextBtn" aria-label="Next talent">›</button>
+          <button type="button" class="bd-link-btn" onclick="setPage('talents')" style="margin-left:8px">Browse all →</button>
+        </div>
+      </div>
+      <div class="bd-carousel-wrap">
+        <div class="bd-talent-carousel" id="bdTopTalentCarousel">
+          <div class="bd-talent-slide" style="min-width:220px"><div class="bd-skeleton"></div><div class="bd-skeleton" style="width:65%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bd-checklist-card" id="bdSetupChecklistCard">
+      <div class="bd-checklist-head" id="bdChecklistToggle" role="button" tabindex="0" aria-expanded="true">
+        <div>
+          <h3 class="bd-section-title" style="margin:0;color:#4c1d95">Setup Checklist</h3>
+          <div style="font-size:12px;font-weight:700;color:#6d28d9;margin-top:2px" id="bdChecklistProgress">0% complete</div>
+        </div>
+        <span id="bdChecklistChevron" style="font-size:12px;font-weight:800;color:#5b21b6">Hide ▲</span>
+      </div>
+      <div class="bd-checklist-progress-track"><div class="bd-checklist-progress-fill" id="bdChecklistBar" style="width:0%"></div></div>
+      <div class="bd-checklist-body" id="bdSetupChecklistBody"></div>
+    </div>
+  </div>
+  <div id="msgNewChatModal" class="modal" hidden>
+    <div class="modal-card" style="max-width:480px">
+      <div class="card-top">
+        <h2 style="margin:0">Start New Conversation</h2>
+        <button id="msgNewChatClose" class="button secondary" type="button">Close</button>
+      </div>
+      <input id="msgNewChatSearch" type="search" placeholder="Search creators, talent, or vendors..." style="width:100%;margin-top:12px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;box-sizing:border-box">
+      <div id="msgNewChatList" style="margin-top:12px;max-height:300px;overflow-y:auto;display:grid;gap:8px"></div>
+    </div>
+  </div>
 </section>
 </section>
 
@@ -1153,26 +1199,6 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 </div><div class="form-actions"><button id="editCompany" class="button light" type="button" hidden>Edit company details</button><button id="saveCompany" class="button" type="submit" hidden>Save company details</button><button id="goDiscover" class="button light" type="button" hidden>Find creators</button><span id="companyMessage" class="status" role="status"></span></div></form>
 </section>
 <section id="page-promo-videos" hidden style="padding-top:12px">
-<div class="brand-hero-card" style="margin-bottom:20px">
-  <div class="brand-hero-left">
-    <div class="brand-hero-avatar">🎬</div>
-    <div style="min-width:0">
-      <div class="brand-hero-title">
-        <h2 style="margin:0">Brand Workspace · Promotional Videos</h2>
-        <span class="brand-verified-pill">Public Showcase</span>
-      </div>
-      <p class="brand-hero-sub">Publish brand films, product launches, and campaign teasers to End User and Professional dashboards.</p>
-    </div>
-  </div>
-  <div class="brand-hero-actions">
-    <button type="button" class="button secondary" onclick="setPage('overview')">&larr; Dashboard</button>
-  </div>
-</div>
-<div style="padding-top:4px">
-  <div class="eyebrow">PUBLIC SHOWCASE</div>
-  <h1 class="title">Promotional Videos</h1>
-  <p class="sub">Add as many promotional videos as your plan allows via YouTube/Vimeo/MP4 URL or direct file upload. Published videos appear on End User and Professional dashboards.</p>
-</div>
 <div id="brandPromoVideosSection" class="profile-card">
     <form id="brandVideoForm" class="form-grid">
         <label class="field"><span>Video Title <span class="required-star">*</span></span><input name="title" required maxlength="180" placeholder="Summer Collection Brand Film"></label>
@@ -1796,15 +1822,10 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   </div>
 </div>
 <section id="page-requests" hidden>
-  <div class="ra-header-card">
-    <div>
-      <div class="eyebrow">REQUEST TRACKER</div>
-      <h1 class="title">Requests &amp; Alerts</h1>
-      <p class="sub">Unanswered campaign requests are withdrawn after 15 days. You will get a reminder before expiry.</p>
-    </div>
-    <button type="button" id="raMarkAllReadBtn" class="button secondary" style="padding:8px 14px;font-size:12.5px">Mark all as read</button>
-  </div>
-  <div class="ra-filter-pills" role="tablist" aria-label="Filter requests and alerts">
+  <div class="eyebrow">COLLABORATION &amp; SYSTEM ALERTS</div>
+  <h1 class="title">Alerts</h1>
+  <p class="sub" style="margin-bottom:4px">Stay on top of invitation responses, new messages, applications, deliverables, payments, and approaching campaign deadlines.</p>
+  <div class="ra-filter-pills" role="tablist" aria-label="Filter alerts by type">
     <button type="button" class="ra-pill active" data-ra-filter="all">All</button>
     <button type="button" class="ra-pill" data-ra-filter="unread">Unread</button>
     <button type="button" class="ra-pill" data-ra-filter="invitations">Invitations</button>
@@ -1820,6 +1841,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   <div id="raNotificationsWrap">
     <div class="ra-section-head">
       <h2>Notifications</h2>
+      <button type="button" id="raMarkAllReadBtn" class="button secondary" style="padding:7px 13px;font-size:12.5px">Mark all as read</button>
     </div>
     <div id="notificationResults" class="campaign-list"></div>
   </div>
@@ -1931,7 +1953,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
         </select>
       </div>
       <div class="bf-chart-legend">
-        <span><i class="bf-legend-dot" style="background:#b91c1c"></i>Creator Base Fee</span>
+        <span><i class="bf-legend-dot" style="background:#0d9488"></i>Creator Base Fee</span>
         <span><i class="bf-legend-dot" style="background:#f59e0b"></i>Taxes / Fees (GST &amp; TDS)</span>
       </div>
       <div id="bfMonthlyChart" class="bf-chart-area"></div>
@@ -2074,14 +2096,14 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
           <div style="font-size:13.5px;font-weight:700;color:#0f172a">Creator is GST Registered</div>
           <div style="font-size:11.5px;color:#475569">Adds 18% GST (ITC claimable) when enabled; otherwise Non-GST Voucher</div>
         </div>
-        <input id="bfModalGstToggle" type="checkbox" style="width:20px;height:20px;accent-color:#b91c1c;cursor:pointer">
+        <input id="bfModalGstToggle" type="checkbox" style="width:20px;height:20px;accent-color:#0d4a4c;cursor:pointer">
       </div>
 
       <div class="bf-calc-box">
         <div class="bf-calc-row"><span>Creator Base Fee</span><strong id="bfCalcBase">₹0</strong></div>
         <div class="bf-calc-row"><span>GST (18% if registered)</span><strong id="bfCalcGst" style="color:#1d4ed8">₹0</strong></div>
         <div class="bf-calc-row">
-          <span>TDS (10% if annual &gt; ₹30,000) <small id="bfCalcTdsNote" style="color:#6e1111;font-weight:700"></small></span>
+          <span>TDS (10% if annual &gt; ₹30,000) <small id="bfCalcTdsNote" style="color:#0f766e;font-weight:700"></small></span>
           <strong id="bfCalcTds" style="color:#b45309">₹0</strong>
         </div>
         <div class="bf-calc-row bf-calc-total"><span>Net Payable Amount</span><span id="bfCalcTotal">₹0</span></div>
@@ -2289,6 +2311,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
     </div>
     <div id="dhApplicantInboxList" class="campaign-list" style="margin-top:14px"></div>
 </section>
+<section id="page-ph-promotion" hidden><div id="bph-brand-root" class="bph-root"></div></section>
 <section id="page-brand-promotions" hidden>
     <div id="brand-promotions-root"></div>
 </section>
@@ -2583,8 +2606,8 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
         </div>
       </div>
       <div class="an-legend">
-        <span><i class="an-dot" style="background:#b91c1c"></i>Clicks &amp; Reach</span>
-        <span><i class="an-dot" style="background:#f59e0b"></i>Event Footfall &amp; Conversions</span>
+        <span><i class="an-dot" style="background:#4F46E5"></i>Clicks &amp; Reach</span>
+        <span><i class="an-dot" style="background:#A5B4FC"></i>Event Footfall &amp; Conversions</span>
       </div>
       <div id="anLineChartBox"></div>
     </div>
@@ -3443,17 +3466,15 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 <nav class="mobile-nav"><span data-page="overview">⌂ Home</span><span data-page="talents">⌕ Talent</span><span data-page="campaigns">🎯 Campaigns</span><span data-page="brand-promotions">📢 Promotions</span><span data-page="events-venues">📅 Events</span><span data-page="messages">💬 Inbox</span><span data-page="past-collaborators">★ Past</span><span data-page="analytics">📊 Analytics</span><span data-page="team-seats">👥 Team</span><span data-page="billing">✦ Billing</span></nav>
 <script>
 const API_ROOT='/api/v1/brand';let brandId=1;
-let adsPlans=[
-{code:'BRAND_STARTER',name:'Brand Basic',price:1999,annualPrice:19990,highlight:'Basic plan for ad, shoot & brand promotion campaigns',features:[['Campaigns','5/month (2 Ad / Shoot)'],['Influencer searches','50/month'],['Talent contact unlocks','30/month'],['Collaboration invitations','20/month'],['Campaign management & analytics','Basic · Basic profile stats'],['Promotional listings','5'],['Booking commission','0%'],['Audience insights','No']]},
-{code:'BRAND_GROWTH',name:'Brand Premium',price:4999,annualPrice:49990,highlight:'Premium analytics and reach insights',features:[['Campaigns','20/month (10 Ad / Shoot)'],['Influencer searches','500/month'],['Talent contact unlocks','150/month'],['Collaboration invitations','200/month'],['Campaign management & analytics','Advanced · Engagement & reach'],['Promotional listings','25'],['Booking commission','0%'],['Audience insights','Yes']]},
-{code:'BRAND_AGENCY',name:'Brand Pro',price:9999,annualPrice:99990,highlight:'Unlimited campaigns & full analytics',features:[['Campaigns','Unlimited'],['Influencer searches','Unlimited*'],['Talent contact unlocks','Unlimited'],['Collaboration invitations','1,000/month'],['Campaign management & analytics','Advanced · Full campaign analytics'],['Promotional listings','Unlimited'],['Booking commission','0%'],['Audience insights','Yes']]}
+const adsPlans=[
+{code:'BASIC',name:'Basic',price:999,annualPrice:9590.40,baseProjects:1,baseVideos:5,seats:1,hasTeams:false,hasCreatorReview:false},
+{code:'PREMIUM_1499',name:'Premium',price:1499,annualPrice:14390.40,baseProjects:5,baseVideos:10,seats:5,hasTeams:true,hasCreatorReview:true},
+{code:'PRO_3999',name:'Pro',price:3999,annualPrice:38390.40,baseProjects:20,baseVideos:20,seats:10,hasTeams:true,hasCreatorReview:true}
 ];
-const defaultAdsPlans=adsPlans.map(p=>({...p}));
-async function syncLiveBrandPlans(){try{const r=await fetch('/api/subscriptions/plans?role=BRAND',{cache:'no-store'});if(!r.ok)return;const dbPlans=await r.json();if(!Array.isArray(dbPlans)||!dbPlans.length)return;const dbMap=new Map(dbPlans.map(p=>[String(p.tier||'').toUpperCase(),p]));const activeCodes=new Set(dbMap.keys());const merged=defaultAdsPlans.filter(d=>activeCodes.has(d.code)).map(d=>{const db=dbMap.get(d.code);const feats=(Array.isArray(db.features)&&db.features.length)?db.features.map(f=>{const s=String(f).trim();return s.includes(':')?s.split(':').map(x=>x.trim()):[s,'✓'];}):d.features;const uRaw=db.usageLimit!=null?Number(db.usageLimit):null;const tRaw=db.teamAccountsLimit!=null?Number(db.teamAccountsLimit):null;const uLim=uRaw!=null?(uRaw<0||uRaw>=999999?'Unlimited':String(uRaw)):null;const tLim=tRaw!=null?(tRaw<0||tRaw>=999999?'Unlimited':String(tRaw)):null;if(tRaw!=null&&typeof seatLimits==='object')seatLimits[d.code]=(tRaw<0||tRaw>=999999)?9999:tRaw;if(uLim&&!feats.some(x=>String(x[0]).toLowerCase().includes('campaign')))feats.unshift(['Active Campaigns',uLim]);if(tLim&&!feats.some(x=>String(x[0]).toLowerCase().includes('team seat')))feats.splice(1,0,['Team Seats',tLim]);return{...d,name:db.planName||d.name,price:Number(db.monthlyPrice??d.price),annualPrice:Number(db.annualPrice??d.annualPrice),teamSeatsLimit:tRaw,campaignLimit:uRaw,features:feats};});if(merged.length){adsPlans=merged;applyPlanEntitlements();renderPlans();refreshWorkspaceSummary().catch(()=>{});}}catch{}}
-const legacyPlanNames={FREE:'Select plan',STARTER:'Brand Basic',PRO:'Brand Premium',ENTERPRISE:'Brand Pro',PREMIUM_1499:'Brand Basic',PRO_3999:'Brand Premium'};
+const legacyPlanNames={FREE:'Select plan',BASIC:'Basic',STARTER:'Basic',PREMIUM_1499:'Premium',PRO:'Pro',PRO_3999:'Pro',ENTERPRISE:'Pro',BRAND_STARTER:'Basic',BRAND_GROWTH:'Premium',BRAND_AGENCY:'Pro'};
 const specialtiesByName={'Aanya Rao':'Food Influencer','Rohan Mehta':'Lifestyle Creator','Diya Kapoor':'Fashion Creator','Kavya Iyer':'Makeup Creator','Arjun Nair':'Makeup Creator','Meera Shah':'Food Influencer'};let current='FREE',billingCycle='MONTHLY',savedBillingCycle='MONTHLY',subscriptionLockedUntil=null,allTalents=[],activeChatId='',editingCampaignId=null,teamTalents=[],featureFlags={},profileComplete=false,subscriptionSelected=false,currentPage='',editCompanyOnLoad=false;
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=v=>'₹'+Number(v||0).toLocaleString('en-IN');
-async function api(path,options={}){const jwt=sessionStorage.getItem('ew_brand_jwt');const hdrs={'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{}),...(options.headers||{})};const r=await fetch(API_ROOT+'/'+brandId+path,{credentials:'same-origin',...options,headers:hdrs});if(r.status===401){window.location.href='/brands-login.html';throw new Error('Authentication required')}if(!r.ok){let reason='Request failed ('+r.status+')';try{const d=await r.json();reason=d.detail||d.message||d.error||reason}catch{}throw new Error(reason)}if(r.status===204)return null;return r.json()}
+async function api(path,options={}){const jwt=sessionStorage.getItem('ew_brand_jwt');const hdrs={'Content-Type':'application/json','X-EW-Portal-Role':'BRAND',...(jwt?{Authorization:'Bearer '+jwt}:{}),...(options.headers||{})};const r=await fetch(API_ROOT+'/'+brandId+path,{credentials:'same-origin',...options,headers:hdrs});if(r.status===401){try{sessionStorage.removeItem('ew_brand_jwt')}catch{}window.location.href='/brands-login.html';throw new Error('Authentication required')}if(!r.ok){let reason='Request failed ('+r.status+')';try{const d=await r.json();reason=d.detail||d.message||d.error||reason}catch{}throw new Error(reason)}if(r.status===204)return null;return r.json()}
 function openUpgrade(feature){const modal=$('#upgradeModal');$('#upgradeFeature').textContent=feature||'This feature';modal.hidden=false}
 const NAV_GROUPS={
   home:{label:'Home',defaultPage:'overview',tabs:[]},
@@ -3462,6 +3483,7 @@ const NAV_GROUPS={
     {page:'wishlist',label:'Wishlisted Talent',feature:'WISHLISTED'}
   ]},
   campaigns:{label:'Campaigns',defaultPage:'campaigns',tabs:[]},
+  'ph-promotion':{label:'Promotion',defaultPage:'ph-promotion',tabs:[]},
   promotions:{label:'Brand Promotion',defaultPage:'brand-promotions',tabs:[
     {page:'brand-promotions',label:'Promotion Posts',feature:'PROJECT_POST',badgeId:'sidebarBrandPromoCount'},
     {page:'promo-videos',label:'Videos',badgeId:'sidebarPromoVideoCount'},
@@ -3488,11 +3510,11 @@ const NAV_GROUPS={
     {page:'billing',label:'Payments & Escrow'}
   ]}
 };
-const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','brand-promotions':'promotions','promo-videos':'promotions','offers-deals':'promotions','collaborations':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
+const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','ph-promotion':'ph-promotion','brand-promotions':'promotions','promo-videos':'promotions','offers-deals':'promotions','collaborations':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
 function syncCollabUnreadBadge(){const msgCnt=Math.max(0,Number($('#sidebarMessageCount')?.textContent||0));const notifCnt=Math.max(0,Number($('#sidebarNotificationCount')?.textContent||0));const total=msgCnt+notifCnt;const badge=$('#sidebarCollabUnreadBadge');if(badge){badge.textContent=String(total);badge.hidden=total<=0}const msgTabBadge=$('#workspaceSubTabs [data-page="messages"] .subtab-badge');if(msgTabBadge)msgTabBadge.textContent=String(msgCnt);const reqTabBadge=$('#workspaceSubTabs [data-page="requests"] .subtab-badge');if(reqTabBadge)reqTabBadge.textContent=String(notifCnt);const invTabBadge=$('#workspaceSubTabs [data-page="invitations"] .subtab-badge');if(invTabBadge)invTabBadge.textContent=String(Number($('#sidebarInvitationCount')?.textContent||0))}
 function renderWorkspaceSubTabs(activePage){const bar=$('#workspaceSubTabs');if(!bar)return;const group=PAGE_TO_GROUP[activePage];const cfg=group?NAV_GROUPS[group]:null;if(!cfg||!cfg.tabs||!cfg.tabs.length){bar.hidden=true;bar.innerHTML='';return}bar.hidden=false;bar.innerHTML=cfg.tabs.map(t=>{const isActive=t.page===activePage;const domVal=t.badgeId&&$('#'+t.badgeId)?Number($('#'+t.badgeId).textContent||0):null;const cnt=t.badgeId==='sidebarCollabsCount'?(window.__ewCollabCount??domVal??0):(t.badgeId==='sidebarPastCollabCount'?(window.__ewPastCollabCount??domVal??0):domVal);const badgeHtml=cnt!==null?'<span class="subtab-badge">'+cnt+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(isActive?'true':'false')+'" class="subtab-pill'+(isActive?' is-active':'')+'" data-page="'+t.page+'"'+(t.feature?' data-feature="'+t.feature+'"':'')+'><span>'+t.label+'</span>'+badgeHtml+'</button>'}).join('');bar.querySelectorAll('.subtab-pill[data-page]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)))}
 function applyFeatureNavigation(){const subOk=Boolean(subscriptionSelected||window.__ewActiveTeamMember);document.querySelectorAll('.nav[data-nav-group],.nav[data-page],.module-card[data-page],.bd-action-card[data-page]').forEach(n=>{const pg=n.dataset.page||n.dataset.navTarget;const grp=n.dataset.navGroup;const feat=n.dataset.feature;const featOk=!feat||featureFlags[feat]!==false;const unlocked=(pg==='subscription'||grp==='billing')||(subOk&&featOk);n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — subscription required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Brand Promotion','collaborations':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='collaborations')window.EWBrandCollaborations?.load();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','ph-promotion':'Promotion','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Brand Promotion','collaborations':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='ph-promotion')window.EW_BPH_BRAND?.render(brandId);if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='collaborations')window.EWBrandCollaborations?.load();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.navTarget||'overview')));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
@@ -3773,8 +3795,8 @@ async function refreshWorkspaceSummary(overviewData,forceExtended=false){const a
 function buildSimplePdf(lines){const escPdf=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');let stream='BT\n/F1 11 Tf\n50 760 Td\n16 TL\n';lines.forEach((line,idx)=>{if(idx===0){stream+='/F1 15 Tf ('+escPdf(line)+') Tj T* /F1 11 Tf\n'}else{stream+='('+escPdf(line)+') Tj T*\n'}});stream+='ET';const objs=['1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n','2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n','3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n','4 0 obj << /Length '+stream.length+' >> stream\n'+stream+'\nendstream endobj\n','5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n'];let pdf='%PDF-1.4\n';const offsets=[0];objs.forEach(o=>{offsets.push(pdf.length);pdf+=o});const xrefPos=pdf.length;pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<=objs.length;i++){pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n'}pdf+='trailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
 function downloadSubscriptionPdfInvoice(tx){const f=$('#companyForm');const brandName=(f?.elements?.brandName?.value||$('#brandLabel')?.textContent||'Brand').trim();const legalName=(f?.elements?.legalEntityName?.value||brandName).trim();const gstin=(f?.elements?.gstin?.value||'Unregistered').trim();const billingAddr=(f?.elements?.billingAddress?.value||f?.elements?.permanentAddress?.value||'Address not provided').trim();const txId=tx.paymentId||tx.razorpayPaymentId||tx.id||'TXN-N/A';const planName=tx.planName||tx.description||'Brand Subscription Plan';const dateStr=(tx.date||tx.createdAt||new Date().toISOString()).replace('T',' ').slice(0,16);const total=Number(tx.amount||0);const base=Math.round((total/1.18)*100)/100;const gst=Math.round((total-base)*100)/100;const cgst=(gst/2).toFixed(2);const sgst=(gst/2).toFixed(2);const invNo='EW-SUB-'+String(txId).slice(-8).toUpperCase();const lines=['TAX INVOICE (GST) - '+invNo,'------------------------------------------------------------','Platform: Entertainment World Platform Pvt. Ltd.','Platform GSTIN: 29AABCE1234F1Z5 | Bengaluru, Karnataka, India','------------------------------------------------------------','Billed To: '+legalName+' ('+brandName+')','Brand GSTIN: '+gstin,'Billing Address: '+billingAddr,'------------------------------------------------------------','Invoice Date: '+dateStr,'Razorpay Transaction ID: '+txId,'Plan Name: '+planName,'------------------------------------------------------------','Base Plan Amount: INR '+base.toFixed(2),'CGST (9%): INR '+cgst,'SGST (9%): INR '+sgst,'Total GST (18%): INR '+gst.toFixed(2),'Total Paid (incl. 18% GST): INR '+total.toFixed(2),'------------------------------------------------------------','Status: PAID & VERIFIED VIA RAZORPAY'];const blob=buildSimplePdf(lines);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=invNo+'.pdf';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 async function renderSubBillingTable(){const tbody=$('#subBillingTableBody');if(!tbody)return;try{const res=await fetch('/api/payments/razorpay/history',{credentials:'same-origin'});const rows=res.ok?await res.json():[];const subRows=(Array.isArray(rows)?rows:[]).filter(r=>String(r.moduleType||'').toUpperCase()==='BRAND_SUBSCRIPTION'||String(r.description||'').toLowerCase().includes('brand promotion'));tbody.innerHTML=subRows.length?subRows.map((r,idx)=>'<tr style="border-bottom:1px solid #f1ece6"><td style="padding:10px 8px">'+esc((r.createdAt||'').replace('T',' ').slice(0,16))+'</td><td style="padding:10px 8px">'+esc(r.description||'Brand Subscription')+'</td><td style="padding:10px 8px"><code>'+esc(r.razorpayPaymentId||r.paymentId||('TXN-'+r.id))+'</code></td><td style="padding:10px 8px"><b>'+money(r.amount)+'</b></td><td style="padding:10px 8px"><button type="button" class="button secondary" style="padding:5px 10px;font-size:12px" data-sub-pdf="'+idx+'">Download PDF Invoice</button></td></tr>').join(''):'<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>';tbody.querySelectorAll('[data-sub-pdf]').forEach(b=>b.onclick=()=>downloadSubscriptionPdfInvoice(subRows[Number(b.dataset.subPdf)]))}catch{tbody.innerHTML='<tr><td colspan="5" class="muted" style="padding:12px 8px">No subscription payments recorded yet.</td></tr>'}}
-function renderPlans(){const active=catalogPlan(current);const isAdsPlan=adsPlans.some(p=>p.code===current);$('#sidebarPlan').textContent=active.name;const cBadge=isAdsPlan?cycleBadgeText(savedBillingCycle):'';$('#currentPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan selected':active.name+(cBadge?' · '+cBadge:'');if($('#ovPlanName'))$('#ovPlanName').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;$('#adsPlans').innerHTML=adsPlans.map(p=>planCard(p,true)).join('');const monthlyBtn=$('#cycleMonthly'),qBtn=$('#cycleQuarterly'),hBtn=$('#cycleHalfYearly'),annualBtn=$('#cycleAnnual');if(monthlyBtn)monthlyBtn.className='button'+(billingCycle==='MONTHLY'?' is-on':' secondary');if(qBtn)qBtn.className='button'+(billingCycle==='QUARTERLY'?' is-on':' secondary');if(hBtn)hBtn.className='button'+(billingCycle==='HALF_YEARLY'?' is-on':' secondary');if(annualBtn)annualBtn.className='button'+(billingCycle==='ANNUAL'?' is-on':' secondary');document.querySelectorAll('#adsPlans [data-plan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const planCode=b.dataset.plan;const cycle=b.dataset.ads==='1'?billingCycle:'MONTHLY';const planMeta=catalogPlan(planCode);const baseAmt=cycleAmount(planMeta,cycle);if(baseAmt>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');const totalInr=Math.round((baseAmt*1.18)*100)/100;$('#subscriptionMessage').textContent='Opening Razorpay Checkout for '+planMeta.name+' ('+money(totalInr)+' incl. 18% GST)...';const verifyRes=await window.EWRazorpay.checkout({amount:totalInr,currency:'INR',receipt:'brand_sub_'+brandId+'_'+planCode,description:'Brand Promotion '+planMeta.name+' ('+cycle+' · Incl. 18% GST)',buttonEl:b,metadata:{moduleType:'BRAND_SUBSCRIPTION',brandId,planType:planCode,subscriptionTier:planCode,billingCycle:cycle}});const fr=verifyRes?.fulfillmentResult||{};current=fr.subscriptionTier||fr.planType||planCode;rememberCycle(fr);subscriptionSelected=true;applyPlanEntitlements();renderPlans();downloadSubscriptionPdfInvoice({paymentId:verifyRes.paymentId||'RAZORPAY',planName:planMeta.name+' ('+cycle+')',amount:totalInr,date:new Date().toISOString()});try{const ov=await api('/overview');featureFlags={...featureFlags,...(ov.featureFlags||{})};rememberCycle(ov);applyPlanEntitlements();applyFeatureNavigation();refreshWorkspaceSummary(ov)}catch{}$('#subscriptionMessage').textContent='Plan activated via Razorpay: '+planMeta.name+' (Payment ID: '+(verifyRes.paymentId||'')+'). GST Tax Invoice PDF downloaded.'}else{const p=await api('/subscription',{method:'PUT',body:JSON.stringify({planType:planCode,subscriptionTier:planCode,billingCycle:cycle})});current=p.subscriptionTier||p.planType||planCode;rememberCycle(p);subscriptionSelected=true;applyPlanEntitlements();renderPlans();$('#subscriptionMessage').textContent='Plan saved: '+planMeta.name+'.'}if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to open your workspace.'}else{setPage('overview')}}catch(e){if(e&&e.cancelled){$('#subscriptionMessage').textContent='Payment cancelled. Your plan was not changed.';b.disabled=false;return}$('#subscriptionMessage').textContent=e.message;b.disabled=false}})}
-function applyPlanEntitlements(){const code=current;const livePlan=adsPlans.find(p=>p.code===code);const liveSeats=livePlan&&livePlan.teamSeatsLimit!=null?Number(livePlan.teamSeatsLimit):null;const teams=liveSeats!=null?(liveSeats<0||liveSeats>1):['PRO','ENTERPRISE','PRO_3999','BRAND_GROWTH','BRAND_AGENCY'].includes(code);const full=['PRO','ENTERPRISE','PRO_3999','BRAND_AGENCY'].includes(code);featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:teams,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:full||teams,MESSAGES:true,CREATOR_REVIEW:full,REQUEST_ALERTS:true};applyFeatureNavigation()}
+function renderPlans(){const active=catalogPlan(current);const isAdsPlan=adsPlans.some(p=>p.code===current);if($('#sidebarPlan'))$('#sidebarPlan').textContent=active.name;if($('#sidebarFooterPlan'))$('#sidebarFooterPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':(active.name+' Plan');const cBadge=isAdsPlan?cycleBadgeText(savedBillingCycle):'';if($('#currentPlan'))$('#currentPlan').textContent=(!subscriptionSelected&&current==='FREE')?'No plan selected':active.name+(cBadge?' · '+cBadge:'');if($('#ovPlanName'))$('#ovPlanName').textContent=(!subscriptionSelected&&current==='FREE')?'No plan':active.name;$('#adsPlans').innerHTML=adsPlans.map(p=>planCard(p,true)).join('');const monthlyBtn=$('#cycleMonthly'),qBtn=$('#cycleQuarterly'),hBtn=$('#cycleHalfYearly'),annualBtn=$('#cycleAnnual');if(monthlyBtn)monthlyBtn.className='button'+(billingCycle==='MONTHLY'?' is-on':' secondary');if(qBtn)qBtn.className='button'+(billingCycle==='QUARTERLY'?' is-on':' secondary');if(hBtn)hBtn.className='button'+(billingCycle==='HALF_YEARLY'?' is-on':' secondary');if(annualBtn)annualBtn.className='button'+(billingCycle==='ANNUAL'?' is-on':' secondary');document.querySelectorAll('#adsPlans [data-plan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const planCode=b.dataset.plan;const cycle=b.dataset.ads==='1'?billingCycle:'MONTHLY';const planMeta=catalogPlan(planCode);const baseAmt=cycleAmount(planMeta,cycle);if(baseAmt>0){if(!window.EWRazorpay)throw new Error('Razorpay Checkout utility is not loaded.');const totalInr=Math.round((baseAmt*1.18)*100)/100;$('#subscriptionMessage').textContent='Opening Razorpay Checkout for '+planMeta.name+' ('+money(totalInr)+' incl. 18% GST)...';const verifyRes=await window.EWRazorpay.checkout({amount:totalInr,currency:'INR',receipt:'brand_sub_'+brandId+'_'+planCode,description:'Brand Promotion '+planMeta.name+' ('+cycle+' · Incl. 18% GST)',buttonEl:b,metadata:{moduleType:'BRAND_SUBSCRIPTION',brandId,planType:planCode,subscriptionTier:planCode,billingCycle:cycle}});const fr=verifyRes?.fulfillmentResult||{};current=fr.subscriptionTier||fr.planType||planCode;rememberCycle(fr);subscriptionSelected=true;applyPlanEntitlements();renderPlans();downloadSubscriptionPdfInvoice({paymentId:verifyRes.paymentId||'RAZORPAY',planName:planMeta.name+' ('+cycle+')',amount:totalInr,date:new Date().toISOString()});try{const ov=await api('/overview');featureFlags={...featureFlags,...(ov.featureFlags||{})};rememberCycle(ov);applyPlanEntitlements();applyFeatureNavigation();refreshWorkspaceSummary(ov)}catch{}$('#subscriptionMessage').textContent='Plan activated via Razorpay: '+planMeta.name+' (Payment ID: '+(verifyRes.paymentId||'')+'). GST Tax Invoice PDF downloaded.'}else{const p=await api('/subscription',{method:'PUT',body:JSON.stringify({planType:planCode,subscriptionTier:planCode,billingCycle:cycle})});current=p.subscriptionTier||p.planType||planCode;rememberCycle(p);subscriptionSelected=true;applyPlanEntitlements();renderPlans();$('#subscriptionMessage').textContent='Plan saved: '+planMeta.name+'.'}if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to open your workspace.'}else{setPage('overview')}}catch(e){if(e&&e.cancelled){$('#subscriptionMessage').textContent='Payment cancelled. Your plan was not changed.';b.disabled=false;return}$('#subscriptionMessage').textContent=e.message;b.disabled=false}})}
+function applyPlanEntitlements(){const p=catalogPlan(current);const hasTeams=Boolean(p.hasTeams);const hasReview=Boolean(p.hasCreatorReview);featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:hasTeams,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:hasTeams,MESSAGES:true,CREATOR_REVIEW:hasReview,REQUEST_ALERTS:true};applyFeatureNavigation()}
 $('#cycleMonthly').onclick=()=>{billingCycle='MONTHLY';renderPlans()};$('#cycleQuarterly').onclick=()=>{billingCycle='QUARTERLY';renderPlans()};$('#cycleHalfYearly').onclick=()=>{billingCycle='HALF_YEARLY';renderPlans()};$('#cycleAnnual').onclick=()=>{billingCycle='ANNUAL';renderPlans()};
 function setBrandIdentityUI(brandName,logoUrl){const clean=String(brandName||'Your Brand').trim()||'Your Brand';if($('#brandLabel'))$('#brandLabel').textContent=clean;if($('#sidebarBrandName'))$('#sidebarBrandName').textContent=clean;if($('#sidebarProfileCompanyName'))$('#sidebarProfileCompanyName').textContent=clean;if($('#ovHeroBrandName'))$('#ovHeroBrandName').textContent=clean;updateBrandAvatar(clean,logoUrl)}
 function updateBrandAvatar(brandName,logoUrl){const cleanName=String(brandName||'Your Brand').trim()||'Your Brand';const initials=cleanName.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'B';const url=String(logoUrl||'').trim();window.__ewBrandProfileState={brandName:cleanName,companyLogo:url,profileImage:url};document.dispatchEvent(new CustomEvent('ew:brand-logo-updated',{detail:{brandName:cleanName,logoUrl:url}}));['#brandAvatar','#ovHeroAvatar','#sidebarBrandMark','#sidebarProfileAvatar'].forEach(sel=>{const av=$(sel);if(!av)return;const fallbackText=(sel==='#sidebarBrandMark'||sel==='#sidebarProfileAvatar')?initials.slice(0,1):initials;if(url){av.innerHTML='<img src="'+esc(url)+'" alt="'+esc(cleanName+' logo')+'" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">';const img=av.querySelector('img');if(img)img.onerror=()=>{av.textContent=fallbackText}}else{av.textContent=fallbackText}})}
@@ -7861,8 +7883,8 @@ function applyTeamMemberReadOnlyMode(page){
     banner.remove();
   }
 }
-async function initPortal(profile){brandId=Number(profile.brandId||1);current=profile.subscriptionTier||profile.planType||'FREE';rememberCycle(profile);window.__ewActiveTeamMember=getActiveTeamMember(profile);profileComplete=window.__ewActiveTeamMember?true:!!profile.isProfileComplete;subscriptionSelected=window.__ewActiveTeamMember?true:!!profile.subscriptionSelected;if(window.__ewActiveTeamMember&&$('#ovHeroRoleBadge'))$('#ovHeroRoleBadge').textContent='Role: '+String(window.__ewActiveTeamMember.role||'MEMBER').toUpperCase();applyTeamMemberNavigationAndCardGating();featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:false,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:false,MESSAGES:true,CREATOR_REVIEW:false,REQUEST_ALERTS:true};applyPlanEntitlements();applyIndustryTheme(profile.industryCategory);allTalents=[];activeChatId='';editingCampaignId=null;const bName=profile.brandName||'Your Brand';setBrandIdentityUI(bName,profile.logoUrl);$('#accountEmailLabel').textContent=profile.accountEmail||'';$('#workspaceSide').hidden=false;$('#workspaceMain').hidden=false;renderPlans();syncLiveBrandPlans();applyFeatureNavigation();try{const overview=await api('/overview');if(overview.subscriptionTier||overview.planType){current=overview.subscriptionTier||overview.planType;rememberCycle(overview);applyPlanEntitlements();renderPlans()}if(overview.isProfileComplete!=null)profileComplete=Boolean(overview.isProfileComplete);if(overview.subscriptionSelected!=null)subscriptionSelected=Boolean(overview.subscriptionSelected);if(overview.industryCategory)applyIndustryTheme(overview.industryCategory);featureFlags={...featureFlags,...overview.featureFlags};applyFeatureNavigation();refreshWorkspaceSummary(overview)}catch{refreshWorkspaceSummary()}if(!profileComplete&&!subscriptionSelected){history.replaceState({brandPage:'subscription'},'', '/brand/onboarding');setPage('subscription',false);$('#subscriptionMessage').textContent='Choose a subscription plan to continue company setup.'}else if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to unlock your workspace.'}else{history.replaceState({brandPage:'overview'},'', '/brand/dashboard');setPage('overview',false)}}
-function doBrandSignOut(){sessionStorage.removeItem('ew_active_user');sessionStorage.removeItem('ew_session_BRAND');localStorage.removeItem('ew_active_user');fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>{window.location.href='/brands-login.html'})}
+async function initPortal(profile){brandId=Number(profile.brandId||1);current=profile.subscriptionTier||profile.planType||'FREE';rememberCycle(profile);window.__ewActiveTeamMember=getActiveTeamMember(profile);profileComplete=window.__ewActiveTeamMember?true:!!profile.isProfileComplete;subscriptionSelected=window.__ewActiveTeamMember?true:!!profile.subscriptionSelected;const fmtRoleLabel=r=>{const u=String(r||'ADMIN').toUpperCase();return u==='ADMIN'?'Brand Owner':u.replace(/_/g,' ')};if(window.__ewActiveTeamMember&&$('#ovHeroRoleBadge'))$('#ovHeroRoleBadge').textContent=fmtRoleLabel(window.__ewActiveTeamMember.role||'MEMBER');if($('#sidebarProfileRole'))$('#sidebarProfileRole').textContent=fmtRoleLabel(window.__ewActiveTeamMember?.role||profile?.workspaceRole||'ADMIN');applyTeamMemberNavigationAndCardGating();featureFlags={FIND_CREATORS:true,WISHLISTED:true,TEAMS:false,PROJECT_POST:true,INFLUENCER_TEAM_BUILDER:false,MESSAGES:true,CREATOR_REVIEW:false,REQUEST_ALERTS:true};applyPlanEntitlements();applyIndustryTheme(profile.industryCategory);allTalents=[];activeChatId='';editingCampaignId=null;const bName=profile.brandName||'Your Brand';setBrandIdentityUI(bName,profile.logoUrl);$('#accountEmailLabel').textContent=profile.accountEmail||'';$('#workspaceSide').hidden=false;$('#workspaceMain').hidden=false;renderPlans();applyFeatureNavigation();loadBrandOffersDeals().catch(()=>{});try{const overview=await api('/overview');if(overview.subscriptionTier||overview.planType){current=overview.subscriptionTier||overview.planType;rememberCycle(overview);applyPlanEntitlements();renderPlans()}if(overview.isProfileComplete!=null)profileComplete=Boolean(overview.isProfileComplete);if(overview.subscriptionSelected!=null)subscriptionSelected=Boolean(overview.subscriptionSelected);if(overview.industryCategory)applyIndustryTheme(overview.industryCategory);featureFlags={...featureFlags,...overview.featureFlags};applyFeatureNavigation();refreshWorkspaceSummary(overview)}catch{refreshWorkspaceSummary()}if(!profileComplete&&!subscriptionSelected){history.replaceState({brandPage:'subscription'},'', '/brand/onboarding');setPage('subscription',false);$('#subscriptionMessage').textContent='Choose a subscription plan to continue company setup.'}else if(!profileComplete){history.replaceState({brandPage:'company'},'', '/brand/onboarding');setPage('company',false);setCompanyEditing(true);$('#companyMessage').textContent='Complete your company details to unlock your workspace.'}else{history.replaceState({brandPage:'overview'},'', '/brand/dashboard');setPage('overview',false)}}
+function doBrandSignOut(){sessionStorage.removeItem('ew_active_user');sessionStorage.removeItem('ew_session_BRAND');sessionStorage.removeItem('ew_brand_jwt');localStorage.removeItem('ew_active_user');fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-EW-Portal-Role':'BRAND'}}).finally(()=>{window.location.href='/brands-login.html'})}
 $('#signOut')?.addEventListener('click',doBrandSignOut);
 $('#ovHeroSignOut')?.addEventListener('click',doBrandSignOut);
 function openSupportBotModal(){if($('#supportBotModal'))$('#supportBotModal').hidden=false}
@@ -9010,7 +9032,34 @@ $('#newShipmentForm')?.addEventListener('submit', async e => {
   } catch (err) { msg.textContent = err.message; }
 });
 
-(async()=>{try{const jwt=sessionStorage.getItem('ew_brand_jwt');const res=await fetch(API_ROOT+'/me',{credentials:'same-origin',headers:jwt?{Authorization:'Bearer '+jwt}:{}});if(res.ok){await initPortal(await res.json());return}window.location.href='/brands-login.html'}catch{window.location.href='/brands-login.html'}})();
+(async()=>{
+  const fetchMe = (jwt) => fetch(API_ROOT+'/me',{credentials:'same-origin',headers:{'X-EW-Portal-Role':'BRAND',...(jwt?{Authorization:'Bearer '+jwt}:{})}});
+  try{
+    let jwt=sessionStorage.getItem('ew_brand_jwt');
+    let res=await fetchMe(jwt);
+    if(!res.ok && jwt){
+      try{sessionStorage.removeItem('ew_brand_jwt')}catch{}
+      jwt=null;
+      res=await fetchMe(null);
+    }
+    if(res.ok){
+      const profile=await res.json();
+      const freshJwt=profile&&(profile.token||profile.accessToken);
+      if(freshJwt){try{sessionStorage.setItem('ew_brand_jwt',freshJwt)}catch{}}
+      try{
+        await initPortal(profile);
+      }catch(initErr){
+        console.error('Brand Dashboard initPortal failed:', initErr);
+      }
+      return;
+    }
+    console.warn('Brand Dashboard /me check failed:', res.status);
+    window.location.href='/brands-login.html';
+  }catch(err){
+    console.error('Brand Dashboard bootstrap failed:', err);
+    window.location.href='/brands-login.html';
+  }
+})();
 if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{if(document.hidden||!brandId)return;if(currentPage==='invitations'){loadMyInvitations({silent:true}).catch(()=>{})}refreshWorkspaceSummary().catch(()=>{})},4000)}
 </script>
 <script src="/js/ew-availability-calendar.js?v=4"></script>
@@ -9019,6 +9068,7 @@ if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{
 <script src="/js/ew-unified-chat-support.js?v=1"></script>
 <script src="/js/shared-platform-hub.js?v=38"></script>
 <script src="/js/ew-brand-promotions.js?v=7"></script>
+<script src="/js/bph-brand.js?v=1"></script>
 <script src="/js/brand-campaigns-marketplace.js?v=1"></script>
   <script src="/js/brand-rbac.js?v=10"></script>
   <script src="/js/brand-events-venues.js?v=8"></script>
