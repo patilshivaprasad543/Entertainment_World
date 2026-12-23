@@ -291,15 +291,15 @@
             return `<line x1="${padX}" y1="${y}" x2="${W - padX}" y2="${y}" stroke="#f1f5f9" stroke-width="1" />`;
         }).join('');
 
-        const dotsA = seriesA.map((v, i) => `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.5" fill="#4F46E5" stroke="#fff" stroke-width="1.5"><title>${buckets[i].label} Creator: ${v}K</title></circle>`).join('');
-        const dotsB = seriesB.map((v, i) => `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.5" fill="#A5B4FC" stroke="#fff" stroke-width="1.5"><title>${buckets[i].label} Events: ${v}K</title></circle>`).join('');
+        const dotsA = seriesA.map((v, i) => `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.5" fill="#b91c1c" stroke="#fff" stroke-width="1.5"><title>${buckets[i].label} Creator: ${v}K</title></circle>`).join('');
+        const dotsB = seriesB.map((v, i) => `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"><title>${buckets[i].label} Events: ${v}K</title></circle>`).join('');
         const xLabels = buckets.map((b, i) => `<text x="${toX(i).toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${esc(b.label)}</text>`).join('');
 
         box.innerHTML = `
             <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:175px;display:block;overflow:visible">
                 ${gridLines}
-                <path d="${buildPath(seriesB)}" fill="none" stroke="#A5B4FC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="${buildPath(seriesA)}" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${buildPath(seriesB)}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${buildPath(seriesA)}" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
                 ${dotsB}
                 ${dotsA}
                 ${xLabels}
@@ -317,10 +317,10 @@
         const invCount = (state.invoices || []).length;
 
         const rawCounts = [
-            { label: 'Creator Videos', val: creatorCount, color: '#4F46E5' },
-            { label: 'Sponsored Events', val: eventSponsorCount, color: '#6366F1' },
-            { label: 'On-Ground Activations', val: eventContractCount, color: '#818CF8' },
-            { label: 'Live Appearances', val: pitchCount, color: '#A5B4FC' },
+            { label: 'Creator Videos', val: creatorCount, color: '#b91c1c' },
+            { label: 'Sponsored Events', val: eventSponsorCount, color: '#dc2626' },
+            { label: 'On-Ground Activations', val: eventContractCount, color: '#d97706' },
+            { label: 'Live Appearances', val: pitchCount, color: '#f59e0b' },
             { label: 'Other', val: invCount, color: '#C7D2FE' }
         ];
         const total = rawCounts.reduce((s, c) => s + c.val, 0);
@@ -343,7 +343,7 @@
         box.innerHTML = `
             <svg viewBox="0 0 120 120" style="width:124px;height:124px;flex-shrink:0">
                 ${arcs}
-                <text x="60" y="57" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">${total > 0 ? '100%' : '0%'}</text>
+                <text x="60" y="57" text-anchor="middle" font-size="14" font-weight="800" fill="#6e1111">${total > 0 ? '100%' : '0%'}</text>
                 <text x="60" y="71" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">${total} items</text>
             </svg>
             <div class="an-donut-legend">
@@ -377,8 +377,8 @@
             return `
                 <div class="an-prog-item">
                     <div class="an-prog-top">
-                        <span style="font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</span>
-                        <strong style="color:#4F46E5;white-space:nowrap">${inr(r.spend)}</strong>
+                        <span style="font-weight:700;color:#6e1111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</span>
+                        <strong style="color:#b91c1c;white-space:nowrap">${inr(r.spend)}</strong>
                     </div>
                     <div class="an-prog-track"><div class="an-prog-fill" style="width:${pct}%"></div></div>
                 </div>
@@ -426,7 +426,7 @@
                     <div class="an-city-name"><span>📍</span><span>${esc(c.name)}</span></div>
                     <div class="an-city-stat"><span>Creator Audience</span><strong>${pct}%</strong></div>
                     <div class="an-city-stat"><span>Event Footfall</span><strong>${fmtCompact(c.footfall)}</strong></div>
-                    <div class="an-city-stat"><span>Local Leads</span><strong style="color:#4F46E5">${fmtCompact(c.leads)}</strong></div>
+                    <div class="an-city-stat"><span>Local Leads</span><strong style="color:#b91c1c">${fmtCompact(c.leads)}</strong></div>
                 </div>
             `;
         }).join('');
@@ -456,7 +456,7 @@
                 <td><span class="an-type-pill ${r.type === 'events' ? 'an-type-event' : 'an-type-creator'}">${esc(r.typeLabel)}</span></td>
                 <td>📍 ${esc(r.location)}</td>
                 <td>${fmtCompact(r.reach)}</td>
-                <td><strong style="color:#4F46E5">${fmtCompact(r.leads)}</strong></td>
+                <td><strong style="color:#b91c1c">${fmtCompact(r.leads)}</strong></td>
                 <td><strong>${inr(r.spend)}</strong></td>
                 <td><span style="color:#d97706;font-weight:800">${r.rating !== '—' ? '★ ' + esc(r.rating) : '—'}</span></td>
             </tr>

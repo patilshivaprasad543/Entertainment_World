@@ -2506,7 +2506,7 @@
                         <div style="font-size:0.78rem;color:var(--text-muted);">✉ ${esc(b.brandEmail || '')}</div>
                         ${b.brandPhone ? `<div style="font-size:0.78rem;color:var(--text-muted);">📞 ${esc(b.brandPhone)}</div>` : ''}
                     </td>
-                    <td><div><strong>${esc(b.serviceType)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(b.selectedVenueName ? b.selectedVenueName + ' · ' : '')}${esc(b.placeLocality || '')}</div></td>
+                    <td><div><strong>${esc(b.serviceType)}</strong></div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(b.selectedVenueName ? b.selectedVenueName + ' · ' : '')}${esc(b.placeLocality || '')}</div>${(b.eventTypes || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${b.eventTypes.map((t) => `<span class="pill" style="font-size:0.72rem;padding:2px 8px;background:#fff1f2;color:#991b1b;border:1px solid #fecdd3">${esc(t)}</span>`).join('')}</div>` : ''}</td>
                     <td><div>${esc(dates)}</div><div style="font-size:0.78rem;color:var(--text-muted);">${esc(timing)}${b.setupBufferHours ? ' · Buffer: ' + esc(b.setupBufferHours) : ''}</div></td>
                     <td><div>${esc(budget)}</div>${quoteText}</td>
                     <td style="max-width:260px;font-size:0.82rem;">${supportText}${videos}${b.additionalNotes ? `<div style="margin-top:4px;color:var(--text-muted);">${esc(b.additionalNotes)}</div>` : ''}</td>

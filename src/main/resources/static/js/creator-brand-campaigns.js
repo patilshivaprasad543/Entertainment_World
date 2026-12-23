@@ -256,6 +256,16 @@
                 return;
             }
             grid.innerHTML = state.campaigns.map((c) => {
+                if (window.EWCampaignCardRenderer && (c.backgroundValue || c.backgroundImageUrl || c.layoutTemplate)) {
+                    const delivs = Array.isArray(c.deliverables) ? c.deliverables.join(', ') : (c.deliverables || '');
+                    const actionsHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm cbc-view-brief" data-id="${c.id}" style="background:rgba(255,255,255,0.88);color:#0f172a;border:1px solid rgba(15,23,42,0.14);">View Brief</button>
+                        ${c.hasApplied
+                            ? '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled>✓ Applied</button>'
+                            : `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm cbc-open-apply" data-id="${c.id}">Apply Now</button>`}
+                    </div>`;
+                    return window.EWCampaignCardRenderer.render({ ...c, deliverables: delivs, budgetPerTalent: c.budgetAmount ?? c.budgetPerTalent ?? 0 }, false, { actionsHtml });
+                }
                 const delivs = Array.isArray(c.deliverables) ? c.deliverables : [];
                 return `
                     <article class="cbc-card">

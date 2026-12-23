@@ -6,6 +6,7 @@
   <title>Production House Dashboard — Entertainment World</title>
   <link rel="stylesheet" href="/css/ew-theme.css">
   <link rel="stylesheet" href="/css/casting-stage-theme.css">
+  <link rel="stylesheet" href="/css/bph-module.css?v=1">
   <style>
     .ph-shell { display: flex; min-height: 100vh; }
     .ph-sidebar {
@@ -14,7 +15,7 @@
       border-right: 1px solid rgba(255,255,255,0.1);
       padding: 18px 14px;
       display: flex; flex-direction: column; gap: 6px;
-      position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 40;
+      position: sticky; top: 104px; height: calc(100vh - 104px); overflow-y: auto; z-index: 40;
     }
     .ph-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .ph-topbar {
@@ -123,17 +124,46 @@
     .dash-page-head h2 { margin: 0 0 4px; font-size: 1.45rem; }
     .dash-sub { margin: 0; font-size: 0.86rem; color: var(--text-muted); }
   </style>
+  <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body>
+<body data-ew-dashboard data-ew-portal="casting">
   <div id="ph-backdrop" class="ph-backdrop"></div>
+  <header class="ph-topbar" style="padding:12px 22px;background:#060c14;border-bottom:1px solid rgba(52,211,153,0.18);width:100%;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button type="button" id="ph-menu-btn" class="ph-hamburger">&#9776; Menu</button>
+      <img src="/images/ew-logo.png" alt="Entertainment World" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid #34d399;">
+      <div>
+        <div style="font-weight:900;font-size:1.05rem;color:#fff;line-height:1.15;">Entertainment World</div>
+        <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.08em;color:#34d399;text-transform:uppercase;">Production House Workspace</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="ph-btn-outline" style="border-radius:999px;padding:7px 14px;" onclick="window.PH.switchSection('notifications')">🔔 <span id="hdr-notif-cnt">0</span></button>
+      <span class="ph-pill" style="background:rgba(15,23,42,0.9);border:1px solid rgba(52,211,153,0.35);color:#f8fafc;padding:6px 12px;font-size:0.82rem;gap:7px;">
+        <span id="hdr-ph-name">Loading...</span>
+        <span id="hdr-verify-pill" class="ph-pill ph-pill-amber" style="padding:2px 7px;font-size:0.68rem;">PENDING</span>
+      </span>
+      <button type="button" class="ph-btn-danger" style="border-radius:999px;padding:7px 15px;font-size:0.78rem;letter-spacing:0.04em;text-transform:uppercase;" onclick="document.getElementById('ph-logout-btn')?.click()">Sign Out</button>
+    </div>
+  </header>
+  <nav aria-label="Quick navigation" style="display:flex;align-items:center;gap:4px;overflow-x:auto;padding:0 20px;background:#070e17;border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:60px;z-index:29;width:100%;box-sizing:border-box;">
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('overview')">OVERVIEW</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('my-projects')">PROJECTS</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('casting-companies')">FIND CASTING</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('face-requests')">FACE REQUESTS</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('shortlisted')">SHORTLISTED</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('confirmed')">CONFIRMED</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="document.querySelector('.ph-nav-btn[data-sec=&quot;my-actors&quot;]')?.click()">MY ACTORS</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('production-schedule')">SCHEDULE</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('brand-promotions')">BRAND PROMOTIONS</button>
+    <button type="button" class="ph-btn-outline" style="border:none;border-radius:0;background:transparent;font-size:0.72rem;letter-spacing:0.05em;padding:12px 12px;white-space:nowrap;" onclick="window.PH.switchSection('messages')">MESSAGES</button>
+  </nav>
+  <div id="hdr-ph-sub" style="display:none;"></div>
   <div class="ph-shell">
     <aside id="ph-sidebar" class="ph-sidebar" aria-label="Production House navigation">
-      <div style="display:flex;align-items:center;gap:10px;padding:6px 6px 14px;border-bottom:1px solid rgba(255,255,255,0.09);margin-bottom:8px;">
-        <img src="/images/ew-logo.png" alt="Entertainment World Logo" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1.5px solid #34d399;">
-        <div>
-          <div style="font-weight:800;font-size:0.94rem;color:#fff;">Production House</div>
-          <div style="font-size:0.72rem;color:#94a3b8;">Entertainment World™</div>
-        </div>
+      <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.1em;color:#64748b;text-transform:uppercase;padding:4px 10px 10px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:6px;">
+        Production Workflow
       </div>
 
       <button type="button" class="ph-nav-btn active" data-sec="overview"><span>Overview</span></button>
@@ -141,15 +171,7 @@
         <span>My Movie Projects</span>
         <span id="badge-projects" class="ph-nav-badge">0</span>
       </button>
-      <button type="button" class="ph-nav-btn" data-sec="create-project">
-        <span>Create New Project</span>
-        <span id="nav-lock-proj" class="ph-nav-badge" style="display:none;">🔒</span>
-      </button>
       <button type="button" class="ph-nav-btn" data-sec="casting-companies"><span>Find Casting Companies</span></button>
-      <button type="button" class="ph-nav-btn" data-sec="create-request">
-        <span>Create Face Request</span>
-        <span id="nav-lock-req" class="ph-nav-badge" style="display:none;">🔒</span>
-      </button>
       <button type="button" class="ph-nav-btn" data-sec="face-requests">
         <span>My Face Requests</span>
         <span id="badge-requests" class="ph-nav-badge">0</span>
@@ -162,14 +184,15 @@
         <span>Confirmed Actors</span>
         <span id="badge-confirmed" class="ph-nav-badge">0</span>
       </button>
+      <button type="button" class="ph-nav-btn" data-sec="my-actors">
+        <span>🎭 My Actors (Contacts)</span>
+        <span id="badge-my-actors" class="ph-nav-badge">0</span>
+      </button>
       <button type="button" class="ph-nav-btn" data-sec="production-schedule">
         <span>Production Schedule</span>
       </button>
-      <button type="button" class="ph-nav-btn" data-sec="budget">
-        <span>Project Budget Mgmt</span>
-      </button>
-      <button type="button" class="ph-nav-btn" data-sec="cast-board">
-        <span>Cast Board (Roles)</span>
+      <button type="button" class="ph-nav-btn" data-sec="brand-promotions">
+        <span>Brand Promotions</span>
       </button>
       <button type="button" class="ph-nav-btn" data-sec="movie-promotions">
         <span>Movie Promotion / Influencer</span>
@@ -212,20 +235,6 @@
     </aside>
 
     <div class="ph-main">
-      <header class="ph-topbar">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <button type="button" id="ph-menu-btn" class="ph-hamburger">&#9776; Menu</button>
-          <div>
-            <div id="hdr-ph-name" style="font-weight:800;font-size:1.05rem;">Loading Production House...</div>
-            <div id="hdr-ph-sub" style="font-size:0.78rem;color:#94a3b8;">Checking verification status</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span id="hdr-verify-pill" class="ph-pill ph-pill-amber">PENDING</span>
-          <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('notifications')">🔔 Notifications (<span id="hdr-notif-cnt">0</span>)</button>
-        </div>
-      </header>
-
       <main class="ph-content" id="ph-view-root">
         <div class="ph-card">Loading Production House workspace...</div>
       </main>
@@ -256,6 +265,8 @@
   <script src="/js/ew-invoice-pdf.js?v=2"></script>
   <script src="/js/ew-casting-modules.js?v=21"></script>
   <script src="/js/ph-finance.js?v=2"></script>
+  <script src="/js/ph-my-actors.js?v=1"></script>
+  <script src="/js/bph-production-house.js?v=1"></script>
   <script src="/js/production-house-dashboard.js?v=7"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>

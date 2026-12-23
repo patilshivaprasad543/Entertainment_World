@@ -1169,15 +1169,15 @@ public class RecruiterDashboardController {
             allProjectApps = allProjectIds.isEmpty() ? List.of() : appRepo.findByProjectIdInOrderByAppliedAtDesc(allProjectIds);
         }
         Set<String> lockedAppStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
-        Set<Long> lockedArtistsInProject = allProjectApps.stream()
+        Set<String> lockedArtistsInProject = allProjectApps.stream()
                 .filter(pa -> pa.getStatus() != null && lockedAppStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT)))
-                .map(ProjectApplication::getArtistId)
+                .map(pa -> pa.getProjectId() + "|" + pa.getArtistId())
                 .collect(Collectors.toSet());
         List<ProjectApplication> rawApps = allProjectApps.stream()
                 .filter(pa -> {
                     String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
                     return !(pa.getActingRequirementId() == null
-                            && lockedArtistsInProject.contains(pa.getArtistId())
+                            && lockedArtistsInProject.contains(pa.getProjectId() + "|" + pa.getArtistId())
                             && !lockedAppStatuses.contains(st)
                             && !"REJECTED".equals(st));
                 })

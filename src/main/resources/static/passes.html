@@ -6,6 +6,8 @@
   <link rel="icon" type="image/png" href="/images/ew-logo.png">
   <title>Select Your Subscription Pass — Entertainment World</title>
   <link rel="stylesheet" href="/css/ew-theme.css">
+  <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+  <script src="/js/ew-site-chrome.js?v=10" defer></script>
   <style>
     .passes-wrap { max-width: 1180px; margin: 38px auto 64px; padding: 0 22px; }
     .dur-bar {
@@ -137,7 +139,7 @@
     }
   </style>
 </head>
-<body>
+<body data-ew-dashboard data-ew-portal="casting">
   <header class="ew-navbar">
     <div class="container ew-navbar-inner">
       <a href="/" class="ew-brand">
@@ -358,6 +360,13 @@
               <td>Call backs from Entertainment World</td>
               ${p.map(item => `<td class="${item.badgeText ? 'rec-col' : ''}">${EW.esc(item.callbackSupport)}</td>`).join('')}
             </tr>
+            <tr>
+              <td>Plan Features (Live from Admin)</td>
+              ${p.map(item => {
+                const feats = Array.isArray(item.features) ? item.features : [];
+                return `<td class="${item.badgeText ? 'rec-col' : ''}" style="text-align:left;">${feats.length ? `<ul style="margin:0;padding-left:16px;font-size:0.78rem;">${feats.map(f => `<li>${EW.esc(f)}</li>`).join('')}</ul>` : '—'}</td>`;
+              }).join('')}
+            </tr>
           </tbody>
         </table>`;
       document.getElementById('passes-table-wrap').innerHTML = html;
@@ -452,7 +461,7 @@
 
     async function init() {
       try {
-        const res = await EW.api('/api/subscription/passes');
+        const res = await EW.api('/api/subscription/passes', { cache: 'no-store' });
         passesData = res.passes || [];
         activeCompany = res.company || null;
         document.getElementById('hdr-company').textContent = res.company.companyName;

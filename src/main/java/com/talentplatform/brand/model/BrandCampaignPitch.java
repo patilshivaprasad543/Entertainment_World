@@ -47,6 +47,8 @@ public class BrandCampaignPitch {
     public void setPortfolioUrl(String portfolioUrl) { this.portfolioUrl = portfolioUrl; }
     public BigDecimal getQuoteInr() { return quoteInr; }
     public void setQuoteInr(BigDecimal quoteInr) { this.quoteInr = quoteInr; }
+    public BigDecimal getQuoteAmount() { return quoteInr; }
+    public void setQuoteAmount(BigDecimal quoteAmount) { this.quoteInr = quoteAmount; }
     public String getPitchMessage() { return pitchMessage; }
     public void setPitchMessage(String pitchMessage) { this.pitchMessage = pitchMessage; }
     public String getStatus() { return status; }

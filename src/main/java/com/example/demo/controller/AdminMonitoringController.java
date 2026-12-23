@@ -168,7 +168,8 @@ public class AdminMonitoringController {
     @GetMapping("/contracts")
     public List<Map<String, Object>> contracts(HttpServletRequest request) {
         UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
-        return contractService.listForUser(admin, null, null);
+        List<Map<String, Object>> platformContracts = contractService.listForUser(admin, null, null);
+        return monitoringService.listAllContractsAndAgreements(platformContracts);
     }
 
     @GetMapping("/payments")

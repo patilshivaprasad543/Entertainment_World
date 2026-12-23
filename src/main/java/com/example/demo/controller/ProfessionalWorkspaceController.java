@@ -274,6 +274,16 @@ public class ProfessionalWorkspaceController {
 
         UserAccount saved = userAccountRepository.save(me);
         portalBridgeService.syncProfessionalProfiles(saved);
+        Long followerCount = null;
+        if (body.containsKey("followerCount") && body.get("followerCount") != null) {
+            try {
+                followerCount = Long.parseLong(String.valueOf(body.get("followerCount")).trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        String influencerPlatform = strOrNull(body.get("influencerPlatform"));
+        if (followerCount != null || influencerPlatform != null) {
+            portalBridgeService.syncInfluencerStats(saved, followerCount, influencerPlatform);
+        }
         return portalBridgeService.toSessionUserMap(saved);
     }
 
@@ -388,7 +398,7 @@ public class ProfessionalWorkspaceController {
                 return active.getPlan().getPlanName();
             }
         }
-        return "Professional Free";
+        return "Professional Basic";
     }
 
     @GetMapping("/company-promos")

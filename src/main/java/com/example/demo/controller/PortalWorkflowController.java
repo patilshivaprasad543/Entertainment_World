@@ -143,9 +143,10 @@ public class PortalWorkflowController {
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
 
         campaignRepo.findAll().stream()
-                .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())
-                        || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
-                        || "PUBLISHED".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> {
+                    String st = c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT);
+                    return !Set.of("CANCELLED", "CLOSED", "COMPLETED", "ARCHIVED").contains(st);
+                })
                 .forEach(c -> {
                     BrandProfile brand = brandsById.get(c.getBrandId());
                     Map<String, Object> item = new LinkedHashMap<>();
@@ -189,9 +190,11 @@ public class PortalWorkflowController {
                 .map(BrandCampaignPitch::getBrandId)
                 .collect(Collectors.toSet());
         Map<Long, Long> activeCountByBrand = campaignRepo.findAll().stream()
-                .filter(c -> c.getBrandId() != null && ("ACTIVE".equalsIgnoreCase(c.getStatus())
-                        || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
-                        || "PUBLISHED".equalsIgnoreCase(c.getStatus())))
+                .filter(c -> {
+                    if (c.getBrandId() == null) return false;
+                    String st = c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT);
+                    return !Set.of("CANCELLED", "CLOSED", "COMPLETED", "ARCHIVED").contains(st);
+                })
                 .collect(Collectors.groupingBy(Campaign::getBrandId, Collectors.counting()));
 
         return brandRepo.findAll().stream()
@@ -279,11 +282,11 @@ public class PortalWorkflowController {
                 .stream()
                 .collect(Collectors.toMap(BrandCampaignPitch::getCampaignId, Function.identity(), (a, b) -> a));
         return campaignRepo.findAll().stream()
-                .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus())
-                        || "LIVE".equalsIgnoreCase(c.getStatus())
-                        || "OPEN".equalsIgnoreCase(c.getStatus())
-                        || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus())
-                        || "PUBLISHED".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> {
+                    String st = c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT);
+                    return !Set.of("CANCELLED", "CLOSED", "COMPLETED", "ARCHIVED").contains(st);
+                })
+                .sorted(Comparator.comparing(Campaign::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(c -> {
                     BrandProfile brand = brandsById.get(c.getBrandId());
                     BrandCampaignPitch myPitch = myPitchesByCampaign.get(c.getId());
@@ -302,6 +305,19 @@ public class PortalWorkflowController {
                     item.put("brief", c.getBrief() != null ? c.getBrief() : "");
                     item.put("startDate", c.getStartDate() != null ? c.getStartDate() : "");
                     item.put("endDate", c.getEndDate() != null ? c.getEndDate() : "");
+                    item.put("shootCity", c.getShootCity() != null ? c.getShootCity() : "");
+                    item.put("executionMode", c.getExecutionMode() != null ? c.getExecutionMode() : "");
+                    item.put("executionModeCustom", c.getExecutionModeCustom() != null ? c.getExecutionModeCustom() : "");
+                    item.put("backgroundType", c.getBackgroundType() != null ? c.getBackgroundType() : "gradient");
+                    item.put("backgroundValue", c.getBackgroundValue() != null ? c.getBackgroundValue() : "");
+                    item.put("backgroundImageUrl", c.getBackgroundImageUrl() != null ? c.getBackgroundImageUrl() : "");
+                    item.put("backgroundAttachment", c.getBackgroundAttachment() != null ? c.getBackgroundAttachment() : "scroll");
+                    item.put("backgroundPosition", c.getBackgroundPosition() != null ? c.getBackgroundPosition() : "center");
+                    item.put("backgroundZoom", c.getBackgroundZoom() != null ? c.getBackgroundZoom() : 100);
+                    item.put("overlayOpacity", c.getOverlayOpacity() != null ? c.getOverlayOpacity() : 55);
+                    item.put("overlayDarkness", c.getOverlayDarkness() != null ? c.getOverlayDarkness() : "dark85");
+                    item.put("layoutTemplate", c.getLayoutTemplate() != null ? c.getLayoutTemplate() : "editorial");
+                    item.put("textTheme", c.getTextTheme() != null ? c.getTextTheme() : "auto");
                     item.put("alreadyPitched", myPitch != null);
                     item.put("pitchStatus", myPitch != null ? myPitch.getStatus() : null);
                     item.put("pitchQuoteInr", myPitch != null ? myPitch.getQuoteInr() : null);
@@ -407,16 +423,27 @@ public class PortalWorkflowController {
         pitch.setApplicantName(name);
         pitch.setApplicantEmail(user.getEmail());
         pitch.setApplicantRole(user.getRole().name());
-        pitch.setPortfolioUrl(String.valueOf(body.getOrDefault("portfolioUrl", "")).trim());
-        Object rawQuote = body.get("quoteInr");
-        try {
-            pitch.setQuoteInr(rawQuote != null && !String.valueOf(rawQuote).isBlank()
-                    ? new java.math.BigDecimal(String.valueOf(rawQuote))
-                    : java.math.BigDecimal.ZERO);
-        } catch (Exception ignored) {
-            pitch.setQuoteInr(java.math.BigDecimal.ZERO);
+        pitch.setPortfolioUrl(String.valueOf(body.getOrDefault("portfolioUrl", body.getOrDefault("sampleVideoUrl", ""))).trim());
+        java.math.BigDecimal resolvedQuote = java.math.BigDecimal.ZERO;
+        for (String key : List.of("quoteAmount", "proposedQuote", "proposedQuoteInr", "quoteInr", "proposedFeeInr")) {
+            Object raw = body.get(key);
+            if (raw == null || String.valueOf(raw).isBlank()) continue;
+            try {
+                java.math.BigDecimal candidate = new java.math.BigDecimal(String.valueOf(raw).replace(",", "").trim());
+                if (candidate.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                    resolvedQuote = candidate;
+                    break;
+                }
+            } catch (Exception ignored) {}
         }
-        pitch.setPitchMessage(String.valueOf(body.getOrDefault("pitchMessage", "")).trim());
+        if (resolvedQuote.compareTo(java.math.BigDecimal.ZERO) <= 0
+                && campaign.getBudgetPerTalent() != null
+                && campaign.getBudgetPerTalent().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            resolvedQuote = campaign.getBudgetPerTalent();
+        }
+        pitch.setQuoteInr(resolvedQuote);
+        String msg = String.valueOf(body.getOrDefault("pitchMessage", body.getOrDefault("message", body.getOrDefault("conceptPitch", "")))).trim();
+        pitch.setPitchMessage(msg);
         pitch.setStatus("SUBMITTED");
         BrandCampaignPitch saved = brandPitchRepo.save(pitch);
 

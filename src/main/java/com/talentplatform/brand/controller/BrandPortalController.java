@@ -355,8 +355,8 @@ public class BrandPortalController {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown subscription plan: " + rawPlan);
         }
-        if (plan == PlanType.PREMIUM_1499) plan = PlanType.STARTER;
-        if (plan == PlanType.PRO_3999) plan = PlanType.PRO;
+        if (plan == PlanType.STARTER) plan = PlanType.BASIC;
+        if (plan == PlanType.PRO) plan = PlanType.PRO_3999;
         PlanType currentPlan = profile.getSubscriptionTier() != null ? profile.getSubscriptionTier() : PlanType.FREE;
         if (profile.isSubscriptionSelected()
                 && profile.getSubscriptionLockedUntil() != null
@@ -378,10 +378,14 @@ public class BrandPortalController {
                             "Unverified Razorpay payment reference."));
             String normReqCycle = com.example.demo.service.SubscriptionService.normalizeBillingCycle(request.getOrDefault("billingCycle", "MONTHLY"));
             BigDecimal base;
-            if (plan.isAdsPlan() && "ANNUAL".equals(normReqCycle) && plan.getAnnualPriceInr() > 0) {
-                base = BigDecimal.valueOf(plan.getAnnualPriceInr());
-            } else if (plan.isAdsPlan() && ("QUARTERLY".equals(normReqCycle) || "HALF_YEARLY".equals(normReqCycle))) {
-                base = com.example.demo.service.SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), normReqCycle);
+            if ("QUARTERLY".equals(normReqCycle) || "HALF_YEARLY".equals(normReqCycle) || "ANNUAL".equals(normReqCycle)) {
+                if ("ANNUAL".equals(normReqCycle)
+                        && (plan == PlanType.BRAND_STARTER || plan == PlanType.BRAND_GROWTH || plan == PlanType.BRAND_AGENCY)
+                        && plan.getAnnualPriceInr() > 0) {
+                    base = BigDecimal.valueOf(plan.getAnnualPriceInr());
+                } else {
+                    base = com.example.demo.service.SubscriptionService.computeCyclePrice(BigDecimal.valueOf(plan.getMonthlyPriceInr()), normReqCycle);
+                }
             } else {
                 base = BigDecimal.valueOf(plan.getMonthlyPriceInr());
             }
@@ -550,8 +554,11 @@ public class BrandPortalController {
     @PostMapping("/{brandId}/campaigns")
     public Campaign createCampaign(@PathVariable("brandId") Long brandId, @RequestBody Campaign campaign, HttpServletRequest httpRequest) {
         var membership = accessService.requireModulePermission(httpRequest, brandId, "CAMPAIGN_POST", "edit");
+        guard.requireCampaignSlot(brandId);
         campaign.setBrandId(brandId);
-        campaign.setStatus("DRAFT");
+        if (campaign.getStatus() == null || campaign.getStatus().isBlank()) {
+            campaign.setStatus("ACTIVE");
+        }
         Campaign saved = campaigns.save(campaign);
         auditService.record(brandId, membership.user(), membership.role(), "BRIEF_CREATED", "CAMPAIGN", saved.getId(),
                 "Created campaign draft '" + saved.getTitle() + "'.");
@@ -583,6 +590,16 @@ public class BrandPortalController {
         campaign.setUsageRightsDuration(incoming.getUsageRightsDuration());
         campaign.setProductShippingRequired(incoming.isProductShippingRequired());
         campaign.setBrief(incoming.getBrief());
+        campaign.setBackgroundImageUrl(incoming.getBackgroundImageUrl());
+        campaign.setBackgroundAttachment(incoming.getBackgroundAttachment());
+        campaign.setOverlayDarkness(incoming.getOverlayDarkness());
+        campaign.setBackgroundType(incoming.getBackgroundType());
+        campaign.setBackgroundValue(incoming.getBackgroundValue());
+        campaign.setOverlayOpacity(incoming.getOverlayOpacity());
+        campaign.setLayoutTemplate(incoming.getLayoutTemplate());
+        campaign.setTextTheme(incoming.getTextTheme());
+        campaign.setBackgroundPosition(incoming.getBackgroundPosition());
+        campaign.setBackgroundZoom(incoming.getBackgroundZoom());
         Campaign saved = campaigns.save(campaign);
         syncProfessionalsForCampaign(brandId, saved.getId());
         return saved;
@@ -655,6 +672,10 @@ public class BrandPortalController {
     @PostMapping("/{brandId}/requests")
     public HireRequest sendRequest(@PathVariable("brandId") Long brandId, @RequestBody HireRequest request, HttpServletRequest httpRequest) {
         BrandProfile brand = accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN).brand();
+        if (brand.getPlanType() == PlanType.FREE && !brand.isSubscriptionSelected()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Please select a subscription plan to invite creators to a project.");
+        }
+        guard.requireFeature(brandId, "PROJECT_POST");
         TalentProfile talent = talents.findById(request.getTalentId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Talent not found."));
         UserAccount brandUser = resolveBrandUser(brand);
@@ -685,6 +706,17 @@ public class BrandPortalController {
             request.setCampaignTitle("Brand Collaboration");
         } else {
             request.setCampaignTitle(request.getCampaignTitle().trim());
+        }
+        // Prevent duplicate active invitations for the same professional and project
+        boolean dupExists = requests.findByBrandId(brandId).stream()
+                .filter(existing -> Objects.equals(existing.getTalentId(), request.getTalentId()))
+                .filter(existing -> existing.getStatus() == HireRequestStatus.PENDING_RESPONSE
+                        || existing.getStatus() == HireRequestStatus.NEGOTIATING)
+                .anyMatch(existing -> (request.getCampaignId() != null && Objects.equals(existing.getCampaignId(), request.getCampaignId()))
+                        || (existing.getCampaignTitle() != null && existing.getCampaignTitle().equalsIgnoreCase(request.getCampaignTitle())));
+        if (dupExists) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "An active invitation already exists for this professional and project.");
         }
         if (request.getWorkMode() == null || request.getWorkMode().isBlank()) {
             request.setWorkMode("Remote");
@@ -793,6 +825,40 @@ public class BrandPortalController {
         return saved;
     }
 
+    @PutMapping("/{brandId}/requests/{requestId}")
+    public HireRequest updatePendingInvitation(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("requestId") Long requestId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest httpRequest
+    ) {
+        accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
+        HireRequest req = requests.findById(requestId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation not found."));
+        if (!Objects.equals(req.getBrandId(), brandId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (req.getStatus() != HireRequestStatus.PENDING_RESPONSE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending invitations can be edited before the professional responds.");
+        }
+        if (body.get("campaignId") != null && !String.valueOf(body.get("campaignId")).isBlank()) {
+            try { req.setCampaignId(Long.valueOf(String.valueOf(body.get("campaignId")))); } catch (Exception ignored) {}
+        }
+        if (body.get("campaignTitle") != null && !String.valueOf(body.get("campaignTitle")).isBlank()) {
+            req.setCampaignTitle(String.valueOf(body.get("campaignTitle")).trim());
+        }
+        if (body.get("message") != null) req.setMessage(String.valueOf(body.get("message")).trim());
+        if (body.get("deliverables") != null) req.setDeliverables(String.valueOf(body.get("deliverables")).trim());
+        if (body.get("workMode") != null) req.setWorkMode(String.valueOf(body.get("workMode")).trim());
+        if (body.get("collaborationCategory") != null) req.setCollaborationCategory(String.valueOf(body.get("collaborationCategory")).trim());
+        if (body.get("paymentStructure") != null) req.setPaymentStructure(String.valueOf(body.get("paymentStructure")).trim());
+        if (body.containsKey("contractRequired")) req.setContractRequired(Boolean.parseBoolean(String.valueOf(body.get("contractRequired"))));
+        if (body.containsKey("requiresPhysicalShipment")) req.setRequiresPhysicalShipment(Boolean.parseBoolean(String.valueOf(body.get("requiresPhysicalShipment"))));
+        if (body.get("categoryDetailsJson") != null) req.setCategoryDetailsJson(String.valueOf(body.get("categoryDetailsJson")));
+        if (body.get("workflowStateJson") != null) req.setWorkflowStateJson(String.valueOf(body.get("workflowStateJson")));
+        if (body.get("budget") != null && !String.valueOf(body.get("budget")).isBlank()) {
+            try { req.setBudget(new BigDecimal(String.valueOf(body.get("budget")).replace(",", "").trim())); } catch (Exception ignored) {}
+        }
+        return requests.save(req);
+    }
+
     @PutMapping("/{brandId}/requests/{requestId}/draft")
     public HireRequest attachDraft(@PathVariable("brandId") Long brandId, @PathVariable("requestId") Long requestId, @RequestBody Map<String, String> body, HttpServletRequest httpRequest) {
         accessService.requireAccess(httpRequest, brandId, WorkspaceRole.EDITOR, WorkspaceRole.ADMIN);
@@ -833,6 +899,22 @@ public class BrandPortalController {
                 request.setStatus(HireRequestStatus.valueOf(nextStatus));
             } catch (IllegalArgumentException ignored) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status: " + nextStatus);
+            }
+        }
+
+        // Auto-transition to COMPLETED when payment is released/paid, or when draft is approved on a barter/zero-budget deal
+        String wfRaw = request.getWorkflowStateJson();
+        if (wfRaw != null && !wfRaw.isBlank()) {
+            String wfUpper = wfRaw.toUpperCase(Locale.ROOT).replace(" ", "");
+            boolean payDone = wfUpper.contains("\"PAYOUTRELEASED\":TRUE")
+                    || wfUpper.contains("\"PAYMENTSTATUS\":\"PAID\"")
+                    || wfUpper.contains("\"PAYMENTSTATUS\":\"RELEASED\"");
+            boolean draftApproved = wfUpper.contains("\"DRAFTSTATUS\":\"APPROVED\"")
+                    || wfUpper.contains("\"DRAFTAPPROVED\":TRUE");
+            boolean isZeroOrBarter = "PRODUCT_BARTER".equalsIgnoreCase(request.getPaymentStructure())
+                    || (request.getAgreedBudget() != null && request.getAgreedBudget().compareTo(BigDecimal.ZERO) <= 0);
+            if ((payDone || (draftApproved && isZeroOrBarter)) && request.getStatus() != HireRequestStatus.COMPLETED) {
+                request.setStatus(HireRequestStatus.COMPLETED);
             }
         }
 
@@ -1380,6 +1462,13 @@ public class BrandPortalController {
         if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
         }
+        if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(java.math.BigDecimal.ZERO) <= 0)
+                && pitch.getCampaignId() != null) {
+            campaigns.findById(pitch.getCampaignId())
+                    .map(Campaign::getBudgetPerTalent)
+                    .filter(b -> b != null && b.compareTo(java.math.BigDecimal.ZERO) > 0)
+                    .ifPresent(pitch::setQuoteInr);
+        }
         pitch.setStatus(status);
         BrandCampaignPitch saved = pitches.save(pitch);
         if ("ACCEPTED".equals(status) && saved.getApplicantUserId() != null) {
@@ -1447,14 +1536,16 @@ public class BrandPortalController {
         var membership = accessService.requireAccess(httpRequest, brandId);
         BrandProfile profile = membership.brand();
         Map<String, Object> map = new LinkedHashMap<>();
+        PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
         map.put("activeCampaigns", campaigns.countByBrandIdAndStatus(brandId, "ACTIVE"));
         map.put("campaignLimit", guard.resolveCampaignLimit(profile));
+        map.put("promoVideoLimit", effective.getEffectivePromoVideoLimit(profile.getBillingCycle()));
+        map.put("teamSeatsLimit", guard.resolveTeamSeatsLimit(profile));
         map.put("pendingRequests", requests.countByBrandIdAndStatus(brandId, HireRequestStatus.PENDING_RESPONSE));
         map.put("wishlistedTalent", wishlists.findByBrandId(brandId).size());
         if (accessService.hasModulePermission(membership, "BILLING_GST", "view")) {
             map.put("walletBalanceInr", 0);
         }
-        PlanType effective = profile.getPlanType() != null ? profile.getPlanType() : PlanType.FREE;
         map.put("planType", effective.name());
         map.put("subscriptionTier", profile.getSubscriptionTier() != null ? profile.getSubscriptionTier().name() : effective.name());
         map.put("billingCycle", profile.getBillingCycle());
@@ -1467,7 +1558,8 @@ public class BrandPortalController {
         map.put("unreadNotifications", notifications.findByBrandIdOrderByCreatedAtDesc(brandId).stream().filter(n -> !n.isRead()).count());
         map.put("messageCount", messages.countByBrandId(brandId));
         map.put("pendingPitches", pitches.countByBrandIdAndStatus(brandId, "PENDING"));
-        map.put("featureFlags", featureFlagsFor(effective));
+        map.put("featureFlags", featureFlagsFor(effective, guard.allowsTeams(profile)));
+        map.put("teamSeatsLimit", guard.resolveTeamSeatsLimit(profile));
         return map;
     }
 
@@ -1477,15 +1569,20 @@ public class BrandPortalController {
 
     private static Map<String, Boolean> featureFlagsFor(PlanType plan) {
         PlanType effective = plan != null ? plan : PlanType.FREE;
+        return featureFlagsFor(effective, effective.allowsFeature("TEAMS"));
+    }
+
+    private static Map<String, Boolean> featureFlagsFor(PlanType plan, boolean allowTeams) {
+        PlanType effective = plan != null ? plan : PlanType.FREE;
         Map<String, Boolean> flags = new LinkedHashMap<>();
         flags.put("FIND_CREATORS", true);
         flags.put("WISHLISTED", true);
         flags.put("PROJECT_POST", true);
         flags.put("MESSAGES", true);
         flags.put("REQUEST_ALERTS", true);
-        flags.put("TEAMS", effective.allowsFeature("TEAMS"));
+        flags.put("TEAMS", allowTeams);
         flags.put("CREATOR_REVIEW", effective.canBuildTeams());
-        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams());
+        flags.put("INFLUENCER_TEAM_BUILDER", effective.canBuildTeams() || allowTeams);
         return flags;
     }
 

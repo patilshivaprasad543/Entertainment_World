@@ -29,8 +29,10 @@
     .empty { background: #fff; border: 1px dashed #d6d3d1; border-radius: 14px; padding: 24px; text-align: center; color: #6b7280; }
   </style>
   <link rel="stylesheet" href="/css/ew-unified-dashboard.css?v=6">
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body>
+<body data-ew-dashboard>
   <div class="wrap">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
       <a href="/index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#be123c;font-weight:800;font-size:15px"><img src="/images/ew-logo.png" alt="Entertainment World" style="width:28px;height:28px;border-radius:50%;object-fit:contain;display:block;">Entertainment World</a>
@@ -62,6 +64,10 @@
     <h2 id="open-campaigns" class="section-title">Live Open Campaigns</h2>
     <p class="sub">Apply directly as a logged-in Professional or Creator to collaborate.</p>
     <div id="pkCampaigns" class="grid"></div>
+
+    <h2 id="brand-offers" class="section-title">Active Offers &amp; Deals</h2>
+    <p class="sub">Exclusive deals and perks published by this brand.</p>
+    <div id="pkOffers" class="grid"></div>
   </div>
 
   <div id="applyModal" class="modal" hidden>
@@ -157,6 +163,28 @@
             document.getElementById('applyModal').hidden = false;
           });
         });
+
+        try {
+          const oRes = await fetch(`/api/public/brands/${encodeURIComponent(slug)}/offers`);
+          const offers = oRes.ok ? await oRes.json() : [];
+          const oBox = document.getElementById('pkOffers');
+          if (oBox) {
+            oBox.innerHTML = Array.isArray(offers) && offers.length
+              ? offers.map((o) => `
+                  <article class="card">
+                    ${o.bannerImageUrl ? `<img src="${esc(o.bannerImageUrl)}" alt="${esc(o.title)}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-bottom:10px">` : ''}
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                      <h3 style="margin:0">${esc(o.title)}</h3>
+                      <span style="padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:800">${esc(o.discountBadge || o.offerType)}</span>
+                    </div>
+                    <div style="color:#6b7280;font-size:12.5px;margin-top:6px">${esc(o.city || 'Pan-India')}${o.endDate ? ' · Valid till ' + esc(o.endDate) : ''}</div>
+                    <p style="margin:8px 0;font-size:13px">${esc(o.shortDescription || '')}</p>
+                    <a href="/offers.html" class="btn" style="text-decoration:none;display:inline-flex">${esc(o.ctaLabel || 'View Deal')}</a>
+                  </article>
+                `).join('')
+              : '<div class="empty">No active offers published yet.</div>';
+          }
+        } catch (_) {}
       } catch (err) {
         document.getElementById('pkName').textContent = 'Brand Not Found';
         document.getElementById('pkBio').textContent = err.message;

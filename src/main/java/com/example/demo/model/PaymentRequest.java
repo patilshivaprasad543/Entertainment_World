@@ -127,6 +127,18 @@ public class PaymentRequest {
     @Column(length = 1000)
     private String notes;
 
+    @Column(nullable = false, length = 30)
+    private String requestType = "CONTACT_RELEASE"; // CONTACT_RELEASE or LEGACY_ESCROW
+
+    @Column(nullable = false)
+    private int candidateCount = 0;
+
+    @Column(precision = 14, scale = 2)
+    private BigDecimal feePerCandidate = BigDecimal.ZERO;
+
+    @Column(columnDefinition = "TEXT")
+    private String releasedProfileIdsJson;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -210,6 +222,14 @@ public class PaymentRequest {
     public void setSelectedBreakdownJson(String selectedBreakdownJson) { this.selectedBreakdownJson = selectedBreakdownJson; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getRequestType() { return requestType == null ? "CONTACT_RELEASE" : requestType; }
+    public void setRequestType(String requestType) { this.requestType = requestType; }
+    public int getCandidateCount() { return candidateCount; }
+    public void setCandidateCount(int candidateCount) { this.candidateCount = candidateCount; }
+    public BigDecimal getFeePerCandidate() { return feePerCandidate == null ? BigDecimal.ZERO : feePerCandidate; }
+    public void setFeePerCandidate(BigDecimal feePerCandidate) { this.feePerCandidate = feePerCandidate; }
+    public String getReleasedProfileIdsJson() { return releasedProfileIdsJson; }
+    public void setReleasedProfileIdsJson(String releasedProfileIdsJson) { this.releasedProfileIdsJson = releasedProfileIdsJson; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

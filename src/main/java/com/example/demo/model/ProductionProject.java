@@ -79,6 +79,24 @@ public class ProductionProject {
     @Column(nullable = false)
     private boolean promotedForInvestors = false;
 
+    // Optional Brand Sponsorship fields
+    @Column(nullable = false)
+    private boolean openForBrandSponsorship = false;
+
+    @Column(length = 80)
+    private String sponsorshipTier;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal sponsorshipTargetBudget;
+
+    @Column(length = 1200)
+    private String productPlacementOpportunity;
+
+    private Long pitchedBrandId;
+
+    @Column(length = 200)
+    private String pitchedBrandName;
+
     @Column(length = 120)
     private String directorName;
 
@@ -161,6 +179,24 @@ public class ProductionProject {
 
     public boolean isPromotedForInvestors() { return promotedForInvestors; }
     public void setPromotedForInvestors(boolean promotedForInvestors) { this.promotedForInvestors = promotedForInvestors; }
+
+    public boolean isOpenForBrandSponsorship() { return openForBrandSponsorship; }
+    public void setOpenForBrandSponsorship(boolean openForBrandSponsorship) { this.openForBrandSponsorship = openForBrandSponsorship; }
+
+    public String getSponsorshipTier() { return sponsorshipTier; }
+    public void setSponsorshipTier(String sponsorshipTier) { this.sponsorshipTier = sponsorshipTier; }
+
+    public BigDecimal getSponsorshipTargetBudget() { return sponsorshipTargetBudget; }
+    public void setSponsorshipTargetBudget(BigDecimal sponsorshipTargetBudget) { this.sponsorshipTargetBudget = sponsorshipTargetBudget; }
+
+    public String getProductPlacementOpportunity() { return productPlacementOpportunity; }
+    public void setProductPlacementOpportunity(String productPlacementOpportunity) { this.productPlacementOpportunity = productPlacementOpportunity; }
+
+    public Long getPitchedBrandId() { return pitchedBrandId; }
+    public void setPitchedBrandId(Long pitchedBrandId) { this.pitchedBrandId = pitchedBrandId; }
+
+    public String getPitchedBrandName() { return pitchedBrandName; }
+    public void setPitchedBrandName(String pitchedBrandName) { this.pitchedBrandName = pitchedBrandName; }
 
     public String getDirectorName() { return directorName; }
     public void setDirectorName(String directorName) { this.directorName = directorName; }

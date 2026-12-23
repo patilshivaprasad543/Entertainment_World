@@ -41,6 +41,18 @@ public class BrandCampaignStudioController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.PlatformContractService platformContractService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformContractRepository platformContractRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.PlatformPaymentService platformPaymentService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepository;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -118,6 +130,13 @@ public class BrandCampaignStudioController {
         c.setBackgroundImageUrl(trimToNull(str(body.get("backgroundImageUrl"))));
         c.setBackgroundAttachment(firstNonBlank(str(body.get("backgroundAttachment")), "scroll"));
         c.setOverlayDarkness(firstNonBlank(str(body.get("overlayDarkness")), "dark85"));
+        c.setBackgroundType(firstNonBlank(str(body.get("backgroundType")), "gradient"));
+        c.setBackgroundValue(trimToNull(str(body.get("backgroundValue"))));
+        c.setOverlayOpacity(parseBoundedInt(body.get("overlayOpacity"), 55, 0, 80));
+        c.setLayoutTemplate(firstNonBlank(str(body.get("layoutTemplate")), "editorial"));
+        c.setTextTheme(firstNonBlank(str(body.get("textTheme")), "auto"));
+        c.setBackgroundPosition(firstNonBlank(str(body.get("backgroundPosition")), "center"));
+        c.setBackgroundZoom(parseBoundedInt(body.get("backgroundZoom"), 100, 100, 160));
         c.setExecutionMode(firstNonBlank(str(body.get("executionMode")), "Creator Sends Video (Remote / UGC)"));
         c.setExecutionModeCustom(trimToNull(str(body.get("executionModeCustom"))));
         c.setIncludeLocationPin(Boolean.parseBoolean(String.valueOf(body.getOrDefault("includeLocationPin", false))));
@@ -173,14 +192,22 @@ public class BrandCampaignStudioController {
         pitch.setApplicantUserId(applicant.getId());
         pitch.setApplicantName(firstNonBlank(applicant.getOrganizationName(), applicant.getFullName(), applicant.getEmail()));
         pitch.setApplicantRole(applicant.getRole() != null ? applicant.getRole().name() : "CREATOR");
-        pitch.setPortfolioUrl(str(body.get("sampleVideoUrl")));
-        pitch.setPitchMessage(str(body.get("conceptPitch")));
-        pitch.setQuoteInr(parseDecimal(body.get("proposedQuoteInr")));
+        pitch.setPortfolioUrl(firstNonBlank(str(body.get("sampleVideoUrl")), str(body.get("portfolioUrl"))));
+        pitch.setPitchMessage(firstNonBlank(str(body.get("conceptPitch")), str(body.get("pitchMessage")), str(body.get("message"))));
+        BigDecimal submittedQuote = firstPositiveDecimal(
+                body.get("quoteAmount"),
+                body.get("proposedQuote"),
+                body.get("proposedQuoteInr"),
+                body.get("quoteInr"),
+                body.get("proposedFeeInr")
+        );
+        BigDecimal campaignBudget = c.getBudgetPerTalent() != null ? c.getBudgetPerTalent() : BigDecimal.ZERO;
+        pitch.setQuoteInr(submittedQuote != null ? submittedQuote : campaignBudget);
         pitch.setStatus("APPLIED");
         pitch.setCreatedAt(LocalDateTime.now());
 
         BrandCampaignPitch saved = pitchRepository.save(pitch);
-        return toPitchMap(saved);
+        return toPitchMap(saved, c);
     }
 
     @GetMapping("/api/v1/brand/campaigns/{campaignId}/applicants")
@@ -190,6 +217,7 @@ public class BrandCampaignStudioController {
             HttpServletRequest request
     ) {
         sessionAuthService.requireUser(request, UserRole.BRAND);
+        Campaign campaign = campaignRepository.findById(campaignId).orElse(null);
         List<BrandCampaignPitch> all = pitchRepository.findAll().stream()
                 .filter(p -> Objects.equals(p.getCampaignId(), campaignId))
                 .sorted(Comparator.comparing(BrandCampaignPitch::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
@@ -200,7 +228,7 @@ public class BrandCampaignStudioController {
                     if ("HIRED".equalsIgnoreCase(tab)) return "HIRED".equalsIgnoreCase(p.getStatus());
                     return true;
                 })
-                .map(this::toPitchMap)
+                .map(p -> toPitchMap(p, campaign))
                 .toList();
     }
 
@@ -213,8 +241,13 @@ public class BrandCampaignStudioController {
         sessionAuthService.requireUser(request, UserRole.BRAND);
         BrandCampaignPitch pitch = pitchRepository.findById(pitchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
+        Campaign c = pitch.getCampaignId() != null ? campaignRepository.findById(pitch.getCampaignId()).orElse(null) : null;
+        if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(BigDecimal.ZERO) <= 0)
+                && c != null && c.getBudgetPerTalent() != null && c.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
+            pitch.setQuoteInr(c.getBudgetPerTalent());
+        }
         pitch.setStatus("SHORTLISTED");
-        return toPitchMap(pitchRepository.save(pitch));
+        return toPitchMap(pitchRepository.save(pitch), c);
     }
 
     @PostMapping("/api/v1/brand/campaigns/pitches/{pitchId}/hire")
@@ -223,17 +256,63 @@ public class BrandCampaignStudioController {
             @PathVariable("pitchId") Long pitchId,
             HttpServletRequest request
     ) {
-        sessionAuthService.requireUser(request, UserRole.BRAND);
+        UserAccount brandUser = sessionAuthService.requireUser(request, UserRole.BRAND);
         BrandCampaignPitch pitch = pitchRepository.findById(pitchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
+        Campaign c = pitch.getCampaignId() != null ? campaignRepository.findById(pitch.getCampaignId()).orElse(null) : null;
+        if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(BigDecimal.ZERO) <= 0)
+                && c != null && c.getBudgetPerTalent() != null && c.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
+            pitch.setQuoteInr(c.getBudgetPerTalent());
+        }
         pitch.setStatus("HIRED");
         BrandCampaignPitch saved = pitchRepository.save(pitch);
         if (availabilitySyncService != null && saved.getApplicantUserId() != null) {
             availabilitySyncService.syncForUserId(saved.getApplicantUserId());
         }
 
-        Campaign c = campaignRepository.findById(saved.getCampaignId()).orElse(null);
-        Map<String, Object> out = toPitchMap(saved);
+        BigDecimal agreed = resolveEffectiveQuote(saved, c);
+        if (saved.getApplicantUserId() != null) {
+            Long recId = saved.getCampaignId() != null ? saved.getCampaignId() : saved.getId();
+            String title = saved.getCampaignTitle() != null ? saved.getCampaignTitle() : (c != null ? c.getTitle() : "Brand Campaign Collaboration");
+            if (platformContractService != null && platformContractRepository != null) {
+                boolean hasContract = platformContractRepository.findByPartyId(saved.getApplicantUserId()).stream()
+                        .anyMatch(ct -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(ct.getRelatedModule())
+                                && Objects.equals(ct.getRelatedRecordId(), recId)
+                                && ct.getFirstParty() != null && Objects.equals(ct.getFirstParty().getId(), brandUser.getId()));
+                if (!hasContract) {
+                    Map<String, Object> cPayload = new LinkedHashMap<>();
+                    cPayload.put("secondPartyId", saved.getApplicantUserId());
+                    cPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
+                    cPayload.put("relatedRecordId", recId);
+                    cPayload.put("contractType", "BRAND_EVENT_COLLAB");
+                    cPayload.put("serviceDetails", title);
+                    cPayload.put("agreedAmount", agreed);
+                    cPayload.put("termsAndConditions", "Brand Campaign Collaboration Agreement.");
+                    cPayload.put("contractStatus", "SENT");
+                    platformContractService.createContract(brandUser, cPayload);
+                }
+            }
+            if (platformPaymentService != null && platformPaymentRecordRepository != null && agreed.compareTo(BigDecimal.ZERO) > 0) {
+                boolean hasPay = platformPaymentRecordRepository.findByParticipantId(saved.getApplicantUserId()).stream()
+                        .anyMatch(pay -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(pay.getRelatedModule())
+                                && Objects.equals(pay.getRelatedRecordId(), recId)
+                                && pay.getPayer() != null && Objects.equals(pay.getPayer().getId(), brandUser.getId()));
+                if (!hasPay) {
+                    Map<String, Object> pPayload = new LinkedHashMap<>();
+                    pPayload.put("receiverId", saved.getApplicantUserId());
+                    pPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
+                    pPayload.put("relatedRecordId", recId);
+                    pPayload.put("totalAmount", agreed);
+                    pPayload.put("advanceAmount", BigDecimal.ZERO);
+                    pPayload.put("paidAmount", BigDecimal.ZERO);
+                    pPayload.put("paymentStatus", "PENDING");
+                    pPayload.put("description", "Brand collaboration fee: " + title);
+                    platformPaymentService.createRecord(brandUser, pPayload);
+                }
+            }
+        }
+
+        Map<String, Object> out = toPitchMap(saved, c);
         if (c != null) {
             out.put("unlockedLocationPinUrl", c.getLocationPinUrl() != null ? c.getLocationPinUrl() : "");
             out.put("unlockedCallSheetNotes", c.getCallSheetNotes() != null ? c.getCallSheetNotes() : "");
@@ -269,6 +348,13 @@ public class BrandCampaignStudioController {
         m.put("backgroundImageUrl", c.getBackgroundImageUrl() != null ? c.getBackgroundImageUrl() : "");
         m.put("backgroundAttachment", c.getBackgroundAttachment() != null ? c.getBackgroundAttachment() : "scroll");
         m.put("overlayDarkness", c.getOverlayDarkness() != null ? c.getOverlayDarkness() : "dark85");
+        m.put("backgroundType", c.getBackgroundType() != null ? c.getBackgroundType() : "gradient");
+        m.put("backgroundValue", c.getBackgroundValue() != null ? c.getBackgroundValue() : "");
+        m.put("overlayOpacity", c.getOverlayOpacity() != null ? c.getOverlayOpacity() : 55);
+        m.put("layoutTemplate", c.getLayoutTemplate() != null ? c.getLayoutTemplate() : "editorial");
+        m.put("textTheme", c.getTextTheme() != null ? c.getTextTheme() : "auto");
+        m.put("backgroundPosition", c.getBackgroundPosition() != null ? c.getBackgroundPosition() : "center");
+        m.put("backgroundZoom", c.getBackgroundZoom() != null ? c.getBackgroundZoom() : 100);
         m.put("executionMode", c.getExecutionMode() != null ? c.getExecutionMode() : "Creator Sends Video (Remote / UGC)");
         m.put("executionModeCustom", c.getExecutionModeCustom() != null ? c.getExecutionModeCustom() : "");
         m.put("productShippingRequired", c.isProductShippingRequired());
@@ -284,7 +370,9 @@ public class BrandCampaignStudioController {
         return m;
     }
 
-    private Map<String, Object> toPitchMap(BrandCampaignPitch p) {
+    private Map<String, Object> toPitchMap(BrandCampaignPitch p, Campaign c) {
+        BigDecimal campaignBudget = (c != null && c.getBudgetPerTalent() != null) ? c.getBudgetPerTalent() : BigDecimal.ZERO;
+        BigDecimal effectiveQuote = resolveEffectiveQuote(p, c);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", p.getId());
         m.put("campaignId", p.getCampaignId());
@@ -293,10 +381,30 @@ public class BrandCampaignStudioController {
         m.put("applicantRole", p.getApplicantRole());
         m.put("portfolioUrl", p.getPortfolioUrl());
         m.put("pitchMessage", p.getPitchMessage());
-        m.put("quoteInr", p.getQuoteInr());
+        m.put("quoteInr", effectiveQuote);
+        m.put("quoteAmount", effectiveQuote);
+        m.put("campaignBudget", campaignBudget);
         m.put("status", p.getStatus());
         m.put("createdAt", p.getCreatedAt() != null ? p.getCreatedAt().toString() : "");
         return m;
+    }
+
+    private static BigDecimal resolveEffectiveQuote(BrandCampaignPitch p, Campaign c) {
+        if (p != null && p.getQuoteInr() != null && p.getQuoteInr().compareTo(BigDecimal.ZERO) > 0) {
+            return p.getQuoteInr();
+        }
+        if (c != null && c.getBudgetPerTalent() != null && c.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
+            return c.getBudgetPerTalent();
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private static BigDecimal firstPositiveDecimal(Object... vals) {
+        for (Object v : vals) {
+            BigDecimal d = parseDecimal(v);
+            if (d.compareTo(BigDecimal.ZERO) > 0) return d;
+        }
+        return null;
     }
 
     private static String str(Object v) { return v == null ? "" : String.valueOf(v).trim(); }
@@ -311,5 +419,12 @@ public class BrandCampaignStudioController {
             String s = String.valueOf(v).replace(",", "").trim();
             return s.isEmpty() ? BigDecimal.ZERO : new BigDecimal(s);
         } catch (Exception e) { return BigDecimal.ZERO; }
+    }
+    private static int parseBoundedInt(Object v, int def, int min, int max) {
+        if (v == null) return def;
+        try {
+            int n = Integer.parseInt(String.valueOf(v).trim());
+            return Math.max(min, Math.min(max, n));
+        } catch (Exception e) { return def; }
     }
 }

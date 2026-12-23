@@ -10,7 +10,7 @@
     activeSection: 'dashboard',
     selectedArtistIds: new Set(),
     appProjectId: null,
-    appTab: 'ALL',
+    appTab: 'APPLIED',
     appRole: 'ALL',
     appProfType: 'ALL',
     appQuery: '',
@@ -421,11 +421,19 @@
         <strong>Notifications</strong>
         <button type="button" onclick="markAllRead()" class="btn btn-outline-dark btn-sm" style="padding:3px 9px; font-size:0.72rem;">Mark read</button>
       </div>
-      ${notifs.length ? notifs.map(n => `
-        <div style="padding:9px; border-radius:10px; margin-bottom:6px; background:${n.readFlag ? '#FAF7F2' : '#FDF0F3'}; font-size:0.82rem;">
-          <div style="font-weight:700;">${EW.esc(n.title)}</div>
-          <div style="color:var(--text-body);">${EW.esc(n.message)}</div>
+      ${notifs.length ? notifs.map((n, idx) => `
+        <div class="ew-cc-notif-item" data-notif-idx="${idx}" title="Click to open" style="padding:9px; border-radius:10px; margin-bottom:6px; cursor:pointer; background:${n.readFlag ? '#fdf3e7' : '#fee2e2'}; border:1px solid rgba(139,26,26,0.16); font-size:0.82rem;">
+          <div style="font-weight:700; color:#6e1111;">${EW.esc(n.title)}</div>
+          <div style="color:#1c100f;">${EW.esc(n.message)}</div>
+          <div style="font-size:0.72rem; color:#b91c1c; font-weight:700; margin-top:3px;">Open &rarr;</div>
         </div>`).join('') : '<div style="color:var(--text-muted); font-size:0.84rem;">No notifications yet.</div>'}`;
+    panel.querySelectorAll('.ew-cc-notif-item[data-notif-idx]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const item = notifs[Number(el.dataset.notifIdx)];
+        panel.classList.remove('open');
+        if (window.EWNotifNavigate && item) window.EWNotifNavigate(item);
+      });
+    });
   }
 
   window.toggleNotifications = (ev) => {
@@ -693,14 +701,14 @@
               ${EW.esc(c.organizationType || 'Casting Director')} · 📍 ${EW.esc(c.city)}, ${EW.esc(c.state)}
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
-              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
-              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:999px; padding:4px 12px; font:inherit; color:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
-              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fff1f2; border:1px solid #fda4af; color:#9f1239;' : 'background:var(--bg-ivory); border:1px solid var(--border-light); color:inherit;'} border-radius:999px; padding:4px 12px; font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:border-color .15s;">
-                <strong class="mono" style="color:var(--crimson);">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:var(--text-muted);">▾</span>
+              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fee2e2; border:1px solid #f87171; color:#991b1b;' : 'background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); color:#3d2422;'} border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
+                <strong class="mono" style="color:#b91c1c;">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
               <div><strong class="mono" style="color:var(--crimson);">${ov.activeProjectsCount} Active projects</strong></div>
               <div><strong class="mono">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</div>
@@ -1947,7 +1955,12 @@
       const data = await EW.api(`/api/dashboard/applications?${qs}`);
     const projects = data.projects || [];
     const active = data.activeProject;
-    const apps = data.applications || [];
+    const apps = [...(data.applications || [])].sort((x, y) => {
+      const tx = Date.parse(x.appliedAt || x.createdAt || x.updatedAt || '') || 0;
+      const ty = Date.parse(y.appliedAt || y.createdAt || y.updatedAt || '') || 0;
+      if (ty !== tx) return ty - tx;
+      return Number(y.id || 0) - Number(x.id || 0);
+    });
     const counts = data.statusCounts || {};
     state.cachedApplications = apps;
 
@@ -1955,23 +1968,27 @@
 
     document.getElementById('dash-view').innerHTML = `
       <div>
-          <div style="background:linear-gradient(90deg, #16151E, #321C2A); color:#FFFFFF; border-radius:16px; padding:18px 22px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div class="ew-pipeline-banner">
             <div>
-              <div style="font-size:0.72rem; color:var(--gold); font-weight:800;">REQUESTS RECEIVED</div>
-              <div style="font-size:1.15rem; font-weight:800;">${active ? EW.esc(active.projectTitle) : 'All Casting Projects'}</div>
+              <div class="ew-pipeline-eyebrow">REQUESTS RECEIVED</div>
+              <div class="ew-pipeline-title">${active ? EW.esc(active.projectTitle) : 'All Casting Projects'}</div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" onclick="switchSection('selection')" class="btn btn-outline-light btn-sm">Compare / Final Cast</button>
+            <div class="ew-pipeline-actions">
+              <button type="button" onclick="switchSection('selection')" class="btn btn-outline-dark btn-sm">Compare / Final Cast</button>
               <button type="button" onclick="downloadSelectedExcel()" class="btn btn-gold btn-sm">Download Excel</button>
               <button type="button" onclick="bulkInviteSelected(${active ? active.id : null})" class="btn btn-primary btn-sm">Invite to Audition</button>
             </div>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <select class="form-select" style="width:240px;" onchange="selectAppProject(this.value ? Number(this.value) : null)" aria-label="Filter by Casting Project">
-              <option value="" ${!active ? 'selected' : ''}>All Casting Projects</option>
-              ${projects.map(p => `<option value="${p.id}" ${active && active.id === p.id ? 'selected' : ''}>${EW.esc(p.projectTitle)} (${p.applicationsCount})</option>`).join('')}
-            </select>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select class="form-select" style="width:230px;" onchange="selectAppProject(this.value ? Number(this.value) : null)" aria-label="Filter by Casting Project">
+                <option value="" ${!active ? 'selected' : ''}>All Casting Projects</option>
+                ${projects.map(p => `<option value="${p.id}" ${active && active.id === p.id ? 'selected' : ''}>${EW.esc(p.projectTitle)} (${p.applicationsCount})</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-sm ${state.appTab === 'APPLIED' ? 'btn-primary' : 'btn-outline-dark'}" onclick="setAppTab('APPLIED')">Recent Requests (${counts.APPLIED ?? 0})</button>
+              <button type="button" class="btn btn-sm ${state.appTab === 'ALL' ? 'btn-primary' : 'btn-outline-dark'}" onclick="setAppTab('ALL')">All Requests (${counts.ALL ?? 0})</button>
+            </div>
             <button type="button" class="btn btn-outline-dark btn-sm"
               onclick="const p=document.getElementById('apps-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
           </div>
@@ -2033,11 +2050,12 @@
                   </div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal(${a.id}, ${item.projectId}, ${item.applicationId}, '${EW.esc(String(item.assignedRole || item.roleName || '').replace(/'/g, ''))}')">🎥 Take Audition</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="openAppReviewModal(${item.applicationId})">Review / Rate</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SHORTLISTED')" ${lockedPre ? 'disabled' : ''}>Shortlist</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SELECTED')">Select</button>
-                  <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openSendOfferModal({applicationId:${item.applicationId}, artistName:'${EW.esc(a.fullName)}', projectTitle:'${EW.esc(item.projectTitle || (active ? active.projectTitle : ''))}', assignedRole:'${EW.esc(item.assignedRole || item.roleName || '')}'})">Offer</button>
+                  <button type="button" class="btn btn-dark btn-sm" onclick="quickAppStatus(${item.applicationId}, 'SELECTED')">Select</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171;" onclick="quickAppStatus(${item.applicationId}, 'REJECTED')">Reject</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171; border-color:rgba(248,113,113,0.4);" onclick="deleteApplicationRow(${item.applicationId}, '${EW.esc(String(a.fullName || 'this artist').replace(/'/g, ''))}')">🗑 Delete</button>
                   <button type="button" class="btn btn-outline-dark btn-sm" onclick="viewArtistPortfolio(${a.id})">Portfolio</button>
                 </div>
               </div>`;
@@ -2059,13 +2077,23 @@
     state.appQuery = '';
     state.appRole = 'ALL';
     state.appProfType = 'ALL';
-    state.appTab = 'ALL';
+    state.appTab = 'APPLIED';
     state.appAgeMin = '';
     state.appAgeMax = '';
     state.appLanguage = '';
     state.appLocation = '';
     state.appExperience = '';
     renderApplications();
+  };
+
+  window.deleteApplicationRow = async (appId, artistName) => {
+    if (!confirm(`Remove ${artistName || 'this application'} permanently?`)) return;
+    try {
+      await EW.api(`/api/dashboard/applications/${appId}`, { method: 'DELETE' });
+      EW.toast(`${artistName || 'Application'} deleted!`);
+      await refreshOverview();
+      renderApplications();
+    } catch (err) { EW.toast(err.message || 'Unable to delete application.', 'error'); }
   };
 
   window.quickAppStatus = async (appId, status) => {

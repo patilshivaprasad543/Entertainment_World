@@ -99,6 +99,9 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
     @Autowired(required = false)
     private FaceRequestCastingProjectSyncService projectSyncService;
 
+    @Autowired(required = false)
+    private ContactReleaseService contactReleaseService;
+
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
 
@@ -233,6 +236,17 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         if (body.get("autoConfirmReceiptOnCapture") != null) {
             s.setAutoConfirmReceiptOnCapture(Boolean.parseBoolean(String.valueOf(body.get("autoConfirmReceiptOnCapture"))));
         }
+        if (body.get("contactReleaseFeeType") != null) {
+            String t = String.valueOf(body.get("contactReleaseFeeType")).trim().toUpperCase(Locale.ROOT);
+            if ("FIXED".equals(t) || "PERCENTAGE".equals(t)) s.setContactReleaseFeeType(t);
+        }
+        if (body.get("contactReleaseFeeValue") != null) s.setContactReleaseFeeValue(reqNonNeg(body.get("contactReleaseFeeValue"), "Contact release fee"));
+        if (body.get("replacementWindowDays") != null) s.setReplacementWindowDays(Math.max(1, parseInt(body.get("replacementWindowDays"), s.getReplacementWindowDays())));
+        if (body.get("refundOrReplacementPolicy") != null) s.setRefundOrReplacementPolicy(String.valueOf(body.get("refundOrReplacementPolicy")).trim().toUpperCase(Locale.ROOT));
+        if (body.get("refundOnPcCancelAfterRelease") != null) s.setRefundOnPcCancelAfterRelease(Boolean.parseBoolean(String.valueOf(body.get("refundOnPcCancelAfterRelease"))));
+        if (body.get("defaultOfferExpiryDays") != null) s.setDefaultOfferExpiryDays(Math.max(1, parseInt(body.get("defaultOfferExpiryDays"), s.getDefaultOfferExpiryDays())));
+        if (body.get("offerExpiryReminderHours") != null) s.setOfferExpiryReminderHours(Math.max(1, parseInt(body.get("offerExpiryReminderHours"), s.getOfferExpiryReminderHours())));
+        if (body.get("balanceReminderDays") != null) s.setBalanceReminderDays(Math.max(1, parseInt(body.get("balanceReminderDays"), s.getBalanceReminderDays())));
         if (body.containsKey("platformCompanyName")) s.setPlatformCompanyName(str(body.get("platformCompanyName")));
         if (body.containsKey("platformGstin")) s.setPlatformGstin(upperOrNull(body.get("platformGstin")));
         if (body.containsKey("platformPan")) s.setPlatformPan(upperOrNull(body.get("platformPan")));
@@ -423,8 +437,13 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
             if (adv == null) adv = sp.getAgreedAdvanceAmount();
             if (adv == null && sp.getCharacter() != null) adv = sp.getCharacter().getBudgetPerActor();
             if (adv == null || adv.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Valid advance amount (> 0) required for selected actor: " + sp.getArtist().getFullName());
+                // Under Contact Release / Finding Fee model, actor advances are paid directly by Production House
+                if ("CONTACT_RELEASE".equalsIgnoreCase(fr.getPaymentModel())) {
+                    adv = BigDecimal.ZERO;
+                } else {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Valid advance amount (> 0) required for selected actor: " + sp.getArtist().getFullName());
+                }
             }
             sp.setAgreedAdvanceAmount(adv.setScale(2, RoundingMode.HALF_UP));
             shortlistRepo.save(sp);
@@ -492,7 +511,11 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
             BigDecimal adv = sp.getAgreedAdvanceAmount() != null ? sp.getAgreedAdvanceAmount()
                     : (sp.getCharacter() != null ? sp.getCharacter().getBudgetPerActor() : null);
             if (adv == null || adv.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Actor advance missing for " + sp.getArtist().getFullName());
+                if ("CONTACT_RELEASE".equalsIgnoreCase(fr.getPaymentModel())) {
+                    adv = BigDecimal.ZERO;
+                } else {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Actor advance missing for " + sp.getArtist().getFullName());
+                }
             }
             adv = adv.setScale(2, RoundingMode.HALF_UP);
             totalAdvances = totalAdvances.add(adv);
@@ -508,9 +531,18 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
             breakdown.add(row);
         }
 
+        boolean isLegacyEscrow = "LEGACY_ESCROW".equalsIgnoreCase(fr.getPaymentModel());
+        BigDecimal totalAdvancesRef = totalAdvances;
+        BigDecimal totalAdvancesPayableToCc = isLegacyEscrow
+                ? totalAdvancesRef.setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal serviceFee = "FIXED".equalsIgnoreCase(agr.getFeeType())
                 ? agr.getFeeValue().setScale(2, RoundingMode.HALF_UP)
-                : totalAdvances.multiply(agr.getFeeValue()).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+                : totalAdvancesRef.multiply(agr.getFeeValue()).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        if (serviceFee.compareTo(BigDecimal.ZERO) <= 0 && !isLegacyEscrow) {
+            BigDecimal perCand = tax.getContactReleaseFeeValue() != null ? tax.getContactReleaseFeeValue() : new BigDecimal("1500.00");
+            serviceFee = perCand.multiply(BigDecimal.valueOf(Math.max(1, selected.size()))).setScale(2, RoundingMode.HALF_UP);
+        }
 
         BigDecimal gstRate = tax.getGstRatePercent() != null ? tax.getGstRatePercent() : BigDecimal.ZERO;
         BigDecimal gstTotal = serviceFee.multiply(gstRate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
@@ -518,7 +550,7 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         BigDecimal cgst = intraState ? gstTotal.divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         BigDecimal sgst = intraState ? gstTotal.subtract(cgst) : BigDecimal.ZERO;
         BigDecimal igst = intraState ? BigDecimal.ZERO : gstTotal;
-        BigDecimal totalPayable = totalAdvances.add(serviceFee).add(gstTotal).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalPayable = totalAdvancesPayableToCc.add(serviceFee).add(gstTotal).setScale(2, RoundingMode.HALF_UP);
 
         PaymentRequest pr = new PaymentRequest();
         pr.setPaymentRequestCode("PR-EW-" + fr.getId() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
@@ -526,7 +558,8 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setAgreementId(agr.getId());
         pr.setProductionHouseId(fr.getProductionHouse().getId());
         pr.setCastingCompanyId(cc.getId());
-        pr.setActorAdvancesTotal(totalAdvances);
+        pr.setRequestType(isLegacyEscrow ? "LEGACY_ESCROW" : "CONTACT_RELEASE");
+        pr.setActorAdvancesTotal(totalAdvancesPayableToCc);
         pr.setServiceFeeType(agr.getFeeType());
         pr.setServiceFeeRate(agr.getFeeValue());
         pr.setServiceFeeAmount(serviceFee);
@@ -536,7 +569,7 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setSgstAmount(sgst);
         pr.setIgstAmount(igst);
         pr.setGstAmount(gstTotal);
-        pr.setEstimatedTdsAmount(estimatedTds);
+        pr.setEstimatedTdsAmount(isLegacyEscrow ? estimatedTds.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         pr.setTotalPayableAmount(totalPayable);
         LocalDate dueDate = body != null && body.get("dueDate") != null && !str(body.get("dueDate")).isBlank()
                 ? LocalDate.parse(str(body.get("dueDate")).trim())
@@ -544,19 +577,23 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setDueDate(dueDate);
         pr.setStatus("SENT");
         pr.setSelectedBreakdownJson(writeJson(breakdown));
-        pr.setNotes(body != null ? trimOrNull(str(body.get("notes"))) : null);
+        String defaultNote = "Casting Service / Finding Fee only (+ GST). Actor payments are handled directly by the Production Company.";
+        String customNote = body != null ? trimOrNull(str(body.get("notes"))) : null;
+        pr.setNotes(customNote != null ? customNote : defaultNote);
         PaymentRequest saved = paymentRequestRepo.save(pr);
 
         recordActivity(fr.getId(), saved.getId(), null, null, "CASTING_COMPANY", cc.getId(), cc.getCompanyName(),
                 "PAYMENT_REQUEST_SENT",
-                "Sent Payment Request " + saved.getPaymentRequestCode() + " totaling INR " + fmt(totalPayable)
-                        + " (Advances INR " + fmt(totalAdvances) + " + Fee INR " + fmt(serviceFee) + " + GST INR " + fmt(gstTotal) + ")",
+                "Sent Finding-Fee Payment Request " + saved.getPaymentRequestCode() + " totaling INR " + fmt(totalPayable)
+                        + " (Finding Fee INR " + fmt(serviceFee) + " + GST INR " + fmt(gstTotal)
+                        + "; Actor payments handled directly by Production House)",
                 null);
 
         notifyPhAndEmail(fr.getProductionHouse(),
-                "Payment Request Received: " + fr.getProjectName(),
+                "Payment Request Received (Finding Fee Only): " + fr.getProjectName(),
                 cc.getCompanyName() + " sent Payment Request " + saved.getPaymentRequestCode()
-                        + " for INR " + fmt(totalPayable) + " (Due: " + dueDate + ").",
+                        + " for INR " + fmt(totalPayable) + " (Finding Fee + GST only; due " + dueDate
+                        + "). Actor payments are handled directly by your Production Company.",
                 "PAYMENT_REQUESTED", saved.getId());
 
         if (messagingService != null) {
@@ -831,6 +868,14 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         pr.setUpdatedAt(now);
         pr = paymentRequestRepo.save(pr);
 
+        // NEW MODEL: Contact Release Fee payment unlocks actor contacts per candidate; CC never holds or pays actor money
+        if ("CONTACT_RELEASE".equalsIgnoreCase(pr.getRequestType())) {
+            if (contactReleaseService != null) {
+                contactReleaseService.releaseContactsForVerifiedPayment(pr.getId(), confirmedBy);
+            }
+            return pr;
+        }
+
         List<ShortlistedProfile> selected = shortlistRepo
                 .findByFaceRequestIdAndSharedWithProductionHouseTrueOrderBySharedAtDescIdDesc(fr.getId()).stream()
                 .filter(sp -> "SELECTED".equalsIgnoreCase(sp.getPhDecision()))
@@ -1041,6 +1086,10 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         PaymentRequest pr = paymentRequestRepo.findById(ap.getPaymentRequestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Linked Payment Request not found."));
         FaceRequest fr = faceRequestRepo.findById(ap.getFaceRequestId()).orElseThrow();
+        if ("CONTACT_RELEASE".equalsIgnoreCase(fr.getPaymentModel())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Blocked: Under the Contact Release model, the Casting Company never holds or pays actor money. Production House pays actors directly.");
+        }
 
         // STRICT SERVER GATE: Actor advances can ONLY be paid after PH payment receipt is confirmed
         if (!pr.isFundsConfirmed()) {
@@ -1377,6 +1426,10 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
                 .filter(a -> Objects.equals(a.getCastingCompanyId(), cc.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Actor advance not found."));
         FaceRequest fr = faceRequestRepo.findById(ap.getFaceRequestId()).orElseThrow();
+        if ("CONTACT_RELEASE".equalsIgnoreCase(fr.getPaymentModel())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Blocked: Under the Contact Release model, the Casting Company never holds or pays actor money. Production House pays actors directly.");
+        }
         PaymentRequest pr = paymentRequestRepo.findById(ap.getPaymentRequestId()).orElseThrow();
 
         String action = upper(str(body.get("action"))); // REPLACE or REFUND
@@ -2548,6 +2601,14 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         m.put("tdsThresholdInr", s.getTdsThresholdInr());
         m.put("actorPayoutDays", s.getActorPayoutDays());
         m.put("autoConfirmReceiptOnCapture", s.isAutoConfirmReceiptOnCapture());
+        m.put("contactReleaseFeeType", s.getContactReleaseFeeType());
+        m.put("contactReleaseFeeValue", s.getContactReleaseFeeValue());
+        m.put("replacementWindowDays", s.getReplacementWindowDays());
+        m.put("refundOrReplacementPolicy", s.getRefundOrReplacementPolicy());
+        m.put("refundOnPcCancelAfterRelease", s.isRefundOnPcCancelAfterRelease());
+        m.put("defaultOfferExpiryDays", s.getDefaultOfferExpiryDays());
+        m.put("offerExpiryReminderHours", s.getOfferExpiryReminderHours());
+        m.put("balanceReminderDays", s.getBalanceReminderDays());
         m.put("platformCompanyName", s.getPlatformCompanyName());
         m.put("platformGstin", s.getPlatformGstin());
         m.put("platformPan", s.getPlatformPan());

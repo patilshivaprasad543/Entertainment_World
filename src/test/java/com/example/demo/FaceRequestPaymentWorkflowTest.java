@@ -56,6 +56,7 @@ class FaceRequestPaymentWorkflowTest {
     @Autowired private ProductionHouseRepository productionHouseRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private ArtistProfileRepository artistProfileRepository;
+    @Autowired private FaceRequestRepository faceRequestRepository;
     @Autowired private InvoiceRepository invoiceRepository;
     @Autowired private PasswordService passwordService;
 
@@ -219,6 +220,9 @@ class FaceRequestPaymentWorkflowTest {
         JsonNode frNode = objectMapper.readTree(frRes.getResponse().getContentAsString()).get(0);
         Long frId = frNode.get("id").asLong();
         Long chId = frNode.get("characters").get(0).get("id").asLong();
+        FaceRequest frEntity = faceRequestRepository.findById(frId).orElseThrow();
+        frEntity.setPaymentModel("LEGACY_ESCROW");
+        faceRequestRepository.save(frEntity);
 
         mockMvc.perform(post("/api/dashboard/face-requests/" + frId + "/respond")
                         .session(ccSession).contentType(MediaType.APPLICATION_JSON)

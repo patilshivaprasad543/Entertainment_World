@@ -574,8 +574,15 @@ public class UserAudienceController {
 
     private List<Map<String, Object>> loadRealPromotions() {
         List<BrandPromotionalPost> expired = brandPromoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
-        if (!expired.isEmpty()) {
-            brandPromoPostRepo.deleteAll(expired);
+        boolean changed = false;
+        for (BrandPromotionalPost ep : expired) {
+            if (!"EXPIRED".equalsIgnoreCase(ep.getStatus())) {
+                ep.setStatus("EXPIRED");
+                changed = true;
+            }
+        }
+        if (changed) {
+            brandPromoPostRepo.saveAll(expired);
         }
         List<Map<String, Object>> list = new ArrayList<>();
         brandPromoPostRepo.findByStatusOrderByCreatedAtDescIdDesc("ACTIVE").forEach(p -> {

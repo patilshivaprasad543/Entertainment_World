@@ -398,7 +398,7 @@
             } else if (priorityOnly && !hasPriority) {
                 actionBtn = '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-upgrade="1">Priority Window — Upgrade</button>';
             } else {
-                actionBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-book="${e.id}">${hasPriority ? 'Priority Book Pass' : 'Book Event Pass'}</button>`;
+                actionBtn = `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-pep-book="${e.id}">${hasPriority ? 'Buy Pass' : 'Book Event Pass'}</button>`;
             }
             return `
                 <article class="ew-panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column;">

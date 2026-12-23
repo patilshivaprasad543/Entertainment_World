@@ -36,6 +36,30 @@ public class TaxSetting {
     @Column(nullable = false)
     private boolean autoConfirmReceiptOnCapture = false;
 
+    @Column(nullable = false, length = 20)
+    private String contactReleaseFeeType = "FIXED"; // FIXED or PERCENTAGE
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal contactReleaseFeeValue = new BigDecimal("1500.00");
+
+    @Column(nullable = false)
+    private int replacementWindowDays = 7;
+
+    @Column(nullable = false, length = 40)
+    private String refundOrReplacementPolicy = "REPLACEMENT_OR_REFUND"; // REPLACEMENT_ONLY, REFUND_ONLY, REPLACEMENT_OR_REFUND
+
+    @Column(nullable = false)
+    private boolean refundOnPcCancelAfterRelease = false;
+
+    @Column(nullable = false)
+    private int defaultOfferExpiryDays = 5;
+
+    @Column(nullable = false)
+    private int offerExpiryReminderHours = 24;
+
+    @Column(nullable = false)
+    private int balanceReminderDays = 2;
+
     @Column(length = 200)
     private String platformCompanyName = "Entertainment World Studio Escrow Pvt. Ltd.";
 
@@ -74,6 +98,22 @@ public class TaxSetting {
     public void setActorPayoutDays(int actorPayoutDays) { this.actorPayoutDays = actorPayoutDays; }
     public boolean isAutoConfirmReceiptOnCapture() { return autoConfirmReceiptOnCapture; }
     public void setAutoConfirmReceiptOnCapture(boolean autoConfirmReceiptOnCapture) { this.autoConfirmReceiptOnCapture = autoConfirmReceiptOnCapture; }
+    public String getContactReleaseFeeType() { return contactReleaseFeeType == null ? "FIXED" : contactReleaseFeeType; }
+    public void setContactReleaseFeeType(String contactReleaseFeeType) { this.contactReleaseFeeType = contactReleaseFeeType; }
+    public BigDecimal getContactReleaseFeeValue() { return contactReleaseFeeValue == null ? new BigDecimal("1500.00") : contactReleaseFeeValue; }
+    public void setContactReleaseFeeValue(BigDecimal contactReleaseFeeValue) { this.contactReleaseFeeValue = contactReleaseFeeValue; }
+    public int getReplacementWindowDays() { return replacementWindowDays; }
+    public void setReplacementWindowDays(int replacementWindowDays) { this.replacementWindowDays = replacementWindowDays; }
+    public String getRefundOrReplacementPolicy() { return refundOrReplacementPolicy == null ? "REPLACEMENT_OR_REFUND" : refundOrReplacementPolicy; }
+    public void setRefundOrReplacementPolicy(String refundOrReplacementPolicy) { this.refundOrReplacementPolicy = refundOrReplacementPolicy; }
+    public boolean isRefundOnPcCancelAfterRelease() { return refundOnPcCancelAfterRelease; }
+    public void setRefundOnPcCancelAfterRelease(boolean refundOnPcCancelAfterRelease) { this.refundOnPcCancelAfterRelease = refundOnPcCancelAfterRelease; }
+    public int getDefaultOfferExpiryDays() { return defaultOfferExpiryDays; }
+    public void setDefaultOfferExpiryDays(int defaultOfferExpiryDays) { this.defaultOfferExpiryDays = defaultOfferExpiryDays; }
+    public int getOfferExpiryReminderHours() { return offerExpiryReminderHours; }
+    public void setOfferExpiryReminderHours(int offerExpiryReminderHours) { this.offerExpiryReminderHours = offerExpiryReminderHours; }
+    public int getBalanceReminderDays() { return balanceReminderDays; }
+    public void setBalanceReminderDays(int balanceReminderDays) { this.balanceReminderDays = balanceReminderDays; }
     public String getPlatformCompanyName() { return platformCompanyName; }
     public void setPlatformCompanyName(String platformCompanyName) { this.platformCompanyName = platformCompanyName; }
     public String getPlatformGstin() { return platformGstin; }

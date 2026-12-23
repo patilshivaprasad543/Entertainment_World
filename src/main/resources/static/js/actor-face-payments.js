@@ -152,9 +152,9 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'actor-face-request-payments-box';
-      box.style.marginBottom = '18px';
+      box.style.marginTop = '14px';
       const listEl = document.getElementById('my-payments-list');
-      if (listEl && listEl.parentElement) listEl.parentElement.insertBefore(box, listEl);
+      if (listEl && listEl.parentElement) listEl.parentElement.appendChild(box);
       else hostPanel.appendChild(box);
     }
 
@@ -169,44 +169,17 @@
       const pays = data.payments || [];
 
       box.innerHTML = `
-        <div class="ew-panel" style="padding:18px;margin-bottom:14px;border:1px solid rgba(52,211,153,0.3);">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-            <div>
-              <h3 style="margin:0;">Face Request Bookings, Advances &amp; Payout Account (AES-256 Encrypted)</h3>
-              <p class="ew-app-meta" style="margin:3px 0 0;">Zero fee for actors · View booking fee, advance amounts, TDS deducted, Payment Advice PDFs, and confirm receipt.</p>
-            </div>
-            <span class="ew-badge ${pp.verified ? 'accepted' : 'neutral'}">${pp.verified ? '✓ Payout Profile Verified' : 'Setup Payout Details'}</span>
-          </div>
-
-          <form id="actor-payout-profile-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);margin-bottom:12px;">
-            <div>
-              <label style="font-size:0.75rem;display:block;margin-bottom:4px;">Preferred Mode</label>
-              <select name="preferredMode" class="ew-select">
-                <option value="BANK" ${pp.preferredMode === 'BANK' ? 'selected' : ''}>Bank Account (NEFT/IMPS)</option>
-                <option value="UPI" ${pp.preferredMode === 'UPI' ? 'selected' : ''}>UPI ID</option>
-              </select>
-            </div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Account Holder Name</label><input name="accountHolderName" class="ew-input" value="${esc(pp.accountHolderName || pp.actorName || '')}"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Bank Name</label><input name="bankName" class="ew-input" value="${esc(pp.bankName || '')}" placeholder="e.g., HDFC Bank"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">Bank Account (${esc(pp.maskedAccount || 'Not set')})</label><input name="accountNumber" class="ew-input" placeholder="Enter to set/update"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">IFSC Code</label><input name="ifscCode" class="ew-input" value="${esc(pp.ifscCode || '')}" placeholder="HDFC0001234"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">UPI ID (${esc(pp.maskedUpi || 'Optional')})</label><input name="upiId" class="ew-input" placeholder="name@upi"></div>
-            <div><label style="font-size:0.75rem;display:block;margin-bottom:4px;">PAN for TDS (${esc(pp.maskedPan || 'Optional')})</label><input name="panNumber" class="ew-input" placeholder="ABCDE1234F" maxlength="10"></div>
-            <div style="display:flex;align-items:flex-end;">
-              <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm" style="width:100%;">🔒 Save &amp; Verify</button>
-            </div>
-          </form>
-
+        <div class="ew-pay-payout-card">
           ${fullOffers.length ? `
-            <h4 style="margin:8px 0;">Booking Offers (${fullOffers.length})</h4>
-            <div style="display:grid;gap:8px;margin-bottom:12px;">
+            <h4 class="ew-pay-sub-head">Booking Offers (${fullOffers.length})</h4>
+            <div class="ew-pay-offer-list">
               ${fullOffers.map(o => `
-                <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div class="ew-pay-offer-row">
                   <div>
                     <strong>${esc(o.projectName)}</strong> (${esc(o.requestCode)}) — Role: <strong>${esc(o.roleName)}</strong>
                     <div class="ew-app-meta">Studio: ${esc(o.castingCompanyName)} · Total Fee: <strong>${inr(o.totalFeeAmount)}</strong> · Advance: <strong>${inr(o.advanceAmount)}</strong> · Shoot: ${esc(o.shootStartDate || '—')} to ${esc(o.shootEndDate || '—')}</div>
                   </div>
-                  <div style="display:flex;gap:6px;align-items:center;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                     ${o.status === 'OFFER_SENT' ? `
                       <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondNewOffer(${o.id}, 'ACCEPT')">✓ Accept Booking</button>
                       <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondNewOffer(${o.id}, 'DECLINE')">✕ Decline</button>
@@ -216,10 +189,10 @@
                 </div>
               `).join('')}
             </div>` : (legacyOffers.length ? `
-            <h4 style="margin:8px 0;">Booking Offers from Face Requests (${legacyOffers.length})</h4>
-            <div style="display:grid;gap:8px;margin-bottom:12px;">
+            <h4 class="ew-pay-sub-head">Booking Offers (${legacyOffers.length})</h4>
+            <div class="ew-pay-offer-list">
               ${legacyOffers.map(o => `
-                <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div class="ew-pay-offer-row">
                   <div>
                     <strong>${esc(o.projectName)}</strong> (${esc(o.requestCode)}) — Role: <strong>${esc(o.characterName)}</strong>
                     <div class="ew-app-meta">Studio: ${esc(o.castingCompanyName)} · Advance: <strong>${inr(o.agreedAdvanceAmount)}</strong> · Booking Status: <strong>${esc(o.bookingStatus)}</strong></div>
@@ -234,27 +207,55 @@
               `).join('')}
             </div>` : '')}
 
-          <h4 style="margin:8px 0;">Face Request Advance Payments (${pays.length})</h4>
-          ${pays.length ? pays.map(p => `
-            <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-              <div>
-                <strong>${esc(p.projectName || p.paymentCode)}</strong> (${esc(p.characterName)}) · ${esc(p.castingCompanyName || '')}
-                <div class="ew-app-meta">
-                  Gross: <strong>${inr(p.grossAmount)}</strong> · TDS (${esc(p.tdsRatePercent)}%): <strong>${inr(p.tdsAmount)}</strong> · Net Paid: <strong>${inr(p.paidAmount || p.netPayableAmount)}</strong>
-                  ${p.referenceId ? ' · Ref: ' + esc(p.referenceId) + ' (' + esc(p.paymentMethod) + ')' : ''}
+          ${pays.length ? `
+            <h4 class="ew-pay-sub-head">Face Request Advance Payments (${pays.length})</h4>
+            <div class="ew-pay-offer-list">
+              ${pays.map(p => `
+                <div class="ew-pay-offer-row">
+                  <div>
+                    <strong>${esc(p.projectName || p.paymentCode)}</strong> (${esc(p.characterName)}) · ${esc(p.castingCompanyName || '')}
+                    <div class="ew-app-meta">
+                      Gross: <strong>${inr(p.grossAmount)}</strong> · TDS (${esc(p.tdsRatePercent)}%): <strong>${inr(p.tdsAmount)}</strong> · Net Paid: <strong>${inr(p.paidAmount || p.netPayableAmount)}</strong>
+                      ${p.referenceId ? ' · Ref: ' + esc(p.referenceId) + ' (' + esc(p.paymentMethod) + ')' : ''}
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="ew-badge ${p.status === 'RECEIVED_BY_ACTOR' || p.status === 'PAID' ? 'accepted' : 'neutral'}">${esc(p.status)}</span>
+                    ${p.adviceId ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" href="/api/professionals/workspace/face-request-payments/advice/${p.adviceId}/pdf">⬇ Advice PDF</a>` : ''}
+                    ${p.receiptFile ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" target="_blank" href="/api/professionals/workspace/face-request-payments/receipt/${encodeURIComponent(p.receiptFile)}">📎 Receipt</a>` : ''}
+                    ${p.status === 'PAID' && p.actorConfirmationStatus === 'PENDING' ? `
+                      <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, true)">✓ Received</button>
+                      <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, false)">⚠ Not Received</button>
+                    ` : ''}
+                  </div>
                 </div>
+              `).join('')}
+            </div>` : ''}
+
+          <details class="ew-pay-payout-details">
+            <summary>
+              <span>Payout Account &amp; Bank Details</span>
+              <span class="ew-badge ${pp.verified ? 'accepted' : 'neutral'}">${pp.verified ? '✓ Verified' : 'Setup Details'}</span>
+            </summary>
+            <form id="actor-payout-profile-form" class="ew-pay-payout-form">
+              <div>
+                <label>Preferred Mode</label>
+                <select name="preferredMode" class="ew-select">
+                  <option value="BANK" ${pp.preferredMode === 'BANK' ? 'selected' : ''}>Bank Account (NEFT/IMPS)</option>
+                  <option value="UPI" ${pp.preferredMode === 'UPI' ? 'selected' : ''}>UPI ID</option>
+                </select>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span class="ew-badge ${p.status === 'RECEIVED_BY_ACTOR' || p.status === 'PAID' ? 'accepted' : 'neutral'}">${esc(p.status)}</span>
-                ${p.adviceId ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" href="/api/professionals/workspace/face-request-payments/advice/${p.adviceId}/pdf">⬇ Advice PDF</a>` : ''}
-                ${p.receiptFile ? `<a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" target="_blank" href="/api/professionals/workspace/face-request-payments/receipt/${encodeURIComponent(p.receiptFile)}">📎 Receipt</a>` : ''}
-                ${p.status === 'PAID' && p.actorConfirmationStatus === 'PENDING' ? `
-                  <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, true)">✓ Received</button>
-                  <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirm(${p.id}, false)">⚠ Not Received</button>
-                ` : ''}
+              <div><label>Account Holder Name</label><input name="accountHolderName" class="ew-input" value="${esc(pp.accountHolderName || pp.actorName || '')}"></div>
+              <div><label>Bank Name</label><input name="bankName" class="ew-input" value="${esc(pp.bankName || '')}" placeholder="e.g., HDFC Bank"></div>
+              <div><label>Bank Account (${esc(pp.maskedAccount || 'Not set')})</label><input name="accountNumber" class="ew-input" placeholder="Enter to set/update"></div>
+              <div><label>IFSC Code</label><input name="ifscCode" class="ew-input" value="${esc(pp.ifscCode || '')}" placeholder="HDFC0001234"></div>
+              <div><label>UPI ID (${esc(pp.maskedUpi || 'Optional')})</label><input name="upiId" class="ew-input" placeholder="name@upi"></div>
+              <div><label>PAN for TDS (${esc(pp.maskedPan || 'Optional')})</label><input name="panNumber" class="ew-input" placeholder="ABCDE1234F" maxlength="10"></div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="submit" class="ew-btn ew-btn-primary ew-btn-sm" style="width:100%;">Save &amp; Verify</button>
               </div>
-            </div>
-          `).join('') : '<p class="ew-app-meta" style="margin:0;">No Face Request actor advances scheduled yet.</p>'}
+            </form>
+          </details>
         </div>`;
 
       document.getElementById('actor-payout-profile-form')?.addEventListener('submit', async (ev) => {
@@ -528,10 +529,207 @@
     }
   };
 
+  // Contact Release: Dedicated Professional Hub — My Productions, Profiles, Offer Letters, 25% Advance Payments, Shoot Schedule & Direct PC Chat
+  async function renderContactReleaseActorPanel() {
+    const dedicatedRoot = document.getElementById('pro-my-productions-root');
+    const fallbackParent = document.querySelector('[data-view-panel="home"]') || document.querySelector('[data-view-panel="opportunities"]') || document.querySelector('[data-view-panel="audition-invitations"]') || document.body;
+    const targetRoot = dedicatedRoot || (() => {
+      let box = document.getElementById('actor-contact-release-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'actor-contact-release-box';
+        box.style.marginBottom = '18px';
+        fallbackParent.prepend(box);
+      }
+      return box;
+    })();
+    try {
+      const [consents, offers, schedules, payments] = await Promise.all([
+        api('/api/actor/contact-release/consents').catch(() => []),
+        api('/api/actor/contact-release/offers').catch(() => []),
+        api('/api/actor/contact-release/schedules').catch(() => []),
+        api('/api/actor/contact-release/direct-payments').catch(() => [])
+      ]);
+      const badgeEl = document.getElementById('my-productions-nav-badge');
+      const totalItems = (consents.filter(c => c.status === 'REQUESTED').length) + (offers.filter(o => o.status === 'SENT').length) + (payments.filter(p => p.actorConfirmationStatus !== 'RECEIVED').length);
+      if (badgeEl) {
+        badgeEl.textContent = String(totalItems || offers.length || consents.length);
+        badgeEl.hidden = (consents.length + offers.length + schedules.length + payments.length) === 0;
+      }
+      if (!consents.length && !offers.length && !schedules.length && !payments.length) {
+        targetRoot.innerHTML = dedicatedRoot ? `
+          <div class="ew-panel" style="padding:28px;text-align:center;">
+            <h3 style="margin:0 0 6px;">🎬 My Productions &amp; Offers</h3>
+            <p class="ew-app-meta" style="margin:0;">Once a Casting Company confirms you with a Production House and sends your contact permission request, you'll see the Production Company profile, Offer Letters, 25% advance payments, work schedules, and direct chat here.</p>
+          </div>` : '';
+        return;
+      }
+      // Build unique Production Company cards so actor can inspect profile directly
+      const prodMap = new Map();
+      consents.forEach(c => { if (c.productionHouseId && !prodMap.has(c.productionHouseId)) prodMap.set(c.productionHouseId, { id: c.productionHouseId, name: c.productionHouseName || 'Production House', project: c.projectName }); });
+      offers.forEach(o => { if (o.productionHouseId && !prodMap.has(o.productionHouseId)) prodMap.set(o.productionHouseId, { id: o.productionHouseId, name: 'Production House #' + o.productionHouseId, project: o.projectName }); });
+      const prodList = Array.from(prodMap.values());
+
+      targetRoot.innerHTML = `
+        <div class="ew-panel" style="padding:18px;border:1px solid rgba(52,211,153,0.42);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">🎬 My Productions, Offers, Payments &amp; Work Schedule</h3>
+              <p class="ew-app-meta" style="margin:3px 0 0;">View Production Company profiles, accept/reject offers, confirm payments, check shoot schedules, and chat directly. Zero fees charged to actors.</p>
+            </div>
+            <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.refreshContactRelease()">↻ Refresh</button>
+          </div>
+
+          ${prodList.length ? `<div style="margin-bottom:14px;">
+            <strong style="font-size:0.86rem;">🏢 Production Companies (${prodList.length})</strong>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              ${prodList.map(p => `
+                <div style="padding:10px 12px;border:1px solid rgba(52,211,153,0.3);border-radius:12px;display:flex;align-items:center;gap:10px;background:rgba(16,185,129,0.06);">
+                  <div>
+                    <strong>${esc(p.name)}</strong>
+                    <div class="ew-app-meta">Project: ${esc(p.project || '-')}</div>
+                  </div>
+                  <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openProductionCo(${p.id})">View Profile</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
+
+          ${consents.length ? `<div style="margin-bottom:12px;">
+            <strong style="font-size:0.86rem;">1. Contact Release Consent &amp; Direct Chat (${consents.length})</strong>
+            ${consents.map(c => `<div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div><strong>${esc(c.projectName)}</strong> — ${esc(c.characterName)} <span class="ew-badge ${c.status === 'ALLOWED' ? 'accepted' : 'neutral'}">${esc(c.status)}</span>
+                <div class="ew-app-meta">${esc(c.productionHouseName)} selected you. ${c.status === 'ALLOWED' ? 'Contact shared — you can now chat directly with Production House!' : 'Allow sharing your contact details?'}</div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${c.productionHouseId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openProductionCo(${c.productionHouseId})">🏢 Profile</button>` : ''}
+                  ${c.status === 'REQUESTED' ? `
+                    <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondConsent(${c.id}, 'ALLOW')">✓ Allow &amp; Share Contact</button>
+                    <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondConsent(${c.id}, 'DECLINE')">Decline</button>
+                  ` : (c.status === 'ALLOWED' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.togglePcChat(${c.shortlistedProfileId}, '${esc(c.productionHouseName)}')">💬 Chat with Production</button>` : '')}
+                </div>
+              </div>
+              <div id="actor-pc-chat-${c.shortlistedProfileId}" style="display:none;margin-top:8px;"></div>
+            </div>`).join('')}
+          </div>` : ''}
+          ${offers.length ? `<div style="margin-bottom:12px;">
+            <strong style="font-size:0.86rem;">2. Offer Letters (${offers.length})</strong>
+            ${offers.map(o => `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-top:6px;">
+              <div><strong>${esc(o.offerNumber)} v${o.version}</strong> — ${esc(o.projectName)} (${esc(o.roleName)}) <span class="ew-badge ${o.status === 'ACCEPTED' ? 'accepted' : 'neutral'}">${esc(o.status)}</span>
+              <div class="ew-app-meta">Salary: <strong>${inr(o.totalFeeAmount)}</strong> · 25% Advance: <strong>${inr(o.advanceAmount)}</strong> · Shoot: ${esc(o.shootStartDate || '-')} (${esc(o.shootLocation || '-')}) · Valid until: ${esc(o.validUntil || '-')}</div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${o.productionHouseId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openProductionCo(${o.productionHouseId})">🏢 PC Profile</button>` : ''}
+                <a class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;" href="/api/actor/contact-release/offers/${o.id}/pdf">⬇ Offer PDF</a>
+                ${o.status === 'SENT' ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondOfferLetter(${o.id}, 'ACCEPT')">✓ Accept Offer</button>
+                <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondOfferLetter(${o.id}, 'REQUEST_CHANGES')">Request Changes</button>
+                <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondOfferLetter(${o.id}, 'DECLINE')">Decline</button>` : ''}
+              </div>
+            </div>`).join('')}
+          </div>` : ''}
+          ${payments.length ? `<div style="margin-bottom:12px;">
+            <strong style="font-size:0.86rem;">3. Direct Payments Received (${payments.length})</strong>
+            ${payments.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid rgba(52,211,153,0.3);border-radius:10px;margin-top:6px;">
+              <div><strong>${esc(p.paymentCode)} (${esc(p.paymentStage)})</strong> · Gross: ${inr(p.grossAmount)} · TDS: ${inr(p.tdsAmount)} · Net Paid: <strong style="color:#34d399;">${inr(p.paidAmount)}</strong>
+              <div class="ew-app-meta">${esc(p.paymentMethod || '')} · Ref: ${esc(p.referenceId || '-')} · Date: ${esc(p.paymentDate || '-')}</div></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${p.actorConfirmationStatus === 'RECEIVED' ? '<span class="ew-badge accepted">Confirmed Received ✓</span>' : `
+                  <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirmDirectPay(${p.id}, true)">✓ Confirm Received</button>
+                  <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirmDirectPay(${p.id}, false)">Not Received</button>`}
+              </div>
+            </div>`).join('')}
+          </div>` : ''}
+          ${schedules.length ? `<div>
+            <strong style="font-size:0.86rem;">4. Work / Shoot Schedules (${schedules.length})</strong>
+            ${schedules.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-top:6px;">
+              <div><strong>${esc(s.projectName)}</strong> — ${esc(s.roleName)} · ${esc(s.shootDate)} @ ${esc(s.callTime)} (${esc(s.location)})
+              <span class="ew-badge neutral">${esc(s.attendanceStatus)} · ${esc(s.bookingStage)}</span></div>
+              ${!s.actorConfirmedSchedule ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.confirmSchedule(${s.id})">✓ Confirm Schedule</button>` : '<span class="ew-badge accepted">Confirmed ✓</span>'}
+            </div>`).join('')}
+          </div>` : ''}
+        </div>`;
+    } catch (_) {}
+  }
+
+  window.ACTOR_FACE_PAYMENTS.refreshContactRelease = renderContactReleaseActorPanel;
+  window.ACTOR_FACE_PAYMENTS.confirmDirectPay = async (paymentId, received) => {
+    const note = !received ? (prompt('Why was this payment not received?', 'Not credited yet') || 'Not received') : 'Received';
+    try {
+      await api(`/api/actor/contact-release/direct-payments/${paymentId}/confirm`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ received, note })
+      });
+      alert(received ? 'Payment confirmed received!' : 'Issue reported to Production House.');
+      await renderContactReleaseActorPanel();
+    } catch (err) { alert(err.message); }
+  };
+  window.ACTOR_FACE_PAYMENTS.togglePcChat = async (spId, phName) => {
+    const box = document.getElementById(`actor-pc-chat-${spId}`);
+    if (!box) return;
+    if (box.style.display === 'block' && !box.dataset.force) { box.style.display = 'none'; return; }
+    delete box.dataset.force;
+    box.style.display = 'block';
+    const msgs = await api(`/api/actor/contact-release/chat/${spId}`).catch(() => []);
+    box.innerHTML = `
+      <div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.75);border:1px solid rgba(52,211,153,0.28);">
+        <strong style="font-size:0.82rem;">💬 Direct Chat with ${esc(phName)}</strong>
+        <div style="max-height:180px;overflow-y:auto;margin:6px 0;display:grid;gap:4px;">
+          ${msgs.length ? msgs.map(m => `<div style="font-size:0.78rem;padding:5px 7px;border-radius:6px;background:${m.senderRole === 'ACTOR' ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.06)'};"><strong>${esc(m.senderName)}:</strong> ${esc(m.body)}</div>`).join('') : '<div style="font-size:0.78rem;color:#94a3b8;">No messages yet.</div>'}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="actor-pc-msg-${spId}" class="ew-input" placeholder="Message ${esc(phName)}...">
+          <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.sendPcChat(${spId}, '${esc(phName)}')">Send</button>
+        </div>
+      </div>`;
+  };
+  window.ACTOR_FACE_PAYMENTS.sendPcChat = async (spId, phName) => {
+    const inp = document.getElementById(`actor-pc-msg-${spId}`);
+    const body = inp?.value.trim();
+    if (!body) return;
+    try {
+      await api(`/api/actor/contact-release/chat/${spId}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body })
+      });
+      const box = document.getElementById(`actor-pc-chat-${spId}`);
+      if (box) box.dataset.force = '1';
+      await window.ACTOR_FACE_PAYMENTS.togglePcChat(spId, phName);
+    } catch (err) { alert(err.message); }
+  };
+
+  window.ACTOR_FACE_PAYMENTS.respondConsent = async (consentId, decision) => {
+    const actorNote = decision === 'DECLINE' ? (prompt('Optional reason for declining:', '') || '') : '';
+    try {
+      await api(`/api/actor/contact-release/consents/${consentId}/respond`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, actorNote })
+      });
+      alert('Consent updated: ' + decision);
+      await renderContactReleaseActorPanel();
+    } catch (err) { alert(err.message); }
+  };
+  window.ACTOR_FACE_PAYMENTS.respondOfferLetter = async (offerId, decision) => {
+    const comment = decision === 'REQUEST_CHANGES' ? (prompt('Describe requested changes:', '') || '') : '';
+    try {
+      await api(`/api/actor/contact-release/offers/${offerId}/respond`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, comment })
+      });
+      alert('Offer updated: ' + decision);
+      await renderContactReleaseActorPanel();
+    } catch (err) { alert(err.message); }
+  };
+  window.ACTOR_FACE_PAYMENTS.confirmSchedule = async (attendanceId) => {
+    try {
+      await api(`/api/actor/contact-release/schedules/${attendanceId}/confirm`, { method: 'POST' });
+      alert('Shoot schedule confirmed!');
+      await renderContactReleaseActorPanel();
+    } catch (err) { alert(err.message); }
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     window.ACTOR_FACE_PAYMENTS.refresh();
+    renderContactReleaseActorPanel();
     document.querySelectorAll('[data-view], [data-goto-view]').forEach(btn => {
-      btn.addEventListener('click', () => setTimeout(() => window.ACTOR_FACE_PAYMENTS.refresh(), 160));
+      btn.addEventListener('click', () => setTimeout(() => { window.ACTOR_FACE_PAYMENTS.refresh(); renderContactReleaseActorPanel(); }, 160));
     });
   });
 })();

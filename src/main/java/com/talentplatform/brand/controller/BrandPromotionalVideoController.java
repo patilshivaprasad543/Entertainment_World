@@ -209,6 +209,7 @@ public class BrandPromotionalVideoController {
                                                @RequestBody Map<String, String> body,
                                                HttpServletRequest request) {
         var membership = accessService.requireModulePermission(request, brandId, "CAMPAIGN_POST", "edit");
+        guard.requirePromoVideoSlot(brandId);
         BrandProfile profile = membership.brand();
         String title = body == null ? "" : body.getOrDefault("title", "").trim();
         String videoUrl = body == null ? "" : body.getOrDefault("videoUrl", "").trim();
@@ -288,6 +289,7 @@ public class BrandPromotionalVideoController {
                                                  @RequestParam(value = "offlineStoreAddress", required = false, defaultValue = "") String offlineStoreAddress,
                                                  HttpServletRequest request) {
         BrandProfile profile = accessService.requireModulePermission(request, brandId, "CAMPAIGN_POST", "edit").brand();
+        guard.requirePromoVideoSlot(brandId);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a video file to upload.");
         }

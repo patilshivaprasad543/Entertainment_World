@@ -1913,10 +1913,29 @@
             await renderNotifications(body);
         });
         body.querySelectorAll('.ew-notif-readone').forEach(b => {
-            b.addEventListener('click', async () => {
+            b.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
                 await api(`/api/platform/notifications/${b.dataset.id}/read`, { method: 'POST' });
                 await refreshBadge();
                 await renderNotifications(body);
+            });
+        });
+        body.querySelectorAll('.ew-notif-card').forEach((card, idx) => {
+            const item = items[idx];
+            if (!item) return;
+            card.style.cursor = 'pointer';
+            card.title = 'Click to open related section';
+            card.addEventListener('click', async () => {
+                if (!item.read && item.id) {
+                    try {
+                        await api(`/api/platform/notifications/${item.id}/read`, { method: 'POST' });
+                        await refreshBadge();
+                    } catch (_) {}
+                }
+                if (window.EWPlatformHub && typeof window.EWPlatformHub.minimize === 'function') {
+                    window.EWPlatformHub.minimize();
+                }
+                if (window.EWNotifNavigate) window.EWNotifNavigate(item);
             });
         });
     }
@@ -3215,103 +3234,6 @@
         });
     }
 
-    function openRaiseDisputeModal(opts = {}) {
-        document.getElementById('ew-raise-dispute-modal')?.remove();
-        const modal = document.createElement('div');
-        modal.id = 'ew-raise-dispute-modal';
-        modal.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
-        modal.innerHTML = `
-            <div style="background:#fff;color:#0f172a;border-radius:18px;width:min(540px,100%);max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.32);">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-                    <div>
-                        <span style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#be123c;text-transform:uppercase;">Dispute Resolution &amp; Mediation</span>
-                        <h2 style="margin:2px 0 0;font-size:20px;">Raise Dispute</h2>
-                    </div>
-                    <button type="button" id="ew-rd-close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:30px;height:30px;font-size:18px;cursor:pointer;">&times;</button>
-                </div>
-                <div style="padding:10px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;font-size:12px;color:#9f1239;margin-bottom:14px;">
-                    <strong>Subject:</strong> ${esc(opts.title || 'Active Contract / Campaign')}<br>
-                    <strong>Automatic Case File &amp; Freeze:</strong> Submitting a dispute immediately freezes active payout releases &amp; cancellations and locks an immutable snapshot of contract terms, message logs, video drafts, and timestamps.
-                </div>
-                <form id="ew-rd-form" style="display:grid;gap:12px;">
-                    <label style="display:grid;gap:5px;font-size:13px;font-weight:700;">
-                        Dispute Reason *
-                        <select id="ew-rd-reason" required style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;background:#fff;">
-                            <option value="">Select reason...</option>
-                            <option value="Missed Deadline">Missed Deadline</option>
-                            <option value="Unresponsive Party">Unresponsive Party</option>
-                            <option value="Deliverable Quality / Brief Mismatch">Deliverable Quality / Brief Mismatch</option>
-                            <option value="Payment Hold Issue">Payment Hold Issue</option>
-                        </select>
-                    </label>
-                    <label style="display:grid;gap:5px;font-size:13px;font-weight:700;">
-                        Detailed Description *
-                        <textarea id="ew-rd-desc" rows="4" required placeholder="Explain the issue clearly with dates, missed deliverables, or payment details..." style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;resize:vertical;"></textarea>
-                    </label>
-                    <label style="display:grid;gap:5px;font-size:13px;font-weight:700;">
-                        Supporting Screenshots / Files (Optional)
-                        <input id="ew-rd-files" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx" style="font-size:12.5px;">
-                    </label>
-                    <div id="ew-rd-status" style="display:none;font-size:12.5px;font-weight:600;padding:8px 10px;border-radius:8px;"></div>
-                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
-                        <button type="button" id="ew-rd-cancel" style="padding:9px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;font-weight:700;cursor:pointer;">Cancel</button>
-                        <button type="submit" id="ew-rd-submit" style="padding:9px 16px;border:none;background:#be123c;color:#fff;border-radius:9px;font-weight:700;cursor:pointer;">Submit Dispute &amp; Freeze</button>
-                    </div>
-                </form>
-            </div>
-        `;
-        document.body.appendChild(modal);
-
-        const close = () => modal.remove();
-        modal.querySelector('#ew-rd-close').onclick = close;
-        modal.querySelector('#ew-rd-cancel').onclick = close;
-        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-
-        modal.querySelector('#ew-rd-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const submitBtn = modal.querySelector('#ew-rd-submit');
-            const stEl = modal.querySelector('#ew-rd-status');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Locking Case File...';
-            stEl.style.display = 'none';
-
-            try {
-                const fd = new FormData();
-                if (opts.contractId) fd.append('contractId', String(opts.contractId));
-                if (opts.campaignId) fd.append('campaignId', String(opts.campaignId));
-                if (opts.directContractId) fd.append('directContractId', String(opts.directContractId));
-                fd.append('reason', modal.querySelector('#ew-rd-reason').value);
-                fd.append('description', modal.querySelector('#ew-rd-desc').value.trim());
-                const fileList = modal.querySelector('#ew-rd-files')?.files || [];
-                for (let i = 0; i < fileList.length; i++) {
-                    fd.append('files', fileList[i]);
-                }
-
-                const endpoint = opts.role === 'BRAND'
-                    ? `/api/v1/brand/${opts.brandId}/disputes`
-                    : '/api/professional/disputes';
-                const res = await fetch(endpoint, { method: 'POST', credentials: 'same-origin', body: fd });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.message || data.error || `Failed (${res.status})`);
-
-                close();
-                await refreshBadge();
-                if (typeof opts.onSuccess === 'function') await opts.onSuccess(data);
-                if (window.EWDisputeCenter?.openCaseModal && data?.id) {
-                    await window.EWDisputeCenter.openCaseModal(data.id);
-                    showHubMsg(`Dispute ${data.caseCode} submitted! Immutable Case File locked.`);
-                }
-            } catch (err) {
-                stEl.style.display = 'block';
-                stEl.style.background = '#fee2e2';
-                stEl.style.color = '#991b1b';
-                stEl.textContent = err.message;
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit Dispute & Freeze';
-            }
-        });
-    }
-
     async function openStandaloneCaseModal(disputeId) {
         if (!disputeId) return;
         document.getElementById('ew-dispute-case-modal')?.remove();
@@ -3374,7 +3296,6 @@
     }
 
     window.EWDisputeCenter = {
-        openRaiseModal: openRaiseDisputeModal,
         openCaseModal: async (disputeId) => {
             selectedDisputeId = disputeId ? String(disputeId) : null;
             if (window.EWPlatformHub) await window.EWPlatformHub.openTab('disputes');

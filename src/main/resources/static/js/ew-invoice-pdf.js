@@ -17,29 +17,84 @@
     }
 
     function buildInvoiceHtml(inv) {
-        const invoiceNo = inv.invoiceNumber || inv.reference || inv.bookingCode || inv.transactionReference || `INV-${inv.id || '001'}`;
-        const title = inv.planName || inv.title || inv.description || inv.serviceDetails || 'Entertainment World Payment';
+        const invoiceNo = inv.invoiceNumber || inv.reference || inv.bookingCode || inv.transactionReference || `DOC-${inv.id || '001'}`;
+        const title = inv.planName || inv.title || inv.description || inv.serviceDetails || 'Entertainment World Transaction';
         const tier = inv.tier ? ` (${inv.tier})` : '';
-        const cycle = inv.billingCycle || inv.paymentMethod || inv.moduleType || 'ONE_TIME';
-        const status = String(inv.status || inv.paymentStatus || 'PAID').toUpperCase();
-        const isPaid = ['PAID', 'ACTIVE', 'COMPLETED', 'CONFIRMED', 'SETTLED', 'RELEASED', 'VERIFIED'].includes(status);
-        const docTypeLabel = inv.docTypeLabel || (isPaid ? 'Tax Invoice' : 'Proforma Statement');
+        const statusRaw = String(inv.status || inv.paymentStatus || 'PAID').toUpperCase();
+        const isPaid = ['PAID', 'ACTIVE', 'COMPLETED', 'CONFIRMED', 'SETTLED', 'RELEASED', 'VERIFIED', 'CAPTURED'].includes(statusRaw);
+        const isFailed = ['FAILED', 'CANCELLED', 'DECLINED', 'ERROR'].includes(statusRaw);
+        const statusDisplay = isPaid ? 'Completed / Paid' : (isFailed ? 'Failed' : 'Pending');
+
+        const discount = Number(inv.discount ?? inv.discountAmount ?? 0);
+        const subtotal = Number(inv.subtotal ?? inv.baseAmount ?? inv.amountPaid ?? inv.paidAmount ?? inv.totalPaid ?? inv.totalAmount ?? inv.amount ?? 0);
+        const tax = Number(inv.taxAmount ?? inv.gstAmount ?? 0);
+        const tds = Number(inv.tdsAmount ?? 0);
+        const total = Number(inv.totalPaid ?? inv.totalAmount ?? inv.paidAmount ?? inv.amount ?? Math.max(0, subtotal - discount + tax));
+        const taxableValue = Math.max(0, Number(inv.taxableValue ?? (subtotal - discount)));
+        const gstRate = Number(inv.gstRate ?? (tax > 0 && taxableValue > 0 ? Math.round((tax / taxableValue) * 100) : (tax > 0 ? 18 : 0)));
+
+        // Tax Invoice ONLY when amount > 0 AND tax is applicable (tax > 0)
+        let docTypeLabel = inv.docTypeLabel || '';
+        if (!docTypeLabel) {
+            if (total <= 0) {
+                docTypeLabel = 'Transaction Summary';
+            } else if (tax <= 0) {
+                docTypeLabel = isPaid ? 'Payment Confirmation' : 'Transaction Summary';
+            } else {
+                docTypeLabel = isPaid ? 'Tax Invoice' : 'Proforma Invoice';
+            }
+        }
+        const isTaxInvoice = docTypeLabel === 'Tax Invoice';
+
+        const brandName = inv.brandName || inv.issuerName || 'Entertainment World Platform Pvt. Ltd.';
+        const brandGstin = inv.brandGstin || inv.issuerGstin || '29AABCE1234F1Z5';
+        const billedToName = inv.customerName || inv.billedToName || 'Entertainment World Member';
+        const billedToGstin = inv.customerGstin || inv.billedToGstin || '';
+        const billedToAddress = inv.billedToAddress || inv.billingAddress || '';
         const sourceLabel = inv.sourceLabel || '';
         const payerName = inv.payerName || '';
         const advancePaidAmt = Number(inv.advancePaidAmount ?? 0);
         const pendingAmt = Number(inv.pendingAmount ?? 0);
 
-        const subtotal = Number(inv.subtotal ?? inv.amountPaid ?? inv.paidAmount ?? inv.totalPaid ?? inv.totalAmount ?? inv.amount ?? 0);
-        const tax = Number(inv.taxAmount ?? inv.gstAmount ?? 0);
-        const tds = Number(inv.tdsAmount ?? 0);
-        const total = Number(inv.totalPaid ?? inv.totalAmount ?? inv.paidAmount ?? inv.amount ?? (subtotal + tax));
-
         const issued = String(inv.createdAt || inv.paymentDateTime || inv.paymentDate || inv.startDate || new Date().toISOString().slice(0, 10)).replace('T', ' ').slice(0, 16);
         const period = (inv.startDate || inv.endDate)
             ? `${inv.startDate || '—'} to ${inv.endDate || '—'}`
-            : (inv.scheduledSlot || inv.paymentType || 'Standard Payment');
-        const itemSubtitle = inv.itemSubtitle || `Subscription & Platform Access • Validity: ${period}`;
+            : (inv.scheduledSlot || inv.paymentType || 'Standard');
+        const modType = String(inv.moduleType || inv.chargeType || '').toUpperCase();
+        let itemSubtitle = inv.itemSubtitle || '';
+        if (!itemSubtitle) {
+            if (modType === 'BRAND_SUBSCRIPTION' || modType === 'SUBSCRIPTION') {
+                itemSubtitle = `Subscription & Platform Access • Validity: ${period}`;
+            } else if (modType === 'BRAND_INVITATION_PAYOUT' || modType === 'PAYOUT') {
+                itemSubtitle = `Creator Invitation Payout${inv.campaignName ? ' • ' + inv.campaignName : ''}`;
+            } else if (modType === 'BRAND_INVOICE' || modType === 'CAMPAIGN_PAYMENT') {
+                itemSubtitle = `Campaign / Platform Service Charge${inv.campaignName ? ' • ' + inv.campaignName : ''}`;
+            } else if (modType === 'CREDIT' || modType === 'CREDIT_NOTE') {
+                itemSubtitle = `Credit Note Adjustment${inv.referenceInvoice ? ' • Ref: ' + inv.referenceInvoice : ''}`;
+            } else if (modType === 'REFUND') {
+                itemSubtitle = `Refund Settlement${inv.campaignName ? ' • ' + inv.campaignName : ''}`;
+            } else {
+                itemSubtitle = inv.categoryLabel || (inv.campaignName ? `Campaign: ${inv.campaignName}` : 'Verified Platform Record');
+            }
+        }
         const payRef = inv.paymentReference || inv.razorpayPaymentId || inv.transactionReference || inv.transactionReferenceUtr || '';
+
+        const lineItems = Array.isArray(inv.lineItems) && inv.lineItems.length
+            ? inv.lineItems
+            : [{
+                description: `${title}${tier}`,
+                subtitle: itemSubtitle,
+                qty: inv.qty || 1,
+                rate: subtotal,
+                taxableValue,
+                gstRate,
+                gstAmount: tax,
+                total
+            }];
+
+        const taxLabel = tax > 0
+            ? (inv.isInterstate ? `Tax (IGST ${gstRate}%)` : `Tax (CGST ${(gstRate / 2).toFixed(gstRate % 2 ? 1 : 0)}% + SGST ${(gstRate / 2).toFixed(gstRate % 2 ? 1 : 0)}%)`)
+            : 'Tax (0% / Exempt)';
 
         return `<!DOCTYPE html>
 <html lang="en">
@@ -227,19 +282,24 @@
         <div class="inv-body">
             <div class="inv-meta-grid">
                 <div class="inv-meta-box">
-                    <div class="inv-meta-label">Billed To / Recipient</div>
-                    <div class="inv-meta-row"><strong>${esc(inv.customerName || 'Entertainment World Member')}</strong></div>
+                    <div class="inv-meta-label">Issued By / Brand Details</div>
+                    <div class="inv-meta-row"><strong>${esc(brandName)}</strong></div>
+                    <div class="inv-meta-row">GSTIN: <strong>${esc(brandGstin || 'Unregistered')}</strong></div>
+                    <div class="inv-meta-label" style="margin-top:10px">Billed To</div>
+                    <div class="inv-meta-row"><strong>${esc(billedToName)}</strong></div>
+                    ${billedToGstin ? `<div class="inv-meta-row">GSTIN: <strong>${esc(billedToGstin)}</strong></div>` : ''}
+                    ${billedToAddress ? `<div class="inv-meta-row">${esc(billedToAddress)}</div>` : ''}
                     ${inv.customerEmail ? `<div class="inv-meta-row">${esc(inv.customerEmail)}</div>` : ''}
-                    ${inv.customerRole ? `<div class="inv-meta-row">Account Role: ${esc(inv.customerRole)}</div>` : ''}
                     ${payerName ? `<div class="inv-meta-row">Payer / Client: <strong>${esc(payerName)}</strong></div>` : ''}
                 </div>
                 <div class="inv-meta-box">
-                    <div class="inv-meta-label">Invoice Details</div>
-                    <div class="inv-meta-row">Issued: <strong>${esc(issued)}</strong></div>
-                    ${sourceLabel ? `<div class="inv-meta-row">Source: <strong>${esc(sourceLabel)}</strong></div>` : ''}
-                    <div class="inv-meta-row">Validity / Ref: <strong>${esc(period)}</strong></div>
+                    <div class="inv-meta-label">${esc(docTypeLabel)} Details</div>
+                    <div class="inv-meta-row">Document #: <strong>${esc(invoiceNo)}</strong></div>
+                    <div class="inv-meta-row">Date: <strong>${esc(issued)}</strong></div>
+                    ${sourceLabel ? `<div class="inv-meta-row">Category: <strong>${esc(sourceLabel)}</strong></div>` : ''}
                     ${payRef ? `<div class="inv-meta-row">Payment Ref: <strong>${esc(payRef)}</strong></div>` : ''}
-                    <div class="inv-meta-row">Status: <span class="inv-status">${esc(status)}</span></div>
+                    ${inv.creditNoteRef ? `<div class="inv-meta-row">Credit Note Ref: <strong>${esc(inv.creditNoteRef)}</strong></div>` : ''}
+                    <div class="inv-meta-row">Payment Status: <span class="inv-status">${esc(statusDisplay)}</span></div>
                 </div>
             </div>
 
@@ -247,43 +307,47 @@
                 <thead>
                     <tr>
                         <th>Description</th>
-                        <th>Cycle / Method</th>
-                        <th class="num">Base / Paid</th>
-                        <th class="num">GST / Tax</th>
+                        <th class="num">Qty</th>
+                        <th class="num">Rate</th>
+                        <th class="num">Taxable Value</th>
+                        <th class="num">GST</th>
                         <th class="num">Total</th>
                     </tr>
                 </thead>
                 <tbody>
+                    ${lineItems.map((li) => `
                     <tr>
                         <td>
-                            <strong>${esc(title)}${esc(tier)}</strong>
-                            <div class="inv-item-sub">${esc(itemSubtitle)}</div>
+                            <strong>${esc(li.description || title)}</strong>
+                            ${li.subtitle ? `<div class="inv-item-sub">${esc(li.subtitle)}</div>` : ''}
                         </td>
-                        <td>${esc(cycle)}</td>
-                        <td class="num">${esc(fmtInr(subtotal))}</td>
-                        <td class="num">${esc(fmtInr(tax))}</td>
-                        <td class="num"><strong>${esc(fmtInr(total))}</strong></td>
-                    </tr>
+                        <td class="num">${esc(li.qty ?? 1)}</td>
+                        <td class="num">${esc(fmtInr(li.rate ?? subtotal))}</td>
+                        <td class="num">${esc(fmtInr(li.taxableValue ?? taxableValue))}</td>
+                        <td class="num">${Number(li.gstAmount ?? tax) > 0 ? `${esc(li.gstRate ?? gstRate)}% (${esc(fmtInr(li.gstAmount ?? tax))})` : '0% (₹0)'}</td>
+                        <td class="num"><strong>${esc(fmtInr(li.total ?? total))}</strong></td>
+                    </tr>`).join('')}
                 </tbody>
             </table>
 
             <div class="inv-summary-wrap">
                 <div class="inv-summary">
-                    <div class="inv-sum-row"><span>Subtotal / Credited</span><strong>${esc(fmtInr(subtotal))}</strong></div>
+                    <div class="inv-sum-row"><span>Subtotal</span><strong>${esc(fmtInr(subtotal))}</strong></div>
+                    ${discount > 0 ? `<div class="inv-sum-row"><span>Discount</span><strong>-${esc(fmtInr(discount))}</strong></div>` : ''}
                     ${advancePaidAmt > 0 ? `<div class="inv-sum-row"><span>Advance Paid</span><strong>${esc(fmtInr(advancePaidAmt))}</strong></div>` : ''}
                     ${pendingAmt > 0 ? `<div class="inv-sum-row"><span>Balance Pending</span><strong>${esc(fmtInr(pendingAmt))}</strong></div>` : ''}
-                    <div class="inv-sum-row"><span>GST / Tax</span><strong>${esc(fmtInr(tax))}</strong></div>
-                    ${tds > 0 ? `<div class="inv-sum-row"><span>TDS</span><strong>${esc(fmtInr(tds))}</strong></div>` : ''}
+                    <div class="inv-sum-row"><span>${esc(taxLabel)}</span><strong>${esc(fmtInr(tax))}</strong></div>
+                    ${tds > 0 ? `<div class="inv-sum-row"><span>TDS</span><strong>-${esc(fmtInr(tds))}</strong></div>` : ''}
                     <div class="inv-sum-total">
-                        <span>Total Amount</span>
+                        <span>Total</span>
                         <span>${esc(fmtInr(total))}</span>
                     </div>
                 </div>
             </div>
         </div>
         <div class="inv-footer">
-            <span>Computer-generated invoice • Entertainment World</span>
-            <span>Thank you for choosing Entertainment World</span>
+            <span>${isTaxInvoice ? 'Issued Tax Invoice (Read-Only) • Corrections via Credit Note only' : `${esc(docTypeLabel)} • Entertainment World`}</span>
+            <span>Retained for statutory compliance</span>
         </div>
     </div>
 </body>
@@ -536,6 +600,115 @@
     }
 
     function buildSignedContractHtml(c) {
+        const isTwoParty = Boolean(c.firstPartyName || c.secondPartyName || c.contractNumber || c.acceptedByFirstParty !== undefined || c.acceptedBySecondParty !== undefined);
+        const fmtDt = (raw) => {
+            const s = String(raw || '').trim();
+            return s ? s.replace('T', ' ').replace(/\.\d+$/, '').slice(0, 19) : '';
+        };
+
+        if (isTwoParty) {
+            const title = c.title || c.contractTitle || `Platform Agreement (${c.contractNumber || ''})`;
+            const ctrNo = c.contractNumber || c.contractCode || '—';
+            const status = String(c.status || c.contractStatus || 'ACTIVE').toUpperCase();
+            const firstParty = c.firstPartyName || c.companyName || 'First Party';
+            const secondParty = c.secondPartyName || c.signedBy || c.actorSignatureName || 'Second Party';
+            const firstRole = c.firstPartyRole || 'First Party';
+            const secondRole = c.secondPartyRole || 'Second Party';
+            const firstEmail = c.firstPartyEmail || '';
+            const secondEmail = c.secondPartyEmail || '';
+            const firstSigned = Boolean(c.acceptedByFirstParty);
+            const secondSigned = Boolean(c.acceptedBySecondParty);
+            const firstSigAt = fmtDt(c.firstPartySignedAt || (firstSigned ? c.createdAt : ''));
+            const secondSigAt = fmtDt(c.secondPartySignedAt || (secondSigned ? c.acceptedAt : ''));
+            const firstSigName = c.firstPartySignatureName || firstParty;
+            const secondSigName = c.secondPartySignatureName || secondParty;
+            const firstSigImg = c.firstPartySignatureData || '';
+            const secondSigImg = c.secondPartySignatureData || c.signedData || c.actorSignatureData || '';
+            const amount = Number(c.agreedAmount ?? c.amount ?? c.compensationAmount ?? 0);
+            const paidAmount = c.paidAmount !== undefined ? Number(c.paidAmount) : null;
+            const pendingAmount = c.pendingAmount !== undefined ? Number(c.pendingAmount) : null;
+            const bothSigned = firstSigned && secondSigned;
+            const sigSummary = bothSigned ? 'BOTH PARTIES SIGNED' : (firstSigned || secondSigned ? 'PARTIALLY SIGNED (1/2)' : 'AWAITING SIGNATURES');
+            const badgeBg = bothSigned ? '#dcfce7' : '#fef3c7';
+            const badgeColor = bothSigned ? '#166534' : '#92400e';
+            const scheduleText = (c.startDate || c.endDate)
+                ? `${c.startDate || 'TBD'} → ${c.endDate || 'TBD'}`
+                : (c.shootingDates || 'As scheduled');
+
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>${esc(title)} — Agreement</title>
+    <style>
+        @page { size: A4; margin: 15mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; background: #fff; line-height: 1.5; }
+        .doc { max-width: 780px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
+        .doc-head { background: linear-gradient(135deg, #450a0a, #7f1d1d); color: #fff; padding: 24px 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+        .doc-badge { padding: 5px 12px; border-radius: 999px; background: ${badgeBg}; color: ${badgeColor}; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+        .doc-body { padding: 24px 28px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .box { background: #fffaf5; border: 1px solid #ead8c5; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+        .lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #7c2d12; margin-bottom: 4px; }
+        .terms { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px 15px; margin-bottom: 14px; font-size: 12.5px; white-space: pre-wrap; }
+        .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border-top: 2px solid #ead8c5; padding-top: 18px; margin-top: 18px; }
+        .sig-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #fff; }
+        .sig-card.signed { border-color: #86efac; background: #f0fdf4; }
+        .sig-img { max-height: 60px; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; background: #fff; margin-top: 8px; display: block; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+        .pill.ok { background: #dcfce7; color: #166534; }
+        .pill.wait { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body>
+    <div class="doc">
+        <div class="doc-head">
+            <div>
+                <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#fde68a;">Entertainment World • Executed Contract Agreement</div>
+                <h1 style="margin:6px 0 4px;font-size:21px;">${esc(title)}</h1>
+                <div style="font-size:12px;color:#fed7aa;">Contract No: <strong>${esc(ctrNo)}</strong> &bull; Module: ${esc(c.relatedModule || c.contractType || 'PLATFORM')} &bull; Status: ${esc(status)}</div>
+            </div>
+            <span class="doc-badge">${esc(sigSummary)}</span>
+        </div>
+        <div class="doc-body">
+            <div class="grid">
+                <div class="box"><div class="lbl">First Party (${esc(firstRole)})</div><strong>${esc(firstParty)}</strong>${firstEmail ? `<div style="font-size:12px;color:#475569;">${esc(firstEmail)}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Second Party (${esc(secondRole)})</div><strong>${esc(secondParty)}</strong>${secondEmail ? `<div style="font-size:12px;color:#475569;">${esc(secondEmail)}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Agreed Amount</div><strong>${esc(fmtInr(amount))}</strong>${paidAmount !== null ? `<div style="font-size:12px;color:#166534;">Paid: ${esc(fmtInr(paidAmount))}${pendingAmount > 0 ? ` • Pending: ${esc(fmtInr(pendingAmount))}` : ''}</div>` : ''}</div>
+                <div class="box"><div class="lbl">Schedule / Term</div><strong>${esc(scheduleText)}</strong>${c.createdAt ? `<div style="font-size:12px;color:#475569;">Created: ${esc(fmtDt(c.createdAt))}</div>` : ''}</div>
+            </div>
+            ${c.serviceDetails ? `<div class="terms"><div class="lbl">Scope of Work / Service Details</div><div>${esc(c.serviceDetails)}</div></div>` : ''}
+            ${c.deliverables ? `<div class="terms"><div class="lbl">Deliverables</div><div>${esc(c.deliverables)}</div></div>` : ''}
+            ${c.paymentTerms ? `<div class="terms"><div class="lbl">Payment Terms / Milestones</div><div>${esc(c.paymentTerms)}</div></div>` : ''}
+            <div class="terms"><div class="lbl">Terms &amp; Conditions</div><div>${esc(c.termsAndConditions || c.conditions || 'Standard Entertainment World two-party service agreement terms apply.')}</div></div>
+            ${c.terminationTerms ? `<div class="terms"><div class="lbl">Cancellation / Termination Policy</div><div>${esc(c.terminationTerms)}</div></div>` : ''}
+            <div class="sig-grid">
+                <div class="sig-card ${firstSigned ? 'signed' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span class="lbl" style="margin:0;">First Party Signature</span>
+                        <span class="pill ${firstSigned ? 'ok' : 'wait'}">${firstSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;margin-top:6px;">${esc(firstSigName)}</div>
+                    <div style="font-size:11.5px;color:#475569;">${firstSigned ? `Signed on ${esc(firstSigAt || 'Recorded')}` : 'Awaiting digital signature / acceptance'}</div>
+                    ${firstSigImg ? `<img src="${esc(firstSigImg)}" alt="First Party Signature" class="sig-img">` : ''}
+                </div>
+                <div class="sig-card ${secondSigned ? 'signed' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span class="lbl" style="margin:0;">Second Party Signature</span>
+                        <span class="pill ${secondSigned ? 'ok' : 'wait'}">${secondSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;margin-top:6px;">${esc(secondSigName)}</div>
+                    <div style="font-size:11.5px;color:#475569;">${secondSigned ? `Signed on ${esc(secondSigAt || 'Recorded')}` : 'Awaiting digital signature / acceptance'}</div>
+                    ${secondSigImg ? `<img src="${esc(secondSigImg)}" alt="Second Party Signature" class="sig-img">` : ''}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>`;
+        }
+
         const title = c.title || c.contractTitle || 'Studio Artist Agreement';
         const studio = c.companyName || c.subtitle || 'Casting Studio';
         const project = c.projectTitle || 'Movie Project';

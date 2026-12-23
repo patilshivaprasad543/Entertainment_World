@@ -798,6 +798,101 @@
         }
     }
 
+    const agrModal = document.getElementById('adm-agreement-modal');
+    const agrBody = document.getElementById('adm-agr-modal-body');
+    const agrTitle = document.getElementById('adm-agr-modal-title');
+    document.getElementById('adm-agr-modal-close')?.addEventListener('click', () => { if (agrModal) agrModal.hidden = true; });
+    agrModal?.addEventListener('click', (e) => { if (e.target === agrModal) agrModal.hidden = true; });
+
+    function openAgreementModal(c, paymentInfo = null) {
+        if (!agrModal || !agrBody || !c) return;
+        const fmtInr = (val) => '₹' + Number(val || 0).toLocaleString('en-IN');
+        const fmtDt = (raw) => {
+            const s = String(raw || '').trim();
+            return s ? s.replace('T', ' ').replace(/\.\d+$/, '').slice(0, 19) : '—';
+        };
+        const firstSigned = Boolean(c.acceptedByFirstParty);
+        const secondSigned = Boolean(c.acceptedBySecondParty);
+        const bothSigned = firstSigned && secondSigned;
+        const sigPill = bothSigned
+            ? '<span class="adm-audit-pill is-transition">BOTH PARTIES SIGNED ✓</span>'
+            : ((firstSigned || secondSigned)
+                ? '<span class="adm-audit-pill is-action">PARTIALLY SIGNED (1/2)</span>'
+                : '<span class="adm-audit-pill is-action">AWAITING SIGNATURES</span>');
+        const schedule = (c.startDate || c.endDate) ? `${c.startDate || 'TBD'} → ${c.endDate || 'TBD'}` : 'Not specified';
+        if (agrTitle) agrTitle.textContent = `${c.contractNumber || 'Agreement'} — Both Parties & Terms`;
+
+        agrBody.innerHTML = `
+            <div class="ew-panel" style="padding:12px;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                    <div>
+                        <strong style="font-size:1.05rem;">${esc(c.title || c.serviceDetails || c.contractNumber)}</strong>
+                        <div class="ew-app-meta">${esc(c.contractNumber)} &bull; ${esc(c.relatedModule || c.contractType || 'CONTRACT')} ${c.relatedRecordId ? `#${esc(c.relatedRecordId)}` : ''} &bull; Source: ${esc(c.source || 'PLATFORM_CONTRACT')}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        ${sigPill}
+                        <span class="adm-audit-pill">${esc(c.contractStatus || 'ACTIVE')}</span>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px;font-size:0.84rem;">
+                    <div><strong>Agreed Amount:</strong> ${fmtInr(c.agreedAmount || paymentInfo?.totalAmount || 0)}</div>
+                    ${paymentInfo ? `<div><strong>Paid:</strong> <span style="color:#065f46;font-weight:700;">${fmtInr(paymentInfo.paidAmount)}</span>${paymentInfo.pendingAmount > 0 ? ` &bull; <span style="color:#b91c1c;font-weight:700;">Pending: ${fmtInr(paymentInfo.pendingAmount)}</span>` : ''}</div>` : ''}
+                    <div><strong>Schedule:</strong> ${esc(schedule)}</div>
+                    <div><strong>Created:</strong> ${esc(fmtDt(c.createdAt))}</div>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;">
+                <div class="ew-panel" style="padding:12px;border-left:4px solid ${firstSigned ? '#16a34a' : '#d97706'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                        <span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#6b4440;">First Party (${esc(c.firstPartyRole || 'Party 1')})</span>
+                        <span class="adm-audit-pill ${firstSigned ? 'is-transition' : 'is-action'}">${firstSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <strong style="font-size:0.98rem;">${esc(c.firstPartyName || '—')}</strong>
+                    ${c.firstPartyEmail ? `<div class="ew-app-meta">${esc(c.firstPartyEmail)}</div>` : ''}
+                    <div style="font-size:0.78rem;margin-top:6px;"><strong>Signer:</strong> ${esc(c.firstPartySignatureName || c.firstPartyName || '—')}</div>
+                    <div style="font-size:0.78rem;"><strong>Signed At:</strong> ${firstSigned ? esc(fmtDt(c.firstPartySignedAt || c.createdAt)) : 'Not signed yet'}</div>
+                    ${c.firstPartySignatureData ? `<img src="${esc(c.firstPartySignatureData)}" alt="First Party Signature" style="max-height:56px;max-width:100%;margin-top:8px;border:1px solid #d1d5db;border-radius:6px;padding:3px;background:#fff;">` : ''}
+                </div>
+
+                <div class="ew-panel" style="padding:12px;border-left:4px solid ${secondSigned ? '#16a34a' : '#d97706'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                        <span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#6b4440;">Second Party (${esc(c.secondPartyRole || 'Party 2')})</span>
+                        <span class="adm-audit-pill ${secondSigned ? 'is-transition' : 'is-action'}">${secondSigned ? 'SIGNED ✓' : 'PENDING'}</span>
+                    </div>
+                    <strong style="font-size:0.98rem;">${esc(c.secondPartyName || '—')}</strong>
+                    ${c.secondPartyEmail ? `<div class="ew-app-meta">${esc(c.secondPartyEmail)}</div>` : ''}
+                    <div style="font-size:0.78rem;margin-top:6px;"><strong>Signer:</strong> ${esc(c.secondPartySignatureName || (secondSigned ? c.secondPartyName : '—'))}</div>
+                    <div style="font-size:0.78rem;"><strong>Signed At:</strong> ${secondSigned ? esc(fmtDt(c.secondPartySignedAt || c.acceptedAt)) : 'Not signed yet'}</div>
+                    ${c.secondPartySignatureData ? `<img src="${esc(c.secondPartySignatureData)}" alt="Second Party Signature" style="max-height:56px;max-width:100%;margin-top:8px;border:1px solid #d1d5db;border-radius:6px;padding:3px;background:#fff;">` : ''}
+                </div>
+            </div>
+
+            ${c.serviceDetails ? `<div class="ew-panel" style="padding:11px;margin-bottom:10px;"><strong style="font-size:0.8rem;text-transform:uppercase;">Scope / Service Details</strong><div style="font-size:0.86rem;margin-top:4px;white-space:pre-wrap;">${esc(c.serviceDetails)}</div></div>` : ''}
+            ${c.deliverables ? `<div class="ew-panel" style="padding:11px;margin-bottom:10px;"><strong style="font-size:0.8rem;text-transform:uppercase;">Deliverables</strong><div style="font-size:0.86rem;margin-top:4px;white-space:pre-wrap;">${esc(c.deliverables)}</div></div>` : ''}
+            ${c.paymentTerms ? `<div class="ew-panel" style="padding:11px;margin-bottom:10px;"><strong style="font-size:0.8rem;text-transform:uppercase;">Payment Terms &amp; Milestones</strong><div style="font-size:0.86rem;margin-top:4px;white-space:pre-wrap;">${esc(c.paymentTerms)}</div></div>` : ''}
+            <div class="ew-panel" style="padding:11px;margin-bottom:12px;"><strong style="font-size:0.8rem;text-transform:uppercase;">Terms &amp; Conditions</strong><div style="font-size:0.86rem;margin-top:4px;white-space:pre-wrap;">${esc(c.termsAndConditions || 'Standard Entertainment World two-party agreement terms apply.')}</div></div>
+            ${c.terminationTerms ? `<div class="ew-panel" style="padding:11px;margin-bottom:12px;"><strong style="font-size:0.8rem;text-transform:uppercase;">Cancellation / Termination Policy</strong><div style="font-size:0.86rem;margin-top:4px;white-space:pre-wrap;">${esc(c.terminationTerms)}</div></div>` : ''}
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" id="adm-agr-download-pdf">Download Signed Agreement</button>
+            </div>
+        `;
+        document.getElementById('adm-agr-download-pdf')?.addEventListener('click', () => {
+            if (window.EWInvoicePdf?.downloadSignedContract) {
+                window.EWInvoicePdf.downloadSignedContract({
+                    ...c,
+                    title: c.title || `${c.relatedModule || 'Platform'} Contract (${c.contractNumber})`,
+                    agreedAmount: c.agreedAmount || paymentInfo?.totalAmount || 0,
+                    paidAmount: paymentInfo?.paidAmount,
+                    pendingAmount: paymentInfo?.pendingAmount,
+                    status: c.contractStatus
+                });
+            }
+        });
+        agrModal.hidden = false;
+    }
+
     async function loadContractsAndPaymentsMonitor() {
         const [ctrs, pays, rzp] = await Promise.all([
             api('/api/admin/monitoring/contracts'),
@@ -819,12 +914,46 @@
         };
 
         const ctrList = Array.isArray(ctrs) ? ctrs : [];
+        const ctrByUid = new Map(ctrList.map((c) => [String(c.uid || c.id), c]));
         const ctrByModuleRecord = new Map();
+        const modKey = (m) => {
+            const s = String(m || '').trim().toUpperCase();
+            if (!s) return '';
+            if (s.includes('VENUE')) return 'VENUE_BOOKING';
+            if (s.includes('CATEGORY_VENDOR') || s.includes('VENDOR_BOOKING')) return 'CATEGORY_VENDOR_BOOKING';
+            if (s.includes('CASTING')) return 'CASTING_CONTRACT';
+            if (s.includes('DIRECT_HIRE')) return 'BRAND_DIRECT_HIRE';
+            if (s.includes('BRAND_PROMO') || s.includes('BRAND_CONTRACT') || s.includes('BRAND_INVIT')) return 'BRAND_PROMOTIONS';
+            if (s.includes('EVENT')) return 'EVENT_MANAGEMENT';
+            return s;
+        };
         ctrList.forEach((c) => {
             if (c.relatedModule && c.relatedRecordId != null) {
                 ctrByModuleRecord.set(`${String(c.relatedModule).toUpperCase()}::${c.relatedRecordId}`, c);
+                ctrByModuleRecord.set(`${modKey(c.relatedModule)}::${c.relatedRecordId}`, c);
             }
         });
+
+        const findLinkedContract = (module, recordId, payerId, receiverId, payerName, receiverName) => {
+            const mUp = String(module || '').toUpperCase();
+            const mNorm = modKey(module);
+            if (recordId != null) {
+                const exact = ctrByModuleRecord.get(`${mUp}::${recordId}`) || ctrByModuleRecord.get(`${mNorm}::${recordId}`);
+                if (exact) return exact;
+            }
+            const pName = String(payerName || '').trim().toLowerCase();
+            const rName = String(receiverName || '').trim().toLowerCase();
+            return ctrList.find((c) => {
+                const samePartiesById = payerId != null && receiverId != null
+                    && ((String(c.firstPartyId) === String(payerId) && String(c.secondPartyId) === String(receiverId))
+                        || (String(c.firstPartyId) === String(receiverId) && String(c.secondPartyId) === String(payerId)));
+                const samePartiesByName = pName && rName
+                    && ((String(c.firstPartyName || '').toLowerCase() === pName && String(c.secondPartyName || '').toLowerCase() === rName)
+                        || (String(c.firstPartyName || '').toLowerCase() === rName && String(c.secondPartyName || '').toLowerCase() === pName));
+                if (!(samePartiesById || samePartiesByName)) return false;
+                return !mNorm || modKey(c.relatedModule) === mNorm;
+            }) || null;
+        };
 
         const isSubscriptionRecord = (mod) => String(mod || '').trim().toUpperCase().includes('SUBSCRIPTION');
 
@@ -835,11 +964,24 @@
             return { label: 'FULL PAYMENT', cls: 'is-transition' };
         };
 
+        const renderSignedStatusHtml = (c) => {
+            const p1 = Boolean(c.acceptedByFirstParty);
+            const p2 = Boolean(c.acceptedBySecondParty);
+            const both = p1 && p2;
+            const summary = both ? 'Both Signed ✓' : ((p1 || p2) ? '1/2 Signed' : 'Unsigned');
+            const summaryCls = both ? 'is-transition' : 'is-action';
+            return `
+                <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                    <span class="adm-audit-pill ${summaryCls}" style="font-size:0.68rem;padding:2px 6px;">${summary}</span>
+                    <small style="color:${p1 ? '#065f46' : '#92400e'};font-weight:700;">P1: ${p1 ? 'Signed' : 'Pending'}</small>
+                    <small style="color:${p2 ? '#065f46' : '#92400e'};font-weight:700;">• P2: ${p2 ? 'Signed' : 'Pending'}</small>
+                </div>
+            `;
+        };
+
         const unifiedTxns = [
             ...(Array.isArray(pays) ? pays : []).filter((p) => !isSubscriptionRecord(p.relatedModule)).map((p) => {
-                const linkedCtr = (p.relatedModule && p.relatedRecordId != null)
-                    ? ctrByModuleRecord.get(`${String(p.relatedModule).toUpperCase()}::${p.relatedRecordId}`)
-                    : null;
+                const linkedCtr = findLinkedContract(p.relatedModule, p.relatedRecordId, p.payerId, p.receiverId, p.payerName, p.receiverName);
                 const totalAmt = Number(p.totalAmount ?? p.paidAmount ?? (linkedCtr?.agreedAmount || 0));
                 const paidAmt = Number(p.paidAmount ?? 0);
                 const pendAmt = Number(p.pendingAmount ?? Math.max(0, totalAmt - paidAmt));
@@ -881,6 +1023,7 @@
                 };
             }),
             ...(Array.isArray(rzp) ? rzp : []).filter((t) => !isSubscriptionRecord(t.moduleType)).map((t) => {
+                const linkedCtr = findLinkedContract(t.moduleType, t.referenceId, t.payerUserId, null, t.payerName, '');
                 const totalAmt = Number(t.amountInr ?? 0);
                 const isPaid = String(t.status || '').toUpperCase() === 'PAID';
                 const paidAmt = isPaid ? totalAmt : 0;
@@ -891,11 +1034,11 @@
                     ref: t.internalTxnRef || t.razorpayOrderId || `RZP-${t.id}`,
                     date: t.verifiedAt || t.createdAt || '',
                     module: t.moduleType || 'CONTRACT_RAZORPAY',
-                    relatedRecordId: null,
-                    linkedContract: null,
+                    relatedRecordId: t.referenceId || null,
+                    linkedContract: linkedCtr,
                     route: `${t.payerRole || 'USER'} → ${t.moduleType || 'GATEWAY'}`,
                     payer: t.payerName || 'Customer',
-                    receiver: 'Contract / Escrow Settlement',
+                    receiver: linkedCtr ? (linkedCtr.secondPartyName || 'Contract Party') : 'Contract / Escrow Settlement',
                     method: 'RAZORPAY',
                     description: `Order: ${t.razorpayOrderId || '—'}${t.razorpayPaymentId ? ` • Pay ID: ${t.razorpayPaymentId}` : ''}`,
                     totalAmount: totalAmt,
@@ -924,12 +1067,10 @@
         const totalPaidVol = unifiedTxns.reduce((sum, x) => sum + Number(x.paidAmount || 0), 0);
         const totalPendingVol = unifiedTxns.reduce((sum, x) => sum + Number(x.pendingAmount || 0), 0);
         const txnByKey = new Map(unifiedTxns.map((t) => [t.key, t]));
-        const ctrById = new Map(ctrList.map((c) => [String(c.id), c]));
 
         const renderCpTables = (query = '') => {
             const q = query.trim().toLowerCase();
-            const filteredTxns = unifiedTxns.filter((t) => !q || [t.ref, t.module, t.route, t.payer, t.receiver, t.method, t.description, t.status, t.paymentStage.label, t.linkedContract?.contractNumber || ''].join(' ').toLowerCase().includes(q));
-            const filteredCtrs = ctrList.filter((c) => !q || [c.contractNumber, c.relatedModule, c.firstPartyName, c.secondPartyName, c.contractStatus].join(' ').toLowerCase().includes(q));
+            const filteredTxns = unifiedTxns.filter((t) => !q || [t.ref, t.module, t.route, t.payer, t.receiver, t.method, t.description, t.status, t.paymentStage.label, t.linkedContract?.contractNumber || '', t.linkedContract?.firstPartyName || '', t.linkedContract?.secondPartyName || '', t.linkedContract?.title || ''].join(' ').toLowerCase().includes(q));
 
             const host = document.getElementById('adm-cp-tables');
             if (!host) return;
@@ -937,14 +1078,21 @@
                 <h3 style="margin:12px 0 6px;">Contract &amp; Settlement Payment History (${filteredTxns.length})</h3>
                 <div class="adm-top-xscroll" id="adm-cp-top-xscroll"><div class="adm-top-xscroll-inner" id="adm-cp-top-xscroll-inner"></div></div>
                 <div class="ew-table-wrap adm-cp-scroll-wrap" id="adm-cp-txn-wrap"><table class="ew-table" id="adm-cp-txn-table">
-                    <thead><tr><th>Date &amp; Time</th><th>Ref / ID</th><th>Contract Details</th><th>Payer → Receiver</th><th>Details &amp; Method</th><th>Total / Paid / Pending</th><th>Payment Type</th><th>Status</th><th>Invoice</th></tr></thead>
+                    <thead><tr><th>Date &amp; Time</th><th>Ref / ID</th><th>Contract Agreement</th><th>Payer → Receiver</th><th>Details &amp; Method</th><th>Total / Paid / Pending</th><th>Payment Type</th><th>Status</th><th>Invoice</th></tr></thead>
                     <tbody>
                         ${filteredTxns.map((t) => {
                             const dt = splitDateTime(t.date);
                             const ctr = t.linkedContract;
                             const ctrHtml = ctr
-                                ? `<div><strong>${esc(ctr.contractNumber)}</strong></div><small>${esc(ctr.firstPartyName)} ↔ ${esc(ctr.secondPartyName)}</small><br><small>Agreed: ${fmtInr(ctr.agreedAmount)} • ${esc(ctr.contractStatus)}</small>`
-                                : `<span class="adm-audit-pill">${esc(t.route)}</span><div style="font-size:0.74rem;margin-top:3px;">${esc(t.module)}${t.relatedRecordId ? ` #${esc(t.relatedRecordId)}` : ''}</div>`;
+                                ? `<div><strong>${esc(ctr.contractNumber)}</strong> <small>(${esc(ctr.contractStatus || 'ACTIVE')})</small></div>
+                                   <div style="font-size:0.76rem;"><strong>${esc(ctr.firstPartyName)}</strong> ↔ <strong>${esc(ctr.secondPartyName)}</strong></div>
+                                   <small>Agreed: ${fmtInr(ctr.agreedAmount || t.totalAmount)}</small>
+                                   ${renderSignedStatusHtml(ctr)}
+                                   <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
+                                       <button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-view-agr" data-ctr-uid="${esc(ctr.uid || ctr.id)}" data-txn-key="${esc(t.key)}" style="padding:3px 8px;font-size:0.72rem;">View Agreement</button>
+                                       <button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-dl-ctr" data-ctr-uid="${esc(ctr.uid || ctr.id)}" data-txn-key="${esc(t.key)}" style="padding:3px 8px;font-size:0.72rem;">Download</button>
+                                   </div>`
+                                : `<span class="adm-audit-pill">${esc(t.route)}</span><div style="font-size:0.74rem;margin-top:3px;">${esc(t.module)}${t.relatedRecordId ? ` #${esc(t.relatedRecordId)}` : ''}</div><small style="color:#6b7280;">No signed agreement linked</small>`;
                             return `
                             <tr>
                                 <td style="white-space:nowrap;">
@@ -952,7 +1100,7 @@
                                     <div style="font-size:0.76rem;">${esc(dt.time)}</div>
                                 </td>
                                 <td><strong>${esc(t.ref)}</strong></td>
-                                <td style="min-width:190px;">${ctrHtml}</td>
+                                <td style="min-width:250px;">${ctrHtml}</td>
                                 <td><strong>${esc(t.payer)}</strong><div style="font-size:0.78rem;">→ ${esc(t.receiver)}</div></td>
                                 <td style="min-width:180px;"><div>${esc(t.description)}</div><small style="font-weight:600;">Method: ${esc(t.method)}</small></td>
                                 <td style="white-space:nowrap;">
@@ -962,33 +1110,9 @@
                                 </td>
                                 <td><span class="adm-audit-pill ${t.paymentStage.cls}">${esc(t.paymentStage.label)}</span></td>
                                 <td><span class="adm-audit-pill ${t.status === 'PAID' || t.status === 'ACTIVE' || t.status === 'COMPLETED' ? 'is-transition' : 'is-action'}">${esc(t.status)}</span></td>
-                                <td><button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-dl-inv" data-txn-key="${esc(t.key)}">Download Invoice</button></td>
+                                <td style="white-space:nowrap;"><button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-dl-inv" data-txn-key="${esc(t.key)}">Download Invoice</button></td>
                             </tr>`;
                         }).join('') || '<tr><td colspan="9" style="text-align:center;padding:20px;">No matching transactions yet.</td></tr>'}
-                    </tbody>
-                </table></div>
-
-                <h3 style="margin:20px 0 6px;">Platform Contracts (${filteredCtrs.length})</h3>
-                <div class="ew-table-wrap"><table class="ew-table">
-                    <thead><tr><th>Number</th><th>Module</th><th>Parties</th><th>Agreed Amount</th><th>Payment Status</th><th>Contract Status</th><th>Document</th></tr></thead>
-                    <tbody>
-                        ${filteredCtrs.map((c) => {
-                            const cTxns = unifiedTxns.filter((t) => t.linkedContract && String(t.linkedContract.id) === String(c.id));
-                            const cPaid = cTxns.reduce((s, x) => s + Number(x.paidAmount || 0), 0);
-                            const cAgreed = Number(c.agreedAmount || 0);
-                            const cPending = Math.max(0, cAgreed - cPaid);
-                            const cStage = resolvePaymentStage(cAgreed, cPaid, cPending, cPaid > 0 ? 'PAID' : 'PENDING');
-                            return `
-                            <tr>
-                                <td><strong>${esc(c.contractNumber)}</strong></td>
-                                <td><span class="adm-audit-pill">${esc(c.relatedModule)} #${esc(c.relatedRecordId)}</span></td>
-                                <td>${esc(c.firstPartyName)} ↔ ${esc(c.secondPartyName)}</td>
-                                <td><strong>${fmtInr(c.agreedAmount)}</strong></td>
-                                <td><span class="adm-audit-pill ${cStage.cls}">${esc(cStage.label)}</span><div style="font-size:0.75rem;margin-top:3px;">Paid: ${fmtInr(cPaid)}${cPending > 0 ? ` • Due: ${fmtInr(cPending)}` : ''}</div></td>
-                                <td><span class="adm-audit-pill is-transition">${esc(c.contractStatus)}</span></td>
-                                <td><button type="button" class="ew-btn ew-btn-outline ew-btn-sm adm-dl-ctr" data-ctr-id="${esc(c.id)}">Download Agreement</button></td>
-                            </tr>`;
-                        }).join('') || '<tr><td colspan="7" style="text-align:center;padding:20px;">No contracts yet.</td></tr>'}
                     </tbody>
                 </table></div>
             `;
@@ -1021,6 +1145,14 @@
                 }
             }
 
+            host.querySelectorAll('.adm-view-agr').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const c = ctrByUid.get(String(btn.dataset.ctrUid));
+                    const txn = btn.dataset.txnKey ? txnByKey.get(btn.dataset.txnKey) : null;
+                    if (c) openAgreementModal(c, txn);
+                });
+            });
+
             host.querySelectorAll('.adm-dl-inv').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const txn = txnByKey.get(btn.dataset.txnKey);
@@ -1035,17 +1167,17 @@
 
             host.querySelectorAll('.adm-dl-ctr').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    const c = ctrById.get(String(btn.dataset.ctrId));
+                    const c = ctrByUid.get(String(btn.dataset.ctrUid));
+                    const txn = btn.dataset.txnKey ? txnByKey.get(btn.dataset.txnKey) : null;
                     if (!c) return;
                     if (window.EWInvoicePdf?.downloadSignedContract) {
                         window.EWInvoicePdf.downloadSignedContract({
-                            title: `${c.relatedModule || 'Platform'} Contract (${c.contractNumber})`,
-                            contractNumber: c.contractNumber,
-                            firstPartyName: c.firstPartyName,
-                            secondPartyName: c.secondPartyName,
-                            agreedAmount: c.agreedAmount,
-                            status: c.contractStatus,
-                            termsAndConditions: c.termsAndConditions || ''
+                            ...c,
+                            title: c.title || `${c.relatedModule || 'Platform'} Contract (${c.contractNumber})`,
+                            agreedAmount: c.agreedAmount || txn?.totalAmount || 0,
+                            paidAmount: txn?.paidAmount,
+                            pendingAmount: txn?.pendingAmount,
+                            status: c.contractStatus
                         });
                     }
                 });
@@ -1134,14 +1266,22 @@
             }
             if (listEl) {
                 listEl.innerHTML = items.length
-                    ? items.map((n) => `
-                        <div class="adm-notif-item">
+                    ? items.map((n, idx) => `
+                        <div class="adm-notif-item" data-adm-notif-idx="${idx}" style="cursor:pointer;" title="Click to open">
                             <strong>${esc(n.title)}</strong>
                             <div class="ew-app-meta">${esc(n.message)}</div>
-                            ${n.createdAt ? `<small class="ew-app-meta">${esc(String(n.createdAt).replace('T', ' ').slice(0, 16))}</small>` : ''}
+                            <div style="font-size:0.72rem;color:#b91c1c;font-weight:700;margin-top:3px;">${n.createdAt ? `${esc(String(n.createdAt).replace('T', ' ').slice(0, 16))} · ` : ''}Open &rarr;</div>
                         </div>
                     `).join('')
                     : '<p class="ew-app-meta" style="padding:12px;">No notifications.</p>';
+                listEl.querySelectorAll('.adm-notif-item[data-adm-notif-idx]').forEach((el) => {
+                    el.addEventListener('click', () => {
+                        const item = items[Number(el.dataset.admNotifIdx)];
+                        const pop = document.getElementById('adm-notif-popover');
+                        if (pop) pop.hidden = true;
+                        if (window.EWNotifNavigate && item) window.EWNotifNavigate(item);
+                    });
+                });
             }
         } catch (err) {
             if (listEl) listEl.innerHTML = `<p class="ew-app-meta" style="padding:12px;">${esc(err.message)}</p>`;

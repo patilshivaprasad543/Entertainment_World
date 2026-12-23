@@ -141,7 +141,7 @@ class WorkspaceRbacAndWorkflowTest {
         // 1. Editor creates Draft campaign
         String campJson = mvc.perform(post("/api/v1/brand/" + brandId + "/campaigns").session(editorSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Summer Creator Launch\",\"shootCity\":\"Mumbai\",\"budgetPerTalent\":5000}"))
+                        .content("{\"title\":\"Summer Creator Launch\",\"shootCity\":\"Mumbai\",\"budgetPerTalent\":5000,\"status\":\"DRAFT\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andReturn().getResponse().getContentAsString();

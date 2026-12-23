@@ -294,7 +294,11 @@ public class SessionAuthService {
             if (lower.endsWith("/dashboards/vendors.html") || lower.endsWith("/dashboards/service-vendor.html")) {
                 return List.of(UserRole.VENDOR);
             }
-            if (lower.endsWith("/dashboards/brands.html")) return List.of(UserRole.BRAND);
+            if (lower.endsWith("/dashboards/brands.html")
+                    || lower.endsWith("/brand/dashboard")
+                    || lower.endsWith("/brand/onboarding")) {
+                return List.of(UserRole.BRAND);
+            }
             if (lower.endsWith("/dashboards/investor.html")) return List.of(UserRole.INVESTOR);
             if (lower.endsWith("/dashboards/casting.html") || "/dashboard.html".equals(lower)) {
                 return List.of(UserRole.CASTING);

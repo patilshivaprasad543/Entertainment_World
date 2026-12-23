@@ -152,6 +152,8 @@ public class EventManagementService {
         int maxTeams = normalizePlanCap(plan.getTeamAccountsLimit(), defaults.maxTeamAccounts());
         int maxWish = normalizePlanCap(plan.getWishlistLimit(), defaults.maxWishlist());
         int aiLimit = normalizePlanCap(plan.getAiPracticeLimit(), defaults.aiMatchingLimit());
+        boolean allowTeamBuilder = plan.getTeamAccountsLimit() != null ? maxTeams > 1 : defaults.allowTeamBuilder();
+        boolean allowMultiEvent = plan.getUsageLimit() != null ? maxEvents > 1 : defaults.allowMultiEvent();
         return new OrganizerPlanLimits(
                 tier,
                 planName,
@@ -159,8 +161,8 @@ public class EventManagementService {
                 maxWish,
                 maxTeams,
                 aiLimit,
-                defaults.allowTeamBuilder() || maxTeams > 1,
-                defaults.allowMultiEvent() || maxEvents > 1,
+                allowTeamBuilder,
+                allowMultiEvent,
                 defaults.budgetLevel(),
                 defaults.reportLevel()
         );

@@ -160,6 +160,12 @@ class UnifiedPortalIntegrationTest {
         mockMvc.perform(get("/brand/dashboard")).andExpect(status().isOk());
         mockMvc.perform(get("/brand/onboarding")).andExpect(status().isOk());
 
+        mockMvc.perform(put("/api/v1/brand/" + brandProfile.getId() + "/subscription")
+                        .session(brandSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"planType\":\"FREE\"}"))
+                .andExpect(status().isOk());
+
         MvcResult hireRes = mockMvc.perform(post("/api/v1/brand/" + brandProfile.getId() + "/requests")
                         .session(brandSession)
                         .contentType(MediaType.APPLICATION_JSON)

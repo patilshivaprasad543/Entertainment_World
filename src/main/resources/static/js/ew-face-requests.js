@@ -25,22 +25,22 @@
     const s = document.createElement('style');
     s.id = 'fr-cc-styles';
     s.textContent = `
-      .fr-cc-wrap { display:flex; flex-direction:column; gap:16px; padding-bottom:84px; }
+      .fr-cc-wrap { display:flex; flex-direction:column; gap:16px; padding-bottom:84px; color:#1c100f; }
       .fr-cc-strip { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; }
-      .fr-cc-req-pill { padding:12px 14px; border-radius:14px; border:1px solid rgba(255,255,255,0.1); background:rgba(15,23,42,0.65); cursor:pointer; transition:all .16s ease; }
-      .fr-cc-req-pill:hover { border-color:rgba(52,211,153,0.45); transform:translateY(-1px); }
-      .fr-cc-req-pill.active { border-color:#34d399; background:linear-gradient(135deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); box-shadow:0 8px 22px rgba(16,185,129,0.15); }
-      .fr-cc-tabs { display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.09); border-radius:14px; }
-      .fr-cc-tab { border:1px solid rgba(255,255,255,0.12); background:rgba(30,41,59,0.55); color:#cbd5e1; border-radius:999px; padding:7px 13px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:all .14s ease; }
-      .fr-cc-tab:hover { border-color:rgba(52,211,153,0.45); color:#fff; }
-      .fr-cc-tab.active { background:linear-gradient(90deg,#10b981,#059669); color:#042f2e; border-color:#34d399; }
+      .fr-cc-req-pill { padding:12px 14px; border-radius:14px; border:1px solid rgba(139,26,26,0.22); background:#fffdf9; color:#1c100f; cursor:pointer; transition:all .16s ease; box-shadow:0 4px 12px rgba(139,26,26,0.06); }
+      .fr-cc-req-pill:hover { border-color:#b91c1c; background:#fdf3e7; transform:translateY(-1px); }
+      .fr-cc-req-pill.active { border-color:#b91c1c; border-left:4px solid #b91c1c; background:linear-gradient(135deg, #fffdf9 0%, #fee2e2 100%); box-shadow:0 8px 20px rgba(139,26,26,0.12); }
+      .fr-cc-tabs { display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; background:#f9ebe0; border:1px solid rgba(139,26,26,0.22); border-radius:14px; }
+      .fr-cc-tab { border:1px solid rgba(139,26,26,0.22); background:#fffdf9; color:#6e1111; border-radius:999px; padding:7px 13px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:all .14s ease; }
+      .fr-cc-tab:hover { border-color:#b91c1c; background:#fee2e2; color:#5e0b0b; }
+      .fr-cc-tab.active { background:#b91c1c; color:#ffffff; border-color:#8b1a1a; box-shadow:0 3px 10px rgba(139,26,26,0.22); }
       .fr-cc-search-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; align-items:end; }
       .fr-cc-steps-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
-      .fr-cc-modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.82); backdrop-filter:blur(4px); z-index:420; display:none; align-items:center; justify-content:center; padding:16px; }
+      .fr-cc-modal-bg { position:fixed; inset:0; background:rgba(28,16,15,0.48); backdrop-filter:blur(4px); z-index:420; display:none; align-items:center; justify-content:center; padding:16px; }
       .fr-cc-modal-bg.open { display:flex; }
-      .fr-cc-modal { width:100%; max-width:960px; max-height:90vh; overflow-y:auto; background:#0b1222; color:#f8fafc; border:1px solid rgba(52,211,153,0.35); border-radius:18px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,0.6); }
-      .fr-cc-info-box { padding:14px; border:1px solid rgba(255,255,255,0.1); border-radius:12px; background:rgba(15,23,42,0.65); }
-      .fr-cc-kv { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; font-size:0.81rem; margin-top:8px; }
+      .fr-cc-modal { width:100%; max-width:960px; max-height:90vh; overflow-y:auto; background:#fffdf9; color:#1c100f; border:1px solid rgba(139,26,26,0.24); border-top:4px solid #b91c1c; border-radius:18px; padding:22px; box-shadow:0 24px 60px rgba(94,11,11,0.24); }
+      .fr-cc-info-box { padding:14px; border:1px solid rgba(139,26,26,0.18); border-radius:12px; background:#fdf3e7; color:#1c100f; }
+      .fr-cc-kv { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; font-size:0.81rem; margin-top:8px; color:#3d2422; }
       @media (max-width: 1120px) { .fr-cc-steps-grid { grid-template-columns:repeat(2, 1fr); } }
       @media (max-width: 760px) { .fr-cc-steps-grid { grid-template-columns:1fr; } }
     `;
@@ -505,25 +505,41 @@
   }
 
   function renderSubConfirmed(r, confirmations, offers) {
-    const offerBySp = new Map((offers || []).map(o => [o.shortlistedProfileId, o]));
+    const spById = new Map((r.shortlistedProfiles || []).map(sp => [Number(sp.id), sp]));
     return `
       <div class="card" style="padding:20px;">
         <h4 style="margin:0 0 6px;">7. Confirmed by Production (${confirmations.length})</h4>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px;">Booking Offers can ONLY be sent to candidates confirmed by Production Company (enforced on server).</p>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px;">After receiving your fee, ask each confirmed actor for permission to share their contact details with the Production Company. Production pays actors directly.</p>
         ${confirmations.length ? confirmations.map(c => {
-          const existingOffer = offerBySp.get(c.shortlistedProfileId);
+          const sp = spById.get(Number(c.shortlistedProfileId)) || {};
+          const consentSt = String(sp.consentStatus || c.consentStatus || 'NOT_REQUESTED').toUpperCase();
+          const released = Boolean(sp.contactReleased || c.contactReleased);
+          let badgeText = 'Consent Not Asked';
+          let badgeCls = 'badge-neutral';
+          if (released) { badgeText = '✓ Contact Released to PC'; badgeCls = 'badge-approved'; }
+          else if (consentSt === 'ALLOWED') { badgeText = '✓ Actor Allowed'; badgeCls = 'badge-approved'; }
+          else if (consentSt === 'REQUESTED') { badgeText = '⏳ Awaiting Actor Permission'; badgeCls = 'badge-pending'; }
+          else if (consentSt === 'DECLINED') { badgeText = '✕ Actor Declined'; badgeCls = 'badge-rejected'; }
           return `
           <div style="padding:12px 14px;border:1px solid var(--border-light);border-radius:12px;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
             <div>
               <strong>${esc(c.actorName)}</strong> · Role: <strong>${esc(c.characterName)}</strong>
               <span class="badge ${EW.badgeClass(c.status)}">${esc(c.status)}</span>
-              <div style="font-size:0.78rem;color:var(--text-muted);">Confirmed Advance: <strong>${inr(c.confirmedAdvanceAmount || c.characterBudget)}</strong> ${c.notes ? '· Note: ' + esc(c.notes) : ''}</div>
-              ${existingOffer ? `<div style="font-size:0.78rem;color:#93c5fd;">Offer: Fee ${inr(existingOffer.totalFeeAmount)} · Advance ${inr(existingOffer.advanceAmount)} · Status: <strong>${esc(existingOffer.status)}</strong></div>` : ''}
+              <span class="badge ${badgeCls}">${esc(badgeText)}</span>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+                ${released
+                  ? 'Contact details are now unlocked for Production Company. Actor pays/offer handled directly by PC.'
+                  : (consentSt === 'REQUESTED'
+                      ? 'Waiting for actor to click Allow or Decline in their dashboard.'
+                      : 'Ask the actor for permission before releasing their contact details to the Production Company.')}
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${!existingOffer || existingOffer.status === 'DECLINED'
-                ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_REQUESTS.sendBookingOffer(${r.id}, ${c.shortlistedProfileId}, '${esc(c.characterName)}', ${Number(c.confirmedAdvanceAmount || c.characterBudget || 10000)})">📩 Send Booking Offer</button>`
-                : `<button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.setTab('finance')">View in Bookings &amp; Payments &rarr;</button>`}
+              ${released
+                ? `<span class="badge badge-approved">Shared with PC ✓</span>`
+                : (consentSt === 'NOT_REQUESTED'
+                    ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_REQUESTS.askActorPermission(${c.shortlistedProfileId})">🔐 Ask Actor Permission</button>`
+                    : `<button type="button" class="btn btn-outline-dark btn-sm" disabled>${consentSt === 'REQUESTED' ? '⏳ Permission Sent' : esc(consentSt)}</button>`)}
             </div>
           </div>`;
         }).join('') : '<p style="margin:0;color:var(--text-muted);font-size:0.84rem;">Production Company has not sent its Confirmed Actors list yet.</p>'}
@@ -861,6 +877,14 @@
       });
       toast('Shortlisted profiles sent to Production!');
       await render();
+    },
+    askActorPermission: async (shortlistedProfileId) => {
+      if (!confirm('Ask this actor: "Allow sharing your contact details with the Production Company?"')) return;
+      try {
+        await EW.api(`/api/casting/contact-release/${shortlistedProfileId}/request-consent`, { method: 'POST' });
+        toast('Permission request sent to actor! Contact details will be released automatically once they Allow (after fee is paid).');
+        await render();
+      } catch (err) { toast(err.message || 'Unable to send permission request.', true); }
     },
     sendBookingOffer: async (reqId, spId, roleName, defaultAdv) => {
       const totalFee = prompt('Total Actor Fee (INR) for ' + roleName + ':', String(defaultAdv * 2));

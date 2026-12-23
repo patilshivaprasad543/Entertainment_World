@@ -88,32 +88,20 @@ public class BrandProfile {
     public PlanType getSubscriptionTier() {
         PlanType value = subscriptionTier == null ? getPlanType() : subscriptionTier;
         if (value == PlanType.PRO_3999 && Long.valueOf(4L).equals(subscriptionPlanId)) return PlanType.ENTERPRISE;
-        return switch (value) { case PREMIUM_1499 -> PlanType.STARTER; case PRO_3999 -> PlanType.PRO; default -> value; };
+        return value == null ? PlanType.FREE : value;
     }
     public void setSubscriptionPlanId(Long subscriptionPlanId) { this.subscriptionPlanId = subscriptionPlanId; }
     public void setSubscriptionTier(PlanType subscriptionTier) {
-        PlanType publicTier = switch (subscriptionTier) {
-            case PREMIUM_1499 -> PlanType.STARTER;
-            case PRO_3999 -> PlanType.PRO;
-            default -> subscriptionTier;
-        };
-        // Existing MySQL installations store the earlier enum labels. Keep those
-        // database-compatible values while exposing the current tier names via getSubscriptionTier().
-        PlanType storedTier = switch (publicTier) {
-            case STARTER -> PlanType.PREMIUM_1499;
-            case PRO -> PlanType.PRO_3999;
-            case ENTERPRISE -> PlanType.PRO_3999;
-            default -> publicTier;
-        };
-        setPlanType(storedTier);
-        this.subscriptionPlanId = switch (publicTier) {
+        PlanType target = subscriptionTier == null ? PlanType.FREE : subscriptionTier;
+        setPlanType(target);
+        this.subscriptionPlanId = switch (target) {
             case FREE -> 1L;
-            case STARTER -> 2L;
-            case PRO -> 3L;
-            case ENTERPRISE -> 4L;
-            default -> (long) (publicTier.ordinal() + 1);
+            case BASIC -> 2L;
+            case PREMIUM_1499 -> 3L;
+            case PRO_3999 -> 4L;
+            default -> (long) (target.ordinal() + 1);
         };
-        if (publicTier == PlanType.ENTERPRISE) {
+        if (target == PlanType.ENTERPRISE) {
             this.activeCampaignLimit = Integer.MAX_VALUE;
             this.teamSeatsLimit = Integer.MAX_VALUE;
         }

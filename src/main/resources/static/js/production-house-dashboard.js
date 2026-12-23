@@ -109,9 +109,12 @@
     document.getElementById('badge-confirmed').textContent = k.confirmedActors ?? 0;
     document.getElementById('badge-notifs').textContent = k.unreadNotifications ?? 0;
     document.getElementById('hdr-notif-cnt').textContent = k.unreadNotifications ?? 0;
-    document.getElementById('nav-lock-proj').style.display = verified ? 'none' : 'inline-block';
-    document.getElementById('nav-lock-req').style.display = verified ? 'none' : 'inline-block';
-    document.getElementById('nav-lock-inv').style.display = verified ? 'none' : 'inline-block';
+    const lockProj = document.getElementById('nav-lock-proj');
+    if (lockProj) lockProj.style.display = verified ? 'none' : 'inline-block';
+    const lockReq = document.getElementById('nav-lock-req');
+    if (lockReq) lockReq.style.display = verified ? 'none' : 'inline-block';
+    const lockInv = document.getElementById('nav-lock-inv');
+    if (lockInv) lockInv.style.display = verified ? 'none' : 'inline-block';
     const lockEv = document.getElementById('nav-lock-ev');
     if (lockEv) lockEv.style.display = verified ? 'none' : 'inline-block';
   }
@@ -136,6 +139,7 @@
       else if (sec === 'production-schedule') await renderPcSchedule(root);
       else if (sec === 'budget') await renderPcBudget(root);
       else if (sec === 'cast-board') await renderPcCastBoard(root);
+      else if (sec === 'brand-promotions' && window.EW_BPH_PH) window.EW_BPH_PH.render(root);
       else if (sec === 'movie-promotions') await renderPcMoviePromotions(root);
       else if (sec === 'movies-reels') await renderPcMoviesReels(root);
       else if (sec === 'casting-posts') await renderPcCastingPosts(root);
@@ -916,7 +920,10 @@
       return;
     }
 
-    const recentProjects = state.myProjects.length ? state.myProjects : await api('/api/production-house/projects');
+    const [recentProjects, sponsorshipBrands] = await Promise.all([
+      state.myProjects.length ? Promise.resolve(state.myProjects) : api('/api/production-house/projects'),
+      api('/api/production-house/bph/brands').catch(() => [])
+    ]);
     state.myProjects = recentProjects || [];
 
     root.innerHTML = `
@@ -975,6 +982,42 @@
               </div>
             </div>
 
+            <div style="grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.08);">
+              <strong style="color:#fbbf24;font-size:0.88rem;">Brand Sponsorship &amp; Product Placement (Optional)</strong>
+              <div class="ph-grid-2" style="margin-top:10px;">
+                <div>
+                  <label class="ph-lbl">Sponsorship Tier</label>
+                  <select name="sponsorshipTier" class="ph-select">
+                    <option value="Title Sponsor">Title Sponsor</option>
+                    <option value="Associate Sponsor" selected>Associate Sponsor</option>
+                    <option value="Product Placement">Product Placement</option>
+                    <option value="Co-Branding">Co-Branding</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="ph-lbl">Target Sponsorship Budget (₹)</label>
+                  <input type="number" min="0" name="sponsorshipTargetBudget" class="ph-input" placeholder="e.g., 500000">
+                </div>
+                <div style="grid-column:1/-1;">
+                  <label class="ph-lbl">Product Placement Opportunity</label>
+                  <textarea name="productPlacementOpportunity" rows="2" class="ph-textarea" placeholder="Describe in-film visibility, hero product scenes, logo placements, or digital tie-ins..."></textarea>
+                </div>
+                <div>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;margin-top:6px;">
+                    <input type="checkbox" name="openForBrandSponsorship" value="true">
+                    <span>Publish for Brand Sponsorship</span>
+                  </label>
+                </div>
+                <div>
+                  <label class="ph-lbl">Pitch Specific Brand (Optional)</label>
+                  <select name="pitchedBrandId" id="ph-cp-pitch-brand" class="ph-select">
+                    <option value="">— Do not pitch a specific brand —</option>
+                    ${(sponsorshipBrands || []).map((b) => `<option value="${b.id}" data-name="${esc(b.brandName)}">${esc(b.brandName)}${b.industryCategory ? ' (' + esc(b.industryCategory) + ')' : ''}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;">
               <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('my-projects')">Cancel</button>
               <button type="submit" id="ph-cp-submit" class="ph-btn">Publish Movie Project &rarr;</button>
@@ -1001,8 +1044,26 @@
       try {
         const fd = new FormData(ev.target);
         fd.set('proposedTerms', fd.get('expectedReturns') || '');
-        await api('/api/production-house/projects', { method: 'POST', body: fd });
-        toast('Movie Project created in Production House Dashboard!');
+        const brandSel = document.getElementById('ph-cp-pitch-brand');
+        const pitchedBrandId = brandSel?.value || '';
+        const pitchedBrandName = brandSel?.selectedOptions?.[0]?.dataset?.name || '';
+        if (pitchedBrandName) fd.set('pitchedBrandName', pitchedBrandName);
+        const savedProj = await api('/api/production-house/projects', { method: 'POST', body: fd });
+        if (pitchedBrandId && savedProj?.id) {
+          await api(`/api/production-house/bph/projects/${savedProj.id}/pitch-brand`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              brandId: Number(pitchedBrandId),
+              sponsorshipTier: fd.get('sponsorshipTier') || 'Associate Sponsor',
+              offeredAmount: fd.get('sponsorshipTargetBudget') || 0,
+              promotionBrief: fd.get('productPlacementOpportunity') || fd.get('logline') || ''
+            })
+          }).catch(() => {});
+          toast('Movie Project created & sponsorship pitch synced to Brand Promotions → My Pitches!');
+        } else {
+          toast('Movie Project created in Production House Dashboard!');
+        }
         await switchSection('my-projects');
       } catch (err) {
         toast(err.message, true);
@@ -1059,11 +1120,18 @@
         return;
       }
       const canSend = isApproved();
-      el.innerHTML = list.map(c => `
+      el.innerHTML = list.map(c => {
+        const rawLogo = String(c.companyLogoPath || c.logoUrl || '').trim();
+        const logoSrc = rawLogo ? (rawLogo.startsWith('http') || rawLogo.startsWith('/') ? rawLogo : '/' + rawLogo) : '';
+        const initial = esc((c.companyName || 'C').charAt(0).toUpperCase());
+        return `
         <div class="ph-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
           <div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${logoSrc
+                ? `<img src="${esc(logoSrc)}" alt="${esc(c.companyName)}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid rgba(52,211,153,0.4);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><div style="display:none;width:52px;height:52px;border-radius:12px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.35);align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#34d399;flex-shrink:0;">${initial}</div>`
+                : `<div style="display:flex;width:52px;height:52px;border-radius:12px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.35);align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#34d399;flex-shrink:0;">${initial}</div>`}
+              <div style="min-width:0;">
                 <h3 style="margin:0 0 4px;">${esc(c.companyName)} ${c.verifiedBadge ? '<span class="ph-pill ph-pill-green">✓ Verified</span>' : ''}</h3>
                 <div style="font-size:0.8rem;color:#94a3b8;">${esc(c.organizationType)} · ${esc(c.city || '')}${c.state ? ', ' + esc(c.state) : ''} ${c.experienceYears ? '· ' + c.experienceYears + ' yrs exp' : ''}</div>
               </div>
@@ -1077,8 +1145,8 @@
               ${canSend ? 'Send Requirement →' : '🔒 Locked Until Approved'}
             </button>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
     document.getElementById('cc-filter-btn')?.addEventListener('click', loadCompanies);
     await loadCompanies();
@@ -1129,9 +1197,14 @@
       ? state.castingCompanies
       : await api('/api/production-house/casting-companies');
     state.castingCompanies = companies;
+    const myProjects = (state.myProjects && state.myProjects.length)
+      ? state.myProjects
+      : await api('/api/production-house/projects').catch(() => []);
+    state.myProjects = myProjects || [];
     const preId = state._preselectedCompanyId;
     const preProj = state._preselectedProject;
     state._preselectedProject = null;
+    const selectedProjTitle = preProj?.projectTitle || '';
 
     state.msgFilter = state.msgFilter || 'ALL';
     state.msgSearch = state.msgSearch || '';
@@ -1144,7 +1217,14 @@
           <div class="ph-grid-2" style="margin-bottom:16px;">
             <div>
               <label class="ph-lbl">Project Name *</label>
-              <input id="fr-proj-name" class="ph-input" required value="${esc(preProj?.projectTitle || '')}" placeholder="e.g., Monsoon Chronicles">
+              ${state.myProjects.length ? `
+                <select id="fr-proj-select" class="ph-select" required>
+                  <option value="">-- Select Existing Project --</option>
+                  ${state.myProjects.map(p => `<option value="${esc(p.projectTitle)}" data-id="${esc(p.id)}" ${selectedProjTitle === p.projectTitle ? 'selected' : ''}>${esc(p.projectTitle)}${p.projectType ? ' (' + esc(p.projectType) + ')' : ''}</option>`).join('')}
+                  <option value="__CUSTOM__">+ Enter New Project Name</option>
+                </select>
+                <input id="fr-proj-name" class="ph-input" required value="${esc(selectedProjTitle)}" placeholder="Enter new project name..." style="margin-top:6px;display:${selectedProjTitle && !state.myProjects.some(p => p.projectTitle === selectedProjTitle) ? 'block' : 'none'};">
+              ` : `<input id="fr-proj-name" class="ph-input" required value="${esc(selectedProjTitle)}" placeholder="e.g., Monsoon Chronicles">`}
             </div>
             <div>
               <label class="ph-lbl">Project Type *</label>
@@ -1235,6 +1315,50 @@
     addCharRow();
     document.getElementById('fr-add-char')?.addEventListener('click', addCharRow);
 
+    const projSel = document.getElementById('fr-proj-select');
+    const projNameInp = document.getElementById('fr-proj-name');
+    if (projSel && projNameInp) {
+      const applySelectedProject = (title) => {
+        const proj = state.myProjects.find(p => String(p.projectTitle || '') === String(title || ''));
+        if (!proj) return;
+        const typeSel = document.getElementById('fr-proj-type');
+        if (typeSel && proj.projectType) {
+          if (/series/i.test(proj.projectType)) typeSel.value = 'Web Series';
+          else if (/ad|commercial/i.test(proj.projectType)) typeSel.value = 'Ad';
+          else typeSel.value = 'Film';
+        }
+        const langInp = document.getElementById('fr-language');
+        if (langInp && proj.projectLanguage) langInp.value = proj.projectLanguage;
+        const shootStartInp = document.getElementById('fr-shoot-start');
+        if (shootStartInp && proj.shootingStartDate) shootStartInp.value = String(proj.shootingStartDate).slice(0, 10);
+        const synInp = document.getElementById('fr-synopsis');
+        if (synInp) synInp.value = proj.logline || proj.projectDetails || synInp.value || '';
+        const notesInp = document.getElementById('fr-notes');
+        if (notesInp && !notesInp.value) {
+          const parts = [];
+          if (proj.directorName) parts.push('Director: ' + proj.directorName);
+          if (proj.producerName) parts.push('Producer: ' + proj.producerName);
+          if (proj.genre) parts.push('Genre: ' + proj.genre);
+          if (proj.expectedTimeline) parts.push('Timeline: ' + proj.expectedTimeline);
+          if (parts.length) notesInp.value = parts.join(' · ');
+        }
+      };
+      if (projSel.value && projSel.value !== '__CUSTOM__') {
+        applySelectedProject(projSel.value);
+      }
+      projSel.addEventListener('change', () => {
+        if (projSel.value === '__CUSTOM__') {
+          projNameInp.value = '';
+          projNameInp.style.display = 'block';
+          projNameInp.focus();
+          return;
+        }
+        projNameInp.style.display = 'none';
+        projNameInp.value = projSel.value;
+        if (projSel.value) applySelectedProject(projSel.value);
+      });
+    }
+
     document.getElementById('ph-face-req-form')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const ccIds = Array.from(document.querySelectorAll('.fr-cc-chk:checked')).map(cb => Number(cb.value));
@@ -1310,15 +1434,21 @@
     const needPay = ['SENT', 'PENDING', 'FAILED'].includes(String(r.paymentRequestStatus || '').toUpperCase());
 
     return `
-      <div style="margin-top:14px;padding:14px;border:1px solid rgba(52,211,153,0.28);border-radius:12px;background:rgba(15,23,42,0.72);">
+      <details class="ph-live-tracker" style="margin-top:14px;border:1px solid rgba(52,211,153,0.28);border-radius:12px;background:rgba(15,23,42,0.72);">
+        <summary style="cursor:pointer;list-style:none;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:0.86rem;color:#f8fafc;">📍 Live Status &amp; Studio Tracking</strong>
+            <span class="ph-pill ${ccAcceptedReq ? 'ph-pill-green' : (r.status === 'REJECTED' ? 'ph-pill-red' : 'ph-pill-amber')}">${ccAcceptedReq ? '✓ Request Accepted' : (r.status === 'REJECTED' ? '✕ Request Declined' : '⏳ Awaiting Studio Accept')}</span>
+            <span style="font-size:0.78rem;font-weight:800;color:#34d399;">${pct}% Complete</span>
+          </div>
+          <span class="ph-pill ph-pill-blue" style="font-size:0.72rem;">Show / Hide Tracker ▾</span>
+        </summary>
+        <div style="padding:0 14px 14px 14px;border-top:1px solid rgba(52,211,153,0.16);margin-top:2px;padding-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.88rem;color:#f8fafc;">📍 Live Status &amp; Studio Tracking</strong>
             <span class="ph-pill ${viewed ? 'ph-pill-green' : 'ph-pill-amber'}">${viewed ? '👁 Seen by Casting Studio' + (r.castingViewedAt ? ' · ' + esc(fmtTrackTs(r.castingViewedAt)) : '') : '⏳ Not Viewed by Studio Yet'}</span>
-            <span class="ph-pill ${ccAcceptedReq ? 'ph-pill-green' : (r.status === 'REJECTED' ? 'ph-pill-red' : 'ph-pill-amber')}">${ccAcceptedReq ? '✓ Request Accepted' : (r.status === 'REJECTED' ? '✕ Request Declined' : '⏳ Awaiting Studio Accept')}</span>
             <span class="ph-pill ${agrSt === 'BOTH_ACCEPTED' ? 'ph-pill-green' : (agrSt === 'CC_ACCEPTED' || agrSt === 'PH_ACCEPTED' ? 'ph-pill-blue' : 'ph-pill-amber')}">${agrSt === 'BOTH_ACCEPTED' ? '✓ Payment Terms Agreed by Both' : (agrSt === 'CC_ACCEPTED' ? '✓ CC Accepted Payment Terms (Your Turn!)' : (agrSt === 'PH_ACCEPTED' ? '✓ You Accepted Payment Terms' : 'Payment Terms Pending'))}</span>
           </div>
-          <span style="font-size:0.8rem;font-weight:800;color:#34d399;">${pct}% Complete</span>
         </div>
 
         <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin-bottom:10px;">
@@ -1361,7 +1491,8 @@
               `).join('')}
             </div>
           </details>` : ''}
-      </div>`;
+        </div>
+      </details>`;
   }
 
   // ==================== MY FACE REQUESTS ====================
@@ -1448,7 +1579,16 @@
     ]);
     state.shortlisted = all || [];
     state.faceRequests = reqs || [];
-    const list = confirmedOnly ? all.filter(sp => String(sp.phDecision || '').toUpperCase() === 'SELECTED') : all;
+    const isConfirmedLike = (sp) => {
+      const dec = String(sp.phDecision || '').toUpperCase();
+      const bk = String(sp.bookingStatus || '').toUpperCase();
+      return dec === 'SELECTED' || Boolean(sp.contactReleased) || ['OFFER_SENT', 'OFFER_ACCEPTED', 'ADVANCE_PAID', 'CONFIRMED'].includes(bk);
+    };
+    const baseList = confirmedOnly ? all.filter(isConfirmedLike) : all;
+    const movieNames = Array.from(new Set(baseList.map(sp => sp.projectName).filter(Boolean)));
+    const filterKey = confirmedOnly ? 'confirmedMovieFilter' : 'shortlistedMovieFilter';
+    const selectedMovie = state[filterKey] || 'ALL';
+    const list = selectedMovie === 'ALL' ? baseList : baseList.filter(sp => sp.projectName === selectedMovie);
 
     // Group by Project + Character
     const groups = new Map();
@@ -1460,6 +1600,7 @@
 
     // Confirmed requests that can be sent to Casting Company
     const confirmableReqs = (reqs || []).filter(r =>
+      (selectedMovie === 'ALL' || r.projectName === selectedMovie) &&
       (r.shortlistedProfiles || []).some(sp => String(sp.phDecision || '').toUpperCase() === 'SELECTED')
     );
 
@@ -1472,10 +1613,15 @@
             <h2 style="margin:0 0 4px;">${confirmedOnly ? 'Confirmed &amp; Booked Actors' : 'Shortlisted Profiles Received from Casting Companies'}</h2>
             <p style="margin:0;font-size:0.84rem;color:#94a3b8;">${confirmedOnly ? 'Send your Confirmed Actors list back to the Casting Company and track booking offers &amp; advance status.' : 'Review shared profiles only — full actor database &amp; direct actor contact remain private to Casting Companies.'}</p>
           </div>
-          ${confirmedOnly && confirmableReqs.length && isApproved() ? `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select class="ph-select" style="width:auto;min-width:190px;" onchange="window.PH.filterMovieList('${filterKey}', this.value)">
+              <option value="ALL" ${selectedMovie === 'ALL' ? 'selected' : ''}>All Movies (${baseList.length})</option>
+              ${movieNames.map(name => `<option value="${esc(name)}" ${selectedMovie === name ? 'selected' : ''}>${esc(name)} (${baseList.filter(sp => sp.projectName === name).length})</option>`).join('')}
+            </select>
+            ${confirmedOnly && confirmableReqs.length && isApproved() ? `
               ${confirmableReqs.map(r => `<button type="button" class="ph-btn" onclick="window.PH.sendConfirmedList(${r.id})">📤 Send Confirmed List (${esc(r.projectName)})</button>`).join('')}
-            </div>` : ''}
+              ${confirmableReqs.map(r => `<button type="button" class="ph-btn-outline" style="border-color:rgba(52,211,153,0.5);color:#34d399;" onclick="window.PH_FINANCE?.openFaceRequestFinance(${r.id}, 'agreement')">💳 Agreement &amp; Pay Fee (${esc(r.projectName)})</button>`).join('')}` : ''}
+          </div>
         </div>
       </div>
       ${list.length ? Array.from(groups.entries()).map(([groupLabel, items]) => `
@@ -2126,6 +2272,11 @@
   }
 
   // ==================== MESSAGES & NOTIFICATIONS ====================
+  window.PH.filterMovieList = (filterKey, value) => {
+    state[filterKey] = value || 'ALL';
+    const root = document.getElementById('ph-content') || document.querySelector('.ph-content');
+    if (root) renderShortlisted(root, filterKey === 'confirmedMovieFilter');
+  };
   window.PH.openChatForRequest = async (reqId) => {
     state.activeReqChatId = reqId;
     await switchSection('messages');

@@ -8,7 +8,9 @@
         const path = (window.location.pathname || '').toLowerCase();
         if (path.endsWith('/dashboards/events.html')) return 'EVENT_MANAGEMENT';
         if (path.endsWith('/dashboards/vendors.html') || path.endsWith('/dashboards/service-vendor.html')) return 'VENDOR';
-        if (path.endsWith('/dashboards/brands.html')) return 'BRAND';
+        if (path.endsWith('/dashboards/brands.html')
+            || path.endsWith('/brand/dashboard')
+            || path.endsWith('/brand/onboarding')) return 'BRAND';
         if (path.endsWith('/dashboards/investor.html')) return 'INVESTOR';
         if (path.endsWith('/dashboards/casting.html') || path === '/dashboard.html') return 'CASTING';
         if (path.endsWith('/dashboards/production-house.html')) return 'PRODUCTION_HOUSE';

@@ -25,7 +25,7 @@ public class BrandPromotionalPost {
     @Column(length = 2500)
     private String description;
 
-    @Column(nullable = false, length = 1000)
+    @Column(length = 1000)
     private String videoUrl;
 
     @Column(length = 1000)
@@ -36,6 +36,8 @@ public class BrandPromotionalPost {
 
     @Column(length = 100)
     private String productCategory;
+
+    private LocalDate offerStartDate;
 
     private LocalDate offerEndDate;
 
@@ -80,6 +82,8 @@ public class BrandPromotionalPost {
     public void setOfferCode(String offerCode) { this.offerCode = offerCode; }
     public String getProductCategory() { return productCategory; }
     public void setProductCategory(String productCategory) { this.productCategory = productCategory; }
+    public LocalDate getOfferStartDate() { return offerStartDate; }
+    public void setOfferStartDate(LocalDate offerStartDate) { this.offerStartDate = offerStartDate; }
     public LocalDate getOfferEndDate() { return offerEndDate; }
     public void setOfferEndDate(LocalDate offerEndDate) { this.offerEndDate = offerEndDate; }
     public String getTargetLocations() { return targetLocations; }

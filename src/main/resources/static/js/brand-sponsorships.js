@@ -54,16 +54,37 @@
     function ensureWorkspaceSidebarLocked() {
         const lockedName = state.brandAssets?.brand_company_name;
         const lockedEmail = state.brandAssets?.brand_email;
+        const sharedLogo = window.__ewBrandProfileState?.companyLogo || state.brandAssets?.brand_logo_url || '';
         if (!lockedName) return;
         const sideName = document.getElementById('sidebarBrandName');
         const sideMark = document.getElementById('sidebarBrandMark');
+        const sideProfName = document.getElementById('sidebarProfileCompanyName');
+        const sideProfAv = document.getElementById('sidebarProfileAvatar');
         const topLabel = document.getElementById('brandLabel');
         const emailLabel = document.getElementById('accountEmailLabel');
         if (sideName && sideName.textContent.trim() !== lockedName) sideName.textContent = lockedName;
-        if (sideMark) sideMark.textContent = lockedName.charAt(0).toUpperCase();
+        if (sideMark) {
+            if (sharedLogo && typeof window.updateBrandAvatar === 'function') {
+                const existingImg = sideMark.querySelector('img');
+                if (!existingImg || existingImg.getAttribute('src') !== sharedLogo) {
+                    window.updateBrandAvatar(lockedName, sharedLogo);
+                }
+            } else if (!sideMark.querySelector('img')) {
+                sideMark.textContent = lockedName.charAt(0).toUpperCase();
+            }
+        }
+        if (sideProfName && sideProfName.textContent.trim() !== lockedName) sideProfName.textContent = lockedName;
+        if (sideProfAv && !sideProfAv.querySelector('img')) sideProfAv.textContent = lockedName.charAt(0).toUpperCase();
         if (topLabel && topLabel.textContent.trim() !== lockedName) topLabel.textContent = lockedName;
         if (emailLabel && lockedEmail && emailLabel.textContent.trim() !== lockedEmail) emailLabel.textContent = lockedEmail;
     }
+
+    document.addEventListener('ew:brand-logo-updated', (e) => {
+        if (e?.detail && state.brandAssets) {
+            state.brandAssets.brand_logo_url = e.detail.logoUrl || '';
+            if (e.detail.brandName) state.brandAssets.brand_company_name = e.detail.brandName;
+        }
+    });
 
     async function loadBrandAssets() {
         try {
@@ -96,22 +117,26 @@
 
     async function loadFollowersBreakdown() {
         const card = document.getElementById('brandFollowersBreakdownCard');
-        if (!card) return;
+        const heroFollowers = document.getElementById('ovHeroFollowers');
+        if (!card && !heroFollowers) return;
         try {
             const data = await api('/api/brand-network/brand-followers');
             state.followers = data;
-            card.innerHTML = `
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                    <div>
-                        <div class="eyebrow" style="margin-bottom:4px;">FOLLOW THE BRAND NETWORK</div>
-                        <h3 style="margin:0;font-size:20px;">Followers: <span style="color:#be123c;">${Number(data.totalFollowers || 0)}</span></h3>
-                        <p class="muted" style="margin:4px 0 0;font-size:13px;">Followers receive instant alerts when ${esc(data.brand_company_name)} uploads Promotional Videos, sponsors events, or shares VIP perks.</p>
+            if (heroFollowers) heroFollowers.textContent = String(Number(data.totalFollowers || 0));
+            if (card) {
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                        <div>
+                            <div class="eyebrow" style="margin-bottom:4px;">FOLLOW THE BRAND NETWORK</div>
+                            <h3 style="margin:0;font-size:20px;">Followers: <span style="color:#be123c;">${Number(data.totalFollowers || 0)}</span></h3>
+                            <p class="muted" style="margin:4px 0 0;font-size:13px;">Followers receive instant alerts when ${esc(data.brand_company_name)} uploads Promotional Videos, sponsors events, or shares VIP perks.</p>
+                        </div>
+                        <button type="button" id="spnOpenPerkModalBtn" class="button" style="white-space:nowrap;">+ Send Follower Perk / VIP Invite</button>
                     </div>
-                    <button type="button" id="spnOpenPerkModalBtn" class="button" style="white-space:nowrap;">+ Send Follower Perk / VIP Invite</button>
-                </div>
-            `;
+                `;
+            }
         } catch (err) {
-            card.innerHTML = `<div class="muted">Followers unavailable: ${esc(err.message)}</div>`;
+            if (card) card.innerHTML = `<div class="muted">Followers unavailable: ${esc(err.message)}</div>`;
         }
     }
 

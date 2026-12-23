@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -13,27 +13,27 @@
             padding: 4px;
             margin: 0 0 14px;
             border-radius: 12px;
-            background: rgba(15, 23, 42, 0.35);
-            border: 1px solid rgba(255, 214, 170, 0.24);
+            background: #f9ebe0;
+            border: 1px solid rgba(139, 26, 26, 0.22);
         }
         .ew-unified-role-btn {
             padding: 9px 12px;
             border-radius: 9px;
             border: 0;
             background: transparent;
-            color: rgba(255, 247, 237, 0.78);
+            color: #3d2422;
             font: 700 12.5px/1.2 inherit;
             cursor: pointer;
             transition: background .18s ease, color .18s ease, box-shadow .18s ease;
         }
         .ew-unified-role-btn:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.08);
+            color: #6e1111;
+            background: #fee2e2;
         }
         .ew-unified-role-btn.active {
-            background: linear-gradient(135deg, #e11d48, #b91c1c);
+            background: #b91c1c;
             color: #ffffff;
-            box-shadow: 0 6px 16px rgba(185, 28, 28, 0.38);
+            box-shadow: 0 4px 12px rgba(139, 26, 26, 0.26);
         }
         .ew-pro-reg-select,
         .ew-pro-reg-file,
@@ -69,11 +69,10 @@
             display: none !important;
         }
     </style>
-    <link rel="stylesheet" href="/css/landing-login-theme.css?v=21">
-    <link rel="stylesheet" href="/css/ew-site-chrome.css?v=3">
-    <script src="/js/ew-site-chrome.js?v=2" defer></script>
+    <link rel="stylesheet" href="/css/ew-login-template.css?v=4">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
-<body class="ew-users-cinema" data-role="USER" data-endpoint="/api/auth/users" data-mode="user">
+<body data-ew-login class="ew-users-cinema" data-role="ACTOR" data-endpoint="/api/auth/actors" data-mode="professional">
     <main class="sn-content sn-login">
         <section class="sn-hero" aria-label="Unified portal overview">
             <div class="sn-brand-bar">
@@ -89,8 +88,8 @@
                 <a href="/index.html#categories" class="sn-back-pill">&larr; All Modules</a>
             </div>
 
-            <h1>One front-row portal for <em>talent, creators &amp; cinema</em></h1>
-            <p>Sign in once to enter the Unified Dashboard — whether you are an Actor, Creator, Crew Professional, or Cinema &amp; Events Member.</p>
+            <h1>One front-row portal for <em>talent &amp; creators</em></h1>
+            <p>Sign in once to enter the Professional Dashboard — for Actors, Influencers, Models, and Crew Professionals.</p>
             <ul class="sn-perks">
                 <li>Auditions &amp; Portfolios</li>
                 <li>Movies &amp; Streaming</li>
@@ -137,19 +136,15 @@
 
                 <button type="submit" id="login-submit" class="submit-btn">Sign In to Professional Dashboard</button>
 
-                <div class="sn-sso" style="margin-top:10px;">
-                    <a href="/pricing.html">View Member &amp; Talent Plans</a>
+                <div class="sn-or"><span>explore</span></div>
+                <div class="sn-sso">
+                    <a href="/pricing.html?role=ACTOR">Member &amp; Talent Plans</a>
                 </div>
             </form>
 
             <form id="panel-register" class="sn-form sn-form-up" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
-                <h2>Join Entertainment World</h2>
-                <p class="sn-sub" id="ew-reg-sub">Choose your account type to register for the Unified Dashboard.</p>
-
-                <div class="ew-unified-role-switch" role="radiogroup" aria-label="Account type">
-                    <button type="button" class="ew-unified-role-btn active" data-reg-type="USER" aria-checked="true">User / Audience</button>
-                    <button type="button" class="ew-unified-role-btn" data-reg-type="ACTOR" aria-checked="false">Professional / Creator</button>
-                </div>
+                <h2>Join as a Professional</h2>
+                <p class="sn-sub" id="ew-reg-sub">Create your Professional / Creator account to access the dashboard.</p>
 
                 <div class="sn-field-row">
                     <div class="sn-field">
@@ -170,19 +165,13 @@
                     <span class="sn-error">Enter a valid email</span>
                 </div>
 
-                <div class="sn-field-row">
-                    <div class="sn-field">
-                        <label for="register-city">City *</label>
-                        <input id="register-city" type="text" placeholder="City">
-                    </div>
-                    <div class="sn-field ew-user-reg-block" id="ew-user-lang-wrap">
-                        <input id="register-languages" type="text" placeholder=" ">
-                        <label for="register-languages">Preferred Languages</label>
-                    </div>
+                <div class="sn-field">
+                    <label for="register-city">City *</label>
+                    <input id="register-city" type="text" placeholder="City">
                 </div>
 
-                <!-- Professional / Creator Extra Fields -->
-                <div id="ew-pro-reg-fields" class="ew-pro-reg-block" hidden>
+                <!-- Professional / Creator Fields -->
+                <div id="ew-pro-reg-fields" class="ew-pro-reg-block">
                     <div class="sn-field-row">
                         <div>
                             <label class="ew-pro-reg-lbl" for="register-category">Professional Category *</label>
@@ -280,7 +269,7 @@
 
                 <button type="submit" id="register-submit" class="sn-submit">
                     <span class="sn-tk-main">
-                        <span class="sn-tk-label" id="ew-reg-submit-label">Create User Account</span>
+                        <span class="sn-tk-label" id="ew-reg-submit-label">Create Professional Profile</span>
                         <span class="sn-tk-done" aria-hidden="true">ADMIT ONE</span>
                     </span>
                     <span class="sn-tk-stub" aria-hidden="true"></span>
@@ -307,11 +296,11 @@
     <div id="terms-modal" class="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" hidden>
         <div class="terms-modal-card">
             <div class="terms-modal-header">
-                <h2 id="terms-modal-title">Unified Portal — Terms &amp; Conditions</h2>
+                <h2 id="terms-modal-title">Professional Portal — Terms &amp; Conditions</h2>
                 <button type="button" id="terms-modal-close" class="terms-modal-close" aria-label="Close Terms and Conditions">&times;</button>
             </div>
             <div class="terms-modal-body">
-                <p><strong>1. Unified Account:</strong> Professionals, Creators, and Audience Members must provide accurate name, email, and contact information when registering for Entertainment World.</p>
+                <p><strong>1. Professional Account:</strong> Professionals and Creators must provide accurate name, email, and contact information when registering for Entertainment World.</p>
                 <p><strong>2. Portfolios, Auditions &amp; Event Passes:</strong> Submitted reels, audition applications, brand collaborations, and event pass reservations are subject to platform verification and organizer terms.</p>
                 <p><strong>3. Community Conduct:</strong> Interactions with casting studios, brands, creators, talent, and event organizers must remain respectful and lawful.</p>
                 <p><strong>4. Privacy:</strong> Your profile, preferred languages, city, and saved preferences are used to personalize opportunities and recommendations on Entertainment World.</p>
@@ -453,36 +442,7 @@ void main(){
 
     <script>
         (() => {
-            const btns = document.querySelectorAll('.ew-unified-role-btn[data-reg-type]');
-            const proBlock = document.getElementById('ew-pro-reg-fields');
-            const userLangWrap = document.getElementById('ew-user-lang-wrap');
-            const submitLbl = document.getElementById('ew-reg-submit-label');
-
-            function setRegType(type, emitEvent) {
-                const isPro = type === 'ACTOR';
-                document.body.dataset.role = isPro ? 'ACTOR' : 'USER';
-                document.body.dataset.endpoint = isPro ? '/api/auth/actors' : '/api/auth/users';
-                document.body.dataset.mode = isPro ? 'professional' : 'user';
-                if (proBlock) proBlock.hidden = !isPro;
-                if (userLangWrap) userLangWrap.hidden = isPro;
-                if (submitLbl) submitLbl.textContent = isPro ? 'Create Professional Profile' : 'Create User Account';
-                btns.forEach((b) => {
-                    const active = b.dataset.regType === (isPro ? 'ACTOR' : 'USER');
-                    b.classList.toggle('active', active);
-                    b.setAttribute('aria-checked', String(active));
-                });
-                if (emitEvent) {
-                    document.dispatchEvent(new CustomEvent('ew:reg-role-change', { detail: { role: document.body.dataset.role } }));
-                }
-            }
-
-            btns.forEach((b) => b.addEventListener('click', () => setRegType(b.dataset.regType, true)));
-
             const params = new URLSearchParams(window.location.search);
-            const initialType = String(params.get('role') || params.get('type') || '').toUpperCase();
-            if (initialType === 'ACTOR' || initialType === 'PRO' || initialType === 'PROFESSIONAL' || initialType === 'INFLUENCER') {
-                setRegType('ACTOR', false);
-            }
             if (params.get('tab') === 'register' || window.location.hash === '#register') {
                 window.addEventListener('DOMContentLoaded', () => document.getElementById('tab-register')?.click());
             }

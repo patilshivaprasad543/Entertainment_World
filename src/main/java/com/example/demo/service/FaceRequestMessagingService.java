@@ -256,6 +256,28 @@ public class FaceRequestMessagingService {
         return msgs.stream().map(this::toMessageMap).toList();
     }
 
+    private static final java.util.regex.Pattern EMAIL_PATTERN = java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final java.util.regex.Pattern PHONE_PATTERN = java.util.regex.Pattern.compile("(\\+?\\d[\\d\\s\\-().]{7,}\\d)");
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ShortlistedProfileRepository shortlistRepo;
+
+    private void enforceNoContactLeakBeforeRelease(FaceRequest fr, Map<String, Object> payload) {
+        if (fr == null || payload == null) return;
+        String body = payload.get("body") != null ? String.valueOf(payload.get("body")) : "";
+        if (body.isBlank()) return;
+        boolean hasEmail = EMAIL_PATTERN.matcher(body).find();
+        boolean hasPhone = PHONE_PATTERN.matcher(body).find();
+        if (!hasEmail && !hasPhone) return;
+        // Allow contact sharing in PC-CC chat only if at least one candidate has already been released on this Face Request
+        boolean anyReleased = shortlistRepo != null && shortlistRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(fr.getId()).stream()
+                .anyMatch(ShortlistedProfile::isContactReleased);
+        if (!anyReleased) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Sharing phone numbers or email addresses in messages is blocked before contact release is approved (actor consent + verified Contact Release Fee payment).");
+        }
+    }
+
     @Transactional
     public Map<String, Object> postMessageFromProductionHouse(
             UserAccount phUser, Long requestId, Map<String, Object> payload, MultipartFile attachmentFile
@@ -264,6 +286,7 @@ public class FaceRequestMessagingService {
         FaceRequest fr = faceRequestRepo.findByIdAndProductionHouseId(requestId, ph.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Face Request not found."));
         enforceNotReadOnly(fr);
+        enforceNoContactLeakBeforeRelease(fr, payload);
 
         MessageThread thread = ensurePcCcThread(fr);
         Message saved = createAndSaveMessage(fr, thread, "PRODUCTION_HOUSE", "CASTING_COMPANY", null,
@@ -331,6 +354,7 @@ public class FaceRequestMessagingService {
         }
 
         MessageThread thread = ensurePcCcThread(fr);
+        enforceNoContactLeakBeforeRelease(fr, payload);
         Message saved = createAndSaveMessage(fr, thread, "CASTING_COMPANY", "PRODUCTION_HOUSE", null,
                 cc.getCompanyName(), payload, attachmentFile);
         thread.setLastMessageAt(saved.getSentAt());

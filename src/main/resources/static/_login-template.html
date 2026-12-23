@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/images/ew-logo.png">
+    <title>Portal Login — Entertainment World</title>
+
+    <!-- Single canonical login CSS template (Cream & Crimson design system) -->
+    <link rel="stylesheet" href="/css/ew-login-template.css?v=4">
+    <script src="/js/ew-site-chrome.js?v=10" defer></script>
+</head>
+<body data-ew-login data-role="NEW_ROLE" data-endpoint="/api/auth/new-portal">
+    <main class="ew-login-main">
+        <section class="ew-login-card" aria-label="Portal Sign In">
+            <div class="ew-login-brand">
+                <img src="/images/ew-logo.png" alt="Entertainment World Logo">
+                <div>
+                    <h1 class="ew-login-title">Portal Name</h1>
+                    <p class="ew-login-subtitle" style="margin:0;">Sign in to access your workspace</p>
+                </div>
+            </div>
+
+            <form id="ew-portal-login-form" autocomplete="on">
+                <div class="ew-login-field">
+                    <label for="ew-login-email">Email or Username</label>
+                    <input id="ew-login-email" name="email" type="email" placeholder="you@company.com" required>
+                </div>
+                <div class="ew-login-field">
+                    <label for="ew-login-password">Password</label>
+                    <input id="ew-login-password" name="password" type="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="ew-login-submit">Sign In</button>
+            </form>
+
+            <div class="ew-login-links">
+                <a href="/index.html">&larr; Back to Home</a>
+                <a href="/index.html#contact">Need Help?</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
