@@ -168,9 +168,17 @@ public class CastingCoordinationService {
 
     private UserAccount resolveRequesterUserAccount(RequesterContext ctx) {
         if (ctx.isProductionHouse()) {
-            UserAccount acc = ctx.productionHouse().getUserAccount();
+            Long phId = ctx.productionHouse().getId();
+            ProductionHouse managed = (productionHouseRepo != null && phId != null)
+                    ? productionHouseRepo.findById(phId).orElse(ctx.productionHouse())
+                    : ctx.productionHouse();
+            UserAccount acc = managed.getUserAccount();
             if (acc == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Production Company user account not linked.");
+            }
+            // Ensure proxy is initialized inside the active session if userRepo is available
+            if (userRepo != null && acc.getId() != null) {
+                return userRepo.findById(acc.getId()).orElse(acc);
             }
             return acc;
         }
@@ -471,9 +479,7 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> createEventCoordinationRequest(ProductionHouse ph, Map<String, Object> body) {
-        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
-            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
-        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+        if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Event requests.");
         }
         return createEventCoordinationRequestInternal(RequesterContext.of(ph), body);
@@ -1268,9 +1274,7 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> sendVendorEnquiry(ProductionHouse ph, Long vendorId, Map<String, Object> body) {
-        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
-            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
-        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+        if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Vendor enquiries.");
         }
         return sendVendorEnquiryInternal(RequesterContext.of(ph), vendorId, body);
@@ -1423,9 +1427,7 @@ public class CastingCoordinationService {
 
     @Transactional
     public Map<String, Object> sendVenueEnquiry(ProductionHouse ph, Long venueId, Map<String, Object> body) {
-        if (productionHouseVerificationService != null && ph != null && ph.getUserAccount() != null) {
-            productionHouseVerificationService.requireApprovedProductionHouse(ph.getUserAccount());
-        } else if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
+        if (ph == null || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) || ph.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Verified Production Companies can send Venue enquiries.");
         }
         return sendVenueEnquiryInternal(RequesterContext.of(ph), venueId, body);

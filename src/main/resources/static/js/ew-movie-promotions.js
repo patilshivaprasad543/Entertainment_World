@@ -53,12 +53,32 @@
     return 'badge-pending';
   }
 
+  function titleCase(str) {
+    return String(str || '').trim().replace(/\b\w/g, ch => ch.toUpperCase());
+  }
+
+  function formatOfferType(ot) {
+    const s = String(ot || '').toUpperCase();
+    if (s === 'FIXED_PAID') return 'Fixed Paid';
+    if (s === 'BARTER_PREMIERE') return 'Barter / Premiere';
+    if (s === 'PAID_AFFILIATE') return 'Paid + Affiliate';
+    return titleCase(s.replace(/_/g, ' '));
+  }
+
+  function formatCampaignLabel(c) {
+    const title = titleCase(c.movieTitle || 'Campaign');
+    const deliv = c.deliverableType ? ` (${c.deliverableType})` : '';
+    const offer = c.offerType ? ` • ${formatOfferType(c.offerType)}` : '';
+    const lang = c.targetLanguage ? ` • ${titleCase(c.targetLanguage)}` : '';
+    return `${title}${deliv}${offer}${lang}`;
+  }
+
   function tierLabel(tier) {
     switch (String(tier || '').toUpperCase()) {
-      case 'MEGA': return 'Mega (1M+)';
-      case 'MACRO': return 'Macro (100K–1M)';
-      case 'MICRO': return 'Micro (10K–100K)';
-      default: return 'Nano (<10K)';
+      case 'MEGA': return 'Mega 1M+';
+      case 'MACRO': return 'Macro 100K–1M';
+      case 'MICRO': return 'Micro 10K–100K';
+      default: return 'Nano <10K';
     }
   }
 
@@ -112,15 +132,15 @@
           <label class="form-label">Release / Audition Date</label>
           <input id="mpc-date" type="date" class="form-control">
         </div>
-        <div>
-          <label class="form-label">Deliverable Type *</label>
-          <select id="mpc-deliverable" class="form-select" required>
-            <option value="Instagram Reel">Instagram Reel</option>
-            <option value="YouTube Short">YouTube Short</option>
-            <option value="Trailer Reaction">Trailer Reaction</option>
-            <option value="Story Shoutout">Story Shoutout</option>
-            <option value="Event Appearance">Event Appearance</option>
-          </select>
+        <div style="grid-column:span 2;">
+          <label class="form-label">Deliverable Types * <span style="font-weight:500;color:#6B7280;">(select one or more)</span></label>
+          <div id="mpc-deliverables-wrap" style="display:flex; flex-wrap:wrap; gap:8px;">
+            ${['Instagram Reel', 'YouTube Short', 'Trailer Reaction', 'Story Shoutout', 'Event Appearance'].map((opt, i) => `
+              <label style="display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid #D1D5DB; border-radius:999px; background:#FFFFFF; cursor:pointer; font-size:0.8rem; font-weight:600; color:#374151;">
+                <input type="checkbox" class="mpc-deliv-cb" value="${opt}" ${i === 0 ? 'checked' : ''} style="accent-color:#8B1A1A;">
+                <span>${opt}</span>
+              </label>`).join('')}
+          </div>
         </div>
         <div>
           <label class="form-label">Target Language</label>
@@ -174,6 +194,11 @@
 
     document.getElementById('mp-create-campaign-form')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      const pickedDeliverables = Array.from(document.querySelectorAll('.mpc-deliv-cb:checked')).map(cb => cb.value);
+      if (!pickedDeliverables.length) {
+        EW.toast('Please select at least one deliverable type.', 'error');
+        return;
+      }
       try {
         const saved = await EW.api('/api/dashboard/movie-promotions/campaigns', {
           method: 'POST',
@@ -184,7 +209,7 @@
             posterOrMediaKitUrl: document.getElementById('mpc-mediakit').value.trim(),
             releaseOrAuditionDate: document.getElementById('mpc-date').value || '',
             contractExpiryDate: document.getElementById('mpc-expiry').value || '',
-            deliverableType: document.getElementById('mpc-deliverable').value,
+            deliverableType: pickedDeliverables.join(', '),
             targetLanguage: document.getElementById('mpc-lang').value.trim(),
             targetRegion: document.getElementById('mpc-region').value.trim(),
             offerType: document.getElementById('mpc-offer-type').value,
@@ -473,6 +498,13 @@
       EW.toast('Select at least one influencer to invite.', 'error');
       return;
     }
+    const campLabel = formatCampaignLabel(camp);
+    const targetDesc = targets.length === 1
+      ? (targets[0].fullName || '1 creator')
+      : `${targets.length} selected creator(s)`;
+    if (!confirm(`Send promotion invitation to ${targetDesc}?\n\nProject / Campaign: ${campLabel}\nOffer Budget: ${inr(camp.budgetPerInfluencer)} per creator`)) {
+      return;
+    }
     const origText = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
     try {
@@ -504,123 +536,130 @@
     const totalReach = reqs.reduce((s, r) => s + Number(r.postReachViews || 0), 0);
 
     return `
-      <div class="dash-page-head">
+      <div class="dash-page-head" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
         <div>
-          <h2>Movie Promotions / Influencers</h2>
-          <p class="dash-sub">Create movie promotion briefs, invite filtered creators, fund payouts in Razorpay Escrow, boost urgent briefs, and review live reels.</p>
+          <h2 style="margin:0 0 2px; font-size:1.35rem; font-weight:700; color:#111827;">Movie Promotions / Influencers</h2>
+          <p class="dash-sub" style="margin:0; font-size:0.84rem; color:#6B7280;">Invite creators, manage campaigns, and track live movie promotions.</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" id="mp-open-create-camp-btn" class="btn btn-primary btn-sm">+ Create Promotion Campaign</button>
+        <button type="button" id="mp-open-create-camp-btn" class="btn btn-primary btn-sm" style="background:#8B1A1A !important; border-color:#8B1A1A !important; color:#FFFFFF !important; padding:8px 16px;">+ Create Promotion Campaign</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #E5E7EB; align-items:center;">
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.75rem; color:#6B7280;">
+          <span>Active Briefs</span><strong style="color:#111827; font-size:0.82rem;">${camps.length}</strong>
+        </div>
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.75rem; color:#6B7280;">
+          <span>Promo Requests</span><strong style="color:#111827; font-size:0.82rem;">${reqs.length}</strong>
+        </div>
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.75rem; color:#6B7280;">
+          <span>Escrow / Paid</span><strong style="color:#111827; font-size:0.82rem;">${inr(totalEscrow)}</strong>
+        </div>
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.75rem; color:#6B7280;">
+          <span>Approved &amp; Live</span><strong style="color:#111827; font-size:0.82rem;">${liveCount}</strong>
+        </div>
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 11px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.75rem; color:#6B7280;">
+          <span>Post Reach</span><strong style="color:#111827; font-size:0.82rem;">${totalReach.toLocaleString('en-IN')}</strong>
         </div>
       </div>
 
-      <div class="kpi-grid" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; margin-bottom:18px;">
-        <div class="kpi-card"><div class="kpi-label">Active Briefs</div><div class="kpi-val">${camps.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Promo Requests</div><div class="kpi-val">${reqs.length}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Razorpay Escrow / Paid</div><div class="kpi-val">${inr(totalEscrow)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Approved &amp; Live</div><div class="kpi-val">${liveCount}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total Post Reach</div><div class="kpi-val">${totalReach.toLocaleString('en-IN')}</div></div>
-      </div>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-        <button type="button" class="btn btn-sm ${mpState.subtab === 'directory' ? 'btn-dark' : 'btn-outline-dark'}" data-mp-tab="directory">1. Influencer Directory (${mpState.influencers.length})</button>
-        <button type="button" class="btn btn-sm ${mpState.subtab === 'tracker' ? 'btn-dark' : 'btn-outline-dark'}" data-mp-tab="tracker">2. Promotion Requests &amp; Active Campaigns (${reqs.length})</button>
-        <button type="button" class="btn btn-sm ${mpState.subtab === 'campaigns' ? 'btn-dark' : 'btn-outline-dark'}" data-mp-tab="campaigns">3. Campaign Briefs (${camps.length})</button>
+      <div class="mp-tab-bar" role="tablist" style="display:flex; gap:20px; flex-wrap:wrap; border-bottom:1px solid #E5E7EB; margin-bottom:14px;">
+        <button type="button" role="tab" class="mp-tab ${mpState.subtab === 'directory' ? 'active' : ''}" data-mp-tab="directory">Influencer Directory (${mpState.influencers.length})</button>
+        <button type="button" role="tab" class="mp-tab ${mpState.subtab === 'tracker' ? 'active' : ''}" data-mp-tab="tracker">Promotion Requests &amp; Active Campaigns (${reqs.length})</button>
+        <button type="button" role="tab" class="mp-tab ${mpState.subtab === 'campaigns' ? 'active' : ''}" data-mp-tab="campaigns">Campaign Briefs (${camps.length})</button>
       </div>
 
       ${mpState.subtab === 'directory' ? `
-        <div class="card" style="padding:14px 16px; margin-bottom:14px; border:1px solid ${activeCamp ? 'var(--crimson)' : 'var(--border-light)'}; background:${activeCamp ? '#fff8f9' : '#fff'};">
-          ${activeCamp ? `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1; min-width:260px;">
-                <span class="badge badge-approved">Direct Invite Mode</span>
-                <select id="mp-active-camp-select" class="form-select" style="max-width:340px;">
-                  ${camps.map(c => `<option value="${c.id}" ${Number(c.id) === Number(activeCamp.id) ? 'selected' : ''}>${esc(c.campaignCode)} — ${esc(c.movieTitle)} (${esc(c.deliverableType)} · ${inr(c.budgetPerInfluencer)})</option>`).join('')}
+        <div class="card" style="padding:10px 14px; margin-bottom:12px;">
+          <form id="mp-dir-filter-form">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%;">
+              ${activeCamp ? `
+                <select id="mp-active-camp-select" class="form-select" aria-label="Active campaign" style="width:auto; min-width:250px; max-width:400px; flex:1 1 250px;">
+                  ${camps.map(c => `<option value="${c.id}" ${Number(c.id) === Number(activeCamp.id) ? 'selected' : ''}>${esc(formatCampaignLabel(c))}</option>`).join('')}
                 </select>
-                <span style="font-size:0.8rem; color:var(--text-muted);">${esc(activeCamp.offerType)} · ${esc(activeCamp.targetLanguage || 'Multi-language')}</span>
-              </div>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <button type="button" id="mp-select-all-btn" class="btn btn-outline-dark btn-sm">Select Eligible</button>
-                <button type="button" id="mp-clear-sel-btn" class="btn btn-outline-dark btn-sm">Clear</button>
-                <button type="button" id="mp-send-selected-btn" class="btn btn-primary btn-sm" ${mpState.selectedKeys.length ? '' : 'disabled'}>⚡ Send Invite to Selected (${mpState.selectedKeys.length})</button>
-              </div>
-            </div>
-          ` : `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div style="font-size:0.84rem;"><strong>Tip:</strong> Create a Promotion Campaign Brief once, then pick influencers below to send direct invites with 1 click (no form re-entry).</div>
-              <button type="button" id="mp-inline-create-btn" class="btn btn-primary btn-sm">+ Create Promotion Campaign</button>
-            </div>
-          `}
-        </div>
-
-        <div class="card" style="padding:16px; margin-bottom:18px;">
-          <form id="mp-dir-filter-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end;">
-            <div>
-              <label class="form-label">Professional Type</label>
-              <select id="mpf-prof-type" class="form-select">
+              ` : `
+                <span style="font-size:0.8rem; color:#6B7280;">No campaign brief yet — create one to enable direct invites.</span>
+              `}
+              <select id="mpf-prof-type" class="form-select" aria-label="Professional Type" style="width:auto; min-width:175px;" onchange="document.getElementById('mp-dir-filter-form')?.requestSubmit();">
                 <option value="ALL" ${(mpState.filters.professionalType || 'ALL') === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
                 <option value="INFLUENCER" ${mpState.filters.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
                 <option value="ACTOR" ${mpState.filters.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
               </select>
+              ${activeCamp ? `<button type="button" id="mp-select-all-btn" class="btn btn-outline-dark btn-sm" style="padding:5px 11px; font-size:0.74rem;">Select All</button>` : ''}
+              <button type="button" class="btn btn-outline-dark btn-sm" style="margin-left:auto; padding:5px 11px; font-size:0.74rem;" onclick="const box=document.getElementById('mp-more-filters');const open=box.style.display==='none';box.style.display=open?'grid':'none';this.textContent=open?'Filters ▲':'Filters ▼';">Filters ▼</button>
             </div>
-            <div>
-              <label class="form-label">Search</label>
-              <input id="mpf-q" class="form-control" value="${esc(mpState.filters.q)}" placeholder="Creator name, city...">
-            </div>
-            <div>
-              <label class="form-label">Niche / Genre</label>
-              <input id="mpf-niche" class="form-control" value="${esc(mpState.filters.niche)}" placeholder="e.g. Lifestyle, Comedy">
-            </div>
-            <div>
-              <label class="form-label">Follower Tier</label>
-              <select id="mpf-tier" class="form-select">
-                <option value="ALL">All Tiers</option>
-                <option value="NANO" ${mpState.filters.followerTier === 'NANO' ? 'selected' : ''}>Nano (&lt;10K)</option>
-                <option value="MICRO" ${mpState.filters.followerTier === 'MICRO' ? 'selected' : ''}>Micro (10K–100K)</option>
-                <option value="MACRO" ${mpState.filters.followerTier === 'MACRO' ? 'selected' : ''}>Macro (100K–1M)</option>
-                <option value="MEGA" ${mpState.filters.followerTier === 'MEGA' ? 'selected' : ''}>Mega (1M+)</option>
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Min Engagement %</label>
-              <input id="mpf-eng" type="number" min="0" step="0.5" class="form-control" value="${esc(mpState.filters.minEngagement)}" placeholder="e.g. 3.0">
-            </div>
-            <div>
-              <label class="form-label">Language</label>
-              <input id="mpf-lang" class="form-control" value="${esc(mpState.filters.language)}" placeholder="e.g. Hindi, Kannada">
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Filter</button>
-              <button type="button" id="mpf-reset" class="btn btn-outline-dark btn-sm">Reset</button>
+            <div id="mp-more-filters" style="display:none; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end; margin-top:12px; padding-top:12px; border-top:1px solid #E5E7EB;">
+              <div>
+                <label class="form-label">Search</label>
+                <input id="mpf-q" class="form-control" value="${esc(mpState.filters.q)}" placeholder="Creator name, city...">
+              </div>
+              <div>
+                <label class="form-label">Niche / Genre</label>
+                <input id="mpf-niche" class="form-control" value="${esc(mpState.filters.niche)}" placeholder="e.g. Lifestyle, Comedy">
+              </div>
+              <div>
+                <label class="form-label">Follower Tier</label>
+                <select id="mpf-tier" class="form-select">
+                  <option value="ALL">All Tiers</option>
+                  <option value="NANO" ${mpState.filters.followerTier === 'NANO' ? 'selected' : ''}>Nano (&lt;10K)</option>
+                  <option value="MICRO" ${mpState.filters.followerTier === 'MICRO' ? 'selected' : ''}>Micro (10K–100K)</option>
+                  <option value="MACRO" ${mpState.filters.followerTier === 'MACRO' ? 'selected' : ''}>Macro (100K–1M)</option>
+                  <option value="MEGA" ${mpState.filters.followerTier === 'MEGA' ? 'selected' : ''}>Mega (1M+)</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Min Engagement %</label>
+                <input id="mpf-eng" type="number" min="0" step="0.5" class="form-control" value="${esc(mpState.filters.minEngagement)}" placeholder="e.g. 3.0">
+              </div>
+              <div>
+                <label class="form-label">Language</label>
+                <input id="mpf-lang" class="form-control" value="${esc(mpState.filters.language)}" placeholder="e.g. Hindi, Kannada">
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Apply</button>
+                <button type="button" id="mpf-reset" class="btn btn-outline-dark btn-sm">Reset</button>
+              </div>
             </div>
           </form>
         </div>
+
+        ${activeCamp ? `
+          <div id="mp-bulk-bar" style="display:${mpState.selectedKeys.length ? 'flex' : 'none'}; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 14px; margin-bottom:12px; background:#FEF2F2; border:1px solid rgba(139,26,26,0.22); border-radius:10px;">
+            <span id="mp-bulk-count" style="font-size:0.82rem; font-weight:600; color:#8B1A1A;">${mpState.selectedKeys.length} creator${mpState.selectedKeys.length === 1 ? '' : 's'} selected for &ldquo;${esc(titleCase(activeCamp.movieTitle || 'Campaign'))}&rdquo;</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" id="mp-clear-sel-btn" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.75rem;">Clear</button>
+              <button type="button" id="mp-send-selected-btn" class="btn btn-primary btn-sm" style="padding:5px 12px; font-size:0.76rem;" ${mpState.selectedKeys.length ? '' : 'disabled'}>Send Invite to Selected (${mpState.selectedKeys.length})</button>
+            </div>
+          </div>` : ''}
+
         <div class="artists-grid">
           ${mpState.influencers.length ? mpState.influencers.map((inf, idx) => {
             const key = infKey(inf);
             const alreadyInvited = activeCamp ? isAlreadyInvited(inf, activeCamp.id) : false;
             const isChecked = !alreadyInvited && mpState.selectedKeys.includes(key);
+            const roleText = inf.professionalType === 'ACTOR' ? 'Actor' : 'Influencer';
+            const verifiedSvg = inf.verified
+              ? `<svg style="width:14px;height:14px;color:#059669;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified" title="Verified"><path d="M12 2l2.39 1.73 2.95-.34 1.15 2.74 2.74 1.15-.34 2.95L22 12l-1.11 2.77.34 2.95-2.74 1.15-1.15 2.74-2.95-.34L12 22l-2.39-1.73-2.95.34-1.15-2.74-2.74-1.15.34-2.95L2 12l1.11-2.77-.34-2.95 2.74-1.15 1.15-2.74 2.95.34L12 2zm-1.1 13.6l5.3-5.3-1.4-1.4-3.9 3.88-1.9-1.88-1.4 1.4 3.3 3.3z"/></svg>`
+              : '';
             return `
-            <div class="artist-card" style="${isChecked ? 'border:2px solid var(--crimson);' : ''}">
+            <div class="artist-card" style="${isChecked ? 'border:1.5px solid #8B1A1A !important;' : ''}">
               <div class="artist-cover-strip">
                 <span class="showcase-ribbon">${esc(tierLabel(inf.followerTier))}</span>
-                <div class="artist-cover-badges">
-                  <span class="verified-corner" style="background:${inf.professionalType === 'ACTOR' ? '#1E293B' : '#7C3AED'};">${inf.professionalType === 'ACTOR' ? 'Actor' : 'Influencer'}</span>
-                  ${alreadyInvited ? '<span class="verified-corner" style="background:#047857;">✓ Invited</span>' : ''}
-                  ${inf.verified ? '<span class="verified-corner">✓ Verified</span>' : ''}
-                </div>
+                ${alreadyInvited ? '<span class="verified-corner">Invited</span>' : ''}
               </div>
               <div class="artist-identity-row">
                 <div class="artist-avatar-frame">
                   <img src="${EW.safeImg(inf.photoUrl, inf.fullName)}" alt="${esc(inf.fullName)}">
                 </div>
                 <div class="artist-identity-meta">
-                  <div class="artist-name-link" style="cursor:default;">${esc(inf.fullName)}</div>
-                  <div class="artist-role-sub">${esc(inf.niche)} · ${esc(inf.city || 'India')}</div>
+                  <div class="artist-name-link" style="cursor:default; display:flex; align-items:center; gap:5px;">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(inf.fullName)}</span>
+                    ${verifiedSvg}
+                  </div>
+                  <div class="artist-role-sub">${esc(inf.niche || roleText)} · ${esc(inf.city || 'India')}</div>
                 </div>
                 ${activeCamp ? `
-                  <label style="margin-left:auto; display:flex; align-items:center; gap:4px; font-size:0.75rem; font-weight:700; cursor:${alreadyInvited ? 'not-allowed' : 'pointer'}; opacity:${alreadyInvited ? '0.55' : '1'};">
-                    <input type="checkbox" class="mp-inf-chk" data-mp-chk-key="${esc(key)}" ${isChecked ? 'checked' : ''} ${alreadyInvited ? 'disabled' : ''}>
+                  <label style="margin-left:auto; display:flex; align-items:center; gap:4px; font-size:0.74rem; font-weight:600; color:#4B5563; cursor:${alreadyInvited ? 'not-allowed' : 'pointer'}; opacity:${alreadyInvited ? '0.5' : '1'};">
+                    <input type="checkbox" class="mp-inf-chk" data-mp-chk-key="${esc(key)}" ${isChecked ? 'checked' : ''} ${alreadyInvited ? 'disabled' : ''} style="accent-color:#8B1A1A;">
                     <span>Select</span>
                   </label>` : ''}
               </div>
@@ -630,14 +669,14 @@
                   <span class="artist-fact-pill">Engagement ${esc(inf.engagementRate)}%</span>
                   <span class="artist-fact-pill">Rate ${inr(inf.baseRate)}</span>
                 </div>
-                <div style="font-size:0.78rem; color:var(--text-muted);"><strong>Languages:</strong> ${esc(inf.languages || 'Multi')}</div>
-                ${inf.bio ? `<div style="font-size:0.78rem; color:var(--text-body);">${esc(inf.bio.length > 100 ? inf.bio.slice(0, 100) + '…' : inf.bio)}</div>` : ''}
+                <div style="font-size:0.78rem; color:#6B7280;"><strong>Languages:</strong> ${esc(inf.languages || 'Multi')}</div>
+                ${inf.bio ? `<div style="font-size:0.78rem; color:#374151;">${esc(inf.bio.length > 100 ? inf.bio.slice(0, 100) + '…' : inf.bio)}</div>` : ''}
                 <div style="margin-top:auto; padding-top:8px; display:flex; gap:6px;">
                   ${activeCamp ? (
                     alreadyInvited
-                      ? `<button type="button" class="btn btn-outline-dark btn-sm" style="flex:1;" disabled>✓ Invited (${esc(activeCamp.campaignCode)})</button>
+                      ? `<button type="button" class="btn btn-outline-dark btn-sm" style="flex:1;" disabled>Invited</button>
                          <button type="button" class="btn btn-outline-dark btn-sm" data-mp-tab="tracker">Track →</button>`
-                      : `<button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-mp-quick-idx="${idx}">⚡ Send Invite Now</button>
+                      : `<button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-mp-quick-idx="${idx}">Send Invite</button>
                          <button type="button" class="btn btn-outline-dark btn-sm" data-mp-req-idx="${idx}" title="Customize offer or boost">Custom</button>`
                   ) : `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-mp-req-idx="${idx}">Request Promotion →</button>`}
                 </div>
@@ -668,6 +707,15 @@
                         <div style="font-size:0.8rem; color:var(--text-muted);">Offer: <strong>${inr(r.offerAmount)}</strong> (${esc(r.offerType)}) · Reach/Views: <strong>${Number(r.postReachViews || 0).toLocaleString('en-IN')}</strong></div>
                       </div>
                       <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${(() => {
+                          if (String(r.status || '').toUpperCase() !== 'REQUEST_SENT' || String(r.paymentStatus || '').toUpperCase() !== 'UNPAID') return '';
+                          const createdMs = r.createdAt ? new Date(r.createdAt).getTime() : NaN;
+                          const remMs = Number.isFinite(createdMs) ? (createdMs + 12 * 3600 * 1000) - Date.now() : (12 * 3600 * 1000);
+                          if (remMs <= 0) return '';
+                          const hrs = Math.floor(remMs / 3600000);
+                          const mins = Math.floor((remMs % 3600000) / 60000);
+                          return `<button type="button" class="btn btn-outline-dark btn-sm" style="color:#991B1B !important; border-color:#FECACA !important;" data-mp-undo-idx="${idx}" title="Withdraw invite (${hrs}h ${mins}m left)">Undo (${hrs}h ${mins}m)</button>`;
+                        })()}
                         ${Number(r.offerAmount || 0) > 0 && r.paymentStatus === 'UNPAID' ? `<button type="button" class="btn btn-primary btn-sm" data-mp-escrow-idx="${idx}">Fund Escrow via Razorpay (${inr(r.offerAmount)})</button>` : ''}
                         ${!r.isBoosted ? `<button type="button" class="btn btn-outline-dark btn-sm" data-mp-boost-idx="${idx}">★ Boost (₹999)</button>` : ''}
                         <button type="button" class="btn btn-dark btn-sm" data-mp-review-idx="${idx}">Review Draft / Release</button>
@@ -745,10 +793,18 @@
     });
 
     const syncBulkBtn = () => {
+      const bulkBar = document.getElementById('mp-bulk-bar');
+      const bulkCnt = document.getElementById('mp-bulk-count');
       const bulkBtn = document.getElementById('mp-send-selected-btn');
-      if (!bulkBtn) return;
-      bulkBtn.disabled = mpState.selectedKeys.length === 0;
-      bulkBtn.textContent = `⚡ Send Invite to Selected (${mpState.selectedKeys.length})`;
+      const n = mpState.selectedKeys.length;
+      const camp = getActiveCampaign();
+      const projName = camp ? titleCase(camp.movieTitle || 'Campaign') : '';
+      if (bulkBar) bulkBar.style.display = n > 0 ? 'flex' : 'none';
+      if (bulkCnt) bulkCnt.textContent = projName ? `${n} creator${n === 1 ? '' : 's'} selected for "${projName}"` : `${n} creator${n === 1 ? '' : 's'} selected`;
+      if (bulkBtn) {
+        bulkBtn.disabled = n === 0;
+        bulkBtn.textContent = `Send Invite to Selected (${n})`;
+      }
     };
 
     document.querySelectorAll('.mp-inf-chk').forEach(chk => {
@@ -821,6 +877,23 @@
     document.querySelectorAll('[data-mp-review-idx]').forEach(btn => {
       btn.addEventListener('click', () => openReviewDeliverableModal(mpState.requests[Number(btn.dataset.mpReviewIdx)]));
     });
+    document.querySelectorAll('[data-mp-undo-idx]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const r = mpState.requests[Number(btn.dataset.mpUndoIdx)];
+        if (!r) return;
+        if (!confirm(`Withdraw promotion request ${r.requestCode} sent to ${r.influencerName}?`)) return;
+        btn.disabled = true;
+        try {
+          await EW.api(`/api/dashboard/movie-promotions/requests/${r.id}`, { method: 'DELETE' });
+          EW.toast(`Request ${r.requestCode} withdrawn.`);
+          await render();
+        } catch (err) {
+          EW.toast(err.message || 'Unable to withdraw request.', 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+
     document.querySelectorAll('[data-mp-escrow-idx]').forEach(btn => {
       btn.addEventListener('click', () => fundEscrowRazorpay(mpState.requests[Number(btn.dataset.mpEscrowIdx)], btn));
     });

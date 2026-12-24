@@ -39,12 +39,11 @@
                     </button>
                     <div id="jsp-cat-menu" class="hidden absolute left-0 top-full z-[999] mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
                         <a href="${pageContext.request.contextPath}/unified-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Professionals &amp; Users</a>
-                        <a href="${pageContext.request.contextPath}/login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Casting &amp; Production</a>
+                        <a href="${pageContext.request.contextPath}/login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Casting Company</a>
                         <a href="${pageContext.request.contextPath}/production-house-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Production Houses</a>
                         <a href="${pageContext.request.contextPath}/vendors-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Vendors</a>
                         <a href="${pageContext.request.contextPath}/events-login" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Events</a>
                         <a href="${pageContext.request.contextPath}/brands-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Brand Promotions</a>
-                        <a href="${pageContext.request.contextPath}/investor-login.html" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-purple-50 hover:text-[#5B21B6]">Investors</a>
                     </div>
                 </div>
 

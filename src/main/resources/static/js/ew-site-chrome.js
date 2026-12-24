@@ -160,11 +160,10 @@
                         <h4>User Portals</h4>
                         <ul>
                             <li><a href="/unified-login.html">Professionals Portal</a></li>
-                            <li><a href="/login.html">Casting &amp; Production</a></li>
+                            <li><a href="/login.html">Casting Company</a></li>
                             <li><a href="/vendors-login.html">Vendors &amp; Venues</a></li>
                             <li><a href="/events-login.html">Event Management</a></li>
                             <li><a href="/brands-login.html">Brand Promotions</a></li>
-                            <li><a href="/investor-login.html">Investor Deal Rooms</a></li>
                         </ul>
                     </div>
                     <div class="ew-site-footer-col">

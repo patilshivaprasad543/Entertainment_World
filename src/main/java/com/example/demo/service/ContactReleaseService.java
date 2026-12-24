@@ -796,16 +796,22 @@ public class ContactReleaseService {
         }
 
         String stage = normalize(asStr(payload.get("paymentStage"), "ADVANCE"));
-        if (!Set.of("ADVANCE", "BALANCE").contains(stage)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paymentStage must be ADVANCE or BALANCE.");
+        if (!Set.of("ADVANCE", "BALANCE", "EXTRA").contains(stage)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "paymentStage must be ADVANCE, BALANCE, or EXTRA.");
         }
 
-        BigDecimal defaultGross = "ADVANCE".equals(stage)
-                ? o.getAdvanceAmount()
-                : o.getTotalFeeAmount().subtract(o.getAdvanceAmount()).max(BigDecimal.ZERO);
+        boolean isExtra = "EXTRA".equals(stage);
+        BigDecimal defaultGross = isExtra
+                ? BigDecimal.ZERO
+                : ("ADVANCE".equals(stage)
+                        ? o.getAdvanceAmount()
+                        : o.getTotalFeeAmount().subtract(o.getAdvanceAmount()).max(BigDecimal.ZERO));
         BigDecimal gross = asBigDecimal(payload.get("grossAmount"), defaultGross).setScale(2, RoundingMode.HALF_UP);
+        if (gross.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero.");
+        }
         TaxSetting settings = getTaxSettings();
-        boolean tdsApp = o.isTdsApplicable() && settings.isTdsEnabled();
+        boolean tdsApp = !isExtra && o.isTdsApplicable() && settings.isTdsEnabled();
         BigDecimal tdsRate = tdsApp ? settings.getTdsRatePercent() : BigDecimal.ZERO;
         BigDecimal tdsAmt = tdsApp ? gross.multiply(tdsRate).divide(HUNDRED, 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         BigDecimal netPaid = gross.subtract(tdsAmt).max(BigDecimal.ZERO);
@@ -842,7 +848,7 @@ public class ContactReleaseService {
         ap = actorPaymentRepo.save(ap);
 
         ShortlistedProfile sp = shortlistRepo.findById(o.getShortlistedProfileId()).orElse(null);
-        if (sp != null) {
+        if (sp != null && !isExtra) {
             sp.setBookingStatus("ADVANCE".equals(stage) ? "ADVANCE_PAID" : "CONFIRMED");
             shortlistRepo.save(sp);
         }

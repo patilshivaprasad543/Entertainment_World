@@ -402,6 +402,29 @@ public class MoviePromotionService {
     }
 
     @Transactional
+    public Map<String, Object> undoPromotionRequest(CastingCompany company, Long requestId) {
+        InfluencerPromotionRequest req = promoRequestRepo.findByIdAndCastingCompanyId(requestId, company.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promotion request not found."));
+        if (!"REQUEST_SENT".equalsIgnoreCase(req.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot undo a request after it has been accepted or processed.");
+        }
+        if (!"UNPAID".equalsIgnoreCase(req.getPaymentStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot undo a request after payment has been made.");
+        }
+        if (req.getCreatedAt() != null && LocalDateTime.now().isAfter(req.getCreatedAt().plusHours(12))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Undo window expired. Requests can only be taken back within 12 hours of sending.");
+        }
+        String code = req.getRequestCode();
+        promoRequestRepo.delete(req);
+        return Map.of(
+                "undone", true,
+                "id", requestId,
+                "requestCode", code != null ? code : "",
+                "message", "Promotion request " + (code != null ? code : "") + " withdrawn."
+        );
+    }
+
+    @Transactional
     public Map<String, Object> requestRevision(CastingCompany company, Long requestId, String notes) {
         InfluencerPromotionRequest req = promoRequestRepo.findByIdAndCastingCompanyId(requestId, company.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promotion request not found."));
