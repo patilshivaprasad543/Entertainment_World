@@ -820,7 +820,12 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
   }
 
   async function loadTabData() {
-    state.summary = await api('/summary').catch(() => ({}));
+    const [summary, offers] = await Promise.all([
+      api('/summary').catch(() => ({})),
+      api('/sponsorship-offers').catch(() => [])
+    ]);
+    state.summary = summary;
+    state.sponsorshipOffers = Array.isArray(offers) ? offers : [];
     const q = new URLSearchParams();
     Object.entries(state.filters).forEach(([k, v]) => { if (v && v !== 'ALL') q.set(k, v); });
     const qs = q.toString() ? '?' + q.toString() : '';
@@ -836,12 +841,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
     if (state.tab === 'proposals') state.proposals = await api('/proposals').catch(() => []);
     if (state.tab === 'pitches') state.pitches = await api('/pitches').catch(() => []);
     if (state.tab === 'production-projects') {
-      const [projs, offers] = await Promise.all([
-        api('/production-projects').catch(() => []),
-        api('/sponsorship-offers').catch(() => [])
-      ]);
-      state.productionProjects = projs;
-      state.sponsorshipOffers = offers;
+      state.productionProjects = await api('/production-projects').catch(() => []);
     }
     if (state.tab === 'agreements') state.agreements = await api('/agreements').catch(() => []);
     if (['delivered', 'payments'].includes(state.tab)) state.payments = await api('/payments').catch(() => []);
@@ -872,7 +872,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
       ['invite', 'Invite Production House', null],
       ['proposals', 'Proposals', s.proposals || 0],
       ['pitches', 'Pitches', s.pendingPitches || 0],
-      ['production-projects', 'Production Projects', null],
+      ['production-projects', 'Production Projects', (state.sponsorshipOffers || []).filter((o) => o.initiatedBy === 'PRODUCTION_HOUSE' && o.status === 'PENDING').length],
       ['active', 'Active Promotions', s.activePromotions || 0],
       ['agreements', 'Agreements', s.pendingAgreements || 0],
       ['delivered', 'Delivered Work', null],
