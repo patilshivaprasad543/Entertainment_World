@@ -998,7 +998,14 @@
               </div>
             </div>
 
-            <div style="grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.08);">
+            <div style="grid-column:1/-1;margin-top:4px;">
+              <label style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.06);cursor:pointer;font-size:0.88rem;font-weight:700;color:#fbbf24;">
+                <input type="checkbox" id="ph-cp-enable-sponsorship" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;">
+                <span>Open this project for Brand Sponsorship &amp; Product Placement</span>
+              </label>
+            </div>
+
+            <div id="ph-cp-sponsorship-box" style="display:none;grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.08);">
               <strong style="color:#fbbf24;font-size:0.88rem;">Brand Sponsorship &amp; Product Placement (Optional)</strong>
               <div class="ph-grid-2" style="margin-top:10px;">
                 <div>
@@ -1018,16 +1025,10 @@
                   <label class="ph-lbl">Product Placement Opportunity</label>
                   <textarea name="productPlacementOpportunity" rows="2" class="ph-textarea" placeholder="Describe in-film visibility, hero product scenes, logo placements, or digital tie-ins..."></textarea>
                 </div>
-                <div>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;margin-top:6px;">
-                    <input type="checkbox" name="openForBrandSponsorship" value="true">
-                    <span>Publish for Brand Sponsorship</span>
-                  </label>
-                </div>
-                <div>
+                <div style="grid-column:1/-1;">
                   <label class="ph-lbl">Pitch Specific Brand (Optional)</label>
                   <select name="pitchedBrandId" id="ph-cp-pitch-brand" class="ph-select">
-                    <option value="">— Do not pitch a specific brand —</option>
+                    <option value="">— Do not pitch a specific brand (publish to all brands) —</option>
                     ${(sponsorshipBrands || []).map((b) => `<option value="${b.id}" data-name="${esc(b.brandName)}">${esc(b.brandName)}${b.industryCategory ? ' (' + esc(b.industryCategory) + ')' : ''}</option>`).join('')}
                   </select>
                 </div>
@@ -1052,6 +1053,14 @@
         </div>
       </div>`;
 
+    const sponsToggle = document.getElementById('ph-cp-enable-sponsorship');
+    const sponsBox = document.getElementById('ph-cp-sponsorship-box');
+    if (sponsToggle && sponsBox) {
+      sponsToggle.addEventListener('change', () => {
+        sponsBox.style.display = sponsToggle.checked ? 'block' : 'none';
+      });
+    }
+
     document.getElementById('ph-create-project-form')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const btn = document.getElementById('ph-cp-submit');
@@ -1060,12 +1069,24 @@
       try {
         const fd = new FormData(ev.target);
         fd.set('proposedTerms', fd.get('expectedReturns') || '');
-        const brandSel = document.getElementById('ph-cp-pitch-brand');
-        const pitchedBrandId = brandSel?.value || '';
-        const pitchedBrandName = brandSel?.selectedOptions?.[0]?.dataset?.name || '';
-        if (pitchedBrandName) fd.set('pitchedBrandName', pitchedBrandName);
+        const sponsorshipEnabled = Boolean(document.getElementById('ph-cp-enable-sponsorship')?.checked);
+        let pitchedBrandId = '';
+        if (sponsorshipEnabled) {
+          fd.set('openForBrandSponsorship', 'true');
+          const brandSel = document.getElementById('ph-cp-pitch-brand');
+          pitchedBrandId = brandSel?.value || '';
+          const pitchedBrandName = brandSel?.selectedOptions?.[0]?.dataset?.name || '';
+          if (pitchedBrandName) fd.set('pitchedBrandName', pitchedBrandName);
+        } else {
+          fd.set('openForBrandSponsorship', 'false');
+          fd.delete('sponsorshipTier');
+          fd.delete('sponsorshipTargetBudget');
+          fd.delete('productPlacementOpportunity');
+          fd.delete('pitchedBrandId');
+          fd.delete('pitchedBrandName');
+        }
         const savedProj = await api('/api/production-house/projects', { method: 'POST', body: fd });
-        if (pitchedBrandId && savedProj?.id) {
+        if (sponsorshipEnabled && pitchedBrandId && savedProj?.id) {
           await api(`/api/production-house/bph/projects/${savedProj.id}/pitch-brand`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1076,7 +1097,9 @@
               promotionBrief: fd.get('productPlacementOpportunity') || fd.get('logline') || ''
             })
           }).catch(() => {});
-          toast('Movie Project created & sponsorship pitch synced to Brand Promotions → My Pitches!');
+          toast('Movie Project published & sponsorship request sent to Brand Dashboard → Promotion!');
+        } else if (sponsorshipEnabled) {
+          toast('Movie Project published & open for Brand Sponsorship in Brand Dashboard → Promotion!');
         } else {
           toast('Movie Project created in Production House Dashboard!');
         }

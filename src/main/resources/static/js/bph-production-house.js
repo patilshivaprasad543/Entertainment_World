@@ -502,11 +502,32 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
       </div>`;
   }
 
+  function renderAcceptedSponsorships() {
+    const accepted = (state.sponsorshipOffers || []).filter((o) => o.status === 'ACCEPTED');
+    if (!accepted.length) return '';
+    return `
+      <div class="bph-card" style="border-color:rgba(16,185,129,0.45);">
+        <h3 style="margin:0 0 10px;color:#34d399;">Accepted Brand Sponsorship Deals (${accepted.length})</h3>
+        <div class="bph-cards-grid">
+          ${accepted.map((o) => `
+            <div class="bph-card" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;gap:8px;">
+                <div><strong>${esc(o.projectTitle)}</strong><div style="font-size:0.78rem;color:#94a3b8;">Brand: ${esc(o.brandName)} · ${esc(o.sponsorshipTier || 'Sponsor')}</div></div>
+                <span class="bph-pill bph-pill-green">ACCEPTED</span>
+              </div>
+              <p style="font-size:0.82rem;margin:8px 0;">${esc(o.promotionBrief || 'Accepted sponsorship deal.')}</p>
+              <div style="font-size:0.8rem;">Deal Value: <strong>${money(o.offeredAmount)}</strong> · Initiated by: ${esc(o.initiatedBy === 'BRAND' ? 'Brand' : 'Production House')}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
   function renderActiveWorkTab() {
-    if (!state.activeWork.length) {
-      return '<div class="bph-empty"><h4>No active brand work yet</h4><p>Once a brand accepts your proposal or pitch, it appears here with its status tracker and agreement.</p></div>';
+    const acceptedHtml = renderAcceptedSponsorships();
+    if (!state.activeWork.length && !acceptedHtml) {
+      return '<div class="bph-empty"><h4>No active brand work yet</h4><p>Once a brand accepts your proposal, pitch, or sponsorship deal, it appears here.</p></div>';
     }
-    return state.activeWork.map((r) => `
+    return acceptedHtml + state.activeWork.map((r) => `
       <div class="bph-card">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
           <div>
@@ -630,29 +651,27 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
   }
 
   async function loadTabData() {
-    state.summary = await api('/summary').catch(() => ({}));
+    const [summary, offers] = await Promise.all([
+      api('/summary').catch(() => ({})),
+      api('/sponsorship-offers').catch(() => [])
+    ]);
+    state.summary = summary;
+    state.sponsorshipOffers = Array.isArray(offers) ? offers : [];
     if (state.tab === 'find-requests') {
       const q = new URLSearchParams();
       Object.entries(state.filters).forEach(([k, v]) => { if (v && v !== 'ALL') q.set(k, v); });
       state.requests = await api('/requests' + (q.toString() ? '?' + q.toString() : '')).catch(() => []);
     }
     if (state.tab === 'my-pitches') {
-      const [brands, pitches, offers] = await Promise.all([
+      const [brands, pitches] = await Promise.all([
         api('/brands').catch(() => []),
-        api('/pitches').catch(() => []),
-        api('/sponsorship-offers').catch(() => [])
+        api('/pitches').catch(() => [])
       ]);
       state.brands = brands;
       state.pitches = pitches;
-      state.sponsorshipOffers = offers;
     }
     if (state.tab === 'my-proposals') {
-      const [proposals, offers] = await Promise.all([
-        api('/proposals').catch(() => []),
-        api('/sponsorship-offers').catch(() => [])
-      ]);
-      state.proposals = proposals;
-      state.sponsorshipOffers = offers;
+      state.proposals = await api('/proposals').catch(() => []);
     }
     if (state.tab === 'active-work') state.activeWork = await api('/active-work').catch(() => []);
     if (state.tab === 'agreements') state.agreements = await api('/agreements').catch(() => []);
@@ -680,11 +699,19 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
     if (!root) return;
     await loadTabData();
     const s = state.summary || {};
+    const allOffers = state.sponsorshipOffers || [];
+    const pendingInboundOffers = allOffers.filter((o) => o.initiatedBy === 'BRAND' && o.status === 'PENDING').length;
+    const outboundPitches = allOffers.filter((o) => o.initiatedBy === 'PRODUCTION_HOUSE').length;
+    const acceptedDeals = allOffers.filter((o) => o.status === 'ACCEPTED').length;
+    const totalInvites = (s.openInvites || 0) + pendingInboundOffers;
+    const totalPitches = (s.myPitches || 0) + outboundPitches;
+    const totalProposals = (s.myProposals || 0) + allOffers.filter((o) => o.initiatedBy === 'BRAND').length;
+    const totalActive = (s.activeWork || 0) + acceptedDeals;
     const tabs = [
-      ['find-requests', 'Find Requests', s.openInvites || 0],
-      ['my-pitches', 'My Pitches', s.myPitches || 0],
-      ['my-proposals', 'My Proposals', s.myProposals || 0],
-      ['active-work', 'Active Work', s.activeWork || 0],
+      ['find-requests', 'Find Requests', totalInvites],
+      ['my-pitches', 'My Pitches', totalPitches],
+      ['my-proposals', 'My Proposals', totalProposals],
+      ['active-work', 'Active Work', totalActive],
       ['agreements', 'Agreements', s.pendingAgreements || 0],
       ['deliverables', 'Deliverables', null],
       ['payments', 'Payments', null]
@@ -694,17 +721,17 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
       <div class="bph-header">
         <div>
           <h2>Brand Promotions</h2>
-          <p>Discover brand Promotion Requests, send pitches, accept auto-generated agreements, deliver milestones, and track payments.</p>
+          <p>Discover brand Promotion Requests, send pitches, manage upcoming movie sponsorships, accept agreements, and track payments.</p>
         </div>
         <button type="button" class="bph-btn bph-btn-ghost" id="bph-ph-notif-btn">
           Notifications ${s.unreadNotifications ? `<span class="bph-badge">${s.unreadNotifications}</span>` : ''}
         </button>
       </div>
       <div class="bph-kpis">
-        <div class="bph-kpi"><div class="bph-kpi-label">Invitations</div><div class="bph-kpi-val">${s.openInvites || 0}</div></div>
-        <div class="bph-kpi"><div class="bph-kpi-label">My Proposals</div><div class="bph-kpi-val">${s.myProposals || 0}</div></div>
+        <div class="bph-kpi"><div class="bph-kpi-label">Invitations</div><div class="bph-kpi-val">${totalInvites}</div></div>
+        <div class="bph-kpi"><div class="bph-kpi-label">My Proposals</div><div class="bph-kpi-val">${totalProposals}</div></div>
+        <div class="bph-kpi"><div class="bph-kpi-label">Active Work</div><div class="bph-kpi-val">${totalActive}</div></div>
         <div class="bph-kpi"><div class="bph-kpi-label">Pending Agreements</div><div class="bph-kpi-val">${s.pendingAgreements || 0}</div></div>
-        <div class="bph-kpi"><div class="bph-kpi-label">Portfolio Items</div><div class="bph-kpi-val">${s.portfolioCount || 0}</div></div>
       </div>
       <div class="bph-subtabs">
         ${tabs.map(([id, label, badge]) => `
