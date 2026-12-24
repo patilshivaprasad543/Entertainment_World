@@ -51,7 +51,9 @@ public class CastingMoviePromotionController {
     ) {
         CastingCompany company = requireCastingCompany(request, session, false);
         List<Map<String, Object>> list = moviePromotionService.listInfluencers(q, niche, followerTier, minEngagement, language, professionalType);
-        if (!authHelper.hasActivePass(company)) {
+        boolean isPh = sessionAuthService.getCurrentUser(request)
+                .map(u -> u.getRole() == UserRole.PRODUCTION_HOUSE).orElse(false);
+        if (!isPh && !authHelper.hasActivePass(company)) {
             return list.stream().map(authHelper::redactLockedTalentMap).toList();
         }
         return list;
@@ -104,6 +106,16 @@ public class CastingMoviePromotionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(moviePromotionService.sendPromotionRequest(company, body));
     }
 
+    @DeleteMapping("/requests/{id}")
+    public Map<String, Object> undoRequest(
+            @PathVariable("id") Long id,
+            HttpServletRequest request,
+            HttpSession session
+    ) {
+        CastingCompany company = requireCastingCompany(request, session);
+        return moviePromotionService.undoPromotionRequest(company, id);
+    }
+
     @PostMapping("/requests/{id}/request-revision")
     public Map<String, Object> requestRevision(
             @PathVariable("id") Long id,
@@ -144,6 +156,13 @@ public class CastingMoviePromotionController {
 
     private CastingCompany requireCastingCompany(HttpServletRequest request, HttpSession session, boolean requirePaidPass) {
         CastingCompany c;
+        // Support Production House users reusing the exact Movie Promotion / Influencer module
+        UserAccount phUser = sessionAuthService.getCurrentUser(request)
+                .filter(u -> u.getRole() == UserRole.PRODUCTION_HOUSE)
+                .orElse(null);
+        if (phUser != null) {
+            return castingPortalBridgeService.resolveOrCreateCastingCompany(phUser);
+        }
         if (session != null && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
             c = requirePaidPass ? authHelper.requirePaidDashboardCompany(session) : authHelper.requireDashboardCompany(session);
             authHelper.requireCompanyOwner(session);

@@ -6,7 +6,7 @@ public enum UserRole {
     INFLUENCER("Influencer", "/dashboards/unified.html"),
     VENDOR("Vendors Management", "/dashboards/vendors.html"),
     EVENT_MANAGEMENT("Event Management", "/dashboards/events.html"),
-    CASTING("Casting Productions", "/dashboard.html"),
+    CASTING("Casting Company", "/dashboard.html"),
     PRODUCTION_HOUSE("Production House", "/dashboards/production-house.html"),
     BRAND("Brand Promotions", "/dashboards/brands.html"),
     USER("Users & Audience", "/dashboards/unified.html"),

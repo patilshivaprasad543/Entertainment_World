@@ -228,9 +228,9 @@
       const tm = ov.teamMember;
       applyTeamMemberUiScope(tm);
       document.getElementById('hdr-studio-badge').innerHTML = `
-        <span>${EW.esc(c.companyName)}</span>
-        ${c.verifiedBadge ? '<span class="blue-tick" title="Verified by Entertainment World">✓</span>' : ''}
-        ${tm ? `<span style="margin-left:8px; font-size:0.74rem; padding:2px 8px; border-radius:999px; background:rgba(229,169,60,0.18); color:#FCD34D; font-weight:700;">Team: ${EW.esc(tm.fullName)} (${EW.esc(tm.roleTitle || 'Member')})</span>` : ''}`;
+        <span style="font-weight:600;color:#111827;">${EW.esc(c.companyName)}</span>
+        ${c.verifiedBadge ? '<span class="cc-verified-subtle" title="Verified by Entertainment World">Verified</span>' : ''}
+        ${tm ? `<span style="font-size:0.72rem; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">${EW.esc(tm.fullName)}</span>` : ''}`;
       document.getElementById('notif-badge').textContent = ov.unreadNotifications;
       const bOther = document.getElementById('side-badge-other');
       if (bOther) bOther.textContent = ov.unreadNotifications ?? 0;
@@ -253,24 +253,9 @@
       const pkgLabel = document.getElementById('side-package-label');
       const pkgBadge = document.getElementById('side-package-badge');
       const activePlanTierBadge = document.getElementById('side-active-plan-tier');
-      if (pkgLabel && pkgBadge) {
-        if (c.subscriptionActive) {
-          pkgLabel.textContent = c.activePassName || 'Manage Active Pass';
-          pkgBadge.textContent = `TIER ${c.planCapabilities?.tierLevel ?? 0}`;
-          pkgBadge.style.display = 'inline-block';
-        } else {
-          pkgLabel.textContent = 'Get Package (-10%)';
-          pkgBadge.style.display = 'none';
-        }
-      }
-      if (activePlanTierBadge) {
-        if (c.subscriptionActive) {
-          activePlanTierBadge.textContent = `TIER ${c.planCapabilities?.tierLevel ?? 0}`;
-          activePlanTierBadge.style.display = 'inline-block';
-        } else {
-          activePlanTierBadge.style.display = 'none';
-        }
-      }
+      if (pkgLabel) pkgLabel.textContent = 'Subscription';
+      if (pkgBadge) pkgBadge.style.display = 'none';
+      if (activePlanTierBadge) activePlanTierBadge.style.display = 'none';
       renderNotificationsDropdown();
       renderPassGateBanner();
       return ov;
@@ -533,8 +518,16 @@
 
     state.activeSection = sec;
     state.selectedArtistIds.clear();
-    document.querySelectorAll('.side-link').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
-    document.querySelectorAll('.ew-nav-links a[data-nav-sec]').forEach(a => a.classList.toggle('active', a.dataset.navSec === sec));
+    const activeNavSec = sec === 'send-to-production'
+      ? 'selection'
+      : (sec === 'bookings-payments'
+        ? 'confirmed-by-production'
+        : (sec === 'other' && ['notifications', 'comms', 'team', 'settings'].includes(param) ? param : sec));
+    document.querySelectorAll('.side-link').forEach(b => b.classList.toggle('active', b.dataset.sec === activeNavSec));
+    document.querySelectorAll('.ew-nav-links a[data-nav-sec]').forEach(a => a.classList.toggle('active', a.dataset.navSec === activeNavSec));
+    if (['company-reviews', 'reports', 'active-plan', 'other', 'notifications', 'comms', 'team', 'settings'].includes(activeNavSec) && typeof window.toggleCcSidebarMore === 'function') {
+      window.toggleCcSidebarMore(true);
+    }
     scrollRightPaneTop();
     try {
       const MOVED_TO_PC = new Set(['cast-board', 'production-schedule', 'budget', 'movie-promotions', 'casting-posts', 'movies-reels', 'event-coordination']);
@@ -585,22 +578,6 @@
     otherActiveTab = ['notifications', 'comms', 'team', 'settings'].includes(activeTab) ? activeTab : 'notifications';
     const root = document.getElementById('dash-view');
     if (!root) return;
-    const tabs = [
-      { id: 'notifications', label: '🔔 Notifications' },
-      { id: 'comms', label: '💬 Communication Center' },
-      { id: 'team', label: '👥 Team Management' },
-      { id: 'settings', label: '⚙ Settings' }
-    ];
-    const navBarHtml = `
-      <div class="card" style="padding:14px 18px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-        <div>
-          <h3 style="margin:0;">Other Studio Tools</h3>
-          <p class="dash-sub" style="margin:2px 0 0;">Notifications, Communication Center (including Face Request threads), Team Management &amp; Settings.</p>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${tabs.map(t => `<button type="button" class="btn ${otherActiveTab === t.id ? 'btn-primary' : 'btn-outline-dark'} btn-sm" onclick="switchSection('other', '${t.id}')">${t.label}</button>`).join('')}
-        </div>
-      </div>`;
     if (otherActiveTab === 'notifications') {
       await window.EW_CASTING_MODULES.renderNotificationsCenter();
     } else if (otherActiveTab === 'comms') {
@@ -610,17 +587,14 @@
     } else if (otherActiveTab === 'settings') {
       await window.EW_CASTING_MODULES.renderSettingsSection();
     }
-    const existingHtml = root.innerHTML;
-    root.innerHTML = navBarHtml + existingHtml;
     if (otherActiveTab === 'comms') {
       const frBar = document.createElement('div');
       frBar.className = 'card';
       frBar.style.cssText = 'padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;';
       frBar.innerHTML = `
-        <span style="font-size:0.86rem; font-weight:700;">🎬 Looking for Production Face Request message threads?</span>
+        <span style="font-size:0.86rem; font-weight:700;">Looking for Production Face Request message threads?</span>
         <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.EW_FACE_REQUESTS.renderMessagesHub()">Open Face Request Message Threads →</button>`;
-      const firstCard = root.firstElementChild;
-      if (firstCard && firstCard.nextSibling) root.insertBefore(frBar, firstCard.nextSibling);
+      if (root.firstElementChild) root.insertBefore(frBar, root.firstElementChild);
       else root.appendChild(frBar);
     }
   }
@@ -671,69 +645,75 @@
     };
 
     const root = document.getElementById('dash-view');
+    const pinSvg = `<svg style="width:14px;height:14px;flex-shrink:0;color:#6B7280;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+    const bellSvg = `<svg style="width:14px;height:14px;flex-shrink:0;color:#6B7280;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`;
+    const roleLabel = (!c.organizationType || /^production house$/i.test(String(c.organizationType).trim()))
+      ? 'Casting Company'
+      : c.organizationType;
+    const rawCity = String(c.city || '').trim();
+    const displayCity = /^beng?l[uo]re?$/i.test(rawCity) || /^bangl?ore$/i.test(rawCity) ? 'Bengaluru' : rawCity;
+    const recentActivity = (ov.notifications || []).slice(0, 4);
+    const recentProjs = (ov.recentProjects || []).slice(0, 4);
+
     root.innerHTML = `
-      <div id="ew-latest-update-banner" data-update-key="${EW.esc(latestUpdateText)}" class="card" style="padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--gold-soft);" ${isLatestHidden ? 'hidden' : ''}>
-        <div>
-          <strong>🔔 Latest Update:</strong>
-          ${EW.esc(latestUpdateText)}
-          ${/face request/i.test(latestUpdateText) ? `<button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm" style="margin-left:8px;padding:3px 10px;font-size:0.74rem;">Open Face Request &rarr;</button>` : ''}
+      <div id="ew-latest-update-banner" data-update-key="${EW.esc(latestUpdateText)}" class="card" style="padding:11px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#FFFFFF !important; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;" ${isLatestHidden ? 'hidden' : ''}>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.83rem;color:#374151;">
+          ${bellSvg}
+          <strong style="color:#111827;">Latest Update:</strong>
+          <span>${EW.esc(latestUpdateText)}</span>
+          ${/face request/i.test(latestUpdateText) ? `<button type="button" onclick="switchSection('face-requests')" class="btn btn-outline-dark btn-sm" style="margin-left:4px;padding:3px 10px;font-size:0.74rem;">Open Face Request →</button>` : ''}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           ${c.subscriptionActive
-            ? `<span class="badge badge-paid" style="cursor:pointer;" onclick="switchSection('active-plan')" title="View Active Plan &amp; Quotas">${EW.esc(c.activePassName || 'Active Pass')} · Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>
-               <a href="/passes.html" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">Change / Upgrade Pass →</a>`
-            : `<span class="badge badge-rejected" style="cursor:pointer;" onclick="switchSection('active-plan')">No Active Pass · Preview Mode</span>
-               <a href="/passes.html" class="btn btn-primary btn-sm" style="padding:4px 10px; font-size:0.74rem;">Take Subscription Pass →</a>`}
-          <button type="button" onclick="hideLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;" title="Hide this update banner">Hide &times;</button>
+            ? `<span class="badge badge-paid" style="cursor:pointer;" onclick="switchSection('active-plan')" title="View Subscription Pass &amp; Quotas">${EW.esc(c.activePassName || 'Active Pass')} · Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>`
+            : `<a href="/passes.html" class="btn btn-primary btn-sm" style="padding:4px 10px; font-size:0.74rem;">Take Subscription Pass</a>`}
+          <button type="button" onclick="hideLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;" title="Dismiss update banner">Dismiss &times;</button>
         </div>
       </div>
-      <div id="ew-show-latest-update-wrap" style="display:flex; justify-content:flex-end; margin-bottom:10px;" ${isLatestHidden ? '' : 'hidden'}>
-        <button type="button" onclick="showLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 12px; font-size:0.74rem;" title="Show Latest Update banner">🔔 Show Latest Update</button>
-      </div>
 
-      <div class="profile-hero" style="flex-direction:column; align-items:stretch; gap:14px;">
-        <div style="display:flex; gap:20px; align-items:center; width:100%; min-width:0; flex-wrap:wrap;">
-          <img src="${EW.safeImg(c.companyLogoPath, c.companyName)}" alt="Company Logo" class="profile-logo" style="flex-shrink:0;">
-          <div style="flex:1; min-width:260px;">
-            <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
-              <h1 style="font-size:1.7rem; margin:0;">${EW.esc(c.companyName)}</h1>
-              ${c.verifiedBadge ? '<span class="blue-tick" title="Verified Blue Tick — Authenticated by Entertainment World">✓</span><span class="badge badge-approved">Verified Casting Studio</span>' : ''}
+      <div class="profile-hero" style="align-items:center; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;">
+        <div style="display:flex; gap:18px; align-items:center; flex:1; min-width:260px; flex-wrap:wrap;">
+          <img src="${EW.safeImg(c.companyLogoPath, c.companyName)}" alt="Company Logo" class="profile-logo">
+          <div style="flex:1; min-width:200px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h1 style="font-size:1.45rem; font-weight:700; color:#111827; margin:0; letter-spacing:-0.01em;">${EW.esc(c.companyName)}</h1>
+              ${c.verifiedBadge ? '<span class="cc-verified-subtle" title="Verified by Entertainment World">Verified</span>' : ''}
+              <span id="ew-show-latest-update-wrap" ${isLatestHidden ? '' : 'hidden'}>
+                <button type="button" onclick="showLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:2px 9px; font-size:0.72rem; border-radius:999px;" title="Show Latest Update banner">Show Update</button>
+              </span>
             </div>
-            <div style="color:var(--text-muted); font-size:0.9rem; margin:4px 0 10px;">
-              ${EW.esc(c.organizationType || 'Casting Director')} · 📍 ${EW.esc(c.city)}, ${EW.esc(c.state)}
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:#6B7280; font-size:0.86rem; margin:5px 0 12px;">
+              <span>${EW.esc(roleLabel)}</span>
+              <span>&middot;</span>
+              <span style="display:inline-flex; align-items:center; gap:4px;">${pinSvg} ${EW.esc(displayCity)}${c.state ? ', ' + EW.esc(c.state) : ''}</span>
             </div>
-            <div style="display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
-              <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
-                <strong class="mono" style="color:#b91c1c;">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:#6e1111;">▾</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:0.82rem;">
+              <button type="button" onclick="openFollowersModal('followers')" title="View followers list">
+                <strong>${Number(c.followersCount ?? 0)}</strong> Followers
               </button>
-              <button type="button" onclick="openFollowersModal('following')" title="View studio following list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
-                <strong class="mono" style="color:#b91c1c;">${Number(c.followingCount ?? 0)}</strong> Following <span style="font-size:0.74rem; color:#6e1111;">▾</span>
+              <button type="button" onclick="openFollowersModal('following')" title="View studio following list">
+                <strong>${Number(c.followingCount ?? 0)}</strong> Following
               </button>
-              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow &amp; connect requests" style="${Number(c.followRequestsCount ?? 0) > 0 ? 'background:#fee2e2; border:1px solid #f87171; color:#991b1b;' : 'background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); color:#3d2422;'} border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
-                <strong class="mono" style="color:#b91c1c;">${Number(c.followRequestsCount ?? 0)}</strong> Requests <span style="font-size:0.74rem; color:#6e1111;">▾</span>
+              <button type="button" onclick="openFollowersModal('requests')" title="Accept or decline incoming follow requests">
+                <strong>${Number(c.followRequestsCount ?? 0)}</strong> Requests
               </button>
-              <div><strong class="mono" style="color:var(--crimson);">${ov.activeProjectsCount} Active projects</strong></div>
-              <div><strong class="mono">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</div>
-            </div>
-            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:0.86rem; margin-top:8px;">
-              <div>📞 <strong>${EW.esc(c.contactNumber)}</strong></div>
-              <div>✉️ <strong>${EW.esc(c.companyEmail)}</strong></div>
+              <span style="color:#6B7280; padding:0 4px;"><strong style="color:#111827;">${ov.activeProjectsCount}</strong> Active projects</span>
+              <span style="color:#6B7280; padding:0 4px;"><strong style="color:#111827;">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</span>
             </div>
           </div>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding-top:12px; border-top:1px solid rgba(139,26,26,0.12);">
-          ${!ov.teamMember ? `<button type="button" onclick="openEditProfileModal()" class="btn btn-outline-dark btn-sm">✏️ Edit Profile</button>` : ''}
-          ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-dark btn-sm">+ Schedule Audition</button>` : ''}
-          <button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm">Incoming Face Requests (${ov.incomingFaceRequestsCount ?? 0})</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-primary btn-sm">+ Schedule Audition</button>` : ''}
+          <button type="button" onclick="switchSection('face-requests')" class="btn btn-outline-dark btn-sm">Incoming Face Requests (${ov.incomingFaceRequestsCount ?? 0})</button>
         </div>
       </div>
 
       ${ov.teamMember ? `
-        <div class="card" style="padding:14px 18px; margin-bottom:16px; border-left:4px solid var(--crimson); background:#FFFBF5;">
+        <div class="card" style="padding:14px 18px; margin-bottom:16px; border:1px solid #E5E7EB !important; border-left:3px solid #8B1A1A !important;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <strong>Team Member Access Active:</strong> ${EW.esc(ov.teamMember.fullName)} · <span class="badge badge-neutral">${EW.esc(ov.teamMember.roleTitle)}</span>
-              <span style="margin-left:8px; font-size:0.84rem; color:var(--text-muted);">Assigned Projects: <strong>${EW.esc(ov.teamMember.assignedProjectNames || 'None assigned yet')}</strong></span>
+            <div style="font-size:0.86rem; color:#374151;">
+              <strong style="color:#111827;">Team Member Access:</strong> ${EW.esc(ov.teamMember.fullName)} · <span class="badge badge-neutral">${EW.esc(ov.teamMember.roleTitle)}</span>
+              <span style="margin-left:8px; font-size:0.82rem; color:#6B7280;">Assigned Projects: <strong>${EW.esc(ov.teamMember.assignedProjectNames || 'None assigned yet')}</strong></span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               ${(ov.teamMember.permissions || []).map(p => `<span class="badge badge-approved" style="font-size:0.7rem;">${EW.esc(p)}</span>`).join('') || '<span class="badge badge-pending">Read-Only</span>'}
@@ -741,45 +721,73 @@
           </div>
         </div>` : ''}
 
-      <div class="kpi-grid">
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('cast-board')">
-          <div class="kpi-label">${ov.teamMember ? 'Assigned Cast Boards' : 'Total Casting Briefs'}</div>
-          <div class="kpi-val mono">${ov.totalProjectsCount ?? 0}</div>
-          <div class="kpi-sub">${ov.activeProjectsCount ?? 0} active boards</div>
-        </div>
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('cast-board')">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin-bottom:18px;">
+        <div class="kpi-card" style="cursor:pointer; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;" onclick="switchSection('projects')">
           <div class="kpi-label">Active Cast Boards</div>
-          <div class="kpi-val mono" style="color:var(--crimson);">${ov.activeProjectsCount ?? 0}</div>
-          <div class="kpi-sub">In active casting</div>
+          <div class="kpi-val mono">${ov.activeProjectsCount ?? 0}</div>
+          <div class="kpi-sub">${ov.totalProjectsCount ?? 0} total briefs</div>
         </div>
-        ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('applications')">
+        <div class="kpi-card" style="cursor:pointer; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;" onclick="switchSection('requests-received')">
           <div class="kpi-label">Total Applications</div>
           <div class="kpi-val mono">${ov.totalApplicationsCount ?? 0}</div>
           <div class="kpi-sub">${ov.totalActorsCount ?? 0} registered artists</div>
-        </div>` : ''}
-        ${hasTeamPerm('SHORTLIST_ARTISTS', 'VIEW_APPLICATIONS') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('selection')">
+        </div>
+        <div class="kpi-card" style="cursor:pointer; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;" onclick="switchSection('selection')">
           <div class="kpi-label">Shortlisted Artists</div>
           <div class="kpi-val mono">${ov.shortlistedCount ?? 0}</div>
           <div class="kpi-sub">${ov.selectedCount ?? 0} selected · ${ov.activeContractsCount ?? 0} contracts</div>
-        </div>` : ''}
-        ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('auditions')">
+        </div>
+        <div class="kpi-card" style="cursor:pointer; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;" onclick="switchSection('auditions')">
           <div class="kpi-label">Upcoming Auditions</div>
-          <div class="kpi-val mono" style="color:#B45309;">${ov.upcomingAuditionsCount ?? 0}</div>
-          <div class="kpi-sub">Online &amp; Studio slots</div>
-        </div>` : ''}
-        ${!ov.teamMember ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('budget')">
-          <div class="kpi-label">Total Project Budget</div>
-          <div class="kpi-val mono">₹${Number(ov.totalProjectBudget || 0).toLocaleString()}</div>
-          <div class="kpi-sub">Estimated across all films</div>
-        </div>` : ''}
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('face-requests')">
-          <div class="kpi-label">Incoming Face Requests</div>
-          <div class="kpi-val mono" style="color:var(--crimson);">${ov.incomingFaceRequestsCount ?? 0}</div>
-          <div class="kpi-sub">From Production Houses</div>
+          <div class="kpi-val mono">${ov.upcomingAuditionsCount ?? 0}</div>
+          <div class="kpi-sub">Online &amp; studio slots</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin-bottom:18px;">
+        <div class="card" style="padding:18px 20px; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:0.98rem; color:#111827;">Upcoming Auditions</h3>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">+ Schedule</button>` : ''}
+              <button type="button" onclick="switchSection('auditions')" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">View All</button>
+            </div>
+          </div>
+          ${Number(ov.upcomingAuditionsCount || 0) > 0 ? `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${recentProjs.slice(0, 3).map(p => `
+                <div style="padding:10px 12px; border:1px solid #E5E7EB; border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;" onclick="switchSection('auditions')">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600; font-size:0.86rem; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${EW.esc(p.projectTitle)}</div>
+                    <div style="font-size:0.75rem; color:#6B7280;">${EW.esc(p.category || 'Casting')} · ${EW.esc(p.location || displayCity)}</div>
+                  </div>
+                  <span class="badge badge-neutral" style="font-size:0.7rem;">Review</span>
+                </div>`).join('')}
+            </div>` : `
+            <div style="padding:20px 14px; border:1px dashed #E5E7EB; border-radius:10px; text-align:center; background:#F9FAFB;">
+              <div style="font-size:0.86rem; color:#374151; font-weight:600; margin-bottom:4px;">No upcoming auditions scheduled</div>
+              <div style="font-size:0.78rem; color:#6B7280; margin-bottom:10px;">Schedule an audition slot to evaluate shortlisted talent.</div>
+              ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-primary btn-sm">+ Schedule Audition</button>` : ''}
+            </div>`}
+        </div>
+
+        <div class="card" style="padding:18px 20px; border:1px solid #E5E7EB !important; border-top:1px solid #E5E7EB !important;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:0.98rem; color:#111827;">Recent Applications &amp; Activity</h3>
+            <button type="button" onclick="switchSection('requests-received')" class="btn btn-outline-dark btn-sm" style="padding:4px 10px; font-size:0.74rem;">Open Inbox</button>
+          </div>
+          ${recentActivity.length ? `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${recentActivity.map(n => `
+                <div style="padding:10px 12px; border:1px solid #E5E7EB; border-radius:10px; cursor:pointer;" onclick="switchSection(${/face request/i.test(n.title || '') ? "'face-requests'" : "'requests-received'"})">
+                  <div style="font-weight:600; font-size:0.84rem; color:#111827;">${EW.esc(n.title || 'Activity Update')}</div>
+                  <div style="font-size:0.76rem; color:#6B7280; margin-top:2px; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;">${EW.esc(n.message || '')}</div>
+                </div>`).join('')}
+            </div>` : `
+            <div style="padding:20px 14px; border:1px dashed #E5E7EB; border-radius:10px; text-align:center; background:#F9FAFB;">
+              <div style="font-size:0.86rem; color:#374151; font-weight:600; margin-bottom:4px;">All caught up</div>
+              <div style="font-size:0.78rem; color:#6B7280;">New artist applications and face request updates will appear here.</div>
+            </div>`}
         </div>
       </div>
 
@@ -2870,12 +2878,15 @@
     document.getElementById('dash-view').innerHTML = `
       <div class="dash-page-head">
         <div>
-          <h2>Active Plan &amp; Entitlements</h2>
-          <p class="dash-sub">Track your active subscription pass, monthly quota balances, and upgrade or activate passes directly inside your dashboard.</p>
+          <h2>Subscription Pass &amp; Quotas</h2>
+          <p class="dash-sub">Track your active subscription pass, monthly quota balances, and unlocked studio capabilities.</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div style="display:inline-flex; gap:4px; padding:3px; border:1px solid #E5E7EB; border-radius:10px; background:#F9FAFB;">
+            <button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px; font-size:0.78rem;" onclick="switchSection('active-plan')">Active Plan &amp; Quotas</button>
+            <a href="/passes.html" class="btn btn-outline-dark btn-sm" style="padding:5px 12px; font-size:0.78rem; border-color:transparent !important; text-decoration:none;">Upgrade / Passes</a>
+          </div>
           <button type="button" onclick="switchSection('transactions')" class="btn btn-outline-dark btn-sm">Transaction History</button>
-          <a href="/passes.html" class="btn btn-primary btn-sm">Full Pass Comparison →</a>
         </div>
       </div>
 
@@ -3099,6 +3110,7 @@
             <h2>Transaction &amp; Activity History</h2>
             <p class="dash-sub">Review Razorpay gateway payments, subscription pass invoices, artist contact unlocks, portfolio views, and studio expenses.</p>
           </div>
+          <button type="button" onclick="switchSection('active-plan')" class="btn btn-outline-dark btn-sm">← Back to Subscription Pass &amp; Quotas</button>
           <a href="/passes.html" class="btn btn-primary btn-sm">Upgrade / Renew Pass →</a>
         </div>
 
@@ -4797,11 +4809,22 @@
     });
   }
 
-  // Init
+  // Init (consume ?sec= once so refreshing always returns to Overview)
   window.addEventListener('ew:subscription-changed', () => {
     refreshOverview().catch(() => {});
   });
-  switchSection('dashboard');
+  const _initSec = (() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const s = sp.get('sec');
+      if (s) {
+        window.history.replaceState({}, '', window.location.pathname);
+        return s;
+      }
+    } catch (_) {}
+    return 'dashboard';
+  })();
+  switchSection(_initSec);
   let _ewSyncBusy = false;
   async function syncActiveCastingView() {
     if (document.visibilityState !== 'visible' || _ewSyncBusy) return;

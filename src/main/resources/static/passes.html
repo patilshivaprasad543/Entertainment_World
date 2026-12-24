@@ -9,24 +9,25 @@
   <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
   <script src="/js/ew-site-chrome.js?v=10" defer></script>
   <style>
-    .passes-wrap { max-width: 1180px; margin: 38px auto 64px; padding: 0 22px; }
+    .passes-wrap { max-width: 1200px; margin: 24px auto 48px; padding: 0 16px; box-sizing: border-box; }
     .dur-bar {
       display: inline-flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       background: #FFFFFF;
       border: 1px solid var(--border-light);
-      padding: 6px;
+      padding: 5px;
       border-radius: 999px;
-      margin: 18px 0 28px;
+      margin: 14px 0 18px;
     }
     .dur-btn {
       border: none;
       background: transparent;
-      padding: 9px 18px;
+      padding: 7px 14px;
       border-radius: 999px;
       font-family: inherit;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       cursor: pointer;
       color: var(--text-body);
     }
@@ -34,29 +35,45 @@
       background: var(--crimson);
       color: #FFFFFF;
     }
+    #passes-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
     .plan-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       background: #FFFFFF;
-      border-radius: 22px;
+      border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border-light);
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--shadow-sm);
     }
     .plan-table th, .plan-table td {
-      padding: 16px 20px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border-light);
       border-right: 1px solid var(--border-light);
       text-align: center;
-      font-size: 0.92rem;
+      font-size: 0.81rem;
+      line-height: 1.35;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+      vertical-align: middle;
     }
     .plan-table th:first-child, .plan-table td:first-child {
       text-align: left;
       font-weight: 700;
       color: var(--text-dark);
-      width: 24%;
+      width: 22%;
+      font-size: 0.79rem;
+    }
+    .plan-table th:not(:first-child), .plan-table td:not(:first-child) {
+      width: 26%;
     }
     .plan-table th:last-child, .plan-table td:last-child { border-right: none; }
+    .plan-table thead th { padding: 14px 12px; }
+    .plan-table thead th .btn { padding: 7px 10px !important; font-size: 0.78rem !important; }
     .rec-col {
       background: #FFF9EE;
     }
@@ -135,7 +152,7 @@
       .live-stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 860px) {
-      .plan-table { display: block; overflow-x: auto; }
+      .plan-table { display: block; overflow-x: auto; table-layout: auto; }
     }
   </style>
 </head>
@@ -305,19 +322,19 @@
               <th>Services &amp; Entitlements</th>
               ${p.map(item => `
                 <th class="${item.badgeText ? 'rec-col' : ''}" style="vertical-align:top;">
-                  ${item.badgeText ? `<div class="badge badge-showcase" style="margin-bottom:8px;">${EW.esc(item.badgeText)}</div>` : ''}
-                  <div style="font-size:1.18rem; font-weight:800; color:var(--bg-obsidian);">${EW.esc(item.passName)}</div>
-                  <div style="font-size:0.78rem; font-weight:500; color:var(--text-muted); margin:4px 0 8px;">${EW.esc(item.subtitle)}</div>
+                  ${item.badgeText ? `<div class="badge badge-showcase" style="margin-bottom:5px; font-size:0.62rem; padding:2px 7px;">${EW.esc(item.badgeText)}</div>` : ''}
+                  <div style="font-size:0.98rem; font-weight:800; color:var(--bg-obsidian);">${EW.esc(item.passName)}</div>
+                  <div style="font-size:0.71rem; font-weight:500; color:var(--text-muted); margin:3px 0 6px; line-height:1.3;">${EW.esc(item.subtitle)}</div>
                   ${computePassPrice(item, selectedDuration) > 0 ? `
-                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
-                    <span style="font-size:0.82rem; color:var(--text-muted); text-decoration:line-through;">Market: ${EW.formatInr(computeMarketPrice(item, selectedDuration))}</span>
-                    <span class="badge badge-approved" style="font-size:0.64rem; padding:2px 6px;">-10% VS MARKET</span>
-                  </div>` : `<div style="margin-bottom:2px;"><span class="badge badge-approved" style="font-size:0.64rem; padding:2px 6px;">FREE TIER</span></div>`}
-                  <div style="font-size:1.75rem; font-weight:900; color:var(--crimson); margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
+                    <span style="font-size:0.73rem; color:var(--text-muted); text-decoration:line-through;">Market: ${EW.formatInr(computeMarketPrice(item, selectedDuration))}</span>
+                    <span class="badge badge-approved" style="font-size:0.58rem; padding:1px 5px;">-10% VS MARKET</span>
+                  </div>` : `<div style="margin-bottom:2px;"><span class="badge badge-approved" style="font-size:0.58rem; padding:1px 5px;">FREE TIER</span></div>`}
+                  <div style="font-size:1.32rem; font-weight:900; color:var(--crimson); margin-bottom:8px;">
                     ${EW.formatInr(computePassPrice(item, selectedDuration))}
-                    <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;"> / ${selectedDuration} mo</span>
+                    <span style="font-size:0.72rem; color:var(--text-muted); font-weight:600;"> / ${selectedDuration} mo</span>
                   </div>
-                  <button type="button" onclick="openCheckout('${item.passCode}')" class="btn ${item.badgeText ? 'btn-primary' : 'btn-outline-dark'}" style="width:100%;">
+                  <button type="button" onclick="openCheckout('${item.passCode}')" class="btn ${item.badgeText ? 'btn-primary' : 'btn-outline-dark'}" style="width:100%; padding:7px 10px; font-size:0.78rem;">
                     ${activeCompany && activeCompany.activePassCode === item.passCode && activeCompany.subscriptionActive ? '✓ Renew Current Pass' : (computePassPrice(item, selectedDuration) <= 0 ? 'Activate Free Pass' : 'Select Pass')}
                   </button>
                 </th>`).join('')}
@@ -501,7 +518,7 @@
         if (res.liveStats) applyLiveStats(res.liveStats);
         if (res.company.subscriptionActive) {
           document.getElementById('already-active-btn').innerHTML =
-            `<a href="/dashboard.html" class="btn btn-dark btn-sm">Return to Dashboard (${EW.esc(res.company.activePassName)}) →</a>`;
+            `<a href="/dashboard.html?sec=active-plan" class="btn btn-dark btn-sm">← Back to Subscription Pass &amp; Quotas (${EW.esc(res.company.activePassName)})</a>`;
         } else {
           document.getElementById('already-active-btn').innerHTML =
             `<a href="/dashboard.html" class="btn btn-dark btn-sm">← Back to Dashboard</a>`;

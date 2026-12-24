@@ -37,11 +37,11 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"/></svg>
                 <span>Verifications</span>
             </button>
-            <button type="button" class="ew-topbar-link" data-goto-view="fundraising-requests">
+            <button type="button" class="ew-topbar-link" data-goto-view="fundraising-requests" style="display:none;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="#10b981"/><circle cx="12" cy="12" r="3" fill="#fbbf24"/></svg>
                 <span>Funding Requests</span>
             </button>
-            <button type="button" class="ew-topbar-link" data-goto-view="fundraising-compliance">
+            <button type="button" class="ew-topbar-link" data-goto-view="fundraising-compliance" style="display:none;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"/><path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>Compliance &amp; KYC</span>
             </button>
@@ -219,7 +219,6 @@
                         <option value="BRAND">Brands</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
                         <option value="VENDOR">Vendors</option>
-                        <option value="INVESTOR">Investors</option>
                         <option value="PRODUCTION_HOUSE">Production Houses</option>
                     </select>
                 </div>
@@ -227,7 +226,7 @@
                 <div class="ew-panel" style="margin-top:16px;">
                     <h2 class="ew-section-title">Live Database Users (Approve / Reject / Suspend / Reactivate)</h2>
                     <div class="ew-form-grid" style="margin:10px 0;">
-                        <div class="ew-field"><label for="adm-u-role">Portal / Role</label><select id="adm-u-role" class="ew-select"><option value="">All Portals (Excl. Admin)</option><option value="USER">Users &amp; Audience</option><option value="ACTOR">Professionals</option><option value="INFLUENCER">Influencers</option><option value="CASTING">Casting</option><option value="BRAND">Brands</option><option value="EVENT_MANAGEMENT">Event Management</option><option value="VENDOR">Vendors</option><option value="INVESTOR">Investors</option><option value="PRODUCTION_HOUSE">Production Houses</option></select></div>
+                        <div class="ew-field"><label for="adm-u-role">Portal / Role</label><select id="adm-u-role" class="ew-select"><option value="">All Portals (Excl. Admin)</option><option value="USER">Users &amp; Audience</option><option value="ACTOR">Professionals</option><option value="INFLUENCER">Influencers</option><option value="CASTING">Casting</option><option value="BRAND">Brands</option><option value="EVENT_MANAGEMENT">Event Management</option><option value="VENDOR">Vendors</option><option value="PRODUCTION_HOUSE">Production Houses</option></select></div>
                         <div class="ew-field"><label for="adm-u-ver">Verification</label><select id="adm-u-ver" class="ew-select"><option value="">All</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option></select></div>
                         <div class="ew-field"><label for="adm-u-stat">Account Status</label><select id="adm-u-stat" class="ew-select"><option value="">All</option><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select></div>
                         <div class="ew-field"><label for="adm-u-q">Search</label><input id="adm-u-q" class="ew-input" placeholder="Name, email, phone"></div>
@@ -278,7 +277,6 @@
                             <option value="Events">Events</option>
                             <option value="Brands">Brands</option>
                             <option value="Vendors">Vendors</option>
-                            <option value="Investor">Investors</option>
                             <option value="Production House">Production Houses</option>
                         </select>
                         <select id="admin-payment-plan-filter" class="ew-select">
@@ -318,7 +316,7 @@
                     <div class="ew-section-head">
                         <div>
                             <h2 class="ew-section-title">Manage Subscription Plans</h2>
-                            <p class="ew-app-meta" style="margin: 4px 0 0;">Edit pricing, quotas, features, or add new plans for Professionals, Casting Productions, Brands, Events, Vendors, and Investors</p>
+                            <p class="ew-app-meta" style="margin: 4px 0 0;">Edit pricing, quotas, features, or add new plans for Professionals, Casting Company, Production Houses, Brands, Events, and Vendors</p>
                         </div>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button type="button" id="admin-reset-plans-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Catalog</button>
@@ -329,12 +327,11 @@
                     <div id="admin-sub-portal-chips" class="ew-chip-row" style="margin-top: 12px;">
                         <button type="button" class="ew-chip active" data-sub-portal-filter="ALL">All Portals</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Professionals">Professionals</button>
-                        <button type="button" class="ew-chip" data-sub-portal-filter="Casting">Casting Productions</button>
+                        <button type="button" class="ew-chip" data-sub-portal-filter="Casting">Casting Company</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Production Houses">Production Houses</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Brands">Brand Promotions</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Events">Event Management</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Vendors">Vendors Management</button>
-                        <button type="button" class="ew-chip" data-sub-portal-filter="Investors">Investors</button>
                     </div>
 
                     <div id="admin-subscriptions-grid" class="ew-plans-grid"></div>
@@ -372,11 +369,10 @@
                             <select id="broadcast-audience" class="ew-select">
                                 <option value="ALL">All Portals (Everyone)</option>
                                 <option value="ACTOR,USER">Professionals &amp; Users Portal</option>
-                                <option value="CASTING">Casting &amp; Productions Portal</option>
+                                <option value="CASTING">Casting Company Portal</option>
                                 <option value="BRAND">Brand Promotions Portal</option>
                                 <option value="EVENT_MANAGEMENT">Event Management Portal</option>
                                 <option value="VENDOR">Vendors Management Portal</option>
-                                <option value="INVESTOR">Investors Portal</option>
                                 <option value="PRODUCTION_HOUSE">Production House Portal</option>
                             </select>
                         </div>
@@ -433,7 +429,7 @@
                 <div class="ew-page-header">
                     <div>
                         <h1>Portals Monitor</h1>
-                        <p class="ew-page-subtitle">Monitor live Events, Brand Promotions, Casting Productions, Vendors, and Professionals from a single unified workspace</p>
+                        <p class="ew-page-subtitle">Monitor live Events, Brand Promotions, Casting Company, Vendors, and Professionals from a single unified workspace</p>
                     </div>
                 </div>
                 <div class="ew-chip-row" id="adm-portal-monitor-chips" style="margin-bottom: 16px;">
@@ -453,7 +449,7 @@
                     <div id="adm-brands-box"></div>
                 </div>
                 <div class="ew-panel" data-pm-section="CASTING" style="margin-bottom: 16px;">
-                    <h2 class="ew-section-title">Casting Productions Monitoring</h2>
+                    <h2 class="ew-section-title">Casting Company Monitoring</h2>
                     <div id="adm-casting-box"></div>
                 </div>
                 <div class="ew-panel" data-pm-section="VENDORS" style="margin-bottom: 16px;">
@@ -602,7 +598,7 @@
                     </svg>
                     <span>Settings &amp; Security</span>
                 </button>
-                <button type="button" class="ew-nav-item" data-view="fundraising-requests">
+                <button type="button" class="ew-nav-item" data-view="fundraising-requests" style="display:none;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <rect x="2" y="5" width="20" height="14" rx="3" fill="#10b981"></rect>
                         <rect x="4.5" y="7.5" width="15" height="9" rx="1.5" fill="#059669"></rect>
@@ -613,7 +609,7 @@
                     <span>Fundraising Requests</span>
                     <span id="admin-fundraising-badge" class="ew-nav-badge">0</span>
                 </button>
-                <button type="button" class="ew-nav-item" data-view="fundraising-compliance">
+                <button type="button" class="ew-nav-item" data-view="fundraising-compliance" style="display:none;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"></path>
                         <path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -689,12 +685,11 @@
                     <select id="sub-plan-portal" class="ew-select" required>
                         <option value="ACTOR">Professionals</option>
                         <option value="INFLUENCER">Influencers &amp; Creators</option>
-                        <option value="CASTING">Casting Productions</option>
+                        <option value="CASTING">Casting Company</option>
                         <option value="PRODUCTION_HOUSE">Production Houses</option>
                         <option value="BRAND">Brand Promotions</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
                         <option value="VENDOR">Vendors Management</option>
-                        <option value="INVESTOR">Investors</option>
                     </select>
                 </div>
                 <div class="ew-field">
