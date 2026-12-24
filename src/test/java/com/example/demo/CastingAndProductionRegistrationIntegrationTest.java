@@ -112,14 +112,22 @@ class CastingAndProductionRegistrationIntegrationTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(javaMailSender, times(1)).send(captor.capture());
-        MimeMessage msg = captor.getValue();
-        msg.saveChanges();
-        String html = findPartContent(msg.getContent(), true);
-        if (html == null) html = findPartContent(msg.getContent(), false);
-        Matcher m = Pattern.compile(">(\\d{6})</div>").matcher(html != null ? html : "");
-        assertTrue(m.find(), "Expected 6-digit OTP in email HTML");
-        String otp = m.group(1);
+        verify(javaMailSender, atLeastOnce()).send(captor.capture());
+        String otp = null;
+        for (MimeMessage candidate : captor.getAllValues()) {
+            candidate.saveChanges();
+            var recipients = candidate.getAllRecipients();
+            boolean matchesRecipient = recipients != null && java.util.Arrays.stream(recipients)
+                    .anyMatch(a -> email.equalsIgnoreCase(String.valueOf(a)));
+            if (!matchesRecipient) continue;
+            String html = findPartContent(candidate.getContent(), true);
+            if (html == null) html = findPartContent(candidate.getContent(), false);
+            Matcher m = Pattern.compile(">(\\d{6})</div>").matcher(html != null ? html : "");
+            if (m.find()) {
+                otp = m.group(1);
+            }
+        }
+        assertNotNull(otp, "Expected 6-digit OTP in email HTML for " + email);
 
         mockMvc.perform(post("/api/auth/otp/verify")
                         .contentType(MediaType.APPLICATION_JSON)

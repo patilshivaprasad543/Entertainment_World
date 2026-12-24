@@ -1,7 +1,9 @@
 package com.example.demo;
 
 import com.example.demo.model.*;
+import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.repository.UserSubscriptionRepository;
 import com.example.demo.service.CategoryVendorService;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
@@ -25,6 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +45,8 @@ class ProductionHouseCoordinationAndSeparationTest {
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserAccountRepository userAccountRepository;
+    @Autowired private SubscriptionPlanRepository subscriptionPlanRepository;
+    @Autowired private UserSubscriptionRepository userSubscriptionRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
     @Autowired private PasswordService passwordService;
@@ -115,6 +120,25 @@ class ProductionHouseCoordinationAndSeparationTest {
                         .content("{\"email\":\"" + approvedPhEmail + "\",\"password\":\"Secret123!\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getRequest().getSession(false);
+
+        UserAccount phUser = userAccountRepository.findByEmailAndRole(approvedPhEmail, UserRole.PRODUCTION_HOUSE).orElseThrow();
+        SubscriptionPlan phPlan = subscriptionPlanRepository
+                .findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(UserRole.PRODUCTION_HOUSE)
+                .stream().findFirst().orElseThrow();
+        UserSubscription phSub = new UserSubscription();
+        phSub.setUser(phUser);
+        phSub.setPlan(phPlan);
+        phSub.setBillingCycle("MONTHLY");
+        phSub.setStatus("ACTIVE");
+        phSub.setStartDate(LocalDate.now());
+        phSub.setEndDate(LocalDate.now().plusDays(30));
+        phSub.setAmountPaid(BigDecimal.ZERO);
+        phSub.setTaxAmount(BigDecimal.ZERO);
+        phSub.setTotalPaid(BigDecimal.ZERO);
+        phSub.setPaymentReference("TEST-PH-SUB");
+        phSub.setInvoiceNumber("TEST-PH-SUB-" + phUser.getId());
+        phSub.setCreatedAt(LocalDateTime.now());
+        userSubscriptionRepository.save(phSub);
 
         // Create Production Project
         MvcResult phProjRes = mockMvc.perform(multipart("/api/production-house/projects")

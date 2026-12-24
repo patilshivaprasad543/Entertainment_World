@@ -126,6 +126,9 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(status().isOk());
 
         MockHttpSession phSession = loginAs(mockMvc, "/api/auth/production-house/login", email, "Pass@123");
+        UserAccount phUser = userAccountRepository.findByEmailAndRole(email.toLowerCase(java.util.Locale.ROOT), UserRole.PRODUCTION_HOUSE)
+                .orElseThrow();
+        ensureSubscribed(phUser);
 
         MvcResult projRes = mockMvc.perform(multipart("/api/production-house/projects")
                         .session(phSession)
