@@ -428,7 +428,7 @@ public class AIService {
                     + "Help with creating & managing live events, Razorpay audience pass sales, booking venues & talent, and pitching sponsorships to Brands. "
                     + "Include clickable tab links like `[Open Manage Events](#tab-manage-events)`, `[Open Client Enquiries](#tab-client-enquiries)`, `[Open Brand Sponsorships](#tab-sponsorship-opportunities)`, `[Open Payments](#tab-payments)`, `[Open Venues](#tab-venues)`, `[Open Professionals](#tab-professionals)`.";
             case "VENDOR" -> "Active Dashboard: Vendors Management (/dashboards/vendors.html). "
-                    + "Help with listing shooting venues, studios, lighting, sound & production gear, managing bookings & quotations, and pitching to Brand & Event shoots.";
+                    + "Help with listing shooting venues, studios, lighting, sound & production gear, and managing Event & Production bookings and quotations.";
             case "SERVICE_VENDOR" -> "Active Dashboard: Service Vendor (/dashboards/service-vendor.html). "
                     + "Help with listing production & event services, responding to service bookings, quotations, and Razorpay payouts.";
             case "INVESTOR" -> "Active Dashboard: Investors (/dashboards/investor.html). "

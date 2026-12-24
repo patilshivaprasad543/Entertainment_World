@@ -12,7 +12,10 @@
             || path.endsWith('/brand/dashboard')
             || path.endsWith('/brand/onboarding')) return 'BRAND';
         if (path.endsWith('/dashboards/investor.html')) return 'INVESTOR';
-        if (path.endsWith('/dashboards/casting.html') || path === '/dashboard.html') return 'CASTING';
+        if (path.endsWith('/dashboards/casting.html')
+            || path === '/dashboard.html'
+            || path === '/passes.html'
+            || path === '/company-status.html') return 'CASTING';
         if (path.endsWith('/dashboards/production-house.html')) return 'PRODUCTION_HOUSE';
         if (path.endsWith('/dashboards/admin.html') || path.endsWith('/admin/dashboard.html')) return 'ADMIN';
         if (path.endsWith('/dashboards/users.html')) return 'USER';

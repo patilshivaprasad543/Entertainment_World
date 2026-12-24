@@ -132,17 +132,17 @@
             ]
         },
         {
-            label: '🤝 Partners & Budget',
-            keywords: ['event', 'vendor', 'coordination', 'schedule', 'shooting', 'budget'],
-            reply: '**Production Partners, Scheduling & Budget:**\n'
-                + '1. **Event Coordination** — Coordinate premieres, launch events, venues & setups through Event Organizers.\n'
-                + '2. **Production Scheduling** — Plan shoot dates, call sheets & timelines.\n'
-                + '3. **Project Budget Mgmt** — Track production budgets and expenses.',
-            sec: 'event-coordination',
-            pageLabel: 'Event Coordination →',
+            label: '🤝 Talent & Production',
+            keywords: ['face request', 'contract', 'agreement', 'artist', 'schedule', 'budget'],
+            reply: '**Production House Requests & Studio Management:**\n'
+                + '1. **Production Face Requests** — Accept and fulfill face requests sent by Production Houses.\n'
+                + '2. **Artist Agreements** — Issue & track movie contracts and signatures.\n'
+                + '3. **My Actors & Payments** — Manage cast members and release actor payments.',
+            sec: 'face-requests',
+            pageLabel: 'Production Face Requests →',
             extraPages: [
-                { sec: 'production-schedule', label: 'Production Scheduling →' },
-                { sec: 'budget', label: 'Project Budget Mgmt →' }
+                { sec: 'contracts', label: 'Artist Agreements →' },
+                { sec: 'my-cast-actors', label: 'My Actors & Payments →' }
             ]
         },
         {
@@ -296,16 +296,12 @@
             ]
         },
         {
-            label: '📄 Quotations & Brands',
-            keywords: ['quot', 'price', 'estimate', 'brand', 'campaign', 'pitch'],
-            reply: '**Quotations & Brand Campaigns:**\n'
-                + '1. **Quotations** — Create, send, and track itemized price quotations and advance terms.\n'
-                + '2. **Brand Campaigns** — Discover open Brand & Event shoots and pitch your services directly.',
+            label: '📄 Quotations & Terms',
+            keywords: ['quot', 'price', 'estimate', 'advance', 'terms'],
+            reply: '**Quotations & Pricing Estimates:**\n'
+                + '1. **Quotations** — Create, send, and track itemized price quotations and advance terms for Event Organizers and Production requests.',
             view: 'unified-quotations',
-            pageLabel: 'Quotations →',
-            extraPages: [
-                { view: 'brand-campaigns', label: 'Brand Campaigns →' }
-            ]
+            pageLabel: 'Quotations →'
         },
         {
             label: '📦 Inventory & Team',
@@ -379,29 +375,29 @@
             ]
         },
         {
-            label: '🎭 Talent & Casting',
-            keywords: ['professional', 'talent', 'actor', 'singer', 'dancer', 'casting', 'studio', 'reel', 'hire', 'shortlist', 'compare'],
-            reply: '**Talent Search, Casting & Hiring:**\n'
+            label: '🎭 Talent & Production',
+            keywords: ['professional', 'talent', 'actor', 'singer', 'dancer', 'production', 'movie', 'coordination', 'hire', 'shortlist', 'compare'],
+            reply: '**Talent Search & Production House Coordination:**\n'
                 + '1. **Professional Search** — Discover & hire actors, singers, dancers, anchors, and performers.\n'
-                + '2. **Casting Studios & Reels** — Browse casting studios, watch reels, and send/track casting requests.\n'
+                + '2. **Production Requests** — Receive & coordinate shooting/event requests from verified Production Houses.\n'
                 + '3. **Hire & Responses** — Track talent hire requests, quotes, and confirmations.\n'
                 + '4. **Shortlist & Compare** — Compare shortlisted professionals side-by-side.',
             view: 'professionals',
             pageLabel: 'Professional Search →',
             extraPages: [
-                { view: 'casting-studios', label: 'Casting Studios →' },
+                { view: 'production-requests', label: 'Production Requests →' },
                 { view: 'prof-bookings', label: 'Hire & Responses →' },
                 { view: 'shortlist', label: 'Shortlist & Compare →' }
             ]
         },
         {
-            label: '📢 Brands & Team',
-            keywords: ['brand', 'sponsor', 'campaign', 'pitch', 'team', 'crew', 'staff'],
-            reply: '**Brand Sponsorships & Event Team Builder:**\n'
-                + '1. **Brand Campaigns** — Pitch event sponsorships to Brands and browse open brand campaigns.\n'
+            label: '📢 Sponsorships & Team',
+            keywords: ['sponsor', 'sponsorship', 'brand', 'collaborate', 'team', 'crew', 'staff'],
+            reply: '**Sponsorship Opportunities & Event Team Builder:**\n'
+                + '1. **Sponsorship Opportunities** — Publish 4-tier event sponsorships for Brands and manage Collaborate requests.\n'
                 + '2. **Event Team Builder** — Add crew & staff roles, set charges, and track team status.',
-            view: 'brand-campaigns',
-            pageLabel: 'Brand Campaigns →',
+            view: 'sponsorship-opportunities',
+            pageLabel: 'Sponsorship Opportunities →',
             extraPages: [
                 { view: 'team-builder', label: 'Event Team Builder →' }
             ]
@@ -1111,7 +1107,7 @@
             if (isProfessionalDashboard()) return { title: 'Professional Support Bot', status: 'Online \u2022 Talent Assistant', welcome: 'Hi! Welcome to <strong>Professional Dashboard Support</strong>. Choose a guide below or ask about adding photos &amp; reels, connecting with casting/brand companies &amp; actors, movie contracts, or subscriptions:' };
             if (isEventDashboard()) return { title: 'Event Management Bot', status: 'Online \u2022 Event Assistant', welcome: 'Hi! Welcome to <strong>Event Management Bot</strong>. Pick a module group below or ask about Events, Venues, Service Vendors, Talent, Casting, Brands, Team, Budget, Schedule, Payments, Reports, or Subscription:' };
             if (isServiceVendorDashboard()) return { title: 'Service Vendor Bot', status: 'Online \u2022 Service Vendor Assistant', welcome: 'Hi! Welcome to <strong>Service Vendor Dashboard</strong>. Ask me about listing production &amp; event services, managing bookings, quotations, or payouts:' };
-            if (isVendorDashboard()) return { title: 'Vendor Support Bot', status: 'Online \u2022 Vendor Assistant', welcome: 'Hi! Welcome to <strong>Vendor Support Bot</strong>. Pick a module group below or ask about Listings, Business Profile, Locations, Bookings, Availability, Quotations, Brand Campaigns, Inventory, Team, Payments, Reviews, Analytics, or Subscription:' };
+            if (isVendorDashboard()) return { title: 'Vendor Support Bot', status: 'Online \u2022 Vendor Assistant', welcome: 'Hi! Welcome to <strong>Vendor Support Bot</strong>. Pick a module group below or ask about Listings, Business Profile, Locations, Bookings, Availability, Quotations, Inventory, Team, Payments, Reviews, Analytics, or Subscription:' };
             if (isInvestorDashboard()) return { title: 'Investor Desk Bot', status: 'Online \u2022 Investor Assistant', welcome: 'Hi! Welcome to <strong>Investor Desk Bot</strong>. Pick a module below or ask about Requests &amp; Inbox, Project Marketplace, Deal Pipeline, Tranche Tracker, ROI Analytics, Team Access, Investment Models (Equity, Revenue Share, Co-Production, Debt), or Plans:' };
             if (isCastingDashboard()) return { title: 'Casting Studio Bot', status: 'Online \u2022 Casting Assistant', welcome: 'Hi! Welcome to <strong>Casting Studio Bot</strong>. Pick a module group below or ask about Movie Projects, Applications, Auditions, Shortlisting, Talent Search, Artist Agreements, Actors &amp; Payments, Event/Vendor Coordination, Scheduling, Budget, Investors, Movie Promotions, Reels Showcase, Comms, Team, Reports, or Packages:' };
             if (isAdminDashboard()) return { title: 'Admin Control AI', status: 'Online \u2022 Admin Assistant', welcome: 'Hi! Welcome to <strong>Admin Dashboard</strong>. Ask me about account verifications, portal approvals, announcements, commissions, or enquiries &amp; support:' };
@@ -1186,7 +1182,6 @@
                     { label: '🏢 Listings', prompt: 'How do I add and manage Venue or Service listings?' },
                     { label: '📅 Bookings', prompt: 'How do I manage incoming Booking Requests and Availability?' },
                     { label: '📄 Quotes', prompt: 'How do I send Quotations and Invoices?' },
-                    { label: '📣 Campaigns', prompt: 'How do I pitch to Brand Campaigns?' },
                     { label: '💰 Payments', prompt: 'How do Razorpay Vendor payouts work?' },
                     { label: '⭐ Reviews', prompt: 'Where can I view my Ratings and Reviews?' }
                 ];

@@ -359,10 +359,10 @@ class CastingToProfessionalEndToEndTest {
             );
             assertEquals(200, vendorLogin.statusCode(), "Vendor login failed: " + vendorLogin.body());
 
-            // 6. Actor, Influencer, and Event Management dashboards see Casting Company profile, movies/reels, and open requirements;
-            // Vendor access to Casting Studios showcase is intentionally blocked (403).
+            // 6. Actor and Influencer dashboards see Casting Company profile, movies/reels, and open requirements;
+            // Vendor and Event Management access to Casting Studios showcase is intentionally blocked (403).
             String companyId = String.valueOf(company.getId());
-            for (HttpClient client : List.of(actorClient, infClient, eventClient)) {
+            for (HttpClient client : List.of(actorClient, infClient)) {
                 HttpResponse<String> studiosRes = client.send(
                         HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios"))).GET().build(),
                         HttpResponse.BodyHandlers.ofString()
@@ -379,11 +379,19 @@ class CastingToProfessionalEndToEndTest {
                 assertEquals(200, detailRes.statusCode());
                 assertTrue(detailRes.body().contains(movieTitle), "Movie/reel missing in studio detail view: " + detailRes.body());
             }
-            HttpResponse<String> vendorStudiosRes = vendorClient.send(
-                    HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios"))).GET().build(),
-                    HttpResponse.BodyHandlers.ofString()
-            );
-            assertEquals(403, vendorStudiosRes.statusCode(), "Vendor must be blocked from Casting Studios showcase");
+            for (HttpClient blockedClient : List.of(vendorClient, eventClient)) {
+                HttpResponse<String> blockedListRes = blockedClient.send(
+                        HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios"))).GET().build(),
+                        HttpResponse.BodyHandlers.ofString()
+                );
+                assertEquals(403, blockedListRes.statusCode(), "Vendor and Event Management must be blocked from Casting Studios showcase");
+
+                HttpResponse<String> blockedDetailRes = blockedClient.send(
+                        HttpRequest.newBuilder(URI.create(url("/api/workflow/casting-studios/" + companyId))).GET().build(),
+                        HttpResponse.BodyHandlers.ofString()
+                );
+                assertEquals(403, blockedDetailRes.statusCode(), "Vendor and Event Management must be blocked from Casting Studio profile");
+            }
 
             // 7. Casting Company removes the Movie / Reel and detail endpoint reflects removal
             HttpResponse<String> deleteReelRes = castingClient.send(

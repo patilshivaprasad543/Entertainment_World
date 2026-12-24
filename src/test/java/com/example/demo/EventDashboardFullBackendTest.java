@@ -124,7 +124,7 @@ class EventDashboardFullBackendTest {
                 "/api/organizer/subscription",
                 "/api/organizer/team-accounts",
                 "/api/organizer/notifications",
-                "/api/organizer/casting-requests",
+                "/api/organizer/production-requests",
                 "/api/organizer/client-enquiries",
                 "/api/organizer/events/opportunities",
                 "/api/organizer/events/professionals/discover",
@@ -135,6 +135,10 @@ class EventDashboardFullBackendTest {
             mockMvc.perform(get(path).session(session))
                     .andExpect(status().isOk());
         }
+        mockMvc.perform(get("/api/organizer/casting-requests").session(session))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/casting-studios").session(session))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -749,16 +753,38 @@ class EventDashboardFullBackendTest {
         camp = brandCampaignRepository.save(camp);
 
         MockHttpSession orgSession = loginAs(mockMvc, "/api/auth/events/login", "test.events@ew.com", "events123", "EVENT_MANAGEMENT");
+        // Brand Campaigns workflow is removed for Event Management (Sponsorship Opportunities remains active on /api/sponsorships)
         mockMvc.perform(get("/api/workflow/brand-campaigns")
                         .param("q", "Summer Fizz")
                         .param("location", "Mumbai")
                         .session(orgSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"portfolioUrl\":\"https://ew.in/org\",\"quoteInr\":45000,\"pitchMessage\":\"Promote at our concert\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/brand-campaigns/my-pitches").session(orgSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/brand-companies").param("q", bp.getBrandName()).session(orgSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/workflow/brand-companies/" + bp.getId() + "/request").session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"VIP Lounge Sponsorship\",\"quoteInr\":30000,\"pitchMessage\":\"Promote at VIP lounge\"}"))
+                .andExpect(status().isForbidden());
+
+        // Professionals / Actors remain able to browse & pitch Brand Campaigns
+        ensureApprovedUser("Test Actor", "test.actor.bc@ew.com", "actor123", UserRole.ACTOR);
+        MockHttpSession actorSession = loginAs(mockMvc, "/api/auth/actors/login", "test.actor.bc@ew.com", "actor123", "ACTOR");
+        mockMvc.perform(get("/api/workflow/brand-campaigns")
+                        .param("q", "Summer Fizz")
+                        .param("location", "Mumbai")
+                        .session(actorSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Summer Fizz Launch"));
 
-        MvcResult pitchRes = mockMvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(orgSession)
+        MvcResult pitchRes = mockMvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(actorSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"portfolioUrl\":\"https://ew.in/org\",\"quoteInr\":45000,\"pitchMessage\":\"Promote at our concert\"}"))
+                        .content("{\"portfolioUrl\":\"https://ew.in/actor\",\"quoteInr\":45000,\"pitchMessage\":\"Promote on reels\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         Long pitchId = Long.valueOf(String.valueOf(readMap(pitchRes).get("pitchId")));
@@ -770,7 +796,7 @@ class EventDashboardFullBackendTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
 
-        MvcResult myPitchesRes = mockMvc.perform(get("/api/workflow/brand-campaigns/my-pitches").session(orgSession))
+        MvcResult myPitchesRes = mockMvc.perform(get("/api/workflow/brand-campaigns/my-pitches").session(actorSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("ACCEPTED"))
                 .andExpect(jsonPath("$[0].contract.agreedAmount").value(45000))
@@ -782,19 +808,8 @@ class EventDashboardFullBackendTest {
         Map<String, Object> contractMap = (Map<String, Object>) myPitches.get(0).get("contract");
         Long contractId = Long.valueOf(String.valueOf(contractMap.get("id")));
 
-        mockMvc.perform(post("/api/workflow/brand-campaigns/contracts/" + contractId + "/sign").session(orgSession))
+        mockMvc.perform(post("/api/workflow/brand-campaigns/contracts/" + contractId + "/sign").session(actorSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contractStatus").value("ACCEPTED"));
-
-        // Registered Brand Companies list & direct request
-        mockMvc.perform(get("/api/workflow/brand-companies").param("q", bp.getBrandName()).session(orgSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].brandId").value(bp.getId()));
-
-        mockMvc.perform(post("/api/workflow/brand-companies/" + bp.getId() + "/request").session(orgSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"VIP Lounge Sponsorship\",\"quoteInr\":30000,\"pitchMessage\":\"Promote at VIP lounge\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true));
     }
 }

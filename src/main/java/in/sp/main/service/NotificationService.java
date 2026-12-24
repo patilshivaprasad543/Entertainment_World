@@ -55,10 +55,12 @@ public class NotificationService {
     }
 
     public void notifyCompany(Long companyId, String recipientEmail, String title, String message) {
+        String safeTitle = title == null ? "Studio Update" : (title.length() > 175 ? title.substring(0, 175) : title);
+        String safeMessage = message == null ? "" : (message.length() > 495 ? message.substring(0, 495) : message);
         CompanyNotification n = new CompanyNotification();
         n.setCompanyId(companyId);
-        n.setTitle(title);
-        n.setMessage(message);
+        n.setTitle(safeTitle);
+        n.setMessage(safeMessage);
         n.setReadFlag(false);
         notificationRepo.save(n);
 

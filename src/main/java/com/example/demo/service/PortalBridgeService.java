@@ -225,20 +225,20 @@ public class PortalBridgeService {
 
     @Transactional
     public UserAccount syncUserAccountFromCastingCompany(CastingCompany company, String rawPassword) {
-        String email = normalizeEmail(company.getCompanyEmail());
+        String email = truncate(normalizeEmail(company.getCompanyEmail()), 255);
         UserAccount user = userAccountRepository.findByEmailAndRole(email, UserRole.CASTING)
                 .orElseGet(() -> {
                     String pwd = (rawPassword != null && !rawPassword.isBlank()) ? rawPassword : UUID.randomUUID().toString();
-                    return new UserAccount(company.getRepresentativeName(), email, pwd, UserRole.CASTING);
+                    return new UserAccount(truncate(nonBlank(company.getRepresentativeName(), "Casting Studio"), 255), email, pwd, UserRole.CASTING);
                 });
-        user.setFullName(nonBlank(company.getRepresentativeName(), user.getFullName()));
-        user.setOrganizationName(company.getCompanyName());
-        user.setPhone(company.getContactNumber());
-        user.setCity(company.getCity());
-        user.setPortfolioOrBio(company.getCompanyDescription());
+        user.setFullName(truncate(nonBlank(company.getRepresentativeName(), user.getFullName()), 255));
+        user.setOrganizationName(truncate(company.getCompanyName(), 150));
+        user.setPhone(truncate(company.getContactNumber(), 30));
+        user.setCity(truncate(company.getCity(), 80));
+        user.setPortfolioOrBio(truncate(company.getCompanyDescription(), 500));
         if (user.getDocumentType() == null) user.setDocumentType("Company KYC");
         if (user.getDocumentNumber() == null) {
-            user.setDocumentNumber(nonBlank(company.getGstNumber(), nonBlank(company.getPanNumber(), "KYC-" + company.getId())));
+            user.setDocumentNumber(truncate(nonBlank(company.getGstNumber(), nonBlank(company.getPanNumber(), "KYC-" + company.getId())), 100));
         }
         if ("Approved".equalsIgnoreCase(company.getAccountStatus())) {
             user.setVerificationStatus(VerificationStatus.APPROVED);
@@ -249,6 +249,12 @@ public class PortalBridgeService {
         }
         user.setSuspended("Suspended".equalsIgnoreCase(company.getAccountSuspension()));
         return userAccountRepository.save(user);
+    }
+
+    private static String truncate(String val, int maxLen) {
+        if (val == null) return null;
+        String trimmed = val.trim();
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
     }
 
     @Transactional

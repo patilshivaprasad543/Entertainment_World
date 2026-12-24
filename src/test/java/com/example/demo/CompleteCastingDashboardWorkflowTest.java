@@ -350,94 +350,21 @@ class CompleteCastingDashboardWorkflowTest {
                 .andReturn();
         assertTrue(pdfRes.getResponse().getContentAsByteArray().length > 100);
 
-        // 5. Event Manager Coordination -> Event Manager Accepts & Messages -> Vendor Search & Enquiry
+        // 5. Casting -> Event Coordination & Casting -> Vendor Coordination are both blocked (403); Event Management handles Production House coordination & Vendor enquiries
         mockMvc.perform(get("/api/dashboard/event-coordination/managers").session(castSession).param("city", "Bengaluru"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.userId==" + eventMgr.getId() + ")].fullName").value("Events Lead " + suffix));
+                .andExpect(status().isForbidden());
 
-        MvcResult coordRes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + movieId + ",\"eventManagerUserId\":" + eventMgr.getId() + ",\"serviceCategory\":\"SHOOTING_ARRANGEMENT\",\"requestDetails\":\"Arrange 10-day Bengaluru metro shoot permissions\",\"shootingDates\":\"2026-12-10 to 2026-12-20\",\"proposedBudget\":250000}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING"))
-                .andReturn();
-        Long coordReqId = objectMapper.readTree(coordRes.getResponse().getContentAsString()).get("id").asLong();
+                        .content("{\"projectId\":" + movieId + ",\"eventManagerUserId\":" + eventMgr.getId() + ",\"serviceCategory\":\"SHOOTING_ARRANGEMENT\",\"requestDetails\":\"Blocked\"}"))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/organizer/casting-requests").session(evtSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + coordReqId + ")].status").value("PENDING"));
+                .andExpect(status().isForbidden());
 
-        // Direct accept before quote & advance payment must be rejected
-        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/respond")
-                        .session(evtSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"action\":\"ACCEPTED\",\"responseNote\":\"Dates locked\"}"))
-                .andExpect(status().isBadRequest());
-
-        // Event Manager sends quote with required advance payment
-        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/quote")
-                        .session(evtSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quotedAmount\":200000,\"taxAmount\":36000,\"advanceAmount\":50000,\"notes\":\"50k advance required to lock dates\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("QUOTED"))
-                .andExpect(jsonPath("$.quoteStatus").value("SENT"))
-                .andExpect(jsonPath("$.grandTotal").value(236000))
-                .andExpect(jsonPath("$.advanceAmount").value(50000));
-
-        // Event Manager creates coordination contract and Casting Company signs it
-        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/contract")
-                        .session(evtSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contractStatus").value("SENT"));
-
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/contract/sign")
-                        .session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contractSigned").value(true));
-
-        // Casting Company pays advance -> automatically accepts the request
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"advancePaidAmount\":50000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_01\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.quoteStatus").value("ACCEPTED"))
-                .andExpect(jsonPath("$.paymentStatus").value("PARTIALLY_PAID"))
-                .andExpect(jsonPath("$.paidAmount").value(50000));
-
-        // Casting Company cannot mark COMPLETED before paying full balance
-        mockMvc.perform(patch("/api/dashboard/event-coordination/requests/" + coordReqId + "/status")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"COMPLETED\"}"))
-                .andExpect(status().isBadRequest());
-
-        // Pay remaining balance -> PAID, then Casting Company can mark COMPLETED
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + coordReqId + "/pay-advance")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"advancePaidAmount\":186000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_test_evt_02\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paymentStatus").value("PAID"))
-                .andExpect(jsonPath("$.balanceAmount").value(0));
-
-        mockMvc.perform(patch("/api/dashboard/event-coordination/requests/" + coordReqId + "/status")
-                        .session(castSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"COMPLETED\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("COMPLETED"));
-
-        mockMvc.perform(post("/api/organizer/casting-requests/" + coordReqId + "/messages")
-                        .session(evtSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"messageText\":\"Call sheet draft shared.\"}"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/workflow/casting-studios").session(evtSession))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/dashboard/vendor-coordination/vendors").session(castSession).param("category", "Lighting"))
                 .andExpect(status().isForbidden());
@@ -499,10 +426,9 @@ class CompleteCastingDashboardWorkflowTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.category").value("Camera & Lighting"));
 
-        // Verify GET endpoints initialize lazy CastingProject associations cleanly under open-in-view=false
+        // Verify Casting -> Event Coordination stays blocked (403) while other GET endpoints initialize cleanly under open-in-view=false
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + coordReqId + ")].projectId").value(movieId.intValue()));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/dashboard/production/schedule").session(castSession))
                 .andExpect(status().isOk())
@@ -527,7 +453,13 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(post("/api/dashboard/comms/threads/" + eventMgr.getId())
                         .session(castSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + movieId + ",\"messageText\":\"Please confirm generator backup.\"}"))
+                        .content("{\"projectId\":" + movieId + ",\"messageText\":\"Blocked without event coordination workflow.\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/dashboard/comms/threads/" + artistUser.getId())
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + movieId + ",\"messageText\":\"Please confirm audition slot.\"}"))
                 .andExpect(status().isOk());
 
         MvcResult ovRes = mockMvc.perform(get("/api/dashboard/overview").session(castSession))
@@ -990,14 +922,14 @@ class CompleteCastingDashboardWorkflowTest {
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
                 .andExpect(status().isForbidden());
 
-        // Grant EVENT_MODULE and INVESTOR_MODULE -> Event opens while Casting Company Investor routes remain 403 Forbidden (moved to Production House)
+        // Even with EVENT_MODULE / INVESTOR_MODULE granted, Casting Company Event Coordination and Investor routes remain 403 Forbidden (Production House only)
         mockMvc.perform(put("/api/dashboard/ops/team/" + memberId)
                         .session(companySession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissionsJson\":\"VIEW_APPLICATIONS,EVENT_MODULE,INVESTOR_MODULE\"}"))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(memberSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/dashboard/investments/investors").session(memberSession))
                 .andExpect(status().isForbidden());
 

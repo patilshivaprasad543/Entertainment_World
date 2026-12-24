@@ -2270,11 +2270,11 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
         <div id="dhCampaignBanner" style="margin-top:16px;padding-top:16px;border-top:1px solid #f3f4f6;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px"></div>
     </div>
 
-    <!-- Applicant Inbox (Incoming Pitches from Professionals, Vendors & Event Managers) -->
+    <!-- Applicant Inbox (Incoming Pitches from Professionals & Creators) -->
     <div style="margin-top:30px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
         <div>
             <h2 style="margin:0;font-size:20px">Applicant Inbox</h2>
-            <div class="muted" style="font-size:13px">Incoming pitches and quotes from Professionals, Vendors, and Event Managers.</div>
+            <div class="muted" style="font-size:13px">Incoming pitches and quotes from verified Professionals and Creators.</div>
         </div>
         <button id="dhRefreshPitchesBtn" class="button secondary" type="button" style="padding:8px 14px;font-size:12.5px">Refresh Inbox</button>
     </div>
@@ -7001,7 +7001,7 @@ async function loadApplicantInbox() {
     try {
         const items = await api('/pitches');
         if (!items.length) {
-            box.innerHTML = '<div class="empty">No pitches received yet. Professionals, Vendors, and Event Managers can Apply / Pitch from their dashboards.</div>';
+            box.innerHTML = '<div class="empty">No pitches received yet. Verified Professionals and Creators can Apply / Pitch from their dashboards.</div>';
             return;
         }
         box.innerHTML = items.map(p => `

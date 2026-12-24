@@ -122,7 +122,8 @@ class VendorDashboardAllButtonsTest {
         mvc.perform(get("/api/vendor/multi/analytics").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/vendor/tours-360").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/category-vendors/services").session(session)).andExpect(status().isOk());
-        mvc.perform(get("/api/workflow/brand-campaigns").session(session)).andExpect(status().isOk());
+        // Brand Campaigns workflow is removed from Vendor Dashboard (403 Forbidden)
+        mvc.perform(get("/api/workflow/brand-campaigns").session(session)).andExpect(status().isForbidden());
 
         // 2. Save Venue
         MvcResult venueRes = mvc.perform(post("/api/vendor/venues").session(session)
@@ -457,7 +458,7 @@ class VendorDashboardAllButtonsTest {
                         .content(mapper.writeValueAsString(Map.of("message", "Audition schedule attached"))))
                 .andExpect(status().isCreated());
 
-        // 5. BRANDS DASHBOARD <-> VENDOR DASHBOARD
+        // 5. BRANDS DASHBOARD <-> VENDOR DASHBOARD (Brand Campaigns workflow disconnected for Vendor)
         MockHttpSession brandSession = createAndLoginRole(mvc, UserRole.BRAND, "/api/auth/brands/login",
                 "brand.xmod." + suffix + "@example.com", "Brand X", encodedPass);
         UserAccount brandAcc = userAccountRepository.findByEmailAndRole("brand.xmod." + suffix + "@example.com", UserRole.BRAND).orElseThrow();
@@ -477,23 +478,19 @@ class VendorDashboardAllButtonsTest {
         camp.setStatus("ACTIVE");
         camp = campaignRepository.save(camp);
 
-        MvcResult pitchRes = mvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(vendorSession)
+        mvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(vendorSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of(
                                 "quoteInr", 25000,
                                 "pitchMessage", "We can provide stage and AV"
                         ))))
-                .andExpect(status().isOk())
-                .andReturn();
-        long pitchId = mapper.readTree(pitchRes.getResponse().getContentAsString()).get("pitchId").asLong();
-
-        // Duplicate pitch blocked with 409 Conflict + My Submitted Pitches endpoint
-        mvc.perform(post("/api/workflow/brand-campaigns/" + camp.getId() + "/pitch").session(vendorSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("quoteInr", 25000, "pitchMessage", "Dup"))))
-                .andExpect(status().isConflict());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/workflow/brand-campaigns/my-pitches").session(vendorSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/workflow/brand-companies/" + bp.getId() + "/request").session(vendorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("title", "Vendor Brand Request", "quoteInr", 15000))))
+                .andExpect(status().isForbidden());
 
         // Shared Platform Hub connection + chat check
         mvc.perform(get("/api/platform/directory").session(vendorSession))
@@ -516,13 +513,6 @@ class VendorDashboardAllButtonsTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/platform/chat/" + brandAcc.getId()).session(vendorSession))
                 .andExpect(status().isOk());
-
-        // Brand shortlists pitch -> Vendor receives notification
-        mvc.perform(patch("/api/v1/brand/" + bp.getId() + "/pitches/" + pitchId + "/status").session(brandSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("status", "SHORTLISTED"))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SHORTLISTED"));
 
         // 6. ADMIN DASHBOARD <-> VENDOR DASHBOARD
         MockHttpSession adminSession = createAndLoginRole(mvc, UserRole.ADMIN, "/api/auth/admin/login",
@@ -548,13 +538,11 @@ class VendorDashboardAllButtonsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.suspended").value(false));
 
-        // Verify Vendor Notifications include brand shortlist & admin moderation
+        // Verify Vendor Notifications include admin moderation
         MvcResult notifRes = mvc.perform(get("/api/vendor/notifications").session(vendorSession))
                 .andExpect(status().isOk())
                 .andReturn();
         String notifBody = notifRes.getResponse().getContentAsString();
-        assertTrue(notifBody.contains("BRAND_PITCH_SHORTLISTED") || notifBody.contains("Brand Pitch SHORTLISTED"),
-                "Expected Brand shortlist notification in vendor notifications: " + notifBody);
         assertTrue(notifBody.contains("ACCOUNT_REACTIVATED") || notifBody.contains("Account Reactivated"),
                 "Expected Admin reactivation notification in vendor notifications: " + notifBody);
     }

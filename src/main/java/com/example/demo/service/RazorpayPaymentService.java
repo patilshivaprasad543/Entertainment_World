@@ -84,6 +84,10 @@ public class RazorpayPaymentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FaceRequestPaymentGatewayCallback faceRequestPaymentCallback;
 
+    @org.springframework.context.annotation.Lazy
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CastingPortalBridgeService castingPortalBridgeService;
+
     public RazorpayPaymentService(
             Environment environment,
             RazorpayGatewayClient gatewayClient,
@@ -175,7 +179,10 @@ public class RazorpayPaymentService {
         BigDecimal authoritativeInr = resolveAuthoritativeAmount(payer, moduleType, metadata, requestedAmount);
 
         if (authoritativeInr == null || authoritativeInr.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero INR.");
+            String zeroMsg = ("CASTING_PASS".equalsIgnoreCase(moduleType) || "SUBSCRIPTION".equalsIgnoreCase(moduleType))
+                    ? "Free plan requires ₹0 payment and can be activated directly without Razorpay."
+                    : "Payment amount must be greater than zero INR.";
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, zeroMsg);
         }
 
         long amountPaise = Math.round(authoritativeInr.doubleValue() * 100.0);
@@ -1272,12 +1279,26 @@ public class RazorpayPaymentService {
                 && (user == null || user.getRole() != UserRole.PRODUCTION_HOUSE)) {
             user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
         }
+        boolean isCastingModule = "CASTING_PASS".equalsIgnoreCase(moduleType)
+                || "MOVIE_PROMO_ESCROW".equalsIgnoreCase(moduleType)
+                || "MOVIE_PROMO_BOOST".equalsIgnoreCase(moduleType);
+        HttpSession session = request.getSession(false);
+        if (isCastingModule && (user == null || user.getRole() != UserRole.CASTING)) {
+            Object castingUidObj = session != null
+                    ? session.getAttribute(SessionAuthService.SESSION_ROLE_PREFIX + UserRole.CASTING.name())
+                    : null;
+            UserAccount castingUser = castingUidObj instanceof Number cidNum
+                    ? userAccountRepository.findById(cidNum.longValue())
+                            .filter(u -> u.getRole() == UserRole.CASTING && !u.isSuspended())
+                            .orElse(null)
+                    : null;
+            user = castingUser;
+        }
         CastingCompany company = null;
 
-        HttpSession session = request.getSession(false);
         List<UserRole> hintRoles = sessionAuthService.resolvePortalHintRoles(request);
         if (session != null && (user == null || user.getRole() == UserRole.CASTING)
-                && (hintRoles.isEmpty() || hintRoles.contains(UserRole.CASTING))) {
+                && (isCastingModule || hintRoles.isEmpty() || hintRoles.contains(UserRole.CASTING))) {
             Object roleAttr = session.getAttribute(SessionAuthHelper.SESSION_ROLE);
             Object idAttr = session.getAttribute(SessionAuthHelper.SESSION_USER_ID);
             if (SessionAuthHelper.ROLE_COMPANY.equals(roleAttr) && idAttr instanceof Number cidNum) {
@@ -1315,7 +1336,11 @@ public class RazorpayPaymentService {
     private CastingCompany resolveCastingCompany(PayerIdentity payer) {
         if (payer.company() != null) return payer.company();
         if (payer.user() != null && payer.user().getEmail() != null) {
-            return castingCompanyRepository.findByCompanyEmailIgnoreCase(payer.user().getEmail()).orElse(null);
+            CastingCompany found = castingCompanyRepository.findByCompanyEmailIgnoreCase(payer.user().getEmail()).orElse(null);
+            if (found != null) return found;
+            if (payer.user().getRole() == UserRole.CASTING && castingPortalBridgeService != null) {
+                return castingPortalBridgeService.resolveOrCreateCastingCompany(payer.user());
+            }
         }
         return null;
     }

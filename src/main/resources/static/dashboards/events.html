@@ -144,14 +144,6 @@
                             </svg>
                             <span class="nav-item-label">Hire &amp; Responses</span><span id="org-prof-resp-badge" class="badge-count" hidden>0</span>
                         </button>
-                        <button type="button" class="nav-item" data-view="casting-studios">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
-                                <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
-                                <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
-                            </svg>
-                            <span class="nav-item-label">Casting Studios &amp; Reels</span>
-                        </button>
                         <button type="button" class="nav-item" data-view="production-requests">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <rect x="2" y="4" width="20" height="16" rx="3" fill="#0f766e"></rect>
@@ -159,13 +151,6 @@
                                 <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
                             </svg>
                             <span class="nav-item-label">Production Requests</span><span id="org-prod-req-badge" class="badge-count" hidden>0</span>
-                        </button>
-                        <button type="button" class="nav-item" data-view="brand-campaigns">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
-                                <circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle>
-                            </svg>
-                            <span class="nav-item-label">Brand Campaigns</span>
                         </button>
                         <button type="button" class="nav-item" data-view="sponsorship-opportunities">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -302,7 +287,6 @@
                     <div class="kpi-card"><span>Confirmed Prof Bookings</span><strong id="k-conf-prof">0</strong></div>
                     <div class="kpi-card"><span>Pending Venue Enquiries</span><strong id="k-pend-ven">0</strong></div>
                     <div class="kpi-card"><span>Confirmed Venue Bookings</span><strong id="k-conf-ven">0</strong></div>
-                    <div class="kpi-card"><span>Casting Requests</span><strong id="k-casting-reqs">0</strong></div>
                     <div class="kpi-card"><span>Production Requests</span><strong id="k-prod-reqs">0</strong></div>
                     <div class="kpi-card"><span>Brand Sponsorships</span><strong id="k-brand-collabs">0</strong></div>
                     <div class="kpi-card"><span>Total Event Budget</span><strong id="k-budget">₹0</strong></div>
@@ -312,7 +296,7 @@
                     <article class="panel-card" style="margin-bottom:0;"><div class="panel-header"><h3>Pending Professional Requests</h3></div><div id="ov-requests"></div></article>
                     <article class="panel-card" style="margin-bottom:0;"><div class="panel-header"><h3>Upcoming Schedule</h3></div><div id="ov-schedule"></div></article>
                     <article class="panel-card" style="margin-bottom:0;"><div class="panel-header"><h3>Recent Payments</h3></div><div id="ov-payments"></div></article>
-                    <article class="panel-card" style="margin-bottom:0;grid-column:1/-1;"><div class="panel-header"><h3>Casting Studios, Movies &amp; Open Requirements</h3><button type="button" class="btn-sm btn-secondary" data-jump="casting-studios">View All Studios</button></div><div id="ov-casting-studios"></div></article>
+                    <article class="panel-card" style="margin-bottom:0;grid-column:1/-1;"><div class="panel-header"><h3>Production Companies &amp; Open Projects</h3><button type="button" class="btn-sm btn-secondary" data-jump="production-requests">View All Production Houses</button></div><div id="ov-prod-companies"></div></article>
                 </div>
             </section>
 
@@ -647,27 +631,6 @@
                 </div>
             </section>
 
-            <!-- 10B. CASTING STUDIOS & MOVIES -->
-            <section id="view-casting-studios" class="view-section" hidden>
-                <div class="panel-card" style="margin-bottom:1.25rem;">
-                    <div class="panel-header">
-                        <div><h2>Casting Studio Production Requests</h2><span class="brand-subtitle">Incoming shooting, venue &amp; meeting coordination requests from Casting Companies</span></div>
-                        <button type="button" id="org-casting-req-refresh" class="btn-sm btn-secondary">Refresh Requests</button>
-                    </div>
-                    <div id="org-casting-requests-list"></div>
-                </div>
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <div><h2>Casting Studios, Movies &amp; Open Requirements</h2><span class="brand-subtitle">Browse casting company profiles, uploaded movies/reels, and active casting requirements</span></div>
-                        <button type="button" id="org-studio-refresh" class="btn-sm btn-secondary">Refresh</button>
-                    </div>
-                    <div class="btn-row" style="margin-bottom:1rem;">
-                        <input type="search" id="org-studio-search" placeholder="Search casting studio, city, movie, reel, or casting requirement..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #d6d0c4;">
-                    </div>
-                    <div id="org-casting-studios-list"></div>
-                </div>
-            </section>
-
             <!-- 10C. PRODUCTION COMPANY REQUESTS -->
             <section id="view-production-requests" class="view-section" hidden>
                 <div class="panel-card" style="margin-bottom:1.25rem;">
@@ -686,15 +649,6 @@
                         <input type="search" id="org-prod-co-search" placeholder="Search production company, city, project, or showreel..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #d6d0c4;">
                     </div>
                     <div id="org-prod-companies-list"></div>
-                </div>
-            </section>
-
-            <!-- 10C. BRAND CAMPAIGNS & SPONSORSHIPS -->
-            <section id="view-brand-campaigns" class="view-section" hidden>
-                <div id="brand-pitch-root"></div>
-                <div class="panel-card" style="margin-top:18px;">
-                    <div class="panel-header"><div><h2 style="margin:0;">Brand Promotional Videos &amp; Follow Network</h2><span class="brand-subtitle">Watch Brand Promotional Videos and click + Follow to receive instant updates.</span></div></div>
-                    <div id="org-brand-videos-showcase" style="margin-top:12px;"></div>
                 </div>
             </section>
 
@@ -813,11 +767,9 @@
     <script src="/js/subscription-widget.js?v=6"></script>
     <script src="/js/casting-showcase-widget.js?v=4"></script>
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
-    <script src="/js/events-dashboard.js?v=48"></script>
+    <script src="/js/events-dashboard.js?v=49"></script>
     <script src="/js/events-sponsorships.js?v=2"></script>
-    <script src="/js/brand-pitch-bridge.js?v=8"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>
-    <script src="/js/brand-follow-network.js?v=1"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>
     <script src="/js/ai-chatbot.js"></script>
 <script id="ew-events-confetti-js">

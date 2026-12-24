@@ -216,7 +216,7 @@
             if (/audition|self-tape|reschedule/.test(blob)) return { type: 'casting', value: 'auditions' };
             if (/contract|agreement|offer/.test(blob)) return { type: 'casting', value: 'contracts' };
             if (/shoot|schedule/.test(blob)) return { type: 'casting', value: 'schedule' };
-            if (/plan|subscription|pass|billing/.test(blob)) return { type: 'casting', value: 'plans' };
+            if (/plan|subscription|pass|billing/.test(blob)) return { type: 'casting', value: 'active-plan' };
             if (/review|rating/.test(blob)) return { type: 'casting', value: 'reviews' };
             if (/project|casting call/.test(blob)) return { type: 'casting', value: 'projects' };
             return { type: 'casting', value: 'applications' };

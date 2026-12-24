@@ -6,7 +6,7 @@
    Matches index.html cream/peach background, #8b1a1a headings, #4a2c2a body text,
    #b91c1c primary buttons, and clean white-cream cards (no side decorations)
    ========================================================================== */
-500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
 :root {
     --ew-navy: #8b1a1a;
     --ew-navy-mid: #5e0b0b;
@@ -2635,6 +2635,14 @@ html body[data-ew-portal="casting"] .tbl tbody tr:hover {
   border-bottom: 1px solid rgba(139, 26, 26, 0.22) !important;
   color: #1c100f !important;
   box-shadow: 0 2px 12px rgba(139, 26, 26, 0.08) !important;
+}
+[data-ew-dashboard] .ph-topbar .ph-brand-title {
+  color: #6e1111 !important;
+}
+[data-ew-dashboard] .ph-hdr-user-pill {
+  background: #fffdf9 !important;
+  border: 1px solid rgba(139, 26, 26, 0.28) !important;
+  color: #2b1614 !important;
 }
 [data-ew-dashboard] .ph-nav-btn {
   color: #2b1614 !important;

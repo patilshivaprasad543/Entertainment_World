@@ -613,7 +613,7 @@
       .reg-panel { padding: 24px 18px; }
     }
   </style>
-  <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
+  <link rel="stylesheet" href="/css/ew-root-template.css?v=31">
   <script src="/js/ew-site-chrome.js?v=10" defer></script>
 </head>
 <body data-ew-dashboard>
@@ -791,22 +791,22 @@
     <div class="container">
       <div class="pillars-grid">
         <div class="pillar-card">
-          <div class="pillar-icon">??</div>
+          <div class="pillar-icon">&#127917;</div>
           <h4 style="margin-bottom:6px;">Verified artists pan-India</h4>
           <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Registered talent across metro hubs and regional circuits.</p>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon">??</div>
+          <div class="pillar-icon">&#128222;</div>
           <h4 style="margin-bottom:6px;">Directly connect over call &amp; mail</h4>
           <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Unlock verified contact credentials cleanly via your pass.</p>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon">???</div>
+          <div class="pillar-icon">&#128142;</div>
           <h4 style="margin-bottom:6px;">No paying further commission</h4>
           <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Zero middleman fees once your subscription pass is active.</p>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon">???</div>
+          <div class="pillar-icon">&#128193;</div>
           <h4 style="margin-bottom:6px;">Organise &amp; secure your talent data</h4>
           <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">Save role folders and export Excel sheets effortlessly.</p>
         </div>
@@ -833,7 +833,7 @@
           </div>
           <span class="badge badge-showcase">NEW PLATFORM VIDEO</span>
         </div>
-        <video controls preload="metadata" poster="/assets/images/welcome-poster.jpg">
+        <video controls preload="none" poster="/assets/images/welcome-poster.jpg">
           <source src="/assets/video/entertainment-world-intro.mp4" type="video/mp4">
           Your browser does not support HTML5 video playback.
         </video>
@@ -962,7 +962,7 @@
           <div class="sec-eyebrow">UNLOCKED AFTER COMPANY VERIFICATION</div>
           <h2 class="sec-title">3 Subscription Passes Built for Casting Teams</h2>
         </div>
-        <a href="#register-section" class="btn btn-outline-dark btn-sm">Register to Unlock ?</a>
+        <a href="#register-section" class="btn btn-outline-dark btn-sm">Register to Unlock &rarr;</a>
       </div>
       <div id="public-passes-grid" class="steps-grid" style="margin-top:0;"></div>
     </div>
@@ -993,7 +993,7 @@
 
             <div>
               <label class="form-label">Representative Full Name <span class="req">*</span></label>
-              <input class="form-control" name="representativeName" required placeholder="Full legal name of representative">
+              <input class="form-control" name="representativeName" maxlength="150" required placeholder="Full legal name of representative">
             </div>
             <div>
               <label class="form-label">Organisation Type <span class="opt">(Optional)</span></label>
@@ -1009,11 +1009,11 @@
             </div>
             <div>
               <label class="form-label">Talent You Are Looking For <span class="opt">(Optional)</span></label>
-              <input class="form-control" name="talentSought" id="reg-talent-sought" placeholder="e.g. Actor, Model, Voice-over Artist">
+              <input class="form-control" name="talentSought" id="reg-talent-sought" maxlength="160" placeholder="e.g. Actor, Model, Voice-over Artist">
             </div>
             <div>
               <label class="form-label">Project Types <span class="opt">(Optional)</span></label>
-              <input class="form-control" name="projectTypesInterest" id="reg-project-types" placeholder="e.g. Feature Film, Web Series, Commercial">
+              <input class="form-control" name="projectTypesInterest" id="reg-project-types" maxlength="180" placeholder="e.g. Feature Film, Web Series, Commercial">
             </div>
             <div>
               <label class="form-label">Password (min 8 characters) <span class="req">*</span></label>
@@ -1031,7 +1031,7 @@
 
             <div>
               <label class="form-label">Company name <span class="req">*</span> <span class="opt">(Official company name)</span></label>
-              <input class="form-control" name="companyName" required placeholder="Official registered company name">
+              <input class="form-control" name="companyName" maxlength="150" required placeholder="Official registered company name">
             </div>
             <div>
               <label class="form-label">Company logo <span class="req">*</span> <span class="opt">(Company logo PNG/JPG)</span></label>
@@ -1039,43 +1039,43 @@
             </div>
             <div>
               <label class="form-label">Company email <span class="req">*</span> <span class="opt">(Official business email)</span></label>
-              <input type="email" class="form-control" name="companyEmail" id="reg-company-email" required placeholder="casting@yourstudio.in">
+              <input type="email" class="form-control" name="companyEmail" id="reg-company-email" maxlength="160" required placeholder="casting@yourstudio.in">
             </div>
             <div>
               <label class="form-label">Contact number <span class="req">*</span> <span class="opt">(Business mobile number)</span></label>
-              <input type="tel" class="form-control" name="contactNumber" required placeholder="+91 98XXXXXXXX">
+              <input type="tel" class="form-control" name="contactNumber" maxlength="30" required placeholder="+91 98XXXXXXXX">
             </div>
             <div>
               <label class="form-label">Website <span class="opt">(Optional — Official website • Check company presence)</span></label>
-              <input type="url" class="form-control" name="website" placeholder="https://www.yourcompany.in">
+              <input type="url" class="form-control" name="website" maxlength="300" placeholder="https://www.yourcompany.in">
             </div>
             <div>
               <label class="form-label">Year established <span class="opt">(Optional — Company starting year)</span></label>
-              <input type="number" class="form-control" name="yearEstablished" min="1900" max="2026" placeholder="e.g. 2018">
+              <input type="number" class="form-control" name="yearEstablished" min="1900" max="2027" placeholder="e.g. 2018">
             </div>
             <div class="reg-span-2">
               <label class="form-label">Company address <span class="req">*</span> <span class="opt">(Registered office address)</span></label>
-              <input class="form-control" name="companyAddress" required placeholder="Building, street, industrial / studio estate">
+              <input class="form-control" name="companyAddress" maxlength="600" required placeholder="Building, street, industrial / studio estate">
             </div>
             <div>
               <label class="form-label">City <span class="req">*</span> <span class="opt">(Company operating city)</span></label>
-              <input class="form-control" name="city" required placeholder="e.g. Mumbai">
+              <input class="form-control" name="city" maxlength="80" required placeholder="e.g. Mumbai">
             </div>
             <div>
               <label class="form-label">State <span class="req">*</span> <span class="opt">(Company operating state)</span></label>
-              <input class="form-control" name="state" required placeholder="e.g. Maharashtra">
+              <input class="form-control" name="state" maxlength="120" required placeholder="e.g. Maharashtra">
             </div>
             <div>
               <label class="form-label">Country <span class="req">*</span> <span class="opt">(Company country)</span></label>
-              <input class="form-control" name="country" value="India" required>
+              <input class="form-control" name="country" value="India" maxlength="120" required>
             </div>
             <div>
               <label class="form-label">PAN <span class="opt">(Business tax identity, where appropriate)</span></label>
-              <input class="form-control" name="panNumber" placeholder="e.g. AAACM4119F">
+              <input class="form-control" name="panNumber" maxlength="30" placeholder="e.g. AAACM4119F">
             </div>
             <div class="reg-span-2">
               <label class="form-label">Company description <span class="req">*</span> <span class="opt">(About the company)</span></label>
-              <textarea class="form-textarea" name="companyDescription" required placeholder="Describe your casting work, productions, genres, and talent requirements..."></textarea>
+              <textarea class="form-textarea" name="companyDescription" maxlength="2000" required placeholder="Describe your casting work, productions, genres, and talent requirements..."></textarea>
             </div>
 
             <div class="reg-subhead">
@@ -1085,7 +1085,7 @@
 
             <div class="doc-upload-card">
               <label class="form-label">GST certificate <span class="opt">(GST registration verification, if applicable)</span></label>
-              <input class="form-control" name="gstNumber" placeholder="GSTIN (Optional)" style="margin-bottom:8px;">
+              <input class="form-control" name="gstNumber" maxlength="40" placeholder="GSTIN (Optional)" style="margin-bottom:8px;">
               <input type="file" class="form-control" name="gstCertificate" accept=".pdf,image/*">
             </div>
             <div class="doc-upload-card">
@@ -1115,7 +1115,7 @@
                 <span>I agree to the Entertainment World <strong>Terms &amp; Conditions</strong> and <strong>Privacy Policy</strong></span>
               </label>
               <button type="submit" id="reg-submit-btn" class="btn btn-primary" style="padding:14px 32px; font-size:0.98rem;">
-                Submit Registration for Verification ?
+                Submit Registration for Verification &rarr;
               </button>
             </div>
           </div>
@@ -1145,7 +1145,7 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
         <h2 style="font-size:1.45rem;">Tell us about yourself</h2>
-        <button type="button" onclick="closeModal('qualifier-modal')" class="btn btn-outline-dark btn-sm">?</button>
+        <button type="button" onclick="closeModal('qualifier-modal')" class="btn btn-outline-dark btn-sm">&times;</button>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
         <div>
@@ -1185,7 +1185,7 @@
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; margin-top:22px;">
-        <button type="button" onclick="applyQualifierAndScroll()" class="btn btn-primary">NEXT ?</button>
+        <button type="button" onclick="applyQualifierAndScroll()" class="btn btn-primary">NEXT &rarr;</button>
       </div>
     </div>
   </div>
@@ -1195,7 +1195,7 @@
     <div class="modal-box" style="max-width:740px; background:#121118; color:#FFFFFF;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 id="sample-video-title" style="color:#FFFFFF;">Artist Self-Tape</h3>
-        <button type="button" onclick="closeSampleVideo()" class="btn btn-outline-light btn-sm">?</button>
+        <button type="button" onclick="closeSampleVideo()" class="btn btn-outline-light btn-sm">&times;</button>
       </div>
       <video id="sample-video-player" controls style="width:100%; border-radius:14px; background:#000;"></video>
     </div>
@@ -1312,10 +1312,10 @@
                 <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;"> / ${p.defaultMonths} mo</span>
               </div>
               <ul style="list-style:none; padding:0; margin:16px 0 20px; display:flex; flex-direction:column; gap:8px; font-size:0.88rem;">
-                <li>? Contact Views: <strong>${EW.esc(p.contactViewsLabel)}</strong></li>
-                <li>? Portfolio Views: <strong>${EW.esc(p.portfolioViewsLabel)}</strong></li>
-                <li>? Invite to Audition: <strong>${p.inviteAuditionLimit}</strong></li>
-                <li>? Project Promotion: <strong>${EW.esc(p.projectPromotionLabel)}</strong></li>
+                <li>&#10003; Contact Views: <strong>${EW.esc(p.contactViewsLabel)}</strong></li>
+                <li>&#10003; Portfolio Views: <strong>${EW.esc(p.portfolioViewsLabel)}</strong></li>
+                <li>&#10003; Invite to Audition: <strong>${p.inviteAuditionLimit}</strong></li>
+                <li>&#10003; Project Promotion: <strong>${EW.esc(p.projectPromotionLabel)}</strong></li>
               </ul>
               <a href="#register-section" class="btn ${rec ? 'btn-primary' : 'btn-dark'}" style="width:100%;">Unlock After Approval</a>
             </div>`;
@@ -1333,7 +1333,7 @@
           clipsEl.innerHTML = artists.length ? artists.map(a => `
             <div class="phone-clip" ${a.videoUrl ? `onclick="previewSampleAudition('${EW.esc(a.videoUrl)}', '${EW.esc(a.videoTitle || a.fullName)}')"` : ''}>
               <img src="${EW.safeImg(a.avatarUrl, a.fullName)}" alt="${EW.esc(a.fullName)}">
-              ${a.videoUrl ? '<div class="phone-clip-play">?</div>' : ''}
+              ${a.videoUrl ? '<div class="phone-clip-play">&#9654;</div>' : ''}
               <div class="phone-clip-cap">${EW.esc(a.fullName)}</div>
             </div>`).join('')
             : '<div style="grid-column:span 2; padding:18px; color:rgba(255,255,255,0.78); font-size:0.82rem; text-align:center;">No artist reels uploaded yet. Register as a Casting Studio to discover talent as they join.</div>';
@@ -1364,10 +1364,31 @@
         })
       : null;
 
-    document.getElementById('company-register-form').addEventListener('submit', async (ev) => {
+    const regFormEl = document.getElementById('company-register-form');
+    const regSectionEl = document.getElementById('register-section');
+    const stickyCtaEl = document.querySelector('.sticky-cta');
+    if (stickyCtaEl && regSectionEl && 'IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          stickyCtaEl.style.display = entry.isIntersecting ? 'none' : 'flex';
+        });
+      }, { threshold: 0.08 }).observe(regSectionEl);
+    }
+
+    const websiteInp = regFormEl?.querySelector('input[name="website"]');
+    websiteInp?.addEventListener('blur', () => {
+      const v = websiteInp.value.trim();
+      if (v && !/^https?:\/\//i.test(v)) websiteInp.value = 'https://' + v;
+    });
+
+    regFormEl.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const form = ev.target;
       const btn = document.getElementById('reg-submit-btn');
+      if (websiteInp) {
+        const v = websiteInp.value.trim();
+        if (v && !/^https?:\/\//i.test(v)) websiteInp.value = 'https://' + v;
+      }
       const pwd = (form.elements.password && form.elements.password.value) || '';
       const confirmPwd = (form.elements.confirmPassword && form.elements.confirmPassword.value) || '';
       if (pwd.length < 8) {
@@ -1377,6 +1398,18 @@
       if (pwd !== confirmPwd) {
         EW.toast('Password and Confirm Password do not match.', 'error');
         return;
+      }
+      const logoFile = form.elements.companyLogo?.files?.[0];
+      if (!logoFile) {
+        EW.toast('Please upload your company logo image.', 'error');
+        return;
+      }
+      for (const fileInput of form.querySelectorAll('input[type="file"]')) {
+        const f = fileInput.files?.[0];
+        if (f && f.size > 25 * 1024 * 1024) {
+          EW.toast(`File "${f.name}" exceeds the 25 MB upload limit.`, 'error');
+          return;
+        }
       }
 
       const submitRegistration = async () => {
@@ -1391,7 +1424,7 @@
         } catch (err) {
           EW.toast(err.message, 'error');
           btn.disabled = false;
-          btn.textContent = 'Submit Registration for Verification ?';
+          btn.innerHTML = 'Submit Registration for Verification &rarr;';
         }
       };
 

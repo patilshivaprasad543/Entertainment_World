@@ -117,6 +117,7 @@
     if (lockInv) lockInv.style.display = verified ? 'none' : 'inline-block';
     const lockEv = document.getElementById('nav-lock-ev');
     if (lockEv) lockEv.style.display = verified ? 'none' : 'inline-block';
+    window.dispatchEvent(new CustomEvent('ph:overview-loaded', { detail: ov }));
   }
 
   async function switchSection(sec) {

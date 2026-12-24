@@ -77,7 +77,6 @@
         if (view === 'posts') loadPosts();
         if (view === 'manage-events') loadEvents();
         if (view === 'professionals') loadProfessionals();
-        if (view === 'casting-studios') loadCastingStudios(true);
         if (view === 'production-requests') loadProductionRequestsView(true);
         if (view === 'prof-bookings') loadProfBookings();
         if (view === 'client-enquiries') loadClientEnquiries();
@@ -135,8 +134,6 @@
             document.getElementById('k-pend-ven').textContent = d.pendingVenueEnquiries;
             document.getElementById('k-conf-ven').textContent = d.confirmedVenueBookings;
             document.getElementById('k-budget').textContent = `₹${Number(d.totalEventBudget || 0).toLocaleString('en-IN')}`;
-            const kCastEl = document.getElementById('k-casting-reqs');
-            if (kCastEl) kCastEl.textContent = d.castingRequestsCount ?? 0;
             const kProdEl = document.getElementById('k-prod-reqs');
             if (kProdEl) kProdEl.textContent = d.productionRequestsCount ?? 0;
 
@@ -179,14 +176,14 @@
                 const dt = fmtPayDateTime(p.paymentDateTime || p.updatedAt || p.createdAt);
                 return `<p><strong>${esc(p.bookingReference)}</strong> — ${esc(p.payeeName)} (₹${p.bookingAmount})${dt ? ` <small style="color:#64748b;">• ${esc(dt)}</small>` : ''} <span class="pill">${esc(p.paymentStatus)}</span></p>`;
             }).join('') || '<p class="brand-subtitle">No payment records.</p>';
-            loadCastingStudiosOverview();
+            loadProductionCompaniesOverview();
         } catch (err) { notify(err.message, 'error'); }
     }
 
-    function loadCastingStudiosOverview() {
-        const box = document.getElementById('ov-casting-studios');
-        if (box && window.EWCastingShowcase) {
-            window.EWCastingShowcase.renderStudiosGrid(box, { limit: 3, forceRefresh: true });
+    function loadProductionCompaniesOverview() {
+        const box = document.getElementById('ov-prod-companies');
+        if (box && window.EWCastingShowcase?.renderProductionCompaniesGrid) {
+            window.EWCastingShowcase.renderProductionCompaniesGrid(box, { limit: 3, forceRefresh: true });
         }
     }
 
@@ -4169,7 +4166,7 @@
             if (active === 'overview') loadOverview();
             else if (active === 'posts') loadPosts();
             else if (active === 'manage-events') loadEvents();
-            else if (active === 'casting-studios') loadCastingRequests();
+            else if (active === 'production-requests') loadProductionRequests();
             else if (active === 'prof-bookings') loadProfBookings();
             else if (active === 'client-enquiries') loadClientEnquiries();
             else if (active === 'venues') loadVenuesWorkflow();

@@ -387,10 +387,16 @@
         renderMyActorsSection();
       }, true);
     }
-    // Load live count badge silently on page load
-    api('/api/ph/contact-release/released-contacts').then(list => {
-      const badge = document.getElementById('badge-my-actors');
-      if (badge && Array.isArray(list)) badge.textContent = String(list.length);
-    }).catch(() => {});
+    let myActorsBadgeLoaded = false;
+    window.addEventListener('ph:overview-loaded', (ev) => {
+      const ph = ev?.detail?.productionHouse;
+      const isVerified = ph && String(ph.verificationStatus || '').toUpperCase() === 'APPROVED' && !ph.suspended;
+      if (!isVerified || myActorsBadgeLoaded) return;
+      myActorsBadgeLoaded = true;
+      api('/api/ph/contact-release/released-contacts').then(list => {
+        const badge = document.getElementById('badge-my-actors');
+        if (badge && Array.isArray(list)) badge.textContent = String(list.length);
+      }).catch(() => {});
+    });
   });
 })();

@@ -122,6 +122,7 @@ public class AuthAndPublicController {
     }
 
     @PostMapping(value = "/auth/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> registerCastingCompany(
             @RequestParam String representativeName,
             @RequestParam String companyName,
@@ -149,10 +150,33 @@ public class AuthAndPublicController {
             @RequestParam(value = "businessAddressProof", required = false) MultipartFile businessAddressProof,
             @RequestParam(value = "authorizationLetter", required = false) MultipartFile authorizationLetter,
             @RequestParam(required = false) String referralCode,
-            HttpSession session
+            HttpSession session,
+            HttpServletRequest request
     ) {
         if (!termsAccepted) {
             return ResponseEntity.badRequest().body(Map.of("error", "Please accept the Terms & Conditions and Privacy Policy."));
+        }
+        String cleanRep = trimToNull(representativeName, 150);
+        String cleanCompany = trimToNull(companyName, 200);
+        String cleanEmail = companyEmail == null ? "" : companyEmail.trim().toLowerCase(Locale.ROOT);
+        String cleanPhone = trimToNull(contactNumber, 40);
+        String cleanAddress = trimToNull(companyAddress, 600);
+        String cleanCity = trimToNull(city, 120);
+        String cleanState = trimToNull(state, 120);
+        String cleanCountry = trimToNull(country, 120);
+        String cleanDesc = trimOrNull(companyDescription);
+
+        if (cleanRep == null || cleanCompany == null || cleanEmail.isBlank() || !cleanEmail.contains("@")
+                || cleanPhone == null || cleanAddress == null || cleanCity == null
+                || cleanState == null || cleanCountry == null || cleanDesc == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please fill in all required company and representative fields."));
+        }
+        if (cleanEmail.length() > 160) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Company email must be 160 characters or fewer."));
+        }
+        int maxYear = java.time.LocalDate.now().getYear() + 1;
+        if (yearEstablished != null && (yearEstablished < 1900 || yearEstablished > maxYear)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Year established must be between 1900 and " + maxYear + "."));
         }
         if (password == null || password.length() < 8) {
             return ResponseEntity.badRequest().body(Map.of("error", "Password must contain at least 8 characters."));
@@ -163,8 +187,8 @@ public class AuthAndPublicController {
         if (companyLogo == null || companyLogo.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Company logo is required."));
         }
-        if (companyRepo.existsByCompanyEmailIgnoreCase(companyEmail.trim()) ||
-                adminRepo.findByEmailIgnoreCase(companyEmail.trim()).isPresent()) {
+        if (companyRepo.existsByCompanyEmailIgnoreCase(cleanEmail) ||
+                adminRepo.findByEmailIgnoreCase(cleanEmail).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "An account with this business email already exists."));
         }
@@ -175,43 +199,44 @@ public class AuthAndPublicController {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getReason() != null ? ex.getReason() : "Invalid referral code."));
         }
 
-        emailOtpService.consumeVerifiedEmailOtp(companyEmail, com.example.demo.model.UserRole.CASTING);
+        // Validate OTP before writing files or saving so failed attempts never burn a verified OTP
+        emailOtpService.assertVerifiedEmailOtp(cleanEmail, com.example.demo.model.UserRole.CASTING);
 
         CastingCompany c = new CastingCompany();
-        c.setRepresentativeName(representativeName.trim());
+        c.setRepresentativeName(cleanRep);
         c.setPasswordHash(passwordService.hash(password));
-        c.setOrganizationType(trimOrNull(organizationType));
-        c.setTalentSought(trimOrNull(talentSought));
-        c.setProjectTypesInterest(trimOrNull(projectTypesInterest));
-        c.setCompanyName(companyName.trim());
-        c.setCompanyLogoPath(fileStorage.store(companyLogo, "logos"));
-        c.setCompanyEmail(companyEmail.trim().toLowerCase(Locale.ROOT));
-        c.setContactNumber(contactNumber.trim());
-        c.setWebsite(trimOrNull(website));
-        c.setCompanyAddress(companyAddress.trim());
-        c.setCity(city.trim());
-        c.setState(state.trim());
-        c.setCountry(country.trim());
+        c.setOrganizationType(trimToNull(organizationType, 120));
+        c.setTalentSought(trimToNull(talentSought, 160));
+        c.setProjectTypesInterest(trimToNull(projectTypesInterest, 180));
+        c.setCompanyName(cleanCompany);
+        c.setCompanyLogoPath(trimToNull(fileStorage.store(companyLogo, "logos"), 500));
+        c.setCompanyEmail(cleanEmail);
+        c.setContactNumber(cleanPhone);
+        c.setWebsite(trimToNull(website, 300));
+        c.setCompanyAddress(cleanAddress);
+        c.setCity(cleanCity);
+        c.setState(cleanState);
+        c.setCountry(cleanCountry);
         c.setYearEstablished(yearEstablished);
-        c.setCompanyDescription(companyDescription.trim());
-        c.setGstNumber(trimOrNull(gstNumber));
-        c.setPanNumber(trimOrNull(panNumber));
+        c.setCompanyDescription(cleanDesc);
+        c.setGstNumber(trimToNull(gstNumber, 40));
+        c.setPanNumber(trimToNull(panNumber, 30));
         c.setTermsAccepted(true);
 
         if (gstCertificate != null && !gstCertificate.isEmpty()) {
-            c.setGstCertificatePath(fileStorage.store(gstCertificate, "docs"));
+            c.setGstCertificatePath(trimToNull(fileStorage.store(gstCertificate, "docs"), 500));
         }
         if (companyRegistrationCertificate != null && !companyRegistrationCertificate.isEmpty()) {
-            c.setCompanyRegistrationCertificatePath(fileStorage.store(companyRegistrationCertificate, "docs"));
+            c.setCompanyRegistrationCertificatePath(trimToNull(fileStorage.store(companyRegistrationCertificate, "docs"), 500));
         }
         if (panDocument != null && !panDocument.isEmpty()) {
-            c.setPanDocumentPath(fileStorage.store(panDocument, "docs"));
+            c.setPanDocumentPath(trimToNull(fileStorage.store(panDocument, "docs"), 500));
         }
         if (businessAddressProof != null && !businessAddressProof.isEmpty()) {
-            c.setBusinessAddressProofPath(fileStorage.store(businessAddressProof, "docs"));
+            c.setBusinessAddressProofPath(trimToNull(fileStorage.store(businessAddressProof, "docs"), 500));
         }
         if (authorizationLetter != null && !authorizationLetter.isEmpty()) {
-            c.setAuthorizationLetterPath(fileStorage.store(authorizationLetter, "docs"));
+            c.setAuthorizationLetterPath(trimToNull(fileStorage.store(authorizationLetter, "docs"), 500));
         }
 
         // Strict initial verification state awaiting Super Admin
@@ -230,13 +255,17 @@ public class AuthAndPublicController {
         seedService.createDefaultFolders(saved.getId());
         com.example.demo.model.UserAccount castingAccount = portalBridgeService.syncUserAccountFromCastingCompany(saved, password);
         portalBridgeService.applyValidatedReferral(castingAccount, referrer);
+        emailOtpService.consumeVerifiedEmailOtp(cleanEmail, com.example.demo.model.UserRole.CASTING);
         emailOtpService.notifyAdminsOfNewRegistration(castingAccount);
         notificationService.notifyCompany(saved.getId(), saved.getCompanyEmail(),
                 "Registration Submitted for Verification",
                 "Welcome to Entertainment World! Your casting company request has been submitted for verification.");
 
-        // Sign the newly registered company into the Status Portal session
+        // Sign the newly registered company into both the Legacy Status session and Unified Portal session
         authHelper.establishCompanySession(session, saved);
+        if (request != null) {
+            portalBridgeService.establishUnifiedSessionFromCompany(request, saved, password);
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "Registration submitted! Your company details are under verification review.",
@@ -364,5 +393,11 @@ public class AuthAndPublicController {
 
     private String trimOrNull(String val) {
         return (val == null || val.isBlank()) ? null : val.trim();
+    }
+
+    private String trimToNull(String val, int maxLen) {
+        String trimmed = trimOrNull(val);
+        if (trimmed == null) return null;
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
     }
 }

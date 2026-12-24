@@ -76,21 +76,87 @@ class EventPhotosPropagationIntegrationTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    private record PhCtx(long companyId, MockHttpSession session, long projectId) {}
+
+    private PhCtx provisionApprovedProductionHouseWithProject(
+            MockMvc mockMvc,
+            MockHttpSession adminSession,
+            String suffix,
+            String tag,
+            String email,
+            String projectTitle
+    ) throws Exception {
+        MockMultipartFile cert = new MockMultipartFile("companyRegCert", "coi.pdf", "application/pdf", "%PDF-1.4-COI".getBytes(StandardCharsets.UTF_8));
+        MockMultipartFile gst = new MockMultipartFile("gstOrPan", "gst.pdf", "application/pdf", "%PDF-1.4-GST".getBytes(StandardCharsets.UTF_8));
+        String companyName = tag + " Pictures " + suffix;
+        String proofs = "[{\"projectName\":\"" + tag + " Feature\",\"projectType\":\"Film\",\"releaseYear\":2024,\"roleDescription\":\"Producer\",\"projectLink\":\"https://youtube.com/watch?v=1\"},"
+                + "{\"projectName\":\"" + tag + " Series\",\"projectType\":\"Web Series\",\"releaseYear\":2025,\"roleDescription\":\"Producer\",\"projectLink\":\"https://youtube.com/watch?v=2\"}]";
+
+        mockMvc.perform(multipart("/api/auth/production-house/register")
+                        .file(cert).file(gst)
+                        .param("companyName", companyName)
+                        .param("companyType", "Private Limited")
+                        .param("yearEstablished", "2020")
+                        .param("registeredOfficeAddress", "Bandra West")
+                        .param("city", "Mumbai")
+                        .param("state", "Maharashtra")
+                        .param("officialEmail", email)
+                        .param("phoneNumber", "+91 9820012349")
+                        .param("contactPersonName", tag + " Lead")
+                        .param("contactPersonDesignation", "Producer")
+                        .param("contactPersonMobile", "+91 9820012349")
+                        .param("contactPersonEmail", email)
+                        .param("password", "Pass@123")
+                        .param("termsAccepted", "true")
+                        .param("noActorFeeDeclared", "true")
+                        .param("projectProofsJson", proofs))
+                .andExpect(status().isCreated());
+
+        MvcResult listRes = mockMvc.perform(get("/api/admin/production-houses")
+                        .session(adminSession)
+                        .param("q", companyName))
+                .andExpect(status().isOk())
+                .andReturn();
+        long phId = objectMapper.readTree(listRes.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        mockMvc.perform(post("/api/admin/production-houses/" + phId + "/decision")
+                        .session(adminSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"APPROVE\",\"note\":\"Approved\"}"))
+                .andExpect(status().isOk());
+
+        MockHttpSession phSession = loginAs(mockMvc, "/api/auth/production-house/login", email, "Pass@123");
+
+        MvcResult projRes = mockMvc.perform(multipart("/api/production-house/projects")
+                        .session(phSession)
+                        .param("projectTitle", projectTitle)
+                        .param("projectType", "Feature Film")
+                        .param("genre", "Drama")
+                        .param("directorName", "Director " + tag)
+                        .param("producerName", tag + " Lead")
+                        .param("projectLanguage", "Hindi")
+                        .param("totalEstimatedBudget", "10000000"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long projId = objectMapper.readTree(projRes.getResponse().getContentAsString()).get("id").asLong();
+        return new PhCtx(phId, phSession, projId);
+    }
+
     private void createAndSignCoordinationContract(
             MockMvc mockMvc,
             long reqId,
             MockHttpSession orgSession,
-            MockHttpSession castSession
+            MockHttpSession phSession
     ) throws Exception {
-        mockMvc.perform(post("/api/organizer/casting-requests/" + reqId + "/contract")
+        mockMvc.perform(post("/api/organizer/production-requests/" + reqId + "/contract")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contractStatus").value("SENT"));
 
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqId + "/contract/sign")
-                        .session(castSession))
+        mockMvc.perform(post("/api/production-house/event-coordination/requests/" + reqId + "/contract/sign")
+                        .session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contractSigned").value(true));
     }
@@ -188,6 +254,9 @@ class EventPhotosPropagationIntegrationTest {
             castingSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
             castingSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studio.getId());
 
+            PhCtx ph = provisionApprovedProductionHouseWithProject(
+                    mockMvc, adminSession, suffix, "StarlightPH", "evph-" + suffix + "@ew.com", "Galaxy Saga " + suffix);
+
             // 2. Organizer creates Published Event
             String eventDate = LocalDate.now().plusDays(15).toString();
             String eventTitle = "Royal Film Gala " + suffix;
@@ -249,12 +318,15 @@ class EventPhotosPropagationIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[?(@.id==" + eventId + ")].imageUrl", hasItem(coverUrl)));
 
-            // 6. Reflected in Casting Company Event Coordination Partner Showcase
-            mockMvc.perform(get("/api/dashboard/partners/" + org.getId() + "/works")
+            // 6. Reflected in Production House Event Coordination Partner Showcase (Casting -> Event Coordination is blocked 403)
+            mockMvc.perform(get("/api/production-house/partners/" + org.getId() + "/works")
                             .param("roleType", "EVENT_MANAGER")
-                            .session(castingSession))
+                            .session(ph.session()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.works[?(@.workId==" + eventId + ")].imageUrl", hasItem(coverUrl)));
+
+            mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events").session(castingSession))
+                    .andExpect(status().isForbidden());
 
             // 7. Reflected in Professional Opportunities & Professional/Influencer Direct Event Invitations
             mockMvc.perform(post("/api/organizer/events/opportunities")
@@ -320,13 +392,13 @@ class EventPhotosPropagationIntegrationTest {
             String postMediaUrl = objectMapper.readTree(postMediaRes.getResponse().getContentAsString()).get("mediaUrl").asString();
             createdMedia.add(EventManagementService.ORG_MEDIA_DIR.resolve(postMediaUrl.substring("/api/organizer/media/".length())));
 
-            mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events").session(castingSession))
+            mockMvc.perform(get("/api/production-house/event-coordination/hosted-events").session(ph.session()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[?(@.eventId==" + eventId + ")].videos[0]", hasItem(uploadedVidUrl)));
 
-            mockMvc.perform(get("/api/dashboard/partners/" + org.getId() + "/works")
+            mockMvc.perform(get("/api/production-house/partners/" + org.getId() + "/works")
                             .param("roleType", "EVENT_MANAGER")
-                            .session(castingSession))
+                            .session(ph.session()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.works[?(@.workType=='EVENT' && @.workId==" + eventId + ")].videos[0]", hasItem(uploadedVidUrl)))
                     .andExpect(jsonPath("$.works[?(@.workType=='POST' && @.workId==" + postId + ")].videoUrl", hasItem(postMediaUrl)));
@@ -338,11 +410,12 @@ class EventPhotosPropagationIntegrationTest {
     }
 
     @Test
-    void castingCoordinationFiltersCompaniesAndHostedEventsAndBlocksProfileOnlyRequests() throws Exception {
+    void productionCoordinationFiltersCompaniesAndHostedEventsAndBlocksCastingEventCoordination() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(wac).build();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         UserAccount org = ensureApprovedUser("Apex Events " + suffix, "evcoord-" + suffix + "@ew.com", "Pass@123", UserRole.EVENT_MANAGEMENT);
+        MockHttpSession adminSession = loginAs(mockMvc, "/api/auth/admin/login", "admin@entertainmentworld.com", "admin123");
 
         CastingCompany studio = new CastingCompany();
         studio.setRepresentativeName("Studio Lead " + suffix);
@@ -367,7 +440,6 @@ class EventPhotosPropagationIntegrationTest {
         castSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
         castSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studio.getId());
 
-        // Seed Casting Project (CC direct /projects creation intentionally blocked -> seed project via repository)
         CastingProject coordProj = new CastingProject();
         coordProj.setCompanyId(studio.getId());
         coordProj.setProjectTitle("Monsoon Chronicle " + suffix);
@@ -380,10 +452,17 @@ class EventPhotosPropagationIntegrationTest {
         coordProj.setTargetCategory("Actor");
         coordProj.setProjectSource("FACE_REQUEST");
         coordProj.setStatus("ACTIVE");
-        long projectId = castingProjectRepository.save(coordProj).getId();
+        long castingProjectId = castingProjectRepository.save(coordProj).getId();
+
+        PhCtx ph = provisionApprovedProductionHouseWithProject(
+                mockMvc, adminSession, suffix, "HarbourPH", "phcoord-" + suffix + "@ew.com", "Monsoon Chronicle " + suffix);
+        long projectId = ph.projectId();
+        MockHttpSession phSession = ph.session();
 
         // Organizer creates 2 events (1 PUBLISHED hosted event, 1 DRAFT)
         String eventDate = LocalDate.now().plusDays(20).toString();
+        String shootStart = LocalDate.now().plusDays(5).toString();
+        String shootEnd = LocalDate.now().plusDays(7).toString();
         MvcResult evRes = mockMvc.perform(post("/api/events")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -392,60 +471,78 @@ class EventPhotosPropagationIntegrationTest {
                 .andReturn();
         long hostedEventId = objectMapper.readTree(evRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 1. Sub-dashboard filter lists Event Companies (with hostedEvents nested) and Hosted Events separately/filtered
-        mockMvc.perform(get("/api/dashboard/event-coordination/managers")
+        mockMvc.perform(post("/api/events")
+                        .session(orgSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventName\":\"Private Draft " + suffix + "\",\"eventType\":\"Concert\",\"city\":\"Mumbai\",\"eventDate\":\"" + eventDate + "\",\"expectedGuests\":100,\"budget\":50000,\"status\":\"DRAFT\"}"))
+                .andExpect(status().isCreated());
+
+        // 0. Casting Company -> Event Management coordination & Event -> Casting Studios showcase are blocked (403)
+        mockMvc.perform(get("/api/dashboard/event-coordination/managers").param("q", "Harbour").session(castSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
+                        .session(castSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + castingProjectId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"requireHostedEvent\":true}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/workflow/casting-studios/" + studio.getId()).session(orgSession))
+                .andExpect(status().isForbidden());
+
+        // 1. Sub-dashboard filter lists Event Companies (with hostedEvents nested) and Hosted Events separately/filtered for Production House
+        mockMvc.perform(get("/api/production-house/event-coordination/managers")
                         .param("q", "Harbour")
-                        .session(castSession))
+                        .session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.userId==" + org.getId() + ")].hostedEventsCount", hasItem(1)));
 
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events")
                         .param("eventType", "Concert")
                         .param("city", "Mumbai")
                         .param("companyUserId", String.valueOf(org.getId()))
-                        .session(castSession))
+                        .session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].eventName", hasItem("Harbour Music Fest " + suffix)));
 
         // 2. Sending request blindly to profile WITHOUT selecting hosted event is rejected (400 Bad Request)
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"eventManagerUserId\":" + org.getId() + ",\"requestType\":\"Venue Arrangement\",\"venueRequirements\":\"No event selected\"}"))
                 .andExpect(status().isBadRequest());
 
-        // 3. Sending request targeting the specific Hosted Event succeeds and reflects in both Casting & Event Manager dashboards
-        MvcResult coordRes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castSession)
+        // 3. Sending request targeting the specific Hosted Event succeeds and reflects in both Production House & Event Manager dashboards
+        MvcResult coordRes = mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"projectId\":" + projectId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"location\":\"Mumbai Film City\",\"shootingStartDate\":\"2026-12-20\",\"shootingEndDate\":\"2026-12-22\",\"meetingScheduledAt\":\"2026-12-18T14:30\",\"meetingLinkOrPlace\":\"https://meet.google.com/abc-defg-hij\",\"venueRequirements\":\"Backstage unit permissions\",\"requirements\":\"50 crew members\",\"requireHostedEvent\":true}"))
+                        .content("{\"projectId\":" + projectId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"location\":\"Mumbai Film City\",\"shootingStartDate\":\"" + shootStart + "\",\"shootingEndDate\":\"" + shootEnd + "\",\"meetingScheduledAt\":\"2027-01-18T14:30\",\"meetingLinkOrPlace\":\"https://meet.google.com/abc-defg-hij\",\"venueRequirements\":\"Backstage unit permissions\",\"requirements\":\"50 crew members\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.eventId").value(hostedEventId))
                 .andExpect(jsonPath("$.hostedEventName").value("Harbour Music Fest " + suffix))
+                .andExpect(jsonPath("$.requesterRole").value("PRODUCTION_HOUSE"))
                 .andReturn();
         long reqId = objectMapper.readTree(coordRes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(castSession))
+        mockMvc.perform(get("/api/production-house/event-coordination/requests").session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].hostedEventName", hasItem("Harbour Music Fest " + suffix)));
 
-        mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
+        mockMvc.perform(get("/api/organizer/production-requests").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].hostedEventName", hasItem("Harbour Music Fest " + suffix)))
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].meetingLinkOrPlace", hasItem("https://meet.google.com/abc-defg-hij")))
-                .andExpect(jsonPath("$[?(@.id==" + reqId + ")].meetingScheduledAt", hasItem("2026-12-18T14:30")))
+                .andExpect(jsonPath("$[?(@.id==" + reqId + ")].meetingScheduledAt", hasItem("2027-01-18T14:30")))
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].venueRequirements", hasItem("Backstage unit permissions")))
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].requirements", hasItem("50 crew members")));
 
-        // 4. Event Manager can explore full details of the requesting Casting Company
-        mockMvc.perform(get("/api/workflow/casting-studios/" + studio.getId()).session(orgSession))
+        // 4. Event Manager can explore full details of the requesting Production Company
+        mockMvc.perform(get("/api/workflow/production-companies/" + ph.companyId()).session(orgSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.companyName").value(studio.getCompanyName()))
-                .andExpect(jsonPath("$.companyAddress").value("Bandra"))
-                .andExpect(jsonPath("$.companyDescription").value("Feature film production"))
-                .andExpect(jsonPath("$.companyEmail").value(studio.getCompanyEmail()));
+                .andExpect(jsonPath("$.companyName").value("HarbourPH Pictures " + suffix))
+                .andExpect(jsonPath("$.companyAddress").value("Bandra West"));
 
-        // 5. Event Manager updates customer & facility info; reflects in Event Details, Casting Hosted Events & Partner Works
+        // 5. Event Manager updates customer & facility info; reflects in Event Details, PH Hosted Events & Partner Works
         String infoJson = "{\"eventNameAndType\":\"Harbour Music Fest / Live Shoot\","
                 + "\"dateAndTimings\":\"Dec 15, 2026 | 10:00 AM - 5:00 PM\","
                 + "\"venueOrLink\":\"Bandra Kurla Complex https://maps.google.com/?q=BKC\","
@@ -465,28 +562,28 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(jsonPath("$.customerUpdateInfo.spaceFacilities").value("AC hall, 500 seating, green room"))
                 .andExpect(jsonPath("$.customerUpdateInfo.technicalAvFacilities").value("High-speed Wi-Fi, LED wall, power backup"));
 
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events")
                         .param("companyUserId", String.valueOf(org.getId()))
-                        .session(castSession))
+                        .session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].customerUpdateInfo.hasInfo", hasItem(true)))
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].customerUpdateInfo.parkingSecurity", hasItem("Free 2W & 4W parking, CCTV, security staff")));
 
-        mockMvc.perform(get("/api/dashboard/partners/" + org.getId() + "/works")
+        mockMvc.perform(get("/api/production-house/partners/" + org.getId() + "/works")
                         .param("partnerType", "EVENT_MANAGER")
-                        .session(castSession))
+                        .session(phSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.works[?(@.workId==" + hostedEventId + ")].customerUpdateInfo.foodHospitality", hasItem("Welcome drink, tea/coffee, lunch included")));
 
         // 6. Custom Request Type, Location Type (EVENT_OWN_LOCATION & OUR_LAND), 12-hr cancel restriction & delete
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Drone Aerial Unit\",\"locationType\":\"OUR_LAND\",\"location\":\"\",\"venueRequirements\":\"Open ground\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isBadRequest());
 
-        MvcResult customReqRes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castSession)
+        MvcResult customReqRes = mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Drone Aerial Unit\",\"locationType\":\"EVENT_OWN_LOCATION\",\"venueRequirements\":\"Need hosted venue location\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isCreated())
@@ -497,30 +594,30 @@ class EventPhotosPropagationIntegrationTest {
         long customReqId = objectMapper.readTree(customReqRes.getResponse().getContentAsString()).get("id").asLong();
 
         // Direct accept without quote & advance payment is blocked; send quote then pay advance to auto-accept, then cancel within 12 hours
-        mockMvc.perform(post("/api/organizer/casting-requests/" + customReqId + "/respond")
+        mockMvc.perform(post("/api/organizer/production-requests/" + customReqId + "/respond")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"ACCEPTED\",\"responseNote\":\"Accepted\"}"))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + customReqId + "/quote")
+        mockMvc.perform(post("/api/organizer/production-requests/" + customReqId + "/quote")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quotedAmount\":40000,\"taxAmount\":0,\"advanceAmount\":10000,\"notes\":\"Advance before accept\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
-        createAndSignCoordinationContract(mockMvc, customReqId, orgSession, castSession);
+        createAndSignCoordinationContract(mockMvc, customReqId, orgSession, phSession);
 
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + customReqId + "/pay-advance")
-                        .session(castSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests/" + customReqId + "/pay-advance")
+                        .session(phSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"advancePaidAmount\":10000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_custom_adv_1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"))
                 .andExpect(jsonPath("$.canCancel").value(true));
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + customReqId + "/cancel")
+        mockMvc.perform(post("/api/organizer/production-requests/" + customReqId + "/cancel")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"responseNote\":\"Schedule clash\"}"))
@@ -534,110 +631,49 @@ class EventPhotosPropagationIntegrationTest {
         agedReq.setUpdatedAt(LocalDateTime.now().minusHours(13));
         coordRequestRepository.saveAndFlush(agedReq);
 
-        mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
+        mockMvc.perform(get("/api/organizer/production-requests").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + reqId + ")].canCancel", hasItem(false)));
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + reqId + "/cancel")
+        mockMvc.perform(post("/api/organizer/production-requests/" + reqId + "/cancel")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"responseNote\":\"Too late\"}"))
                 .andExpect(status().isBadRequest());
 
         // Post a coordination message then delete request -> cleans up messages and deletes request
-        mockMvc.perform(post("/api/organizer/casting-requests/" + customReqId + "/messages")
+        mockMvc.perform(post("/api/organizer/production-requests/" + customReqId + "/messages")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"messageText\":\"Please check updated schedule\"}"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/organizer/casting-requests/" + customReqId).session(orgSession))
+        mockMvc.perform(delete("/api/organizer/production-requests/" + customReqId).session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.deleted").value(true));
 
-        mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
+        mockMvc.perform(get("/api/organizer/production-requests").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + customReqId + ")]", empty()));
     }
 
     @Test
-    void castingCoordinationSlotCompletionAndAutoExpiryLifecycle() throws Exception {
+    void productionCoordinationSlotCompletionAndAutoExpiryLifecycle() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(wac).build();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         UserAccount org = ensureApprovedUser("Slot Events " + suffix, "slotev-" + suffix + "@ew.com", "Pass@123", UserRole.EVENT_MANAGEMENT);
-
-        CastingCompany studioA = new CastingCompany();
-        studioA.setRepresentativeName("Lead A " + suffix);
-        studioA.setCompanyName("Studio A " + suffix);
-        studioA.setCompanyLogoPath("/images/default-studio.png");
-        studioA.setCompanyEmail("casta-" + suffix + "@ew.com");
-        studioA.setContactNumber("+91 9820012350");
-        studioA.setPasswordHash("unused");
-        studioA.setCompanyAddress("Bandra");
-        studioA.setCity("Hyderabad");
-        studioA.setState("Telangana");
-        studioA.setCountry("India");
-        studioA.setCompanyDescription("Studio A");
-        studioA.setAccountStatus("Approved");
-        studioA.setAccountSuspension("Active");
-        studioA.setSubscriptionActive(true);
-        studioA.setSubscriptionExpiry(LocalDate.now().plusMonths(3));
-        studioA = castingCompanyRepository.save(studioA);
-
-        CastingCompany studioB = new CastingCompany();
-        studioB.setRepresentativeName("Lead B " + suffix);
-        studioB.setCompanyName("Studio B " + suffix);
-        studioB.setCompanyLogoPath("/images/default-studio.png");
-        studioB.setCompanyEmail("castb-" + suffix + "@ew.com");
-        studioB.setContactNumber("+91 9820012351");
-        studioB.setPasswordHash("unused");
-        studioB.setCompanyAddress("Jubilee Hills");
-        studioB.setCity("Hyderabad");
-        studioB.setState("Telangana");
-        studioB.setCountry("India");
-        studioB.setCompanyDescription("Studio B");
-        studioB.setAccountStatus("Approved");
-        studioB.setAccountSuspension("Active");
-        studioB.setSubscriptionActive(true);
-        studioB.setSubscriptionExpiry(LocalDate.now().plusMonths(3));
-        studioB = castingCompanyRepository.save(studioB);
-
+        MockHttpSession adminSession = loginAs(mockMvc, "/api/auth/admin/login", "admin@entertainmentworld.com", "admin123");
         MockHttpSession orgSession = loginAs(mockMvc, "/api/auth/events/login", org.getEmail(), "Pass@123");
-        MockHttpSession castASession = new MockHttpSession();
-        castASession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
-        castASession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studioA.getId());
-        MockHttpSession castBSession = new MockHttpSession();
-        castBSession.setAttribute(SessionAuthHelper.SESSION_ROLE, SessionAuthHelper.ROLE_COMPANY);
-        castBSession.setAttribute(SessionAuthHelper.SESSION_USER_ID, studioB.getId());
 
-        CastingProject slotProjA = new CastingProject();
-        slotProjA.setCompanyId(studioA.getId());
-        slotProjA.setProjectTitle("Slot Movie A " + suffix);
-        slotProjA.setProjectType("Feature Film");
-        slotProjA.setProductionHouseName(studioA.getCompanyName());
-        slotProjA.setCastingCompanyName(studioA.getCompanyName());
-        slotProjA.setProjectDetails("Shoot A");
-        slotProjA.setProjectLanguage("Telugu");
-        slotProjA.setProjectStage("Pre-production");
-        slotProjA.setTargetCategory("Actor");
-        slotProjA.setProjectSource("FACE_REQUEST");
-        slotProjA.setStatus("ACTIVE");
-        long projectAId = castingProjectRepository.save(slotProjA).getId();
-
-        CastingProject slotProjB = new CastingProject();
-        slotProjB.setCompanyId(studioB.getId());
-        slotProjB.setProjectTitle("Slot Movie B " + suffix);
-        slotProjB.setProjectType("Short Film");
-        slotProjB.setProductionHouseName(studioB.getCompanyName());
-        slotProjB.setCastingCompanyName(studioB.getCompanyName());
-        slotProjB.setProjectDetails("Shoot B");
-        slotProjB.setProjectLanguage("Telugu");
-        slotProjB.setProjectStage("Pre-production");
-        slotProjB.setTargetCategory("Actor");
-        slotProjB.setProjectSource("FACE_REQUEST");
-        slotProjB.setStatus("ACTIVE");
-        long projectBId = castingProjectRepository.save(slotProjB).getId();
+        PhCtx phA = provisionApprovedProductionHouseWithProject(
+                mockMvc, adminSession, suffix, "SlotPHA", "pha-" + suffix + "@ew.com", "Slot Movie A " + suffix);
+        PhCtx phB = provisionApprovedProductionHouseWithProject(
+                mockMvc, adminSession, suffix, "SlotPHB", "phb-" + suffix + "@ew.com", "Slot Movie B " + suffix);
+        MockHttpSession phASession = phA.session();
+        MockHttpSession phBSession = phB.session();
+        long projectAId = phA.projectId();
+        long projectBId = phB.projectId();
 
         LocalDate slotStart = LocalDate.now().plusDays(10);
         LocalDate slotEnd = LocalDate.now().plusDays(15);
@@ -649,59 +685,59 @@ class EventPhotosPropagationIntegrationTest {
                 .andReturn();
         long hostedEventId = objectMapper.readTree(evRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 1. Studio A books 10th to 15th and Event Manager accepts it
-        MvcResult reqARes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castASession)
+        // 1. Production House A books 10th to 15th and Event Manager accepts it
+        MvcResult reqARes = mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phASession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectAId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"locationType\":\"EVENT_OWN_LOCATION\",\"shootingStartDate\":\"" + slotStart + "\",\"shootingEndDate\":\"" + slotEnd + "\",\"venueRequirements\":\"Plain land\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         long reqAId = objectMapper.readTree(reqARes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + reqAId + "/quote")
+        mockMvc.perform(post("/api/organizer/production-requests/" + reqAId + "/quote")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quotedAmount\":100000,\"taxAmount\":0,\"advanceAmount\":25000,\"notes\":\"Slot A advance\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
-        createAndSignCoordinationContract(mockMvc, reqAId, orgSession, castASession);
+        createAndSignCoordinationContract(mockMvc, reqAId, orgSession, phASession);
 
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqAId + "/pay-advance")
-                        .session(castASession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests/" + reqAId + "/pay-advance")
+                        .session(phASession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"advancePaidAmount\":25000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_slot_a_1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
 
         // Hosted events shows active booked slot and availability calendar endpoint returns BOOKED dates
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events")
                         .param("companyUserId", String.valueOf(org.getId()))
-                        .session(castBSession))
+                        .session(phBSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].hasActiveBookings", hasItem(true)))
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].bookedSlots[0].startDate", hasItem(slotStart.toString())))
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].bookedSlots[0].endDate", hasItem(slotEnd.toString())));
 
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events/" + hostedEventId + "/availability")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events/" + hostedEventId + "/availability")
                         .param("start", slotStart.minusDays(2).toString())
                         .param("end", slotEnd.plusDays(2).toString())
-                        .session(castBSession))
+                        .session(phBSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.date=='" + slotStart + "')].status", hasItem("BOOKED")))
                 .andExpect(jsonPath("$[?(@.date=='" + slotEnd + "')].status", hasItem("BOOKED")));
 
-        // 2. Studio B cannot book overlapping dates (13th to 14th) while Studio A's booking is ACCEPTED
+        // 2. Production House B cannot book overlapping dates (13th to 14th) while PH A's booking is ACCEPTED
         LocalDate midStart = LocalDate.now().plusDays(13);
         LocalDate midEnd = LocalDate.now().plusDays(14);
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castBSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phBSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectBId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"locationType\":\"EVENT_OWN_LOCATION\",\"shootingStartDate\":\"" + midStart + "\",\"shootingEndDate\":\"" + midEnd + "\",\"venueRequirements\":\"Need same venue\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isConflict());
 
         // 3. Event Manager presses Completed early -> status becomes COMPLETED and slot opens up
-        mockMvc.perform(post("/api/organizer/casting-requests/" + reqAId + "/complete")
+        mockMvc.perform(post("/api/organizer/production-requests/" + reqAId + "/complete")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
@@ -710,9 +746,9 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(jsonPath("$.autoCompleted").value(false))
                 .andExpect(jsonPath("$.slotReleased").value(true));
 
-        // 4. Now Studio B CAN book that same slot (13th to 15th) and Event Manager can accept it
-        MvcResult reqBRes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castBSession)
+        // 4. Now Production House B CAN book that same slot (13th to 15th) and Event Manager can accept it
+        MvcResult reqBRes = mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phBSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectBId + ",\"eventManagerUserId\":" + org.getId() + ",\"eventId\":" + hostedEventId + ",\"requestType\":\"Shooting Arrangement\",\"locationType\":\"EVENT_OWN_LOCATION\",\"shootingStartDate\":\"" + midStart + "\",\"shootingEndDate\":\"" + slotEnd + "\",\"venueRequirements\":\"Now available\",\"requireHostedEvent\":true}"))
                 .andExpect(status().isCreated())
@@ -720,17 +756,17 @@ class EventPhotosPropagationIntegrationTest {
                 .andReturn();
         long reqBId = objectMapper.readTree(reqBRes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + reqBId + "/quote")
+        mockMvc.perform(post("/api/organizer/production-requests/" + reqBId + "/quote")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quotedAmount\":80000,\"taxAmount\":0,\"advanceAmount\":20000,\"notes\":\"Slot B advance\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QUOTED"));
 
-        createAndSignCoordinationContract(mockMvc, reqBId, orgSession, castBSession);
+        createAndSignCoordinationContract(mockMvc, reqBId, orgSession, phBSession);
 
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + reqBId + "/pay-advance")
-                        .session(castBSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests/" + reqBId + "/pay-advance")
+                        .session(phBSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"advancePaidAmount\":80000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_slot_b_1\"}"))
                 .andExpect(status().isOk())
@@ -743,16 +779,16 @@ class EventPhotosPropagationIntegrationTest {
         expiredReq.setShootingEndDate(LocalDate.now().minusDays(1));
         coordRequestRepository.saveAndFlush(expiredReq);
 
-        mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
+        mockMvc.perform(get("/api/organizer/production-requests").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + reqBId + ")].status", hasItem("COMPLETED")))
                 .andExpect(jsonPath("$[?(@.id==" + reqBId + ")].autoCompleted", hasItem(true)))
                 .andExpect(jsonPath("$[?(@.id==" + reqBId + ")].slotReleased", hasItem(true)));
 
         // Slot is once again free for anyone to book
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events")
                         .param("companyUserId", String.valueOf(org.getId()))
-                        .session(castASession))
+                        .session(phASession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.eventId==" + hostedEventId + ")].hasActiveBookings", hasItem(false)));
 
@@ -764,8 +800,8 @@ class EventPhotosPropagationIntegrationTest {
         LocalDate gapStart = LocalDate.now().plusDays(25);
         LocalDate gapEnd = LocalDate.now().plusDays(26);
 
-        MvcResult multiRes = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castASession)
+        MvcResult multiRes = mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phASession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectAId + ",\"eventManagerUserId\":" + org.getId()
                                 + ",\"eventId\":" + hostedEventId
@@ -777,33 +813,33 @@ class EventPhotosPropagationIntegrationTest {
                 .andReturn();
         long multiReqId = objectMapper.readTree(multiRes.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(post("/api/organizer/casting-requests/" + multiReqId + "/quote")
+        mockMvc.perform(post("/api/organizer/production-requests/" + multiReqId + "/quote")
                         .session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quotedAmount\":50000,\"taxAmount\":0,\"advanceAmount\":15000,\"notes\":\"Multi-range quote\"}"))
                 .andExpect(status().isOk());
 
-        createAndSignCoordinationContract(mockMvc, multiReqId, orgSession, castASession);
+        createAndSignCoordinationContract(mockMvc, multiReqId, orgSession, phASession);
 
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests/" + multiReqId + "/pay-advance")
-                        .session(castASession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests/" + multiReqId + "/pay-advance")
+                        .session(phASession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"advancePaidAmount\":15000,\"paymentMethod\":\"RAZORPAY\",\"razorpayPaymentId\":\"pay_multi_1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
 
-        mockMvc.perform(get("/api/dashboard/event-coordination/hosted-events/" + hostedEventId + "/availability")
+        mockMvc.perform(get("/api/production-house/event-coordination/hosted-events/" + hostedEventId + "/availability")
                         .param("start", r1Start.minusDays(1).toString())
                         .param("end", r2End.plusDays(1).toString())
-                        .session(castBSession))
+                        .session(phBSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.date=='" + r1Start + "')].status", hasItem("BOOKED")))
                 .andExpect(jsonPath("$[?(@.date=='" + r2End + "')].status", hasItem("BOOKED")))
                 .andExpect(jsonPath("$[?(@.date=='" + gapStart + "')]", empty()));
 
         // Overlapping range 1 -> 409 Conflict
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castBSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phBSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectBId + ",\"eventManagerUserId\":" + org.getId()
                                 + ",\"eventId\":" + hostedEventId
@@ -813,8 +849,8 @@ class EventPhotosPropagationIntegrationTest {
                 .andExpect(status().isConflict());
 
         // Booking the open gap (+25..+26) -> 201 Created
-        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
-                        .session(castBSession)
+        mockMvc.perform(post("/api/production-house/event-coordination/requests")
+                        .session(phBSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"projectId\":" + projectBId + ",\"eventManagerUserId\":" + org.getId()
                                 + ",\"eventId\":" + hostedEventId

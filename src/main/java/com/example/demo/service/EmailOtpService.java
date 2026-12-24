@@ -307,11 +307,26 @@ public class EmailOtpService {
     }
 
     /**
+     * Read-only validation that the email currently has an active, verified, unexpired OTP for the exact role.
+     * Call before file uploads / entity persistence so failures do not prematurely burn a verified OTP.
+     */
+    public void assertVerifiedEmailOtp(String emailRaw, UserRole role) {
+        validateVerifiedOtpRecord(emailRaw, role);
+    }
+
+    /**
      * Server-side enforcement called during registration.
      * Validates that the email was verified by OTP for the exact role and consumes the OTP (one-time use).
      */
     @Transactional
     public void consumeVerifiedEmailOtp(String emailRaw, UserRole role) {
+        EmailOtpVerification record = validateVerifiedOtpRecord(emailRaw, role);
+        record.setUsed(true);
+        record.setUsedAt(LocalDateTime.now());
+        otpRepository.save(record);
+    }
+
+    private EmailOtpVerification validateVerifiedOtpRecord(String emailRaw, UserRole role) {
         String email = normalizeEmail(emailRaw);
         EmailOtpVerification record = otpRepository
                 .findFirstByEmailAndRoleAndInvalidatedFalseAndUsedFalseOrderByIdDesc(email, role)
@@ -329,10 +344,7 @@ public class EmailOtpService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Email verification session expired. Please verify a new OTP.");
         }
-
-        record.setUsed(true);
-        record.setUsedAt(now);
-        otpRepository.save(record);
+        return record;
     }
 
     public void notifyAdminsOfNewRegistration(UserAccount newUser) {

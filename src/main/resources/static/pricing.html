@@ -514,7 +514,10 @@
 
             async function detectSession() {
                 try {
-                    const res = await fetch('/api/auth/session', { credentials: 'same-origin' });
+                    const res = await fetch('/api/auth/session', {
+                        credentials: 'same-origin',
+                        headers: { 'X-EW-Portal-Role': selectedRole === 'ACTOR' ? 'ACTOR,INFLUENCER,USER' : selectedRole }
+                    });
                     if (res.ok) currentUser = await res.json();
                 } catch (_) {}
             }
@@ -567,15 +570,19 @@
                                         currency: 'INR',
                                         receipt: `price_${p.id}_${cycle}`,
                                         description: `${p.planName} (${cycle} incl. GST)`,
+                                        portalRole: selectedRole,
                                         buttonEl: payBtn,
                                         metadata: { moduleType: 'SUBSCRIPTION', planId: p.id, billingCycle: cycle }
                                     });
                                     window.EWRazorpay.notify(`${p.planName} activated via Razorpay!`, 'success');
+                                    if (role === 'CASTING') {
+                                        setTimeout(() => { window.location.href = '/dashboard.html'; }, 700);
+                                    }
                                 } else {
                                     const r = await fetch('/api/subscriptions/subscribe', {
                                         method: 'POST',
                                         credentials: 'same-origin',
-                                        headers: { 'Content-Type': 'application/json' },
+                                        headers: { 'Content-Type': 'application/json', 'X-EW-Portal-Role': selectedRole },
                                         body: JSON.stringify({ planId: p.id, billingCycle: cycle })
                                     });
                                     if (!r.ok) {
@@ -585,6 +592,8 @@
                                     window.EWRazorpay.notify(`${p.planName} activated!`, 'success');
                                     if (role === 'USER') {
                                         setTimeout(() => { window.location.href = '/dashboards/unified.html'; }, 700);
+                                    } else if (role === 'CASTING') {
+                                        setTimeout(() => { window.location.href = '/dashboard.html'; }, 700);
                                     }
                                 }
                             } catch (err) {

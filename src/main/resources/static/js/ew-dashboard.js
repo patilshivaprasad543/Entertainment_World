@@ -176,7 +176,7 @@
     }
     if (has('MANAGE_CONTRACTS')) allowed.add('contracts');
     if (has('MANAGE_CONTRACTS', 'SHORTLIST_ARTISTS')) allowed.add('my-cast-actors');
-    if (has('EVENT_MODULE')) allowed.add('event-coordination');
+    // event-coordination is restricted to Production Houses only
     allowed.add('face-requests');
     allowed.add('face-messages');
     return allowed;
@@ -256,7 +256,7 @@
       if (pkgLabel && pkgBadge) {
         if (c.subscriptionActive) {
           pkgLabel.textContent = c.activePassName || 'Manage Active Pass';
-          pkgBadge.textContent = `TIER ${c.planCapabilities?.tierLevel || 3}`;
+          pkgBadge.textContent = `TIER ${c.planCapabilities?.tierLevel ?? 0}`;
           pkgBadge.style.display = 'inline-block';
         } else {
           pkgLabel.textContent = 'Get Package (-10%)';
@@ -265,7 +265,7 @@
       }
       if (activePlanTierBadge) {
         if (c.subscriptionActive) {
-          activePlanTierBadge.textContent = `TIER ${c.planCapabilities?.tierLevel || 3}`;
+          activePlanTierBadge.textContent = `TIER ${c.planCapabilities?.tierLevel ?? 0}`;
           activePlanTierBadge.style.display = 'inline-block';
         } else {
           activePlanTierBadge.style.display = 'none';
@@ -305,8 +305,9 @@
         <h3 style="margin-bottom:8px;">Unlock Actors &amp; Send Requests</h3>
         <p style="color:var(--text-muted); max-width:480px; margin:0 auto 18px; font-size:0.92rem;">${EW.esc(msg)}</p>
         <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-          <a href="/passes.html" class="btn btn-primary">Take Subscription Pass →</a>
-          <button type="button" onclick="closeArtistModal()" class="btn btn-outline-dark">Continue Previewing Dashboard</button>
+          <button type="button" onclick="closeArtistModal(); switchSection('active-plan');" class="btn btn-primary">Choose Pass in Dashboard →</button>
+          <a href="/passes.html" class="btn btn-outline-dark">Compare All Passes →</a>
+          <button type="button" onclick="closeArtistModal()" class="btn btn-outline-dark">Continue Previewing</button>
         </div>
       </div>`;
     modalEl.classList.add('open');
@@ -372,7 +373,7 @@
     view.querySelectorAll('.cb-actor-chip:not([data-ew-pass-gated]), .cb-cand-card:not([data-ew-pass-gated])')
       .forEach(el => blurBox(el, 'Take Pass to Assign', true));
 
-    if (['auditions', 'audition-requests', 'selection', 'my-cast-actors', 'messages', 'contracts', 'movie-promotions', 'event-coordination', 'investors'].includes(sec)) {
+    if (['auditions', 'audition-requests', 'selection', 'my-cast-actors', 'messages', 'contracts', 'movie-promotions', 'investors'].includes(sec)) {
       view.querySelectorAll('table tbody tr:not([data-ew-pass-gated])').forEach(tr => {
         if (tr.querySelector('td[colspan]')) return;
         tr.dataset.ewPassGated = '1';
@@ -535,7 +536,7 @@
     document.querySelectorAll('.ew-nav-links a[data-nav-sec]').forEach(a => a.classList.toggle('active', a.dataset.navSec === sec));
     scrollRightPaneTop();
     try {
-      const MOVED_TO_PC = new Set(['cast-board', 'production-schedule', 'budget', 'movie-promotions', 'casting-posts', 'movies-reels']);
+      const MOVED_TO_PC = new Set(['cast-board', 'production-schedule', 'budget', 'movie-promotions', 'casting-posts', 'movies-reels', 'event-coordination']);
       if (MOVED_TO_PC.has(sec)) {
         EW.toast('This module has moved to the Production Company dashboard.', 'error');
         document.getElementById('dash-view').innerHTML = `
@@ -561,7 +562,7 @@
       else if (sec === 'my-artists') await renderMyArtists();
       else if (sec === 'explore-artist') await renderSearchArtists();
       else if (sec === 'recommended') await renderRecommended();
-      else if (sec === 'event-coordination') await window.EW_CASTING_MODULES.renderEventCoordination();
+
       else if (sec === 'messages') await renderOtherHub('comms');
       else if (sec === 'face-requests') await window.EW_FACE_REQUESTS.render(param);
       else if (sec === 'company-reviews') await window.EW_CASTING_REVIEWS.render();
@@ -766,12 +767,6 @@
           <div class="kpi-label">Upcoming Auditions</div>
           <div class="kpi-val mono" style="color:#B45309;">${ov.upcomingAuditionsCount ?? 0}</div>
           <div class="kpi-sub">Online &amp; Studio slots</div>
-        </div>` : ''}
-        ${hasTeamPerm('EVENT_MODULE') ? `
-        <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('event-coordination')">
-          <div class="kpi-label">Pending Event Requests</div>
-          <div class="kpi-val mono">${ov.pendingEventRequestsCount ?? 0}</div>
-          <div class="kpi-sub">Event Manager coordination</div>
         </div>` : ''}
         ${!ov.teamMember ? `
         <div class="kpi-card" style="cursor:pointer;" onclick="switchSection('budget')">
@@ -2778,45 +2773,101 @@
   window.setRecProfType = (pt) => { state.recProfType = pt; renderRecommended(); };
 
   // ================= 8B. ACTIVE PLAN & ENTITLEMENTS =================
+  let activePlanDuration = 3;
+
+  function computeDashPassPrice(pass, months) {
+    const baseInr = Number(pass?.basePriceInr || 0);
+    const defMonths = Math.max(1, Number(pass?.defaultMonths || 1));
+    if (months === defMonths) return baseInr;
+    const monthly = baseInr / defMonths;
+    const factor = months === 6 ? 0.90 : (months === 12 ? 0.80 : 1.0);
+    return Math.round(monthly * months * factor);
+  }
+
   async function renderActivePlanSection() {
     showDashLoading('Loading active plan & entitlements...');
-    const ov = await refreshOverview();
+    const [ov, passRes] = await Promise.all([
+      refreshOverview(),
+      EW.api('/api/subscription/passes', { cache: 'no-store' }).catch(() => ({ passes: [] }))
+    ]);
     const c = ov.company || {};
     const caps = c.planCapabilities || {};
+    const isTeamMember = Boolean(ov.teamMember);
+    const hasPass = Boolean(c.subscriptionActive && c.hasActivePass !== false);
+    const tierNum = hasPass ? Number(caps.tierLevel ?? 0) : 0;
     const contactLeft = Number(c.contactViewsRemaining ?? Math.max(0, (c.contactViewsTotal || 0) - (c.contactViewsUsed || 0)));
-    const portUnlimited = Number(c.portfolioViewsTotal ?? 0) < 0;
-    const portLeftLabel = portUnlimited ? 'Unlimited' : `${Math.max(0, (c.portfolioViewsTotal || 0) - (c.portfolioViewsUsed || 0))} / ${c.portfolioViewsTotal || 0}`;
+    const portUnlimited = hasPass && Number(c.portfolioViewsTotal ?? 0) < 0;
+    const portLeftLabel = !hasPass
+      ? '0 / 0 (Locked)'
+      : (portUnlimited ? 'Unlimited' : `${Math.max(0, (c.portfolioViewsTotal || 0) - (c.portfolioViewsUsed || 0))} / ${c.portfolioViewsTotal || 0}`);
     const audLeft = Number(caps.auditionInvitesRemaining ?? Math.max(0, (c.auditionInvitesTotal || 0) - (c.auditionInvitesUsed || 0)));
+    const passesList = Array.isArray(passRes?.passes) ? passRes.passes : [];
 
     const featureRows = [
-      ['Artist Contact Unlocks', !!caps.canUnlockContacts, `${contactLeft} remaining of ${c.contactViewsTotal || 0}`],
-      ['Portfolio Views', !!caps.canViewPortfolios, portUnlimited ? 'Unlimited views' : portLeftLabel],
-      ['Audition Invites', !!caps.canInviteAudition, c.auditionInvitesTotal > 0 ? `${audLeft} remaining of ${c.auditionInvitesTotal}` : 'Unlimited / Active'],
-      ['Project Promotion & Spotlight', !!caps.canPromoteProject, `${c.projectPromotionsRemaining ?? 0} remaining${(caps.tierLevel || 3) < 2 ? ' (Pass 2+)' : ''}`],
-      ['Excel Candidate Export', !!caps.canExportExcel, (caps.tierLevel || 3) >= 2 ? 'Unlocked' : 'Requires Pass 2+'],
-      ['Recommended Platinum Talent', !!caps.canUseRecommended, (caps.tierLevel || 3) >= 2 ? 'Unlocked' : 'Requires Pass 2+'],
-      ['AI Talent Match Scoring', !!caps.canUseAiMatch, (caps.tierLevel || 3) >= 3 ? 'Full AI Match' : 'Requires Pass 3'],
-      ['Priority Callback Desk', !!caps.priorityCallback, (caps.tierLevel || 3) >= 3 ? 'Priority Support Active' : 'Requires Pass 3']
+      ['Artist Contact Unlocks', !!caps.canUnlockContacts, hasPass ? `${contactLeft} remaining of ${c.contactViewsTotal || 0}` : 'Locked · Take a pass'],
+      ['Portfolio Views', !!caps.canViewPortfolios, hasPass ? (portUnlimited ? 'Unlimited views' : portLeftLabel) : 'Locked · Take a pass'],
+      ['Audition Invites', !!caps.canInviteAudition, hasPass ? (c.auditionInvitesTotal > 0 ? `${audLeft} remaining of ${c.auditionInvitesTotal}` : 'Unlimited / Active') : 'Locked · Take a pass'],
+      ['Project Promotion & Spotlight', !!caps.canPromoteProject, hasPass ? `${c.projectPromotionsRemaining ?? 0} remaining${tierNum < 2 ? ' (Pass 2+)' : ''}` : 'Requires Pass 2+'],
+      ['Excel Candidate Export', !!caps.canExportExcel, caps.canExportExcel ? 'Unlocked' : 'Requires Pass 2+'],
+      ['Recommended Platinum Talent', !!caps.canUseRecommended, caps.canUseRecommended ? 'Unlocked' : 'Requires Pass 2+'],
+      ['AI Talent Match Scoring', !!caps.canUseAiMatch, caps.canUseAiMatch ? 'Full AI Match' : 'Requires Pass 3'],
+      ['Priority Callback Desk', !!caps.priorityCallback, caps.priorityCallback ? 'Priority Support Active' : 'Requires Pass 3']
     ];
+
+    const renderPassesCards = () => passesList.length ? passesList.map(item => {
+      const base = computeDashPassPrice(item, activePlanDuration);
+      const gst = base <= 0 ? 0 : Number((base * 0.18).toFixed(2));
+      const total = Number((base + gst).toFixed(2));
+      const isCurrent = hasPass && c.activePassCode === item.passCode;
+      const feats = Array.isArray(item.features) ? item.features : [];
+      return `
+        <div class="card" style="padding:18px; display:flex; flex-direction:column; justify-content:space-between; border:${item.badgeText ? '2px solid var(--crimson)' : '1px solid var(--border-light)'};">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <strong style="font-size:1.05rem;">${EW.esc(item.passName)}</strong>
+              ${isCurrent ? '<span class="badge badge-approved">Current Pass</span>' : (item.badgeText ? `<span class="badge badge-showcase">${EW.esc(item.badgeText)}</span>` : '')}
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">${EW.esc(item.subtitle || '')}</p>
+            <div style="margin-bottom:10px;">
+              <span style="font-size:1.5rem; font-weight:900; color:var(--crimson);">${EW.formatInr(base)}</span>
+              <span style="font-size:0.78rem; color:var(--text-muted);"> / ${activePlanDuration} mo ${base > 0 ? `(+ ₹${gst.toLocaleString('en-IN')} GST)` : '(Free)'}</span>
+            </div>
+            <div style="font-size:0.78rem; display:grid; gap:4px; margin-bottom:10px; padding:8px 10px; background:var(--bg-ivory); border-radius:10px;">
+              <div><strong>Contact Views:</strong> ${EW.esc(item.contactViewsLabel || item.contactViewsLimit)}</div>
+              <div><strong>Portfolio Views:</strong> ${EW.esc(item.portfolioViewsLabel || item.portfolioViewsLimit)}</div>
+              <div><strong>Audition Invites:</strong> ${EW.esc(item.inviteAuditionLimit)}</div>
+              <div><strong>Project Promotions:</strong> ${EW.esc(item.projectPromotionLabel || item.projectPromotionQuota)}</div>
+            </div>
+            ${feats.length ? `<ul style="margin:0 0 12px; padding-left:18px; font-size:0.78rem; color:var(--text-muted);">${feats.map(f => `<li>${EW.esc(f)}</li>`).join('')}</ul>` : ''}
+          </div>
+          ${isTeamMember
+            ? `<button type="button" class="btn btn-outline-dark btn-sm" disabled title="Only the company owner can purchase passes">Owner Only</button>`
+            : `<button type="button" class="btn ${item.badgeText ? 'btn-primary' : 'btn-outline-dark'} btn-sm ew-dash-buy-pass-btn" data-code="${EW.esc(item.passCode)}" data-name="${EW.esc(item.passName)}" data-total="${total}">
+                ${total <= 0 ? 'Activate Free Pass →' : (isCurrent ? `Renew (${EW.formatInr(total)} incl. GST) →` : `Pay ${EW.formatInr(total)} & Unlock →`)}
+              </button>`}
+        </div>`;
+    }).join('') : '<div class="card" style="padding:18px; grid-column:1/-1;"><p style="margin:0; color:var(--text-muted);">Open <a href="/passes.html">Subscription Passes</a> to view and purchase passes.</p></div>';
 
     document.getElementById('dash-view').innerHTML = `
       <div class="dash-page-head">
         <div>
           <h2>Active Plan &amp; Entitlements</h2>
-          <p class="dash-sub">Track your active subscription pass, monthly quota balances, and unlocked studio capabilities.</p>
+          <p class="dash-sub">Track your active subscription pass, monthly quota balances, and upgrade or activate passes directly inside your dashboard.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" onclick="switchSection('transactions')" class="btn btn-outline-dark btn-sm">Transaction History</button>
-          <a href="/passes.html" class="btn btn-primary btn-sm">Change / Upgrade Pass →</a>
+          <a href="/passes.html" class="btn btn-primary btn-sm">Full Pass Comparison →</a>
         </div>
       </div>
 
-      <div class="card" style="padding:14px 18px; margin-bottom:18px; border-left:4px solid var(--crimson);">
+      <div class="card" style="padding:14px 18px; margin-bottom:18px; border-left:4px solid ${hasPass ? 'var(--crimson)' : '#d97706'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="font-size:0.95rem;">Active Plan Entitlements: ${EW.esc(c.activePassName || 'Subscription Pass')}</strong>
-            <span class="badge badge-approved">Tier ${caps.tierLevel || 3} Active</span>
-            <span class="badge badge-paid">Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>
+            <strong style="font-size:0.95rem;">${hasPass ? `Active Plan Entitlements: ${EW.esc(c.activePassName || 'Subscription Pass')}` : 'No Active Subscription Pass (Preview Mode)'}</strong>
+            <span class="badge ${hasPass ? 'badge-approved' : 'badge-rejected'}">${hasPass ? `Tier ${tierNum} Active` : 'Inactive · Tier 0'}</span>
+            ${hasPass
+              ? `<span class="badge badge-paid">Expires ${EW.esc(c.subscriptionExpiry || '—')}</span>`
+              : `<span class="badge badge-pending">Choose a pass below to unlock</span>`}
             ${caps.priorityCallback ? '<span class="badge badge-showcase">✓ Priority Callback Desk</span>' : ''}
           </div>
           <span style="font-size:0.78rem; color:var(--text-muted);">Dashboard features &amp; monthly quotas scale automatically with your active pass</span>
@@ -2824,7 +2875,7 @@
         <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px;">
           <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">CONTACT VIEWS</div>
-            <div class="mono" style="font-size:1rem; font-weight:800; color:var(--crimson);">${contactLeft} / ${c.contactViewsTotal || 0}</div>
+            <div class="mono" style="font-size:1rem; font-weight:800; color:var(--crimson);">${hasPass ? `${contactLeft} / ${c.contactViewsTotal || 0}` : '0 / 0 (Locked)'}</div>
           </div>
           <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PORTFOLIO VIEWS</div>
@@ -2832,44 +2883,44 @@
           </div>
           <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AUDITION INVITES</div>
-            <div class="mono" style="font-size:1rem; font-weight:800;">${c.auditionInvitesTotal > 0 ? audLeft + ' / ' + c.auditionInvitesTotal : 'Active'}</div>
+            <div class="mono" style="font-size:1rem; font-weight:800;">${hasPass ? (c.auditionInvitesTotal > 0 ? audLeft + ' / ' + c.auditionInvitesTotal : 'Active') : 'Locked'}</div>
           </div>
           <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">PROJECT PROMOTIONS</div>
-            <div class="mono" style="font-size:1rem; font-weight:800; color:${caps.canPromoteProject ? '#0D7F44' : 'var(--text-muted)'};">${c.projectPromotionsRemaining ?? 0} left ${(caps.tierLevel || 3) < 2 ? '· 🔒 Pass 2+' : ''}</div>
+            <div class="mono" style="font-size:1rem; font-weight:800; color:${caps.canPromoteProject ? '#0D7F44' : 'var(--text-muted)'};">${hasPass ? `${c.projectPromotionsRemaining ?? 0} left ${tierNum < 2 ? '· 🔒 Pass 2+' : ''}` : '🔒 Pass 2+'}</div>
           </div>
           <div style="padding:9px 11px; border-radius:10px; background:var(--bg-ivory); border:1px solid var(--border-light);">
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">AI MATCH &amp; EXCEL</div>
             <div style="font-size:0.84rem; font-weight:800; color:${caps.canUseAiMatch ? '#0D7F44' : '#B45309'};">
-              ${caps.canUseAiMatch ? '✓ Full AI + Excel' : caps.canUseRecommended ? '✓ Excel · AI Pass 3' : '🔒 Upgrade Pass 2+'}
+              ${caps.canUseAiMatch ? '✓ Full AI + Excel' : (caps.canUseRecommended ? '✓ Excel · AI Pass 3' : '🔒 Locked')}
             </div>
           </div>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:18px; align-items:start;">
+      <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:18px; align-items:start; margin-bottom:20px;">
         <div class="card" style="padding:20px;">
           <h3 style="margin-bottom:12px;">Pass Summary</h3>
           <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
             <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
               <span style="color:var(--text-muted);">Active Pass</span>
-              <strong>${EW.esc(c.activePassName || 'Subscription Pass')}</strong>
+              <strong>${EW.esc(hasPass ? (c.activePassName || 'Subscription Pass') : 'None (Preview Mode)')}</strong>
             </div>
             <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
               <span style="color:var(--text-muted);">Plan Code</span>
-              <span class="mono">${EW.esc(c.activePassCode || 'PASS_3_SUBSCRIPTION')}</span>
+              <span class="mono">${EW.esc(hasPass ? (c.activePassCode || 'ACTIVE') : 'NONE')}</span>
             </div>
             <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
               <span style="color:var(--text-muted);">Status</span>
-              <span class="badge ${c.subscriptionActive ? 'badge-approved' : 'badge-rejected'}">${c.subscriptionActive ? 'Active' : 'Inactive'}</span>
+              <span class="badge ${hasPass ? 'badge-approved' : 'badge-rejected'}">${hasPass ? 'Active' : 'Inactive'}</span>
             </div>
             <div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-light);">
               <span style="color:var(--text-muted);">Tier Level</span>
-              <strong>Tier ${caps.tierLevel || 3}</strong>
+              <strong>${hasPass ? `Tier ${tierNum}` : 'Tier 0 (Preview)'}</strong>
             </div>
             <div style="display:flex; justify-content:space-between;">
               <span style="color:var(--text-muted);">Valid Until</span>
-              <strong class="mono">${EW.esc(c.subscriptionExpiry || '—')}</strong>
+              <strong class="mono">${EW.esc(hasPass ? (c.subscriptionExpiry || '—') : '—')}</strong>
             </div>
           </div>
           <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -2890,7 +2941,93 @@
               </div>`).join('')}
           </div>
         </div>
+      </div>
+
+      <div class="card" style="padding:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0 0 4px;">Available Subscription Passes</h3>
+            <p class="dash-sub" style="margin:0;">Select billing duration and activate or upgrade your pass directly.</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${[1, 3, 6, 12].map(m => `
+              <button type="button" class="btn btn-sm ${activePlanDuration === m ? 'btn-primary' : 'btn-outline-dark'} ew-dash-dur-btn" data-months="${m}">
+                ${m === 1 ? '1 Month' : (m === 3 ? '3 Months' : (m === 6 ? '6 Months (10% Off)' : '12 Months (20% Off)'))}
+              </button>`).join('')}
+          </div>
+        </div>
+        <div id="ew-dash-passes-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+          ${renderPassesCards()}
+        </div>
       </div>`;
+
+    document.querySelectorAll('.ew-dash-dur-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activePlanDuration = Number(btn.dataset.months || 3);
+        document.querySelectorAll('.ew-dash-dur-btn').forEach(b => {
+          const isAct = Number(b.dataset.months) === activePlanDuration;
+          b.classList.toggle('btn-primary', isAct);
+          b.classList.toggle('btn-outline-dark', !isAct);
+        });
+        const grid = document.getElementById('ew-dash-passes-grid');
+        if (grid) {
+          grid.innerHTML = renderPassesCards();
+          bindDashPassButtons();
+        }
+      });
+    });
+
+    function bindDashPassButtons() {
+      document.querySelectorAll('.ew-dash-buy-pass-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const passCode = btn.dataset.code;
+          const passName = btn.dataset.name || passCode;
+          const total = Number(btn.dataset.total || 0);
+          try {
+            if (total <= 0) {
+              btn.disabled = true;
+              btn.textContent = 'Activating...';
+              await EW.api('/api/subscription/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ passCode, durationMonths: activePlanDuration })
+              });
+              EW.toast(`${passName} activated!`);
+            } else {
+              if (!window.EWRazorpay) throw new Error('Razorpay checkout script missing on this page.');
+              await window.EWRazorpay.checkout({
+                amount: total,
+                currency: 'INR',
+                receipt: `pass_${passCode}_${activePlanDuration}m`,
+                description: `${passName} (${activePlanDuration} mo incl. GST)`,
+                portalRole: 'CASTING',
+                buttonEl: btn,
+                loadingText: 'Opening Razorpay...',
+                metadata: {
+                  moduleType: 'CASTING_PASS',
+                  passCode,
+                  durationMonths: activePlanDuration
+                },
+                prefill: {
+                  name: c.companyName || c.representativeName || '',
+                  email: c.companyEmail || '',
+                  contact: c.contactNumber || ''
+                }
+              });
+              EW.toast(`${passName} activated via Razorpay!`);
+            }
+            window.dispatchEvent(new CustomEvent('ew:subscription-changed', { detail: { passCode } }));
+            await renderActivePlanSection();
+          } catch (err) {
+            btn.disabled = false;
+            if (!err || !err.cancelled) {
+              EW.toast((err && err.message) || 'Unable to activate pass.', 'error');
+            }
+          }
+        });
+      });
+    }
+    bindDashPassButtons();
   }
 
   // ================= 9. TRANSACTION HISTORY =================
@@ -4642,6 +4779,9 @@
   }
 
   // Init
+  window.addEventListener('ew:subscription-changed', () => {
+    refreshOverview().catch(() => {});
+  });
   switchSection('dashboard');
   let _ewSyncBusy = false;
   async function syncActiveCastingView() {
@@ -4659,7 +4799,6 @@
       else if (sec === 'contracts') await EW_OPS.renderContractsAndExpenses();
       else if (sec === 'movie-promotions' && window.EW_MOVIE_PROMOS?.render) await window.EW_MOVIE_PROMOS.render();
       else if (sec === 'casting-posts' && window.EW_CASTING_POSTS?.reloadPostsOnly) await window.EW_CASTING_POSTS.reloadPostsOnly();
-      else if (sec === 'event-coordination' && window.EW_CASTING_MODULES?.renderEventCoordination) await window.EW_CASTING_MODULES.renderEventCoordination();
       else if (sec === 'notifications' && window.EW_CASTING_MODULES?.renderNotificationsCenter) await window.EW_CASTING_MODULES.renderNotificationsCenter();
     } catch (_) {
       // ignore background sync errors
