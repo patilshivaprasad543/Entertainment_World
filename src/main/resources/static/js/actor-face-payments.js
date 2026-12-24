@@ -119,6 +119,7 @@
                 <strong>${esc(i.projectName)}</strong> — Character: <strong>${esc(i.characterName)}</strong>
                 <span class="ew-badge ${i.status === 'ACCEPTED' ? 'accepted' : 'neutral'}">${esc(i.status)}</span>
                 <div class="ew-app-meta">Casting Studio: ${esc(i.castingCompanyName)}${i.castingCompanyVerified ? ' ✓' : ''} · Production: ${esc(i.productionHouseName || '')} · ${esc(i.auditionMode)} · ${esc(i.scheduledDate || '')} ${esc(i.scheduledTime || '')}</div>
+                ${i.characterBudget != null && Number(i.characterBudget) > 0 ? `<div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid rgba(5,150,105,0.3);color:#065f46;font-size:0.78rem;font-weight:800;">💰 Actor Payment Budget: ₹${Number(i.characterBudget).toLocaleString('en-IN')}${i.characterBudgetNote ? ' · ' + esc(i.characterBudgetNote) : ''}</div>` : ''}
                 ${i.characterBriefSnapshot ? `<div class="ew-app-meta">${esc(i.characterBriefSnapshot)}</div>` : ''}
                 ${i.selfTapeVideoUrl ? `<a href="${esc(i.selfTapeVideoUrl)}" target="_blank" style="font-size:0.78rem;color:#34d399;">🎥 Self-Tape Uploaded ↗</a>` : ''}
               </div>

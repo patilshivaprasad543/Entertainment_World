@@ -39,9 +39,9 @@ window.EW_OPS = (() => {
       </div>`;
   }
 
-  let audState = { projectId: '', status: 'ALL', mode: 'ALL', professionalType: 'ALL', data: null };
+  let audState = { projectId: '', status: 'ALL', mode: 'ALL', professionalType: 'ALL', source: 'ALL', data: null };
   let reqState = { projectId: '', tab: 'ALL', professionalType: 'ALL', data: null };
-  let selState = { projectId: '', professionalType: 'ALL', compareIds: [] };
+  let selState = { projectId: '', professionalType: 'ALL', view: 'SHORTLISTED', compareIds: [] };
   let msgState = { channel: 'ALL', artistId: '', projectId: '' };
   let teamState = { members: [], projects: [] };
   let finState = { subTab: 'CONTRACTS', contracts: [] };
@@ -59,22 +59,28 @@ window.EW_OPS = (() => {
       const data = await EW.api(`/api/dashboard/ops/auditions?${qs}`);
       audState.data = data;
       const stats = data.stats || {};
-      const list = [...(data.auditions || [])].sort((x, y) => {
+      const allAuds = [...(data.auditions || [])].sort((x, y) => {
         const tx = Date.parse(x.createdAt || x.updatedAt || '') || 0;
         const ty = Date.parse(y.createdAt || y.updatedAt || '') || 0;
         if (ty !== tx) return ty - tx;
         return Number(y.id || 0) - Number(x.id || 0);
       });
+      const isFromReceived = (a) => a.sentByCc === false || (a.sentByCc === undefined && a.directApplicationId != null && Number(a.directApplicationId) > 0);
+      const sentByCcCount = allAuds.filter(a => !isFromReceived(a)).length;
+      const fromReceivedCount = allAuds.filter(isFromReceived).length;
+      const src = audState.source || 'ALL';
+      const list = src === 'SENT_BY_CC'
+        ? allAuds.filter(a => !isFromReceived(a))
+        : (src === 'FROM_RECEIVED' ? allAuds.filter(isFromReceived) : allAuds);
 
       document.getElementById('dash-view').innerHTML = `
         <div class="dash-page-head" style="margin-bottom:10px;">
           <div>
-            <h2 style="font-size:1.25rem; margin:0 0 2px;">Audition Management</h2>
-            <p class="dash-sub" style="font-size:0.8rem; margin:0;">Schedule auditions, review self-tapes &amp; record ratings.</p>
+            <h2 style="font-size:1.25rem; margin:0 0 2px;">Auditions &amp; Screen Tests</h2>
+            <p class="dash-sub" style="font-size:0.8rem; margin:0;">Filter between requests sent by CC and auditions scheduled from Requests Received.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <button type="button" class="btn btn-outline-dark btn-sm" onclick="switchSection('requests-sent')">📨 Track Requests Sent →</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Schedule Audition</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openScheduleAuditionModal()">+ Send Audition Request</button>
           </div>
         </div>
 
@@ -87,10 +93,15 @@ window.EW_OPS = (() => {
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <select class="form-select" style="width:230px;" onchange="EW_OPS.filterAuditions('projectId', this.value)">
-            <option value="">All Casting Projects</option>
-            ${(data.projects || []).map(p => `<option value="${p.id}" ${String(audState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
-          </select>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select class="form-select" style="width:220px;" onchange="EW_OPS.filterAuditions('projectId', this.value)">
+              <option value="">All Casting Projects</option>
+              ${(data.projects || []).map(p => `<option value="${p.id}" ${String(audState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-sm ${src === 'ALL' ? 'btn-primary' : 'btn-outline-dark'}" onclick="EW_OPS.filterAuditions('source', 'ALL')">All (${allAuds.length})</button>
+            <button type="button" class="btn btn-sm ${src === 'SENT_BY_CC' ? 'btn-primary' : 'btn-outline-dark'}" onclick="EW_OPS.filterAuditions('source', 'SENT_BY_CC')">Sent by CC (${sentByCcCount})</button>
+            <button type="button" class="btn btn-sm ${src === 'FROM_RECEIVED' ? 'btn-primary' : 'btn-outline-dark'}" onclick="EW_OPS.filterAuditions('source', 'FROM_RECEIVED')">From Requests Received (${fromReceivedCount})</button>
+          </div>
           <button type="button" class="btn btn-outline-dark btn-sm"
             onclick="const p=document.getElementById('aud-filter-panel');const open=p.style.display==='none';p.style.display=open?'flex':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
         </div>
@@ -143,9 +154,7 @@ window.EW_OPS = (() => {
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--border-light);">
                   ${a.auditionVideoUrl ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="playVideoModal('${EW.esc(a.auditionVideoUrl)}', '${EW.esc(a.artistName)} — Audition Reel')">▶ Video</button>` : ''}
-                  ${a.status !== 'CANCELLED' && a.applicationStatus !== 'SELECTED' && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.quickAuditionDecision(${a.id}, 'SELECTED')">✓ Select Candidate</button>` : ''}
                   ${a.status !== 'CANCELLED' && a.applicationStatus !== 'SHORTLISTED' && a.applicationStatus !== 'SELECTED' && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.quickAuditionDecision(${a.id}, 'SHORTLISTED')">★ Shortlist</button>` : ''}
-                  ${a.applicationId && a.applicationStatus !== 'CONFIRMED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openSendOfferModal({applicationId:${a.applicationId}, artistName:'${EW.esc(a.artistName)}', projectTitle:'${EW.esc(a.projectTitle)}', assignedRole:'${EW.esc(a.assignedRole || a.roleName || '')}'})">🎁 Send Offer</button>` : ''}
                   <button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id})">Review / Reschedule</button>
                   ${['COMPLETED', 'DECLINED', 'RESCHEDULE_REQUESTED'].includes(String(a.status || '').toUpperCase()) && !['SELECTED', 'CONFIRMED', 'OFFER_SENT', 'OFFER_ACCEPTED', 'CONTRACT_SIGNED'].includes(String(a.applicationStatus || '').toUpperCase()) ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openReviewAuditionModal(${a.id}, 'REAUDITION')">🔁 Re-Audition</button>` : ''}
                   ${a.status !== 'CANCELLED' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.quickCancelAudition(${a.id})">Cancel</button>` : ''}
@@ -489,10 +498,7 @@ window.EW_OPS = (() => {
           <label class="form-label">Casting Decision (Notify Candidate)</label>
           <select name="candidateDecision" class="form-select">
             <option value="">-- Keep Current (${EW.esc(a.applicationStatus || 'Pending')}) --</option>
-            <option value="AUDITION_COMPLETED" ${a.applicationStatus === 'AUDITION_COMPLETED' ? 'selected' : ''}>Move to Audition Completed</option>
             <option value="SHORTLISTED" ${a.applicationStatus === 'SHORTLISTED' && !a.backupCandidate ? 'selected' : ''}>★ Shortlist Candidate</option>
-            <option value="SELECTED" ${a.applicationStatus === 'SELECTED' ? 'selected' : ''}>✓ Select &amp; Notify Actor (Final Cast)</option>
-            <option value="BACKUP" ${a.backupCandidate ? 'selected' : ''}>🛟 Mark as Backup Artist</option>
             <option value="REJECTED" ${a.applicationStatus === 'REJECTED' ? 'selected' : ''}>✕ Decline / Reject Candidate</option>
           </select>
         </div>
@@ -513,9 +519,7 @@ window.EW_OPS = (() => {
           <span style="font-size:0.78rem; color:var(--text-muted);">Re-Audition sends a fresh 2nd-chance invite; Selecting sends a final selection notice.</span>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="ops-aud-reaudition-btn" class="btn btn-outline-dark btn-sm">🔁 Re-Audition (2nd Chance)</button>
-            <button type="button" id="ops-aud-select-notify-btn" class="btn btn-primary btn-sm">✓ Select &amp; Notify Actor</button>
-            <button type="button" id="ops-aud-save-offer-btn" class="btn btn-dark btn-sm">Select &amp; Send Offer →</button>
-            <button type="submit" class="btn btn-outline-dark btn-sm">Save Changes</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
           </div>
         </div>
       </form>`;
@@ -1051,10 +1055,6 @@ window.EW_OPS = (() => {
             ${(it.auditionVideoUrl || it.artistVideoUrl) ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="playVideoModal('${EW.esc(it.auditionVideoUrl || it.artistVideoUrl)}', '${EW.esc(it.artistName)} Showreel')">▶ Reel</button>` : ''}
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.addCompareId(${it.artistId})">+ Compare</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.openSendToProductionModal(${it.artistId}, '${EW.esc(String(it.artistName || 'Artist').replace(/'/g, ''))}', '${EW.esc(String(it.projectTitle || '').replace(/'/g, ''))}', '${EW.esc(String(it.assignedRole || '').replace(/'/g, ''))}')">📤 Send to Production</button>
-            ${actionMode !== 'selected' && actionMode !== 'confirmed' && actionMode !== 'rejected' ? `<button type="button" class="btn btn-primary btn-sm" onclick="EW_OPS.updatePipelineStatus(${it.applicationId}, 'SELECTED', false)">Select Cast</button>` : ''}
-            ${actionMode !== 'confirmed' && actionMode !== 'rejected' ? `<button type="button" class="btn btn-dark btn-sm" onclick="EW_OPS.openSendOfferModal(${JSON.stringify({applicationId: it.applicationId, artistName: it.artistName, projectTitle: it.projectTitle, assignedRole: it.assignedRole}).replace(/"/g, '&quot;')})">🎁 Send Offer</button>` : ''}
-            ${!it.backupCandidate && actionMode !== 'confirmed' ? `<button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.updatePipelineStatus(${it.applicationId}, 'SHORTLISTED', true)">Set Backup</button>` : ''}
-            <button type="button" class="btn btn-outline-dark btn-sm" onclick="EW_OPS.openMessageModal(${it.artistId}, ${it.projectId}, 'SELECTION_NOTICE')">✉ Notify</button>
             ${actionMode !== 'confirmed' ? `<button type="button" class="btn btn-outline-dark btn-sm" style="color:#f87171; border-color:rgba(248,113,113,0.4);" onclick="EW_OPS.removeFromShortlist(${it.applicationId}, '${EW.esc(String(it.artistName || 'this artist').replace(/'/g, ''))}')">🗑 Delete</button>` : ''}
           </div>
         </div>`;
@@ -1066,28 +1066,68 @@ window.EW_OPS = (() => {
             <p class="dash-sub">Compare shortlisted artist profiles side by side, lock roles, and send shortlisted artists to the Production Company for confirmation.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select class="form-select" style="width:205px;" onchange="EW_OPS.setSelectionView(this.value)">
+              <option value="SHORTLISTED" ${(selState.view || 'SHORTLISTED') === 'SHORTLISTED' ? 'selected' : ''}>View: Shortlisted Only (${(summary.shortlisted || []).length + (summary.invited || []).length})</option>
+              <option value="SELECTED" ${selState.view === 'SELECTED' ? 'selected' : ''}>View: Confirmed / Selected (${(summary.confirmed || []).length + (summary.selected || []).length})</option>
+              <option value="REJECTED" ${selState.view === 'REJECTED' ? 'selected' : ''}>View: Rejected (${(summary.rejected || []).length})</option>
+              <option value="ALL" ${selState.view === 'ALL' ? 'selected' : ''}>View: All Sections</option>
+            </select>
             <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('send-to-production')">📤 Send to Production →</button>
             <select class="form-select" style="width:190px;" onchange="EW_OPS.setSelectionProfType(this.value)">
               <option value="ALL" ${selState.professionalType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
               <option value="ACTOR" ${selState.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
               <option value="INFLUENCER" ${selState.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
             </select>
-            <select class="form-select" style="width:240px;" onchange="EW_OPS.setSelectionProject(this.value)">
+            <select class="form-select" style="width:210px;" onchange="EW_OPS.setSelectionProject(this.value)">
               <option value="">All Casting Projects</option>
               ${(summary.projects || []).map(p => `<option value="${p.id}" ${String(selState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
             </select>
+            <button type="button" class="btn btn-outline-dark btn-sm"
+              onclick="const g=document.getElementById('sel-kpi-grid');const h=g.style.display==='none';g.style.display=h?'grid':'none';this.textContent=h?'Hide Stats ▲':'Show Stats ▼';try{localStorage.setItem('ew_sel_kpi_hidden',h?'0':'1');}catch(e){}">${(() => { try { return localStorage.getItem('ew_sel_kpi_hidden') === '1' ? 'Show Stats ▼' : 'Hide Stats ▲'; } catch (e) { return 'Hide Stats ▲'; } })()}</button>
           </div>
         </div>
 
-        <div class="kpi-grid" style="grid-template-columns:repeat(5, 1fr); margin-bottom:20px;">
-          <div class="kpi-card"><div class="kpi-label">Shortlisted Pool</div><div class="kpi-val mono">${(summary.shortlisted || []).length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Audition Completed</div><div class="kpi-val mono" style="color:#6D28D9;">${(summary.auditionCompleted || []).length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Final Selected</div><div class="kpi-val mono" style="color:#0D7F44;">${(summary.selected || []).length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Confirmed (Signed)</div><div class="kpi-val mono" style="color:#0D7F44;">${(summary.confirmed || []).length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Backup / Rejected</div><div class="kpi-val mono" style="color:#B45309;">${(summary.backups || []).length} / ${(summary.rejected || []).length}</div></div>
+        <div id="sel-kpi-grid" class="kpi-grid" style="display:${(() => { try { return localStorage.getItem('ew_sel_kpi_hidden') === '1' ? 'none' : 'grid'; } catch (e) { return 'grid'; } })()}; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin-bottom:12px;">
+          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Shortlisted Pool</div><div class="kpi-val mono" style="font-size:1.1rem;">${(summary.shortlisted || []).length}</div></div>
+          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Audition Completed</div><div class="kpi-val mono" style="font-size:1.1rem; color:#6D28D9;">${(summary.auditionCompleted || []).length}</div></div>
+          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Final Selected</div><div class="kpi-val mono" style="font-size:1.1rem; color:#0D7F44;">${(summary.selected || []).length}</div></div>
+          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Confirmed (Signed)</div><div class="kpi-val mono" style="font-size:1.1rem; color:#0D7F44;">${(summary.confirmed || []).length}</div></div>
+          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Backup / Rejected</div><div class="kpi-val mono" style="font-size:1.1rem; color:#B45309;">${(summary.backups || []).length} / ${(summary.rejected || []).length}</div></div>
         </div>
 
-        <div class="card" style="padding:14px 18px; margin-bottom:18px;">
+        ${(() => {
+          const v = selState.view || 'SHORTLISTED';
+          const shortlistItems = [...(summary.shortlisted || []), ...(summary.invited || [])];
+          const confirmedBlock = `
+            <div class="card" style="padding:20px; margin-bottom:14px;">
+              <h3 style="margin-bottom:12px;">✅ Confirmed Actors (Offer Accepted + Contract Signed)</h3>
+              ${(summary.confirmed || []).map(it => renderCandidateRow(it, 'confirmed')).join('') || '<p style="color:var(--text-muted);">No actor has completed both offer acceptance and contract signing yet.</p>'}
+              <h3 style="margin:18px 0 12px;">✓ Final Selected Actors</h3>
+              ${(summary.selected || []).map(it => renderCandidateRow(it, 'selected')).join('') || '<p style="color:var(--text-muted);">No final cast selected yet.</p>'}
+            </div>`;
+          const shortlistBlock = `
+            <div class="card" style="padding:20px; margin-bottom:14px;">
+              <h3 style="margin-bottom:12px;">★ Shortlisted &amp; Invited Candidates (${shortlistItems.length})</h3>
+              ${shortlistItems.map(it => renderCandidateRow(it, 'shortlist')).join('') || '<p style="color:var(--text-muted);">No shortlisted or invited candidates in this filter.</p>'}
+              ${(summary.auditionCompleted || []).length ? `
+                <h3 style="margin:18px 0 12px;">🎬 Audition Completed (${(summary.auditionCompleted || []).length})</h3>
+                ${(summary.auditionCompleted || []).map(it => renderCandidateRow(it, 'audition_completed')).join('')}` : ''}
+            </div>`;
+          const rejectedBlock = `
+            <div class="card" style="padding:20px; margin-bottom:14px;">
+              <h3 style="margin-bottom:12px;">✕ Rejected Actors (${(summary.rejected || []).length})</h3>
+              ${(summary.rejected || []).map(it => renderCandidateRow(it, 'rejected')).join('') || '<p style="color:var(--text-muted);">No rejected applications.</p>'}
+            </div>`;
+          if (v === 'SHORTLISTED') return shortlistBlock;
+          if (v === 'SELECTED') return confirmedBlock;
+          if (v === 'REJECTED') return rejectedBlock;
+          return `<div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:14px;">
+            <div>${confirmedBlock}</div>
+            <div style="display:flex; flex-direction:column; gap:18px;">${shortlistBlock}${rejectedBlock}</div>
+          </div>`;
+        })()}
+
+        <div class="card" style="padding:14px 18px; margin-top:6px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <h3 style="margin:0;">Side-by-Side Actor Profile Comparison (Up to 4) ${compared.length ? `<span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">(${compared.length} selected)</span>` : ''}</h3>
             <button type="button" class="btn btn-outline-dark btn-sm"
@@ -1123,25 +1163,6 @@ window.EW_OPS = (() => {
                   </div>`).join('')}
               </div>` : '<p style="color:var(--text-muted);">Select up to 4 candidates from any list below to compare side by side.</p>'}
           </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
-          <div class="card" style="padding:20px;">
-            <h3 style="margin-bottom:12px;">✅ Confirmed Actors (Offer Accepted + Contract Signed)</h3>
-            ${(summary.confirmed || []).map(it => renderCandidateRow(it, 'confirmed')).join('') || '<p style="color:var(--text-muted);">No actor has completed both offer acceptance and contract signing yet.</p>'}
-            <h3 style="margin:18px 0 12px;">✓ Final Selected Actors</h3>
-            ${(summary.selected || []).map(it => renderCandidateRow(it, 'selected')).join('') || '<p style="color:var(--text-muted);">No final cast selected yet. Mark candidates as Selected or send them a Role Offer.</p>'}
-            <h3 style="margin:18px 0 12px;">🛟 Backup Actor List</h3>
-            ${(summary.backups || []).map(it => renderCandidateRow(it, 'backup')).join('') || '<p style="color:var(--text-muted);">No backup artists designated yet.</p>'}
-          </div>
-          <div class="card" style="padding:20px;">
-            <h3 style="margin-bottom:12px;">🎬 Audition Completed</h3>
-            ${(summary.auditionCompleted || []).map(it => renderCandidateRow(it, 'audition_completed')).join('') || '<p style="color:var(--text-muted);">No candidates marked Audition Completed yet.</p>'}
-            <h3 style="margin:18px 0 12px;">★ Shortlisted &amp; Invited Candidates</h3>
-            ${[...(summary.shortlisted || []), ...(summary.invited || [])].map(it => renderCandidateRow(it, 'shortlist')).join('') || '<p style="color:var(--text-muted);">No shortlisted or invited candidates in this filter.</p>'}
-            <h3 style="margin:18px 0 12px;">✕ Rejected Actors</h3>
-            ${(summary.rejected || []).map(it => renderCandidateRow(it, 'rejected')).join('') || '<p style="color:var(--text-muted);">No rejected applications.</p>'}
-          </div>
         </div>`;
     } catch (err) {
       EW.toast(err.message, 'error');
@@ -1150,6 +1171,7 @@ window.EW_OPS = (() => {
   }
 
   function setSelectionProject(val) { selState.projectId = val; renderSelectionPipeline(); }
+  function setSelectionView(val) { selState.view = val || 'SHORTLISTED'; renderSelectionPipeline(); }
   function setSelectionProfType(val) { selState.professionalType = val || 'ALL'; selState.compareIds = []; renderSelectionPipeline(); }
   function addCompareId(id) {
     if (!selState.compareIds.includes(id)) {
@@ -1198,6 +1220,12 @@ window.EW_OPS = (() => {
             </select>
           </div>
           <div>
+            <label class="form-label">Attach Audition Tape (Video File OR Link)</label>
+            <input id="stp-tape-file" type="file" name="auditionTapeFile" accept=".mp4,.webm,.mov,.m4v,video/*" class="form-control" style="margin-bottom:6px;">
+            <input id="stp-tape-url" type="url" name="auditionVideoUrl" class="form-control" placeholder="Or paste audition video link (YouTube / Google Drive / MP4 URL)...">
+            <small style="color:var(--text-muted); font-size:0.75rem;">Upload MP4/WebM/MOV (max 100 MB) or paste a link so Production can watch the tape before selecting.</small>
+          </div>
+          <div>
             <label class="form-label">Casting Company Note for Production</label>
             <textarea name="castingNotes" class="form-textarea" rows="2" placeholder="Why this artist fits the character..."></textarea>
           </div>
@@ -1220,15 +1248,31 @@ window.EW_OPS = (() => {
         const reqId = Number(fd.get('faceRequestId'));
         const charId = Number(fd.get('characterId'));
         const note = String(fd.get('castingNotes') || '').trim();
+        let auditionVideoUrl = String(fd.get('auditionVideoUrl') || '').trim();
+        const tapeFileInput = document.getElementById('stp-tape-file');
+        const tapeFile = tapeFileInput && tapeFileInput.files && tapeFileInput.files[0];
         if (!reqId || !charId) {
           EW.toast('Please select both a project and a character.', 'error');
           return;
         }
+        const submitBtn = ev.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
         try {
+          if (tapeFile) {
+            EW.toast('Uploading audition tape...');
+            const upForm = new FormData();
+            upForm.append('file', tapeFile);
+            const upRes = await fetch('/api/dashboard/face-requests/upload-audition-tape', {
+              method: 'POST', credentials: 'same-origin', body: upForm
+            });
+            const upData = await upRes.json().catch(() => ({}));
+            if (!upRes.ok) throw new Error(upData.message || upData.error || 'Failed to upload audition tape.');
+            auditionVideoUrl = upData.auditionVideoUrl || '';
+          }
           const sl = await EW.api(`/api/dashboard/face-requests/${reqId}/shortlist`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ characterId: charId, artistId, castingNotes: note })
+            body: JSON.stringify({ characterId: charId, artistId, castingNotes: note, auditionVideoUrl })
           });
           if (sl && sl.id) {
             await EW.api(`/api/dashboard/face-requests/${reqId}/share`, {
@@ -1238,10 +1282,12 @@ window.EW_OPS = (() => {
             });
           }
           closeArtistModal();
-          EW.toast(`${artistName || 'Artist'} sent to Production!`);
+          EW.toast(`${artistName || 'Artist'} sent to Production${auditionVideoUrl ? ' with audition tape!' : '!'}`);
           if (window.switchSection) window.switchSection('send-to-production', reqId);
         } catch (err) {
           EW.toast(err.message || 'Unable to send profile to Production.', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
         }
       });
     } catch (err) {
@@ -1632,7 +1678,7 @@ window.EW_OPS = (() => {
 
   function filterMessages(ch) { msgState.channel = ch; renderMessages(); }
   function setMessageProject(pid) { msgState.projectId = pid; renderMessages(); }
-  function openProjectReqTracker(pid) { reqState.projectId = String(pid || ''); switchSection('audition-requests'); }
+  function openProjectReqTracker(pid) { audState.projectId = String(pid || ''); audState.source = 'SENT_BY_CC'; switchSection('auditions'); }
   function openProjectAuditions(pid) { audState.projectId = String(pid || ''); switchSection('auditions'); }
   function openProjectSelection(pid) { selState.projectId = String(pid || ''); switchSection('selection'); }
   function openProjectMessages(pid) { msgState.projectId = String(pid || ''); switchSection('messages'); }
@@ -2962,6 +3008,7 @@ window.EW_OPS = (() => {
     openActorPaymentModal,
     renderSelectionPipeline,
     setSelectionProject,
+    setSelectionView,
     setSelectionProfType,
     addCompareId,
     removeCompareId,

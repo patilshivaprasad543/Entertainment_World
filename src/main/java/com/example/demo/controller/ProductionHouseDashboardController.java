@@ -32,6 +32,9 @@ public class ProductionHouseDashboardController {
     private final ProductionHouseFundraisingService fundraisingService;
     private final FileStorageService fileStorageService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.SubscriptionService subscriptionService;
+
     public ProductionHouseDashboardController(
             SessionAuthService sessionAuthService,
             FaceRequestWorkflowService workflowService,
@@ -52,6 +55,36 @@ public class ProductionHouseDashboardController {
 
     // ==================== PRODUCTION HOUSE MOVIE PROJECTS ====================
 
+    private void enforceProjectLimit(UserAccount user, ProductionHouse ph) {
+        if (subscriptionService == null) return;
+        com.example.demo.model.UserSubscription active = subscriptionService.requireActiveProductionHouseSubscription(user, "create a Movie Project");
+        Integer limit = active.getPlan() != null ? active.getPlan().getUsageLimit() : null;
+        if (limit != null && limit >= 0) {
+            int currentCount = fundraisingService.listProjects(ph).size();
+            if (currentCount >= limit) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.PAYMENT_REQUIRED,
+                        "Your " + active.getPlan().getPlanName() + " plan allows up to " + limit + " active Movie Project(s). Upgrade your Subscription Pass to add more."
+                );
+            }
+        }
+    }
+
+    private void enforceFaceRequestLimit(UserAccount user) {
+        if (subscriptionService == null) return;
+        com.example.demo.model.UserSubscription active = subscriptionService.requireActiveProductionHouseSubscription(user, "send a Face Request");
+        Integer limit = active.getPlan() != null ? active.getPlan().getProjectApplicationsLimit() : null;
+        if (limit != null && limit >= 0) {
+            int currentCount = workflowService.listProductionHouseRequests(user, null).size();
+            if (currentCount >= limit) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.PAYMENT_REQUIRED,
+                        "Your " + active.getPlan().getPlanName() + " plan allows up to " + limit + " Face Request(s). Upgrade your Subscription Pass to send more."
+                );
+            }
+        }
+    }
+
     @GetMapping("/api/production-house/projects")
     public List<Map<String, Object>> listMyProjects(HttpServletRequest request) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
@@ -66,6 +99,7 @@ public class ProductionHouseDashboardController {
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
+        enforceProjectLimit(user, ph);
         return ResponseEntity.status(HttpStatus.CREATED).body(fundraisingService.createProject(ph, body));
     }
 
@@ -77,6 +111,7 @@ public class ProductionHouseDashboardController {
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
+        enforceProjectLimit(user, ph);
         Map<String, Object> body = new LinkedHashMap<>(params);
         if (posterFile != null && !posterFile.isEmpty()) {
             body.put("posterUrl", fileStorageService.store(posterFile, "posters"));
@@ -207,6 +242,7 @@ public class ProductionHouseDashboardController {
             HttpServletRequest request
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        enforceFaceRequestLimit(user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(workflowService.createFaceRequests(user, body, List.of()));
     }
@@ -218,6 +254,7 @@ public class ProductionHouseDashboardController {
             HttpServletRequest request
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        enforceFaceRequestLimit(user);
         Map<String, Object> payload = new LinkedHashMap<>(params);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(workflowService.createFaceRequests(user, payload, referenceFiles));

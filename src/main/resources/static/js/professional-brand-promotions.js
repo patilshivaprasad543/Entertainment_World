@@ -351,10 +351,13 @@
             tabCnt.textContent = reqs.length ? `(${pendingReqCount ? `${pendingReqCount} new / ` : ''}${reqs.length})` : '';
         }
         const brandInvs = window.EWBrandInvitationsUI?.getItems?.() || [];
-        const pendingInvCount = brandInvs.filter(i => i.status === 'PENDING_RESPONSE' || i.status === 'NEGOTIATING').length;
+        const onsiteInvs = window.EW_ONSITE_INF?.getItems?.() || [];
+        const pendingInvCount = brandInvs.filter(i => i.status === 'PENDING_RESPONSE' || i.status === 'NEGOTIATING').length
+            + onsiteInvs.filter(i => ['SENT', 'VIEWED', 'SCHEDULED', 'NO_REPLY'].includes(String(i.status || '').toUpperCase())).length;
+        const totalInvCount = brandInvs.length + onsiteInvs.length;
         const invCountEl = $('#ibp-inv-tab-count');
         if (invCountEl) {
-            invCountEl.textContent = brandInvs.length ? `(${pendingInvCount ? `${pendingInvCount} active / ` : ''}${brandInvs.length})` : '';
+            invCountEl.textContent = totalInvCount ? `(${pendingInvCount ? `${pendingInvCount} active / ` : ''}${totalInvCount})` : '';
         }
         const navBadge = document.getElementById('brand-promo-nav-badge');
         if (navBadge) {
@@ -364,7 +367,7 @@
         }
         if (!box) return;
         const cards = [
-            ['Invites & Requests', pendingInvCount + pendingReqCount || brandInvs.length + reqs.length, '#6e1111', 'invitations'],
+            ['Invites & Requests', pendingInvCount + pendingReqCount || totalInvCount + reqs.length, '#6e1111', 'invitations'],
             ['Total Posts', s.totalPromotions || 0, '#6e1111', 'posts'],
             ['Scheduled', s.scheduledPosts || 0, '#1d4ed8', 'calendar'],
             ['Published', s.publishedPromotions || 0, '#166534', 'posts']
@@ -427,10 +430,11 @@
     }
 
     function renderInvitationsTab(body) {
-        const statuses = ['All', 'Pending', 'Negotiating', 'Accepted', 'Completed', 'Declined'];
+        const statuses = ['All', 'Pending', 'Accepted', 'On-site', 'Remote', 'Hybrid'];
+        state.invMode = state.invMode || 'All';
         body.innerHTML = `
             <div class="ew-toolbar" style="margin-bottom:10px;">
-                <input id="ibp-inv-search" class="ew-input ew-search-input" type="search" value="${esc(state.invSearch)}" placeholder="Search brand, campaign, city, or deliverables...">
+                <input id="ibp-inv-search" class="ew-input ew-search-input" type="search" value="${esc(state.invSearch)}" placeholder="Search brand, project, city, or deliverables...">
                 <select id="ibp-inv-cat" class="ew-select" aria-label="Filter by collaboration category">
                     <option value="ALL">All Categories</option>
                     <option value="PRODUCT_LAUNCH">Product Launch</option>
@@ -442,8 +446,12 @@
                 </select>
             </div>
             <div class="ew-chip-row" style="margin-bottom:14px;">
-                ${statuses.map(st => `<button type="button" class="ew-chip ${state.invStatus === st ? 'active' : ''}" data-ibp-inv-status="${st}">${st === 'All' ? 'All Statuses' : st}</button>`).join('')}
+                ${statuses.map(st => {
+                    const isActive = (['On-site', 'Remote', 'Hybrid'].includes(st) ? state.invMode === st : (state.invStatus === st && state.invMode === 'All'));
+                    return `<button type="button" class="ew-chip ${isActive ? 'active' : ''}" data-ibp-inv-pill="${st}">${st}</button>`;
+                }).join('')}
             </div>
+            <div id="ibp-onsite-invitations-grid" class="ew-grid-2" style="margin-bottom:14px;"></div>
             <div id="ibp-brand-invitations-grid" class="ew-grid-2"></div>
         `;
         const catSel = $('#ibp-inv-cat', body);
@@ -461,26 +469,50 @@
                 drawInvGrid();
             };
         }
-        $$('[data-ibp-inv-status]', body).forEach(btn => {
+        $$('[data-ibp-inv-pill]', body).forEach(btn => {
             btn.onclick = () => {
-                state.invStatus = btn.dataset.ibpInvStatus;
-                $$('[data-ibp-inv-status]', body).forEach(b => b.classList.toggle('active', b.dataset.ibpInvStatus === state.invStatus));
+                const val = btn.dataset.ibpInvPill;
+                if (['On-site', 'Remote', 'Hybrid'].includes(val)) {
+                    state.invMode = val;
+                    state.invStatus = 'All';
+                } else {
+                    state.invMode = 'All';
+                    state.invStatus = val;
+                }
+                $$('[data-ibp-inv-pill]', body).forEach(b => {
+                    const v = b.dataset.ibpInvPill;
+                    const active = ['On-site', 'Remote', 'Hybrid'].includes(v) ? state.invMode === v : (state.invStatus === v && state.invMode === 'All');
+                    b.classList.toggle('active', active);
+                });
                 drawInvGrid();
             };
         });
-        function drawInvGrid() {
+        async function drawInvGrid() {
+            const onsGrid = $('#ibp-onsite-invitations-grid', body);
             const grid = $('#ibp-brand-invitations-grid', body);
+            if (window.EW_ONSITE_INF?.refresh && onsGrid) {
+                await window.EW_ONSITE_INF.refresh();
+                window.EW_ONSITE_INF.renderCardsInto(onsGrid, {
+                    status: state.invStatus,
+                    mode: state.invMode,
+                    category: state.invCategory,
+                    search: state.invSearch
+                });
+            }
             if (!grid) return;
-            if (window.EWBrandInvitationsUI?.renderInto) {
+            if (window.EWBrandInvitationsUI?.renderInto && state.invMode === 'All') {
                 window.EWBrandInvitationsUI.renderInto(grid, {
                     status: state.invStatus,
                     category: state.invCategory,
                     search: state.invSearch
                 });
+            } else if (state.invMode !== 'All') {
+                grid.innerHTML = '';
             } else {
-                grid.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">Loading brand invitations...</div>';
+                grid.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">No additional invitations.</div>';
             }
         }
+        window.__ewRefreshBrandPromoKpis = renderKpis;
         drawInvGrid();
     }
 

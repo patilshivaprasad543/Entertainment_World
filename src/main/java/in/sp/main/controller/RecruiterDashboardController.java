@@ -290,7 +290,27 @@ public class RecruiterDashboardController {
         response.put("profilesViewedCount", profilesViewed);
         response.put("totalActorsCount", allArtists.size());
         response.put("verifiedActorsCount", verifiedActors);
-        response.put("totalApplicationsCount", allApps.size());
+        Set<String> ovInvitedArtists = new HashSet<>();
+        if (frInviteRepo != null) {
+            for (CastingProject p : projects) {
+                if (p.getSourceFaceRequestId() != null) {
+                    frInviteRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId())
+                            .forEach(inv -> {
+                                if (inv.getArtist() != null && inv.getArtist().getId() != null) {
+                                    ovInvitedArtists.add(p.getId() + "|" + inv.getArtist().getId());
+                                }
+                            });
+                }
+            }
+        }
+        long organicApplicationsCount = allApps.stream()
+                .filter(pa -> {
+                    String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+                    return !"INVITED".equals(st) && !"AUDITION_INVITED".equals(st)
+                            && !ovInvitedArtists.contains(pa.getProjectId() + "|" + pa.getArtistId());
+                })
+                .count();
+        response.put("totalApplicationsCount", organicApplicationsCount);
         response.put("shortlistedCount", shortlistedCount);
         response.put("selectedCount", selectedCount);
         response.put("upcomingAuditionsCount", upcomingAuditionsCount);
@@ -1168,6 +1188,20 @@ public class RecruiterDashboardController {
             List<Long> allProjectIds = projects.stream().map(CastingProject::getId).toList();
             allProjectApps = allProjectIds.isEmpty() ? List.of() : appRepo.findByProjectIdInOrderByAppliedAtDesc(allProjectIds);
         }
+        // Build set of artists who were invited / sent a request by this CC (exclude them from Requests Received)
+        Set<String> invitedArtistsInProject = new HashSet<>();
+        if (frInviteRepo != null) {
+            for (CastingProject p : projects) {
+                if (p.getSourceFaceRequestId() != null) {
+                    frInviteRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId())
+                            .forEach(inv -> {
+                                if (inv.getArtist() != null && inv.getArtist().getId() != null) {
+                                    invitedArtistsInProject.add(p.getId() + "|" + inv.getArtist().getId());
+                                }
+                            });
+                }
+            }
+        }
         Set<String> lockedAppStatuses = Set.of("SELECTED", "OFFER_SENT", "OFFER_ACCEPTED", "CONTRACT_SIGNED", "CONFIRMED");
         Set<String> lockedArtistsInProject = allProjectApps.stream()
                 .filter(pa -> pa.getStatus() != null && lockedAppStatuses.contains(pa.getStatus().trim().toUpperCase(Locale.ROOT)))
@@ -1176,6 +1210,13 @@ public class RecruiterDashboardController {
         List<ProjectApplication> rawApps = allProjectApps.stream()
                 .filter(pa -> {
                     String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+                    // Exclude CC-sent requests / invited candidates — show only organic/random applications from professionals
+                    if ("INVITED".equals(st) || "AUDITION_INVITED".equals(st)) {
+                        return false;
+                    }
+                    if (invitedArtistsInProject.contains(pa.getProjectId() + "|" + pa.getArtistId())) {
+                        return false;
+                    }
                     return !(pa.getActingRequirementId() == null
                             && lockedArtistsInProject.contains(pa.getProjectId() + "|" + pa.getArtistId())
                             && !lockedAppStatuses.contains(st)
@@ -2254,7 +2295,31 @@ public class RecruiterDashboardController {
         m.put("postedDate", p.getPostedDate());
         m.put("expiryDate", p.getExpiryDate());
         m.put("lastViewedDate", p.getLastViewedDate());
-        m.put("applicationsCount", appRepo.countByProjectId(p.getId()));
+        long organicProjAppsCount;
+        if (frInviteRepo != null && p.getSourceFaceRequestId() != null) {
+            Set<Long> invitedIds = new HashSet<>();
+            frInviteRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId())
+                    .forEach(inv -> {
+                        if (inv.getArtist() != null && inv.getArtist().getId() != null) {
+                            invitedIds.add(inv.getArtist().getId());
+                        }
+                    });
+            organicProjAppsCount = appRepo.findByProjectIdOrderByAppliedAtDesc(p.getId()).stream()
+                    .filter(pa -> {
+                        String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+                        return !"INVITED".equals(st) && !"AUDITION_INVITED".equals(st)
+                                && !invitedIds.contains(pa.getArtistId());
+                    })
+                    .count();
+        } else {
+            organicProjAppsCount = appRepo.findByProjectIdOrderByAppliedAtDesc(p.getId()).stream()
+                    .filter(pa -> {
+                        String st = pa.getStatus() == null ? "" : pa.getStatus().trim().toUpperCase(Locale.ROOT);
+                        return !"INVITED".equals(st) && !"AUDITION_INVITED".equals(st);
+                    })
+                    .count();
+        }
+        m.put("applicationsCount", organicProjAppsCount);
         m.put("companyName", company.getCompanyName());
         m.put("companyVerified", company.isVerifiedBadge());
         return m;

@@ -47,24 +47,26 @@
   function renderAgreement(el, data) {
     const a = data.agreement || {};
     el.innerHTML = `
-      <div style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:0.82rem;margin-bottom:10px;">
+      <div style="padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:0.8rem;margin-bottom:10px;">
         ⚠ <strong>${esc(a.disclaimer || 'Sample terms. Please have these reviewed by a lawyer before use.')}</strong>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:0.84rem;margin-bottom:10px;align-items:start;">
-        <div style="padding:10px;border:1px solid var(--border-light);border-radius:10px;">
-          <div><strong>Code:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
-          <div><strong>Service / Finding Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) : esc(a.feeValue) + '% of actor budget'}</div>
-          <div><strong>Payment Model:</strong> <span style="color:#34d399;font-weight:700;">Finding Fee + GST Only</span> (Actors paid directly by Production Company)</div>
-          <div><strong>PH Accepted:</strong> ${a.phAccepted ? '✅ ' + esc(a.phAcceptedByName) : '⏳ Waiting for Production Company'}</div>
-          <div><strong>CC Accepted:</strong> ${a.ccAccepted ? '✅ ' + esc(a.ccAcceptedByName) : '⏳ Pending Your Acceptance'}</div>
+        <div style="padding:12px;border:1px solid var(--border-light);border-radius:10px;line-height:1.7;">
+          <div><strong>Agreement:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
+          <div><strong>Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) : esc(a.feeValue) + '%'} + ${esc(a.gstRatePercent)}% GST (Finding Fee Only)</div>
+          <div><strong>Actor Fee:</strong> Paid directly by Production House (zero fee to actors)</div>
         </div>
-        <div style="padding:10px;border:1px solid var(--border-light);border-radius:10px;">
-          <div>${esc(a.termsSnapshotText)}</div>
+        <div style="padding:12px;border:1px solid var(--border-light);border-radius:10px;line-height:1.7;">
+          <div><strong>Production House:</strong> ${a.phAccepted ? '✅ Accepted (' + esc(a.phAcceptedByName) + ')' : '⏳ Pending'}</div>
+          <div><strong>Casting Company:</strong> ${a.ccAccepted ? '✅ Accepted (' + esc(a.ccAcceptedByName) + ')' : '⏳ Pending'}</div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_FINANCE.acceptAgreement(${data.faceRequestId})">${a.ccAccepted ? '↻ Re-confirm Agreement Terms' : '✓ Accept Agreement'}</button>
-        ${a.ccAccepted ? '<span class="badge badge-approved">✓ Accepted by Casting Company</span>' : ''}
+      <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;font-size:0.81rem;margin-bottom:10px;line-height:1.55;">
+        <strong>Actor Accountability &amp; Refund Clause:</strong> If an actor declines the Offer Letter or does not respond to the Production House's messages, the Casting Company is responsible for coordinating or replacing the candidate. In the worst case, the Casting Company must return the finding fee when the Production House submits a <strong>Request to Repay</strong>.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.EW_FACE_FINANCE.acceptAgreement(${data.faceRequestId})">${a.ccAccepted ? '↻ Re-accept Agreement' : '✓ Accept Agreement'}</button>
+        ${a.status === 'BOTH_ACCEPTED' ? '<span class="badge badge-approved">✓ Accepted by Both Parties</span>' : ''}
         <a class="btn btn-outline-dark btn-sm" style="text-decoration:none;" href="/api/dashboard/face-requests/${data.faceRequestId}/agreement/pdf">⬇ Agreement PDF</a>
       </div>`;
   }

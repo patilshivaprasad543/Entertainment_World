@@ -3496,6 +3496,7 @@
                 </div>
                 <div class="ew-aud-meta-grid">
                     <div class="ew-aud-meta-item"><span>Studio</span><strong>${escapeHtml(item.studioName)}</strong></div>
+                    ${item.actorPaymentBudgetLabel ? `<div class="ew-aud-meta-item"><span>Actor Payment Budget</span><strong style="color:#065f46;">💰 ${escapeHtml(item.actorPaymentBudgetLabel)}${item.paymentBasis ? ` (${escapeHtml(item.paymentBasis)})` : ''}${item.actorPaymentBudgetNote ? ` · ${escapeHtml(item.actorPaymentBudgetNote)}` : ''}</strong></div>` : ''}
                     <div class="ew-aud-meta-item"><span>Schedule</span><strong>${escapeHtml(item.auditionDate || 'TBA')} • ${escapeHtml(item.auditionTime || 'TBA')}</strong></div>
                     ${(item.createdAt || item.invitedAt || item.updatedAt) ? `<div class="ew-aud-meta-item"><span>Invite Received</span><strong>${escapeHtml(formatEventTimestamp(item.createdAt || item.invitedAt || item.updatedAt))}</strong></div>` : ''}
                     ${item.updatedAt && item.updatedAt !== (item.createdAt || item.invitedAt) ? `<div class="ew-aud-meta-item"><span>Last Updated</span><strong>${escapeHtml(formatEventTimestamp(item.updatedAt))}</strong></div>` : ''}

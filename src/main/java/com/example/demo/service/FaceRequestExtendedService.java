@@ -984,6 +984,8 @@ public class FaceRequestExtendedService {
         m.put("characterId", i.getCharacter().getId());
         m.put("characterName", i.getCharacter().getName());
         m.put("characterDescription", i.getCharacter().getRoleDescription());
+        m.put("characterBudget", i.getCharacter().getBudgetPerActor());
+        m.put("characterBudgetNote", i.getCharacter().getBudgetNote());
         m.put("artistId", a.getId());
         m.put("artistName", a.getFullName());
         m.put("artistAvatar", a.getAvatarUrl());

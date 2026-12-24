@@ -510,7 +510,8 @@
     // Redirect old/merged route aliases to new canonical section names
     const ALIASES = {
       'applications': 'requests-received',
-      'audition-requests': 'requests-sent',
+      'audition-requests': 'auditions',
+      'requests-sent': 'auditions',
       'search': 'explore-artist',
       'contracts': 'my-cast-actors',
       'face-messages': 'other',
@@ -554,7 +555,7 @@
       }
       else if (sec === 'requests-received') await renderApplications();
       else if (sec === 'auditions') await EW_OPS.renderAuditions();
-      else if (sec === 'requests-sent') await EW_OPS.renderAuditionRequestsTracker();
+      else if (sec === 'requests-sent') { if (window.EW_OPS?.filterAuditions) window.EW_OPS.filterAuditions('source', 'SENT_BY_CC'); else await EW_OPS.renderAuditions(); }
       else if (sec === 'selection') await EW_OPS.renderSelectionPipeline();
       else if (sec === 'send-to-production') await window.EW_FACE_REQUESTS.renderSendToProductionHub(param);
       else if (sec === 'confirmed-by-production') await window.EW_FACE_REQUESTS.renderConfirmedByProductionHub(param);
@@ -690,18 +691,18 @@
         <button type="button" onclick="showLatestUpdateBanner()" class="btn btn-outline-dark btn-sm" style="padding:4px 12px; font-size:0.74rem;" title="Show Latest Update banner">🔔 Show Latest Update</button>
       </div>
 
-      <div class="profile-hero">
-        <div style="display:flex; gap:20px; align-items:flex-start; flex:1; min-width:280px;">
-          <img src="${EW.safeImg(c.companyLogoPath, c.companyName)}" alt="Company Logo" class="profile-logo">
-          <div>
+      <div class="profile-hero" style="flex-direction:column; align-items:stretch; gap:14px;">
+        <div style="display:flex; gap:20px; align-items:center; width:100%; min-width:0; flex-wrap:wrap;">
+          <img src="${EW.safeImg(c.companyLogoPath, c.companyName)}" alt="Company Logo" class="profile-logo" style="flex-shrink:0;">
+          <div style="flex:1; min-width:260px;">
             <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
-              <h1 style="font-size:1.7rem;">${EW.esc(c.companyName)}</h1>
+              <h1 style="font-size:1.7rem; margin:0;">${EW.esc(c.companyName)}</h1>
               ${c.verifiedBadge ? '<span class="blue-tick" title="Verified Blue Tick — Authenticated by Entertainment World">✓</span><span class="badge badge-approved">Verified Casting Studio</span>' : ''}
             </div>
             <div style="color:var(--text-muted); font-size:0.9rem; margin:4px 0 10px;">
               ${EW.esc(c.organizationType || 'Casting Director')} · 📍 ${EW.esc(c.city)}, ${EW.esc(c.state)}
             </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
+            <div style="display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; font-size:0.86rem;">
               <button type="button" onclick="openFollowersModal('followers')" title="View followers list" style="background:#fdf3e7; border:1px solid rgba(139,26,26,0.24); border-radius:999px; padding:5px 13px; font:inherit; font-weight:700; color:#3d2422; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all .15s;">
                 <strong class="mono" style="color:#b91c1c;">${Number(c.followersCount ?? 0)}</strong> Followers <span style="font-size:0.74rem; color:#6e1111;">▾</span>
               </button>
@@ -713,14 +714,15 @@
               </button>
               <div><strong class="mono" style="color:var(--crimson);">${ov.activeProjectsCount} Active projects</strong></div>
               <div><strong class="mono">${ov.profilesViewedCount ?? 0}</strong> Profiles viewed</div>
+            </div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:0.86rem; margin-top:8px;">
               <div>📞 <strong>${EW.esc(c.contactNumber)}</strong></div>
               <div>✉️ <strong>${EW.esc(c.companyEmail)}</strong></div>
             </div>
           </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
-          ${!ov.teamMember ? `<button type="button" onclick="openEditProfileModal()" class="btn btn-outline-dark btn-sm">✏️ Edit Profile</button>
-          <button type="button" onclick="switchSection('movies-reels')" class="btn btn-outline-dark btn-sm">🎬 Add Movies &amp; Reels</button>` : ''}
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding-top:12px; border-top:1px solid rgba(139,26,26,0.12);">
+          ${!ov.teamMember ? `<button type="button" onclick="openEditProfileModal()" class="btn btn-outline-dark btn-sm">✏️ Edit Profile</button>` : ''}
           ${hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal()" class="btn btn-dark btn-sm">+ Schedule Audition</button>` : ''}
           <button type="button" onclick="switchSection('face-requests')" class="btn btn-primary btn-sm">Incoming Face Requests (${ov.incomingFaceRequestsCount ?? 0})</button>
         </div>
@@ -924,7 +926,7 @@
           ${ov.recentProjects.map(p => `
             <div style="padding:12px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:10px;">
               <div style="display:flex; justify-content:space-between; gap:6px; align-items:center; flex-wrap:wrap;">
-                <div style="font-weight:800; font-size:0.92rem; cursor:pointer;" onclick="openProjectWorkspace(${p.id})">${EW.esc(p.projectTitle)}</div>
+                <div style="font-weight:800; font-size:0.92rem;">${EW.esc(p.projectTitle)}</div>
                 <div style="display:flex; gap:4px; align-items:center;">
                   <span class="badge ${p.projectSource === 'FACE_REQUEST' || p.sourceFaceRequestId ? 'badge-approved' : 'badge-pending'}" style="font-size:0.62rem;">${p.projectSource === 'FACE_REQUEST' || p.sourceFaceRequestId ? 'From PC' : 'Legacy'}</span>
                   <span class="badge ${EW_OPS.opBadge(p.workflowStatus || p.status)}" style="font-size:0.65rem;">${EW.esc(String(p.workflowStatus || p.status || '').replace(/_/g, ' '))}</span>
@@ -932,7 +934,7 @@
               </div>
               <div style="font-size:0.78rem; color:var(--text-muted); margin:3px 0 8px;">${p.productionHouseName ? EW.esc(p.productionHouseName) + ' · ' : ''}${p.applicationsCount || 0} Applications</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" onclick="openProjectWorkspace(${p.id})" class="btn btn-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">Open Project</button>
+                <button type="button" onclick="switchSection('projects')" class="btn btn-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">Open Project</button>
                 <button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-outline-dark btn-sm" style="padding:5px 10px; font-size:0.74rem;">Apps (${p.applicationsCount || 0})</button>
               </div>
             </div>`).join('') || '<p style="color:var(--text-muted);">Accept a Face Request to receive your first working project.</p>'}
@@ -1509,13 +1511,15 @@
                 ${p.projectLanguage ? `<span class="badge badge-neutral">${EW.esc(p.projectLanguage)}</span>` : ''}
                 ${p.updatedByProductionNotice ? '<span class="badge badge-showcase">Updated by Production Company</span>' : ''}
               </div>
-              <h3 style="font-size:1.3rem; margin-bottom:6px; cursor:pointer;" onclick="openProjectWorkspace(${p.id})">${EW.esc(p.projectTitle)}</h3>
+              <h3 style="font-size:1.3rem; margin-bottom:6px;">${EW.esc(p.projectTitle)}</h3>
               <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
                 Received / Posted: ${EW.esc(p.postedDate)} &nbsp;|&nbsp; Auditions: ${EW.esc(p.auditionDate || 'TBD')} &nbsp;|&nbsp; Shoot: ${EW.esc(p.shootingStartDate || 'TBD')}
               </div>
               <p style="font-size:0.9rem; color:var(--text-body); margin-bottom:10px;">${EW.esc(p.projectDetails)}</p>
               <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
-                Production Company: <strong style="color:var(--text-dark);">${EW.esc(p.productionHouseName || 'Production House')}</strong>
+                Production Company: ${p.productionHouseId
+                  ? `<button type="button" onclick="window.EWCastingShowcase?.openProductionCompanyProfileById(${Number(p.productionHouseId)}, { allowApply: false })" style="background:none;border:none;padding:0;margin:0;color:var(--crimson-dark, #8b1a1a);font-weight:800;font-size:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px;" title="View Production Company profile">${EW.esc(p.productionHouseName || 'Production House')}</button>`
+                  : `<strong style="color:var(--text-dark);">${EW.esc(p.productionHouseName || 'Production House')}</strong>`}
                 ${p.productionHouseVerified ? '<span class="badge badge-approved" style="font-size:0.68rem; margin-left:4px;">✓ Verified PC</span>' : ''}
                 · Casting Studio: <strong style="color:var(--text-dark);">${EW.esc(p.castingCompanyName || p.companyName)}</strong>
               </div>
@@ -1534,13 +1538,15 @@
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-light);">
-            <button type="button" onclick="openProjectWorkspace(${p.id})" class="btn btn-primary btn-sm">Open Project Workspace</button>
             ${hasTeamPerm('VIEW_APPLICATIONS', 'SHORTLIST_ARTISTS', 'SCHEDULE_AUDITIONS') ? `<button type="button" onclick="openProjectApplications(${p.id})" class="btn btn-dark btn-sm">Applications (${p.applicationsCount || 0})</button>` : ''}
             ${isFr && !['CANCELLED', 'REJECTED'].includes(String(p.workflowStatus || p.status || '').toUpperCase()) && hasTeamPerm('SCHEDULE_AUDITIONS') ? `<button type="button" onclick="EW_OPS.openScheduleAuditionModal('', ${p.id})" class="btn btn-outline-dark btn-sm">+ Send Audition Request</button>` : ''}
             ${isFr && p.sourceFaceRequestId ? (() => {
               const cSt = String(p.castingCallPostStatus || 'DRAFT').toUpperCase();
               if (cSt === 'LIVE') {
-                return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;color:#34d399;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.45);cursor:default;user-select:none;"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;box-shadow:0 0 6px #ef4444;"></span>Casting Call LIVE</span>`;
+                return `<button type="button" onclick="toggleFaceReqCastingCall(${p.sourceFaceRequestId}, 'PAUSED')" title="Click to pause this live casting call" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;color:#065f46;background:rgba(16,185,129,0.16);border:1px solid rgba(5,150,105,0.45);cursor:pointer;"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;box-shadow:0 0 6px #ef4444;"></span>Casting Call LIVE</button>`;
+              }
+              if (cSt === 'PAUSED') {
+                return `<button type="button" onclick="toggleFaceReqCastingCall(${p.sourceFaceRequestId}, 'LIVE')" title="Click to resume this casting call LIVE" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;color:#92400e;background:rgba(245,158,11,0.16);border:1px solid rgba(217,119,6,0.45);cursor:pointer;">⏸ Casting Call PAUSED (Click to Go Live)</button>`;
               }
               return `<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:700;color:#94a3b8;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.3);cursor:default;user-select:none;">Casting Call (${EW.esc(cSt)})</span>`;
             })() : ''}
@@ -1560,11 +1566,24 @@
   }
   window.renderProjectsFilter = renderProjects;
 
-  window.openProjectWorkspace = async (pid) => {
-    if (!cachedProjects.length) cachedProjects = await EW.api('/api/dashboard/projects?filter=ALL');
-    const p = cachedProjects.find(x => Number(x.id) === Number(pid));
-    if (!p) { EW.toast('Project not found.', 'error'); return; }
-    renderProjectWorkspace(p);
+  window.toggleFaceReqCastingCall = async (faceRequestId, nextStatus) => {
+    const label = nextStatus === 'PAUSED' ? 'pause' : 'resume LIVE';
+    if (!confirm(`Are you sure you want to ${label} this Casting Call?`)) return;
+    try {
+      await EW.api(`/api/dashboard/face-requests/${faceRequestId}/casting-call/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      EW.toast(nextStatus === 'PAUSED' ? 'Casting Call paused.' : 'Casting Call is now LIVE!');
+      await renderProjects();
+    } catch (err) {
+      EW.toast(err.message || 'Could not update Casting Call status.', 'error');
+    }
+  };
+
+  window.openProjectWorkspace = async () => {
+    switchSection('projects');
   };
 
   function renderProjectWorkspace(p) {

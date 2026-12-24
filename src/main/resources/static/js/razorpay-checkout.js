@@ -95,27 +95,69 @@
                 maximumFractionDigits: 2
             });
 
+            if (!document.getElementById('ew-rzp-method-styles')) {
+                const st = document.createElement('style');
+                st.id = 'ew-rzp-method-styles';
+                st.textContent = `
+                    #ew-rzp-method-overlay .ew-rzp-card {
+                        width: 100%; max-width: 440px;
+                        background: #ffffff !important; color: #141219 !important;
+                        border-radius: 18px; padding: 22px 24px;
+                        border: 1px solid rgba(139, 26, 26, 0.14) !important;
+                        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+                        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+                    }
+                    #ew-rzp-method-overlay .ew-rzp-title { margin: 0; font-size: 1.18rem; font-weight: 800; color: #4a1414 !important; }
+                    #ew-rzp-method-overlay .ew-rzp-summary {
+                        background: #fdf6ec !important; border: 1px solid rgba(139, 26, 26, 0.16) !important;
+                        border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+                    }
+                    #ew-rzp-method-overlay .ew-rzp-desc { font-size: 0.85rem; color: #5c3a37 !important; }
+                    #ew-rzp-method-overlay .ew-rzp-amt { margin-top: 4px; font-size: 1.35rem; font-weight: 900; color: #8b1a1a !important; }
+                    #ew-rzp-method-overlay .ew-rzp-label { display: block; font-size: 0.82rem; font-weight: 700; color: #3d2422 !important; margin-bottom: 6px; }
+                    #ew-rzp-method-overlay .ew-rzp-select {
+                        width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1 !important;
+                        border-radius: 10px; font-size: 0.94rem;
+                        background: #ffffff !important; color: #141219 !important; margin-bottom: 14px;
+                    }
+                    #ew-rzp-method-overlay .ew-rzp-hint { margin: 0 0 14px; font-size: 0.78rem; color: #6e5250 !important; }
+                    #ew-rzp-method-overlay .ew-rzp-btn-x {
+                        border: 1px solid #e2e8f0 !important; background: #fffdf9 !important; color: #4a1414 !important;
+                        border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 14px; font-weight: 700;
+                    }
+                    #ew-rzp-method-overlay .ew-rzp-btn-cancel {
+                        padding: 10px 16px; border-radius: 10px; border: 1px solid #cbd5e1 !important;
+                        background: #ffffff !important; color: #334155 !important; font-weight: 700; cursor: pointer;
+                    }
+                    #ew-rzp-method-overlay .ew-rzp-btn-go {
+                        padding: 10px 18px; border-radius: 10px; border: none;
+                        background: #8b1a1a !important; color: #ffffff !important; font-weight: 700; cursor: pointer;
+                    }
+                `;
+                document.head.appendChild(st);
+            }
+
             overlay.innerHTML = `
-                <div style="width:100%;max-width:440px;background:#ffffff;color:#141219;border-radius:18px;padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,0.34);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
+                <div class="ew-rzp-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                        <h3 style="margin:0;font-size:1.18rem;font-weight:800;">Select Payment Type</h3>
-                        <button type="button" id="ew-rzp-m-close" aria-label="Close" style="border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:14px;">✕</button>
+                        <h3 class="ew-rzp-title">Select Payment Type</h3>
+                        <button type="button" id="ew-rzp-m-close" class="ew-rzp-btn-x" aria-label="Close">✕</button>
                     </div>
-                    <div style="background:#faf7f2;border:1px solid #e7e2d9;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-                        <div style="font-size:0.84rem;color:#5c5966;">${esc(description || 'Entertainment World Payment')}</div>
-                        <div style="margin-top:4px;font-size:1.35rem;font-weight:900;color:#be123c;">${esc(currency)} ₹${esc(formattedAmt)}</div>
+                    <div class="ew-rzp-summary">
+                        <div class="ew-rzp-desc">${esc(description || 'Entertainment World Payment')}</div>
+                        <div class="ew-rzp-amt">${esc(currency)} ₹${esc(formattedAmt)}</div>
                     </div>
-                    <label for="ew-rzp-method-select" style="display:block;font-size:0.82rem;font-weight:700;color:#334155;margin-bottom:6px;">Choose Payment Method before Razorpay Checkout</label>
-                    <select id="ew-rzp-method-select" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:0.94rem;background:#fff;color:#141219;margin-bottom:14px;">
+                    <label for="ew-rzp-method-select" class="ew-rzp-label">Choose Payment Method before Razorpay Checkout</label>
+                    <select id="ew-rzp-method-select" class="ew-rzp-select">
                         <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
                         <option value="Card">Credit / Debit Card</option>
                         <option value="NetBanking">NetBanking</option>
                         <option value="Wallet">Wallets (Paytm / Amazon Pay / PhonePe)</option>
                     </select>
-                    <p style="margin:0 0 14px;font-size:0.78rem;color:#64748b;">Powered by Razorpay Standard Checkout with HMAC-SHA256 verification.</p>
+                    <p class="ew-rzp-hint">Powered by Razorpay Standard Checkout with HMAC-SHA256 verification.</p>
                     <div style="display:flex;justify-content:flex-end;gap:10px;">
-                        <button type="button" id="ew-rzp-m-cancel" style="padding:10px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;cursor:pointer;">Cancel</button>
-                        <button type="button" id="ew-rzp-m-go" style="padding:10px 18px;border-radius:10px;border:none;background:#be123c;color:#fff;font-weight:700;cursor:pointer;">Proceed to Razorpay →</button>
+                        <button type="button" id="ew-rzp-m-cancel" class="ew-rzp-btn-cancel">Cancel</button>
+                        <button type="button" id="ew-rzp-m-go" class="ew-rzp-btn-go">Proceed to Razorpay →</button>
                     </div>
                 </div>
             `;

@@ -51,11 +51,16 @@
     if (!root) return;
     root.innerHTML = '<div class="ph-card">Loading Production House Transaction History...</div>';
     try {
-      const data = await api('/api/production-house/transactions?' + buildTxQuery());
+      const [data, directActorPayments] = await Promise.all([
+        api('/api/production-house/transactions?' + buildTxQuery()),
+        api('/api/ph/contact-release/direct-payments').catch(() => [])
+      ]);
       const sum = data.summary || {};
       const items = data.items || [];
       const opts = data.filterOptions || {};
       const qsExport = buildTxQuery();
+      const actorPayList = Array.isArray(directActorPayments) ? directActorPayments : [];
+      const actorPaidSum = actorPayList.reduce((acc, p) => acc + Number(p.paidAmount || p.grossAmount || 0), 0);
 
       root.innerHTML = `
         <div class="ph-card">
@@ -73,10 +78,10 @@
         </div>
 
         <div class="ph-kpi-grid">
-          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Paid</div><div style="font-size:1.5rem;font-weight:900;color:#34d399;margin-top:4px;">${inr(sum.totalPaid)}</div></div>
+          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Paid</div><div style="font-size:1.5rem;font-weight:900;color:#34d399;margin-top:4px;">${inr(Number(sum.totalPaid || 0) + actorPaidSum)}</div></div>
           <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Refunded</div><div style="font-size:1.5rem;font-weight:900;color:#93c5fd;margin-top:4px;">${inr(sum.totalRefunded)}</div></div>
           <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Pending Payable</div><div style="font-size:1.5rem;font-weight:900;color:#fbbf24;margin-top:4px;">${inr(sum.pendingAmount)}</div></div>
-          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Transactions Found</div><div style="font-size:1.5rem;font-weight:900;color:#f8fafc;margin-top:4px;">${sum.transactionCount ?? items.length}</div></div>
+          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Transactions Found</div><div style="font-size:1.5rem;font-weight:900;color:#f8fafc;margin-top:4px;">${Number(sum.transactionCount ?? items.length) + actorPayList.length}</div></div>
         </div>
 
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
@@ -132,51 +137,50 @@
           </div>
         </div>
 
-        <div class="ph-card" style="overflow-x:auto;">
-          <table class="ph-table">
-            <thead>
-              <tr>
-                <th>Date &amp; Time</th>
-                <th>Project &amp; Request</th>
-                <th>Casting Company</th>
-                <th>Type</th>
-                <th>Razorpay IDs / Ref</th>
-                <th>Method</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Invoice / Docs</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.length ? items.map(r => `
-                <tr>
-                  <td><small>${esc(String(r.dateTime || '').replace('T', ' ').slice(0, 16))}</small></td>
-                  <td><strong>${esc(r.projectName)}</strong><br><small style="color:#94a3b8;">${esc(r.requestCode)}</small></td>
-                  <td>${esc(r.castingCompanyName)}</td>
-                  <td><span class="ph-pill ph-pill-blue">${esc(r.transactionType)}</span></td>
-                  <td style="font-family:monospace;font-size:0.76rem;">
-                    <div>${esc(r.transactionRef)}</div>
-                    ${r.razorpayOrderId ? `<div style="color:#94a3b8;">${esc(r.razorpayOrderId)}</div>` : ''}
-                    ${r.razorpayPaymentId ? `<div style="color:#34d399;">${esc(r.razorpayPaymentId)}</div>` : ''}
-                  </td>
-                  <td>${esc(r.paymentMethod)}</td>
-                  <td><strong>${inr(r.amount)}</strong></td>
-                  <td><span class="ph-pill ${badgeCls(r.status)}">${esc(r.status)}</span></td>
-                  <td>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                      ${r.invoiceId ? `<a class="ph-btn-outline" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;" href="/api/production-house/invoices/${r.invoiceId}/pdf">⬇ ${esc(r.invoiceNumber)}</a>` : '<small style="color:#64748b;">—</small>'}
-                      ${r.creditNoteId ? `<a class="ph-btn-amber" style="padding:4px 8px;font-size:0.74rem;text-decoration:none;" href="/api/production-house/credit-notes/${r.creditNoteId}/pdf">⬇ ${esc(r.creditNoteNumber)}</a>` : ''}
-                      <button type="button" class="ph-btn-outline" style="padding:4px 8px;font-size:0.74rem;" onclick="window.PH_FINANCE.openTxDetail('${esc(r.txKey)}')">Details</button>
+        <div class="ph-card" style="padding:16px 18px;">
+          <h3 style="margin:0 0 12px;font-size:1rem;">Payments &amp; Invoices (${items.length})</h3>
+          ${items.length ? `<div style="display:grid;gap:8px;">
+            ${items.map((r, idx) => `
+              <div class="ph-tx-row">
+                <div class="ph-tx-row-head"
+                  onclick="const d=document.getElementById('tx-more-${idx}');const o=d.style.display==='none';d.style.display=o?'block':'none';this.querySelector('.tx-more-btn').textContent=o?'Hide ▲':'More ▾';">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                    <div style="width:40px;height:40px;border-radius:50%;background:#f9ebe0;color:#8b1a1a;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;flex-shrink:0;">${esc((r.castingCompanyName || 'P')[0].toUpperCase())}</div>
+                    <div style="min-width:0;">
+                      <div style="font-weight:800;font-size:0.94rem;color:#2b1414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.castingCompanyName || r.projectName)}</div>
+                      <div style="font-size:0.76rem;color:#6e5250;">${esc(String(r.dateTime || '').replace('T', ' ').slice(0, 16))} · ${esc(r.projectName || '')}</div>
                     </div>
-                  </td>
-                </tr>
-              `).join('') : '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px;">No transactions match your active filters.</td></tr>'}
-            </tbody>
-          </table>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                    <div style="text-align:right;">
+                      <div style="font-weight:900;font-size:0.98rem;color:#2b1414;">${inr(r.amount)}</div>
+                      <div style="font-size:0.7rem;font-weight:800;color:${r.status === 'PAID' || r.status === 'FUNDS_CONFIRMED' ? '#166534' : '#92400e'};">${esc(r.status)}</div>
+                    </div>
+                    <span class="tx-more-btn ph-btn-outline" style="padding:5px 10px;font-size:0.74rem;">More ▾</span>
+                  </div>
+                </div>
+                <div id="tx-more-${idx}" class="ph-tx-row-more" style="display:none;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-bottom:10px;">
+                    <div><strong>Request:</strong> ${esc(r.requestCode || '-')}</div>
+                    <div><strong>Type:</strong> ${esc(r.transactionType || '-')}</div>
+                    <div><strong>Method:</strong> ${esc(r.paymentMethod || '-')}</div>
+                    <div><strong>Ref:</strong> <code>${esc(r.transactionRef || '-')}</code></div>
+                    ${r.razorpayOrderId ? `<div><strong>Order ID:</strong> <code>${esc(r.razorpayOrderId)}</code></div>` : ''}
+                    ${r.razorpayPaymentId ? `<div><strong>Payment ID:</strong> <code>${esc(r.razorpayPaymentId)}</code></div>` : ''}
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${r.invoiceId ? `<a class="ph-btn" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;" href="/api/production-house/invoices/${r.invoiceId}/pdf">⬇ Download Invoice (${esc(r.invoiceNumber)})</a>` : ''}
+                    ${r.creditNoteId ? `<a class="ph-btn-amber" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;" href="/api/production-house/credit-notes/${r.creditNoteId}/pdf">⬇ Credit Note</a>` : ''}
+                    <button type="button" class="ph-btn-outline" style="padding:6px 12px;font-size:0.76rem;" onclick="window.PH_FINANCE.openTxDetail('${esc(r.txKey)}')">Full Breakdown</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>` : '<div style="text-align:center;color:#6e5250;padding:22px;">No transactions match your active filters.</div>'}
 
           ${data.totalPages > 1 ? `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
-              <small style="color:#94a3b8;">Page ${(data.page || 0) + 1} of ${data.totalPages} (${data.totalElements} records)</small>
+              <small style="color:#6e5250;">Page ${(data.page || 0) + 1} of ${data.totalPages} (${data.totalElements} records)</small>
               <div style="display:flex;gap:8px;">
                 <button type="button" class="ph-btn-outline" ${data.page <= 0 ? 'disabled' : ''} onclick="window.PH_FINANCE.setTxPage(${(data.page || 0) - 1})">&larr; Prev</button>
                 <button type="button" class="ph-btn-outline" ${(data.page + 1) >= data.totalPages ? 'disabled' : ''} onclick="window.PH_FINANCE.setTxPage(${(data.page || 0) + 1})">Next &rarr;</button>
@@ -184,7 +188,49 @@
             </div>
           ` : ''}
         </div>
+
+        <div class="ph-card" style="padding:16px 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:1rem;">Direct Actor Payments (${actorPayList.length})</h3>
+            <strong style="font-size:0.86rem;color:#8b1a1a;">Total: ${inr(actorPaidSum)}</strong>
+          </div>
+          ${actorPayList.length ? `<div style="display:grid;gap:8px;">
+            ${actorPayList.map((p, idx) => `
+              <div class="ph-tx-row">
+                <div class="ph-tx-row-head"
+                  onclick="const d=document.getElementById('ap-more-${idx}');const o=d.style.display==='none';d.style.display=o?'block':'none';this.querySelector('.ap-more-btn').textContent=o?'Hide ▲':'More ▾';">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                    <div style="width:40px;height:40px;border-radius:50%;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;flex-shrink:0;">${esc((p.actorName || 'A')[0].toUpperCase())}</div>
+                    <div style="min-width:0;">
+                      <div style="font-weight:800;font-size:0.94rem;color:#2b1414;">${esc(p.actorName)} <small style="font-weight:700;color:#8b1a1a;">(${esc(p.paymentStage)})</small></div>
+                      <div style="font-size:0.76rem;color:#6e5250;">${esc(p.paymentDate || '-')} · ${esc(p.characterName || 'Actor')}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                    <div style="text-align:right;">
+                      <div style="font-weight:900;font-size:0.98rem;color:#2b1414;">${inr(p.paidAmount)}</div>
+                      <div style="font-size:0.7rem;font-weight:800;color:#166534;">${esc(p.actorConfirmationStatus === 'RECEIVED' ? 'RECEIVED ✓' : p.status)}</div>
+                    </div>
+                    <span class="ap-more-btn ph-btn-outline" style="padding:5px 10px;font-size:0.74rem;">More ▾</span>
+                  </div>
+                </div>
+                <div id="ap-more-${idx}" class="ph-tx-row-more" style="display:none;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-bottom:10px;">
+                    <div><strong>Code:</strong> <code>${esc(p.paymentCode)}</code></div>
+                    <div><strong>Method:</strong> ${esc(p.paymentMethod || '-')}</div>
+                    <div><strong>Reference ID:</strong> <code>${esc(p.referenceId || '-')}</code></div>
+                    <div><strong>Gross:</strong> ${inr(p.grossAmount)}</div>
+                    <div><strong>TDS:</strong> ${inr(p.tdsAmount)}</div>
+                    <div><strong>Net Paid:</strong> <strong>${inr(p.paidAmount)}</strong></div>
+                  </div>
+                  <button type="button" class="ph-btn" style="padding:6px 12px;font-size:0.76rem;" onclick="window.PH_FINANCE.downloadDirectActorReceipt(${idx})">⬇ Download Invoice / Receipt</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>` : '<div style="text-align:center;color:#6e5250;padding:18px;">No direct actor payments recorded yet.</div>'}
+        </div>
       `;
+      window.__phDirectActorPaymentsCache = actorPayList;
     } catch (err) {
       root.innerHTML = `<div class="ph-card" style="color:#fecaca;">Failed to load Transaction History: ${esc(err.message)}</div>`;
     }
@@ -294,36 +340,33 @@
   function renderAgreementTab(body, data) {
     const a = data.agreement || {};
     body.innerHTML = `
-      <div style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.4);color:#fde68a;font-size:0.82rem;margin-bottom:12px;">
+      <div style="padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.4);color:#fde68a;font-size:0.8rem;margin-bottom:12px;">
         ⚠ <strong>${esc(a.disclaimer || 'Sample terms. Please have these reviewed by a lawyer before use.')}</strong>
       </div>
-      <div class="ph-grid-2" style="margin-bottom:12px;font-size:0.84rem;line-height:1.7;">
-        <div style="padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
-          <div><strong>Agreement Code:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
-          <div><strong>Payment Model:</strong> <span style="color:#34d399;font-weight:700;">Finding Fee + GST Only</span></div>
-          <div><strong>Actor Payments:</strong> Handled directly by Production Company</div>
-          <div><strong>Casting Finding Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) + ' Fixed' : esc(a.feeValue) + '% of confirmed role budget'}</div>
-          <div><strong>PH Payment Window:</strong> Due within ${a.paymentDueDays} day(s)</div>
-          <div><strong>Tax Terms:</strong> GST ${esc(a.gstRatePercent)}% on Finding Fee only</div>
+      <div class="ph-grid-2" style="margin-bottom:12px;font-size:0.85rem;line-height:1.75;">
+        <div style="padding:14px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
+          <div><strong>Agreement:</strong> ${esc(a.agreementCode)} (v${a.templateVersion})</div>
+          <div><strong>Fee:</strong> ${a.feeType === 'FIXED' ? inr(a.feeValue) + ' Fixed' : esc(a.feeValue) + '%'} + ${esc(a.gstRatePercent)}% GST <span style="color:#34d399;font-weight:700;">(Finding Fee Only)</span></div>
+          <div><strong>Payment Due:</strong> Within ${a.paymentDueDays} day(s)</div>
         </div>
-        <div style="padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
-          <div><strong>Before Actors Booked Refund:</strong> ${a.beforeBookingAdvanceRefundPercent}% Advances, ${a.beforeBookingServiceFeeRefundPercent}% Fee</div>
-          <div><strong>After Actors Accept Refund:</strong> ${a.afterAcceptActorAdvanceRefundPercent}% Accepted Advances, ${a.afterAcceptBalanceRefundPercent}% Balance</div>
-          <div><strong>Production House Accepted:</strong> ${a.phAccepted ? '✅ ' + esc(a.phAcceptedByName) : '⏳ Pending'}</div>
-          <div><strong>Casting Company Accepted:</strong> ${a.ccAccepted ? '✅ ' + esc(a.ccAcceptedByName) : '⏳ Pending'}</div>
+        <div style="padding:14px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;">
+          <div><strong>Production House:</strong> ${a.phAccepted ? '✅ Accepted (' + esc(a.phAcceptedByName) + ')' : '⏳ Pending'}</div>
+          <div><strong>Casting Company:</strong> ${a.ccAccepted ? '✅ Accepted (' + esc(a.ccAcceptedByName) + ')' : '⏳ Pending'}</div>
+          <div><strong>Actor Fee:</strong> Paid directly by Production House (zero fee to actors)</div>
         </div>
       </div>
-      <div style="padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:12px;font-size:0.82rem;color:#cbd5e1;margin-bottom:14px;">
-        ${esc(a.termsSnapshotText)}
+      <div style="padding:11px 14px;border:1px solid rgba(139,26,26,0.18);border-radius:10px;font-size:0.82rem;color:#cbd5e1;margin-bottom:14px;line-height:1.55;">
+        <div>Production House pays the Casting Company's finding fee (+ GST) to unlock consenting actor contacts. Actor offers, advances, and shoot payments are handled directly between Production House and Actor.</div>
+        <div style="margin-top:6px;"><strong>Actor Accountability &amp; Refund Clause:</strong> If an actor declines the Offer Letter or does not respond to the Production House's messages, the Casting Company is responsible for coordinating or replacing the candidate. In the worst case, the Casting Company must return the finding fee when the Production House raises a <strong>Request to Repay</strong>.</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="ph-btn" onclick="window.PH_FINANCE.acceptAgreement(${data.faceRequestId})">${a.phAccepted ? '↻ Re-accept Agreement Terms' : '✓ Accept Agreement'}</button>
-          ${!data.selectedListSubmitted && a.status === 'BOTH_ACCEPTED'
-            ? `<button type="button" class="ph-btn" onclick="window.PH_FINANCE.submitFinalList(${data.faceRequestId})">✓ Submit Final Selected List</button>`
-            : (data.selectedListSubmitted ? '<span class="ph-pill ph-pill-green">✓ Final Selected List Submitted</span>' : '<span class="ph-pill ph-pill-amber">Both parties must accept before submitting Final Selected List</span>')}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="ph-btn" onclick="window.PH_FINANCE.acceptAgreement(${data.faceRequestId})">${a.phAccepted ? '↻ Re-accept Agreement' : '✓ Accept Agreement'}</button>
+          ${a.status === 'BOTH_ACCEPTED'
+            ? '<span class="ph-pill ph-pill-green">✓ Accepted by Both Parties</span>'
+            : '<span class="ph-pill ph-pill-amber">Waiting for both parties to accept</span>'}
         </div>
-        <a class="ph-btn-outline" style="text-decoration:none;" href="/api/production-house/face-requests/${data.faceRequestId}/agreement/pdf">⬇ Download Agreement PDF</a>
+        <a class="ph-btn-outline" style="text-decoration:none;" href="/api/production-house/face-requests/${data.faceRequestId}/agreement/pdf">⬇ Download PDF</a>
       </div>`;
   }
 
@@ -368,6 +411,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
           ${canPayOnline ? `<button type="button" class="ph-btn" onclick="window.PH_FINANCE.payViaRazorpay(${data.faceRequestId}, ${pr.id}, ${Number(pr.totalPayableAmount || 0)})">${pr.status === 'FAILED' ? '↻ Retry Payment (Razorpay)' : '💳 Pay Now via Razorpay'}</button>` : ''}
           ${inv ? `<a class="ph-btn" style="text-decoration:none;" href="/api/production-house/invoices/${inv.id}/pdf">⬇ Download Tax Invoice (${esc(inv.invoiceNumber)})</a>` : ''}
+          ${['PAID', 'FUNDS_CONFIRMED'].includes(String(pr.status || '').toUpperCase()) ? `<button type="button" class="ph-btn-amber" onclick="window.PH_FINANCE.requestFeeRepay(${data.faceRequestId})">↩ Request to Repay Fee</button>` : ''}
         </div>
       </div>
 
@@ -574,6 +618,53 @@
       if (st.txFilters.dateFrom) p.set('dateFrom', st.txFilters.dateFrom);
       if (st.txFilters.dateTo) p.set('dateTo', st.txFilters.dateTo);
       window.location.href = '/api/production-house/invoices/export-zip?' + p.toString();
+    },
+    downloadDirectActorReceipt: (idx) => {
+      const p = (window.__phDirectActorPaymentsCache || [])[idx];
+      if (!p) return;
+      const win = window.open('', '_blank', 'width=720,height=640');
+      if (!win) { alert('Please allow pop-ups to download the receipt.'); return; }
+      win.document.write(`<!DOCTYPE html><html><head><title>Receipt ${esc(p.paymentCode)}</title>
+        <style>body{font-family:Arial,sans-serif;padding:28px;color:#2b1414;}h1{color:#8b1a1a;margin:0 0 4px;}table{width:100%;border-collapse:collapse;margin-top:18px;}td{padding:10px;border-bottom:1px solid #e5d5c8;font-size:14px;}.r{text-align:right;font-weight:700;}.foot{margin-top:24px;font-size:12px;color:#6e5250;}</style>
+        </head><body>
+        <h1>Payment Receipt / Invoice</h1>
+        <div>Entertainment World · Direct Actor Payment</div>
+        <table>
+          <tr><td>Payment Code</td><td class="r">${esc(p.paymentCode)}</td></tr>
+          <tr><td>Actor Name</td><td class="r">${esc(p.actorName)}</td></tr>
+          <tr><td>Role</td><td class="r">${esc(p.characterName || '-')}</td></tr>
+          <tr><td>Payment Stage</td><td class="r">${esc(p.paymentStage)}</td></tr>
+          <tr><td>Date</td><td class="r">${esc(p.paymentDate || '-')}</td></tr>
+          <tr><td>Method</td><td class="r">${esc(p.paymentMethod || '-')}</td></tr>
+          <tr><td>Reference ID</td><td class="r">${esc(p.referenceId || '-')}</td></tr>
+          <tr><td>Gross Amount</td><td class="r">${inr(p.grossAmount)}</td></tr>
+          <tr><td>TDS Deducted</td><td class="r">${inr(p.tdsAmount)}</td></tr>
+          <tr><td><strong>Net Paid</strong></td><td class="r" style="color:#8b1a1a;font-size:16px;">${inr(p.paidAmount)}</td></tr>
+          <tr><td>Status</td><td class="r">${esc(p.actorConfirmationStatus === 'RECEIVED' ? 'Confirmed Received' : p.status)}</td></tr>
+        </table>
+        <div class="foot">This is a computer-generated payment receipt. Tax settings must be confirmed with your accountant before going live.</div>
+        <script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+      win.document.close();
+    },
+    requestFeeRepay: async (reqId) => {
+      const reason = prompt(
+        'Enter reason for Request to Repay Finding Fee (e.g., Actor declined offer letter / Actor not responding to messages):',
+        'Actor declined offer letter or is not responding to messages — requesting return of finding fee.'
+      );
+      if (!reason || !reason.trim()) return;
+      try {
+        await api(`/api/production-house/face-requests/${reqId}/disputes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            disputeType: 'FEE_REPAY_REQUEST',
+            subject: 'Request to Repay Finding Fee',
+            description: reason.trim()
+          })
+        });
+        toast('Request to Repay Fee sent to Casting Company & Admin!');
+        await openFaceRequestFinance(reqId, 'cancel');
+      } catch (err) { toast(err?.message || 'Unable to submit Request to Repay Fee.', true); }
     },
     acceptAgreement: async (reqId) => {
       try {

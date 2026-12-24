@@ -79,6 +79,9 @@ public class CastingOperationsController {
     private com.example.demo.repository.FaceRequestRepository faceRequestRepo;
 
     @Autowired(required = false)
+    private com.example.demo.repository.AuditionInviteRepository frInviteRepo;
+
+    @Autowired(required = false)
     private com.example.demo.service.FaceRequestCastingProjectSyncService projectSyncService;
 
     public CastingOperationsController(CastingProjectRepository projectRepo,
@@ -2199,6 +2202,14 @@ public class CastingOperationsController {
         m.put("professionalType", profTypeHelper.resolveType(a, roleByEmail));
         m.put("artistCity", a != null ? a.getCity() : "");
         m.put("artistAvatar", a != null ? a.getAvatarUrl() : "/assets/images/cat-actor.jpg");
+        boolean sentViaFrInvite = false;
+        if (frInviteRepo != null && p != null && p.getSourceFaceRequestId() != null && au.getArtistId() != null) {
+            sentViaFrInvite = frInviteRepo.findByFaceRequestIdOrderByCreatedAtDescIdDesc(p.getSourceFaceRequestId()).stream()
+                    .anyMatch(inv -> inv.getArtist() != null && au.getArtistId().equals(inv.getArtist().getId()));
+        }
+        boolean sentByCc = (au.getApplicationId() == null) || sentViaFrInvite;
+        m.put("directApplicationId", au.getApplicationId());
+        m.put("sentByCc", sentByCc);
         m.put("applicationId", linkedApp != null ? linkedApp.getId() : au.getApplicationId());
         m.put("applicationStatus", linkedApp != null ? linkedApp.getStatus() : null);
         m.put("assignedRole", linkedApp != null && linkedApp.getAssignedRole() != null ? linkedApp.getAssignedRole() : au.getRoleName());
