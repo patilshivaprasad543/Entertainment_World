@@ -130,10 +130,12 @@
             const reach = Number(a.expectedFootfall || a.footfall || 0);
             const clicks = Number(a.qrScans || 0);
             const leads = Number(a.leads || 0);
+            const labelName = a.eventTitle || a.eventName || a.title;
+            if (!labelName && spend <= 0) return;
             rows.push({
-                name: a.eventName || a.title || `Sponsored Event #${a.id || idx + 1}`,
+                name: labelName || (a.eventCompanyName ? `${a.eventCompanyName} Event` : 'Event Sponsorship'),
                 type: 'events',
-                typeLabel: 'Sponsored Event',
+                typeLabel: 'Event Sponsorship',
                 location: a.city || a.eventCity || 'Pan-India',
                 reach,
                 clicks,
@@ -177,6 +179,42 @@
                 spend: Number(log.spend || 0),
                 rating: '5.0',
                 dateRaw: log.createdAt || new Date().toISOString()
+            });
+        });
+
+        // 7. Sync Production House Sponsorships (dedicated category slice)
+        (state.sponsorshipTxns || []).forEach((st) => {
+            const spend = Number(st.totalAmount || 0);
+            if (spend <= 0) return;
+            rows.push({
+                name: `${st.projectTitle || 'Studio Project'} (${st.milestoneType || 'Sponsorship'})`,
+                type: 'sponsorship',
+                typeLabel: 'Production Sponsorship',
+                location: 'Pan-India',
+                reach: 0,
+                clicks: 0,
+                leads: 0,
+                spend,
+                rating: '—',
+                dateRaw: st.confirmedAt || ''
+            });
+        });
+
+        // 8. Sync Confirmed Influencer Project Payouts
+        (state.onsiteTxns || []).forEach((ot) => {
+            const spend = Number(ot.amount || 0);
+            if (spend <= 0) return;
+            rows.push({
+                name: ot.purpose || `Influencer Project #${ot.projectId}`,
+                type: 'creator',
+                typeLabel: 'Influencer Project',
+                location: 'Pan-India',
+                reach: 0,
+                clicks: 0,
+                leads: 0,
+                spend,
+                rating: '—',
+                dateRaw: ot.date || ''
             });
         });
 
@@ -476,7 +514,7 @@
     async function loadAnalyticsData() {
         const brandId = getBrandId();
         loadCustomLogs();
-        const [contractsRes, invoices, overview, sponsorships, campaigns, pitches, videos, talents, reviews, promoAnalytics] = await Promise.all([
+        const [contractsRes, invoices, overview, sponsorships, campaigns, pitches, videos, talents, reviews, promoAnalytics, sponsorshipTxns, onsiteTxns] = await Promise.all([
             apiFetch(`/api/v1/brand/${brandId}/contracts?status=ALL&q=`).catch(() => ({ contracts: [] })),
             apiFetch(`/api/v1/brand/${brandId}/invoices`).catch(() => []),
             apiFetch('/api/v1/brand/payments/overview').catch(() => ({})),
@@ -486,7 +524,9 @@
             apiFetch(`/api/v1/brand/${brandId}/videos`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/reviews`).catch(() => []),
-            apiFetch(`/api/v1/brand/${brandId}/promotions/analytics`).catch(() => ({}))
+            apiFetch(`/api/v1/brand/${brandId}/promotions/analytics`).catch(() => ({})),
+            apiFetch(`/api/v1/brand/${brandId}/sponsorship-transactions`).catch(() => []),
+            apiFetch(`/api/v1/influencer-projects/brand/${brandId}/confirmed-transactions`).catch(() => [])
         ]);
 
         state.contracts = Array.isArray(contractsRes?.contracts) ? contractsRes.contracts : (Array.isArray(contractsRes) ? contractsRes : []);
@@ -499,6 +539,8 @@
         state.talents = Array.isArray(talents) ? talents : [];
         state.reviews = Array.isArray(reviews) ? reviews : [];
         state.promoAnalytics = promoAnalytics || {};
+        state.sponsorshipTxns = Array.isArray(sponsorshipTxns) ? sponsorshipTxns : [];
+        state.onsiteTxns = Array.isArray(onsiteTxns) ? onsiteTxns : [];
 
         renderAll();
     }

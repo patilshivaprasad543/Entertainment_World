@@ -958,21 +958,47 @@
         <div><label class="ph-lbl">Shooting Start Date</label><input type="date" name="shootingStartDate" class="ph-input" value="${esc(p.shootingStartDate || '')}"></div>
         <div style="grid-column:1/-1;"><label class="ph-lbl">Storyline / Synopsis</label><textarea name="logline" rows="2" class="ph-textarea">${esc(p.logline || '')}</textarea></div>
         <div style="grid-column:1/-1;"><label class="ph-lbl">Project Description</label><textarea name="projectDetails" rows="3" class="ph-textarea">${esc(p.projectDetails || '')}</textarea></div>
+        <div style="grid-column:1/-1;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(184,29,36,0.45);background:rgba(184,29,36,0.08);cursor:pointer;font-size:0.86rem;font-weight:700;color:#fca5a5;">
+            <input type="checkbox" id="ph-ep-enable-sponsorship" ${p.openForBrandSponsorship ? 'checked' : ''} style="width:16px;height:16px;accent-color:#B81D24;cursor:pointer;">
+            <span>Open for Brand Sponsorship</span>
+          </label>
+        </div>
+        <div id="ph-ep-sponsorship-box" style="display:${p.openForBrandSponsorship ? 'block' : 'none'};grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(184,29,36,0.35);background:rgba(184,29,36,0.06);">
+          <div class="ph-grid-2">
+            <div><label class="ph-lbl">Sponsorship Tier</label>
+              <select name="sponsorshipTier" class="ph-select">
+                ${['Title Sponsor', 'In-Scene Product Placement', 'Barter / Prop Supply', 'Associate Sponsor', 'Co-Branding'].map(t => `<option value="${t}" ${p.sponsorshipTier === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="ph-lbl">Starting Budget (₹)</label><input type="number" min="0" name="sponsorshipTargetBudget" class="ph-input" value="${Number(p.sponsorshipTargetBudget || 0)}"></div>
+            <div><label class="ph-lbl">Attached OTT / Distribution</label><input name="ottDistribution" class="ph-input" value="${esc(p.proposedTerms || '')}" placeholder="Netflix, Prime Video, JioCinema, Theatrical"></div>
+            <div><label class="ph-lbl">Expected Release Window</label><input name="expectedTimeline" class="ph-input" value="${esc(p.expectedTimeline || '')}" placeholder="e.g., Q4 2026 / Diwali 2026"></div>
+            <div style="grid-column:1/-1;"><label class="ph-lbl">Seeking Categories &amp; Placement Notes</label><textarea name="productPlacementOpportunity" rows="2" class="ph-textarea">${esc(p.productPlacementOpportunity || '')}</textarea></div>
+          </div>
+        </div>
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="ph-btn-outline" onclick="window.PH.closeModal()">Cancel</button>
           <button type="submit" class="ph-btn">Save Changes</button>
         </div>
       </form>
     `);
+    const epToggle = document.getElementById('ph-ep-enable-sponsorship');
+    const epBox = document.getElementById('ph-ep-sponsorship-box');
+    if (epToggle && epBox) {
+      epToggle.addEventListener('change', () => { epBox.style.display = epToggle.checked ? 'block' : 'none'; });
+    }
     document.getElementById('ph-edit-proj-form')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const payload = Object.fromEntries(new FormData(ev.target).entries());
-      payload.proposedTerms = payload.expectedReturns || '';
+      const spOn = Boolean(document.getElementById('ph-ep-enable-sponsorship')?.checked);
+      payload.openForBrandSponsorship = spOn;
+      payload.proposedTerms = payload.ottDistribution || payload.expectedReturns || '';
       await api(`/api/production-house/projects/${id}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       closeModal();
-      toast('Project updated!');
+      toast(spOn ? 'Project updated & published for Brand Sponsorship!' : 'Project updated!');
       await switchSection('my-projects');
     });
   };
@@ -1043,25 +1069,53 @@
 
             <div style="grid-column:1/-1;margin-top:4px;">
               <label style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.06);cursor:pointer;font-size:0.88rem;font-weight:700;color:#92400e;">
-                <input type="checkbox" id="ph-cp-enable-sponsorship" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;">
-                <span>Open this project for Brand Sponsorship &amp; Product Placement</span>
+                <input type="checkbox" id="ph-cp-enable-sponsorship" style="width:16px;height:16px;accent-color:#B81D24;cursor:pointer;">
+                <span>Open for Brand Sponsorship</span>
               </label>
             </div>
 
             <div id="ph-cp-sponsorship-box" style="display:none;grid-column:1/-1;padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.35);background:rgba(245,158,11,0.08);">
-              <strong style="color:#fbbf24;font-size:0.88rem;">Brand Sponsorship &amp; Product Placement (Optional)</strong>
+              <strong style="color:#fbbf24;font-size:0.88rem;">Brand Sponsorship Settings</strong>
               <div class="ph-grid-2" style="margin-top:10px;">
+                <div style="grid-column:1/-1;">
+                  <label class="ph-lbl">Seeking Brand Categories</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.78rem;">
+                    ${['Tech/Electronics', 'Automobiles', 'FMCG/Beverages', 'Fashion/Apparel', 'FinTech', 'Lifestyle', 'Beauty'].map(c => `<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);cursor:pointer;"><input type="checkbox" name="seekingCategories" value="${c}" style="accent-color:#B81D24;"> ${c}</label>`).join('')}
+                  </div>
+                </div>
+                <div style="grid-column:1/-1;">
+                  <label class="ph-lbl">Target Audience</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.78rem;">
+                    ${['Gen-Z', 'Youth 18–35', 'Families', 'Working Professionals', 'Mass Audience'].map(a => `<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);cursor:pointer;"><input type="checkbox" name="spnTargetAudience" value="${a}" style="accent-color:#B81D24;"> ${a}</label>`).join('')}
+                  </div>
+                </div>
                 <div>
-                  <label class="ph-lbl">Sponsorship Tier</label>
+                  <label class="ph-lbl">Attached OTT / Distribution Partner</label>
+                  <select name="ottDistribution" class="ph-select">
+                    <option value="In Talks">In Talks</option>
+                    <option value="Netflix">Netflix</option>
+                    <option value="Prime Video">Prime Video</option>
+                    <option value="JioCinema">JioCinema</option>
+                    <option value="Theatrical">Theatrical</option>
+                    <option value="Theatrical + OTT">Theatrical + OTT</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="ph-lbl">Expected Release Window</label>
+                  <input name="spnReleaseWindow" class="ph-input" placeholder="e.g., Q4 2026 / Diwali 2026">
+                </div>
+                <div>
+                  <label class="ph-lbl">Available Sponsorship Tier</label>
                   <select name="sponsorshipTier" class="ph-select">
                     <option value="Title Sponsor">Title Sponsor</option>
-                    <option value="Associate Sponsor" selected>Associate Sponsor</option>
-                    <option value="Product Placement">Product Placement</option>
+                    <option value="In-Scene Product Placement" selected>In-Scene Product Placement</option>
+                    <option value="Barter / Prop Supply">Barter / Prop Supply</option>
+                    <option value="Associate Sponsor">Associate Sponsor</option>
                     <option value="Co-Branding">Co-Branding</option>
                   </select>
                 </div>
                 <div>
-                  <label class="ph-lbl">Target Sponsorship Budget (₹)</label>
+                  <label class="ph-lbl">Starting Sponsorship Budget (₹)</label>
                   <input type="number" min="0" name="sponsorshipTargetBudget" class="ph-input" placeholder="e.g., 500000">
                 </div>
                 <div style="grid-column:1/-1;">
@@ -1116,6 +1170,17 @@
         let pitchedBrandId = '';
         if (sponsorshipEnabled) {
           fd.set('openForBrandSponsorship', 'true');
+          const cats = fd.getAll('seekingCategories').filter(Boolean);
+          const auds = fd.getAll('spnTargetAudience').filter(Boolean);
+          const ott = fd.get('ottDistribution');
+          const relWin = fd.get('spnReleaseWindow');
+          if (ott) fd.set('proposedTerms', ott);
+          if (relWin) fd.set('expectedTimeline', relWin);
+          const baseNotes = fd.get('productPlacementOpportunity') || '';
+          const metaParts = [];
+          if (cats.length) metaParts.push('Seeking: ' + cats.join(', '));
+          if (auds.length) metaParts.push('Audience: ' + auds.join(', '));
+          if (metaParts.length) fd.set('productPlacementOpportunity', (metaParts.join(' | ') + (baseNotes ? '\n' + baseNotes : '')).trim());
           const brandSel = document.getElementById('ph-cp-pitch-brand');
           pitchedBrandId = brandSel?.value || '';
           const pitchedBrandName = brandSel?.selectedOptions?.[0]?.dataset?.name || '';

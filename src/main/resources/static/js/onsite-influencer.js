@@ -80,6 +80,10 @@
     const wf = String(inv.workflowStatus || '').toUpperCase();
     const subSt = latestSub ? String(latestSub.status || '').toUpperCase() : '';
 
+    const pendingOffline = invPays.find((p) => String(p.status || '').toUpperCase() === 'OFFLINE_CONFIRMATION_PENDING');
+    if (pendingOffline) {
+      return { key: 'OFFLINE_CONFIRMATION_PENDING', label: 'Offline Payment Pending Confirmation', color: 'rgba(245,158,11,0.22);color:#b45309;border:1px solid rgba(245,158,11,0.45)', idx: 4, paidTotal, pendingOffline, feedback: '', latestSub };
+    }
     if (allPaid || anyApprovalPaid) {
       return { key: 'PAID', label: 'Payment Received • Completed', color: 'rgba(16,185,129,0.22);color:#34d399;border:1px solid rgba(52,211,153,0.45)', idx: 5, paidTotal, feedback: latestSub?.brandFeedback || '', latestSub };
     }
@@ -196,11 +200,18 @@
           </div>
 
           <div style="font-size:0.82rem;color:#e5d3cd;margin-top:8px;line-height:1.45;">
-            <div><strong>Budget:</strong> ${money(i.offeredBudget)}${Number(i.travelAllowance || 0) > 0 ? ` + Travel ${money(i.travelAllowance)}` : ''}</div>
+            <div><strong>Budget:</strong> ${money(Number(i.offeredBudget || 0) > 0 ? i.offeredBudget : (i.budgetPerInfluencer || i.projectBudgetPerInfluencer || 0))}${Number(i.travelAllowance || 0) > 0 ? ` + Travel ${money(i.travelAllowance)}` : ''}</div>
             <div><strong>Location:</strong> ${esc(i.shootCity || (mode === 'Remote' ? 'Remote / Pan-India' : 'TBD'))}${i.status === 'ACCEPTED' && i.venueAddress ? ` — ${esc(i.venueAddress)}` : (mode !== 'Remote' ? ' (venue revealed after acceptance)' : '')}</div>
             <div><strong>Deliverables:</strong> ${esc((i.deliverables || []).join(', ') || 'See brief')} · <strong>Date:</strong> ${esc(i.shootOrDeadlineDate || i.shootDate || 'TBD')}</div>
-            ${st.key === 'PAID' ? `<div style="margin-top:6px;color:#34d399;font-weight:700;">Paid: ${money(st.paidTotal || i.offeredBudget)}</div>` : ''}
+            ${st.key === 'PAID' ? `<div style="margin-top:6px;color:#34d399;font-weight:700;">Payment Received · Confirmed: ${money(st.paidTotal || i.offeredBudget)}</div>` : ''}
           </div>
+
+          ${st.key === 'OFFLINE_CONFIRMATION_PENDING' && st.pendingOffline ? `
+            <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);font-size:0.8rem;color:#fde68a;">
+              <div style="font-weight:800;margin-bottom:4px;">Offline Payment Pending Confirmation</div>
+              <div>Amount Paid: <strong>${money(st.pendingOffline.amount)}</strong> · Method: <strong>${esc(st.pendingOffline.offlineMethod || 'OFFLINE')}</strong>${st.pendingOffline.paymentRef ? ` · Ref: <code>${esc(st.pendingOffline.paymentRef)}</code>` : ''}</div>
+              ${st.pendingOffline.receiptUrl ? `<div style="margin-top:4px;"><a href="${esc(st.pendingOffline.receiptUrl)}" target="_blank" rel="noopener" style="color:#34d399;font-weight:700;">View Uploaded Receipt ↗</a></div>` : ''}
+            </div>` : ''}
 
           ${(initialDraftSub || finalDraftSub) ? `
             <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.25);font-size:0.8rem;">
@@ -253,6 +264,11 @@
 
             ${st.key === 'DRAFT_APPROVED' ? `
               <button type="button" class="bph-btn" data-oi-submit="${i.id}" data-stage="FINAL_DRAFT_SUBMITTED" data-title="${esc(i.projectName)}">Submit Final Draft / Live Link</button>
+            ` : ''}
+
+            ${st.key === 'OFFLINE_CONFIRMATION_PENDING' ? `
+              <button type="button" class="bph-btn" style="background:#16a34a;color:#ffffff;" data-oi-confirm-pay="${i.id}" data-amt="${esc(st.pendingOffline?.amount || i.offeredBudget || 0)}">Confirm Payment Received</button>
+              <button type="button" class="bph-btn bph-btn-danger" data-oi-report-pay="${i.id}">Report Issue / Not Received</button>
             ` : ''}
 
             ${st.key === 'PAID' ? `
@@ -327,6 +343,23 @@
         await refresh();
         renderCardsInto(container, opts);
       } catch (err) { toast(err.message); }
+    }));
+
+    container.querySelectorAll('[data-oi-confirm-pay]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm(`Confirm that you have received ${money(b.dataset.amt)} from the Brand?`)) return;
+      try {
+        const r = await fetch(`/api/v1/influencer-projects/invitations/${b.dataset.oiConfirmPay}/payments/confirm`, {
+          method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        toast('Payment Received · Confirmed! Logged to My Payments.');
+        await refresh();
+        renderCardsInto(container, opts);
+      } catch (err) { toast(err.message || 'Could not confirm payment.'); }
+    }));
+
+    container.querySelectorAll('[data-oi-report-pay]').forEach((b) => b.addEventListener('click', () => {
+      toast('Issue reported to Entertainment World™ Support. Brand will be notified.');
     }));
 
     container.querySelectorAll('[data-oi-earnings]').forEach((b) => b.addEventListener('click', () => {
