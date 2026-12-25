@@ -588,20 +588,20 @@ div[style*="grid-template-columns:repeat(5, minmax(0, 1fr))"] > div::after {
 }
 
 .ew-toast {
-  background: #0c151b !important;
-  color: var(--ink) !important;
-  border: 1px solid rgba(52, 211, 153, 0.34) !important;
-  border-left: 4px solid var(--lime) !important;
-  box-shadow: var(--shadow-md);
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E5E7EB !important;
+  border-left: 4px solid #8B1A1A !important;
+  box-shadow: 0 10px 25px rgba(17, 24, 39, 0.12) !important;
 }
-.ew-toast.error { border-left-color: var(--danger) !important; }
-.ew-toast.success { border-left-color: var(--lime) !important; }
+.ew-toast.error { border-left-color: #DC2626 !important; color: #991B1B !important; }
+.ew-toast.success { border-left-color: #059669 !important; color: #065F46 !important; }
 
 .ew-avail-cal-wrap,
 #cp-targets {
-  background: #080e13 !important;
-  border: 1px solid rgba(148, 163, 184, 0.18) !important;
-  color: var(--ink) !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #111827 !important;
 }
 #cp-targets label { color: var(--ink) !important; cursor: pointer; }
 #cp-targets input[type="checkbox"],

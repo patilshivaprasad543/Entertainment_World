@@ -384,30 +384,149 @@
 
   async function renderPcMoviesReels(root) {
     const reels = (await api('/api/production-house/tools/movies-reels')) || [];
+    const fmtSize = (bytes) => {
+      const b = Number(bytes || 0);
+      if (!b) return '';
+      if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+      return (b / (1024 * 1024)).toFixed(1) + ' MB';
+    };
     root.innerHTML = `
       <div class="ph-card">
-        <h2 style="margin:0 0 6px;">Movies &amp; Reels</h2>
-        <p style="margin:0 0 14px;font-size:0.84rem;color:#94a3b8;">Showcase your Production Company trailers, teasers, and showreels.</p>
-        <form id="pc-reel-form" class="ph-grid-3" style="margin-bottom:14px;">
-          <div><label class="ph-lbl">Title</label><input name="title" class="ph-input" required placeholder="Official Teaser"></div>
-          <div><label class="ph-lbl">Video URL</label><input name="videoUrl" class="ph-input" required placeholder="https://..."></div>
-          <div><label class="ph-lbl">Category</label><select name="category" class="ph-select"><option>Trailer</option><option>Teaser</option><option>Showreel</option><option>Behind The Scenes</option></select></div>
-          <div style="grid-column:1/-1;"><button type="submit" class="ph-btn">+ Add Movie / Reel</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0 0 3px;">Movies &amp; Reels (${reels.length})</h2>
+            <p style="margin:0;font-size:0.84rem;color:#6B7280;">Upload full movies, trailers, teasers, or showreels with details about your movie.</p>
+          </div>
+          <button type="button" id="pc-reel-toggle-btn" class="ph-btn" onclick="const f=document.getElementById('pc-reel-form');const open=f.style.display==='none';f.style.display=open?'grid':'none';this.textContent=open?'Hide Form':'+ Add Movie / Reel';">+ Add Movie / Reel</button>
+        </div>
+        <form id="pc-reel-form" class="ph-grid-2" style="display:none;margin-bottom:16px;padding:16px;border:1px solid #E5E7EB;border-radius:12px;background:#F9FAFB;">
+          <div>
+            <label class="ph-lbl">Movie / Reel Title *</label>
+            <input name="title" class="ph-input" required placeholder="e.g. Official Full Movie / Teaser">
+          </div>
+          <div>
+            <label class="ph-lbl">Category</label>
+            <select name="category" class="ph-select">
+              <option value="Full Movie">Full Movie</option>
+              <option value="Trailer">Trailer</option>
+              <option value="Teaser">Teaser</option>
+              <option value="Showreel">Showreel</option>
+              <option value="Behind The Scenes">Behind The Scenes</option>
+            </select>
+          </div>
+          <div>
+            <label class="ph-lbl">Release Year (Optional)</label>
+            <input name="releaseYear" type="number" min="1900" max="2035" class="ph-input" placeholder="e.g. 2026">
+          </div>
+          <div>
+            <label class="ph-lbl">Genre (Optional)</label>
+            <input name="genre" class="ph-input" placeholder="e.g. Action, Drama, Thriller">
+          </div>
+          <div>
+            <label class="ph-lbl">Upload Large Movie / Video File (MP4, MOV, MKV, WebM — up to 1.5 GB)</label>
+            <input id="pc-reel-video-file" name="videoFile" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.avi" class="ph-input">
+          </div>
+          <div>
+            <label class="ph-lbl">OR Video URL (Optional if file uploaded)</label>
+            <input name="videoUrl" class="ph-input" placeholder="https://youtube.com/... or direct link">
+          </div>
+          <div style="grid-column:1/-1;">
+            <label class="ph-lbl">Poster / Thumbnail Image (Optional)</label>
+            <input name="posterFile" type="file" accept="image/*" class="ph-input">
+          </div>
+          <div style="grid-column:1/-1;">
+            <label class="ph-lbl">About Movie / Description *</label>
+            <textarea name="description" class="ph-textarea" rows="3" required placeholder="Write about the movie storyline, cast, director, language, runtime, and highlights..."></textarea>
+          </div>
+          <div id="pc-reel-progress-wrap" style="display:none;grid-column:1/-1;">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#374151;margin-bottom:4px;">
+              <span id="pc-reel-progress-text">Uploading...</span>
+              <span id="pc-reel-progress-pct">0%</span>
+            </div>
+            <div style="width:100%;height:8px;background:#E5E7EB;border-radius:999px;overflow:hidden;">
+              <div id="pc-reel-progress-bar" style="width:0%;height:100%;background:#8B1A1A;transition:width 0.15s ease;"></div>
+            </div>
+          </div>
+          <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="ph-btn-outline" onclick="document.getElementById('pc-reel-form').style.display='none';document.getElementById('pc-reel-toggle-btn').textContent='+ Add Movie / Reel';">Cancel</button>
+            <button type="submit" id="pc-reel-submit-btn" class="ph-btn">+ Upload / Add Movie &amp; Reel</button>
+          </div>
         </form>
-        <div style="display:grid;gap:8px;">
+        <div style="display:grid;gap:10px;">
           ${reels.length ? reels.map(r => `
-            <div style="padding:10px 12px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-              <div><strong>${esc(r.title)}</strong> <small style="color:#94a3b8;">(${esc(r.category)})</small><div style="font-size:0.78rem;"><a href="${esc(r.videoUrl)}" target="_blank" style="color:#34d399;">${esc(r.videoUrl)} ↗</a></div></div>
+            <div style="padding:12px 14px;border:1px solid #E5E7EB;border-radius:12px;background:#FFFFFF;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+              <div style="display:flex;gap:12px;align-items:flex-start;flex:1;min-width:240px;">
+                ${r.posterUrl ? `<img src="${esc(r.posterUrl)}" alt="${esc(r.title)}" style="width:72px;height:96px;border-radius:8px;object-fit:cover;border:1px solid #E5E7EB;flex-shrink:0;">` : ''}
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <strong style="font-size:0.96rem;color:#111827;">${esc(r.title)}</strong>
+                    <span class="ph-pill ph-pill-blue">${esc(r.category || 'Movie')}</span>
+                    ${r.releaseYear ? `<span class="ph-pill">${esc(r.releaseYear)}</span>` : ''}
+                    ${r.genre ? `<span class="ph-pill">${esc(r.genre)}</span>` : ''}
+                    ${r.fileSizeBytes ? `<span class="ph-pill ph-pill-green">${fmtSize(r.fileSizeBytes)}</span>` : ''}
+                  </div>
+                  ${r.description ? `<p style="margin:6px 0;font-size:0.83rem;color:#374151;line-height:1.5;">${esc(r.description)}</p>` : ''}
+                  ${r.uploadedFile && r.videoUrl
+                    ? `<video controls preload="metadata" style="width:100%;max-width:420px;max-height:240px;border-radius:8px;margin-top:6px;background:#111827;" src="${esc(r.videoUrl)}"></video>`
+                    : `<div style="font-size:0.8rem;margin-top:4px;"><a href="${esc(r.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:#8B1A1A;font-weight:600;">${esc(r.videoUrl)} ↗</a></div>`}
+                </div>
+              </div>
               <button type="button" class="ph-btn-danger" onclick="window.PH.deleteMovieReel('${esc(r.id)}')">Delete</button>
-            </div>`).join('') : '<p style="margin:0;color:#94a3b8;">No movies or reels added yet.</p>'}
+            </div>`).join('') : '<p style="margin:0;color:#6B7280;font-size:0.85rem;">No movies or reels added yet.</p>'}
         </div>
       </div>`;
+
     document.getElementById('pc-reel-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = Object.fromEntries(new FormData(e.target).entries());
-      await api('/api/production-house/tools/movies-reels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) });
-      toast('Movie / reel added');
-      await switchSection('movies-reels');
+      const form = e.target;
+      const fd = new FormData(form);
+      const videoFile = fd.get('videoFile');
+      const hasFile = videoFile && videoFile.size > 0;
+      const videoUrl = String(fd.get('videoUrl') || '').trim();
+      if (!hasFile && !videoUrl) {
+        toast('Please upload a movie/video file or enter a Video URL.', true);
+        return;
+      }
+
+      const btn = document.getElementById('pc-reel-submit-btn');
+      const pWrap = document.getElementById('pc-reel-progress-wrap');
+      const pBar = document.getElementById('pc-reel-progress-bar');
+      const pPct = document.getElementById('pc-reel-progress-pct');
+      const pTxt = document.getElementById('pc-reel-progress-text');
+
+      if (btn) { btn.disabled = true; btn.textContent = hasFile ? 'Uploading...' : 'Saving...'; }
+      if (pWrap && hasFile) pWrap.style.display = 'block';
+
+      try {
+        await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/production-house/tools/movies-reels/upload', true);
+          xhr.withCredentials = true;
+          xhr.upload.onprogress = (ev) => {
+            if (!ev.lengthComputable) return;
+            const pct = Math.round((ev.loaded / ev.total) * 100);
+            if (pBar) pBar.style.width = pct + '%';
+            if (pPct) pPct.textContent = pct + '%';
+            if (pTxt) pTxt.textContent = `Uploading ${(ev.loaded / (1024 * 1024)).toFixed(1)} MB / ${(ev.total / (1024 * 1024)).toFixed(1)} MB`;
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve();
+            else {
+              let msg = 'Upload failed';
+              try { msg = JSON.parse(xhr.responseText)?.message || msg; } catch (_) {}
+              reject(new Error(msg));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network error while uploading movie file.'));
+          xhr.send(fd);
+        });
+        toast('Movie / reel saved successfully!');
+        await switchSection('movies-reels');
+      } catch (err) {
+        toast(err.message || 'Failed to upload movie.', true);
+        if (btn) { btn.disabled = false; btn.textContent = '+ Upload / Add Movie & Reel'; }
+        if (pWrap) pWrap.style.display = 'none';
+      }
     });
   }
 

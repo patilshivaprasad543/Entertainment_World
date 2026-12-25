@@ -138,7 +138,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
     const bg = document.createElement('div');
     bg.id = 'bph-ph-modal';
     bg.className = 'bph-modal-bg';
-    bg.innerHTML = `<div class="bph-root bph-modal" data-bph-theme="dark">${html}</div>`;
+    bg.innerHTML = `<div class="bph-root bph-modal">${html}</div>`;
     bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(); });
     document.body.appendChild(bg);
     bg.querySelectorAll('[data-bph-close]').forEach((b) => b.addEventListener('click', closeModal));
@@ -843,7 +843,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
   window.EW_BPH_PH = {
     render(container) {
       if (container) {
-        container.innerHTML = '<div id="bph-ph-root" class="bph-root" data-bph-theme="dark">Loading Brand Promotions...</div>';
+        container.innerHTML = '<div id="bph-ph-root" class="bph-root">Loading Brand Promotions...</div>';
       }
       loadAndRender();
     }

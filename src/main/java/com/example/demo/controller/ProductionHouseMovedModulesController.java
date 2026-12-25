@@ -337,6 +337,85 @@ public class ProductionHouseMovedModulesController {
         item.put("title", str(body.get("title"), "Movie Reel"));
         item.put("videoUrl", str(body.get("videoUrl"), ""));
         item.put("category", str(body.get("category"), "Trailer"));
+        item.put("description", str(body.get("description"), ""));
+        item.put("releaseYear", str(body.get("releaseYear"), ""));
+        item.put("genre", str(body.get("genre"), ""));
+        item.put("addedAt", LocalDateTime.now().toString());
+        reels.add(0, item);
+        ph.setShowreelVideosJson(writeJson(reels));
+        phRepo.save(ph);
+        return ResponseEntity.status(HttpStatus.CREATED).body(reels);
+    }
+
+    @PostMapping(value = "/movies-reels/upload", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    public ResponseEntity<List<Map<String, Object>>> uploadMovieReel(
+            @RequestParam("title") String title,
+            @RequestParam(value = "category", defaultValue = "Full Movie") String category,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "releaseYear", required = false) String releaseYear,
+            @RequestParam(value = "genre", required = false) String genre,
+            @RequestParam(value = "videoUrl", required = false) String videoUrl,
+            @RequestParam(value = "videoFile", required = false) org.springframework.web.multipart.MultipartFile videoFile,
+            @RequestParam(value = "posterFile", required = false) org.springframework.web.multipart.MultipartFile posterFile,
+            HttpServletRequest req
+    ) {
+        ProductionHouse ph = requirePc(req);
+        String finalVideoUrl = str(videoUrl, "");
+        long fileSizeBytes = 0L;
+        String storedFileName = "";
+        if (videoFile != null && !videoFile.isEmpty()) {
+            try {
+                java.nio.file.Path dir = java.nio.file.Paths.get("./uploads/ph-movies");
+                java.nio.file.Files.createDirectories(dir);
+                String orig = videoFile.getOriginalFilename() != null
+                        ? videoFile.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_")
+                        : "movie.mp4";
+                storedFileName = System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + "_" + orig;
+                java.nio.file.Path dest = dir.resolve(storedFileName);
+                try (java.io.InputStream in = videoFile.getInputStream()) {
+                    java.nio.file.Files.copy(in, dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                finalVideoUrl = "/uploads/ph-movies/" + storedFileName;
+                fileSizeBytes = videoFile.getSize();
+            } catch (java.io.IOException ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save movie file: " + ex.getMessage());
+            }
+        }
+        if (finalVideoUrl.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a movie/video file or provide a Video URL.");
+        }
+        String posterUrl = "";
+        if (posterFile != null && !posterFile.isEmpty()) {
+            try {
+                java.nio.file.Path dir = java.nio.file.Paths.get("./uploads/ph-movies");
+                java.nio.file.Files.createDirectories(dir);
+                String orig = posterFile.getOriginalFilename() != null
+                        ? posterFile.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_")
+                        : "poster.jpg";
+                String pName = "poster_" + System.currentTimeMillis() + "_" + orig;
+                java.nio.file.Path dest = dir.resolve(pName);
+                try (java.io.InputStream in = posterFile.getInputStream()) {
+                    java.nio.file.Files.copy(in, dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                posterUrl = "/uploads/ph-movies/" + pName;
+            } catch (java.io.IOException ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save poster image.");
+            }
+        }
+
+        List<Map<String, Object>> reels = new ArrayList<>(readReels(ph.getShowreelVideosJson()));
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", UUID.randomUUID().toString());
+        item.put("title", str(title, "Movie Reel"));
+        item.put("videoUrl", finalVideoUrl);
+        item.put("posterUrl", posterUrl);
+        item.put("category", str(category, "Full Movie"));
+        item.put("description", str(description, ""));
+        item.put("releaseYear", str(releaseYear, ""));
+        item.put("genre", str(genre, ""));
+        item.put("fileSizeBytes", fileSizeBytes);
+        item.put("uploadedFile", !storedFileName.isEmpty());
         item.put("addedAt", LocalDateTime.now().toString());
         reels.add(0, item);
         ph.setShowreelVideosJson(writeJson(reels));
