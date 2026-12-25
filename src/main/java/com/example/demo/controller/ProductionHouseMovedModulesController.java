@@ -61,6 +61,9 @@ public class ProductionHouseMovedModulesController {
     private final FaceRequestRepository faceRequestRepo;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     public ProductionHouseMovedModulesController(
             SessionAuthService sessionAuthService,
             ProductionHouseVerificationService phService,
@@ -341,6 +344,14 @@ public class ProductionHouseMovedModulesController {
         reels.add(0, item);
         ph.setShowreelVideosJson(writeJson(reels));
         phRepo.save(ph);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyMovieReleaseToUsers(
+                    ph.getCompanyName(),
+                    str(item.get("title"), "Movie Reel"),
+                    str(item.get("category"), "Trailer"),
+                    ph.getId()
+            );
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(reels);
     }
 

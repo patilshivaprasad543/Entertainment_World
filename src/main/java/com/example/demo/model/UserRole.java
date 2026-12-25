@@ -9,7 +9,7 @@ public enum UserRole {
     CASTING("Casting Productions", "/dashboard.html"),
     PRODUCTION_HOUSE("Production House", "/dashboards/production-house.html"),
     BRAND("Brand Promotions", "/dashboards/brands.html"),
-    USER("Users & Audience", "/dashboards/unified.html"),
+    USER("Users & Audience", "/dashboards/users.html"),
     INVESTOR("Investors", "/dashboards/investor.html");
 
     private final String displayName;

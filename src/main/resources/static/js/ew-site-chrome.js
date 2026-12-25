@@ -143,7 +143,7 @@
                             <li><a href="/index.html#about-us">About Us</a></li>
                             <li><a href="/index.html#how-it-works">How It Works</a></li>
                             <li><a href="/pricing.html">Pricing</a></li>
-                            <li><a href="/passes.html">Event Passes</a></li>
+                            <li><a href="/passes.html">Subscription Passes</a></li>
                         </ul>
                     </div>
                     <div class="ew-site-footer-col">
@@ -160,6 +160,7 @@
                         <h4>User Portals</h4>
                         <ul>
                             <li><a href="/unified-login.html">Professionals Portal</a></li>
+                            <li><a href="/users-login.html">Users &amp; Audience Portal</a></li>
                             <li><a href="/login.html">Casting &amp; Production</a></li>
                             <li><a href="/vendors-login.html">Vendors &amp; Venues</a></li>
                             <li><a href="/events-login.html">Event Management</a></li>
@@ -186,28 +187,86 @@
         document.body.appendChild(footer);
     }
 
+    function highlightElement(el) {
+        if (!el) return false;
+        try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const prevOutline = el.style.outline;
+            const prevShadow = el.style.boxShadow;
+            const prevTransition = el.style.transition;
+            el.style.transition = 'box-shadow 0.25s ease, outline 0.25s ease';
+            el.style.outline = '2px solid #b91c1c';
+            el.style.boxShadow = '0 0 0 6px rgba(185,28,28,0.18)';
+            setTimeout(() => {
+                el.style.outline = prevOutline;
+                el.style.boxShadow = prevShadow;
+                el.style.transition = prevTransition;
+            }, 2600);
+        } catch (_) {}
+        return true;
+    }
+    window.EWHighlightElement = highlightElement;
+
+    function extractNotifCode(notif) {
+        const text = `${notif?.title || ''} ${notif?.message || ''}`;
+        const m = text.match(/\b(EW-CON-\d+|CTR-[A-Z0-9]+|TXN-[A-Z0-9]+|BPR-[A-Z0-9]+|DSP-[A-Z0-9-]+|AGR-[A-Z0-9-]+|FR-[A-Z0-9]+)\b/i);
+        return m ? m[1] : '';
+    }
+    function extractQuotedTitle(notif) {
+        const m = String(notif?.message || notif?.title || '').match(/["“']([^"“']{3,90})["”']/);
+        return m ? m[1].trim() : '';
+    }
+    function clickNavView(viewName) {
+        const btn = document.querySelector(`.ew-nav-item[data-view="${viewName}"], [data-goto-view="${viewName}"], .side-link[data-sec="${viewName}"], .nav-item[data-view="${viewName}"], .ph-nav-btn[data-view="${viewName}"]`);
+        if (btn) { btn.click(); return true; }
+        if (typeof window.switchSection === 'function') { window.switchSection(viewName); return true; }
+        return false;
+    }
+
     function resolveNotifTarget(notif) {
         const directUrl = notif?.targetUrl || notif?.actionUrl || notif?.redirectUrl || notif?.link || notif?.url;
         if (directUrl && typeof directUrl === 'string' && (/^\/[a-z0-9]/i.test(directUrl) || /^https?:\/\//i.test(directUrl))) {
             return { type: 'url', value: directUrl };
         }
         const blob = `${notif?.title || ''} ${notif?.message || ''} ${notif?.category || ''} ${notif?.type || ''} ${notif?.module || ''}`.toLowerCase();
+        const typeUpper = String(notif?.type || '').toUpperCase();
         const path = String(window.location.pathname || '').toLowerCase();
         const role = String(document.body?.dataset?.role || '').toUpperCase();
 
+        // Standalone User Dashboard (/dashboards/users.html)
+        if (path.includes('users.html')) {
+            if (/movie|trailer|stream|download|premiere/.test(blob)) return { type: 'view', value: 'movies' };
+            if (/brand|promo|offer|deal/.test(blob)) return { type: 'view', value: 'promotions' };
+            if (/event|pass|ticket|concert|show/.test(blob)) return { type: 'view', value: 'events' };
+            if (/booking|enquir|refund|cancel/.test(blob)) return { type: 'view', value: 'bookings' };
+            if (/plan|subscription|upgrade|renewal|invoice|payment|txn-/.test(blob)) return { type: 'view', value: 'subscription' };
+            if (/support|ticket|complaint|help/.test(blob)) return { type: 'view', value: 'support' };
+            if (/follow|star|actor|influencer/.test(blob)) return { type: 'view', value: 'following' };
+            if (/profile|account|password/.test(blob)) return { type: 'view', value: 'profile' };
+            return { type: 'view', value: 'notifications' };
+        }
+
         // Professional Dashboard (/dashboards/unified.html)
-        if (path.includes('unified.html') || role === 'UNIFIED' || role === 'ACTOR' || role === 'USER') {
-            if (/audition|self-tape|reschedule|interview/.test(blob)) return { type: 'view', value: 'audition-invitations' };
-            if (/shoot|call sheet|schedule|calendar/.test(blob)) return { type: 'view', value: 'my-schedule' };
-            if (/contract|agreement|\bsign/.test(blob)) return { type: 'view', value: 'contracts' };
-            if (/payment|payout|invoice|advance|settlement|wallet|escrow/.test(blob)) return { type: 'view', value: 'payments' };
-            if (/\bevent|pass\b|ticket|organizer/.test(blob)) return { type: 'view', value: 'event-invitations' };
-            if (/brand|campaign|seeding|deliverable|collab|influencer/.test(blob)) return { type: 'view', value: 'brand-invitations' };
+        if (path.includes('unified.html') || role === 'UNIFIED' || role === 'ACTOR') {
+            if (typeUpper === 'BRAND_OFFER' || /offer\s*&?\s*deal/.test(blob)) return { type: 'view', value: 'offers-deals' };
+            if (typeUpper.startsWith('BRAND_PROMO_POST') || /promo\s+post\s+request/.test(blob)) return { type: 'pro-promo-post-req' };
+            if (typeUpper.startsWith('BRAND_PROMOTION') || /promotion\s+started|deliverable.*promotion/.test(blob)) return { type: 'pro-promo-req' };
+            if (/dispute|mediation|\bdsp-/.test(blob)) return { type: 'dispute' };
+            if (typeUpper.startsWith('CONTRACT') || typeUpper === 'CASH_PAID_CONFIRM_REQUEST' || typeUpper.startsWith('DELIVERABLE') || /ew-con-\d+|ctr-[a-z0-9]+|contract|agreement|countersign|\bsign\b/.test(blob)) {
+                return { type: 'pro-contract' };
+            }
+            if (typeUpper.startsWith('PAYMENT') || /txn-[a-z0-9]+|payment|payout|invoice|advance|settlement|wallet|escrow/.test(blob)) {
+                return { type: 'pro-payment' };
+            }
+            if (/audition|self-tape|reschedule|interview/.test(blob)) return { type: 'pro-focus', value: 'audition-invitations' };
+            if (/shoot|call sheet|schedule|calendar/.test(blob)) return { type: 'pro-focus', value: 'my-schedule' };
+            if (/\bevent|pass\b|ticket|organizer/.test(blob)) return { type: 'pro-focus', value: 'event-invitations' };
+            if (/brand|campaign|seeding|collab|influencer/.test(blob)) return { type: 'pro-promo-post-req' };
             if (/plan|subscription|upgrade|renewal|\btier\b/.test(blob)) return { type: 'view', value: 'plans' };
             if (/support|ticket|complaint|help/.test(blob)) return { type: 'view', value: 'support' };
-            if (/follow|connect|request|profile|kyc|verif/.test(blob)) return { type: 'view', value: 'profile' };
+            if (/follow|connect|profile|kyc|verif/.test(blob)) return { type: 'view', value: 'profile' };
             if (/announce|broadcast|policy/.test(blob)) return { type: 'view', value: 'dashboard' };
-            return { type: 'view', value: 'applications' };
+            return { type: 'pro-focus', value: 'applications' };
         }
 
         // Casting Companies Dashboard (/dashboard.html)
@@ -224,15 +283,7 @@
 
         // Admin Dashboard (/dashboards/admin.html)
         if (path.includes('admin')) {
-            if (/kyc|verif|compliance|document|approv/.test(blob)) return { type: 'view', value: 'approvals' };
-            if (/contract|payment|settlement|invoice|transaction|escrow/.test(blob)) return { type: 'view', value: 'payments' };
-            if (/plan|subscription|billing|renewal/.test(blob)) return { type: 'view', value: 'subscriptions' };
-            if (/audit|\blog\b/.test(blob)) return { type: 'view', value: 'audit-logs' };
-            if (/announce|broadcast/.test(blob)) return { type: 'view', value: 'announcements' };
-            if (/report|live|stat/.test(blob)) return { type: 'view', value: 'reports' };
-            if (/production house/.test(blob)) return { type: 'view', value: 'production-houses' };
-            if (/face request/.test(blob)) return { type: 'view', value: 'face-requests' };
-            return { type: 'view', value: 'monitoring' };
+            return { type: 'admin-record' };
         }
 
         // Generic matching for Brands / Events / Vendors / Investor / Production House
@@ -249,9 +300,74 @@
     }
 
     window.EWNotifNavigate = function (notif) {
-        const target = resolveNotifTarget(notif || {});
+        const n = notif || {};
+        const refId = n.referenceId != null && n.referenceId !== '' ? n.referenceId : (n.relatedId || n.entityId || null);
+        const code = extractNotifCode(n);
+        const hint = code || extractQuotedTitle(n) || n.title || '';
+        const target = resolveNotifTarget(n);
+
         if (target.type === 'url') {
             window.location.href = target.value;
+            return true;
+        }
+        if (target.type === 'admin-record') {
+            if (typeof window.EWAdminOpenFromNotif === 'function') {
+                window.EWAdminOpenFromNotif(n);
+                return true;
+            }
+            const blob = `${n.title || ''} ${n.message || ''} ${n.type || ''}`.toLowerCase();
+            if (/kyc|verif|compliance|document|approv|production house/.test(blob)) return clickNavView('fundraising-compliance');
+            if (/contract|payment|settlement|invoice|transaction|escrow/.test(blob)) return clickNavView('contracts-payments');
+            if (/complaint|ticket|dispute/.test(blob)) return clickNavView('complaints');
+            if (/plan|subscription|billing|renewal/.test(blob)) return clickNavView('plans');
+            return clickNavView('overview');
+        }
+        if (target.type === 'dispute') {
+            if (refId && window.EWDisputeCenter?.openCaseModal) {
+                window.EWDisputeCenter.openCaseModal(refId);
+                return true;
+            }
+            return clickNavView('contracts');
+        }
+        if (target.type === 'pro-contract') {
+            clickNavView('contracts');
+            setTimeout(() => {
+                window.ewProBrandContracts?.open?.(refId, hint);
+            }, 120);
+            return true;
+        }
+        if (target.type === 'pro-payment') {
+            clickNavView('my-payments');
+            setTimeout(() => {
+                window.EWProFocusCard?.('my-payments', refId, n);
+            }, 260);
+            return true;
+        }
+        if (target.type === 'pro-promo-post-req') {
+            clickNavView('brand-promo-posts');
+            setTimeout(() => {
+                if (window.EW_PRO_BRAND_PROMO_POSTS?.openRequest) {
+                    window.EW_PRO_BRAND_PROMO_POSTS.openRequest(refId, n);
+                }
+            }, 140);
+            return true;
+        }
+        if (target.type === 'pro-promo-req') {
+            clickNavView('brand-promotions');
+            setTimeout(() => {
+                if (window.EWInfluencerPromotions?.openRequest) {
+                    window.EWInfluencerPromotions.openRequest(refId, n);
+                } else if (window.EWInfluencerPromotions?.openRequestsTab) {
+                    window.EWInfluencerPromotions.openRequestsTab();
+                }
+            }, 160);
+            return true;
+        }
+        if (target.type === 'pro-focus') {
+            clickNavView(target.value);
+            setTimeout(() => {
+                window.EWProFocusCard?.(target.value, refId, n);
+            }, 260);
             return true;
         }
         if (target.type === 'casting' && typeof window.switchSection === 'function') {
@@ -259,9 +375,7 @@
             return true;
         }
         if (target.type === 'view') {
-            const btn = document.querySelector(`.ew-nav-item[data-view="${target.value}"], [data-goto-view="${target.value}"], .side-link[data-sec="${target.value}"], .nav-item[data-view="${target.value}"], .ph-nav-btn[data-view="${target.value}"]`);
-            if (btn) { btn.click(); return true; }
-            if (typeof window.switchSection === 'function') { window.switchSection(target.value); return true; }
+            return clickNavView(target.value);
         }
         if (target.type === 'smart' && Array.isArray(target.words)) {
             const navBtns = Array.from(document.querySelectorAll('.ew-nav-item, .nav-item, .side .nav, .side-link, .ph-nav-btn, [data-view], [data-tab], [data-section]'));

@@ -36,7 +36,6 @@
 
   async function loadProductionHouses() {
     const listEl = document.getElementById('admin-ph-list');
-    const logsEl = document.getElementById('admin-ph-logs');
     if (!listEl) return;
     try {
       const qs = new URLSearchParams({
@@ -46,16 +45,7 @@
         dateFrom: document.getElementById('adm-ph-from')?.value || '',
         dateTo: document.getElementById('adm-ph-to')?.value || ''
       });
-      const [appsRes, logsRes] = await Promise.allSettled([
-        api('/api/admin/production-houses?' + qs.toString()),
-        api('/api/admin/production-houses/action-logs')
-      ]);
-
-      if (appsRes.status === 'rejected') {
-        throw new Error(appsRes.reason?.message || 'Unable to load Production House applications.');
-      }
-      const apps = appsRes.value || [];
-      const logs = logsRes.status === 'fulfilled' ? (logsRes.value || []) : [];
+      const apps = (await api('/api/admin/production-houses?' + qs.toString())) || [];
 
       const pendingCnt = apps.filter(a => ['PENDING', 'UNDER_REVIEW', 'NEED_MORE_INFO'].includes(String(a.verificationStatus || '').toUpperCase())).length;
       const badge = document.getElementById('admin-ph-badge');
@@ -98,21 +88,6 @@
           </div>
         </article>`;
       }).join('') : '<div class="ew-panel">No Production House applications match your filters.</div>';
-
-      if (logsEl) {
-        if (logsRes.status === 'rejected') {
-          logsEl.innerHTML = `<p class="ew-app-meta" style="color:#b91c1c;">Could not load activity logs: ${esc(logsRes.reason?.message || 'error')}</p>`;
-        } else {
-          logsEl.innerHTML = logs.length ? logs.slice(0, 20).map(l => `
-            <div style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px;">
-              <strong>${esc(l.companyName || 'PH #' + l.productionHouseId)}</strong> ·
-              <span>${esc(l.action)} (${esc(l.previousStatus || 'NONE')} &rarr; ${esc(l.newStatus)})</span>
-              <span class="ew-app-meta">by ${esc(l.adminName || 'Admin')} at ${esc(l.actionAt || '')}</span>
-              ${l.noteOrReason ? `<div class="ew-app-meta">Note: ${esc(l.noteOrReason)}</div>` : ''}
-            </div>
-          `).join('') : '<p class="ew-app-meta">No action logs recorded yet.</p>';
-        }
-      }
     } catch (err) {
       listEl.innerHTML = `<div class="ew-panel" style="color:#b91c1c;">${esc(err.message)}</div>`;
     }

@@ -973,6 +973,13 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   color: #1E293B !important;
 }
 /* Campaign Card Visual & Poster Builder */
+.cp-view-toggle{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0}
+.cp-view-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;border:0;background:transparent;color:#475569;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s ease;white-space:nowrap}
+.cp-view-btn:hover{color:#0f172a}
+.cp-view-btn.is-active{background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;box-shadow:0 4px 12px rgba(37,99,235,0.28)}
+.cp-view-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(15,23,42,0.08);color:#334155;font-size:11px;font-weight:800}
+.cp-view-btn.is-active .cp-view-count{background:rgba(255,255,255,0.24);color:#ffffff}
+@media(max-width:760px){.cp-view-toggle{width:100%;flex-wrap:wrap}.cp-view-btn{flex:1;justify-content:center;padding:9px 10px;font-size:12.5px}}
 .cp-builder-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,0.9fr);gap:22px;align-items:start}
 @media(max-width:1080px){.cp-builder-grid{grid-template-columns:1fr}}
 .cp-preview-sticky{position:sticky;top:92px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
@@ -999,6 +1006,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 <div class="nav" data-nav-group="home" data-nav-target="overview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect></svg><span>Home</span></div>
 <div class="nav" data-nav-group="discover" data-nav-target="talents" data-feature="FIND_CREATORS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="7" fill="#34d399" fill-opacity="0.28" stroke="#059669" stroke-width="2.2"></circle><line x1="16" y1="16" x2="21.5" y2="21.5" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"></line></svg><span>Discover Talent</span></div>
 <div class="nav" data-nav-group="campaigns" data-nav-target="campaigns" data-feature="PROJECT_POST"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="#b45309" stroke-width="2"></path><rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706"></rect><rect x="2" y="12" width="20" height="2.5" fill="#fde68a"></rect></svg><span>Campaigns</span></div>
+<div class="nav" data-nav-group="promotions" data-nav-target="brand-promotions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z" fill="#be123c"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"></path></svg><span>Brand Promotion</span></div>
 <div class="nav" data-nav-group="offers-deals" data-nav-target="offers-deals"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#f59e0b"></path><circle cx="7.5" cy="7.5" r="1.8" fill="#ffffff"></circle></svg><span>Offers &amp; Deals</span></div>
 <div class="nav" data-nav-group="ph-promotion" data-nav-target="ph-promotion"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" fill="#be123c"></rect><path d="M8 9l8 3-8 3V9z" fill="#fde68a"></path></svg><span>Promotion</span></div>
 <div class="nav" data-nav-group="onsite-projects" data-nav-target="onsite-projects"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="10" r="4" fill="#fbbf24"></circle><path d="M12 2C7.6 2 4 5.6 4 10c0 5.4 8 12 8 12s8-6.6 8-12c0-4.4-3.6-8-8-8z" stroke="#be123c" stroke-width="2" fill="none"></path></svg><span>Influencer Projects</span></div>
@@ -1014,11 +1022,14 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   <span id="sidebarPromoVideoCount">0</span>
   <span id="sidebarOffersDealsCount">0</span>
   <span id="sidebarBrandPromoCount">0</span>
+  <span id="sidebarPromoPostReqCount">0</span>
+  <span id="sidebarCollabsCount">0</span>
   <span id="sidebarInvitationCount">0</span>
   <span id="sidebarEventVenueCount">0</span>
   <span id="sidebarSponsorEventsCount">0</span>
   <span id="sidebarLogisticsCount">0</span>
   <span id="sidebarContractCount">0</span>
+  <span id="sidebarPromoContractsPayCount">0</span>
   <span id="sidebarNotificationCount">0</span>
   <span id="sidebarMessageCount">0</span>
 </div>
@@ -1029,7 +1040,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   <span id="sidebarProfileCompanyName" hidden>Your Brand</span>
   <span id="sidebarProfileRole" hidden>Brand Owner</span>
 </button></aside>
-<main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns')" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
+<main id="workspaceMain" class="content"><header class="top"><div><div class="muted" style="font-size:12px">Brand workspace / <span id="crumb">My subscription</span></div><div id="pageTitle" style="font-weight:700;margin-top:4px">My subscription</div></div><div class="user"><button id="headerNewCampaignBtn" type="button" class="button" onclick="setPage('campaigns');window.setCampaignsView?.('create');window.resetCampaignEdit?.();" style="padding:9px 14px;white-space:nowrap">+ New Campaign</button><div class="avatar" id="brandAvatar">B</div><span><span id="brandLabel">Your Brand</span><small id="accountEmailLabel" class="muted" style="display:block;font-size:11px"></small></span><button id="signOut" class="button secondary" type="button" style="padding:9px 12px">Sign out</button></div></header>
 <div id="workspaceSubTabs" class="workspace-subtabs" role="tablist" aria-label="Module sections" hidden></div>
 <section id="page-overview">
 <div class="brand-hero-card">
@@ -1050,7 +1061,7 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
     </div>
   </div>
   <div class="brand-hero-actions">
-    <button type="button" id="ovCreateCampaignBtn" class="button" onclick="setPage('campaigns')" style="white-space:nowrap">+ Create Campaign / Post</button>
+    <button type="button" id="ovCreateCampaignBtn" class="button" onclick="setPage('campaigns');window.setCampaignsView?.('create');window.resetCampaignEdit?.();" style="white-space:nowrap">+ Create Campaign / Post</button>
     <button type="button" class="button secondary" onclick="setPage('company')" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">Edit profile</button>
     <button type="button" id="ovHeroSignOut" class="button secondary" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)">Sign out</button>
   </div>
@@ -1342,14 +1353,20 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
     <h1 class="title" style="margin:4px 0">Campaigns &amp; Project Posts</h1>
     <p class="sub" style="margin:0">Design visual campaign cards with custom backgrounds, templates, and live preview.</p>
   </div>
-  <button type="button" id="cpCreateNewBtn" class="button" onclick="resetCampaignEdit?.();$('#campaignForm')?.scrollIntoView({behavior:'smooth',block:'start'});$('#cp-title')?.focus()">+ Create Campaign / Post</button>
+  <div class="cp-view-toggle" id="cpViewToggle" role="tablist" aria-label="Campaign view switcher">
+    <button type="button" role="tab" aria-selected="true" aria-controls="cpViewCreate" id="cpTabCreateBtn" class="cp-view-btn is-active" data-cp-view="create">+ Create New Campaign</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="cpViewPosts" id="cpTabPostsBtn" class="cp-view-btn" data-cp-view="posts">Your Project Posts <span class="cp-view-count" id="cpPostsCountBadge">0</span></button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="cpViewAgreements" id="cpTabAgreementsBtn" class="cp-view-btn" data-cp-view="agreements">Campaign Agreements <span class="cp-view-count" id="cpAgreementsCountBadge">0</span></button>
+  </div>
 </div>
+<div id="cpViewCreate" role="tabpanel" aria-labelledby="cpTabCreateBtn">
 <div class="cp-builder-grid">
 <form id="campaignForm" class="campaign-form" style="max-width:100%"><div class="form-grid"><label class="field">Project title<input name="title" id="cp-title" required placeholder="We Are Hiring Brand Faces"></label>
 <label class="field">Project type<select name="shootType" id="cp-proj-type"><option>Advertisement</option><option>Product launch</option><option>Photo shoot</option><option>Video campaign</option><option>Event appearance</option><option>UGC collaboration</option><option value="Others">Others</option></select></label>
 <label class="field full" id="cp-proj-custom-wrap" hidden>Specify Project type<input id="cp-proj-custom" placeholder="Please specify..."></label>
 <label class="field">Execution Mode<select name="executionMode" id="cp-exec-mode"><option value="Creator Sends Video (Remote / UGC)">Creator Sends Video (Remote / UGC)</option><option value="Creator Comes to Location (On-Site Shoot)">Creator Comes to Location (On-Site Shoot)</option><option value="Hybrid (On-Site Shoot + Remote Video Delivery)">Hybrid (On-Site Shoot + Remote Video Delivery)</option><option value="Live Event / Brand Appearance">Live Event / Brand Appearance</option><option value="Others">Others</option></select></label>
 <label class="field">Which type of professionals<select name="professionalTypes" id="cp-pro-type"><option value="">All Professionals</option><option value="Model">Model</option><option value="Photographer">Photographer</option><option value="Influencer">Influencer</option><option value="Actor">Actor</option><option value="Editor">Editor</option><option value="Crew">Crew</option><option value="Makeup Artist">Makeup Artist</option><option value="Stylist">Stylist</option><option value="Voiceover Artist">Voiceover Artist</option><option value="Others">Others</option></select></label>
+<label class="field">Target gender<select name="targetGender" id="cp-target-gender"><option value="ALL">All Genders</option><option value="FEMALE">Female Only</option><option value="MALE">Male Only</option><option value="OTHER">Other / Non-Binary</option></select></label>
 <label class="field full" id="cp-exec-custom-wrap" hidden>Specify Execution Mode<input id="cp-exec-custom" placeholder="Please specify..."><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="cp-inc-loc" style="width:auto"> Include Location &amp; Maps Pin</label><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="cp-req-vid" checked style="width:auto"> Require Video / File Submission</label></div></label>
 <label class="field full" id="cp-pro-custom-wrap" hidden>Specify Professional type<input id="cp-pro-custom" placeholder="Please specify..."></label>
 
@@ -1433,7 +1450,9 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
   <div id="cp-live-preview"></div>
 </aside>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:30px">
+</div>
+<div id="cpViewPosts" role="tabpanel" aria-labelledby="cpTabPostsBtn" hidden>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:6px">
     <h2 style="margin:0">Your project posts</h2>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600">Filter by professionals:
         <select id="campaignProfFilter" style="border:1px solid #e5ddd3;border-radius:10px;padding:8px 12px;background:#fff;font:inherit">
@@ -1450,7 +1469,28 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
         </select>
     </label>
 </div>
-<div id="campaignResults" class="campaign-list"></div></section>
+<div id="campaignResults" class="campaign-list"></div>
+</div>
+<div id="cpViewAgreements" role="tabpanel" aria-labelledby="cpTabAgreementsBtn" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:6px;margin-bottom:14px">
+    <div>
+      <h2 style="margin:0">Campaign Post Agreements</h2>
+      <div class="muted" style="font-size:13px">Agreements created from your Campaign Posts (not Influencer Projects). Countersign, review submitted drafts, and settle via Razorpay or mutual Cash Paid.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="cpAgreementStatusFilter" style="border:1px solid #e5ddd3;border-radius:10px;padding:8px 12px;background:#fff;font:inherit;font-size:13px">
+        <option value="ALL">All Statuses</option>
+        <option value="PENDING_SIGNATURE">Pending Signature</option>
+        <option value="PROFESSIONAL_SIGNED">Ready to Countersign</option>
+        <option value="ACTIVE">Active</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+      <button type="button" class="button secondary" id="cpAgreementsRefreshBtn" style="padding:8px 12px;font-size:12.5px">↻ Refresh</button>
+    </div>
+  </div>
+  <div id="campaignAgreementsList" class="campaign-list"></div>
+</div></section>
 <section id="page-team-builder" hidden><div class="eyebrow">CREATOR TEAM PLANNER</div><h1 class="title">Influencer Team Builder</h1><p class="sub">Group creators for one campaign and compare the combined estimated budget before you reach out.</p><div id="teamPlanNotice" class="empty" hidden>Team Builder is included with Agency / Enterprise. You can preview creator selections and the combined budget now; upgrade to Agency / Enterprise to save a team.<div style="margin-top:14px"><button id="teamUpgrade" class="button" type="button">View Agency / Enterprise plan</button></div></div><form id="teamForm" class="campaign-form"><div class="form-grid"><label class="field">Team name<input name="squadName" required maxlength="120" placeholder="Summer launch creator team"></label><label class="field">Link to project post<select id="teamCampaign" name="campaignId"><option value="">No linked project</option></select></label><div class="field full"><span>Select creators</span><div class="muted" style="font-size:12px;font-weight:400">Choose two or more creators to build a collaboration team.</div><div id="teamCreatorList" class="team-choices"></div></div></div><div class="team-summary"><div><b id="selectedTalentCount">0 creators selected</b><div class="muted" style="font-size:12px">Combined estimated base budget</div></div><strong id="teamTotal">₹0</strong></div><div class="form-actions"><button id="saveTeam" class="button" type="submit">Save creator team</button><span id="teamMessage" class="status" role="status"></span></div></form><h2 style="margin-top:30px">Your saved teams</h2><div id="squadResults" class="campaign-list"></div>
 <div id="squadGroupChatPanel" class="profile-card" hidden style="margin-top:22px;border:1px solid #fecdd3">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
@@ -2286,8 +2326,14 @@ body[data-role="BRAND"] .brand-hero-actions .button.secondary:hover {
 <section id="page-brand-promotions" hidden>
     <div id="brand-promotions-root"></div>
 </section>
+<section id="page-promo-post-requests" hidden>
+    <div id="brand-promo-post-requests-root"></div>
+</section>
 <section id="page-collaborations" hidden>
     <div id="brand-collaborations-root"></div>
+</section>
+<section id="page-promo-contracts-payments" hidden>
+    <div id="promo-contracts-payments-root"></div>
 </section>
 <section id="page-contracts" hidden>
   <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px">
@@ -3414,8 +3460,10 @@ const NAV_GROUPS={
   'offers-deals':{label:'Offers & Deals',defaultPage:'offers-deals',tabs:[]},
   promotions:{label:'Brand Promotion',defaultPage:'brand-promotions',tabs:[
     {page:'brand-promotions',label:'Promotion Posts',feature:'PROJECT_POST',badgeId:'sidebarBrandPromoCount'},
+    {page:'promo-post-requests',label:'Post Requests',badgeId:'sidebarPromoPostReqCount'},
     {page:'promo-videos',label:'Videos',badgeId:'sidebarPromoVideoCount'},
-    {page:'collaborations',label:'Collaborations',badgeId:'sidebarCollabsCount'}
+    {page:'collaborations',label:'Collaborations',badgeId:'sidebarCollabsCount'},
+    {page:'promo-contracts-payments',label:'Contracts & Payments',badgeId:'sidebarPromoContractsPayCount'}
   ]},
   events:{label:'Events',defaultPage:'events-venues',tabs:[
     {page:'events-venues',label:'Events & Venues (Search & Approve)',badgeId:'sidebarEventVenueCount'},
@@ -3437,11 +3485,11 @@ const NAV_GROUPS={
     {page:'billing',label:'Payments & Escrow'}
   ]}
 };
-const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','onsite-projects':'onsite-projects','ph-promotion':'ph-promotion','brand-promotions':'promotions','promo-videos':'promotions','offers-deals':'offers-deals','collaborations':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
+const PAGE_TO_GROUP={overview:'home',talents:'discover',wishlist:'discover','direct-hire':'campaigns',campaigns:'campaigns','onsite-projects':'onsite-projects','ph-promotion':'ph-promotion','brand-promotions':'promotions','promo-post-requests':'promotions','promo-videos':'promotions','offers-deals':'offers-deals','collaborations':'promotions','promo-contracts-payments':'promotions','events-venues':'events','sponsor-events':'events',messages:'collaborations',invitations:'collaborations',requests:'collaborations','past-collaborators':'past',reviews:'past',analytics:'analytics','team-seats':'team-seats',subscription:'subscription',billing:'billing'};
 function syncCollabUnreadBadge(){const msgCnt=Math.max(0,Number($('#sidebarMessageCount')?.textContent||0));const notifCnt=Math.max(0,Number($('#sidebarNotificationCount')?.textContent||0));const total=msgCnt+notifCnt;const badge=$('#sidebarCollabUnreadBadge');if(badge){badge.textContent=String(total);badge.hidden=total<=0}const msgTabBadge=$('#workspaceSubTabs [data-page="messages"] .subtab-badge');if(msgTabBadge)msgTabBadge.textContent=String(msgCnt);const reqTabBadge=$('#workspaceSubTabs [data-page="requests"] .subtab-badge');if(reqTabBadge)reqTabBadge.textContent=String(notifCnt);const invTabBadge=$('#workspaceSubTabs [data-page="invitations"] .subtab-badge');if(invTabBadge)invTabBadge.textContent=String(Number($('#sidebarInvitationCount')?.textContent||0))}
 function renderWorkspaceSubTabs(activePage){const bar=$('#workspaceSubTabs');if(!bar)return;const group=PAGE_TO_GROUP[activePage];const cfg=group?NAV_GROUPS[group]:null;if(!cfg||!cfg.tabs||!cfg.tabs.length){bar.hidden=true;bar.innerHTML='';return}bar.hidden=false;bar.innerHTML=cfg.tabs.map(t=>{const isActive=t.page===activePage;const domVal=t.badgeId&&$('#'+t.badgeId)?Number($('#'+t.badgeId).textContent||0):null;const cnt=t.badgeId==='sidebarCollabsCount'?(window.__ewCollabCount??domVal??0):(t.badgeId==='sidebarPastCollabCount'?(window.__ewPastCollabCount??domVal??0):domVal);const badgeHtml=cnt!==null?'<span class="subtab-badge">'+cnt+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(isActive?'true':'false')+'" class="subtab-pill'+(isActive?' is-active':'')+'" data-page="'+t.page+'"'+(t.feature?' data-feature="'+t.feature+'"':'')+'><span>'+t.label+'</span>'+badgeHtml+'</button>'}).join('');bar.querySelectorAll('.subtab-pill[data-page]').forEach(btn=>btn.addEventListener('click',()=>setPage(btn.dataset.page)))}
 function applyFeatureNavigation(){const subOk=Boolean(subscriptionSelected||window.__ewActiveTeamMember);document.querySelectorAll('.nav[data-nav-group],.nav[data-page],.module-card[data-page],.bd-action-card[data-page]').forEach(n=>{const pg=n.dataset.page||n.dataset.navTarget;const grp=n.dataset.navGroup;const feat=n.dataset.feature;const featOk=!feat||featureFlags[feat]!==false;const unlocked=(pg==='subscription'||grp==='billing')||(subOk&&featOk);n.classList.toggle('locked',!unlocked);n.setAttribute('aria-label',unlocked?n.textContent.trim():n.textContent.trim()+' — subscription required');let badge=n.querySelector('.lock-badge');if(!unlocked&&!badge){badge=document.createElement('span');badge.className='lock-badge';badge.textContent='🔒';n.append(badge)}if(unlocked&&badge)badge.remove()})}
-function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','onsite-projects':'Influencer Projects','ph-promotion':'Promotion','brand-promotions':'Brand Promotion',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Offers & Deals','collaborations':'Brand Promotion',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='onsite-projects')window.EW_ONSITE_BRAND?.render(brandId);if(page==='ph-promotion')window.EW_BPH_BRAND?.render(brandId);if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='collaborations')window.EWBrandCollaborations?.load();if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
+function setPage(page,pushHistory=true){if(page==='direct-hire')page='campaigns';if(!subscriptionSelected&&!window.__ewActiveTeamMember&&page!=='subscription'){page='subscription';const msgEl=$('#subscriptionMessage');if(msgEl)msgEl.textContent='Please select a subscription plan first to unlock all workspace modules.'}const nav=document.querySelector('.nav[data-page="'+page+'"]')||document.querySelector('.subtab-pill[data-page="'+page+'"]');const module=document.querySelector('.module-card[data-page="'+page+'"], .bd-action-card[data-page="'+page+'"]');const target=nav||module;if(target?.dataset.feature&&featureFlags[target.dataset.feature]===false){openUpgrade(target.textContent.replace('🔒','').trim());return}if(pushHistory&&currentPage!==page)history.pushState({brandPage:page},'',location.pathname);currentPage=page;const topHdr=$('header.top');if(topHdr)topHdr.hidden=(page==='overview');const hdrNewCamp=$('#headerNewCampaignBtn');if(hdrNewCamp){const canEditCamp=!(window.__ewPerms?.CAMPAIGN_POST&&!window.__ewPerms.CAMPAIGN_POST.edit);hdrNewCamp.style.display=((page==='campaigns'||page==='direct-hire')&&canEditCamp)?'':'none';}document.querySelectorAll('main section[id^="page-"]').forEach(s=>s.hidden=s.id!=='page-'+page);const activeGroup=PAGE_TO_GROUP[page]||'';document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.classList.toggle('active',n.dataset.navGroup===activeGroup));renderWorkspaceSubTabs(page);syncCollabUnreadBadge();const labels={overview:'Home',subscription:'Subscription Plans','direct-hire':'Active Campaigns','onsite-projects':'Influencer Projects','ph-promotion':'Promotion','brand-promotions':'Brand Promotion','promo-post-requests':'Promo Post Requests',contracts:'Contract with Professional',logistics:'Logistics & Seeding',invitations:'Collaborations & Inbox',company:'Company Profile Settings','promo-videos':'Brand Promotion','offers-deals':'Offers & Deals','collaborations':'Brand Promotion','promo-contracts-payments':'Contracts & Payments',talents:'Browse Creators & Actors','events-venues':'Events','sponsor-events':'Events',wishlist:'Wishlisted Talent',campaigns:'Project Posts',messages:'Collaborations & Inbox',reviews:'Talent Reviews','past-collaborators':'Completed Hires',requests:'Collaborations & Inbox',analytics:'Analytics & Insights',support:'Dedicated Support',billing:'Payments & Escrow','team-seats':'Team Seats & Management'};const title=labels[page]||labels.subscription;$('#crumb').textContent=title;$('#pageTitle').textContent=title;if(page==='overview')refreshWorkspaceSummary(null,true);if(page==='direct-hire'){loadDirectHire();window.EW_BRAND_CAMPAIGNS_UI?.load?.('direct-hire');}if(page==='onsite-projects')window.EW_ONSITE_BRAND?.render(brandId);if(page==='ph-promotion')window.EW_BPH_BRAND?.render(brandId);if(page==='brand-promotions')window.EW_BRAND_PROMOS?.render(brandId);if(page==='promo-post-requests')window.EW_BRAND_PROMO_POST_REQUESTS?.load(brandId);if(page==='contracts')loadContracts();if(page==='logistics')loadLogistics();if(page==='invitations')loadMyInvitations();if(page==='company')loadCompany();if(page==='promo-videos')loadBrandVideos();if(page==='offers-deals')loadBrandOffersDeals();if(page==='collaborations')window.EWBrandCollaborations?.load();if(page==='promo-contracts-payments')window.EW_PROMO_CONTRACTS_PAYMENTS?.load(brandId);if(page==='talents')searchTalents();if(page==='events-venues')window.ewEventsVenues?.load();if(page==='wishlist')loadWishlist();if(page==='campaigns'){loadCampaigns();window.EW_BRAND_CAMPAIGNS_UI?.load?.();}if(page==='messages')loadMessageContacts();if(page==='reviews')loadReviews();if(page==='past-collaborators')loadPastCollaborators();if(page==='requests')loadRequestsAndNotifications();if(page==='analytics')loadAnalytics();if(page==='support')loadSupport();if(page==='billing'){loadInvoices();loadBrandProPayments();}if(page==='team-builder')loadTeamBuilder();if(page==='team-seats')loadTeamSeats();applyTeamMemberReadOnlyMode(page)}
 window.addEventListener('popstate',event=>setPage(event.state?.brandPage||'overview',false));
 document.querySelectorAll('.nav[data-nav-group]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.navTarget||'overview')));
 document.querySelectorAll('[data-page]').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));$('#upgradeClose').onclick=()=>$('#upgradeModal').hidden=true;$('#upgradeChoose').onclick=()=>{$('#upgradeModal').hidden=true;setPage('subscription')};
@@ -4132,12 +4180,122 @@ async function loadChat(){
     await window.ewBrandInbox.loadChat(activeChatId);
   }
 }
-let allCampaignPosts=[];
-function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><button type="button" class="button bcs-applicants-btn" style="padding:7px 12px;font-size:12px" data-id="'+c.id+'" data-title="'+esc(c.title)+'" data-budget="'+esc(c.budgetPerTalent??c.budgetAmount??0)+'">View Applicants</button><button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-camp-cancel="'+c.id+'">Cancel</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Use the form above to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
+let allCampaignPosts=[],allCampaignAgreements=[];
+function isCampaignPostAgreement(c){
+  const tpl=String(c?.templateType||'').toUpperCase();
+  const scope=String(c?.scopeOfWork||'');
+  const title=String(c?.title||'');
+  return tpl==='BRAND_COLLABORATION'||/^Campaign #\d+/i.test(scope)||/collaboration agreement/i.test(title);
 }
-async function loadCampaigns(){try{allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);renderCampaignPosts()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+window.isCampaignPostAgreement=isCampaignPostAgreement;
+function setCampaignsView(view){
+  const mode=(view==='posts'||view==='agreements')?view:'create';
+  const createPanel=$('#cpViewCreate');
+  const postsPanel=$('#cpViewPosts');
+  const agPanel=$('#cpViewAgreements');
+  if(createPanel)createPanel.hidden=mode!=='create';
+  if(postsPanel)postsPanel.hidden=mode!=='posts';
+  if(agPanel)agPanel.hidden=mode!=='agreements';
+  document.querySelectorAll('#cpViewToggle [data-cp-view]').forEach(btn=>{
+    const active=btn.dataset.cpView===mode;
+    btn.classList.toggle('is-active',active);
+    btn.setAttribute('aria-selected',active?'true':'false');
+  });
+  if(mode==='create'&&window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();
+  if(mode==='posts')renderCampaignPosts();
+  if(mode==='agreements')loadCampaignAgreements();
+}
+function renderCampaignAgreements(){
+  const box=$('#campaignAgreementsList');
+  if(!box)return;
+  const stFilter=String($('#cpAgreementStatusFilter')?.value||'ALL').toUpperCase();
+  const list=allCampaignAgreements.filter(c=>stFilter==='ALL'||String(c.status||'').toUpperCase()===stFilter);
+  if(!list.length){
+    box.innerHTML='<div class="empty">No Campaign Post Agreements found'+(stFilter!=='ALL'?' for this status':' yet. Hire an applicant from Your Project Posts → View Applicants to generate a Campaign Post Agreement')+'.</div>';
+    return;
+  }
+  box.innerHTML=list.map(c=>{
+    const st=String(c.status||'').toUpperCase();
+    const total=Number(c.paymentAmount||0);
+    const paid=Number(c.paidAmount||0);
+    const rem=Math.max(0,Number(c.remainingAmount!=null?c.remainingAmount:(total-paid)));
+    const isActive=st==='ACTIVE'||st==='COMPLETED'||st==='DISPUTED';
+    const isPaid=Boolean(c.fullyPaid)||(paid>0&&rem===0);
+    let settleBadge='<span class="badge" style="background:#f1f5f9;color:#475569;">Unpaid</span>';
+    if(isPaid){
+      const mTag=String(c.paymentMethodChosen||'').toUpperCase()==='CASH'?'Cash · Mutual':'Online · Razorpay';
+      settleBadge='<span class="badge" style="background:#dcfce7;color:#166534;">✓ Paid ('+mTag+')</span>';
+    }else if(c.cashPaidByBrand&&!c.cashPaidByProfessional){
+      settleBadge='<span class="badge" style="background:#fef3c7;color:#92400e;">⏳ Cash: Awaiting Pro</span>';
+    }else if(c.cashPaidByProfessional&&!c.cashPaidByBrand){
+      settleBadge='<span class="badge" style="background:#dbeafe;color:#1e40af;">Cash: Pro Confirmed</span>';
+    }else if(paid>0&&rem>0){
+      settleBadge='<span class="badge" style="background:#fef3c7;color:#92400e;">Partial ('+money(rem)+' due)</span>';
+    }
+    const actions=[];
+    if(st==='PROFESSIONAL_SIGNED'){
+      actions.push('<button type="button" class="button" style="padding:7px 12px;font-size:12px" data-cpag-countersign="'+c.id+'">✍ Countersign &amp; Activate</button>');
+    }
+    if(isActive&&!isPaid){
+      const dueAmt=rem>0?rem:total;
+      actions.push('<button type="button" class="button" style="padding:7px 12px;font-size:12px" data-cpag-pay="'+c.id+'" data-rem="'+dueAmt+'" data-paid="'+paid+'">💳 Online Payment (Razorpay)</button>');
+      if(!(c.cashPaidByBrand&&!c.cashPaidByProfessional)){
+        actions.push('<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px;border-color:#15803d;color:#15803d;background:#f0fdf4" data-cpag-cash="'+c.id+'" data-rem="'+dueAmt+'">💵 '+(c.cashPaidByProfessional?'Confirm Cash Paid':'Cash Paid')+'</button>');
+      }
+    }
+    actions.push('<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-cpag-view="'+c.id+'">View &amp; Review Drafts</button>');
+    actions.push('<a class="button secondary" style="padding:7px 12px;font-size:12px;text-decoration:none" href="'+esc(c.signedPdfUrl||(API_ROOT+'/'+brandId+'/contracts/'+c.id+'/pdf'))+'" target="_blank" download="contract-'+esc(c.contractCode||c.id)+'.pdf">Download PDF</a>');
+    return '<article class="card" style="display:flex;flex-direction:column;gap:10px">'+
+      '<div class="card-top" style="align-items:flex-start;gap:10px;flex-wrap:wrap">'+
+        '<div><div class="muted" style="font-size:11.5px;font-weight:800">'+esc(c.contractCode||('#'+c.id))+' · CAMPAIGN POST AGREEMENT</div><h3 style="margin:3px 0 2px">'+esc(c.title||'Campaign Agreement')+'</h3><div class="muted" style="font-size:12.5px">Creator: <strong>'+esc(c.professionalName||'Professional')+'</strong>'+(c.professionalEmail?' ('+esc(c.professionalEmail)+')':'')+'</div></div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+contractStatusBadge(c)+settleBadge+'</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#334155">'+
+        '<span><strong>Dates:</strong> '+esc(c.startDate||'TBD')+' → '+esc(c.endDate||'TBD')+'</span>'+
+        '<span><strong>Fee:</strong> '+money(total)+'</span>'+
+        (paid>0?'<span style="color:#15803d"><strong>Paid:</strong> '+money(paid)+'</span>':'')+
+        '<span><strong>Deliverables:</strong> '+esc(c.deliverables||'—')+'</span>'+
+      '</div>'+
+      '<div class="card-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">'+actions.join('')+'</div>'+
+    '</article>';
+  }).join('');
+  const byId=new Map(allCampaignAgreements.map(x=>[String(x.id),x]));
+  box.querySelectorAll('[data-cpag-view]').forEach(b=>b.onclick=()=>openContractDetail(byId.get(b.dataset.cpagView)));
+  box.querySelectorAll('[data-cpag-pay]').forEach(b=>b.onclick=()=>openContractPaymentModal(byId.get(b.dataset.cpagPay),Number(b.dataset.rem||0),Number(b.dataset.paid||0)));
+  box.querySelectorAll('[data-cpag-cash]').forEach(b=>b.onclick=()=>openContractCashPaidModal(byId.get(b.dataset.cpagCash),Number(b.dataset.rem||0)));
+  box.querySelectorAll('[data-cpag-countersign]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;b.textContent='Countersigning...';
+    try{
+      await api('/contracts/'+b.dataset.cpagCountersign+'/countersign',{method:'POST',body:JSON.stringify({})});
+      await Promise.all([loadCampaignAgreements(),loadContracts()]);
+      window.EW_PROMO_CONTRACTS_PAYMENTS?.load?.(brandId);
+    }catch(err){alert(err.message||'Could not countersign.');b.disabled=false;b.textContent='✍ Countersign & Activate'}
+  });
+}
+async function loadCampaignAgreements(){
+  try{
+    const res=await api('/contracts?status=ALL&q=');
+    const list=Array.isArray(res?.contracts)?res.contracts:(Array.isArray(res)?res:[]);
+    allCampaignAgreements=list.filter(isCampaignPostAgreement);
+    if($('#cpAgreementsCountBadge'))$('#cpAgreementsCountBadge').textContent=String(allCampaignAgreements.length);
+    renderCampaignAgreements();
+  }catch(e){
+    const box=$('#campaignAgreementsList');
+    if(box)box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
+  }
+}
+window.loadCampaignAgreements=loadCampaignAgreements;
+$('#cpAgreementStatusFilter')?.addEventListener('change',renderCampaignAgreements);
+$('#cpAgreementsRefreshBtn')?.addEventListener('click',loadCampaignAgreements);
+window.setCampaignsView=setCampaignsView;
+document.querySelectorAll('#cpViewToggle [data-cp-view]').forEach(btn=>{
+  btn.addEventListener('click',()=>setCampaignsView(btn.dataset.cpView));
+});
+function renderCampaignPosts(){const box=$('#campaignResults');const filter=String($('#campaignProfFilter')?.value||'').toLowerCase();const filtered=filter?allCampaignPosts.filter(c=>String(c.professionalTypes||'').toLowerCase().includes(filter)):allCampaignPosts;box.innerHTML=filtered.length?filtered.map(c=>{const actionsHtml='<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><button type="button" class="button bcs-applicants-btn" style="padding:7px 12px;font-size:12px" data-id="'+c.id+'" data-title="'+esc(c.title)+'" data-budget="'+esc(c.budgetPerTalent??c.budgetAmount??0)+'">View Applicants</button><button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-edit-campaign="'+c.id+'">Edit post</button>'+(String(c.status||'').toUpperCase()!=='CANCELLED'?'<button type="button" class="button secondary" style="padding:7px 12px;font-size:12px" data-camp-cancel="'+c.id+'">Cancel</button>':'')+'</div>';if(window.EWCampaignCardRenderer){return window.EWCampaignCardRenderer.render(c,false,{actionsHtml})}return '<article class="card"><div class="card-top"><div><h3>'+esc(c.title)+'</h3><div class="muted">'+esc(c.shootType||'Collaboration')+' · '+esc(c.shootCity||c.location||'Remote')+'</div></div><span class="badge">'+esc(c.status||'ACTIVE')+'</span></div><p class="sub">'+esc(c.brief||'')+'</p><div class="card-actions">'+actionsHtml+'</div></article>'}).join(''):'<div class="empty">'+(filter?'No project posts matched that professional type.':'No project posts yet. Switch to Create New Campaign to post an upcoming ad or collaboration.')+'</div>';const byId=new Map(allCampaignPosts.map(c=>[String(c.id),c]));box.querySelectorAll('[data-edit-campaign]').forEach(b=>b.onclick=()=>beginCampaignEdit(byId.get(String(b.dataset.editCampaign))));box.querySelectorAll('[data-camp-cancel]').forEach(b=>b.onclick=async()=>{if(!confirm('Cancel this campaign?'))return;b.disabled=true;try{await api('/campaigns/'+b.dataset.campCancel+'/cancel',{method:'POST'});await loadCampaigns()}catch(err){alert(err.message);b.disabled=false}})
+}
+async function loadCampaigns(){try{allCampaignPosts=await api('/campaigns');if($('#ovCampaignCount'))$('#ovCampaignCount').textContent=String(allCampaignPosts.length);if($('#cpPostsCountBadge'))$('#cpPostsCountBadge').textContent=String(allCampaignPosts.length);renderCampaignPosts();loadCampaignAgreements()}catch(e){$('#campaignResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 $('#campaignProfFilter')?.addEventListener('change',renderCampaignPosts);
-function beginCampaignEdit(c){if(!c)return;if(typeof currentPage!=='undefined'&&currentPage!=='campaigns')setPage('campaigns');const f=$('#campaignForm');editingCampaignId=c.id;['title','shootType','professionalTypes','contractDuration','startDate','endDate','shootCity','budgetPerTalent','deliverables','locationPinUrl','callSheetNotes','brief','applicationInstructions','backgroundType','backgroundValue','layoutTemplate','textTheme','backgroundImageUrl','backgroundAttachment','backgroundPosition','backgroundZoom','overlayOpacity'].forEach(k=>{const el=f.elements[k];if(!el)return;let val=c[k]??'';if(!val&&k==='shootCity')val=c.location??'';if(!val&&k==='brief')val=c.description??c.videoScriptBrief??'';if(el.tagName==='SELECT'&&val&&![...el.options].some(o=>o.value===String(val))){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.add(opt)}el.value=val});if(f.elements.productShippingRequired)f.elements.productShippingRequired.checked=Boolean(c.productShippingRequired);if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Save project changes';$('#cancelCampaignEdit').hidden=false;$('#campaignMessage').textContent='Editing '+c.title+'.';f.scrollIntoView({behavior:'smooth',block:'center'})}window.beginCampaignEdit=beginCampaignEdit;function resetCampaignEdit(){editingCampaignId=null;$('#campaignForm').reset();if($('#cp-bg-type'))$('#cp-bg-type').value='gradient';if($('#cp-bg-value'))$('#cp-bg-value').value='linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%)';if($('#cp-layout-template'))$('#cp-layout-template').value='editorial';if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Post upcoming project';$('#cancelCampaignEdit').hidden=true}$('#cancelCampaignEdit').onclick=()=>{resetCampaignEdit();$('#campaignMessage').textContent='Edit cancelled.'};$('#campaignForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#postCampaign'),f=e.currentTarget,wasEditing=editingCampaignId!==null;b.disabled=true;b.textContent=wasEditing?'Saving…':'Posting…';const data=Object.fromEntries(new FormData(f).entries());data.budgetPerTalent=Number(data.budgetPerTalent||0);data.overlayOpacity=Number(data.overlayOpacity??55);data.backgroundZoom=Number(data.backgroundZoom??100);data.productShippingRequired=false;try{await api(wasEditing?'/campaigns/'+editingCampaignId:'/campaigns',{method:wasEditing?'PUT':'POST',body:JSON.stringify(data)});resetCampaignEdit();$('#campaignMessage').textContent=wasEditing?'Project post updated.':'Your upcoming project was posted.';await loadCampaigns()}catch(err){$('#campaignMessage').textContent='Could not '+(wasEditing?'save changes: ':'post the project: ')+err.message}finally{b.disabled=false;b.textContent=editingCampaignId!==null?'Save project changes':'Post upcoming project'}});
+function beginCampaignEdit(c){if(!c)return;if(typeof currentPage!=='undefined'&&currentPage!=='campaigns')setPage('campaigns');setCampaignsView('create');const f=$('#campaignForm');editingCampaignId=c.id;['title','shootType','executionMode','executionModeCustom','professionalTypes','targetGender','contractDuration','startDate','endDate','shootCity','budgetPerTalent','deliverables','locationPinUrl','callSheetNotes','brief','applicationInstructions','backgroundType','backgroundValue','layoutTemplate','textTheme','backgroundImageUrl','backgroundAttachment','backgroundPosition','backgroundZoom','overlayOpacity'].forEach(k=>{const el=f.elements[k];if(!el)return;let val=c[k]??'';if(!val&&k==='shootCity')val=c.location??'';if(!val&&k==='brief')val=c.description??c.videoScriptBrief??'';if(el.tagName==='SELECT'&&val&&![...el.options].some(o=>o.value===String(val))){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.add(opt)}el.value=val});if(f.elements.productShippingRequired)f.elements.productShippingRequired.checked=Boolean(c.productShippingRequired);if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Save project changes';$('#cancelCampaignEdit').hidden=false;$('#campaignMessage').textContent='Editing '+c.title+'.';f.scrollIntoView({behavior:'smooth',block:'center'})}window.beginCampaignEdit=beginCampaignEdit;function resetCampaignEdit(){editingCampaignId=null;$('#campaignForm').reset();if($('#cp-bg-type'))$('#cp-bg-type').value='gradient';if($('#cp-bg-value'))$('#cp-bg-value').value='linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%)';if($('#cp-layout-template'))$('#cp-layout-template').value='editorial';if(window.syncMainCampaignFormPreview)window.syncMainCampaignFormPreview();$('#postCampaign').textContent='Post upcoming project';$('#cancelCampaignEdit').hidden=true}window.resetCampaignEdit=resetCampaignEdit;$('#cancelCampaignEdit').onclick=()=>{resetCampaignEdit();$('#campaignMessage').textContent='Edit cancelled.'};$('#campaignForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#postCampaign'),f=e.currentTarget,wasEditing=editingCampaignId!==null;b.disabled=true;b.textContent=wasEditing?'Saving…':'Posting…';const data=Object.fromEntries(new FormData(f).entries());data.budgetPerTalent=Number(data.budgetPerTalent||0);data.overlayOpacity=Number(data.overlayOpacity??55);data.backgroundZoom=Number(data.backgroundZoom??100);data.productShippingRequired=false;try{await api(wasEditing?'/campaigns/'+editingCampaignId:'/campaigns',{method:wasEditing?'PUT':'POST',body:JSON.stringify(data)});resetCampaignEdit();$('#campaignMessage').textContent=wasEditing?'Project post updated.':'Your upcoming project was posted.';await loadCampaigns()}catch(err){$('#campaignMessage').textContent='Could not '+(wasEditing?'save changes: ':'post the project: ')+err.message}finally{b.disabled=false;b.textContent=editingCampaignId!==null?'Save project changes':'Post upcoming project'}});
 $('#cpModalClose')?.addEventListener('click',()=>{if($('#creatorProfileModal'))$('#creatorProfileModal').hidden=true});
 $('#creatorProfileModal')?.addEventListener('click',e=>{if(e.target===$('#creatorProfileModal'))$('#creatorProfileModal').hidden=true});
 function openCreatorProfileModal(t,req){
@@ -5425,6 +5583,9 @@ function openBrandPayModal(p) {
                     buttonEl: submitBtn,
                     metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(p.id), paymentType: payType, baseAmount: payAmt, gstAmount: gstTax }
                 });
+                if (!verifyRes || !verifyRes.verified || !verifyRes.paymentId) {
+                    throw new Error('Razorpay payment was not verified. Payment record remains unchanged.');
+                }
                 await bpApi(`/api/v1/brand/payments/${p.id}`, {
                     method: 'PUT',
                     body: JSON.stringify({
@@ -7940,6 +8101,7 @@ async function loadContracts() {
     const totalByCode = new Map();
     const hasPaidByCode = new Map();
     const rzpFullPaidByCode = new Map();
+    const cashFullPaidByCode = new Map();
     const openRecByCode = new Map();
     const paidByProId = new Map();
     const paidByProName = new Map();
@@ -7953,6 +8115,7 @@ async function loadContracts() {
       const methodUpper = String(pr.paymentMethod || '').toUpperCase();
       const text = `${pr.title || ''} ${pr.description || ''}`;
       const isRzpVerified = methodUpper === 'RAZORPAY' && /\[Razorpay:\s*pay_/i.test(text) && pd > 0;
+      const isCashVerified = methodUpper === 'CASH' && stUpper === 'PAID' && pd > 0;
       const codeMatch = text.toUpperCase().match(/EW-CON-\d+/);
       const codeKey = codeMatch ? codeMatch[0] : '';
       if (codeKey) {
@@ -7962,6 +8125,7 @@ async function loadContracts() {
         if (tot > (totalByCode.get(codeKey) || 0)) totalByCode.set(codeKey, tot);
         if (stUpper === 'PAID') hasPaidByCode.set(codeKey, true);
         if (stUpper === 'PAID' && isRzpVerified) rzpFullPaidByCode.set(codeKey, true);
+        if (isCashVerified) cashFullPaidByCode.set(codeKey, true);
         if (stUpper !== 'PAID' && Number(pr.pendingAmount || 0) > 0 && !openRecByCode.has(codeKey)) {
           openRecByCode.set(codeKey, pr);
         }
@@ -8034,26 +8198,44 @@ async function loadContracts() {
       const ctTotal = Number(c.paymentAmount || 0) > 0
         ? Number(c.paymentAmount)
         : (Number(openRec?.totalAmount || 0) || (codeKey ? (totalByCode.get(codeKey) || 0) : 0));
-      const ctPaid = codeKey
-        ? (paidByCode.get(codeKey) || 0)
-        : (openRec ? Number(openRec.paidAmount || 0) : (pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0)));
+      const ctPaid = Math.max(
+        Number(c.paidAmount || 0),
+        codeKey
+          ? (paidByCode.get(codeKey) || 0)
+          : (openRec ? Number(openRec.paidAmount || 0) : (pidKey ? (paidByProId.get(pidKey) || 0) : (paidByProName.get(pnameKey) || 0)))
+      );
       const ctAdvance = codeKey ? (advByCode.get(codeKey) || 0) : Number(openRec?.advanceAmount || 0);
-      const ctRemaining = openRec && openRec.pendingAmount != null
-        ? Math.max(0, Number(openRec.pendingAmount))
-        : (ctTotal > 0 ? Math.max(0, ctTotal - ctPaid) : 0);
-      const hasRzpFullPaid = codeKey ? Boolean(rzpFullPaidByCode.get(codeKey)) : false;
-      if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'COMPLETED' || c.status === 'DISPUTED') {
-        if (ctPaid > 0 && ctRemaining === 0 && (hasRzpFullPaid || (!codeKey && ctTotal > 0))) {
-          actions.push(`<span class="badge" style="background:#dcfce7;color:#166534;">✓ Full Paid</span>`);
-        } else if (ctPaid > 0 && ctRemaining > 0) {
-          const openSt = String(openRec?.paymentStatus || '').toUpperCase();
-          const payStageLabel = openSt === 'ADVANCE_PAID' ? 'Advance Paid' : 'Partially Paid';
-          const payStageBg = openSt === 'ADVANCE_PAID' ? '#dbeafe;color:#1d4ed8' : '#fef3c7;color:#92400e';
-          actions.push(`<span class="badge" style="background:${payStageBg};">${payStageLabel}</span>`);
-          actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctRemaining}" data-ct-paid="${ctPaid}" data-ct-rec="${openRec ? openRec.id : ''}">💳 Pay Remaining (${money(ctRemaining)})</button>`);
+      const ctRemaining = c.remainingAmount != null && Number(c.paidAmount || 0) >= (codeKey ? (paidByCode.get(codeKey) || 0) : 0)
+        ? Math.max(0, Number(c.remainingAmount))
+        : (openRec && openRec.pendingAmount != null
+          ? Math.max(0, Number(openRec.pendingAmount))
+          : (ctTotal > 0 ? Math.max(0, ctTotal - ctPaid) : 0));
+      const hasRzpFullPaid = Boolean(c.settledRazorpayPaymentId && c.fullyPaid) || (codeKey ? Boolean(rzpFullPaidByCode.get(codeKey)) : false);
+      const hasCashFullPaid = Boolean(c.cashPaidByBrand && c.cashPaidByProfessional && c.fullyPaid) || (codeKey ? Boolean(cashFullPaidByCode.get(codeKey)) : false);
+      const isContractFullyPaid = Boolean(c.fullyPaid) || (ctPaid > 0 && ctRemaining === 0 && (hasRzpFullPaid || hasCashFullPaid || (!codeKey && ctTotal > 0)));
+      if (c.status === 'ACTIVE' || c.status === 'COMPLETED' || c.status === 'DISPUTED') {
+        if (isContractFullyPaid) {
+          const paidMethodTag = (hasCashFullPaid || String(c.paymentMethodChosen || '').toUpperCase() === 'CASH') ? 'Cash · Mutual' : 'Online · Razorpay';
+          actions.push(`<span class="badge" style="background:#dcfce7;color:#166534;">✓ Paid (${paidMethodTag})</span>`);
         } else {
-          actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctTotal}" data-ct-paid="0" data-ct-rec="">💳 Pay via Razorpay</button>`);
+          if (ctPaid > 0 && ctRemaining > 0) {
+            const openSt = String(openRec?.paymentStatus || '').toUpperCase();
+            const payStageLabel = openSt === 'ADVANCE_PAID' ? 'Advance Paid' : 'Partially Paid';
+            const payStageBg = openSt === 'ADVANCE_PAID' ? '#dbeafe;color:#1d4ed8' : '#fef3c7;color:#92400e';
+            actions.push(`<span class="badge" style="background:${payStageBg};">${payStageLabel}</span>`);
+          }
+          const onlineLabel = ctPaid > 0 && ctRemaining > 0 ? `💳 Online · Razorpay (${money(ctRemaining)})` : '💳 Online Payment (Razorpay)';
+          actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px" data-ct-pay="${c.id}" data-ct-rem="${ctRemaining > 0 ? ctRemaining : ctTotal}" data-ct-paid="${ctPaid}" data-ct-rec="${openRec ? openRec.id : ''}">${onlineLabel}</button>`);
+          if (c.cashPaidByBrand && !c.cashPaidByProfessional) {
+            actions.push(`<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;" title="Waiting for Professional to confirm Cash Paid">⏳ Cash Paid (Awaiting Pro)</span>`);
+          } else if (c.cashPaidByProfessional && !c.cashPaidByBrand) {
+            actions.push(`<button class="button" type="button" style="padding:5px 9px;font-size:11.5px;background:#15803d;border-color:#15803d;" data-ct-cash="${c.id}" data-ct-rem="${ctRemaining > 0 ? ctRemaining : ctTotal}">💵 Confirm Cash Paid (Pro Confirmed)</button>`);
+          } else {
+            actions.push(`<button class="button secondary" type="button" style="padding:5px 9px;font-size:11.5px;border-color:#15803d;color:#15803d;background:#f0fdf4;" data-ct-cash="${c.id}" data-ct-rem="${ctRemaining > 0 ? ctRemaining : ctTotal}">💵 Cash Paid</button>`);
+          }
         }
+      } else if (c.status === 'PROFESSIONAL_SIGNED') {
+        actions.push(`<span class="badge" style="background:#dbeafe;color:#1e40af;">Countersign Agreement to Unlock Payment</span>`);
       }
       if (c.status === 'ACTIVE' || c.status === 'PROFESSIONAL_SIGNED' || c.status === 'PENDING_SIGNATURE' || c.status === 'DISPUTED') {
         if (isEvent) {
@@ -8079,12 +8261,10 @@ async function loadContracts() {
     tbody.querySelectorAll('[data-ct-edit]').forEach(b => b.onclick = () => openContractModal(byId.get(b.dataset.ctEdit)));
     tbody.querySelectorAll('[data-ct-view]').forEach(b => b.onclick = () => openContractDetail(byId.get(b.dataset.ctView)));
     tbody.querySelectorAll('[data-ct-pay]').forEach(b => b.onclick = () => {
-      const recId = b.dataset.ctRec;
-      if (recId) {
-        const rec = payRows.find(x => String(x.id) === String(recId));
-        if (rec) { openBrandPayModal(rec); return; }
-      }
       openContractPaymentModal(byId.get(b.dataset.ctPay), Number(b.dataset.ctRem || 0), Number(b.dataset.ctPaid || 0));
+    });
+    tbody.querySelectorAll('[data-ct-cash]').forEach(b => b.onclick = () => {
+      openContractCashPaidModal(byId.get(b.dataset.ctCash), Number(b.dataset.ctRem || 0));
     });
     tbody.querySelectorAll('[data-ct-send]').forEach(b => b.onclick = async () => {
       b.disabled = true;
@@ -8192,6 +8372,66 @@ function openRenewContractModal(c, ctTotal, ctPaid) {
       }
     } catch (ex) {
       if (errEl) errEl.textContent = ex.message || 'Could not renew contract.';
+    }
+  });
+}
+
+function openContractCashPaidModal(c, remainingOverride) {
+  if (!c) return;
+  const remAmt = Math.max(0, Number(remainingOverride || c.remainingAmount || c.paymentAmount || 0));
+  const proConfirmed = Boolean(c.cashPaidByProfessional);
+  openBrandActionModal(
+    proConfirmed ? `Finalize Cash Paid — ${c.professionalName || 'Professional'}` : `Mark Cash Paid — ${c.professionalName || 'Professional'}`,
+    `${c.contractCode || ('#' + c.id)} • ${c.title || 'Brand Contract'}`,
+    `<div style="background:${proConfirmed ? '#ecfdf5' : '#fffbeb'};border:1px solid ${proConfirmed ? '#86efac' : '#fde68a'};border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:${proConfirmed ? '#166534' : '#92400e'};">
+      <strong>${proConfirmed ? '✓ Professional has already confirmed Cash Paid!' : 'Mutual Confirmation Required'}</strong>
+      <div style="margin-top:4px;">${proConfirmed
+        ? `Clicking <strong>Confirm Cash Paid</strong> now completes mutual confirmation and immediately adds <strong>${money(remAmt)}</strong> to both Brand and Professional Payment Records.`
+        : `Cash Paid is added to Payment Records <strong>only after both Brand and Professional confirm</strong>. Clicking below marks Cash Paid from your side and notifies ${esc(c.professionalName || 'the professional')} to confirm.`}</div>
+    </div>
+    <form id="ctCashForm" class="form-grid">
+      <label class="field">Cash Amount (₹) *
+        <input type="number" id="ctCashAmt" min="1" step="0.01" required value="${remAmt > 0 ? remAmt : ''}" ${proConfirmed && remAmt > 0 ? 'readonly style="background:#f1f5f9;"' : ''}>
+      </label>
+      <label class="field">Receipt / Cash Note (optional)
+        <input type="text" id="ctCashNote" placeholder="e.g., Handed cash on shoot day">
+      </label>
+      <div id="ctCashErr" class="status" role="status" style="grid-column:1/-1;color:#b91c1c;"></div>
+      <div class="form-actions" style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="button secondary" id="ctCashCancel">Cancel</button>
+        <button type="submit" class="button" id="ctCashSubmit" style="background:#15803d;border-color:#15803d;">💵 ${proConfirmed ? 'Confirm Cash Paid & Add to Payment Records' : 'Confirm Cash Paid'}</button>
+      </div>
+    </form>`
+  );
+  $('#ctCashCancel')?.addEventListener('click', () => { $('#brandActionModal').hidden = true; });
+  $('#ctCashForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#ctCashErr');
+    const submitBtn = $('#ctCashSubmit');
+    const amt = Number($('#ctCashAmt')?.value || 0);
+    const note = ($('#ctCashNote')?.value || '').trim();
+    if (errEl) errEl.textContent = '';
+    if (!Number.isFinite(amt) || amt <= 0) {
+      if (errEl) errEl.textContent = 'Enter a valid cash amount greater than ₹0.';
+      return;
+    }
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const updated = await api(`/contracts/${c.id}/cash-paid`, {
+        method: 'POST',
+        body: JSON.stringify({ amount: amt, note })
+      });
+      $('#brandActionModal').hidden = true;
+      await Promise.all([loadContracts(), loadBrandProPayments()]);
+      window.EW_PROMO_CONTRACTS_PAYMENTS?.load?.(brandId);
+      window.loadCampaignAgreements?.();
+      const mutualDone = Boolean(updated?.fullyPaid || (updated?.cashPaidByBrand && updated?.cashPaidByProfessional));
+      alert(mutualDone
+        ? `Cash Paid (${money(amt)}) mutually confirmed! Added to Payment Records.`
+        : `Cash Paid (${money(amt)}) marked by Brand. Waiting for ${c.professionalName || 'the professional'} to confirm Cash Paid before adding to Payment Records.`);
+    } catch (ex) {
+      if (submitBtn) submitBtn.disabled = false;
+      if (errEl) errEl.textContent = ex.message || 'Could not confirm Cash Paid.';
     }
   });
 }
@@ -8323,79 +8563,52 @@ function openContractPaymentModal(c, remainingOverride, paidOverride) {
 
     if (submitBtn) submitBtn.disabled = true;
     try {
-      const matchedTalent = (typeof cachedContractTalents !== 'undefined' && Array.isArray(cachedContractTalents))
-        ? cachedContractTalents.find(t => String(t.id) === String(c.talentId))
-        : null;
-      const basePayload = {
-        receiverId: c.professionalUserId ? Number(c.professionalUserId) : (matchedTalent?.userId ? Number(matchedTalent.userId) : null),
-        receiverEmail: c.professionalEmail || matchedTalent?.accountEmail || null,
-        title,
-        totalAmount: totalAmt,
-        advanceAmount: payType === 'ADVANCE' ? payNow : 0,
-        paymentDate: new Date().toISOString().slice(0, 10),
-        notes
-      };
-
       if (payMode === 'RAZORPAY') {
         if (!window.EWRazorpay) {
           throw new Error('Razorpay Checkout utility is not loaded.');
         }
-        const created = await bpApi('/api/v1/brand/payments', {
-          method: 'POST',
-          body: JSON.stringify({
-            ...basePayload,
-            paidAmount: 0,
-            paymentStatus: 'PENDING',
-            paymentMethod: 'RAZORPAY'
-          })
-        });
-        if (!created || !created.id) {
-          throw new Error('Could not initialize payment record.');
-        }
-        if (submitBtn) submitBtn.disabled = false;
         const gstTax = alreadyPaid > 0 ? 0 : Number((totalAmt * 0.18).toFixed(2));
         const gstTotal = Number((payNow + gstTax).toFixed(2));
+        if (submitBtn) submitBtn.disabled = false;
         $('#brandActionModal').hidden = true;
+        // Perform Razorpay checkout FIRST — do NOT add any payment record before payment succeeds!
         const verifyRes = await window.EWRazorpay.checkout({
           amount: gstTotal,
           currency: 'INR',
-          receipt: 'brand_con_' + created.id,
+          receipt: `brand_con_${c.id}_${Date.now()}`,
           description: `${payType === 'ADVANCE' ? 'Advance' : (payType === 'PARTIAL' ? 'Partial' : 'Full')} Contract Payment${gstTax > 0 ? ' (incl. 18% GST)' : ''}: ${title}`,
           buttonEl: submitBtn,
-          metadata: { moduleType: 'BRAND_PRO_PAYMENT', paymentRecordId: Number(created.id), paymentType: payType, baseAmount: payNow, gstAmount: gstTax }
+          metadata: { moduleType: 'BRAND_PRO_PAYMENT', contractId: Number(c.id), contractCode: c.contractCode || '', paymentType: payType, baseAmount: payNow, gstAmount: gstTax }
         });
-        await bpApi(`/api/v1/brand/payments/${created.id}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            incremental: true,
-            paidAmount: payNow,
-            paymentType: payType,
-            paymentMethod: 'RAZORPAY',
-            razorpayPaymentId: verifyRes?.paymentId || ''
-          })
-        });
-        await Promise.all([loadContracts(), loadBrandProPayments()]);
-      } else {
-        const computedStatus = payNow >= totalAmt
-          ? 'PAID'
-          : (payType === 'ADVANCE' ? 'ADVANCE_PAID' : 'PARTIALLY_PAID');
-        await bpApi('/api/v1/brand/payments', {
+        if (!verifyRes || !verifyRes.verified || !verifyRes.paymentId) {
+          throw new Error('Razorpay payment was not verified. No payment record was added.');
+        }
+        // Only after Razorpay succeeds & signature verifies, record the payment on the contract + Payment Records
+        await api(`/contracts/${c.id}/online-payment-complete`, {
           method: 'POST',
           body: JSON.stringify({
-            ...basePayload,
+            razorpayOrderId: verifyRes.orderId || '',
+            razorpayPaymentId: verifyRes.paymentId,
             paidAmount: payNow,
-            paymentStatus: computedStatus,
-            paymentMethod: payMode
+            paymentType: payType,
+            title,
+            notes
           })
         });
-        $('#brandActionModal').hidden = true;
         await Promise.all([loadContracts(), loadBrandProPayments()]);
+        window.EW_PROMO_CONTRACTS_PAYMENTS?.load?.(brandId);
+        window.loadCampaignAgreements?.();
+      } else {
+        throw new Error('Use Online Payment (Razorpay) or mutual Cash Paid.');
       }
     } catch (ex) {
       $('#brandActionModal').hidden = false;
       if (submitBtn) submitBtn.disabled = false;
-      if (ex && ex.cancelled) return;
-      if (errEl) errEl.textContent = ex.message || 'Could not create payment.';
+      if (ex && ex.cancelled) {
+        if (errEl) errEl.textContent = 'Payment was cancelled. Contract status remains unchanged.';
+        return;
+      }
+      if (errEl) errEl.textContent = (ex && ex.message ? ex.message : 'Razorpay payment failed.') + ' Contract status remains unchanged.';
     }
   });
 }
@@ -8535,6 +8748,12 @@ async function loadContractDeliverables(contractId, isFrozen = false) {
   try {
     const res = await api(`/contracts/${contractId}/deliverables`);
     const items = res.deliverables || [];
+    const isOffline = Boolean(res.isOfflineCampaign || res.draftSubmissionDisabled);
+    const offlineBanner = isOffline
+      ? `<div style="padding:11px 14px;border-radius:12px;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;margin-bottom:12px;font-size:13px;">
+          <strong>📍 Offline / On-Site Campaign (${esc(res.executionMode || 'On-Site Shoot')})</strong> — Draft link/file submission is disabled for creators. Mark deliverables completed &amp; approve once the shoot/event is done.
+         </div>`
+      : '';
     const completeBanner = res.completionUnlocked
       ? `<div style="padding:12px;border-radius:12px;background:#dcfce7;color:#166534;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div><strong>✓ All Deliverables Approved!</strong> Contract completion unlocked.</div>
@@ -8542,29 +8761,48 @@ async function loadContractDeliverables(contractId, isFrozen = false) {
         </div>`
       : '';
     const rows = items.map(d => {
+      const reqCount = Math.max(1, Number(d.requiredCount || 1));
+      const subItems = Array.isArray(d.submittedItems) && d.submittedItems.length
+        ? d.submittedItems
+        : (d.draftMediaUrl ? [{ index: 1, url: d.draftMediaUrl }] : []);
+      const subCount = subItems.length;
       const fb = (d.feedbackComments || []).map(f =>
         `<div style="padding:5px 8px;border-radius:6px;background:#f8fafc;margin-top:4px;font-size:12px">${f.timestampMarker ? `<strong style="color:#be123c">[${esc(f.timestampMarker)}]</strong> ` : ''}<strong>${esc(f.authorName)}:</strong> ${esc(f.comment)}</div>`
       ).join('');
-      const canReview = d.draftMediaUrl && d.status !== 'APPROVED';
+      const canReview = d.status !== 'APPROVED' && (isOffline || subCount > 0);
       const maxReached = d.revisionCount >= d.maxRevisions;
+      const countBadge = isOffline
+        ? `<span class="badge" style="background:#f1f5f9;color:#334155;">Required: ${reqCount} · Offline</span>`
+        : `<span class="badge" style="${subCount >= reqCount ? 'background:#dcfce7;color:#166534;' : 'background:#eff6ff;color:#1e40af;'}">${subCount} / ${reqCount} uploaded</span>`;
+      const mediaGrid = subItems.length
+        ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px;">${subItems.map((it, idx) =>
+            `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:8px;background:#f8fafc;">
+              <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:2px;">Item #${idx + 1} of ${reqCount}${it.originalName ? ' · ' + esc(it.originalName) : ''}</div>
+              ${renderDraftPlayer(it.url)}
+            </div>`
+          ).join('')}</div>`
+        : (isOffline
+            ? '<div class="muted" style="font-size:12px;margin-top:6px">On-site / offline deliverable — no draft link required.</div>'
+            : `<div class="muted" style="font-size:12px;margin-top:6px">Awaiting Creator draft upload (0 / ${reqCount}).</div>`);
       return `<div style="border:1px solid #e7e5e4;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div><strong>${esc(d.title)}</strong> <span class="muted" style="font-size:11.5px">(${esc(d.deliverableType)} · Due ${esc(d.dueDate || 'TBD')})</span>${d.firstApprovedBy && d.status !== 'APPROVED' ? `<div style="font-size:11px;color:#b45309;font-weight:700;margin-top:2px">SOP Step 1 Approved by ${esc(d.firstApprovedBy)} (${esc(d.firstApprovedRole || '')}) — Awaiting Brand Owner Final Sign-Off</div>` : ''}</div>
-          <span class="badge">${esc(d.status.replace(/_/g, ' '))} · Rev ${d.revisionCount}/${d.maxRevisions}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${countBadge}<span class="badge">${esc(d.status.replace(/_/g, ' '))} · Rev ${d.revisionCount}/${d.maxRevisions}</span></div>
         </div>
-        ${d.draftMediaUrl ? renderDraftPlayer(d.draftMediaUrl) : '<div class="muted" style="font-size:12px;margin-top:6px">Awaiting Creator draft upload.</div>'}
+        ${mediaGrid}
+        ${(!isOffline && subCount > 0 && subCount < reqCount) ? `<div style="font-size:12px;color:#1e40af;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:6px 10px;margin-top:8px;">Waiting for ${reqCount - subCount} more item(s) before final submission is complete.</div>` : ''}
         ${d.captionText ? `<div style="font-size:12.5px;margin-top:6px"><strong>Caption:</strong> ${esc(d.captionText)}</div>` : ''}
         ${d.creatorNotes ? `<div class="muted" style="font-size:12px;margin-top:2px"><strong>Creator Notes:</strong> ${esc(d.creatorNotes)}</div>` : ''}
         ${fb ? `<div style="margin-top:6px">${fb}</div>` : ''}
         ${canReview ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          <input type="text" placeholder="Timestamp (e.g. 0:14)" data-deliv-ts="${d.id}" style="width:130px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">
-          <input type="text" placeholder="Feedback comment..." data-deliv-msg="${d.id}" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">
-          <button type="button" class="button secondary" style="padding:6px 10px;font-size:12px" ${maxReached ? 'disabled' : ''} data-deliv-rev="${d.id}">Request Revision</button>
-          <button type="button" class="button" style="padding:6px 10px;font-size:12px" data-deliv-app="${d.id}">Approve Deliverable</button>
+          ${!isOffline ? `<input type="text" placeholder="Timestamp (e.g. 0:14)" data-deliv-ts="${d.id}" style="width:130px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">` : ''}
+          <input type="text" placeholder="Feedback / completion note..." data-deliv-msg="${d.id}" style="flex:1;min-width:160px;padding:6px 8px;border:1px solid #d6d3d1;border-radius:8px;font-size:12px">
+          ${!isOffline ? `<button type="button" class="button secondary" style="padding:6px 10px;font-size:12px" ${maxReached ? 'disabled' : ''} data-deliv-rev="${d.id}">Request Revision</button>` : ''}
+          <button type="button" class="button" style="padding:6px 10px;font-size:12px" data-deliv-app="${d.id}">${isOffline ? 'Mark Completed & Approve' : 'Approve Deliverable'}</button>
         </div>` : ''}
       </div>`;
     }).join('');
-    box.innerHTML = completeBanner + rows + `
+    box.innerHTML = offlineBanner + completeBanner + rows + `
       <form id="cdAddDelivForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <input name="title" required placeholder="Add deliverable (e.g. Launch Reel #2)" style="flex:1;min-width:180px;padding:7px 10px;border:1px solid #d6d3d1;border-radius:8px;font-size:12.5px">
         <select name="deliverableType" style="padding:7px 10px;border:1px solid #d6d3d1;border-radius:8px;font-size:12.5px"><option value="REEL">Reel</option><option value="STORY">Story</option><option value="YOUTUBE_VIDEO">YouTube Video</option><option value="STATIC_POST">Static Post</option></select>
@@ -8609,11 +8847,56 @@ function openContractDetail(c) {
   const brandSigPreview = c.brandSignatureType === 'DRAWN' && c.brandSignatureData
     ? `<img src="${esc(c.brandSignatureData)}" alt="Brand Signature" style="max-height:48px;border:1px solid #e7e5e4;border-radius:6px;background:#fff;padding:2px">`
     : esc(c.brandSignatureData || c.brandSignatureName || 'Pending');
+  const cdPayBox = (() => {
+    const isActive = c.status === 'ACTIVE' || c.status === 'COMPLETED';
+    const rem = Number(c.remainingAmount != null ? c.remainingAmount : Math.max(0, Number(c.paymentAmount || 0) - Number(c.paidAmount || 0)));
+    if (!isActive) {
+      const canBrandCountersign = c.status === 'PROFESSIONAL_SIGNED';
+      return `<div style="margin:12px 0;padding:12px 14px;border-radius:12px;background:${canBrandCountersign ? '#eff6ff' : '#f8fafc'};border:1px solid ${canBrandCountersign ? '#93c5fd' : '#e2e8f0'};font-size:13px;color:#334155;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong>${canBrandCountersign ? '✍ Ready for Your Countersignature' : 'Payment Settlement Options (Online / Cash Paid):'}</strong>
+          <div style="margin-top:3px;color:#475569;">${canBrandCountersign
+            ? `${esc(c.professionalName || 'The professional')} has signed this agreement. Countersign now to activate the contract and unlock Online (Razorpay) &amp; Cash Paid settlement.`
+            : 'Unlocks once both Professional and Brand sign &amp; countersign this agreement.'}</div>
+        </div>
+        ${canBrandCountersign ? `<button type="button" class="button" id="cdCountersignBtn">✍ Countersign &amp; Activate</button>` : ''}
+      </div>`;
+    }
+    if (c.fullyPaid) {
+      const mLabel = String(c.paymentMethodChosen || '').toUpperCase() === 'CASH'
+        ? 'Cash Paid (Mutually Confirmed)'
+        : `Online Payment (Razorpay${c.settledRazorpayPaymentId ? ' · ' + esc(c.settledRazorpayPaymentId) : ''})`;
+      return `<div style="margin:12px 0;padding:12px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:13px;">
+        <strong>✓ Payment Settled &amp; Added to Payment Records</strong>
+        <div style="margin-top:4px;">Method: <strong>${mLabel}</strong> · Paid: <strong>${money(c.paidAmount || c.paymentAmount)}</strong></div>
+      </div>`;
+    }
+    const cashStatusNote = c.cashPaidByBrand && !c.cashPaidByProfessional
+      ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;">⏳ You marked <strong>${money(c.cashPaidAmount || rem)}</strong> as Cash Paid. Waiting for <strong>${esc(c.professionalName)}</strong> to confirm Cash Paid before adding to Payment Records.</div>`
+      : (c.cashPaidByProfessional && !c.cashPaidByBrand
+        ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12.5px;">💵 <strong>${esc(c.professionalName)}</strong> confirmed Cash Paid (${money(c.cashPaidAmount || rem)}). Click <strong>Confirm Cash Paid</strong> below to finalize and add to Payment Records.</div>`
+        : '');
+    return `<div style="margin:12px 0;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong>💳 Payment Settlement — Choose Payment Option</strong>
+        <span class="muted">Remaining: <strong>${money(rem)}</strong></span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:4px;">Online Payment adds to Payment Records only after Razorpay succeeds (no change if failed). Cash Paid adds to Payment Records once mutually confirmed by both parties.</div>
+      ${cashStatusNote}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" class="button" id="cdOnlinePayBtn">💳 Online Payment (Razorpay)</button>
+        ${!(c.cashPaidByBrand && !c.cashPaidByProfessional)
+          ? `<button type="button" class="button secondary" id="cdCashPayBtn" style="${c.cashPaidByProfessional ? 'background:#15803d;color:#fff;border-color:#15803d;' : 'border-color:#15803d;color:#15803d;background:#f0fdf4;'}">💵 ${c.cashPaidByProfessional ? 'Confirm Cash Paid (Finalize)' : 'Cash Paid'}</button>`
+          : ''}
+      </div>
+    </div>`;
+  })();
   $('#cdModalBody').innerHTML = `
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <div><strong>Contract ID:</strong> ${esc(c.contractCode || ('#' + c.id))} &nbsp;·&nbsp; <strong>Parties:</strong> ${esc(c.brandName)} ↔ ${esc(c.professionalName)}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${contractStatusBadge(c)} <a class="button secondary" style="padding:5px 10px;font-size:12px;text-decoration:none" href="${API_ROOT}/${brandId}/contracts/${c.id}/pdf" download="contract-${esc(c.contractCode || c.id)}.pdf">Download PDF</a></div>
     </div>
+    ${cdPayBox}
     <p><strong>Term:</strong> ${esc(c.startDate || 'TBD')} to ${esc(c.endDate || 'TBD')} &nbsp;·&nbsp; <strong>Amount:</strong> ${money(c.paymentAmount)}<br>
     <strong>Renewal Option:</strong> ${esc((c.renewalOption || 'OPTIONAL').replace(/_/g, ' '))}${c.renewalUpToDate ? ' &nbsp;·&nbsp; <strong>Renewal Valid Upto:</strong> ' + esc(c.renewalUpToDate) : ''}</p>
     <p><strong>Scope of Work:</strong><br>${esc(c.scopeOfWork || '—')}</p>
@@ -8627,6 +8910,32 @@ function openContractDetail(c) {
     <h4 style="margin:14px 0 6px">Revision Comments</h4>${comments}
     <h4 style="margin:14px 0 6px">Activity History</h4>${history}
   `;
+  $('#cdCountersignBtn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Countersigning...';
+    try {
+      const updated = await api(`/contracts/${c.id}/countersign`, { method: 'POST', body: JSON.stringify({}) });
+      await loadContracts();
+      window.EW_PROMO_CONTRACTS_PAYMENTS?.load?.(brandId);
+      window.loadCampaignAgreements?.();
+      openContractDetail(updated || Object.assign({}, c, { status: 'ACTIVE' }));
+    } catch (err) {
+      alert(err.message || 'Could not countersign agreement.');
+      btn.disabled = false;
+      btn.textContent = '✍ Countersign & Activate';
+    }
+  });
+  $('#cdOnlinePayBtn')?.addEventListener('click', () => {
+    $('#contractDetailModal').hidden = true;
+    const rem = Number(c.remainingAmount != null ? c.remainingAmount : Math.max(0, Number(c.paymentAmount || 0) - Number(c.paidAmount || 0)));
+    openContractPaymentModal(c, rem, Number(c.paidAmount || 0));
+  });
+  $('#cdCashPayBtn')?.addEventListener('click', () => {
+    $('#contractDetailModal').hidden = true;
+    const rem = Number(c.remainingAmount != null ? c.remainingAmount : Math.max(0, Number(c.paymentAmount || 0) - Number(c.paidAmount || 0)));
+    openContractCashPaidModal(c, rem);
+  });
   $('#contractDetailModal').hidden = false;
   loadContractDeliverables(c.id, false);
 }
@@ -8995,20 +9304,23 @@ if(!window._ewBrandRealtimeTimer){window._ewBrandRealtimeTimer=setInterval(()=>{
 <script src="/js/ew-unified-chat-support.js?v=1"></script>
 <script src="/js/shared-platform-hub.js?v=38"></script>
 <script src="/js/ew-brand-promotions.js?v=7"></script>
+<link rel="stylesheet" href="/css/brand-promo-posts.css?v=1">
+<script src="/js/brand-promo-post-requests.js?v=3"></script>
 <script src="/js/bph-brand.js?v=1"></script>
 <script src="/js/onsite-brand.js?v=1"></script>
 <script src="/js/brand-campaigns-marketplace.js?v=1"></script>
   <script src="/js/brand-rbac.js?v=10"></script>
   <script src="/js/brand-events-venues.js?v=8"></script>
   <script src="/js/brand-sponsorships.js?v=6"></script>
-  <script src="/js/brand-campaign-studio.js?v=5"></script>
+  <script src="/js/brand-campaign-studio.js?v=9"></script>
 <script src="/js/offer-poster-card.js?v=5"></script>
 <script src="/js/brand-offers-deals.js?v=6"></script>
 <script src="/js/brand-invite-wizard.js?v=1"></script>
-<script src="/js/brand-project-workspace.js?v=4"></script>
+<script src="/js/brand-project-workspace.js?v=5"></script>
 <script src="/js/brand-collaborations.js?v=5"></script>
+<script src="/js/brand-promo-contracts-payments.js?v=2"></script>
   <script src="/js/brand-unified-contracts.js?v=2"></script>
-<script src="/js/brand-billing-redesign.js?v=4"></script>
+<script src="/js/brand-billing-redesign.js?v=5"></script>
 <script src="/js/brand-analytics-redesign.js?v=1"></script>
 <script src="/js/brand-messages-inbox.js?v=3"></script>
 <script src="/js/brand-requests-alerts.js?v=2"></script>

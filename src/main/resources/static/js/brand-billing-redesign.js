@@ -370,8 +370,10 @@
             });
         });
 
-        // 4. Razorpay / Subscription & Platform Charges
+        // 4. Razorpay / Subscription & Platform Charges (ONLY verified/successful payments enter Payment Records)
         rzpRows.forEach((r) => {
+            const rawSt = String(r.status || '').toUpperCase();
+            if (!['PAID', 'CAPTURED', 'VERIFIED', 'SETTLED', 'COMPLETED'].includes(rawSt)) return;
             const mod = String(r.moduleType || '').toUpperCase();
             const desc = r.description || r.receipt || mod.replace(/_/g, ' ') || 'Platform Payment';
             const isSub = mod === 'BRAND_SUBSCRIPTION' || desc.toLowerCase().includes('subscription');
@@ -437,6 +439,8 @@
 
         // 5. Creator Milestone Payouts (Transaction History & Receipts — NOT Tax Invoices unless GST applies)
         payments.forEach((p) => {
+            const stUpper = String(p.paymentStatus || '').toUpperCase();
+            if (Number(p.paidAmount || 0) <= 0 && !['PAID', 'ADVANCE_PAID', 'PARTIALLY_PAID'].includes(stUpper)) return;
             const codeMatch = String(`${p.title || ''} ${p.description || ''}`).toUpperCase().match(/EW-CON-\d+/);
             const txId = p.transactionReference || p.invoiceNumber || `PAY-${p.id}`;
             const base = Number(p.paidAmount || p.totalAmount || p.amountInr || 0);
@@ -1174,8 +1178,12 @@
             const tdsLabel = tds > 0 ? `10% TDS: ${inr(tds)}` : 'TDS: ₹0 (≤ ₹30,000/yr)';
             const notes = `${gstLabel} · ${tdsLabel} · Net: ${inr(total)}`;
 
-            if (method === 'RAZORPAY' && window.EWRazorpay) {
-                await window.EWRazorpay.checkout({
+            let rzpPaymentId = '';
+            if (method === 'RAZORPAY') {
+                if (!window.EWRazorpay) {
+                    throw new Error('Razorpay Checkout utility is not loaded.');
+                }
+                const verifyRes = await window.EWRazorpay.checkout({
                     amount: total,
                     currency: 'INR',
                     receipt: `creator_ms_${Date.now()}`,
@@ -1183,6 +1191,10 @@
                     buttonEl: submitBtn,
                     metadata: { moduleType: 'BRAND_PRO_PAYMENT', brandId: getBrandId(), receiverId: Number(creatorId), gstAmount: gst }
                 });
+                if (!verifyRes || !verifyRes.verified || !verifyRes.paymentId) {
+                    throw new Error('Razorpay payment was not verified. No payment record was added.');
+                }
+                rzpPaymentId = verifyRes.paymentId;
             }
 
             await apiFetch('/api/v1/brand/payments', {
@@ -1194,7 +1206,7 @@
                     paymentStatus: 'PAID',
                     paymentMethod: method,
                     paymentDate,
-                    notes
+                    notes: rzpPaymentId ? `${notes} [Razorpay: ${rzpPaymentId}]` : notes
                 })
             });
 

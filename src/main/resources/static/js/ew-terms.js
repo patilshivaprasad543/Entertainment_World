@@ -73,9 +73,9 @@
         USER: {
             title: 'ENTERTAINMENT WORLD — USER & AUDIENCE TERMS & CONDITIONS',
             party: 'Registered User / Audience Member ("User")',
-            scope: 'browsing movies, trailers, brand promotions, live events, verified talent profiles, booking event passes, and submitting organizer enquiries',
+            scope: 'browsing movies, trailers, brand promotions, live events, verified talent profiles, and submitting organizer enquiries',
             specific: [
-                '<h3>4. EVENT PASSES, BOOKINGS &amp; CANCELLATIONS</h3><p>4.1. Event tickets, digital pass codes, and organizer enquiries are subject to availability, venue rules, and the organizer&apos;s disclosed cancellation/refund policy.</p><p>4.2. Users must not duplicate, resell, or forge digital pass codes.</p>',
+                '<h3>4. EVENT BOOKINGS &amp; CANCELLATIONS</h3><p>4.1. Event enquiries and organizer bookings are subject to availability, venue rules, and the organizer&apos;s disclosed cancellation/refund policy.</p><p>4.2. Users must not misrepresent booking details or submit fraudulent enquiries.</p>',
                 '<h3>5. COMMUNITY CONDUCT</h3><p>5.1. Users must interact respectfully with creators, organizers, and support teams, and must not misuse public profiles or contact features for spam or harassment.</p>'
             ]
         },

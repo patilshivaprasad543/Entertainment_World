@@ -29,6 +29,9 @@ public class BrandCampaignController {
     private final BrandPromotionalPostRepository promoPostRepo;
     private final FileStorageService fileStorage;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     public BrandCampaignController(
             SessionAuthService sessionAuthService,
             BrandCampaignService brandCampaignService,
@@ -180,6 +183,9 @@ public class BrandCampaignController {
         post.setOfflineStoreAddress(("OFFLINE".equals(normAvail) || "BOTH".equals(normAvail)) && offlineStoreAddress != null ? offlineStoreAddress.trim() : "");
         post.setStatus("ACTIVE");
         BrandPromotionalPost saved = promoPostRepo.save(post);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyBrandPromoPostToUsers(brand, saved);
+        }
         return Map.of("id", saved.getId(), "title", saved.getTitle(), "videoUrl", saved.getVideoUrl());
     }
 

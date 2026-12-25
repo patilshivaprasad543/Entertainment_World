@@ -58,7 +58,11 @@ class UiDashboardsAndResponsiveIntegrationTest {
 
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/dashboards/unified.html")));
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
+                .andExpect(content().string(containsString("data-role=\"USER\"")))
+                .andExpect(content().string(containsString("id=\"user-profile-form\"")))
+                .andExpect(content().string(containsString("id=\"user-support-root\"")))
+                .andExpect(content().string(containsString("data-view=\"downloaded-movies\"")));
 
         mvc.perform(get("/dashboards/unified.html"))
                 .andExpect(status().isOk())

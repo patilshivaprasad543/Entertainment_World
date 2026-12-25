@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/tailwind-bundle.css" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/home-light.css" />
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/ew-home-template.css?v=2" />
-    <script src="${pageContext.request.contextPath}/js/ew-site-chrome.js?v=7" defer></script>
+    <script src="${pageContext.request.contextPath}/js/ew-site-chrome.js?v=13" defer></script>
     <style>
         html { scroll-behavior: smooth; }
         #ew-rope-stars-canvas {
@@ -148,7 +148,7 @@
     </div>
 
     <script src="${pageContext.request.contextPath}/js/ew-unified-rope-bg.js"></script>
-    <script src="${pageContext.request.contextPath}/js/home-jsp.js"></script>
+    <script src="${pageContext.request.contextPath}/js/home-jsp.js?v=2"></script>
 <script src="${pageContext.request.contextPath}/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>

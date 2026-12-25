@@ -40,6 +40,9 @@ public class BrandPromotionService {
     private final VendorNotificationRepository vendorNotificationRepo;
     private final PlatformPaymentRecordRepository platformPaymentRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.BrandProfessionalContractService brandContractService;
+
     public BrandPromotionService(
             BrandPromotionRequestRepository promoRequestRepo,
             BrandProfileRepository brandProfileRepo,
@@ -393,7 +396,13 @@ public class BrandPromotionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use ACCEPT or DECLINE.");
         }
         req.setUpdatedAt(LocalDateTime.now());
-        return enrichRequests(List.of(promoRequestRepo.save(req))).get(0);
+        BrandPromotionRequest saved = promoRequestRepo.save(req);
+        if ("ACCEPTED".equalsIgnoreCase(saved.getStatus()) && brandContractService != null) {
+            try {
+                brandContractService.ensureContractForAcceptedPromotion(saved);
+            } catch (Exception ignored) {}
+        }
+        return enrichRequests(List.of(saved)).get(0);
     }
 
     @Transactional

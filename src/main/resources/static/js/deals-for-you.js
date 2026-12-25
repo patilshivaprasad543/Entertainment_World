@@ -27,7 +27,7 @@
             .dfy-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:14px}
             .dfy-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
             .dfy-filters input,.dfy-filters select{padding:7px 10px;border:1px solid #d6d3cd;border-radius:8px;font-size:12.5px;background:#fff}
-            .dfy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+            .dfy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px;align-items:stretch}
             .dfy-card{border:1px solid #e5e0d8;border-radius:14px;background:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
             .dfy-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.09)}
             .dfy-banner{height:118px;background:linear-gradient(135deg,#881337 0%,#be123c 100%);position:relative;overflow:hidden;padding:10px;display:flex;align-items:flex-end;justify-content:space-between}
@@ -292,11 +292,11 @@
                     return;
                 }
                 rows.forEach(o => trackViewOnce(o.id));
-                grid.style.gridTemplateColumns = '1fr';
-                grid.style.gap = '18px';
+                grid.style.gridTemplateColumns = '';
+                grid.style.gap = '';
                 grid.innerHTML = rows.map(o => {
                     if (window.EWOfferPosterCard) {
-                        return window.EWOfferPosterCard.render(o, { mode: 'pro', readOnly });
+                        return window.EWOfferPosterCard.render(o, { mode: 'pro', readOnly, layout: 'grid' });
                     }
                     return `<article class="dfy-card" data-dfy-id="${o.id}"><div class="dfy-body"><h4>${esc(o.title)}</h4></div></article>`;
                 }).join('');

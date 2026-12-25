@@ -70,6 +70,12 @@
 
     const STATUS_META = {
         DRAFT: { label: 'Draft', bg: '#f3e8e6', fg: '#5c3a36', bd: 'rgba(139, 26, 26, 0.22)' },
+        PENDING: { label: 'Pending Review', bg: '#fef3c7', fg: '#92400e', bd: '#f59e0b' },
+        SHORTLISTED: { label: 'Shortlisted', bg: '#fef3c7', fg: '#92400e', bd: '#f59e0b' },
+        ACCEPTED: { label: 'Accepted', bg: '#dcfce7', fg: '#166534', bd: '#86efac' },
+        HIRED: { label: 'Hired', bg: '#fee2e2', fg: '#991b1b', bd: '#fca5a5' },
+        STARTED: { label: 'Promotion Started', bg: '#fee2e2', fg: '#991b1b', bd: '#fca5a5' },
+        DECLINED: { label: 'Declined', bg: '#f3e8e6', fg: '#6b4440', bd: 'rgba(139, 26, 26, 0.20)' },
         PENDING_APPROVAL: { label: 'Pending Approval', bg: '#fef3c7', fg: '#92400e', bd: '#f59e0b' },
         CHANGES_REQUESTED: { label: 'Changes Requested', bg: '#ffedd5', fg: '#9a3412', bd: '#fb923c' },
         APPROVED: { label: 'Approved', bg: '#dcfce7', fg: '#166534', bd: '#86efac' },
@@ -350,11 +356,9 @@
         if (tabCnt) {
             tabCnt.textContent = reqs.length ? `(${pendingReqCount ? `${pendingReqCount} new / ` : ''}${reqs.length})` : '';
         }
-        const brandInvs = window.EWBrandInvitationsUI?.getItems?.() || [];
         const onsiteInvs = window.EW_ONSITE_INF?.getItems?.() || [];
-        const pendingInvCount = brandInvs.filter(i => i.status === 'PENDING_RESPONSE' || i.status === 'NEGOTIATING').length
-            + onsiteInvs.filter(i => ['SENT', 'VIEWED', 'SCHEDULED', 'NO_REPLY'].includes(String(i.status || '').toUpperCase())).length;
-        const totalInvCount = brandInvs.length + onsiteInvs.length;
+        const pendingInvCount = onsiteInvs.filter(i => ['SENT', 'VIEWED', 'SCHEDULED', 'NO_REPLY'].includes(String(i.status || '').toUpperCase())).length;
+        const totalInvCount = onsiteInvs.length;
         const invCountEl = $('#ibp-inv-tab-count');
         if (invCountEl) {
             invCountEl.textContent = totalInvCount ? `(${pendingInvCount ? `${pendingInvCount} active / ` : ''}${totalInvCount})` : '';
@@ -368,7 +372,7 @@
         if (!box) return;
         const cards = [
             ['Invites & Requests', pendingInvCount + pendingReqCount || totalInvCount + reqs.length, '#6e1111', 'invitations'],
-            ['Total Posts', s.totalPromotions || 0, '#6e1111', 'posts'],
+            ['My Posts', s.totalPromotions || 0, '#6e1111', 'posts'],
             ['Scheduled', s.scheduledPosts || 0, '#1d4ed8', 'calendar'],
             ['Published', s.publishedPromotions || 0, '#166534', 'posts']
         ];
@@ -452,7 +456,6 @@
                 }).join('')}
             </div>
             <div id="ibp-onsite-invitations-grid" class="ew-grid-2" style="margin-bottom:14px;"></div>
-            <div id="ibp-brand-invitations-grid" class="ew-grid-2"></div>
         `;
         const catSel = $('#ibp-inv-cat', body);
         if (catSel) {
@@ -489,7 +492,6 @@
         });
         async function drawInvGrid() {
             const onsGrid = $('#ibp-onsite-invitations-grid', body);
-            const grid = $('#ibp-brand-invitations-grid', body);
             if (window.EW_ONSITE_INF?.refresh && onsGrid) {
                 await window.EW_ONSITE_INF.refresh();
                 window.EW_ONSITE_INF.renderCardsInto(onsGrid, {
@@ -498,18 +500,6 @@
                     category: state.invCategory,
                     search: state.invSearch
                 });
-            }
-            if (!grid) return;
-            if (window.EWBrandInvitationsUI?.renderInto && state.invMode === 'All') {
-                window.EWBrandInvitationsUI.renderInto(grid, {
-                    status: state.invStatus,
-                    category: state.invCategory,
-                    search: state.invSearch
-                });
-            } else if (state.invMode !== 'All') {
-                grid.innerHTML = '';
-            } else {
-                grid.innerHTML = '<div class="ew-empty" style="grid-column:1/-1;">No additional invitations.</div>';
             }
         }
         window.__ewRefreshBrandPromoKpis = renderKpis;
@@ -536,7 +526,7 @@
                             ? 'background:#dbeafe;color:#1e40af;border-color:#93c5fd;'
                             : 'background:#fdf3e7;color:#1c100f;border-color:rgba(139,26,26,0.20);');
                     return `
-                    <article class="ibp-card ${r.isBoosted ? 'is-boosted' : ''}" style="padding:16px;">
+                    <article class="ibp-card ${r.isBoosted ? 'is-boosted' : ''}" data-ibp-req-id="${esc(r.id)}" style="padding:16px;">
                         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
                             <div style="min-width:220px;flex:1;">
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
@@ -1306,14 +1296,14 @@
         renderShell();
         try {
             const [summary, campaigns, promotions, handles, analytics, earnings, requests] = await Promise.all([
-                api('/summary'),
-                api('/campaigns'),
-                api(''),
-                api('/handles'),
-                api('/analytics'),
-                api('/earnings'),
-                rawApi('/api/professional/brand-promotions').catch(() => []),
-                window.EWBrandInvitationsUI?.refresh?.().catch(() => [])
+                api('/summary').catch(() => state.summary || {}),
+                api('/campaigns').catch(() => state.campaigns || []),
+                api('').catch(() => state.promotions || []),
+                api('/handles').catch(() => state.handles || []),
+                api('/analytics').catch(() => state.analytics || {}),
+                api('/earnings').catch(() => state.earnings || {}),
+                rawApi('/api/professional/brand-promotions').catch(() => state.requests || []),
+                window.EW_ONSITE_INF?.refresh?.().catch(() => [])
             ]);
             state.summary = summary || {};
             state.campaigns = Array.isArray(campaigns) ? campaigns : [];
@@ -1340,6 +1330,8 @@
         },
         openInvitationsTab: async () => {
             state.activeTab = 'invitations';
+            renderShell();
+            $$('.ibp-tab').forEach(b => b.classList.toggle('active', b.dataset.ibpTab === 'invitations'));
             await loadAll();
             $$('.ibp-tab').forEach(b => b.classList.toggle('active', b.dataset.ibpTab === 'invitations'));
         },
@@ -1347,6 +1339,21 @@
             state.activeTab = 'requests';
             await loadAll();
             $$('.ibp-tab').forEach(b => b.classList.toggle('active', b.dataset.ibpTab === 'requests'));
+        },
+        openRequest: async (refId, notif) => {
+            state.activeTab = 'requests';
+            renderShell();
+            await loadAll();
+            $$('.ibp-tab').forEach(b => b.classList.toggle('active', b.dataset.ibpTab === 'requests'));
+            const msg = String(notif?.message || notif?.title || '');
+            const code = (msg.match(/\b(BPR-[A-Z0-9]+)\b/i) || [])[1] || '';
+            const quoted = (msg.match(/["“']([^"“']{3,90})["”']/) || [])[1] || '';
+            const cards = Array.from(document.querySelectorAll('#ibp-tab-body [data-ibp-req-id]'));
+            const match = (refId ? cards.find((c) => c.dataset.ibpReqId === String(refId)) : null)
+                || (code ? cards.find((c) => c.textContent.toLowerCase().includes(code.toLowerCase())) : null)
+                || (quoted ? cards.find((c) => c.textContent.toLowerCase().includes(quoted.toLowerCase())) : null)
+                || cards[0];
+            if (match && window.EWHighlightElement) window.EWHighlightElement(match);
         }
     };
 

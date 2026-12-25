@@ -108,13 +108,25 @@ class EventPriorityBookingIntegrationTest {
     void enforcesSubscriptionTierPassQuotaPriorityReserveWindowAndUiBadges() throws Exception {
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/dashboards/unified.html")));
+                .andExpect(content().string(containsString("/css/users-dashboard.css")))
+                .andExpect(content().string(containsString("users-dashboard.js?v=56")))
+                .andExpect(content().string(containsString("ew-invoice-pdf.js?v=8")))
+                .andExpect(content().string(not(containsString("data-promo-tab=\"all\""))))
+                .andExpect(content().string(not(containsString("Explore Brand Promotions"))))
+                .andExpect(content().string(containsString("class=\"ew-subtab active\" data-promo-tab=\"videos\"")))
+                .andExpect(content().string(not(containsString("data-view=\"notifications\""))))
+                .andExpect(content().string(not(containsString("data-view-panel=\"notifications\""))))
+                .andExpect(content().string(not(containsString("View all notifications"))))
+                .andExpect(content().string(containsString("id=\"delete-notifs-all\"")));
 
         mvc.perform(get("/dashboards/unified.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/css/users-dashboard.css")))
-                .andExpect(content().string(containsString("users-dashboard.js?v=48")))
-                .andExpect(content().string(containsString("ew-invoice-pdf.js?v=7")))
+                .andExpect(content().string(containsString("users-dashboard.js?v=56")))
+                .andExpect(content().string(containsString("id=\"delete-notifs-all\"")))
+                .andExpect(content().string(containsString("ew-invoice-pdf.js?v=8")))
+                .andExpect(content().string(not(containsString("data-promo-tab=\"all\""))))
+                .andExpect(content().string(not(containsString("Explore Brand Promotions"))))
                 .andExpect(content().string(not(containsString("data-view=\"buy-event-passes\""))))
                 .andExpect(content().string(not(containsString("professional-event-passes.js"))));
 
@@ -182,7 +194,10 @@ class EventPriorityBookingIntegrationTest {
                 .andExpect(status().isForbidden());
 
         MockHttpSession vipSession = createAndLoginAudience("vip-" + suffix);
-        activatePlan(vipSession, "evt-prio-vip-" + suffix, "VIP");
+        mvc.perform(get("/api/subscriptions/my").session(vipSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Audience VIP Pro"))));
+        activatePlan(vipSession, "evt-prio-vip-" + suffix, "PRO");
         mvc.perform(get("/api/users/dashboard/overview").session(vipSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.events", hasSize(0)));

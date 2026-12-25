@@ -7,8 +7,8 @@
 <title>Super Admin Panel  Entertainment World</title>
 
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
-    <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
-    <script src="/js/ew-site-chrome.js?v=10" defer></script>
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=44">
+    <script src="/js/ew-site-chrome.js?v=14" defer></script>
 </head>
 <body data-ew-dashboard data-role="ADMIN" data-login="/admin-login.html">
     <!-- Top Header -->
@@ -36,10 +36,6 @@
             <button type="button" class="ew-topbar-link active" data-goto-view="overview">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"/></svg>
                 <span>Verifications</span>
-            </button>
-            <button type="button" class="ew-topbar-link" data-goto-view="fundraising-requests">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="#10b981"/><circle cx="12" cy="12" r="3" fill="#fbbf24"/></svg>
-                <span>Funding Requests</span>
             </button>
             <button type="button" class="ew-topbar-link" data-goto-view="fundraising-compliance">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"/><path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -69,13 +65,22 @@
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
-                <span id="adm-notif-badge" class="adm-bell-badge" hidden>0</span>
+                <span id="adm-notif-badge" class="adm-bell-badge ew-bell-count">0</span>
             </button>
 
             <div id="adm-notif-popover" class="ew-popover adm-notif-popover" hidden>
-                <div class="ew-user-menu-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <strong>Admin Notifications</strong>
-                    <button type="button" id="adm-notif-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
+                <div class="ew-user-menu-head adm-notif-head">
+                    <div class="adm-notif-head-top">
+                        <div>
+                            <strong>Admin Notifications</strong>
+                            <div id="adm-notif-subtitle" class="ew-app-meta" style="font-size:0.74rem;margin-top:2px;">0 unread</div>
+                        </div>
+                        <button type="button" id="adm-notif-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
+                    </div>
+                    <div class="adm-notif-head-actions">
+                        <button type="button" id="adm-notif-mark-all" class="ew-btn ew-btn-outline ew-btn-sm" disabled>Mark as Read</button>
+                        <button type="button" id="adm-notif-delete-all" class="ew-btn ew-btn-danger ew-btn-sm" disabled>Delete All</button>
+                    </div>
                 </div>
                 <div id="adm-notif-list" class="adm-notif-list">
                     <p class="ew-app-meta" style="padding:10px;">Loading notifications...</p>
@@ -164,84 +169,6 @@
                 </section>
             </section>
 
-            <!-- 1b. Production House Applications -->
-            <section class="ew-view" data-view-panel="production-houses">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Production House Applications</h1>
-                        <p class="ew-page-subtitle">Verify Production House KYC certificates, past projects, approve/reject/request info, suspend/reactivate, and audit Admin logs</p>
-                    </div>
-                    <button type="button" id="adm-ph-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh</button>
-                </div>
-                <div class="ew-panel" style="margin-bottom:16px;">
-                    <div class="ew-form-grid">
-                        <div class="ew-field"><label for="adm-ph-q">Search Name / Email</label><input id="adm-ph-q" class="ew-input" placeholder="Production house name..."></div>
-                        <div class="ew-field"><label for="adm-ph-status">Status</label>
-                            <select id="adm-ph-status" class="ew-select">
-                                <option value="ALL">All Statuses</option>
-                                <option value="PENDING">Pending</option>
-                                <option value="UNDER_REVIEW">Under Review</option>
-                                <option value="APPROVED">Approved</option>
-                                <option value="REJECTED">Rejected</option>
-                                <option value="NEED_MORE_INFO">Need More Info</option>
-                                <option value="SUSPENDED">Suspended</option>
-                            </select>
-                        </div>
-                        <div class="ew-field"><label for="adm-ph-city">City</label><input id="adm-ph-city" class="ew-input" placeholder="e.g., Mumbai"></div>
-                        <div class="ew-field"><label for="adm-ph-from">From Date</label><input id="adm-ph-from" type="date" class="ew-input"></div>
-                        <div class="ew-field"><label for="adm-ph-to">To Date</label><input id="adm-ph-to" type="date" class="ew-input"></div>
-                        <div class="ew-field" style="justify-content:flex-end;"><button type="button" id="adm-ph-filter-btn" class="ew-btn ew-btn-primary ew-btn-sm">Apply Filters</button></div>
-                    </div>
-                </div>
-                <div id="admin-ph-list" class="ew-card-stack" style="margin-bottom:18px;"></div>
-                <div class="ew-panel">
-                    <h2 class="ew-section-title">Admin Verification Activity Log</h2>
-                    <div id="admin-ph-logs" class="ew-card-stack"></div>
-                </div>
-            </section>
-
-            <!-- 2. Users & Partners -->
-            <section class="ew-view" data-view-panel="users">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Users &amp; Partners</h1>
-                        <p class="ew-page-subtitle">Manage Professionals, Casting, Vendors, Brands, and Event Management accounts</p>
-                    </div>
-                </div>
-                <div class="ew-toolbar">
-                    <input id="admin-user-search" class="ew-input ew-search-input" type="search" placeholder="Search by name or email...">
-                    <select id="admin-user-role-filter" class="ew-select">
-                        <option value="ALL">All Portals (Excl. Admin)</option>
-                        <option value="USER">Users &amp; Audience</option>
-                        <option value="ACTOR">Professionals (Actors)</option>
-                        <option value="INFLUENCER">Influencers</option>
-                        <option value="CASTING">Casting</option>
-                        <option value="BRAND">Brands</option>
-                        <option value="EVENT_MANAGEMENT">Event Management</option>
-                        <option value="VENDOR">Vendors</option>
-                        <option value="INVESTOR">Investors</option>
-                        <option value="PRODUCTION_HOUSE">Production Houses</option>
-                    </select>
-                </div>
-                <div id="admin-users-list" class="ew-card-stack"></div>
-                <div class="ew-panel" style="margin-top:16px;">
-                    <h2 class="ew-section-title">Live Database Users (Approve / Reject / Suspend / Reactivate)</h2>
-                    <div class="ew-form-grid" style="margin:10px 0;">
-                        <div class="ew-field"><label for="adm-u-role">Portal / Role</label><select id="adm-u-role" class="ew-select"><option value="">All Portals (Excl. Admin)</option><option value="USER">Users &amp; Audience</option><option value="ACTOR">Professionals</option><option value="INFLUENCER">Influencers</option><option value="CASTING">Casting</option><option value="BRAND">Brands</option><option value="EVENT_MANAGEMENT">Event Management</option><option value="VENDOR">Vendors</option><option value="INVESTOR">Investors</option><option value="PRODUCTION_HOUSE">Production Houses</option></select></div>
-                        <div class="ew-field"><label for="adm-u-ver">Verification</label><select id="adm-u-ver" class="ew-select"><option value="">All</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option></select></div>
-                        <div class="ew-field"><label for="adm-u-stat">Account Status</label><select id="adm-u-stat" class="ew-select"><option value="">All</option><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select></div>
-                        <div class="ew-field"><label for="adm-u-q">Search</label><input id="adm-u-q" class="ew-input" placeholder="Name, email, phone"></div>
-                        <div class="ew-field" style="justify-content:flex-end;"><button type="button" id="adm-u-filter-btn" class="ew-btn ew-btn-primary ew-btn-sm">Filter Live Users</button></div>
-                    </div>
-                    <div class="ew-table-wrap">
-                        <table class="ew-table">
-                            <thead><tr><th>ID</th><th>Name</th><th>Email / Phone</th><th>Role</th><th>Verification</th><th>Account</th><th>Actions</th></tr></thead>
-                            <tbody id="adm-live-users-tbody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
             <!-- 3. Plans & Subscriptions -->
             <section class="ew-view" data-view-panel="plans">
                 <div class="ew-page-header">
@@ -254,6 +181,12 @@
 
                 <div id="admin-revenue-summary" class="ew-inv-summary-strip"></div>
 
+                <div id="admin-plans-mode-toggle" class="ew-chip-row" role="tablist" aria-label="Plans and subscriptions view" style="margin: 18px 0 4px;">
+                    <button type="button" class="ew-chip active" data-plans-tab="manage" role="tab" aria-selected="true">Manage Subscriptions</button>
+                    <button type="button" class="ew-chip" data-plans-tab="payments" role="tab" aria-selected="false">Payment Records of Subscriptions</button>
+                </div>
+
+                <div id="adm-plans-tab-payments" hidden>
                 <div class="ew-section" style="margin-top: 20px;">
                     <div class="ew-section-head">
 <h2 class="ew-section-title">All Login Portals  Plans &amp; Revenue</h2>
@@ -313,8 +246,10 @@
                         </table>
                     </div>
                 </div>
+                </div>
 
-                <div class="ew-section" style="margin-top: 24px;">
+                <div id="adm-plans-tab-manage">
+                <div class="ew-section" style="margin-top: 16px;">
                     <div class="ew-section-head">
                         <div>
                             <h2 class="ew-section-title">Manage Subscription Plans</h2>
@@ -338,6 +273,7 @@
                     </div>
 
                     <div id="admin-subscriptions-grid" class="ew-plans-grid"></div>
+                </div>
                 </div>
             </section>
 
@@ -401,17 +337,10 @@
                 <div class="ew-page-header">
                     <div>
                         <h1>Settings &amp; Security</h1>
-                        <p class="ew-page-subtitle">Manage document-approval gates, notifications, and maintenance mode</p>
+                        <p class="ew-page-subtitle">Manage platform notifications and maintenance mode</p>
                     </div>
                 </div>
                 <div class="ew-panel">
-                    <div class="ew-toggle-row">
-                        <div>
-                            <strong>Document Verification Login Gate</strong>
-                            <div class="ew-app-meta">Block Vendors, Casting, Event Management, and Brands until approved</div>
-                        </div>
-                        <input id="sec-doc-gate" type="checkbox" checked>
-                    </div>
                     <div class="ew-toggle-row">
                         <div>
                             <strong>Email Notification Dispatch</strong>
@@ -433,66 +362,75 @@
                 <div class="ew-page-header">
                     <div>
                         <h1>Portals Monitor</h1>
-                        <p class="ew-page-subtitle">Monitor live Events, Brand Promotions, Casting Productions, Vendors, and Professionals from a single unified workspace</p>
+                        <p class="ew-page-subtitle">Approved accounts across all portals — search, view activity, block/unblock, or delete (new pending KYC accounts appear in Compliance &amp; KYC until approved)</p>
                     </div>
+                    <button type="button" id="adm-pm-refresh" class="ew-btn ew-btn-outline ew-btn-sm">↻ Refresh</button>
                 </div>
-                <div class="ew-chip-row" id="adm-portal-monitor-chips" style="margin-bottom: 16px;">
-                    <button type="button" class="ew-chip active" data-pm-filter="ALL">All</button>
-                    <button type="button" class="ew-chip" data-pm-filter="EVENTS">Events</button>
-                    <button type="button" class="ew-chip" data-pm-filter="BRANDS">Brands</button>
-                    <button type="button" class="ew-chip" data-pm-filter="CASTING">Casting</button>
-                    <button type="button" class="ew-chip" data-pm-filter="VENDORS">Vendors</button>
-                    <button type="button" class="ew-chip" data-pm-filter="PROFESSIONALS">Professionals</button>
-                </div>
-                <div class="ew-panel" data-pm-section="EVENTS" style="margin-bottom: 16px;">
-                    <h2 class="ew-section-title">Events Monitoring</h2>
-                    <div class="ew-table-wrap"><table class="ew-table"><thead><tr><th>ID</th><th>Event</th><th>Organizer</th><th>Location / Date</th><th>Budget</th><th>Status</th><th>Action</th></tr></thead><tbody id="adm-ev-tbody"></tbody></table></div>
-                </div>
-                <div class="ew-panel" data-pm-section="BRANDS" style="margin-bottom: 16px;">
-                    <h2 class="ew-section-title">Brand Promotions Monitoring</h2>
-                    <div id="adm-brands-box"></div>
-                </div>
-                <div class="ew-panel" data-pm-section="CASTING" style="margin-bottom: 16px;">
-                    <h2 class="ew-section-title">Casting Productions Monitoring</h2>
-                    <div id="adm-casting-box"></div>
-                </div>
-                <div class="ew-panel" data-pm-section="VENDORS" style="margin-bottom: 16px;">
-                    <h2 class="ew-section-title">Vendors &amp; Venues Details</h2>
-                    <div id="adm-pm-vendors-box"></div>
-                </div>
-                <div class="ew-panel" data-pm-section="PROFESSIONALS">
-                    <h2 class="ew-section-title">Professionals &amp; Users Details</h2>
-                    <div class="ew-form-grid" style="margin:10px 0;">
-                        <div class="ew-field"><label for="adm-pro-stat">Account Status</label><select id="adm-pro-stat" class="ew-select"><option value="">All</option><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">BLOCKED</option></select></div>
-                        <div class="ew-field"><label for="adm-pro-search">Search</label><input id="adm-pro-search" class="ew-input" placeholder="Name, email, phone"></div>
-                        <div class="ew-field" style="justify-content:flex-end;"><button type="button" id="adm-pro-filter-btn" class="ew-btn ew-btn-primary ew-btn-sm">Filter Professionals</button></div>
-                    </div>
-                    <div id="adm-pm-professionals-box"></div>
-                </div>
-            </section>
 
-            <section class="ew-view" data-view-panel="fundraising-requests">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Fundraising &amp; Investment Requests</h1>
-                        <p class="ew-page-subtitle">Review movie fundraising requests submitted by Casting Studios before publishing to the Investor Marketplace</p>
+                <div class="ew-chip-row" id="adm-portal-monitor-chips" style="margin-bottom: 14px;">
+                    <button type="button" class="ew-chip active" data-pm-filter="ALL">All Portals</button>
+                    <button type="button" class="ew-chip" data-pm-filter="PRO_USER">Professionals &amp; Users</button>
+                    <button type="button" class="ew-chip" data-pm-filter="PRODUCTION_HOUSE">Production Houses</button>
+                    <button type="button" class="ew-chip" data-pm-filter="CASTING">Casting</button>
+                    <button type="button" class="ew-chip" data-pm-filter="BRAND">Brands</button>
+                    <button type="button" class="ew-chip" data-pm-filter="EVENT_MANAGEMENT">Events</button>
+                    <button type="button" class="ew-chip" data-pm-filter="VENDOR">Vendors</button>
+                    <button type="button" class="ew-chip" data-pm-filter="INVESTOR">Investors</button>
+                </div>
+
+                <div class="ew-panel">
+                    <div class="ew-form-grid" style="margin-bottom: 12px; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end;">
+                        <div class="ew-field">
+                            <label for="adm-pm-search">Search Accounts</label>
+                            <input id="adm-pm-search" type="search" class="ew-input" placeholder="Search name, company, email, phone, city, or ID...">
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-pm-status">Account Status</label>
+                            <select id="adm-pm-status" class="ew-select">
+                                <option value="">All Statuses</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="SUSPENDED">Blocked</option>
+                            </select>
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-pm-verif">Verification</label>
+                            <select id="adm-pm-verif" class="ew-select">
+                                <option value="">All Approved</option>
+                                <option value="APPROVED">Approved</option>
+                            </select>
+                        </div>
+                        <div class="ew-field">
+                            <button type="button" id="adm-pm-reset" class="ew-btn ew-btn-outline ew-btn-sm">Reset</button>
+                        </div>
                     </div>
-                    <button type="button" id="adm-fr-refresh-btn" class="ew-btn ew-btn-primary ew-btn-sm">Refresh Requests</button>
+                    <div id="adm-pm-count" class="ew-app-meta" style="margin-bottom: 10px;">Loading accounts...</div>
+                    <div class="ew-table-wrap">
+                        <table class="ew-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Account / Company</th>
+                                    <th>Email / Phone</th>
+                                    <th>Portal</th>
+                                    <th>City</th>
+                                    <th>Document Type &amp; Number</th>
+                                    <th>Uploaded File</th>
+                                    <th>KYC</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adm-pm-accounts-tbody"></tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="ew-chip-row" id="adm-fr-status-chips">
-                    <button type="button" class="ew-chip active" data-fr-status="ALL">All Requests</button>
-                    <button type="button" class="ew-chip" data-fr-status="PENDING_APPROVAL">Pending Approval</button>
-                    <button type="button" class="ew-chip" data-fr-status="APPROVED">Approved</button>
-                    <button type="button" class="ew-chip" data-fr-status="REJECTED">Rejected</button>
-                </div>
-                <div id="adm-fundraising-box"></div>
             </section>
 
             <section class="ew-view" data-view-panel="fundraising-compliance">
                 <div class="ew-page-header">
                     <div>
-                        <h1>Fundraising Compliance &amp; KYC</h1>
-                        <p class="ew-page-subtitle">Verify Investor PAN/CIN &amp; Bank Accounts and approve Casting Company Section 42 Pitch Profiles</p>
+                        <h1>Compliance &amp; KYC</h1>
+                        <p class="ew-page-subtitle">Review new portal account KYC submissions including Production Houses before they move into Portals Monitor</p>
                     </div>
                     <button type="button" id="adm-comp-refresh-btn" class="ew-btn ew-btn-primary ew-btn-sm">Refresh Queue</button>
                 </div>
@@ -503,17 +441,63 @@
                 <div class="ew-panel"><h2 class="ew-section-title">Contracts &amp; Payment Tracking Monitoring</h2><div id="adm-cp-box"></div></div>
             </section>
 
-            <section class="ew-view" data-view-panel="face-request-finance">
-                <div class="ew-panel">
-                    <h2 class="ew-section-title">Face Request Escrow, Taxes &amp; Agreement Templates</h2>
-                    <p class="ew-app-meta" style="margin:4px 0 14px;">Manage Agreement Templates, GST/TDS &amp; SLA settings, Overdue Actor Payouts, Disputes, Webhooks, and Accountant Exports</p>
-                    <div id="adm-fr-finance-box"></div>
-                </div>
-            </section>
-
             <section class="ew-view" data-view-panel="audit-logs">
                 <div class="ew-panel">
-                    <div class="ew-section-head"><h2 class="ew-section-title">Platform Audit Logs</h2><div style="display:flex;gap:8px;"><input id="adm-audit-mod" class="ew-input" placeholder="Filter module (e.g. ADMIN_USERS)"><button type="button" id="adm-audit-btn" class="ew-btn ew-btn-primary ew-btn-sm">Filter</button></div></div>
+                    <div class="ew-section-head" style="margin-bottom:12px;">
+                        <div>
+                            <h2 class="ew-section-title">Platform Audit Logs</h2>
+                            <p class="ew-app-meta" id="adm-audit-count" style="margin:3px 0 0;">Search and filter live platform activity by actor, action, category, or date range</p>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="adm-audit-reset" class="ew-btn ew-btn-outline ew-btn-sm">Reset Filters</button>
+                            <button type="button" id="adm-audit-btn" class="ew-btn ew-btn-primary ew-btn-sm">↻ Refresh</button>
+                        </div>
+                    </div>
+                    <div class="ew-form-grid" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;">
+                        <div class="ew-field" style="grid-column:span 2;min-width:240px;">
+                            <label for="adm-audit-q">Search Actor, Email, Record # or Description</label>
+                            <div style="display:flex;gap:8px;">
+                                <input id="adm-audit-q" type="search" class="ew-input" autocomplete="off" placeholder="Search name, email, action, #ID, or note...">
+                                <button type="button" id="adm-audit-search-btn" class="ew-btn ew-btn-primary ew-btn-sm" style="flex-shrink:0;">Search</button>
+                            </div>
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-audit-action">Action Type</label>
+                            <select id="adm-audit-action" class="ew-select"><option value="">All Actions</option></select>
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-audit-role">Category</label>
+                            <select id="adm-audit-role" class="ew-select">
+                                <option value="">All Portals</option>
+                                <option value="PRO_USER">Professionals &amp; Users</option>
+                                <option value="PRODUCTION_HOUSE">Production Houses</option>
+                                <option value="CASTING">Casting Productions</option>
+                        <option value="PRODUCTION_HOUSE">Production Houses</option>
+                                <option value="BRAND">Brand Promotions</option>
+                                <option value="EVENT_MANAGEMENT">Event Management</option>
+                                <option value="VENDOR">Vendors Management</option>
+                                <option value="INVESTOR">Investors</option>
+                                <option value="SYSTEM">Admin / System</option>
+                            </select>
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-audit-from">From Date</label>
+                            <input id="adm-audit-from" type="date" class="ew-input">
+                        </div>
+                        <div class="ew-field">
+                            <label for="adm-audit-to">To Date</label>
+                            <input id="adm-audit-to" type="date" class="ew-input">
+                        </div>
+                    </div>
+                    <div id="adm-audit-quick-chips" class="ew-chip-row" style="margin-bottom:12px;">
+                        <button type="button" class="ew-chip active" data-audit-quick="ALL">All Logs</button>
+                        <button type="button" class="ew-chip" data-audit-quick="USERS">Users &amp; KYC</button>
+                        <button type="button" class="ew-chip" data-audit-quick="PAYMENTS">Payments &amp; Contracts</button>
+                        <button type="button" class="ew-chip" data-audit-quick="PRODUCTION">Production Houses</button>
+                        <button type="button" class="ew-chip" data-audit-quick="CASTING">Casting</button>
+                        <button type="button" class="ew-chip" data-audit-quick="EVENTS">Events</button>
+                        <button type="button" class="ew-chip" data-audit-quick="BRANDS">Brands</button>
+                    </div>
                     <div class="ew-table-wrap"><table class="ew-table"><thead><tr><th>Timestamp</th><th>Actor / Name</th><th>Action</th><th>Module / Record</th><th>Transition</th><th>Description</th></tr></thead><tbody id="adm-audit-tbody"></tbody></table></div>
                 </div>
             </section>
@@ -522,10 +506,14 @@
                 <div class="ew-page-header">
                     <div>
                         <h1>Live Portal Reports</h1>
-                        <p class="ew-page-subtitle">Real-time platform KPIs and portal-wise activity statistics</p>
+                        <p class="ew-page-subtitle">Auto-syncing pie charts driven by live portal activity — click any portal below to inspect its breakdown</p>
                     </div>
-                    <button type="button" id="adm-rep-refresh" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Reports</button>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <span id="adm-rep-live-pill" class="adm-audit-pill is-transition" style="font-size:0.74rem;padding:4px 10px;">● Live Sync</span>
+                        <button type="button" id="adm-rep-refresh" class="ew-btn ew-btn-outline ew-btn-sm">↻ Refresh Reports</button>
+                    </div>
                 </div>
+                <div id="adm-rep-portal-chips" class="ew-chip-row" style="margin-bottom:14px;"></div>
                 <div id="adm-reports-box"></div>
             </section>
         </main>
@@ -534,6 +522,7 @@
         <aside id="ew-sidebar" class="ew-sidebar" aria-label="Super Admin navigation">
             <h2 class="ew-sidebar-title">SUPER ADMIN PANEL</h2>
             <nav class="ew-nav">
+                <div class="ew-nav-group-label">Core &amp; Overview</div>
                 <button type="button" class="ew-nav-item active" data-view="overview">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
@@ -544,31 +533,6 @@
                     <span>Dashboard Overview</span>
                     <span id="pending-verif-badge" class="ew-nav-badge">0</span>
                 </button>
-                <button type="button" class="ew-nav-item" data-view="production-houses">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="4" width="18" height="16" rx="3" fill="#10b981"></rect>
-                        <path d="M7 9h10M7 13h6" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path>
-                    </svg>
-                    <span>Production Houses</span>
-                    <span id="admin-ph-badge" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="face-request-finance">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="5" width="18" height="14" rx="3" fill="#8b5cf6"></rect>
-                        <path d="M7 12h10M12 8v8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path>
-                    </svg>
-                    <span>Face Request Finance</span>
-                    <span id="admin-fr-fin-badge" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="users">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <circle cx="9.5" cy="8" r="4" fill="#60a5fa"></circle>
-                        <path d="M2.5 19.5c0-3.8 3.2-6 7-6s7 2.2 7 6v1h-14v-1z" fill="#2563eb"></path>
-                        <circle cx="17.5" cy="9" r="3" fill="#34d399"></circle>
-                        <path d="M16.5 14c2.8.4 5 2 5 5.2v1.3h-4.5" fill="#059669"></path>
-                    </svg>
-                    <span>Users &amp; Partners</span>
-                </button>
                 <button type="button" class="ew-nav-item" data-view="plans">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z" fill="#fbbf24"></path>
@@ -576,6 +540,56 @@
                     </svg>
                     <span>Plans &amp; Subscriptions</span>
                 </button>
+
+                <div class="ew-nav-group-label">Monitoring &amp; Analytics</div>
+                <button type="button" class="ew-nav-item" data-view="portals-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
+                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                        <circle cx="8" cy="14" r="1.6" fill="#ffffff"></circle>
+                        <circle cx="12" cy="14" r="1.6" fill="#fde68a"></circle>
+                        <circle cx="16" cy="14" r="1.6" fill="#ffffff"></circle>
+                    </svg>
+                    <span>Portals Monitor</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="reports-monitor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="13" width="4" height="8" rx="1.5" fill="#10b981"></rect>
+                        <rect x="10" y="8" width="4" height="13" rx="1.5" fill="#f59e0b"></rect>
+                        <rect x="17" y="4" width="4" height="17" rx="1.5" fill="#ec4899"></rect>
+                    </svg>
+                    <span>Live Reports</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="audit-logs">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
+                        <rect x="8" y="2" width="8" height="4" rx="1.5" fill="#fde68a"></rect>
+                        <line x1="8" y1="11" x2="16" y2="11" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                        <line x1="8" y1="15.5" x2="14" y2="15.5" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"></line>
+                    </svg>
+                    <span>Audit Logs</span>
+                </button>
+
+                <div class="ew-nav-group-label">Finance &amp; Compliance</div>
+                <button type="button" class="ew-nav-item" data-view="fundraising-compliance">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"></path>
+                        <path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Compliance &amp; KYC</span>
+                    <span id="admin-compliance-badge" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="contracts-payments">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="3" width="14" height="18" rx="2.5" fill="#6366f1"></rect>
+                        <line x1="7.5" y1="8.5" x2="14.5" y2="8.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                        <line x1="7.5" y1="12.5" x2="12.5" y2="12.5" stroke="#e0e7ff" stroke-width="2" stroke-linecap="round"></line>
+                        <circle cx="17.5" cy="17.5" r="3.5" fill="#fbbf24"></circle>
+                    </svg>
+                    <span>Contracts &amp; Payments</span>
+                </button>
+
+                <div class="ew-nav-group-label">Operations &amp; System</div>
                 <button type="button" class="ew-nav-item" data-view="complaints">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <path d="M3 5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H9l-5 4v-4H6a3 3 0 0 1-3-3V5z" fill="#f43f5e"></path>
@@ -601,61 +615,6 @@
                         <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round"></path>
                     </svg>
                     <span>Settings &amp; Security</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="fundraising-requests">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="2" y="5" width="20" height="14" rx="3" fill="#10b981"></rect>
-                        <rect x="4.5" y="7.5" width="15" height="9" rx="1.5" fill="#059669"></rect>
-                        <circle cx="12" cy="12" r="3" fill="#fbbf24"></circle>
-                        <circle cx="7" cy="12" r="1.1" fill="#fde68a"></circle>
-                        <circle cx="17" cy="12" r="1.1" fill="#fde68a"></circle>
-                    </svg>
-                    <span>Fundraising Requests</span>
-                    <span id="admin-fundraising-badge" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="fundraising-compliance">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#3b82f6"></path>
-                        <path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
-                    </svg>
-                    <span>Compliance &amp; KYC</span>
-                    <span id="admin-compliance-badge" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="portals-monitor">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
-                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
-                        <circle cx="8" cy="14" r="1.6" fill="#ffffff"></circle>
-                        <circle cx="12" cy="14" r="1.6" fill="#fde68a"></circle>
-                        <circle cx="16" cy="14" r="1.6" fill="#ffffff"></circle>
-                    </svg>
-                    <span>Portals Monitor</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="contracts-payments">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="4" y="3" width="14" height="18" rx="2.5" fill="#6366f1"></rect>
-                        <line x1="7.5" y1="8.5" x2="14.5" y2="8.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
-                        <line x1="7.5" y1="12.5" x2="12.5" y2="12.5" stroke="#e0e7ff" stroke-width="2" stroke-linecap="round"></line>
-                        <circle cx="17.5" cy="17.5" r="3.5" fill="#fbbf24"></circle>
-                    </svg>
-                    <span>Contracts &amp; Payments</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="audit-logs">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
-                        <rect x="8" y="2" width="8" height="4" rx="1.5" fill="#fde68a"></rect>
-                        <line x1="8" y1="11" x2="16" y2="11" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
-                        <line x1="8" y1="15.5" x2="14" y2="15.5" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"></line>
-                    </svg>
-                    <span>Audit Logs</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="reports-monitor">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="13" width="4" height="8" rx="1.5" fill="#10b981"></rect>
-                        <rect x="10" y="8" width="4" height="13" rx="1.5" fill="#f59e0b"></rect>
-                        <rect x="17" y="4" width="4" height="17" rx="1.5" fill="#ec4899"></rect>
-                    </svg>
-                    <span>Live Reports</span>
                 </button>
             </nav>
 
@@ -690,7 +649,6 @@
                         <option value="ACTOR">Professionals</option>
                         <option value="INFLUENCER">Influencers &amp; Creators</option>
                         <option value="CASTING">Casting Productions</option>
-                        <option value="PRODUCTION_HOUSE">Production Houses</option>
                         <option value="BRAND">Brand Promotions</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
                         <option value="VENDOR">Vendors Management</option>
@@ -795,19 +753,14 @@
 
     <div id="ew-toast" class="ew-toast" hidden></div>
 
-    <div id="admin-ph-modal-bg" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:1200;align-items:center;justify-content:center;padding:16px;">
-        <div id="admin-ph-modal-body" style="width:100%;max-width:860px;max-height:90vh;overflow-y:auto;background:#ffffff;border-radius:16px;padding:22px;color:#0f172a;box-shadow:0 24px 60px rgba(0,0,0,0.4);"></div>
-    </div>
-
     <script src="/js/ew-portal-session.js?v=1"></script>
     <script src="/js/dashboard.js?v=5"></script>
     <script src="/js/ew-invoice-pdf.js?v=8"></script>
     <script src="/js/razorpay-checkout.js?v=2"></script>
-    <script src="/js/admin-dashboard.js?v=16"></script>
-    <script src="/js/admin-production-houses.js?v=2"></script>
+    <script src="/js/admin-dashboard.js?v=20"></script>
     <script src="/js/admin-face-request-finance.js?v=2"></script>
-    <script src="/js/admin-monitoring.js?v=16"></script>
-    <script src="/js/shared-platform-hub.js?v=41"></script>
+    <script src="/js/admin-monitoring.js?v=41"></script>
+    <script src="/js/shared-platform-hub.js?v=42"></script>
 
   <script src="/js/ai-chatbot.js"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>

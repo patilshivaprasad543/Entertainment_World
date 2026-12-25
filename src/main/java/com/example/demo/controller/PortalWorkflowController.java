@@ -74,6 +74,9 @@ public class PortalWorkflowController {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.ProductionProjectRepository productionProjectRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.CampaignPromotionSyncService campaignPromotionSyncService;
     private final ProjectApplicationRepository applicationRepo;
     private final UserAccountRepository userAccountRepo;
     private final NotificationService notificationService;
@@ -122,22 +125,38 @@ public class PortalWorkflowController {
     @GetMapping("/opportunities")
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listApprovedOpportunities(HttpServletRequest request) {
-        sessionAuthService.requireUser(request);
-
-        Map<Long, CastingCompany> approvedCompanies = companyRepo.findAll().stream()
-                .filter(c -> "Approved".equalsIgnoreCase(c.getAccountStatus())
-                        && !"Suspended".equalsIgnoreCase(c.getAccountSuspension()))
-                .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
+        UserAccount viewer = sessionAuthService.requireUser(request);
+        boolean isProfessionalViewer = viewer.getRole() == UserRole.ACTOR || viewer.getRole() == UserRole.INFLUENCER;
 
         List<Map<String, Object>> result = new ArrayList<>();
-        actingReqRepo.findByStatusIgnoreCaseOrderByIdDesc("PUBLISHED").stream()
-                .filter(req -> req.getProject() != null && approvedCompanies.containsKey(req.getCompanyId()))
-                .filter(req -> !"CLOSED".equalsIgnoreCase(req.getProject().getStatus()))
-                .forEach(req -> result.add(toActingRequirementOpportunityMap(req, approvedCompanies.get(req.getCompanyId()))));
+        if (!isProfessionalViewer) {
+            Map<Long, CastingCompany> approvedCompanies = companyRepo.findAll().stream()
+                    .filter(c -> "Approved".equalsIgnoreCase(c.getAccountStatus())
+                            && !"Suspended".equalsIgnoreCase(c.getAccountSuspension()))
+                    .collect(Collectors.toMap(CastingCompany::getId, Function.identity()));
 
-        projectRepo.findByStatusIgnoreCaseOrderByPostedDateDescIdDesc("ACTIVE").stream()
-                .filter(p -> approvedCompanies.containsKey(p.getCompanyId()))
-                .forEach(p -> result.add(toCastingOpportunityMap(p, approvedCompanies.get(p.getCompanyId()))));
+            Set<Long> projectIdsWithPublishedRequirements = new HashSet<>();
+            Set<String> seenRequirementKeys = new HashSet<>();
+            actingReqRepo.findByStatusIgnoreCaseOrderByIdDesc("PUBLISHED").stream()
+                    .filter(req -> req.getProject() != null && approvedCompanies.containsKey(req.getCompanyId()))
+                    .filter(req -> !"CLOSED".equalsIgnoreCase(req.getProject().getStatus()))
+                    .forEach(req -> {
+                        Long projId = req.getProject().getId();
+                        String reqKey = projId + ":" + (req.getSourceCharacterId() != null
+                                ? "ch-" + req.getSourceCharacterId()
+                                : "name-" + (req.getCharacterName() == null ? "" : req.getCharacterName().trim().toLowerCase(Locale.ROOT)));
+                        if (!seenRequirementKeys.add(reqKey)) return;
+                        projectIdsWithPublishedRequirements.add(projId);
+                        result.add(toActingRequirementOpportunityMap(req, approvedCompanies.get(req.getCompanyId())));
+                    });
+
+            Set<Long> seenFaceRequestIds = new HashSet<>();
+            projectRepo.findByStatusIgnoreCaseOrderByPostedDateDescIdDesc("ACTIVE").stream()
+                    .filter(p -> approvedCompanies.containsKey(p.getCompanyId()))
+                    .filter(p -> !projectIdsWithPublishedRequirements.contains(p.getId()))
+                    .filter(p -> p.getSourceFaceRequestId() == null || seenFaceRequestIds.add(p.getSourceFaceRequestId()))
+                    .forEach(p -> result.add(toCastingOpportunityMap(p, approvedCompanies.get(p.getCompanyId()))));
+        }
 
         Map<Long, BrandProfile> brandsById = brandRepo.findAll().stream()
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
@@ -145,7 +164,9 @@ public class PortalWorkflowController {
         campaignRepo.findAll().stream()
                 .filter(c -> {
                     String st = c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT);
-                    return !Set.of("CANCELLED", "CLOSED", "COMPLETED", "ARCHIVED").contains(st);
+                    if (!Set.of("ACTIVE", "LIVE", "PUBLISHED", "OPEN", "ACCEPTING_APPLICATIONS").contains(st)) return false;
+                    BrandProfile bp = brandsById.get(c.getBrandId());
+                    return bp == null || !com.talentplatform.brand.config.CreatorCampaignSeedInitializer.isDemoOrTestBrandEmail(bp.getAccountEmail());
                 })
                 .forEach(c -> {
                     BrandProfile brand = brandsById.get(c.getBrandId());
@@ -284,7 +305,7 @@ public class PortalWorkflowController {
         return campaignRepo.findAll().stream()
                 .filter(c -> {
                     String st = c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT);
-                    return !Set.of("CANCELLED", "CLOSED", "COMPLETED", "ARCHIVED").contains(st);
+                    return Set.of("ACTIVE", "LIVE", "PUBLISHED", "OPEN", "ACCEPTING_APPLICATIONS").contains(st);
                 })
                 .sorted(Comparator.comparing(Campaign::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(c -> {
@@ -407,14 +428,16 @@ public class PortalWorkflowController {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT);
         Campaign campaign = campaignRepo.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
-        if (brandPitchRepo.existsByCampaignIdAndApplicantUserId(campaignId, user.getId())) {
+        Optional<BrandCampaignPitch> existingPitchOpt = brandPitchRepo
+                .findFirstByCampaignIdAndApplicantUserIdOrderByIdDesc(campaignId, user.getId());
+        if (existingPitchOpt.isPresent() && !"DECLINED".equalsIgnoreCase(existingPitchOpt.get().getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already pitched for this brand campaign.");
         }
         if (planGuardService != null && (user.getRole() == UserRole.ACTOR || user.getRole() == UserRole.INFLUENCER)) {
             planGuardService.requireProjectApplicationSlot(user);
         }
 
-        BrandCampaignPitch pitch = new BrandCampaignPitch();
+        BrandCampaignPitch pitch = existingPitchOpt.orElseGet(BrandCampaignPitch::new);
         pitch.setBrandId(campaign.getBrandId());
         pitch.setCampaignId(campaign.getId());
         pitch.setCampaignTitle(campaign.getTitle());
@@ -445,7 +468,12 @@ public class PortalWorkflowController {
         String msg = String.valueOf(body.getOrDefault("pitchMessage", body.getOrDefault("message", body.getOrDefault("conceptPitch", "")))).trim();
         pitch.setPitchMessage(msg);
         pitch.setStatus("SUBMITTED");
+        pitch.setCreatedAt(LocalDateTime.now());
         BrandCampaignPitch saved = brandPitchRepo.save(pitch);
+
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.syncPromoPostRequestFromPitch(saved, campaign, null);
+        }
 
         com.talentplatform.brand.model.Notification note = new com.talentplatform.brand.model.Notification();
         note.setBrandId(campaign.getBrandId());
@@ -842,6 +870,10 @@ public class PortalWorkflowController {
         CastingProject project = projectRepo.findById(projectId).orElse(null);
         if (project == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (project.getSourceFaceRequestId() == null) {
+            return ResponseEntity.status(HttpStatus.GONE)
+                    .body(Map.of("error", "Non-Face-Request production house calls are no longer available for professionals."));
         }
         if (!"ACTIVE".equalsIgnoreCase(project.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("error", "This casting call is currently paused or closed."));

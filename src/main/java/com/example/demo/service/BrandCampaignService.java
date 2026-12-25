@@ -600,7 +600,7 @@ public class BrandCampaignService {
         payload.put("contractStatus", strOrDefault(body.get("contractStatus"), "SENT"));
         Map<String, Object> contract = contractService.createContract(brand, payload);
 
-        if (agreedAmt.compareTo(BigDecimal.ZERO) > 0 && toBool(body.get("createPaymentRecord"), true)) {
+        if (agreedAmt.compareTo(BigDecimal.ZERO) > 0 && toBool(body.get("createPaymentRecord"), false)) {
             List<PlatformPaymentRecord> existingPending = paymentRecordRepository.findByParticipantId(brand.getId()).stream()
                     .filter(pr -> pr.getPayer() != null && Objects.equals(pr.getPayer().getId(), brand.getId()))
                     .filter(pr -> pr.getReceiver() != null && Objects.equals(pr.getReceiver().getId(), secondPartyId))
@@ -1044,12 +1044,12 @@ public class BrandCampaignService {
                 }
             }
             signed = proContracts.stream()
-                    .anyMatch(c -> Set.of("PROFESSIONAL_SIGNED", "ACTIVE", "COMPLETED").contains(
+                    .anyMatch(c -> Set.of("ACTIVE", "COMPLETED").contains(
                             c.getStatus() == null ? "" : c.getStatus().trim().toUpperCase(Locale.ROOT)));
         }
         if (!signed) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Professional must sign the brand contract before payment can be logged or settled.");
+                    "Both Professional and Brand must sign & countersign the agreement before payment.");
         }
     }
 

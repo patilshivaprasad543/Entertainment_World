@@ -1,12 +1,12 @@
 (() => {
-    const LOGIN_URL = '/unified-login.html';
+    const LOGIN_URL = document.body?.dataset?.login || '/users-login.html';
 
     const state = {
         activeView: 'home',
         tabs: {
             movie: 'explore',
             moviePromo: 'all',
-            promo: 'all',
+            promo: 'videos',
             event: 'explore',
             talent: 'actors',
             manager: 'discover',
@@ -21,6 +21,7 @@
         promotions: [],
         brandVideos: [],
         events: [],
+        organizerEvents: [],
         eventPosts: [],
         talent: [],
         managers: [],
@@ -247,6 +248,11 @@
     }
 
     function switchView(viewId) {
+        if (viewId === 'notifications') {
+            const pop = document.getElementById('notif-popover');
+            if (pop) pop.hidden = false;
+            return;
+        }
         const resolvedView = viewId === 'comms' ? 'support' : viewId;
         state.activeView = resolvedView;
         document.querySelectorAll('.ew-view').forEach((v) => v.classList.toggle('active', v.dataset.viewPanel === resolvedView));
@@ -257,6 +263,9 @@
         renderAll();
         if (viewId === 'events' || viewId === 'bookings' || viewId === 'home') {
             loadOverview().catch(() => {});
+        }
+        if (resolvedView === 'promotions') {
+            refreshBrandVideos();
         }
         applyFreeViewGate(resolvedView);
         if (resolvedView === 'support') loadSupportData().catch(() => {});
@@ -296,11 +305,11 @@
         const pop = document.getElementById('user-menu-popover');
         if (pop) pop.hidden = !pop.hidden;
     });
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
         const np = document.getElementById('notif-popover');
         const up = document.getElementById('user-menu-popover');
-        if (np) np.hidden = true;
-        if (up) up.hidden = true;
+        if (np && !np.contains(e.target)) np.hidden = true;
+        if (up && !up.contains(e.target)) up.hidden = true;
     });
 
     async function doSignOut() {
@@ -470,7 +479,7 @@
         const trGrid = $('#home-trending-grid');
         if (trGrid) {
             trGrid.innerHTML = state.promotions.length
-                ? state.promotions.slice(0, 3).map(promotionCardHtml).join('')
+                ? state.promotions.slice(0, 3).map((p) => promoCardHtml(p, { inWishlist: false })).join('')
                 : '<p class="ew-meta-note">No trending promotions yet.</p>';
         }
 
@@ -481,8 +490,13 @@
                 const fb = window.EWBrandFollow?.isFollowing(b.brand_email) ? 1 : 0;
                 return fb - fa;
             });
-            homeBrandVideosGrid.innerHTML = sortedBrandVids.length
-                ? sortedBrandVids.slice(0, 6).map(brandVideoCardHtml).join('')
+            const promoPostVideos = state.promotions.filter((p) => Boolean(p.videoUrl));
+            const combinedBrandVidHtml = [
+                ...sortedBrandVids.slice(0, 6).map(brandVideoCardHtml),
+                ...promoPostVideos.slice(0, Math.max(0, 6 - sortedBrandVids.length)).map((p) => promoCardHtml(p, { inWishlist: false }))
+            ];
+            homeBrandVideosGrid.innerHTML = combinedBrandVidHtml.length
+                ? combinedBrandVidHtml.join('')
                 : '<p class="ew-meta-note">No brand promotional videos published yet.</p>';
         }
 
@@ -832,6 +846,10 @@
         const progressMap = loadWatchProgressMap();
         let filtered = state.movies.filter((m) => {
             if (kindTab === 'trailers' && m.kind !== 'trailer') return false;
+            if (kindTab === 'series') {
+                const hay = `${m.format || ''} ${m.genre || ''} ${m.title || ''}`.toLowerCase();
+                if (!/(series|short|showreel|episode|reel)/i.test(hay)) return false;
+            }
             if (kindTab === 'history' && !state.recentMovieIds.includes(Number(m.id))) return false;
             if (kindTab === 'continue' && !(Number(progressMap[String(m.id)]?.currentTime || 0) >= 5)) return false;
             if (kindTab === 'downloads' && !state.downloadedMovies[Number(m.id)]) return false;
@@ -842,6 +860,10 @@
         });
         if (kindTab === 'top-rated') {
             filtered = [...filtered].sort((a, b) => Number(b.avgRating || 0) - Number(a.avgRating || 0) || Number(b.ratingCount || 0) - Number(a.ratingCount || 0));
+        } else if (kindTab === 'most-watched') {
+            filtered = [...filtered].sort((a, b) => Number(b.viewsCount || 0) - Number(a.viewsCount || 0) || Number(b.ratingCount || 0) - Number(a.ratingCount || 0));
+        } else if (kindTab === 'recent-releases') {
+            filtered = [...filtered].sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || (Number(b.id || 0) - Number(a.id || 0)));
         }
         const grid = $('#movies-grid');
         if (grid) {
@@ -1111,34 +1133,24 @@
     }
 
     function renderPromotions() {
-        const tab = state.tabs.promo;
+        const tab = (!state.tabs.promo || state.tabs.promo === 'all') ? 'videos' : state.tabs.promo;
         const grid = $('#promotions-grid');
         if (!grid) return;
         const availFilter = ($('#promo-availability-filter')?.value || 'ALL').toUpperCase();
         const ent = getPlanEntitlements();
 
-        if (tab === 'offers' && !ent.isPremium) {
-            grid.innerHTML = `
-                <article class="ew-panel" style="grid-column:1/-1;border-left:4px solid #e11d48;">
-                    <h3>🔒 Exclusive Brand Deals &amp; Offers</h3>
-                    <p class="ew-meta-note">Brand offer codes and exclusive deals are unlocked on <strong>Audience Premium</strong> and <strong>Audience VIP Pro</strong> plans (current plan: ${esc(ent.planName)}).</p>
-                    <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription" style="margin-top:8px;">Upgrade Plan</button>
-                </article>`;
-            grid.querySelector('[data-goto-view="subscription"]')?.addEventListener('click', () => switchView('subscription'));
-            return;
-        }
-
         if (tab === 'videos') {
             const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
+            const promoPostVideos = state.promotions.filter((p) => Boolean(p.videoUrl) && matchesPromoAvailability(p, availFilter));
             const followedVids = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
             const otherVids = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
             let html = '';
             if (followedVids.length) {
                 html += `<div style="grid-column:1/-1;"><h3 style="margin:0 0 8px;color:#be123c;">★ From Brands You Follow (${followedVids.length})</h3></div>` + followedVids.map(brandVideoCardHtml).join('');
             }
-            if (otherVids.length) {
-                if (followedVids.length) html += `<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 8px;">Explore More Brand Promotional Videos</h3></div>`;
-                html += otherVids.map(brandVideoCardHtml).join('');
+            if (otherVids.length || promoPostVideos.length) {
+                if (followedVids.length) html += `<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 8px;">More Brand Promotional Videos</h3></div>`;
+                html += otherVids.map(brandVideoCardHtml).join('') + promoPostVideos.map((p) => promoCardHtml(p, { inWishlist: false })).join('');
             }
             grid.innerHTML = html || '<p class="ew-meta-note">No brand promotional videos match this filter yet.</p>';
             return;
@@ -1149,29 +1161,16 @@
             if (!matchesPromoAvailability(p, availFilter)) return false;
             const followId = Number(p.brandId || p.id);
             if (tab === 'followed') return followedBrandIds.has(followId) || window.EWBrandFollow?.isFollowing(p.brandEmail || p.brand_email);
-            if (tab === 'videos') return Boolean(p.videoUrl);
-            if (tab === 'offers') return Boolean(p.offerCode);
+            if (tab === 'featured') return p.type === 'featured';
+            if (tab === 'offers') return p.type === 'offer' || Boolean(p.offerCode);
             return true;
         });
         const promoCards = items.map((p) => promoCardHtml(p, { inWishlist: false }));
         const availVideos = state.brandVideos.filter((v) => matchesPromoAvailability(v, availFilter));
         const followedVideos = availVideos.filter((v) => window.EWBrandFollow?.isFollowing(v.brand_email));
-        const otherVideos = availVideos.filter((v) => !window.EWBrandFollow?.isFollowing(v.brand_email));
-        let combined = [];
-        if (tab === 'followed') {
-            combined = [...followedVideos.map(brandVideoCardHtml), ...promoCards];
-        } else if (tab === 'all') {
-            if (followedVideos.length) {
-                combined.push(`<div style="grid-column:1/-1;"><h3 style="margin:0 0 6px;color:#be123c;">★ From Brands You Follow (${followedVideos.length})</h3></div>`);
-                combined.push(...followedVideos.map(brandVideoCardHtml));
-                if (otherVideos.length || promoCards.length) {
-                    combined.push(`<div style="grid-column:1/-1;margin-top:10px;"><h3 style="margin:0 0 6px;">Explore All Brand Promotions</h3></div>`);
-                }
-            }
-            combined.push(...otherVideos.map(brandVideoCardHtml), ...promoCards);
-        } else {
-            combined = promoCards;
-        }
+        const combined = tab === 'followed'
+            ? [...followedVideos.map(brandVideoCardHtml), ...promoCards]
+            : promoCards;
         grid.innerHTML = combined.length ? combined.join('') : '<p class="ew-meta-note">No active brand promotion campaigns published yet.</p>';
     }
 
@@ -1249,6 +1248,7 @@
                     <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-view-brand-promo="${esc(p.id)}">${p.videoUrl ? 'Watch' : 'View Promo'}</button>
                     ${p.videoUrl ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-download-brand-promo="${esc(p.id)}">⬇ Download</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-rate-brand-promo="${esc(p.id)}">★ Rate &amp; Comment</button>
+                    ${p.offerId ? `<button type="button" class="ew-btn ${p.alreadyClaimed ? 'ew-btn-outline' : 'ew-btn-primary'} ew-btn-sm" data-claim-brand-offer="${esc(p.offerId)}" ${p.alreadyClaimed ? 'disabled' : ''}>${p.alreadyClaimed ? 'Claimed ✓' : esc(p.ctaLabel || 'Claim Offer')}</button>` : ''}
                     ${p.offerCode ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-copy-offer="${esc(p.offerCode)}">Copy Code</button>` : ''}
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_FOLLOW_BRAND" data-id="${followTargetId}" data-title="${esc(p.brand)}" data-sub="${esc(p.title)}">${following ? 'Following Brand' : 'Follow Brand'}</button>
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_PROMO" data-id="${saveTargetId}" data-title="${esc(p.title)}" data-sub="${esc(p.brand)}">${wishBtnLabel}</button>
@@ -1288,7 +1288,11 @@
                         ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;">⚡ Early Access Priority</span>'
                         : '')));
         let bookBtnHtml = '';
-        if (soldOut) {
+        if (e.enquiryOnly) {
+            bookBtnHtml = e.organizerId
+                ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-enquire-mgr="${e.organizerId}">Send Enquiry</button>`
+                : '';
+        } else if (soldOut) {
             bookBtnHtml = '<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" disabled>Sold Out</button>';
         } else if (ent.isFree) {
             bookBtnHtml = '<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" data-goto-view="subscription">🔒 Upgrade Plan to Book</button>';
@@ -1311,8 +1315,12 @@
                     <p class="ew-meta-note" style="margin:0;">${esc(e.venue || '')} • Organized by <button type="button" class="ew-link-btn" data-view-event-company="${e.id}" style="font-weight:700;">${esc(e.organizer)}</button></p>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                    ${priorityBadge}
-                    <span class="ew-meta-note" style="margin:0;">${remPasses} passes available${vipReserved > 0 ? ` (${vipReserved} VIP/Premium priority reserve)` : ''}</span>
+                    ${e.enquiryOnly
+                        ? `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;">${esc(e.eventType || 'Event')} • ${esc(e.status || 'PUBLISHED')}</span>`
+                        : priorityBadge}
+                    ${e.enquiryOnly
+                        ? `<span class="ew-meta-note" style="margin:0;">${esc(e.time || 'TBA')}</span>`
+                        : `<span class="ew-meta-note" style="margin:0;">${remPasses} passes available${vipReserved > 0 ? ` (${vipReserved} VIP/Premium priority reserve)` : ''}</span>`}
                 </div>
                 <p style="font-size:13px; margin-top:6px;">${esc(e.desc || '')}</p>
                 <div class="ew-card-actions">
@@ -1323,6 +1331,10 @@
                     <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="USER_WISHLIST_EVENT" data-id="${e.id}" data-title="${esc(e.title)}" data-sub="${esc(e.city)}">${wishBtnLabel}</button>
                 </div>
             </article>`;
+    }
+
+    function allEvents() {
+        return state.events.length ? state.events : (state.organizerEvents || []);
     }
 
     function getEventPassQuota() {
@@ -1376,7 +1388,7 @@
         if (tab === 'tickets') {
             const eventBookings = state.bookings.filter((b) => b.bookingType === 'EVENT_PASS');
             grid.innerHTML = eventBookings.length ? eventBookings.map((b) => {
-                const gpsUrl = b.mapLink || state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '';
+                const gpsUrl = b.mapLink || allEvents().find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '';
                 return `
                 <article class="ew-panel">
                     <h3>${esc(b.title)}</h3>
@@ -1425,7 +1437,12 @@
         grid.style.display = '';
         if (showSection) showSection.style.display = tab === 'tickets' ? 'none' : '';
 
-        const filtered = state.events.filter((e) => !q || [e.title, e.city, e.venue, e.organizer].join(' ').toLowerCase().includes(q));
+        const combinedEvents = state.events.length ? state.events : (state.organizerEvents || []);
+        const todayStr = todayIso();
+        const filtered = combinedEvents.filter((e) => {
+            if (tab === 'upcoming' && e.date && String(e.date).slice(0, 10) < todayStr) return false;
+            return !q || [e.title, e.city, e.venue, e.organizer, e.eventType].join(' ').toLowerCase().includes(q);
+        });
         grid.innerHTML = filtered.length ? filtered.map(eventCardHtml).join('') : '<p class="ew-meta-note">No upcoming public events available yet.</p>';
     }
 
@@ -1636,9 +1653,9 @@
             const remAmt = Number(b.remainingBalance != null ? b.remainingBalance : Math.max(0, totalAmt - paidAmt));
             const partnerUserId = isMgrEnq
                 ? (b.targetId ? Number(b.targetId) : null)
-                : (state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.organizerId || null);
+                : (allEvents().find((ev) => Number(ev.id) === Number(b.targetId))?.organizerId || null);
             const gpsUrl = !isMgrEnq
-                ? (b.mapLink || state.events.find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '')
+                ? (b.mapLink || allEvents().find((ev) => Number(ev.id) === Number(b.targetId))?.mapLink || '')
                 : '';
             return `
             <article class="ew-panel">
@@ -1689,7 +1706,7 @@
                 if (mov) return movieCardHtml(mov, { inWishlist: true });
             }
             if (targetType === 'USER_WISHLIST_EVENT') {
-                const ev = state.events.find((e) => Number(e.id) === Number(s.targetId));
+                const ev = allEvents().find((e) => Number(e.id) === Number(s.targetId));
                 if (ev) return eventCardHtml(ev, { inWishlist: true });
             }
             if (targetType === 'USER_WISHLIST_PROMO') {
@@ -1721,40 +1738,36 @@
             return diff || (Number(b.id || 0) - Number(a.id || 0));
         });
         const unread = sortedNotifs.filter((n) => !n.read);
-        if ($('#notif-nav-badge')) $('#notif-nav-badge').textContent = unread.length;
+        if ($('#notif-count')) {
+            $('#notif-count').textContent = unread.length;
+            $('#notif-count').style.display = unread.length > 0 ? '' : 'none';
+        }
         if ($('#notif-dot')) $('#notif-dot').style.display = unread.length > 0 ? 'block' : 'none';
+        const deleteAllBtn = document.getElementById('delete-notifs-all');
+        if (deleteAllBtn) deleteAllBtn.disabled = sortedNotifs.length === 0;
+        const markAllBtn = document.getElementById('mark-notifs-read');
+        if (markAllBtn) markAllBtn.disabled = unread.length === 0;
         const popList = $('#notif-list');
         if (popList) {
-            popList.innerHTML = sortedNotifs.slice(0, 6).map((n) => {
+            popList.innerHTML = sortedNotifs.map((n) => {
                 const ts = formatUserTimestamp(n.time || n.createdAt);
                 return `
-                <div class="ew-notif-item" style="background:${n.read ? '#fff' : '#fff5f7'};cursor:pointer;" data-mark-notif="${n.id}">
-                    <strong>${esc(n.title)}</strong>
-                    <div class="ew-meta-note">${esc(n.body)}</div>
-                    ${ts ? `<div class="ew-meta-note" style="font-size:11px;margin-top:3px;color:#64748b;">${esc(ts)}</div>` : ''}
+                <div class="ew-notif-item" style="background:${n.read ? '#fff' : '#fff5f7'};cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;" data-mark-notif="${n.id}">
+                    <div style="flex:1;min-width:0;">
+                        <strong>${esc(n.title)}</strong>
+                        <div class="ew-meta-note">${esc(n.body)}</div>
+                        ${ts ? `<div class="ew-meta-note" style="font-size:11px;margin-top:3px;color:#64748b;">${esc(ts)}</div>` : ''}
+                    </div>
+                    <button type="button" class="ew-link-btn" data-delete-notif="${n.id}" aria-label="Delete notification" title="Delete notification" style="color:#dc2626;font-size:12px;font-weight:700;flex-shrink:0;padding:2px 6px;">Delete</button>
                 </div>`;
             }).join('') || '<p class="ew-meta-note" style="padding:10px;">No notifications yet.</p>';
         }
-        const pageList = $('#notifications-page-list');
-        if (pageList) {
-            const tab = state.tabs.notif || 'all';
-            const filtered = sortedNotifs.filter((n) => {
-                if (tab === 'all') return true;
-                const hay = `${n.type || ''} ${n.category || ''} ${n.title || ''} ${n.body || ''}`.toLowerCase();
-                if (tab === 'movie') return hay.includes('movie') || hay.includes('trailer') || hay.includes('premiere') || hay.includes('release');
-                if (tab === 'brand') return hay.includes('brand') || hay.includes('promo') || hay.includes('offer') || hay.includes('deal');
-                if (tab === 'event') return hay.includes('event') || hay.includes('pass') || hay.includes('show') || hay.includes('concert');
-                if (tab === 'post') return hay.includes('post') || hay.includes('follow') || hay.includes('update') || hay.includes('reel');
-                if (tab === 'booking') return hay.includes('book') || hay.includes('ticket') || hay.includes('confirm') || hay.includes('refund') || hay.includes('cancel');
-                return true;
-            });
-            pageList.innerHTML = filtered.map((n) => `
-                <article class="ew-panel" style="border-left:4px solid ${n.read ? '#e2e8f0' : '#be123c'};cursor:pointer;" data-mark-notif="${n.id}">
-                    <h3>${esc(n.title)}</h3>
-                    <p>${esc(n.body)}</p>
-                    <p class="ew-meta-note">${esc(formatUserTimestamp(n.time || n.createdAt) || 'Just now')} ${n.read ? '• Read' : '• Unread'}</p>
-                </article>`).join('') || '<p class="ew-meta-note">No notifications in this category yet.</p>';
-        }
+    }
+
+    function isHiddenAudienceVipPlan(p) {
+        const tier = String(p?.tier || '').trim().toUpperCase();
+        const name = String(p?.planName || '').trim().toLowerCase();
+        return tier === 'VIP' || name === 'audience vip pro';
     }
 
     function renderSubscriptionModule() {
@@ -1766,7 +1779,9 @@
         const data = state.subscriptionDashboard;
         const active = data?.activeSubscription || state.subscription;
         const plans = (data?.availablePlans || []).filter(
-            (p) => String(p.tier || '').toUpperCase() !== 'FREE' && Number(p.monthlyPrice || 0) > 0
+            (p) => String(p.tier || '').toUpperCase() !== 'FREE'
+                && Number(p.monthlyPrice || 0) > 0
+                && !isHiddenAudienceVipPlan(p)
         );
         const history = data?.history || [];
         const cycle = state.subBillingCycle || 'MONTHLY';
@@ -1924,42 +1939,89 @@
         });
     }
 
+    function safeRender(name, fn) {
+        try {
+            fn();
+        } catch (err) {
+            console.error('[UsersDashboard] render error in ' + name + ':', err);
+        }
+    }
+
     function renderAll() {
-        syncProfileHeader();
-        renderHome();
-        renderMovies();
-        renderMoviePromotions();
-        renderDownloadedMovies();
-        renderPromotions();
-        renderEvents();
-        renderTalent();
-        renderManagers();
-        renderBookings();
-        renderSavedTab('#wishlist-grid', {
+        safeRender('syncProfileHeader', syncProfileHeader);
+        safeRender('renderHome', renderHome);
+        safeRender('renderMovies', renderMovies);
+        safeRender('renderMoviePromotions', renderMoviePromotions);
+        safeRender('renderDownloadedMovies', renderDownloadedMovies);
+        safeRender('renderPromotions', renderPromotions);
+        safeRender('renderEvents', renderEvents);
+        safeRender('renderTalent', renderTalent);
+        safeRender('renderManagers', renderManagers);
+        safeRender('renderBookings', renderBookings);
+        safeRender('renderWishlist', () => renderSavedTab('#wishlist-grid', {
             movies: 'USER_WISHLIST_MOVIE',
             events: 'USER_WISHLIST_EVENT',
             promotions: 'USER_WISHLIST_PROMO',
             talent: 'USER_WISHLIST_TALENT',
             managers: 'USER_WISHLIST_MANAGER'
-        }, state.tabs.wish);
-        if (state.tabs.follow === 'actors' || state.tabs.follow === 'influencers') {
-            const followGrid = $('#following-grid');
-            if (followGrid) {
-                const wantInf = state.tabs.follow === 'influencers';
-                const list = state.talent.filter((t) => Boolean(t.following) && (wantInf ? t.kind === 'influencer' : t.kind !== 'influencer'));
-                followGrid.innerHTML = list.length ? list.map(talentCardHtml).join('') : '<p class="ew-meta-note">You are not following anyone in this category yet.</p>';
+        }, state.tabs.wish));
+        safeRender('renderFollowing', () => {
+            if (state.tabs.follow === 'actors' || state.tabs.follow === 'influencers') {
+                const followGrid = $('#following-grid');
+                if (followGrid) {
+                    const wantInf = state.tabs.follow === 'influencers';
+                    const list = state.talent.filter((t) => Boolean(t.following) && (wantInf ? t.kind === 'influencer' : t.kind !== 'influencer'));
+                    followGrid.innerHTML = list.length ? list.map(talentCardHtml).join('') : '<p class="ew-meta-note">You are not following anyone in this category yet.</p>';
+                }
+            } else if (state.tabs.follow === 'brands') {
+                const followGrid = $('#following-grid');
+                if (followGrid) {
+                    const savedBrands = state.savedItems.filter((s) => s.itemType === 'USER_FOLLOW_BRAND');
+                    const networkBrands = (window.EWBrandFollow && typeof window.EWBrandFollow.getFollowing === 'function')
+                        ? window.EWBrandFollow.getFollowing() : [];
+                    const seen = new Set();
+                    const cards = [];
+                    savedBrands.forEach((s) => {
+                        const key = String(s.title || '').trim().toLowerCase();
+                        if (key) seen.add(key);
+                        cards.push(`
+                            <article class="ew-panel">
+                                <h3>${esc(s.title)}</h3>
+                                <p class="ew-meta-note">${esc(s.subtitle || 'Followed Brand')}</p>
+                                <div class="ew-card-actions">
+                                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-toggle-save="${esc(s.itemType)}" data-id="${s.targetId}" data-title="${esc(s.title)}" data-sub="${esc(s.subtitle)}">Unfollow</button>
+                                </div>
+                            </article>`);
+                    });
+                    networkBrands.forEach((bf) => {
+                        const bName = bf.brand_company_name || bf.brandName || 'Brand Partner';
+                        const bEmail = bf.brand_email || '';
+                        const key = bName.trim().toLowerCase();
+                        if (seen.has(key)) return;
+                        seen.add(key);
+                        cards.push(`
+                            <article class="ew-panel">
+                                <h3>${esc(bName)}</h3>
+                                <p class="ew-meta-note">${esc(bEmail || 'Followed Brand')}</p>
+                                <div class="ew-card-actions">
+                                    ${window.EWBrandFollow ? window.EWBrandFollow.renderFollowButton(bName, bEmail) : ''}
+                                </div>
+                            </article>`);
+                    });
+                    followGrid.innerHTML = cards.length ? cards.join('') : '<p class="ew-meta-note">You are not following any brands yet.</p>';
+                }
+            } else {
+                renderSavedTab('#following-grid', {
+                    brands: 'USER_FOLLOW_BRAND',
+                    managers: 'USER_FOLLOW_MANAGER'
+                }, state.tabs.follow);
             }
-        } else {
-            renderSavedTab('#following-grid', {
-                brands: 'USER_FOLLOW_BRAND',
-                managers: 'USER_FOLLOW_MANAGER'
-            }, state.tabs.follow);
-        }
-        renderNotifications();
-        renderSubscriptionModule();
-        renderSupport();
-        renderActivity();
-        renderTransactions();
+        });
+        safeRender('renderNotifications', renderNotifications);
+        safeRender('renderSubscriptionModule', renderSubscriptionModule);
+        safeRender('renderSupport', renderSupport);
+        safeRender('renderActivity', renderActivity);
+        safeRender('renderTransactions', renderTransactions);
     }
 
     function updateSupportNavBadge() {
@@ -2433,6 +2495,7 @@
         state.promotions = d.promotions || [];
         state.brandVideos = Array.isArray(brandVideos) ? brandVideos : [];
         state.events = d.events || [];
+        state.organizerEvents = d.organizerEvents || [];
         state.talent = d.talent || [];
         state.managers = d.managers || [];
         state.savedItems = d.savedItems || [];
@@ -2746,6 +2809,30 @@
             } finally {
                 dlBrandVideoBtn.disabled = false;
                 dlBrandVideoBtn.textContent = '⬇ Download';
+            }
+            return;
+        }
+
+        const claimOfferBtn = e.target.closest('[data-claim-brand-offer]');
+        if (claimOfferBtn) {
+            const offerId = Number(claimOfferBtn.dataset.claimBrandOffer);
+            if (!offerId) return;
+            claimOfferBtn.disabled = true;
+            claimOfferBtn.textContent = 'Claiming...';
+            try {
+                const res = await api(`/api/offers/${offerId}/claim`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const matched = state.promotions.find((x) => Number(x.offerId) === offerId);
+                if (matched) matched.alreadyClaimed = true;
+                showToast(res?.message || 'Offer claimed successfully!');
+                await loadOverview().catch(() => renderPromotions());
+            } catch (err) {
+                claimOfferBtn.disabled = false;
+                claimOfferBtn.textContent = 'Claim Offer';
+                showToast(err.message || 'Could not claim offer.');
             }
             return;
         }
@@ -3249,7 +3336,7 @@
 
         const eventPhotoBtn = e.target.closest('[data-view-event-photos]');
         if (eventPhotoBtn) {
-            const ev = state.events.find((x) => String(x.id) === String(eventPhotoBtn.dataset.viewEventPhotos));
+            const ev = allEvents().find((x) => String(x.id) === String(eventPhotoBtn.dataset.viewEventPhotos));
             const photos = ev && Array.isArray(ev.photos) && ev.photos.length ? ev.photos : (ev?.imageUrl ? [ev.imageUrl] : []);
             if (ev && photos.length) {
                 openModal(`${ev.title} — Photos`, `
@@ -3497,7 +3584,7 @@
         const eventCardEl = !e.target.closest('button, a, input') ? e.target.closest('[data-event-card]') : null;
         if (viewEventCompanyBtn || eventCardEl) {
             const evId = Number(viewEventCompanyBtn ? viewEventCompanyBtn.dataset.viewEventCompany : eventCardEl.dataset.eventCard);
-            const ev = state.events.find((x) => Number(x.id) === evId);
+            const ev = allEvents().find((x) => Number(x.id) === evId);
             if (!ev) return;
             const mgr = state.managers.find((x) => (ev.organizerId != null && Number(x.id) === Number(ev.organizerId)) || String(x.name || '').toLowerCase() === String(ev.organizer || '').toLowerCase());
             openManagerProfileModal(mgr || {
@@ -3770,6 +3857,24 @@
             return;
         }
 
+        const deleteNotifBtn = e.target.closest('[data-delete-notif]');
+        if (deleteNotifBtn) {
+            e.stopPropagation();
+            const notifId = deleteNotifBtn.dataset.deleteNotif;
+            deleteNotifBtn.disabled = true;
+            try {
+                await api(`/api/users/dashboard/notifications/${notifId}`, { method: 'DELETE' });
+                state.notifications = (state.notifications || []).filter((n) => String(n.id) !== String(notifId));
+                renderNotifications();
+                showToast('Notification deleted.');
+                await loadOverview();
+            } catch (err) {
+                deleteNotifBtn.disabled = false;
+                showToast(err.message || 'Could not delete notification.');
+            }
+            return;
+        }
+
         const notifItem = e.target.closest('[data-mark-notif]');
         if (notifItem) {
             await api(`/api/users/dashboard/notifications/${notifItem.dataset.markNotif}/read`, { method: 'POST' });
@@ -3796,10 +3901,28 @@
         renderHome();
     });
 
-    ['mark-notifs-read', 'notifs-page-mark-read'].forEach((id) => document.getElementById(id)?.addEventListener('click', async () => {
+    document.getElementById('mark-notifs-read')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
         await api('/api/users/dashboard/notifications/read-all', { method: 'POST' });
         await loadOverview();
-    }));
+    });
+
+    document.getElementById('delete-notifs-all')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        if (!state.notifications?.length) return;
+        btn.disabled = true;
+        try {
+            await api('/api/users/dashboard/notifications', { method: 'DELETE' });
+            state.notifications = [];
+            renderNotifications();
+            showToast('All notifications deleted.');
+            await loadOverview();
+        } catch (err) {
+            btn.disabled = false;
+            showToast(err.message || 'Could not delete notifications.');
+        }
+    });
 
     document.getElementById('profile-photo-upload')?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
@@ -3924,7 +4047,9 @@
         const grid = document.getElementById('user-gate-plans-grid');
         if (!grid) return;
         const plans = (subData?.availablePlans || []).filter(
-            (p) => String(p.tier || '').toUpperCase() !== 'FREE' && Number(p.monthlyPrice || 0) > 0
+            (p) => String(p.tier || '').toUpperCase() !== 'FREE'
+                && Number(p.monthlyPrice || 0) > 0
+                && !isHiddenAudienceVipPlan(p)
         );
         let cycle = renderSubscriptionGate._cycle || 'MONTHLY';
         const btnM = document.getElementById('gate-cycle-monthly');
@@ -3950,10 +4075,10 @@
             if (cycle === 'ANNUAL') return Number(p.annualPrice ?? (m * 12 * 0.80).toFixed(2));
             return m;
         };
-        document.getElementById('gate-signout-btn')?.addEventListener('click', () => {
-            if (window.EWAuth?.logout) window.EWAuth.logout('/unified-login.html');
-            else window.location.href = '/unified-login.html';
-        });
+        const gateSignoutBtn = document.getElementById('gate-signout-btn');
+        if (gateSignoutBtn) {
+            gateSignoutBtn.onclick = () => doSignOut();
+        }
 
         if (!plans.length) {
             grid.innerHTML = '<div class="ew-panel" style="background:#fff;color:#0f172a;"><p>No user subscription plans are available right now. Please contact support.</p></div>';
@@ -4017,11 +4142,15 @@
     refreshBrandVideos();
     setInterval(() => {
         if (document.hidden) return;
+        const modalOpen = document.getElementById('user-modal-backdrop')?.hidden === false;
+        const gateOpen = document.getElementById('user-subscription-gate')?.hidden === false;
+        const editingField = document.activeElement?.matches?.('input, textarea, select');
+        const videoPlaying = Array.from(document.querySelectorAll('video')).some((v) => !v.paused && !v.ended);
         refreshBrandVideos();
-        if (state.activeView === 'events' && document.getElementById('ew-modal')?.hidden !== false) {
+        if (!modalOpen && !gateOpen && !editingField && !videoPlaying && state.activeView !== 'profile') {
             loadOverview().catch(() => {});
         }
-    }, 15000);
+    }, 20000);
     setInterval(() => {
         if (!document.hidden && state.activeView === 'movie-promotions') {
             checkTrailerBookMyShowButtons({ forceUnready: true }).catch(() => {});

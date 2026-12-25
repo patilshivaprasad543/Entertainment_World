@@ -1,0 +1,162 @@
+/* Brand Promotion Posts & Requests (Unified Pro + Brand Dashboards) — Clean Cream & Crimson */
+.bpp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+.bpp-stat {
+  background: #fffdf9;
+  border: 1px solid rgba(139, 26, 26, 0.16);
+  border-left: 4px solid #b91c1c;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bpp-stat strong { font-size: 1.35rem; color: #6e1111; line-height: 1.1; }
+.bpp-stat span { font-size: 0.78rem; color: #5c3a36; font-weight: 600; }
+.bpp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.bpp-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bpp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+.bpp-card {
+  background: #fffdf9;
+  border: 1px solid rgba(139, 26, 26, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 6px 18px rgba(139, 26, 26, 0.06);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.bpp-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(139, 26, 26, 0.12); }
+.bpp-card-media {
+  position: relative;
+  height: 165px;
+  background: linear-gradient(135deg, #fdf3e7 0%, #f7dfd0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.bpp-card-img { width: 100%; height: 100%; object-fit: cover; }
+.bpp-card-media-placeholder { font-weight: 700; color: #8b1a1a; font-size: 0.92rem; }
+.bpp-media-cat {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(110, 17, 17, 0.9);
+  color: #fffdf9;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.bpp-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.bpp-brand-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.bpp-brand-logo, .bpp-pro-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(139, 26, 26, 0.2); flex-shrink: 0; }
+.bpp-pro-avatar { width: 44px; height: 44px; }
+.bpp-brand-avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, #b91c1c, #6e1111);
+  color: #fff; font-weight: 800; font-size: 0.8rem;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.bpp-brand-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.bpp-brand-meta strong { color: #1c100f; font-size: 0.88rem; }
+.bpp-brand-meta span { color: #5c3a36; font-size: 0.75rem; }
+.bpp-card-title { margin: 2px 0 0; font-size: 1.02rem; color: #6e1111; line-height: 1.3; }
+.bpp-card-desc { margin: 0; font-size: 0.86rem; color: #3d2422; line-height: 1.48; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bpp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.bpp-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.74rem; font-weight: 600; color: #5c3a36;
+  background: #fdf3e7; border: 1px solid rgba(139, 26, 26, 0.16);
+  border-radius: 999px; padding: 3px 9px; text-decoration: none;
+}
+.bpp-note {
+  background: #fdf3e7; border-left: 3px solid #b91c1c;
+  padding: 7px 10px; border-radius: 8px; font-size: 0.8rem; color: #3d2422;
+}
+.bpp-card-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
+.bpp-pill {
+  display: inline-flex; align-items: center; padding: 3px 10px;
+  border-radius: 999px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+}
+.bpp-pill--amber { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.bpp-pill--green { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.bpp-pill--crimson { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.bpp-pill--muted { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.bpp-req-list { display: flex; flex-direction: column; gap: 12px; }
+.bpp-req-card {
+  background: #fffdf9; border: 1px solid rgba(139, 26, 26, 0.16);
+  border-radius: 14px; padding: 15px 17px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 4px 14px rgba(139, 26, 26, 0.05);
+}
+.bpp-req-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.bpp-req-eyebrow { font-size: 0.75rem; font-weight: 700; color: #8b1a1a; text-transform: uppercase; letter-spacing: 0.05em; }
+.bpp-req-post { font-size: 0.84rem; color: #5c3a36; }
+.bpp-empty {
+  background: #fffdf9; border: 1px dashed rgba(139, 26, 26, 0.28);
+  border-radius: 14px; padding: 32px 20px; text-align: center; color: #5c3a36;
+}
+.bpp-empty strong { color: #6e1111; display: block; margin-bottom: 4px; }
+.bpp-brand-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.bpp-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.bpp-filter-chip {
+  padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(139, 26, 26, 0.22);
+  background: #fffdf9; color: #5c3a36; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+}
+.bpp-filter-chip.active { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.bpp-btn-primary, .bpp-btn-outline, .bpp-btn-danger {
+  padding: 7px 14px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+  border: 1px solid transparent; transition: background 0.15s ease;
+}
+.bpp-btn-primary { background: linear-gradient(135deg, #b91c1c, #8b1a1a); color: #fff; }
+.bpp-btn-primary:hover { background: #6e1111; }
+.bpp-btn-outline { background: #fffdf9; color: #6e1111; border-color: rgba(139, 26, 26, 0.3); }
+.bpp-btn-outline:hover { background: #fdf3e7; }
+.bpp-btn-danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.bpp-btn-danger:hover { background: #fecaca; }
+.bpp-input {
+  width: 100%; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid rgba(139, 26, 26, 0.24); background: #fffdf9; color: #1c100f; font-family: inherit;
+}
+.bpp-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(28, 16, 15, 0.55); z-index: 9999;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.bpp-modal {
+  background: #fffdf9; border: 1px solid rgba(139, 26, 26, 0.2); border-radius: 16px;
+  max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto;
+  padding: 20px 22px; box-shadow: 0 24px 60px rgba(28, 16, 15, 0.28);
+}
+.bpp-modal--wide { max-width: 660px; }
+.bpp-modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bpp-modal-close { border: none; background: transparent; font-size: 1.5rem; color: #5c3a36; cursor: pointer; line-height: 1; }
+.bpp-modal-sub { font-size: 0.86rem; color: #5c3a36; margin: 10px 0 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(139, 26, 26, 0.14); }
+.bpp-form { display: flex; flex-direction: column; gap: 12px; }
+.bpp-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 700; color: #6e1111; }
+.bpp-form-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.bpp-modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.bpp-profile-photo { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid #b91c1c; }
+.bpp-profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; }
+.bpp-profile-stats div { background: #fdf3e7; border-radius: 10px; padding: 10px; text-align: center; }
+.bpp-profile-stats strong { display: block; color: #6e1111; font-size: 1.05rem; }
+.bpp-profile-stats span { font-size: 0.72rem; color: #5c3a36; font-weight: 600; }
+.bpp-profile-section h4 { margin: 8px 0 4px; font-size: 0.86rem; color: #6e1111; }
+.bpp-profile-section p { margin: 0 0 8px; font-size: 0.86rem; color: #3d2422; line-height: 1.5; }
+.bpp-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 0.84rem; color: #3d2422; background: #fdf3e7; padding: 12px; border-radius: 10px; }
+.bpp-toast { position: fixed; bottom: 22px; right: 22px; background: #6e1111; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; z-index: 10000; box-shadow: 0 10px 26px rgba(0,0,0,0.22); }

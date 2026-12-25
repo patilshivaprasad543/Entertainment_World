@@ -254,23 +254,39 @@ body[data-role="VENDOR"] .ew-nav-item {
   padding: 9px 11px !important;
   font-weight: 600 !important;
   font-size: 0.89rem !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
+  transition: none !important;
+  transform: none !important;
+  animation: none !important;
+  box-shadow: none !important;
 }
 
 body[data-role="VENDOR"] .ew-nav-item svg {
   color: var(--ew-ink) !important;
+  transition: none !important;
+  transform: none !important;
 }
 
 body[data-role="VENDOR"] .ew-nav-item:hover {
   background: rgba(185, 28, 28, 0.08) !important;
   color: var(--ew-ink) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+body[data-role="VENDOR"] .ew-nav-item:active,
+body[data-role="VENDOR"] .ew-nav-item:focus {
+  transform: none !important;
+  box-shadow: none !important;
+  animation: none !important;
 }
 
 body[data-role="VENDOR"] .ew-nav-item.active {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
   color: #ffffff !important;
   border-color: transparent !important;
-  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.24) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
 }
 
 body[data-role="VENDOR"] .ew-nav-item.active svg {
@@ -638,6 +654,203 @@ body[data-role="VENDOR"] .pill-CANCELLED,
 body[data-role="VENDOR"] .vp-status-pill.cancelled {
   background: var(--ew-danger-bg) !important;
   color: var(--ew-danger) !important;
+}
+
+/* High-contrast readable typography across all Vendor Dashboard panels, cards, forms & widgets */
+body[data-role="VENDOR"] .ew-panel p,
+body[data-role="VENDOR"] .ew-card p,
+body[data-role="VENDOR"] .vp-panel-card p,
+body[data-role="VENDOR"] .panel-card p,
+body[data-role="VENDOR"] .ew-modal-card p,
+body[data-role="VENDOR"] .vp-modal-card p,
+body[data-role="VENDOR"] .ew-cs-card p,
+body[data-role="VENDOR"] .ew-cs-modal p,
+body[data-role="VENDOR"] .bp-brand-card p,
+body[data-role="VENDOR"] .bar-row span,
+body[data-role="VENDOR"] .cal-legend,
+body[data-role="VENDOR"] .ew-meta-note {
+  color: #4a2c2a !important;
+}
+
+body[data-role="VENDOR"] .ew-panel strong,
+body[data-role="VENDOR"] .ew-card strong,
+body[data-role="VENDOR"] .vp-panel-card strong,
+body[data-role="VENDOR"] .panel-card strong,
+body[data-role="VENDOR"] .ew-modal-card strong,
+body[data-role="VENDOR"] .ew-cs-card strong,
+body[data-role="VENDOR"] .bp-brand-card strong,
+body[data-role="VENDOR"] .bar-row strong,
+body[data-role="VENDOR"] .ew-hero-stats strong {
+  color: #5e0b0b !important;
+}
+
+body[data-role="VENDOR"] .ew-page-subtitle,
+body[data-role="VENDOR"] .ew-hero-meta,
+body[data-role="VENDOR"] small,
+body[data-role="VENDOR"] .field-group small,
+body[data-role="VENDOR"] .vp-cat-card small {
+  color: #6b4440 !important;
+}
+
+body[data-role="VENDOR"] label,
+body[data-role="VENDOR"] .ew-form-label {
+  color: #5e0b0b !important;
+  font-weight: 600;
+}
+
+body[data-role="VENDOR"] input::placeholder,
+body[data-role="VENDOR"] textarea::placeholder {
+  color: #8b6a64 !important;
+  opacity: 1;
+}
+
+body[data-role="VENDOR"] .ew-main input[type="file"],
+body[data-role="VENDOR"] .ew-modal-card input[type="file"] {
+  background: #fffdf9 !important;
+  border: 1px dashed rgba(139, 26, 26, 0.3) !important;
+  color: #4a2c2a !important;
+  border-radius: 8px !important;
+  padding: 8px 10px !important;
+}
+
+body[data-role="VENDOR"] #ew-chat-box,
+body[data-role="VENDOR"] #ew-chat-input,
+body[data-role="VENDOR"] #ew-ticket-list {
+  background: #fffdf9 !important;
+  color: #4a2c2a !important;
+  border-color: rgba(139, 26, 26, 0.2) !important;
+}
+
+body[data-role="VENDOR"] .ew-topbar-signout {
+  background: #ffffff !important;
+  color: #8b1a1a !important;
+  border: 1px solid rgba(139, 26, 26, 0.32) !important;
+}
+
+body[data-role="VENDOR"] .ew-topbar-signout:hover {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+  border-color: #b91c1c !important;
+}
+
+/* --------------------------------------------------------------------------
+   Compact, Consistent Button Sizing (prevents stretched / oversized buttons)
+   -------------------------------------------------------------------------- */
+body[data-role="VENDOR"] .form-grid .full,
+body[data-role="VENDOR"] .form-grid .full-span {
+  grid-column: 1 / -1 !important;
+}
+
+body[data-role="VENDOR"] .btn-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+body[data-role="VENDOR"] .btn-row input[type="date"],
+body[data-role="VENDOR"] .btn-row input[type="file"],
+body[data-role="VENDOR"] .btn-row select {
+  width: auto !important;
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+}
+
+body[data-role="VENDOR"] .ew-btn,
+body[data-role="VENDOR"] .ew-btn-primary,
+body[data-role="VENDOR"] .ew-btn-outline,
+body[data-role="VENDOR"] .vp-btn-primary,
+body[data-role="VENDOR"] .vp-btn-outline,
+body[data-role="VENDOR"] .vp-promo-btn,
+body[data-role="VENDOR"] .btn-primary,
+body[data-role="VENDOR"] .btn-secondary,
+body[data-role="VENDOR"] .btn-success,
+body[data-role="VENDOR"] .btn-danger,
+body[data-role="VENDOR"] .ew-cs-btn-pri,
+body[data-role="VENDOR"] .ew-cs-btn-sec,
+body[data-role="VENDOR"] .ew-cs-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 32px !important;
+  max-width: 100% !important;
+  padding: 6px 13px !important;
+  font-size: 0.81rem !important;
+  line-height: 1.25 !important;
+  flex: 0 0 auto !important;
+  align-self: flex-start !important;
+  justify-self: start !important;
+  box-sizing: border-box !important;
+}
+
+body[data-role="VENDOR"] .btn-row > button,
+body[data-role="VENDOR"] .btn-row > a,
+body[data-role="VENDOR"] .panel-header > button,
+body[data-role="VENDOR"] .vp-header-row > button,
+body[data-role="VENDOR"] .vp-panel-head > button,
+body[data-role="VENDOR"] .ew-hero-actions > button,
+body[data-role="VENDOR"] td button {
+  align-self: center !important;
+}
+
+body[data-role="VENDOR"] .btn-sm,
+body[data-role="VENDOR"] .ew-btn-sm,
+body[data-role="VENDOR"] table td button:not(.mc-rm-existing-photo):not(.mc-rm-pending-photo):not(.mc-svc-del-photo):not(.mc-svc-del-video),
+body[data-role="VENDOR"] .data-table td button,
+body[data-role="VENDOR"] .vp-table td button {
+  padding: 5px 11px !important;
+  font-size: 0.77rem !important;
+  line-height: 1.2 !important;
+  min-height: 28px !important;
+}
+
+body[data-role="VENDOR"] .vp-quick-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  font-size: 0.8rem !important;
+  line-height: 1.25 !important;
+}
+
+body[data-role="VENDOR"] #mc-onboard-save-btn {
+  padding: 8px 18px !important;
+  font-size: 0.84rem !important;
+}
+
+body[data-role="VENDOR"] .vp-add-cat-cta,
+body[data-role="VENDOR"] #vendor-sidebar #signout-btn {
+  width: 100% !important;
+  min-height: 34px !important;
+  padding: 7px 12px !important;
+  font-size: 0.81rem !important;
+  line-height: 1.25 !important;
+}
+
+body[data-role="VENDOR"] .ew-topbar-signout {
+  padding: 6px 14px !important;
+  font-size: 0.8rem !important;
+  min-height: 30px !important;
+  line-height: 1.2 !important;
+}
+
+body[data-role="VENDOR"] .ew-pass-pill {
+  padding: 5px 12px !important;
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+body[data-role="VENDOR"] .vp-link-btn {
+  padding: 4px 8px !important;
+  font-size: 0.8rem !important;
+  min-height: 0 !important;
 }
 
 /* --------------------------------------------------------------------------

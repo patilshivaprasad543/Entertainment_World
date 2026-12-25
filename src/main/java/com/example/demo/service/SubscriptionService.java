@@ -25,6 +25,9 @@ public class SubscriptionService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private in.sp.main.repository.SubscriptionPassRepository castingPassRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserDashboardFlowService userDashboardFlowService;
+
     public SubscriptionService(
             SubscriptionPlanRepository planRepository,
             UserSubscriptionRepository subscriptionRepository,
@@ -39,12 +42,22 @@ public class SubscriptionService {
         this.razorpayTransactionRepository = razorpayTransactionRepository;
     }
 
+    private static boolean isRemovedAudienceVipPlan(SubscriptionPlan p) {
+        if (p == null || p.getDashboardRole() != UserRole.USER) return false;
+        String tier = p.getTier() == null ? "" : p.getTier().trim().toUpperCase(Locale.ROOT);
+        String name = p.getPlanName() == null ? "" : p.getPlanName().trim();
+        return "VIP".equals(tier) || "Audience VIP Pro".equalsIgnoreCase(name);
+    }
+
     public List<Map<String, Object>> getPublicPlans(UserRole role) {
         List<SubscriptionPlan> plans = (role == null
                 ? planRepository.findByOrderByDashboardRoleAscMonthlyPriceAsc().stream()
                     .filter(p -> p.isActive() && p.isVisible()).toList()
                 : planRepository.findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(role));
-        return plans.stream().map(this::toPlanMap).toList();
+        return plans.stream()
+                .filter(p -> !isRemovedAudienceVipPlan(p))
+                .map(this::toPlanMap)
+                .toList();
     }
 
     @Transactional
@@ -220,6 +233,10 @@ public class SubscriptionService {
                 "SUBSCRIPTION_ACTIVATED",
                 saved.getId()
         ));
+
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.onUserSubscriptionActivated(user, saved);
+        }
 
         return toSubscriptionMap(saved);
     }

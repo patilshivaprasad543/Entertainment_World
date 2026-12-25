@@ -120,8 +120,9 @@ public class ProfessionalAvailabilitySyncService {
     public List<Map<String, Object>> syncAndListForUser(UserAccount user) {
         syncForUser(user);
         if (user == null || availabilityRepository == null) return List.of();
+        Map<LocalDate, List<BookingSlot>> activeByDate = collectActiveBookings(user);
         return availabilityRepository.findByUserOrderByAvailableDateAsc(user).stream()
-                .map(this::toEntryMap)
+                .map(a -> toEntryMap(a, activeByDate.getOrDefault(a.getAvailableDate(), List.of())))
                 .toList();
     }
 
@@ -129,11 +130,12 @@ public class ProfessionalAvailabilitySyncService {
     public List<Map<String, Object>> syncAndListForRange(UserAccount user, LocalDate from, LocalDate to) {
         syncForUser(user);
         if (user == null || availabilityRepository == null) return List.of();
+        Map<LocalDate, List<BookingSlot>> activeByDate = collectActiveBookings(user);
         return availabilityRepository.findByUserOrderByAvailableDateAsc(user).stream()
                 .filter(a -> a.getAvailableDate() != null
                         && (from == null || !a.getAvailableDate().isBefore(from))
                         && (to == null || !a.getAvailableDate().isAfter(to)))
-                .map(this::toEntryMap)
+                .map(a -> toEntryMap(a, activeByDate.getOrDefault(a.getAvailableDate(), List.of())))
                 .toList();
     }
 
@@ -185,6 +187,60 @@ public class ProfessionalAvailabilitySyncService {
         ProfessionalAvailability saved = availabilityRepository.save(item);
         refreshAvailabilityLabel(me);
         return toEntryMap(saved);
+    }
+
+    /**
+     * Suppresses ONE specific booking sourceKey on a date while leaving any other
+     * programs scheduled on that same date completely untouched.
+     */
+    @Transactional
+    public void suppressSingleSourceOnDate(UserAccount me, LocalDate date, String sourceKey, String reason) {
+        if (me == null || date == null || !nonBlank(sourceKey) || availabilityRepository == null) return;
+        ProfessionalAvailability row = availabilityRepository.findByUserAndAvailableDate(me, date)
+                .orElseGet(() -> {
+                    ProfessionalAvailability pa = new ProfessionalAvailability();
+                    pa.setUser(me);
+                    pa.setAvailableDate(date);
+                    pa.setStatus("BLOCKED");
+                    return pa;
+                });
+        Set<String> suppressed = parseKeySet(row.getSuppressedSourceKeys());
+        suppressed.add(sourceKey.trim());
+        row.setSuppressedSourceKeys(truncate(String.join("|", suppressed), 390));
+        availabilityRepository.save(row);
+        reconcile(me);
+    }
+
+    /**
+     * Appends a single rescheduled/personal booking note on a target date without
+     * overwriting any other programs already scheduled on that date.
+     */
+    @Transactional
+    public void addExtraBookingNoteOnDate(UserAccount me, LocalDate date, String label) {
+        if (me == null || date == null || !nonBlank(label) || availabilityRepository == null) return;
+        String cleanLabel = truncate(label.trim(), 220);
+        ProfessionalAvailability row = availabilityRepository.findByUserAndAvailableDate(me, date)
+                .orElseGet(() -> {
+                    ProfessionalAvailability pa = new ProfessionalAvailability();
+                    pa.setUser(me);
+                    pa.setAvailableDate(date);
+                    pa.setStatus("BLOCKED");
+                    pa.setNote(cleanLabel);
+                    return pa;
+                });
+        List<String> extras = new ArrayList<>();
+        if (nonBlank(row.getExtraNote())) {
+            for (String part : row.getExtraNote().split("\\s*•\\s*")) {
+                String t = part.trim();
+                if (!t.isEmpty() && !t.equalsIgnoreCase(cleanLabel)) extras.add(t);
+            }
+        }
+        extras.add(cleanLabel);
+        row.setExtraNote(truncate(String.join(" • ", extras), 490));
+        row.setStatus("BLOCKED");
+        row.setManualOverride(false);
+        availabilityRepository.save(row);
+        reconcile(me);
     }
 
     @Transactional
@@ -293,11 +349,27 @@ public class ProfessionalAvailabilitySyncService {
     }
 
     public Map<String, Object> toEntryMap(ProfessionalAvailability a) {
+        return toEntryMap(a, List.of());
+    }
+
+    public Map<String, Object> toEntryMap(ProfessionalAvailability a, List<BookingSlot> activeOnDate) {
         String rawSt = a.getStatus() == null ? "AVAILABLE" : a.getStatus().trim().toUpperCase(Locale.ROOT);
         boolean isAvail = "AVAILABLE".equals(rawSt);
         boolean booked = !isAvail && isBookingManaged(a);
         boolean movieShootBooked = booked && "MOVIE".equalsIgnoreCase(a.getBookingSource());
         boolean promotionAvailable = isAvail || movieShootBooked;
+        Set<String> suppressed = parseKeySet(a.getSuppressedSourceKeys());
+        List<Map<String, Object>> sourceItems = new ArrayList<>();
+        if (activeOnDate != null) {
+            for (BookingSlot slot : activeOnDate) {
+                if (suppressed.contains(slot.sourceKey())) continue;
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("sourceKey", slot.sourceKey());
+                item.put("sourceType", slot.sourceType());
+                item.put("label", slot.label());
+                sourceItems.add(item);
+            }
+        }
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", a.getId());
         m.put("date", a.getAvailableDate().toString());
@@ -305,6 +377,9 @@ public class ProfessionalAvailabilitySyncService {
         m.put("effectiveStatus", isAvail ? "AVAILABLE" : (booked ? "BOOKED" : "BLOCKED"));
         m.put("booked", booked);
         m.put("bookingSource", a.getBookingSource() == null ? "" : a.getBookingSource());
+        m.put("sourceKey", a.getSourceKey() == null ? "" : a.getSourceKey());
+        m.put("sourceItems", sourceItems);
+        m.put("extraNote", a.getExtraNote() == null ? "" : a.getExtraNote());
         m.put("movieShootBooked", movieShootBooked);
         m.put("promotionAvailable", promotionAvailable);
         m.put("manualOverride", a.isManualOverride());
@@ -359,13 +434,21 @@ public class ProfessionalAvailabilitySyncService {
         boolean changed = false;
 
         for (LocalDate d : allDates) {
-            List<BookingSlot> active = activeByDate.getOrDefault(d, List.of());
+            List<BookingSlot> rawActive = activeByDate.getOrDefault(d, List.of());
             ProfessionalAvailability row = rowByDate.get(d);
+            Set<String> suppressed = row != null ? parseKeySet(row.getSuppressedSourceKeys()) : Set.of();
+            List<BookingSlot> active = suppressed.isEmpty() ? rawActive
+                    : rawActive.stream().filter(s -> !suppressed.contains(s.sourceKey())).toList();
+            String extraNote = row != null && nonBlank(row.getExtraNote()) ? row.getExtraNote().trim() : "";
 
             if (!active.isEmpty()) {
                 String desiredKeys = joinSourceKeys(active);
                 String desiredType = active.get(0).sourceType();
-                String desiredNote = truncate(joinLabels(active), 240);
+                String combinedLabels = joinLabels(active);
+                if (!extraNote.isEmpty()) {
+                    combinedLabels = combinedLabels.isEmpty() ? extraNote : combinedLabels + " • " + extraNote;
+                }
+                String desiredNote = truncate(combinedLabels, 240);
 
                 if (row == null) {
                     ProfessionalAvailability created = new ProfessionalAvailability();
@@ -398,6 +481,22 @@ public class ProfessionalAvailabilitySyncService {
                         changed = true;
                     }
                 }
+            } else if (row != null && !extraNote.isEmpty()) {
+                String desiredNote = truncate(extraNote, 240);
+                boolean rowChanged = !"BLOCKED".equalsIgnoreCase(row.getStatus())
+                        || row.getSourceKey() != null
+                        || row.getBookingSource() != null
+                        || !Objects.equals(row.getNote(), desiredNote)
+                        || row.isManualOverride();
+                if (rowChanged) {
+                    row.setStatus("BLOCKED");
+                    row.setBookingSource(null);
+                    row.setSourceKey(null);
+                    row.setNote(desiredNote);
+                    row.setManualOverride(false);
+                    availabilityRepository.save(row);
+                    changed = true;
+                }
             } else if (row != null) {
                 boolean wasBookingRow = nonBlank(row.getSourceKey()) || nonBlank(row.getBookingSource());
                 if (wasBookingRow) {
@@ -407,7 +506,7 @@ public class ProfessionalAvailabilitySyncService {
                         row.setManualOverride(false);
                         availabilityRepository.save(row);
                     } else if (!"AVAILABLE".equalsIgnoreCase(row.getStatus())) {
-                        // Underlying booking was cancelled/deleted -> free date automatically
+                        // Underlying booking was cancelled/deleted (or single-cancelled) -> free date automatically
                         availabilityRepository.delete(row);
                     }
                     changed = true;
@@ -636,6 +735,16 @@ public class ProfessionalAvailabilitySyncService {
     private static boolean isBookingManaged(ProfessionalAvailability a) {
         return nonBlank(a.getBookingSource()) || nonBlank(a.getSourceKey())
                 || (a.getNote() != null && a.getNote().startsWith("Booked"));
+    }
+
+    private static Set<String> parseKeySet(String rawKeys) {
+        Set<String> out = new LinkedHashSet<>();
+        if (!nonBlank(rawKeys)) return out;
+        for (String t : rawKeys.split("\\|")) {
+            String trimmed = t.trim();
+            if (!trimmed.isEmpty()) out.add(trimmed);
+        }
+        return out;
     }
 
     private static boolean allActiveKeysSuppressed(String recordedKeys, List<BookingSlot> active) {

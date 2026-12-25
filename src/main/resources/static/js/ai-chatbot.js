@@ -473,15 +473,13 @@
             reply: '**Where to Connect with Casting & Brand Companies:**\n'
                 + '• **Casting Companies**:\n'
                 + '  1. **Opportunities** — Filter by `Casting Calls Only` or `Verified Studios Only` and apply to open roles.\n'
-                + '  2. **Casting Studios & Reels** — Browse verified casting studios, watch their movies/reels, and view open calls.\n'
-                + '  3. **Audition Invitations** — Accept casting slots, submit self-tapes, or request reschedules.\n'
+                + '  2. **Audition Invitations** — Accept casting slots, submit self-tapes, or request reschedules.\n'
                 + '• **Brand Companies**:\n'
                 + '  1. **Opportunities** — Filter by `Brand Collaborations Only` to pitch to brand campaigns.\n'
                 + '  2. **Brand Invitations** — Review direct sponsorship, endorsement, and reel offers (Accept, Negotiate, or Decline).',
             view: 'opportunities',
             pageLabel: 'Open Opportunities →',
             extraPages: [
-                { view: 'casting-studios', label: 'Casting Studios →' },
                 { view: 'audition-invitations', label: 'Audition Invites →' },
                 { view: 'brand-invitations', label: 'Brand Invites →' }
             ]

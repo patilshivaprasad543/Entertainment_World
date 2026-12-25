@@ -22,7 +22,7 @@ public class UserAudienceBooking {
     private UserAccount userAccount;
 
     @Column(nullable = false, length = 30)
-    private String bookingType; // EVENT_PASS, MANAGER_ENQUIRY
+    private String bookingType; // MANAGER_ENQUIRY
 
     @Column(nullable = false)
     private Long targetId;

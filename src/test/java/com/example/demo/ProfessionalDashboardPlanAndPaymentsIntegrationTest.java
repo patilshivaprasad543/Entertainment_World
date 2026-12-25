@@ -472,7 +472,10 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
 
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/dashboards/unified.html")));
+                .andExpect(content().string(containsString("/images/ew-logo.png")))
+                .andExpect(content().string(containsString("/js/ew-logo-lightbox.js")))
+                .andExpect(content().string(containsString("data-role=\"USER\"")))
+                .andExpect(content().string(containsString("id=\"user-support-root\"")));
 
         mvc.perform(get("/dashboards/unified.html"))
                 .andExpect(status().isOk())

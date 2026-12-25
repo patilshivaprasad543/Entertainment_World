@@ -442,41 +442,117 @@
                 if (typeof window.setPage === 'function') window.setPage('contracts');
             });
         } else if (state.tab === 'payments') {
-            const paid = Number(state.wf.paidAmount || 0);
-            const pending = Math.max(0, agreed - paid);
-            const history = Array.isArray(state.wf.paymentHistory) ? state.wf.paymentHistory : [];
+            body.innerHTML = `<div class="muted">Loading agreement &amp; payment status…</div>`;
             const brandId = window.ewBrandPortal?.getBrandId ? window.ewBrandPortal.getBrandId() : (typeof window.brandId !== 'undefined' ? window.brandId : 1);
+            let matched = null;
+            try {
+                const list = await api('/contracts').catch(() => []);
+                const arr = Array.isArray(list) ? list : (Array.isArray(list?.contracts) ? list.contracts : []);
+                if (r.contractId) matched = arr.find(c => String(c.id) === String(r.contractId));
+                if (!matched && r.talentId) {
+                    matched = arr.find(c => String(c.talentId) === String(r.talentId)
+                        && String(c.title || '').toLowerCase().includes(String(r.campaignTitle || '').toLowerCase().slice(0, 12)));
+                }
+            } catch (_) {}
+
+            const agreementActive = matched && ['ACTIVE', 'COMPLETED'].includes(String(matched.status || '').toUpperCase());
+            const contractTotal = matched && Number(matched.paymentAmount || 0) > 0 ? Number(matched.paymentAmount) : agreed;
+            const paid = matched ? Math.max(Number(matched.paidAmount || 0), Number(state.wf.paidAmount || 0)) : Number(state.wf.paidAmount || 0);
+            const pending = matched && matched.remainingAmount != null
+                ? Math.max(0, Number(matched.remainingAmount))
+                : Math.max(0, contractTotal - paid);
+            const isFullyPaid = Boolean(matched?.fullyPaid) || (contractTotal > 0 && pending === 0 && paid > 0);
+            const history = Array.isArray(state.wf.paymentHistory) ? state.wf.paymentHistory : [];
+
+            const cashBannerHtml = matched && !isFullyPaid
+                ? (matched.cashPaidByBrand && !matched.cashPaidByProfessional
+                    ? `<div style="padding:9px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;">⏳ You marked <strong>${inr(matched.cashPaidAmount || pending)}</strong> as Cash Paid. Waiting for the professional to confirm Cash Paid before adding to Payment Records.</div>`
+                    : (matched.cashPaidByProfessional && !matched.cashPaidByBrand
+                        ? `<div style="padding:9px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12.5px;">💵 Professional confirmed Cash Paid (${inr(matched.cashPaidAmount || pending)}). Click <strong>Confirm Cash Paid</strong> below to finalize and add to Payment Records.</div>`
+                        : ''))
+                : '';
+
             body.innerHTML = `
                 <div class="ewpw-grid">
-                    <div class="ewpw-stat"><div class="lbl">Agreed Budget</div><div class="val">${agreed > 0 ? inr(agreed) : 'Barter'}</div></div>
+                    <div class="ewpw-stat"><div class="lbl">Agreed Budget</div><div class="val">${contractTotal > 0 ? inr(contractTotal) : 'Barter'}</div></div>
                     <div class="ewpw-stat"><div class="lbl">Paid Amount</div><div class="val" style="color:#166534">${inr(paid)}</div></div>
-                    <div class="ewpw-stat"><div class="lbl">Pending Balance</div><div class="val" style="color:${pending > 0 ? '#b91c1c' : '#166534'}">${inr(pending)}</div></div>
+                    <div class="ewpw-stat"><div class="lbl">Pending Balance</div><div class="val" style="color:${pending > 0 && !isFullyPaid ? '#b91c1c' : '#166534'}">${inr(isFullyPaid ? 0 : pending)}</div></div>
                 </div>
                 <div class="ewpw-card">
-                    <strong>Payment Actions</strong>
-                    <div class="muted" style="font-size:12.5px">Structure: <strong>${esc((r.paymentStructure || 'STANDARD').replaceAll('_', ' '))}</strong> ${state.catDetails.paymentMilestones ? ' · Milestones: ' + esc(state.catDetails.paymentMilestones) : ''}</div>
-                    <div class="muted" style="font-size:12.5px">Payments are only marked completed after actual Razorpay payment confirmation.</div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-                        ${pending > 0 ? `<button type="button" class="button" id="ewpw-razorpay-btn">💳 Pay with Razorpay (${inr(pending)})</button>` : '<span class="ewpw-badge ewpw-badge-Completed">✓ Fully Paid</span>'}
-                        <button type="button" class="button secondary" id="ewpw-open-billing">Open Billing &amp; Payments →</button>
-                    </div>
-                    <div id="ewpw-pay-msg" style="font-size:12.5px;font-weight:700"></div>
+                    <strong>Payment Options (Post-Agreement)</strong>
+                    ${!agreementActive ? `
+                        <div style="padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;">
+                            🔒 Both Professional and Brand must complete &amp; countersign the Agreement before Online Payment (Razorpay) or Cash Paid unlocks.
+                        </div>
+                        <div><button type="button" class="button secondary" id="ewpw-go-agreement">📜 Go to Agreement Tab</button></div>
+                    ` : (isFullyPaid ? `
+                        <div style="padding:10px 12px;border-radius:10px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:13px;font-weight:700;">
+                            ✓ Paid via ${String(matched?.paymentMethodChosen || '').toUpperCase() === 'CASH' ? 'Mutual Cash Paid' : 'Online Payment (Razorpay)'} &amp; Added to Payment Records
+                        </div>
+                        <div><button type="button" class="button secondary" id="ewpw-open-billing">Open Billing &amp; Payment Records →</button></div>
+                    ` : `
+                        <div class="muted" style="font-size:12.5px">Online Payment adds to Payment Records only after Razorpay succeeds (no change if failed). Cash Paid adds to Payment Records once mutually confirmed by both Brand and Professional.</div>
+                        ${cashBannerHtml}
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                            <button type="button" class="button" id="ewpw-razorpay-btn">💳 Online Payment (Razorpay · ${inr(pending)})</button>
+                            ${!(matched?.cashPaidByBrand && !matched?.cashPaidByProfessional)
+                                ? `<button type="button" class="button secondary" id="ewpw-cash-btn" style="${matched?.cashPaidByProfessional ? 'background:#15803d;color:#fff;border-color:#15803d;' : 'border-color:#15803d;color:#15803d;background:#f0fdf4;'}">💵 ${matched?.cashPaidByProfessional ? 'Confirm Cash Paid (Finalize)' : 'Cash Paid'}</button>`
+                                : ''}
+                            <button type="button" class="button secondary" id="ewpw-open-billing">Open Billing &amp; Payments →</button>
+                        </div>
+                        <div id="ewpw-pay-msg" style="font-size:12.5px;font-weight:700"></div>
+                    `)}
                 </div>
                 ${history.length ? `<div class="ewpw-card"><strong>Payment History</strong>
                     ${history.map(h => `<div style="font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid #f1ede7">
-                        <span>✓ <strong>${inr(h.amount)}</strong> ${h.paymentId ? '· ' + esc(h.paymentId) : ''}</span>
+                        <span>✓ <strong>${inr(h.amount)}</strong> (${esc(h.method || 'ONLINE')}) ${h.paymentId ? '· ' + esc(h.paymentId) : ''}</span>
                         <span class="muted">${esc(String(h.paidAt || '').replace('T', ' ').slice(0, 16))}</span>
                     </div>`).join('')}
                 </div>` : ''}`;
 
+            document.getElementById('ewpw-go-agreement')?.addEventListener('click', () => {
+                document.querySelector('[data-ewpw-tab="agreements"]')?.click();
+            });
+
+            document.getElementById('ewpw-cash-btn')?.addEventListener('click', async (ev) => {
+                const btn = ev.currentTarget;
+                const msg = document.getElementById('ewpw-pay-msg');
+                if (!matched) return;
+                const promptMsg = matched.cashPaidByProfessional
+                    ? `Professional already confirmed Cash Paid. Confirm Cash Paid of ${inr(pending)} to finalize and add to Payment Records?`
+                    : `Confirm Cash Paid of ${inr(pending)}? It will be added to Payment Records once the professional also clicks Cash Paid.`;
+                if (!confirm(promptMsg)) return;
+                btn.disabled = true;
+                try {
+                    const updated = await api(`/contracts/${matched.id}/cash-paid`, {
+                        method: 'POST',
+                        body: JSON.stringify({ amount: pending, note: 'Confirmed via Project Workspace' })
+                    });
+                    if (typeof window.loadContracts === 'function') window.loadContracts().catch(() => {});
+                    if (typeof window.loadBrandProPayments === 'function') window.loadBrandProPayments().catch(() => {});
+                    if (typeof window.EWBrandCollaborations?.load === 'function') window.EWBrandCollaborations.load();
+                    if (msg) {
+                        msg.style.color = '#166534';
+                        msg.textContent = updated?.fullyPaid
+                            ? 'Cash Paid mutually confirmed & added to Payment Records!'
+                            : 'Cash Paid marked. Waiting for professional confirmation.';
+                    }
+                    renderTab();
+                } catch (err) {
+                    btn.disabled = false;
+                    if (msg) { msg.style.color = '#b91c1c'; msg.textContent = err.message || 'Could not confirm Cash Paid.'; }
+                }
+            });
+
             document.getElementById('ewpw-razorpay-btn')?.addEventListener('click', async (ev) => {
                 const btn = ev.currentTarget;
                 const msg = document.getElementById('ewpw-pay-msg');
+                if (!matched) return;
                 const amtStr = prompt(`Enter amount (INR) to pay via Razorpay for "${r.campaignTitle || 'Collaboration'}":`, String(pending));
                 if (amtStr === null) return;
                 const amount = Number(amtStr);
-                if (!Number.isFinite(amount) || amount <= 0) {
-                    if (msg) { msg.style.color = '#b91c1c'; msg.textContent = 'Please enter a valid amount greater than ₹0.'; }
+                if (!Number.isFinite(amount) || amount <= 0 || amount > pending) {
+                    if (msg) { msg.style.color = '#b91c1c'; msg.textContent = `Enter a valid amount between ₹1 and ${inr(pending)}.`; }
                     return;
                 }
                 if (!window.EWRazorpay || typeof window.EWRazorpay.checkout !== 'function') {
@@ -489,39 +565,36 @@
                     const rz = await window.EWRazorpay.checkout({
                         amount,
                         currency: 'INR',
-                        receipt: `brand_collab_${r.id}_${Date.now()}`,
-                        description: `Collaboration Payment — ${r.campaignTitle || 'Project'}`,
+                        receipt: `brand_collab_${matched.id}_${Date.now()}`,
+                        description: `Collaboration Payment — ${r.campaignTitle || matched.title || 'Project'}`,
                         buttonEl: btn,
-                        metadata: { moduleType: 'BRAND_COLLABORATION', brandId, requestId: r.id, talentId: r.talentId }
+                        metadata: { moduleType: 'BRAND_PRO_PAYMENT', brandId, contractId: matched.id, requestId: r.id, talentId: r.talentId }
                     });
                     const paymentId = rz?.razorpay_payment_id || rz?.paymentId || '';
-                    if (!paymentId) {
-                        throw new Error('Payment confirmation ID was not returned.');
+                    if (!rz?.verified || !paymentId) {
+                        throw new Error('Razorpay payment was not verified. Status remains unchanged.');
                     }
-                    const newPaid = paid + amount;
-                    state.wf.paidAmount = newPaid;
-                    state.wf.lastRazorpayPaymentId = paymentId;
-                    const fullyPaid = newPaid >= agreed;
-                    state.wf.paymentStatus = fullyPaid ? 'PAID' : 'PARTIALLY_PAID';
-                    if (fullyPaid) {
-                        state.wf.payoutReleased = true;
-                        state.wf.projectStatus = 'COMPLETED';
-                        state.wf.draftStatus = 'APPROVED';
-                        state.wf.draftApproved = true;
-                        items.forEach(d => { d.status = 'Completed'; });
-                        state.wf.deliverableItems = items;
-                    }
-                    state.wf.paymentHistory = [
-                        ...(Array.isArray(state.wf.paymentHistory) ? state.wf.paymentHistory : []),
-                        { amount, paymentId, method: 'RAZORPAY', paidAt: new Date().toISOString() }
-                    ];
-                    await saveWorkflow(fullyPaid ? { status: 'COMPLETED' } : {});
+                    await api(`/contracts/${matched.id}/online-payment-complete`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            razorpayOrderId: rz?.orderId || '',
+                            razorpayPaymentId: paymentId,
+                            paidAmount: amount,
+                            paymentType: amount >= pending ? 'FULL' : 'PARTIAL',
+                            title: `${matched.contractCode || ('CON-' + matched.id)} — ${r.campaignTitle || matched.title || 'Collaboration'}`
+                        })
+                    });
+                    if (typeof window.loadContracts === 'function') window.loadContracts().catch(() => {});
+                    if (typeof window.loadBrandProPayments === 'function') window.loadBrandProPayments().catch(() => {});
+                    if (typeof window.EWBrandCollaborations?.load === 'function') window.EWBrandCollaborations.load();
                     renderTab();
                 } catch (rzErr) {
                     btn.disabled = false;
-                    if (!rzErr?.cancelled && msg) {
+                    if (msg) {
                         msg.style.color = '#b91c1c';
-                        msg.textContent = rzErr.message || 'Razorpay payment failed.';
+                        msg.textContent = rzErr?.cancelled
+                            ? 'Payment cancelled. Agreement & payment status remain unchanged.'
+                            : (rzErr?.message || 'Razorpay payment failed. Agreement & payment status remain unchanged.');
                     }
                 }
             });

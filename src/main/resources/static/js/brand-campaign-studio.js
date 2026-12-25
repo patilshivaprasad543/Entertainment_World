@@ -182,6 +182,13 @@
                     <!-- 1. Campaign Category Badge -->
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                         <span style="${badgeStyle}">✦ Brand Campaign &bull; ${esc(categoryLabel)}</span>
+                        ${(() => {
+                            const tg = String(c.targetGender || 'ALL').toUpperCase();
+                            if (tg === 'FEMALE') return `<span style="${badgeStyle}">♀ Female Only</span>`;
+                            if (tg === 'MALE') return `<span style="${badgeStyle}">♂ Male Only</span>`;
+                            if (tg === 'OTHER') return `<span style="${badgeStyle}">⚧ Other / Non-Binary</span>`;
+                            return '';
+                        })()}
                         ${template === 'spotlight' ? `<span style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#FBBF24;text-transform:uppercase;">★ Featured</span>` : ''}
                     </div>
 
@@ -312,6 +319,14 @@
                                         <option value="Others">Others</option>
                                     </select>
                                 </label>
+                                <label class="field">Target Gender
+                                    <select id="bcs-target-gender">
+                                        <option value="ALL">All Genders</option>
+                                        <option value="FEMALE">Female Only</option>
+                                        <option value="MALE">Male Only</option>
+                                        <option value="OTHER">Other / Non-Binary</option>
+                                    </select>
+                                </label>
                             </div>
                             <input id="bcs-proj-custom" placeholder="Please specify Project Type..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
                             <input id="bcs-pro-custom" placeholder="Please specify Professional Type..." hidden style="padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;">
@@ -388,10 +403,11 @@
                         </div>
                         <button type="button" class="button secondary" data-close-bcs="bcs-applicants-drawer">✕</button>
                     </div>
-                    <div style="display:flex;gap:8px;margin-bottom:14px;">
+                    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
                         <button type="button" class="button bcs-tab-btn" data-tab="ALL">All Applicants</button>
                         <button type="button" class="button secondary bcs-tab-btn" data-tab="SHORTLISTED">Shortlisted</button>
                         <button type="button" class="button secondary bcs-tab-btn" data-tab="HIRED">Hired</button>
+                        <button type="button" class="button secondary bcs-tab-btn" data-tab="DECLINED">Declined</button>
                     </div>
                     <div id="bcs-applicants-list" style="display:flex;flex-direction:column;gap:10px;"></div>
                 </div>
@@ -440,6 +456,7 @@
                 executionMode: mode,
                 executionModeCustom: document.getElementById('bcs-exec-custom')?.value || '',
                 shootType: projType === 'Others' ? (document.getElementById('bcs-proj-custom')?.value || 'Others') : projType,
+                targetGender: document.getElementById('bcs-target-gender')?.value || 'ALL',
                 deliverables: deliv === 'Others' ? (document.getElementById('bcs-deliv-custom')?.value || 'Others') : deliv,
                 budgetPerTalent: Number(document.getElementById('bcs-budget')?.value || 15000),
                 location: showLoc ? (document.getElementById('bcs-location')?.value || 'Bengaluru') : 'Remote',
@@ -486,19 +503,33 @@
         if (!box || !state.activeCampaignId) return;
         try {
             const rows = await api(`/api/v1/brand/campaigns/${state.activeCampaignId}/applicants?tab=${state.activeTab}`);
-            box.innerHTML = rows.length ? rows.map(p => `
+            box.innerHTML = rows.length ? rows.map(p => {
+                const st = String(p.status || '').toUpperCase();
+                let actionsHtml = '';
+                if (st === 'HIRED' || st === 'ACCEPTED') {
+                    actionsHtml = '<span style="color:#047857;font-weight:700;font-size:12.5px;">✓ Hired &amp; Unlocked</span>';
+                } else if (st === 'DECLINED') {
+                    actionsHtml = '<span style="color:#b91c1c;font-weight:700;font-size:12.5px;">✕ Declined</span>';
+                } else {
+                    actionsHtml = `
+                        ${(st === 'APPLIED' || st === 'PENDING' || st === 'SUBMITTED') ? `<button type="button" class="button secondary bcs-shortlist-btn" data-pid="${esc(p.id)}">Shortlist</button>` : ''}
+                        <button type="button" class="button secondary bcs-decline-btn" data-pid="${esc(p.id)}" style="color:#b91c1c;border-color:#fecaca;background:#fef2f2;">Decline</button>
+                        <button type="button" class="button bcs-hire-btn" data-pid="${esc(p.id)}">Hire &amp; Send Contract</button>
+                    `;
+                }
+                return `
                 <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
                     <div>
                         <strong>${esc(p.applicantName)}</strong> <span class="muted" style="font-size:12px;">(${esc(p.applicantRole)} · ${esc(p.status)})</span>
                         <div style="font-size:12.5px;color:#334155;margin-top:3px;">${esc(p.pitchMessage || '')}</div>
                         <div style="font-size:12px;margin-top:4px;">Quote: <strong>${inr(resolveApplicantQuote(p))}</strong> ${p.portfolioUrl ? `· <a href="${esc(p.portfolioUrl)}" target="_blank" style="color:#be123c;">Sample / Portfolio</a>` : ''}</div>
                     </div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        ${p.status === 'APPLIED' ? `<button type="button" class="button secondary bcs-shortlist-btn" data-pid="${esc(p.id)}">Shortlist</button>` : ''}
-                        ${p.status !== 'HIRED' ? `<button type="button" class="button bcs-hire-btn" data-pid="${esc(p.id)}">Hire &amp; Send Contract</button>` : '<span style="color:#047857;font-weight:700;font-size:12.5px;">✓ Hired &amp; Unlocked</span>'}
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        ${actionsHtml}
                     </div>
                 </div>
-            `).join('') : `<div class="empty">No applicants in ${state.activeTab} tab.</div>`;
+            `;
+            }).join('') : `<div class="empty">No applicants in ${state.activeTab} tab.</div>`;
         } catch (err) {
             box.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
         }
@@ -562,6 +593,7 @@
                     requireVideoSubmission: document.getElementById('bcs-req-vid').checked,
                     shootType: projType === 'Others' ? document.getElementById('bcs-proj-custom').value.trim() : projType,
                     professionalTypes: proType === 'Others' ? document.getElementById('bcs-pro-custom').value.trim() : proType,
+                    targetGender: document.getElementById('bcs-target-gender')?.value || 'ALL',
                     deliverables: deliv === 'Others' ? document.getElementById('bcs-deliv-custom').value.trim() : deliv,
                     videoAspectRatio: document.getElementById('bcs-vid-ratio').value.trim(),
                     videoMaxDuration: document.getElementById('bcs-vid-dur').value.trim(),
@@ -611,6 +643,7 @@
                 if (document.getElementById('bcs-location')) document.getElementById('bcs-location').value = c.location || c.shootCity || '';
                 if (document.getElementById('bcs-start')) document.getElementById('bcs-start').value = c.startDate || '';
                 if (document.getElementById('bcs-end')) document.getElementById('bcs-end').value = c.endDate || '';
+                if (document.getElementById('bcs-target-gender')) document.getElementById('bcs-target-gender').value = String(c.targetGender || 'ALL').toUpperCase();
                 if (document.getElementById('bcs-vid-brief')) document.getElementById('bcs-vid-brief').value = c.videoScriptBrief || c.brief || '';
                 const modal = document.getElementById('bcs-create-modal');
                 const h2 = modal?.querySelector('h2');
@@ -654,16 +687,50 @@
         }
         const shortlistBtn = e.target.closest('.bcs-shortlist-btn');
         if (shortlistBtn) {
-            await api(`/api/v1/brand/campaigns/pitches/${shortlistBtn.dataset.pid}/shortlist`, { method: 'POST' });
-            showToast('Creator shortlisted!');
-            await loadApplicants();
+            shortlistBtn.disabled = true;
+            try {
+                await api(`/api/v1/brand/campaigns/pitches/${shortlistBtn.dataset.pid}/shortlist`, { method: 'POST' });
+                showToast('Creator shortlisted & synced to Promo Post Requests!');
+                const bid = window.ewBrandPortal?.getBrandId?.();
+                if (bid) window.EW_BRAND_PROMO_POST_REQUESTS?.load?.(bid);
+                await loadApplicants();
+            } catch (err) {
+                showToast(err.message, true);
+                shortlistBtn.disabled = false;
+            }
+            return;
+        }
+        const declineBtn = e.target.closest('.bcs-decline-btn');
+        if (declineBtn) {
+            declineBtn.disabled = true;
+            try {
+                await api(`/api/v1/brand/campaigns/pitches/${declineBtn.dataset.pid}/decline`, { method: 'POST' });
+                showToast('Applicant declined & synced.');
+                const bid = window.ewBrandPortal?.getBrandId?.();
+                if (bid) window.EW_BRAND_PROMO_POST_REQUESTS?.load?.(bid);
+                await loadApplicants();
+            } catch (err) {
+                showToast(err.message, true);
+                declineBtn.disabled = false;
+            }
             return;
         }
         const hireBtn = e.target.closest('.bcs-hire-btn');
         if (hireBtn) {
-            const res = await api(`/api/v1/brand/campaigns/pitches/${hireBtn.dataset.pid}/hire`, { method: 'POST' });
-            showToast(`Hired ${res.applicantName}! Contract & ${res.logisticsTriggered ? 'Logistics & Seeding' : 'shoot coordinates'} unlocked.`);
-            await loadApplicants();
+            hireBtn.disabled = true;
+            try {
+                const res = await api(`/api/v1/brand/campaigns/pitches/${hireBtn.dataset.pid}/hire`, { method: 'POST' });
+                const codeTxt = res.contractCode ? ` (${res.contractCode})` : '';
+                const promoTxt = res.promotionRequestCode ? ` Promotion ${res.promotionRequestCode} started.` : '';
+                showToast(`Hired ${res.applicantName}! Agreement${codeTxt} sent.${promoTxt} Complete mutual signing in Contracts to proceed to Online (Razorpay) or Cash Paid.`);
+                if (typeof window.loadContracts === 'function') window.loadContracts().catch(() => {});
+                const bid = window.ewBrandPortal?.getBrandId?.();
+                if (bid) window.EW_BRAND_PROMO_POST_REQUESTS?.load?.(bid);
+                await loadApplicants();
+            } catch (err) {
+                showToast(err.message, true);
+                hireBtn.disabled = false;
+            }
         }
     });
 
@@ -753,6 +820,7 @@
                 executionModeCustom: document.getElementById('cp-exec-custom')?.value || '',
                 shootType: projType === 'Others' ? (document.getElementById('cp-proj-custom')?.value || 'Others') : projType,
                 professionalTypes: proType === 'Others' ? (document.getElementById('cp-pro-custom')?.value || 'Creators') : proType,
+                targetGender: document.getElementById('cp-target-gender')?.value || 'ALL',
                 deliverables: delivVal || 'Reels, Stories, Photos, Videos',
                 budgetPerTalent: budgetVal,
                 location: showLoc ? (locVal || 'On-site') : (locVal || 'Remote'),
@@ -843,7 +911,7 @@
     ['cp-title', 'cp-proj-type', 'cp-proj-custom', 'cp-exec-mode', 'cp-exec-custom',
      'cp-inc-loc', 'cp-req-vid', 'cp-bg-attach', 'cp-overlay', 'cp-pro-type', 'cp-pro-custom',
      'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables',
-     'cp-text-theme', 'cp-bg-pos'].forEach(id => {
+     'cp-text-theme', 'cp-bg-pos', 'cp-target-gender'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', syncMainCampaignFormPreview);
         document.getElementById(id)?.addEventListener('change', syncMainCampaignFormPreview);
     });

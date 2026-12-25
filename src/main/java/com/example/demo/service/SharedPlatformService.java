@@ -70,6 +70,9 @@ public class SharedPlatformService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ProductionHouseRepository productionHouseRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserDashboardFlowService userDashboardFlowService;
+
     public SharedPlatformService(
             VendorNotificationRepository notificationRepository,
             ChatMessageRepository chatMessageRepository,
@@ -201,6 +204,7 @@ public class SharedPlatformService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.NetworkConnectionRepository networkConnectionRepository;
 
+    @Transactional(readOnly = true)
     public Set<Long> resolveWorkflowConnectedPartnerIds(UserAccount me) {
         Set<Long> ids = new LinkedHashSet<>();
         if (me == null || me.getId() == null) {
@@ -263,30 +267,29 @@ public class SharedPlatformService {
         if (me.getRole() == UserRole.EVENT_MANAGEMENT) {
             productionCoordinationRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(me.getId())
                     .forEach(r -> {
-                        if (r.getProductionHouse() != null) {
-                            addPartnerId(ids, me, r.getProductionHouse().getUserAccount());
-                        } else if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
-                            userAccountRepository.findByEmailAndRole(r.getCompany().getCompanyEmail(), UserRole.CASTING)
-                                    .ifPresent(cu -> addPartnerId(ids, me, cu));
+                        try {
+                            if (r.getProductionHouse() != null) {
+                                addPartnerId(ids, me, r.getProductionHouse().getUserAccount());
+                            } else if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
+                                userAccountRepository.findByEmailAndRole(r.getCompany().getCompanyEmail(), UserRole.CASTING)
+                                        .ifPresent(cu -> addPartnerId(ids, me, cu));
+                            }
+                        } catch (Exception ignored) {
+                            // Ignore orphaned/detached lazy proxy references so chat stays available
                         }
                     });
         }
 
-        // Users / Audience Event Pass Bookings & Manager Enquiries (User <-> Event Organizer)
+        // Users / Audience Manager Enquiries (User <-> Event Organizer)
         if (me.getRole() == UserRole.USER) {
             userAudienceBookingRepository.findByUserAccountOrderByIdDesc(me).forEach(b -> {
-                if ("EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && b.getTargetId() != null) {
-                    eventRepository.findById(b.getTargetId()).ifPresent(ev -> addPartnerId(ids, me, ev.getOrganizer()));
-                } else if ("MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && b.getTargetId() != null) {
+                if ("MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && b.getTargetId() != null) {
                     addPartnerId(ids, me, b.getTargetId());
                 }
             });
         } else if (me.getRole() == UserRole.EVENT_MANAGEMENT) {
-            Set<Long> myEventIds = eventRepository.findByOrganizerOrderByIdDesc(me).stream()
-                    .map(Event::getId).collect(java.util.stream.Collectors.toSet());
             userAudienceBookingRepository.findAll().stream()
-                    .filter(b -> ("EVENT_PASS".equalsIgnoreCase(b.getBookingType()) && b.getTargetId() != null && myEventIds.contains(b.getTargetId()))
-                            || ("MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && me.getId().equals(b.getTargetId())))
+                    .filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType()) && me.getId().equals(b.getTargetId()))
                     .forEach(b -> addPartnerId(ids, me, b.getUserAccount()));
         }
 
@@ -367,6 +370,7 @@ public class SharedPlatformService {
         return !((meCasting && otherBlockedForCasting) || (otherCasting && meBlockedForCasting));
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listMessagingContacts(UserAccount me, String roleFilter, String q) {
         Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
         if (connectedIds.isEmpty()) {
@@ -399,6 +403,7 @@ public class SharedPlatformService {
                 }).toList();
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> getUnreadMessageCount(UserAccount me) {
         Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
         long count = chatMessageRepository.findByRecipientAndReadFlagFalse(me).stream()
@@ -407,6 +412,7 @@ public class SharedPlatformService {
         return Map.of("unreadCount", count);
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listConversations(UserAccount me) {
         Set<Long> connectedIds = resolveWorkflowConnectedPartnerIds(me);
         if (connectedIds.isEmpty()) {
@@ -869,6 +875,9 @@ public class SharedPlatformService {
         }
         t.setUpdatedAt(LocalDateTime.now());
         SupportTicket saved = supportTicketRepository.save(t);
+        if (actor.getRole() != UserRole.ADMIN && userDashboardFlowService != null) {
+            userDashboardFlowService.notifyAdminsOfSupportReply(saved, actor, msg);
+        }
         auditLogService.record(actor, "SUPPORT_TICKET_REPLY", MODULE, saved.getId(), saved.getStatus(), saved.getStatus(),
                 actor.getFullName() + " replied to ticket #" + saved.getId());
         return toTicketMap(saved, true);

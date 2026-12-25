@@ -998,10 +998,41 @@ public class FaceRequestExtendedService {
         m.put("characterBriefSnapshot", i.getCharacterBriefSnapshot());
         m.put("status", i.getStatus());
         m.put("declineReason", i.getDeclineReason());
-        m.put("selfTapeVideoUrl", i.getSelfTapeVideoUrl());
+        Audition linkedAu = i.getAuditionId() != null ? auditionRepo.findById(i.getAuditionId()).orElse(null) : null;
+        ShortlistedProfile sp = shortlistRepo.findFirstByCharacterIdAndArtistId(i.getCharacter().getId(), a.getId()).orElse(null);
+        String applicationStatus = "";
+        if (sp != null) {
+            String phDec = upper(sp.getPhDecision());
+            String bkSt = upper(sp.getBookingStatus());
+            if ("CONFIRMED".equals(bkSt) || "OFFER_ACCEPTED".equals(bkSt) || "ADVANCE_PAID".equals(bkSt) || "SELECTED".equals(phDec)) {
+                applicationStatus = "SELECTED";
+            } else if ("REJECTED".equals(phDec)) {
+                applicationStatus = "REJECTED";
+            } else {
+                applicationStatus = "SHORTLISTED";
+            }
+        } else if (linkedAu != null && "COMPLETED".equalsIgnoreCase(linkedAu.getStatus())) {
+            applicationStatus = "AUDITION_COMPLETED";
+        }
+        String effectiveTapeUrl = notBlank(i.getSelfTapeVideoUrl())
+                ? i.getSelfTapeVideoUrl()
+                : (linkedAu != null && notBlank(linkedAu.getSelfTapeVideoUrl()) ? linkedAu.getSelfTapeVideoUrl() : null);
+        LocalDateTime updatedAt = i.getUpdatedAt();
+        if (linkedAu != null && linkedAu.getUpdatedAt() != null && (updatedAt == null || linkedAu.getUpdatedAt().isAfter(updatedAt))) {
+            updatedAt = linkedAu.getUpdatedAt();
+        }
+        if (i.getRespondedAt() != null && (updatedAt == null || i.getRespondedAt().isAfter(updatedAt))) {
+            updatedAt = i.getRespondedAt();
+        }
+        m.put("selfTapeVideoUrl", effectiveTapeUrl);
         m.put("auditionId", i.getAuditionId());
+        m.put("auditionStatus", linkedAu != null ? linkedAu.getStatus() : null);
+        m.put("rating", linkedAu != null ? linkedAu.getRating() : null);
+        m.put("feedback", linkedAu != null ? linkedAu.getNotes() : null);
+        m.put("applicationStatus", applicationStatus);
         m.put("respondedAt", i.getRespondedAt() != null ? i.getRespondedAt().toString() : null);
         m.put("createdAt", i.getCreatedAt() != null ? i.getCreatedAt().toString() : null);
+        m.put("updatedAt", updatedAt != null ? updatedAt.toString() : null);
         return m;
     }
 

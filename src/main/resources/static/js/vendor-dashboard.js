@@ -1714,6 +1714,11 @@
                 badge.textContent = String(unread);
                 badge.hidden = unread === 0;
             }
+            const hdrBadge = document.getElementById('vendor-header-notif-count');
+            if (hdrBadge) {
+                hdrBadge.textContent = String(unread);
+                hdrBadge.classList.toggle('has-unread', unread > 0);
+            }
             if (!items.length) { if (el) el.innerHTML = '<p class="brand-subtitle">No notifications yet.</p>'; return; }
             if (el) {
                 el.innerHTML = items.map((n) => `

@@ -53,6 +53,9 @@ public class BrandOffersController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.UserAccountRepository userAccountRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -618,6 +621,9 @@ public class BrandOffersController {
                 + ".");
         note.setRead(false);
         notificationRepo.save(note);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyBrandOfferClaim(offer, user, actionType);
+        }
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", true);
@@ -712,7 +718,9 @@ public class BrandOffersController {
     private void notifyProfessionalsOfOffer(BrandOffer offer) {
         if (vendorNotificationRepo == null || userAccountRepo == null || offer == null) return;
         String aud = firstNonBlank(offer.getAudienceType(), "ALL").toUpperCase(Locale.ROOT);
-        if (!Set.of("PROFESSIONALS", "ALL").contains(aud)) return;
+        boolean includePros = Set.of("PROFESSIONALS", "ALL", "PUBLIC").contains(aud);
+        boolean includeUsers = Set.of("ALL", "PUBLIC", "USERS", "USER").contains(aud);
+        if (!includePros && !includeUsers) return;
         if (!isCurrentlyVisible(offer)) return;
 
         String title = "New Brand Offer & Deal";
@@ -725,7 +733,9 @@ public class BrandOffersController {
 
         try {
             List<UserAccount> recipients = userAccountRepo.findAll().stream()
-                    .filter(u -> u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER)
+                    .filter(u -> !u.isSuspended())
+                    .filter(u -> (includePros && (u.getRole() == UserRole.ACTOR || u.getRole() == UserRole.INFLUENCER))
+                            || (includeUsers && u.getRole() == UserRole.USER))
                     .toList();
             List<com.example.demo.model.VendorNotification> notes = new ArrayList<>();
             for (UserAccount u : recipients) {
@@ -769,6 +779,7 @@ public class BrandOffersController {
             if (!"ALL".equals(aud) && !aud.equals(requestedAudience)) return false;
         }
         if ("ALL".equals(aud) || "PUBLIC".equals(aud)) return true;
+        if ("USERS".equals(aud) || "USER".equals(aud)) return "USER".equals(userRole);
         if ("PROFESSIONALS".equals(aud)) return Set.of("ACTOR", "INFLUENCER", "PROFESSIONAL").contains(userRole);
         if ("EVENTS".equals(aud)) return "EVENT_MANAGEMENT".equals(userRole);
         if ("VENDORS".equals(aud)) return "VENDOR".equals(userRole);

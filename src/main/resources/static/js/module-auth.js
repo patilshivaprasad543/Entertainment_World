@@ -826,15 +826,15 @@
             ]
         },
         {
-            tag: 'STEP 02 • LIVE EVENT PASSES',
+            tag: 'STEP 02 • LIVE EVENTS & PREMIERES',
             imageUrl: '/images/tour/tour-step2.jpg',
-            title: 'Book Event Passes & Premieres',
-            subtitle: 'Reserve tickets for award nights, film festivals, concerts, and exclusive fan meetups in seconds.',
-            narration: 'Step two: Book live event passes and premieres. Reserve tickets for award nights, film festivals, concerts, and exclusive fan meetups in seconds.',
+            title: 'Discover Live Events & Premieres',
+            subtitle: 'Explore award nights, film festivals, concerts, and exclusive fan meetups and connect with verified organizers.',
+            narration: 'Step two: Discover live events and premieres. Explore award nights, film festivals, concerts, and exclusive fan meetups with verified organizers.',
             cards: [
-                { label: 'Event Passes', desc: 'Festivals & award nights' },
-                { label: 'Instant Booking', desc: 'Fast ticket checkout' },
-                { label: 'Pass Wallet', desc: 'All passes in one place' }
+                { label: 'Live Events', desc: 'Festivals & award nights' },
+                { label: 'Enquiries', desc: 'Connect with organizers' },
+                { label: 'Event Updates', desc: 'All details in one place' }
             ]
         },
         {
@@ -901,14 +901,14 @@
             ]
         },
         {
-            tag: 'STEP 04 • PASSES & LIVE ANALYTICS',
+            tag: 'STEP 04 • ANALYTICS & ATTENDANCE',
             imageUrl: '/images/tour/tour-step4.jpg',
-            title: 'Track Event Passes & Attendance',
-            subtitle: 'Monitor ticket sales, VIP pass allocations, and audience engagement across all your upcoming productions.',
-            narration: 'Step four: Track event passes and attendance. Monitor ticket sales, VIP pass allocations, and audience engagement across all your productions.',
+            title: 'Track Events & Attendance',
+            subtitle: 'Monitor event schedules, attendance updates, and audience engagement across all your upcoming productions.',
+            narration: 'Step four: Track events and attendance. Monitor event schedules, attendance updates, and audience engagement across all your productions.',
             cards: [
-                { label: 'Pass Management', desc: 'VIP & general admission' },
-                { label: 'Live Metrics', desc: 'Attendance & conversions' },
+                { label: 'Event Tracking', desc: 'Live show management' },
+                { label: 'Live Metrics', desc: 'Attendance & engagement' },
                 { label: 'Team Alerts', desc: 'Instant status updates' }
             ]
         }

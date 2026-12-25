@@ -68,6 +68,25 @@ public class BrandProfessionalContractService {
     @Autowired(required = false)
     private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
 
+    @Autowired(required = false)
+    private com.example.demo.service.PlatformPaymentService platformPaymentService;
+
+    @Autowired(required = false)
+    private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.repository.RazorpayPaymentTransactionRepository razorpayTransactionRepo;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.HireRequestRepository hireRequestRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.repository.BrandPromotionRequestRepository brandPromotionRequestRepo;
+
+    @Autowired(required = false)
+    @Lazy
+    private CampaignPromotionSyncService campaignPromotionSyncService;
+
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
 
@@ -229,26 +248,276 @@ public class BrandProfessionalContractService {
 
     @Transactional
     public Long ensureContractForAcceptedInvitation(com.talentplatform.brand.model.HireRequest hire) {
-        if (hire == null || !Boolean.TRUE.equals(hire.isContractRequired())) return null;
+        if (hire == null) return null;
         if (hire.getContractId() != null) return hire.getContractId();
         if (hire.getBrandId() == null || hire.getTalentId() == null) return null;
+
+        String invMarker = "Invitation #" + hire.getId();
+        String expectedTitle = hire.getProjectName() + " — Collaboration Agreement";
+        List<BrandProfessionalContract> existingList = contractRepo.findByBrandIdOrderByUpdatedAtDesc(hire.getBrandId());
+        for (BrandProfessionalContract existing : existingList) {
+            if (STATUS_CANCELLED.equalsIgnoreCase(existing.getStatus())) continue;
+            if (!Objects.equals(hire.getTalentId(), existing.getTalentId())) continue;
+            if (expectedTitle.equalsIgnoreCase(safe(existing.getTitle()).trim())
+                    || safe(existing.getScopeOfWork()).contains(invMarker)) {
+                return existing.getId();
+            }
+        }
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("partyType", "PROFESSIONAL");
         body.put("talentId", hire.getTalentId());
-        body.put("title", hire.getProjectName() + " — Collaboration Agreement");
+        body.put("title", expectedTitle);
         body.put("templateType", "BRAND_COLLABORATION");
         body.put("scopeOfWork", hire.getMessage() != null && !hire.getMessage().isBlank()
-                ? hire.getMessage()
-                : "Collaboration scope and deliverables as agreed in Invitation #" + hire.getId());
+                ? (invMarker + " — " + hire.getMessage())
+                : "Collaboration scope and deliverables as agreed in " + invMarker);
         body.put("deliverables", hire.getDeliverables() != null ? hire.getDeliverables() : "");
         body.put("paymentAmount", hire.getAgreedBudget());
-        body.put("paymentMilestones", hire.getPaymentTerms() != null ? hire.getPaymentTerms() : "ESCROW_MILESTONE");
+        body.put("paymentMilestones", hire.getPaymentTerms() != null ? hire.getPaymentTerms() : "ONLINE_RAZORPAY_OR_CASH");
         body.put("requiresPhysicalShipment", hire.isRequiresPhysicalShipment());
         Map<String, Object> created = createOrSave(hire.getBrandId(), body, true);
         Object idObj = created.get("id");
         if (idObj instanceof Number n) return n.longValue();
         return idObj != null ? Long.valueOf(String.valueOf(idObj)) : null;
+    }
+
+    @Transactional
+    public Map<String, Object> ensureContractForAcceptedPromotion(com.example.demo.model.BrandPromotionRequest promo) {
+        if (promo == null || promo.getBrandId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand promotion request is required.");
+        }
+        BrandProfile brand = brandRepo.findById(promo.getBrandId()).orElse(null);
+        UserAccount proUser = (promo.getInfluencerId() != null && promo.getInfluencerId() > 0)
+                ? userRepo.findById(promo.getInfluencerId()).orElse(null)
+                : null;
+        TalentProfile talent = promo.getTalentProfileId() != null
+                ? talentRepo.findById(promo.getTalentProfileId()).orElse(null)
+                : null;
+        if (talent == null && proUser != null && proUser.getEmail() != null) {
+            talent = talentRepo.findByAccountEmailIgnoreCase(proUser.getEmail()).orElse(null);
+        }
+        if (proUser == null && talent != null && talent.getAccountEmail() != null) {
+            proUser = resolveUserByEmail(talent.getAccountEmail()).orElse(null);
+        }
+
+        String proEmail = firstNonBlank(proUser != null ? proUser.getEmail() : null, talent != null ? talent.getAccountEmail() : null);
+        String proName = firstNonBlank(
+                talent != null ? talent.getFullName() : null,
+                proUser != null ? proUser.getFullName() : null,
+                proEmail,
+                "Professional"
+        );
+        Long proUserId = proUser != null ? proUser.getId() : (promo.getInfluencerId() != null && promo.getInfluencerId() > 0 ? promo.getInfluencerId() : null);
+        Long talentId = talent != null ? talent.getId() : (proUserId != null ? proUserId : 0L);
+
+        String titleBase = firstNonBlank(promo.getCampaignTitle(), "Brand Promotion");
+        String expectedTitle = titleBase + " — Promotion Agreement";
+        String promoMarker = promo.getRequestCode() != null && !promo.getRequestCode().isBlank()
+                ? promo.getRequestCode().trim()
+                : ("BPR-" + promo.getId());
+
+        List<BrandProfessionalContract> existingList = contractRepo.findByBrandIdOrderByUpdatedAtDesc(promo.getBrandId());
+        for (BrandProfessionalContract existing : existingList) {
+            if (STATUS_CANCELLED.equalsIgnoreCase(existing.getStatus())) continue;
+            boolean sameUser = (proUserId != null && Objects.equals(proUserId, existing.getProfessionalUserId()))
+                    || (!proEmail.isBlank() && existing.getProfessionalEmail() != null
+                        && proEmail.equalsIgnoreCase(existing.getProfessionalEmail().trim()));
+            if (!sameUser) continue;
+            if (expectedTitle.equalsIgnoreCase(safe(existing.getTitle()).trim())
+                    || safe(existing.getScopeOfWork()).contains(promoMarker)) {
+                return toDto(existing);
+            }
+        }
+
+        BigDecimal agreed = promo.getOfferAmount() != null ? promo.getOfferAmount() : BigDecimal.ZERO;
+        LocalDate start = LocalDate.now();
+        LocalDate end = promo.getContractExpiryDate() != null && !promo.getContractExpiryDate().isBefore(start)
+                ? promo.getContractExpiryDate()
+                : start.plusDays(30);
+
+        StringBuilder scope = new StringBuilder();
+        scope.append(promoMarker).append(" — ").append(titleBase);
+        if (promo.getCustomBrief() != null && !promo.getCustomBrief().isBlank()) {
+            scope.append("\n").append(promo.getCustomBrief().trim());
+        }
+        if (promo.getMandatoryHashtags() != null && !promo.getMandatoryHashtags().isBlank()) {
+            scope.append("\nMandatory Hashtags: ").append(promo.getMandatoryHashtags().trim());
+        }
+
+        BrandProfessionalContract c = new BrandProfessionalContract();
+        c.setBrandId(promo.getBrandId());
+        c.setBrandName(firstNonBlank(brand != null ? brand.getBrandName() : null, "Brand Partner"));
+        c.setPartyType("PROFESSIONAL");
+        c.setContractType("PROFESSIONAL");
+        c.setTemplateType("BRAND_PROMOTION");
+        c.setTalentId(talentId);
+        c.setRecipientId(String.valueOf(talentId));
+        c.setRecipientName(proName);
+        c.setProfessionalName(proName);
+        c.setProfessionalEmail(proEmail.isBlank() ? null : proEmail);
+        c.setProfessionalUserId(proUserId);
+        c.setTitle(expectedTitle.length() > 220 ? expectedTitle.substring(0, 220) : expectedTitle);
+        c.setScopeOfWork(scope.toString());
+        c.setDeliverables(firstNonBlank(promo.getDeliverables(), "Promotional deliverables as agreed"));
+        c.setPaymentAmount(agreed);
+        c.setPaymentMilestones("Online (Razorpay) or Mutual Cash Paid after agreement execution");
+        c.setStartDate(start);
+        c.setEndDate(end);
+        c.setRenewalOption("OPTIONAL");
+        c.setLegalTerms("1. Creator/Professional agrees to deliver the agreed promotional assets on schedule.\n"
+                + "2. Brand retains agreed campaign promotional usage rights.\n"
+                + "3. Compensation is settled via Online Payment (Razorpay) or mutually confirmed Cash Paid after agreement.");
+        c.setTerminationTerms("Either party may request changes prior to signature or settle pro-rata for completed milestones.");
+        c.setStatus(STATUS_PENDING_SIGNATURE);
+        appendActivity(c, "SENT_TO_PROFESSIONAL", c.getBrandName(),
+                "Mutually accepted promotion (" + promoMarker + ") — agreement generated and sent for e-signature.");
+
+        BrandProfessionalContract saved = contractRepo.save(c);
+        if (saved.getContractCode() == null || saved.getContractCode().isBlank()) {
+            saved.setContractCode(String.format("EW-CON-%04d", saved.getId()));
+            saved = contractRepo.save(saved);
+        }
+        notifyProfessional(saved, "New Agreement Ready for Signature",
+                saved.getBrandName() + " and you mutually accepted \"" + titleBase + "\". Review and e-sign agreement "
+                        + saved.getContractCode() + ".",
+                "CONTRACT_SENT");
+        notifyBrand(saved, "CONTRACT_CREATED",
+                "Agreement " + saved.getContractCode() + " generated for \"" + titleBase + "\" with " + proName + ". Awaiting e-signature.");
+        syncContractAvailability(saved);
+        return toDto(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> ensureContractForAcceptedPitch(
+            com.talentplatform.brand.model.BrandCampaignPitch pitch,
+            com.talentplatform.brand.model.Campaign campaign,
+            UserAccount brandUser
+    ) {
+        if (pitch == null || pitch.getBrandId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pitch and brand are required.");
+        }
+        BrandProfile brand = brandRepo.findById(pitch.getBrandId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand workspace not found."));
+        UserAccount applicant = pitch.getApplicantUserId() != null
+                ? userRepo.findById(pitch.getApplicantUserId()).orElse(null)
+                : null;
+        if (applicant == null && pitch.getApplicantEmail() != null && !pitch.getApplicantEmail().isBlank()) {
+            applicant = resolveUserByEmail(pitch.getApplicantEmail()).orElse(null);
+        }
+
+        String applicantEmail = firstNonBlank(
+                applicant != null ? applicant.getEmail() : null,
+                pitch.getApplicantEmail()
+        );
+        String applicantName = firstNonBlank(
+                pitch.getApplicantName(),
+                applicant != null ? applicant.getFullName() : null,
+                applicantEmail,
+                "Professional"
+        );
+        Long applicantUserId = applicant != null ? applicant.getId() : pitch.getApplicantUserId();
+        TalentProfile talent = !applicantEmail.isBlank()
+                ? talentRepo.findByAccountEmailIgnoreCase(applicantEmail).orElse(null)
+                : null;
+        Long talentId = talent != null ? talent.getId() : (applicantUserId != null ? applicantUserId : 0L);
+
+        String campaignTitle = firstNonBlank(
+                campaign != null ? campaign.getTitle() : null,
+                pitch.getCampaignTitle(),
+                "Brand Campaign Collaboration"
+        );
+        String expectedTitle = campaignTitle + " — Collaboration Agreement";
+        String campaignMarker = campaign != null && campaign.getId() != null
+                ? "Campaign #" + campaign.getId()
+                : (pitch.getCampaignId() != null ? "Campaign #" + pitch.getCampaignId() : "");
+
+        List<BrandProfessionalContract> existingList = contractRepo.findByBrandIdOrderByUpdatedAtDesc(pitch.getBrandId());
+        for (BrandProfessionalContract existing : existingList) {
+            if (STATUS_CANCELLED.equalsIgnoreCase(existing.getStatus())) continue;
+            boolean sameUser = (applicantUserId != null && Objects.equals(applicantUserId, existing.getProfessionalUserId()))
+                    || (!applicantEmail.isBlank() && existing.getProfessionalEmail() != null
+                        && applicantEmail.equalsIgnoreCase(existing.getProfessionalEmail().trim()));
+            if (!sameUser) continue;
+            boolean sameCampaign = expectedTitle.equalsIgnoreCase(safe(existing.getTitle()).trim())
+                    || (!campaignMarker.isEmpty() && safe(existing.getScopeOfWork()).contains(campaignMarker));
+            if (sameCampaign) {
+                return toDto(existing);
+            }
+        }
+
+        BigDecimal agreed = pitch.getQuoteInr() != null && pitch.getQuoteInr().compareTo(BigDecimal.ZERO) > 0
+                ? pitch.getQuoteInr()
+                : (campaign != null && campaign.getBudgetPerTalent() != null ? campaign.getBudgetPerTalent() : BigDecimal.ZERO);
+
+        LocalDate start = safeParseLocalDate(campaign != null ? campaign.getStartDate() : null);
+        if (start == null) start = LocalDate.now();
+        LocalDate end = safeParseLocalDate(campaign != null ? campaign.getEndDate() : null);
+        if (end == null || end.isBefore(start)) end = start.plusDays(30);
+
+        StringBuilder scope = new StringBuilder();
+        if (!campaignMarker.isEmpty()) scope.append(campaignMarker).append(" — ");
+        scope.append(campaignTitle);
+        if (campaign != null && campaign.getBrief() != null && !campaign.getBrief().isBlank()) {
+            scope.append("\n").append(campaign.getBrief().trim());
+        }
+        if (pitch.getPitchMessage() != null && !pitch.getPitchMessage().isBlank()) {
+            scope.append("\nApplicant Pitch: ").append(pitch.getPitchMessage().trim());
+        }
+
+        BrandProfessionalContract c = new BrandProfessionalContract();
+        c.setBrandId(pitch.getBrandId());
+        c.setBrandName(firstNonBlank(brand.getBrandName(), brandUser != null ? brandUser.getOrganizationName() : null, "Brand Partner"));
+        c.setPartyType("PROFESSIONAL");
+        c.setContractType("PROFESSIONAL");
+        c.setTemplateType("BRAND_COLLABORATION");
+        c.setTalentId(talentId);
+        c.setRecipientId(String.valueOf(talentId));
+        c.setRecipientName(applicantName);
+        c.setProfessionalName(applicantName);
+        c.setProfessionalEmail(applicantEmail.isBlank() ? null : applicantEmail);
+        c.setProfessionalUserId(applicantUserId);
+        c.setTitle(expectedTitle.length() > 220 ? expectedTitle.substring(0, 220) : expectedTitle);
+        c.setScopeOfWork(scope.toString());
+        c.setDeliverables(firstNonBlank(campaign != null ? campaign.getDeliverables() : null, "Campaign deliverables as agreed"));
+        c.setPaymentAmount(agreed);
+        c.setPaymentMilestones("Escrow / Razorpay settlement upon signed agreement and deliverable completion");
+        c.setStartDate(start);
+        c.setEndDate(end);
+        c.setRenewalOption("OPTIONAL");
+        c.setLegalTerms("1. Creator/Professional agrees to deliver the agreed promotional assets on schedule.\n"
+                + "2. Brand retains agreed campaign promotional usage rights.\n"
+                + "3. Compensation is settled per Entertainment World escrow/payment terms.");
+        c.setTerminationTerms("Either party may request changes prior to signature or settle pro-rata for completed milestones.");
+        c.setRequiresPhysicalShipment(campaign != null && campaign.isProductShippingRequired());
+        c.setStatus(STATUS_PENDING_SIGNATURE);
+        appendActivity(c, "SENT_TO_PROFESSIONAL", c.getBrandName(),
+                "Accepted campaign application and sent agreement to " + applicantName + " for e-signature.");
+
+        BrandProfessionalContract saved = contractRepo.save(c);
+        if (saved.getContractCode() == null || saved.getContractCode().isBlank()) {
+            saved.setContractCode(String.format("EW-CON-%04d", saved.getId()));
+            saved = contractRepo.save(saved);
+        }
+        notifyProfessional(saved, "New Agreement Ready for Signature",
+                saved.getBrandName() + " accepted your application for \"" + campaignTitle + "\" and sent agreement "
+                        + saved.getContractCode() + " for your e-signature.",
+                "CONTRACT_SENT");
+        if (saved.isRequiresPhysicalShipment() && shipmentService != null) {
+            shipmentService.ensureForContract(saved);
+        }
+        syncContractAvailability(saved);
+        return toDto(saved);
+    }
+
+    private static LocalDate safeParseLocalDate(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            String trimmed = raw.trim();
+            return LocalDate.parse(trimmed.length() > 10 ? trimmed.substring(0, 10) : trimmed);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @Transactional
@@ -341,10 +610,501 @@ public class BrandProfessionalContractService {
         BrandProfessionalContract saved = contractRepo.save(c);
 
         notifyProfessional(saved, "Contract Active & Countersigned",
-                saved.getBrandName() + " countersigned \"" + saved.getTitle() + "\". Status is now Active.",
+                saved.getBrandName() + " countersigned \"" + saved.getTitle() + "\". Agreement is now Active — proceed to Online Payment (Razorpay) or Mutual Cash Paid.",
                 "CONTRACT_ACTIVE");
         syncContractAvailability(saved);
         return toDto(saved);
+    }
+
+    // ==================== POST-AGREEMENT PAYMENT WORKFLOW (ONLINE RAZORPAY & MUTUAL CASH PAID) ====================
+
+    @Transactional
+    public Map<String, Object> confirmCashPaidByBrand(
+            Long brandId,
+            Long contractId,
+            UserAccount brandUser,
+            BigDecimal amountOverride,
+            String note
+    ) {
+        BrandProfessionalContract c = requireBrandContract(brandId, contractId);
+        validateAgreementReadyForPayment(c);
+        BigDecimal total = nonNullAmt(c.getPaymentAmount());
+        BigDecimal paidSoFar = computeContractPaidAmount(c);
+        BigDecimal remaining = total.subtract(paidSoFar).max(BigDecimal.ZERO);
+        if (total.compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This agreement is already fully paid.");
+        }
+        BigDecimal cashAmt = (amountOverride != null && amountOverride.compareTo(BigDecimal.ZERO) > 0)
+                ? amountOverride
+                : (remaining.compareTo(BigDecimal.ZERO) > 0 ? remaining : total);
+        if (total.compareTo(BigDecimal.ZERO) > 0 && cashAmt.compareTo(remaining) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Cash amount (₹" + cashAmt + ") exceeds remaining balance (₹" + remaining + ").");
+        }
+
+        c.setPaymentMethodChosen("CASH");
+        c.setCashPaidByBrand(true);
+        c.setCashPaidByBrandAt(LocalDateTime.now());
+        if (c.getCashPaidAmount() == null || c.getCashPaidAmount().compareTo(BigDecimal.ZERO) <= 0
+                || !c.isCashPaidByProfessional()) {
+            c.setCashPaidAmount(cashAmt);
+        }
+        if (note != null && !note.isBlank()) {
+            c.setCashPaymentNote(note.trim().length() > 480 ? note.trim().substring(0, 480) : note.trim());
+        }
+
+        String actor = brandUser != null && brandUser.getFullName() != null && !brandUser.getFullName().isBlank()
+                ? brandUser.getFullName() : c.getBrandName();
+
+        if (c.isCashPaidByProfessional()) {
+            return finalizeMutualCashPayment(c, resolveBrandOwnerUser(c, brandUser), actor);
+        }
+
+        c.setPaymentSettlementStatus("CASH_PENDING_MUTUAL");
+        appendActivity(c, "BRAND_CONFIRMED_CASH_PAID", actor,
+                "Brand marked ₹" + nonNullAmt(c.getCashPaidAmount()) + " as Cash Paid. Awaiting Professional confirmation to add to Payment Records.");
+        BrandProfessionalContract saved = contractRepo.save(c);
+
+        notifyProfessional(saved, "Confirm Cash Payment Received (" + saved.getContractCode() + ")",
+                saved.getBrandName() + " marked ₹" + nonNullAmt(saved.getCashPaidAmount()) + " as Cash Paid for \""
+                        + saved.getTitle() + "\". Open Contracts → Brand Partnerships and click Confirm Cash Paid to add it to Payment Records.",
+                "CASH_PAID_CONFIRM_REQUEST");
+        return toDto(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> confirmCashPaidByProfessional(
+            UserAccount proUser,
+            Long contractId,
+            String note
+    ) {
+        BrandProfessionalContract c = requireProfessionalContract(proUser, contractId);
+        validateAgreementReadyForPayment(c);
+        BigDecimal total = nonNullAmt(c.getPaymentAmount());
+        BigDecimal paidSoFar = computeContractPaidAmount(c);
+        BigDecimal remaining = total.subtract(paidSoFar).max(BigDecimal.ZERO);
+        if (total.compareTo(BigDecimal.ZERO) > 0 && remaining.compareTo(BigDecimal.ZERO) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This agreement is already fully paid.");
+        }
+
+        c.setPaymentMethodChosen("CASH");
+        c.setCashPaidByProfessional(true);
+        c.setCashPaidByProfessionalAt(LocalDateTime.now());
+        if (c.getCashPaidAmount() == null || c.getCashPaidAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            c.setCashPaidAmount(remaining.compareTo(BigDecimal.ZERO) > 0 ? remaining : total);
+        }
+        if (note != null && !note.isBlank()) {
+            String trimmed = note.trim();
+            String merged = (c.getCashPaymentNote() != null && !c.getCashPaymentNote().isBlank())
+                    ? c.getCashPaymentNote() + " | Pro: " + trimmed
+                    : trimmed;
+            c.setCashPaymentNote(merged.length() > 480 ? merged.substring(0, 480) : merged);
+        }
+
+        String actor = proUser.getFullName() != null && !proUser.getFullName().isBlank()
+                ? proUser.getFullName() : c.getProfessionalName();
+
+        if (c.isCashPaidByBrand()) {
+            return finalizeMutualCashPayment(c, resolveBrandOwnerUser(c, null), actor);
+        }
+
+        c.setPaymentSettlementStatus("CASH_PENDING_MUTUAL");
+        appendActivity(c, "PROFESSIONAL_CONFIRMED_CASH_PAID", actor,
+                "Professional confirmed ₹" + nonNullAmt(c.getCashPaidAmount()) + " Cash Paid. Awaiting Brand confirmation to add to Payment Records.");
+        BrandProfessionalContract saved = contractRepo.save(c);
+
+        notifyBrand(saved, "CASH_PAID_CONFIRM_REQUEST",
+                actor + " confirmed Cash Paid (₹" + nonNullAmt(saved.getCashPaidAmount()) + ") for \""
+                        + saved.getTitle() + "\" (" + saved.getContractCode()
+                        + "). Click Cash Paid in Contracts to mutually confirm and add to Payment Records.");
+        return toDto(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> completeOnlineRazorpayPayment(
+            Long brandId,
+            Long contractId,
+            UserAccount brandUser,
+            Map<String, Object> body
+    ) {
+        BrandProfessionalContract c = requireBrandContract(brandId, contractId);
+        validateAgreementReadyForPayment(c);
+
+        String rzpPaymentId = str(body.get("razorpayPaymentId"));
+        if (rzpPaymentId == null || rzpPaymentId.isBlank()) {
+            rzpPaymentId = str(body.get("razorpay_payment_id"));
+        }
+        String rzpOrderId = str(body.get("razorpayOrderId"));
+        if (rzpOrderId == null || rzpOrderId.isBlank()) {
+            rzpOrderId = str(body.get("razorpay_order_id"));
+        }
+        rzpPaymentId = rzpPaymentId == null ? "" : rzpPaymentId.trim();
+        rzpOrderId = rzpOrderId == null ? "" : rzpOrderId.trim();
+
+        if (rzpPaymentId.isBlank() && rzpOrderId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Verified Razorpay payment reference is required. Failed or cancelled payments cannot be added to Payment Records.");
+        }
+        if (razorpayTransactionRepo == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Razorpay verification repository unavailable.");
+        }
+
+        com.example.demo.model.RazorpayPaymentTransaction tx = !rzpPaymentId.isBlank()
+                ? razorpayTransactionRepo.findByRazorpayPaymentId(rzpPaymentId).orElse(null)
+                : null;
+        if (tx == null && !rzpOrderId.isBlank()) {
+            tx = razorpayTransactionRepo.findByRazorpayOrderId(rzpOrderId).orElse(null);
+        }
+        if (tx == null || !"PAID".equalsIgnoreCase(tx.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "Razorpay payment has not succeeded/verified. Contract state remains unchanged.");
+        }
+
+        String verifiedPayId = firstNonBlank(tx.getRazorpayPaymentId(), rzpPaymentId);
+        UserAccount payer = resolveBrandOwnerUser(c, brandUser);
+        UserAccount receiver = resolveProfessionalUser(c);
+        if (payer == null || receiver == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Unable to resolve Brand or Professional account for payment record.");
+        }
+
+        // Idempotency guard: if this exact Razorpay payment ID was already logged, return current state
+        if (platformPaymentRecordRepo != null && !verifiedPayId.isBlank()) {
+            boolean alreadyLogged = platformPaymentRecordRepo.findByParticipantId(receiver.getId()).stream()
+                    .anyMatch(pr -> pr.getDescription() != null && pr.getDescription().contains(verifiedPayId));
+            if (alreadyLogged) {
+                return toDto(c);
+            }
+        }
+
+        BigDecimal contractTotal = nonNullAmt(c.getPaymentAmount());
+        BigDecimal paidBefore = computeContractPaidAmount(c);
+        BigDecimal remainingBefore = contractTotal.subtract(paidBefore).max(BigDecimal.ZERO);
+        BigDecimal requestedPaid = parseDecimal(body.get("paidAmount"));
+        if (requestedPaid.compareTo(BigDecimal.ZERO) <= 0) {
+            requestedPaid = remainingBefore.compareTo(BigDecimal.ZERO) > 0
+                    ? remainingBefore
+                    : (tx.getAmountInr() != null ? tx.getAmountInr() : contractTotal);
+        }
+        if (contractTotal.compareTo(BigDecimal.ZERO) > 0 && requestedPaid.compareTo(remainingBefore) > 0 && remainingBefore.compareTo(BigDecimal.ZERO) > 0) {
+            requestedPaid = remainingBefore;
+        }
+        if (requestedPaid.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment amount must be greater than zero.");
+        }
+
+        String payType = firstNonBlank(str(body.get("paymentType")), "FULL").toUpperCase(Locale.ROOT);
+        String code = c.getContractCode() != null ? c.getContractCode() : String.format("EW-CON-%04d", c.getId());
+        String customTitle = firstNonBlank(str(body.get("title")), code + " — " + c.getTitle());
+        String extraNotes = safe(str(body.get("notes"))).trim();
+        String descBase = customTitle + (extraNotes.isEmpty() ? "" : " — " + extraNotes);
+        if (!descBase.toUpperCase(Locale.ROOT).contains(code.toUpperCase(Locale.ROOT))) {
+            descBase = "[" + code + "] " + descBase;
+        }
+        String fullDesc = descBase + " [Razorpay: " + verifiedPayId + "]";
+        if (fullDesc.length() > 500) fullDesc = fullDesc.substring(0, 500);
+
+        BigDecimal recordTotal = contractTotal.compareTo(BigDecimal.ZERO) > 0 ? contractTotal : requestedPaid;
+        Long paymentRecordId = upsertContractPaymentRecord(
+                c, payer, receiver, recordTotal, requestedPaid, payType, "RAZORPAY", fullDesc, verifiedPayId
+        );
+
+        BigDecimal totalPaidNow = computeContractPaidAmount(c);
+        BigDecimal remNow = recordTotal.subtract(totalPaidNow).max(BigDecimal.ZERO);
+        boolean fullyPaid = recordTotal.compareTo(BigDecimal.ZERO) > 0 && remNow.compareTo(BigDecimal.ZERO) == 0;
+
+        c.setPaymentMethodChosen("ONLINE_RAZORPAY");
+        c.setPaymentSettlementStatus(fullyPaid ? "PAID" : "PARTIALLY_PAID");
+        if (paymentRecordId != null) c.setSettledPaymentRecordId(paymentRecordId);
+        c.setSettledRazorpayPaymentId(verifiedPayId);
+        if (fullyPaid) {
+            c.setCashPaidByBrand(false);
+            c.setCashPaidByProfessional(false);
+        }
+
+        String actor = brandUser != null && brandUser.getFullName() != null ? brandUser.getFullName() : c.getBrandName();
+        appendActivity(c, "ONLINE_PAYMENT_VERIFIED", actor,
+                "Verified Razorpay online payment of ₹" + requestedPaid + " (" + verifiedPayId + ") added to Payment Records.");
+        BrandProfessionalContract saved = contractRepo.save(c);
+
+        syncLinkedRecordsOnPaymentSettled(saved, requestedPaid, totalPaidNow, fullyPaid, "RAZORPAY", verifiedPayId);
+        notifyProfessional(saved, "Online Payment Verified (" + code + ")",
+                saved.getBrandName() + " completed Razorpay payment of ₹" + requestedPaid + " for \""
+                        + saved.getTitle() + "\" (" + verifiedPayId + "). Added to My Payments.",
+                "PAYMENT_PAID");
+        return toDto(saved);
+    }
+
+    private Map<String, Object> finalizeMutualCashPayment(BrandProfessionalContract c, UserAccount brandPayer, String confirmingActor) {
+        UserAccount receiver = resolveProfessionalUser(c);
+        if (brandPayer == null || receiver == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Unable to resolve Brand or Professional account for cash payment record.");
+        }
+        BigDecimal contractTotal = nonNullAmt(c.getPaymentAmount());
+        BigDecimal paidBefore = computeContractPaidAmount(c);
+        BigDecimal remaining = contractTotal.subtract(paidBefore).max(BigDecimal.ZERO);
+        BigDecimal cashAmt = (c.getCashPaidAmount() != null && c.getCashPaidAmount().compareTo(BigDecimal.ZERO) > 0)
+                ? c.getCashPaidAmount()
+                : (remaining.compareTo(BigDecimal.ZERO) > 0 ? remaining : contractTotal);
+        if (remaining.compareTo(BigDecimal.ZERO) > 0 && cashAmt.compareTo(remaining) > 0) {
+            cashAmt = remaining;
+        }
+        BigDecimal recordTotal = contractTotal.compareTo(BigDecimal.ZERO) > 0 ? contractTotal : cashAmt;
+        String code = c.getContractCode() != null ? c.getContractCode() : String.format("EW-CON-%04d", c.getId());
+        String noteSuffix = (c.getCashPaymentNote() != null && !c.getCashPaymentNote().isBlank())
+                ? " — " + c.getCashPaymentNote().trim() : "";
+        String desc = "[" + code + "] " + c.getTitle() + " — Cash Paid (Mutually Confirmed)" + noteSuffix;
+        if (desc.length() > 500) desc = desc.substring(0, 500);
+
+        Long paymentRecordId = upsertContractPaymentRecord(
+                c, brandPayer, receiver, recordTotal, cashAmt, "FULL", "CASH", desc, ""
+        );
+
+        BigDecimal totalPaidNow = computeContractPaidAmount(c);
+        BigDecimal remNow = recordTotal.subtract(totalPaidNow).max(BigDecimal.ZERO);
+        boolean fullyPaid = recordTotal.compareTo(BigDecimal.ZERO) == 0 || remNow.compareTo(BigDecimal.ZERO) == 0;
+
+        c.setPaymentMethodChosen("CASH");
+        c.setPaymentSettlementStatus(fullyPaid ? "PAID" : "PARTIALLY_PAID");
+        if (paymentRecordId != null) c.setSettledPaymentRecordId(paymentRecordId);
+        appendActivity(c, "CASH_PAYMENT_MUTUALLY_CONFIRMED", confirmingActor,
+                "Both Brand and Professional confirmed Cash Paid of ₹" + cashAmt + ". Added to Payment Records.");
+        BrandProfessionalContract saved = contractRepo.save(c);
+
+        syncLinkedRecordsOnPaymentSettled(saved, cashAmt, totalPaidNow, fullyPaid, "CASH", "");
+        notifyProfessional(saved, "Cash Payment Added to Payment Records (" + code + ")",
+                "Cash payment of ₹" + cashAmt + " for \"" + saved.getTitle() + "\" has been mutually confirmed and added to your Payment Records.",
+                "PAYMENT_PAID");
+        notifyBrand(saved, "PAYMENT_PAID",
+                "Cash payment of ₹" + cashAmt + " for \"" + saved.getTitle() + "\" (" + code + ") has been mutually confirmed and added to Payment Records.");
+        return toDto(saved);
+    }
+
+    private Long upsertContractPaymentRecord(
+            BrandProfessionalContract c,
+            UserAccount payer,
+            UserAccount receiver,
+            BigDecimal recordTotal,
+            BigDecimal addPaidAmount,
+            String payType,
+            String paymentMethod,
+            String description,
+            String rzpPaymentId
+    ) {
+        if (platformPaymentService == null || platformPaymentRecordRepo == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Payment record service unavailable.");
+        }
+        String code = c.getContractCode() != null ? c.getContractCode().toUpperCase(Locale.ROOT) : String.format("EW-CON-%04d", c.getId());
+        com.example.demo.model.PlatformPaymentRecord existingUnsettled = platformPaymentRecordRepo.findByParticipantId(payer.getId()).stream()
+                .filter(pr -> pr.getPayer() != null && Objects.equals(pr.getPayer().getId(), payer.getId()))
+                .filter(pr -> pr.getReceiver() != null && Objects.equals(pr.getReceiver().getId(), receiver.getId()))
+                .filter(pr -> pr.getRelatedModule() != null && pr.getRelatedModule().toUpperCase(Locale.ROOT).startsWith("BRAND"))
+                .filter(pr -> !"PAID".equalsIgnoreCase(pr.getPaymentStatus()))
+                .filter(pr -> (c.getSettledPaymentRecordId() != null && Objects.equals(pr.getId(), c.getSettledPaymentRecordId()))
+                        || (pr.getDescription() != null && pr.getDescription().toUpperCase(Locale.ROOT).contains(code)))
+                .findFirst()
+                .orElse(null);
+
+        if (existingUnsettled != null) {
+            BigDecimal nextPaid = nonNullAmt(existingUnsettled.getPaidAmount()).add(addPaidAmount);
+            BigDecimal effTotal = existingUnsettled.getTotalAmount() != null && existingUnsettled.getTotalAmount().compareTo(BigDecimal.ZERO) > 0
+                    ? existingUnsettled.getTotalAmount() : recordTotal;
+            BigDecimal nextPending = effTotal.subtract(nextPaid).max(BigDecimal.ZERO);
+            String nextStatus = nextPending.compareTo(BigDecimal.ZERO) == 0 ? "PAID"
+                    : ("ADVANCE".equalsIgnoreCase(payType) ? "ADVANCE_PAID" : "PARTIALLY_PAID");
+            Map<String, Object> upd = new LinkedHashMap<>();
+            upd.put("paidAmount", nextPaid);
+            upd.put("paymentStatus", nextStatus);
+            upd.put("paymentMethod", paymentMethod);
+            upd.put("paymentDate", LocalDate.now().toString());
+            upd.put("description", description);
+            if (rzpPaymentId != null && !rzpPaymentId.isBlank()) {
+                upd.put("razorpayPaymentId", rzpPaymentId);
+            }
+            if ("ADVANCE".equalsIgnoreCase(payType) && nonNullAmt(existingUnsettled.getAdvanceAmount()).compareTo(BigDecimal.ZERO) == 0) {
+                existingUnsettled.setAdvanceAmount(addPaidAmount);
+                platformPaymentRecordRepo.save(existingUnsettled);
+            }
+            platformPaymentService.updatePaymentStatus(payer, existingUnsettled.getId(), upd);
+            return existingUnsettled.getId();
+        }
+
+        BigDecimal pending = recordTotal.subtract(addPaidAmount).max(BigDecimal.ZERO);
+        String status = pending.compareTo(BigDecimal.ZERO) == 0 ? "PAID"
+                : ("ADVANCE".equalsIgnoreCase(payType) ? "ADVANCE_PAID" : "PARTIALLY_PAID");
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("payerId", payer.getId());
+        payload.put("receiverId", receiver.getId());
+        payload.put("relatedModule", "BRAND_COLLABORATION");
+        payload.put("relatedRecordId", c.getId());
+        payload.put("totalAmount", recordTotal);
+        payload.put("advanceAmount", "ADVANCE".equalsIgnoreCase(payType) ? addPaidAmount : BigDecimal.ZERO);
+        payload.put("paidAmount", addPaidAmount);
+        payload.put("paymentStatus", status);
+        payload.put("paymentMethod", paymentMethod);
+        payload.put("paymentDate", LocalDate.now().toString());
+        payload.put("description", description);
+        Map<String, Object> created = platformPaymentService.createRecord(payer, payload);
+        Object idObj = created.get("id");
+        return idObj instanceof Number n ? n.longValue() : (idObj != null ? Long.valueOf(String.valueOf(idObj)) : null);
+    }
+
+    private void syncLinkedRecordsOnPaymentSettled(
+            BrandProfessionalContract c,
+            BigDecimal paidNow,
+            BigDecimal totalPaid,
+            boolean fullyPaid,
+            String method,
+            String rzpPaymentId
+    ) {
+        if (hireRequestRepo != null && c.getBrandId() != null) {
+            try {
+                for (com.talentplatform.brand.model.HireRequest hr : hireRequestRepo.findByBrandId(c.getBrandId())) {
+                    boolean matches = Objects.equals(hr.getContractId(), c.getId())
+                            || (Objects.equals(hr.getTalentId(), c.getTalentId())
+                                && hr.getCampaignTitle() != null
+                                && c.getTitle() != null
+                                && c.getTitle().toLowerCase(Locale.ROOT).contains(hr.getCampaignTitle().trim().toLowerCase(Locale.ROOT)));
+                    if (!matches) continue;
+                    Map<String, Object> wf = (hr.getWorkflowStateJson() != null && !hr.getWorkflowStateJson().isBlank())
+                            ? objectMapper.readValue(hr.getWorkflowStateJson(), new TypeReference<Map<String, Object>>() {})
+                            : new LinkedHashMap<>();
+                    wf.put("paidAmount", totalPaid);
+                    wf.put("paymentMethod", method);
+                    wf.put("paymentStatus", fullyPaid ? "PAID" : "PARTIALLY_PAID");
+                    if (rzpPaymentId != null && !rzpPaymentId.isBlank()) {
+                        wf.put("lastRazorpayPaymentId", rzpPaymentId);
+                        wf.put("razorpayPaymentId", rzpPaymentId);
+                    }
+                    if ("CASH".equalsIgnoreCase(method)) {
+                        wf.put("cashMutuallyConfirmed", true);
+                    }
+                    if (fullyPaid) {
+                        wf.put("payoutReleased", true);
+                        wf.put("projectStatus", "COMPLETED");
+                        hr.setStatus(com.talentplatform.brand.enums.HireRequestStatus.COMPLETED);
+                    }
+                    List<Map<String, Object>> hist = new ArrayList<>();
+                    Object rawHist = wf.get("paymentHistory");
+                    if (rawHist instanceof List<?> l) {
+                        for (Object o : l) {
+                            if (o instanceof Map<?, ?> m) {
+                                Map<String, Object> copy = new LinkedHashMap<>();
+                                m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                                hist.add(copy);
+                            }
+                        }
+                    }
+                    Map<String, Object> entry = new LinkedHashMap<>();
+                    entry.put("amount", paidNow);
+                    entry.put("method", method);
+                    entry.put("paymentId", rzpPaymentId != null && !rzpPaymentId.isBlank() ? rzpPaymentId : ("CASH-" + c.getContractCode()));
+                    entry.put("paidAt", LocalDateTime.now().toString());
+                    hist.add(entry);
+                    wf.put("paymentHistory", hist);
+                    hr.setWorkflowStateJson(objectMapper.writeValueAsString(wf));
+                    hireRequestRepo.save(hr);
+                }
+            } catch (Exception ignored) {}
+        }
+        if (brandPromotionRequestRepo != null && c.getBrandId() != null && fullyPaid) {
+            try {
+                for (com.example.demo.model.BrandPromotionRequest bpr : brandPromotionRequestRepo.findByBrandIdOrderByIsBoostedDescIdDesc(c.getBrandId())) {
+                    boolean matches = (bpr.getRequestCode() != null && safe(c.getScopeOfWork()).contains(bpr.getRequestCode()))
+                            || (bpr.getCampaignTitle() != null && c.getTitle() != null
+                                && c.getTitle().toLowerCase(Locale.ROOT).contains(bpr.getCampaignTitle().trim().toLowerCase(Locale.ROOT))
+                                && Objects.equals(bpr.getInfluencerId(), c.getProfessionalUserId()));
+                    if (!matches) continue;
+                    bpr.setPaymentStatus("RELEASED");
+                    if (rzpPaymentId != null && !rzpPaymentId.isBlank()) {
+                        bpr.setRazorpayPaymentId(rzpPaymentId);
+                    }
+                    bpr.setStatus("COMPLETED");
+                    bpr.setUpdatedAt(LocalDateTime.now());
+                    brandPromotionRequestRepo.save(bpr);
+                }
+            } catch (Exception ignored) {}
+        }
+        if (campaignPromotionSyncService != null && fullyPaid) {
+            try {
+                campaignPromotionSyncService.markCompletedForContract(c);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void validateAgreementReadyForPayment(BrandProfessionalContract c) {
+        if (c.isDisputeFrozen()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payments are frozen while a dispute is active.");
+        }
+        if (!STATUS_ACTIVE.equalsIgnoreCase(c.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Both Professional and Brand must complete & countersign the agreement before payment.");
+        }
+    }
+
+    private BigDecimal computeContractPaidAmount(BrandProfessionalContract c) {
+        if (platformPaymentRecordRepo == null || c == null) return BigDecimal.ZERO;
+        String code = c.getContractCode() != null ? c.getContractCode().trim().toUpperCase(Locale.ROOT) : "";
+        Long proUid = c.getProfessionalUserId();
+        if (proUid == null && c.getProfessionalEmail() != null && !c.getProfessionalEmail().isBlank()) {
+            proUid = resolveUserByEmail(c.getProfessionalEmail()).map(UserAccount::getId).orElse(null);
+        }
+        if (proUid == null) {
+            if (c.getSettledPaymentRecordId() != null) {
+                return platformPaymentRecordRepo.findById(c.getSettledPaymentRecordId())
+                        .map(pr -> nonNullAmt(pr.getPaidAmount()))
+                        .orElse(BigDecimal.ZERO);
+            }
+            return BigDecimal.ZERO;
+        }
+        final Long targetProId = proUid;
+        BigDecimal sum = BigDecimal.ZERO;
+        for (com.example.demo.model.PlatformPaymentRecord pr : platformPaymentRecordRepo.findByParticipantId(targetProId)) {
+            if (pr.getReceiver() == null || !Objects.equals(pr.getReceiver().getId(), targetProId)) continue;
+            if (pr.getRelatedModule() == null || !pr.getRelatedModule().toUpperCase(Locale.ROOT).startsWith("BRAND")) continue;
+            boolean matchById = c.getSettledPaymentRecordId() != null && Objects.equals(pr.getId(), c.getSettledPaymentRecordId());
+            boolean matchByCode = !code.isEmpty() && pr.getDescription() != null && pr.getDescription().toUpperCase(Locale.ROOT).contains(code);
+            boolean matchByRecord = "BRAND_COLLABORATION".equalsIgnoreCase(pr.getRelatedModule()) && Objects.equals(pr.getRelatedRecordId(), c.getId());
+            if (matchById || matchByCode || matchByRecord) {
+                sum = sum.add(nonNullAmt(pr.getPaidAmount()));
+            }
+        }
+        return sum;
+    }
+
+    private UserAccount resolveBrandOwnerUser(BrandProfessionalContract c, UserAccount fallback) {
+        if (c != null && c.getBrandId() != null) {
+            BrandProfile bp = brandRepo.findById(c.getBrandId()).orElse(null);
+            if (bp != null && bp.getAccountEmail() != null && !bp.getAccountEmail().isBlank()) {
+                UserAccount owner = userRepo.findFirstByEmailIgnoreCase(bp.getAccountEmail().trim()).orElse(null);
+                if (owner != null) return owner;
+            }
+        }
+        return fallback;
+    }
+
+    private UserAccount resolveProfessionalUser(BrandProfessionalContract c) {
+        if (c == null) return null;
+        if (c.getProfessionalUserId() != null) {
+            UserAccount u = userRepo.findById(c.getProfessionalUserId()).orElse(null);
+            if (u != null) return u;
+        }
+        if (c.getProfessionalEmail() != null && !c.getProfessionalEmail().isBlank()) {
+            UserAccount u = resolveUserByEmail(c.getProfessionalEmail()).orElse(null);
+            if (u != null) return u;
+        }
+        if (c.getTalentId() != null) {
+            TalentProfile tp = talentRepo.findById(c.getTalentId()).orElse(null);
+            if (tp != null && tp.getAccountEmail() != null && !tp.getAccountEmail().isBlank()) {
+                return resolveUserByEmail(tp.getAccountEmail()).orElse(null);
+            }
+        }
+        return null;
+    }
+
+    private static BigDecimal nonNullAmt(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     @Transactional
@@ -639,7 +1399,10 @@ public class BrandProfessionalContractService {
 
     private Optional<UserAccount> resolveUserByEmail(String email) {
         if (email == null || email.isBlank()) return Optional.empty();
-        return userRepo.findByEmailAndRole(email.trim(), UserRole.ACTOR);
+        String trimmed = email.trim();
+        return userRepo.findByEmailAndRole(trimmed, UserRole.ACTOR)
+                .or(() -> userRepo.findByEmailAndRole(trimmed, UserRole.INFLUENCER))
+                .or(() -> userRepo.findFirstByEmailIgnoreCase(trimmed));
     }
 
     private void appendComment(BrandProfessionalContract c, String authorRole, String authorName, String comment) {
@@ -790,6 +1553,33 @@ public class BrandProfessionalContractService {
         m.put("brandCountersignedAt", c.getBrandCountersignedAt());
         m.put("revisionComments", readJsonList(c.getRevisionCommentsJson()));
         m.put("activityHistory", readJsonList(c.getActivityHistoryJson()));
+
+        BigDecimal contractAmt = nonNullAmt(c.getPaymentAmount());
+        BigDecimal paidAmt = computeContractPaidAmount(c);
+        BigDecimal remainingAmt = contractAmt.subtract(paidAmt).max(BigDecimal.ZERO);
+        boolean fullyPaid = (contractAmt.compareTo(BigDecimal.ZERO) > 0 && paidAmt.compareTo(contractAmt) >= 0)
+                || ("PAID".equalsIgnoreCase(c.getPaymentSettlementStatus()) && c.getSettledPaymentRecordId() != null);
+        String settlementStatus = fullyPaid
+                ? "PAID"
+                : (paidAmt.compareTo(BigDecimal.ZERO) > 0
+                    ? "PARTIALLY_PAID"
+                    : ((c.isCashPaidByBrand() || c.isCashPaidByProfessional())
+                        ? "CASH_PENDING_MUTUAL"
+                        : "UNPAID"));
+        m.put("paymentMethodChosen", c.getPaymentMethodChosen() != null ? c.getPaymentMethodChosen() : "");
+        m.put("paymentSettlementStatus", settlementStatus);
+        m.put("cashPaidByBrand", c.isCashPaidByBrand());
+        m.put("cashPaidByBrandAt", c.getCashPaidByBrandAt());
+        m.put("cashPaidByProfessional", c.isCashPaidByProfessional());
+        m.put("cashPaidByProfessionalAt", c.getCashPaidByProfessionalAt());
+        m.put("cashPaidAmount", c.getCashPaidAmount() != null ? c.getCashPaidAmount() : remainingAmt);
+        m.put("cashPaymentNote", c.getCashPaymentNote() != null ? c.getCashPaymentNote() : "");
+        m.put("settledPaymentRecordId", c.getSettledPaymentRecordId());
+        m.put("settledRazorpayPaymentId", c.getSettledRazorpayPaymentId() != null ? c.getSettledRazorpayPaymentId() : "");
+        m.put("paidAmount", paidAmt);
+        m.put("remainingAmount", remainingAmt);
+        m.put("fullyPaid", fullyPaid);
+
         m.put("createdAt", c.getCreatedAt());
         m.put("updatedAt", c.getUpdatedAt());
         return m;

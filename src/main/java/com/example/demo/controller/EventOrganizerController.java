@@ -785,6 +785,20 @@ public class EventOrganizerController {
         return Map.of("read", true);
     }
 
+    @PostMapping("/organizer/notifications/read-all")
+    public Map<String, Object> markAllNotifsRead(HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        int count = vendorPortalService.markAllNotificationsRead(org);
+        return Map.of("readAll", true, "markedRead", count);
+    }
+
+    @DeleteMapping("/organizer/notifications")
+    public Map<String, Object> deleteAllNotifs(HttpServletRequest request) {
+        UserAccount org = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT);
+        int count = vendorPortalService.deleteAllNotifications(org);
+        return Map.of("deletedAll", true, "deleted", count);
+    }
+
     // ==================== CASTING STUDIO & PRODUCTION HOUSE COORDINATION REQUESTS ====================
 
     @GetMapping("/organizer/casting-requests")
