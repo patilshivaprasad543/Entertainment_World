@@ -1913,13 +1913,38 @@
         });
     }
 
+    let authBlockedStop = false;
+
+    async function hasAuthenticatedLandingSession() {
+        const path = String(window.location.pathname || '').toLowerCase();
+        if (!path.endsWith('/dashboards/casting.html')) return true;
+        try {
+            const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+            if (!res.ok) return false;
+            const data = await res.json().catch(() => null);
+            return Boolean(data && data.authenticated);
+        } catch (_) {
+            return false;
+        }
+    }
+
     async function refreshBadge() {
+        if (authBlockedStop) return;
+        const okToPoll = await hasAuthenticatedLandingSession();
+        if (!okToPoll) {
+            authBlockedStop = true;
+            return;
+        }
         try {
             me = await api('/api/platform/profile');
             await refreshWorkflowChatWidget();
             refreshDisputeBadge().catch(() => {});
             mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
-        } catch (_) {}
+        } catch (err) {
+            if (String(err?.message || '').includes('(401)')) {
+                authBlockedStop = true;
+            }
+        }
     }
 
     window.EWDisputeCenter = {
@@ -1937,11 +1962,12 @@
         setTimeout(() => {
             refreshBadge();
             if (typeof syncConnectButtons === 'function') syncConnectButtons();
-            mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
         }, 500);
         if (!window.__ewAdminAnnPoll) {
             window.__ewAdminAnnPoll = setInterval(() => {
-                if (!document.hidden) mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
+                if (!document.hidden && !authBlockedStop && me) {
+                    mountDashboardAdminAnnouncementsBanner(false).catch(() => {});
+                }
             }, 20000);
         }
         if (document.body) {

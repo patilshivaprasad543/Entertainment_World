@@ -324,7 +324,7 @@ public class RecruiterDashboardController {
                 ? faceRequestRepo.countByCastingCompanyIdAndStatusIgnoreCase(company.getId(), "SENT")
                 : 0L;
         response.put("incomingFaceRequestsCount", incomingFaceRequestsCount);
-        response.put("pendingEventRequestsCount", canEvent ? pendingEventRequestsCount : 0L);
+        response.put("pendingEventRequestsCount", 0L);
         response.put("pendingVendorRequestsCount", canVendor ? pendingVendorRequestsCount : 0L);
         response.put("totalProjectBudget", isTeamMember ? BigDecimal.ZERO : totalProjectBudget);
         response.put("totalInvestmentRequired", BigDecimal.ZERO);

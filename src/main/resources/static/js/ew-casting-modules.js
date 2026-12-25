@@ -557,7 +557,7 @@
   }
 
   // ==================== 10. PRODUCTION & EVENT COORDINATION ====================
-  let evCoordState = { dirFilter: 'ALL', companyUserId: '', q: '', city: '', eventType: '' };
+  let evCoordState = { subTab: 'BROWSE', dirFilter: 'ALL', companyUserId: '', q: '', city: '', eventType: '' };
 
   async function renderEventCoordination() {
     const [{ projects, optionsHtml }, managers, hostedEvents, requests] = await Promise.all([
@@ -655,6 +655,11 @@
           <div style="grid-column:span 2;">
             <label class="form-label">Venue &amp; Arrangement Requirements *</label>
             <textarea name="venueRequirements" class="form-textarea" required placeholder="Describe sets, permits, crowd management, hospitality..."></textarea>
+          </div>
+          <div style="grid-column:span 2; padding:12px 14px; background:var(--bg-ivory); border:1px dashed rgba(139,26,26,0.28); border-radius:10px;">
+            <label class="form-label" style="margin-bottom:4px;">📎 Arrangement Requirement PDF or Photos (Optional)</label>
+            <input type="file" id="ev-setup-files" class="form-control" accept=".pdf,image/*" multiple onchange="const el=document.getElementById('ev-setup-files-list'); if(el){ const names=Array.from(this.files||[]).map(f=>f.name); el.textContent=names.length ? ('Selected: ' + names.join(', ')) : 'Attach arrangement PDFs, floor plans, or location setup photos.'; }">
+            <div id="ev-setup-files-list" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Attach arrangement PDFs, floor plans, or location setup photos.</div>
           </div>
           <div style="grid-column:span 2;">
             <label class="form-label">Additional Project Notes</label>
@@ -861,13 +866,28 @@
           return;
         }
         try {
-          await cApi('/api/dashboard/event-coordination/requests', {
+          const created = await cApi('/api/dashboard/event-coordination/requests', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          const setupFilesInput = document.getElementById('ev-setup-files');
+          const setupFiles = Array.from(setupFilesInput?.files || []);
+          let uploadedCount = 0;
+          if (created?.id && setupFiles.length) {
+            for (const f of setupFiles) {
+              const fd = new FormData();
+              fd.append('file', f);
+              await cApi(`/api/dashboard/event-coordination/requests/${created.id}/documents`, {
+                method: 'POST',
+                body: fd
+              }).then(() => { uploadedCount++; }).catch(() => {});
+            }
+          }
           closeArtistModal();
-          EW.toast('Hosted event coordination request sent!');
+          EW.toast(uploadedCount > 0
+            ? `Request sent with ${uploadedCount} reference file(s) attached!`
+            : 'Hosted event coordination request sent!');
           await renderEventCoordination();
         } catch (err) { EW.toast(err.message, 'error'); }
       });
@@ -939,33 +959,45 @@
     const eventTypes = Array.from(new Set(hostedEvents.map(e => e.eventType).filter(Boolean)));
     const showCompanies = evCoordState.dirFilter === 'ALL' || evCoordState.dirFilter === 'COMPANIES';
     const showEvents = evCoordState.dirFilter === 'ALL' || evCoordState.dirFilter === 'EVENTS';
+    const activeTab = evCoordState.subTab || 'BROWSE';
+    const payRows = requests.filter(r => Number(r.grandTotal || 0) > 0 || Number(r.paidAmount || 0) > 0);
+    const totalQuoted = payRows.reduce((s, r) => s + Number(r.grandTotal || 0), 0);
+    const totalPaid = payRows.reduce((s, r) => s + Number(r.paidAmount || 0), 0);
+    const totalBal = Math.max(0, totalQuoted - totalPaid);
 
     getViewBox().innerHTML = (typeof modCtx.topBannerHtml === 'function' ? modCtx.topBannerHtml() : '') + `
       <div class="dash-page-head">
         <div>
           <h2>Production &amp; Event Manager Coordination</h2>
-          <p class="dash-sub">Filter Event Companies and Hosted Events, select a specific Hosted Event, and send a production/shooting request directly to that event.</p>
+          <p class="dash-sub">Browse hosted events, track coordination requests, manage payments &amp; GST, and message event managers directly.</p>
         </div>
       </div>
 
-      <div class="card" style="padding:18px; margin-bottom:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" class="btn btn-sm ${activeTab === 'BROWSE' ? 'btn-primary' : 'btn-outline-dark'} ev-main-tab" data-tab="BROWSE">🔍 Browse Events (${hostedEvents.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'TRACK' ? 'btn-primary' : 'btn-outline-dark'} ev-main-tab" data-tab="TRACK">📍 Track Requests (${requests.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'PAYMENTS' ? 'btn-primary' : 'btn-outline-dark'} ev-main-tab" data-tab="PAYMENTS">💳 Payments &amp; Transactions (${payRows.length})</button>
+        <button type="button" class="btn btn-sm ${activeTab === 'MESSAGES' ? 'btn-primary' : 'btn-outline-dark'} ev-main-tab" data-tab="MESSAGES">💬 Direct Messages (${requests.length})</button>
+      </div>
+
+      <div class="card" style="padding:18px; margin-bottom:18px; ${activeTab === 'BROWSE' ? '' : 'display:none;'}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <h3 style="margin:0;">Event Companies &amp; Hosted Events</h3>
           <button type="button" class="btn btn-outline-dark btn-sm"
             onclick="const p=document.getElementById('ev-filter-panel');const open=p.style.display==='none';p.style.display=open?'block':'none';this.textContent=open?'Hide Filter ▲':'Filter ▼';">Filter ▼</button>
         </div>
-        <div id="ev-filter-panel" style="display:none; padding:12px 14px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:14px;">
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-            <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'ALL' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="ALL">All (${managers.length} Companies · ${hostedEvents.length} Events)</button>
-            <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'COMPANIES' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="COMPANIES">Event Companies (${managers.length})</button>
-            <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'EVENTS' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="EVENTS">Hosted Events (${hostedEvents.length})</button>
-          </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <select id="ev-dir-filter" class="form-select" style="max-width:210px;">
-              <option value="ALL" ${evCoordState.dirFilter === 'ALL' ? 'selected' : ''}>Show: Companies &amp; Events</option>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'ALL' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="ALL">All (${managers.length} Companies · ${hostedEvents.length} Events)</button>
+          <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'COMPANIES' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="COMPANIES">Event Companies (${managers.length})</button>
+          <button type="button" class="btn btn-sm ${evCoordState.dirFilter === 'EVENTS' ? 'btn-dark' : 'btn-outline-dark'} ev-dir-tab" data-dir="EVENTS">Hosted Events (${hostedEvents.length})</button>
+          <select id="ev-dir-filter" class="form-select" style="max-width:210px;">
+            <option value="ALL" ${evCoordState.dirFilter === 'ALL' ? 'selected' : ''}>Show: Companies &amp; Events</option>
               <option value="COMPANIES" ${evCoordState.dirFilter === 'COMPANIES' ? 'selected' : ''}>Event Companies Only</option>
-              <option value="EVENTS" ${evCoordState.dirFilter === 'EVENTS' ? 'selected' : ''}>Hosted Events Only</option>
-            </select>
+            <option value="EVENTS" ${evCoordState.dirFilter === 'EVENTS' ? 'selected' : ''}>Hosted Events Only</option>
+          </select>
+        </div>
+        <div id="ev-filter-panel" style="display:none; padding:12px 14px; border:1px solid var(--border-light); border-radius:12px; margin-bottom:14px;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <select id="ev-company-filter" class="form-select" style="max-width:220px;">
               <option value="">All Event Companies</option>
               ${managers.map(m => `<option value="${m.userId}" ${String(evCoordState.companyUserId) === String(m.userId) ? 'selected' : ''}>${esc(m.companyName)} (${(m.hostedEvents || []).length})</option>`).join('')}
@@ -996,9 +1028,19 @@
         </div>
       </div>
 
-      <div class="card" style="padding:18px;">
+      <div id="ev-coord-requests-section" class="card" style="padding:18px; ${activeTab === 'TRACK' ? '' : 'display:none;'}">
         <h3 style="margin-bottom:12px;">Coordination Requests (${requests.length})</h3>
         ${requests.length ? `
+          <style>
+            .ew-coord-req-card {
+              padding: 14px;
+              border: 1px solid rgba(139, 26, 26, 0.16) !important;
+              border-radius: 12px;
+              background: #fffdf9 !important;
+              color: #2b1414 !important;
+            }
+            .ew-coord-req-card strong { color: #2b1414; }
+          </style>
           <div style="display:grid; gap:12px;">
             ${requests.map(r => {
               const st = String(r.status || '').toUpperCase();
@@ -1016,7 +1058,7 @@
               const canMarkComplete = ['ACCEPTED', 'IN_PROGRESS'].includes(st) && (grandAmt <= 0 || balAmt <= 0);
               const datesText = r.shootingDatesSummary || ((r.shootingStartDate || 'TBD') + ' → ' + (r.shootingEndDate || 'TBD'));
               return `
-              <div style="padding:14px; border:1px solid var(--border-light); border-radius:12px; background:#fff;">
+              <div class="ew-coord-req-card">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
                   <div style="flex:1; min-width:260px;">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1073,7 +1115,81 @@
             }).join('')}
           </div>
         ` : '<p style="color:var(--text-muted);">No coordination requests sent yet.</p>'}
+      </div>
+
+      <div class="card" style="padding:18px; ${activeTab === 'PAYMENTS' ? '' : 'display:none;'}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0;">💳 Event Coordination Payments &amp; Transactions</h3>
+            <p class="dash-sub" style="margin:2px 0 0;">GST (18%) is calculated strictly on the amount you pay now.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <span class="badge badge-neutral" style="padding:6px 10px;">Total Quoted: <strong>${money(totalQuoted)}</strong></span>
+            <span class="badge badge-approved" style="padding:6px 10px;">Paid: <strong>${money(totalPaid)}</strong></span>
+            <span class="badge badge-rejected" style="padding:6px 10px;">Balance: <strong>${money(totalBal)}</strong></span>
+          </div>
+        </div>
+        ${payRows.length ? `
+          <div style="display:grid; gap:10px;">
+            ${payRows.map(r => {
+              const st = String(r.status || '').toUpperCase();
+              const grandAmt = Number(r.grandTotal || 0);
+              const advAmt = Number(r.advanceAmount || 0);
+              const paidAmt = Number(r.paidAmount || 0);
+              const balAmt = Math.max(0, grandAmt - paidAmt);
+              const paySt = String(r.paymentStatus || 'PENDING').toUpperCase();
+              const canPay = !['REJECTED', 'CANCELLED'].includes(st) && grandAmt > 0 && balAmt > 0 && (st === 'QUOTED' || ['ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(st));
+              return `
+                <div class="ew-coord-req-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                  <div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                      <strong>${esc(r.projectTitle)}</strong>
+                      <span class="mono" style="font-size:0.78rem; color:var(--text-muted);">(${esc(r.requestCode)})</span>
+                      <span class="badge ${EW_OPS.opBadge(paySt)}">${esc(paySt)}</span>
+                    </div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+                      Event Manager: <strong>${esc(r.eventManagerOrg)}</strong> · Quoted: <strong>${money(grandAmt)}</strong> · Paid: <strong style="color:#059669;">${money(paidAmt)}</strong> · Balance: <strong style="color:var(--crimson);">${money(balAmt)}</strong>
+                      ${r.razorpayPaymentId ? ` · Razorpay ID: <span class="mono">${esc(r.razorpayPaymentId)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    ${canPay && st === 'QUOTED' && advAmt > 0 && advAmt < balAmt ? `<button type="button" class="btn btn-primary btn-sm ev-pay-btn" data-id="${r.id}" data-mode="ADVANCE">Pay Advance (${money(advAmt)}) →</button>` : ''}
+                    ${canPay ? `<button type="button" class="btn btn-outline-dark btn-sm ev-pay-btn" data-id="${r.id}" data-mode="FULL">${balAmt < grandAmt ? `Pay Balance (${money(balAmt)})` : `Pay Full (${money(balAmt)})`}</button>` : '<span class="badge badge-approved">Settled ✓</span>'}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        ` : '<p style="color:var(--text-muted);">No quotes or payment transactions yet. Once an Event Manager sends a quote, it will appear here.</p>'}
+      </div>
+
+      <div class="card" style="padding:18px; ${activeTab === 'MESSAGES' ? '' : 'display:none;'}">
+        <h3 style="margin:0 0 12px;">💬 Direct Messages with Event Managers (${requests.length})</h3>
+        ${requests.length ? `
+          <div style="display:grid; gap:10px;">
+            ${requests.map(r => `
+              <div class="ew-coord-req-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <strong>${esc(r.eventManagerOrg)}</strong>
+                    <span class="mono" style="font-size:0.78rem; color:var(--text-muted);">(${esc(r.requestCode)})</span>
+                    <span class="badge ${EW_OPS.opBadge(r.status)}">${esc(r.status)}</span>
+                  </div>
+                  <div style="font-size:0.82rem; color:var(--text-muted); margin-top:3px;">
+                    ${esc(r.projectTitle)} · ${esc(r.eventManagerName)} · ${esc(r.requestType)} · Docs: ${(r.sharedDocuments || []).length}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm ev-chat-btn" data-id="${r.id}" data-code="${esc(r.requestCode)}">💬 Open Chat &amp; Docs (${(r.sharedDocuments || []).length})</button>
+              </div>`).join('')}
+          </div>
+        ` : '<p style="color:var(--text-muted);">No Event Manager conversations yet. Send a request from Browse Events to start messaging.</p>'}
       </div>`;
+
+    document.querySelectorAll('.ev-main-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        evCoordState.subTab = btn.dataset.tab || 'BROWSE';
+        renderEventCoordination();
+      });
+    });
 
     let latestManagers = managers;
     let latestHostedEvents = hostedEvents;
@@ -1296,8 +1412,8 @@
           </div>
           <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:10px;background:#faf8f5;font-size:0.84rem;">
             <div style="display:flex;justify-content:space-between;"><span>Base Fee:</span><strong id="evqp-gst-base">${money(defaultPay)}</strong></div>
-            <div style="display:flex;justify-content:space-between;"><span>GST (18% on Total ${money(grandTotal)}):</span><strong id="evqp-gst-tax">${alreadyPaid > 0 ? '₹0 (Already Paid)' : money(Number((grandTotal * 0.18).toFixed(2)))}</strong></div>
-            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-light);padding-top:4px;margin-top:4px;color:var(--crimson);"><span>Total Payable (incl. GST):</span><strong id="evqp-gst-total">${money(Number((defaultPay + (alreadyPaid > 0 ? 0 : grandTotal * 0.18)).toFixed(2)))}</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span id="evqp-gst-label">GST (18% on ${money(defaultPay)}):</span><strong id="evqp-gst-tax">${money(Number((defaultPay * 0.18).toFixed(2)))}</strong></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-light);padding-top:4px;margin-top:4px;color:var(--crimson);"><span>Total Payable (incl. GST):</span><strong id="evqp-gst-total">${money(Number((defaultPay * 1.18).toFixed(2)))}</strong></div>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
             <button type="button" class="btn btn-outline-dark btn-sm" onclick="closeArtistModal()">Cancel</button>
@@ -1315,13 +1431,15 @@
       const rzpHint = document.getElementById('evqp-rzp-hint');
       const syncBtn = () => {
         const payAmt = Number(amtInput?.value || 0);
-        const gstTax = alreadyPaid > 0 ? 0 : Number((grandTotal * 0.18).toFixed(2));
+        const gstTax = Number((payAmt * 0.18).toFixed(2));
         const gstTotal = Number((payAmt + gstTax).toFixed(2));
         const bEl = document.getElementById('evqp-gst-base');
+        const lEl = document.getElementById('evqp-gst-label');
         const tEl = document.getElementById('evqp-gst-tax');
         const totEl = document.getElementById('evqp-gst-total');
         if (bEl) bEl.textContent = money(payAmt);
-        if (tEl) tEl.textContent = alreadyPaid > 0 ? '₹0 (Already Paid)' : money(gstTax);
+        if (lEl) lEl.textContent = `GST (18% on ${money(payAmt)}):`;
+        if (tEl) tEl.textContent = money(gstTax);
         if (totEl) totEl.textContent = money(gstTotal);
         const method = methodSelect?.value || 'RAZORPAY';
         if (rzpHint) rzpHint.style.display = (method === 'RAZORPAY' && payAmt > 0) ? 'block' : 'none';
@@ -1380,7 +1498,7 @@
         const method = methodSelect?.value || 'RAZORPAY';
         const note = document.getElementById('evqp-note').value.trim();
         if (payAmt > 0 && method === 'RAZORPAY') {
-          const gstTax = alreadyPaid > 0 ? 0 : Number((grandTotal * 0.18).toFixed(2));
+          const gstTax = Number((payAmt * 0.18).toFixed(2));
           const gstTotal = Number((payAmt + gstTax).toFixed(2));
           launchRazorpayCheckout({
             amountInr: gstTotal,

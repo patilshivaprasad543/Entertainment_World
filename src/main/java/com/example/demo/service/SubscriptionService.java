@@ -28,6 +28,15 @@ public class SubscriptionService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private UserDashboardFlowService userDashboardFlowService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private in.sp.main.repository.CastingCompanyRepository castingCompanyRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private in.sp.main.repository.SubscriptionPaymentRepository castingPaymentRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserAccountRepository userAccountRepository;
+
     public SubscriptionService(
             SubscriptionPlanRepository planRepository,
             UserSubscriptionRepository subscriptionRepository,
@@ -167,6 +176,19 @@ public class SubscriptionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected plan is currently inactive.");
         }
         UserRole effectiveRole = effectivePlanRole(user.getRole());
+        if (effectiveRole == UserRole.CASTING && castingCompanyRepository != null && user.getEmail() != null) {
+            in.sp.main.entity.CastingCompany company = castingCompanyRepository
+                    .findByCompanyEmailIgnoreCase(user.getEmail().trim())
+                    .orElse(null);
+            if (company != null) {
+                if ("Suspended".equalsIgnoreCase(company.getAccountSuspension())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended by Super Admin.");
+                }
+                if (!"Approved".equalsIgnoreCase(company.getAccountStatus())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Company is awaiting Super Admin approval.");
+                }
+            }
+        }
         if (effectiveRole == UserRole.ACTOR || effectiveRole == UserRole.USER) {
             UserSubscription currentActive = subscriptionRepository.findFirstByUserAndStatusOrderByIdDesc(user, "ACTIVE").orElse(null);
             if (currentActive != null
@@ -224,6 +246,10 @@ public class SubscriptionService {
         sub.setCreatedAt(LocalDateTime.now());
 
         UserSubscription saved = subscriptionRepository.save(sub);
+
+        if (user.getRole() == UserRole.CASTING) {
+            syncCastingCompanyFromPlanActivation(user, plan, cycle, baseAmount, tax, total, paymentReference, saved);
+        }
 
         notificationRepository.save(new VendorNotification(
                 user,
@@ -336,6 +362,149 @@ public class SubscriptionService {
             }
             castingPassRepository.save(pass);
         });
+    }
+
+    private void syncCastingCompanyFromPlanActivation(
+            UserAccount user,
+            SubscriptionPlan plan,
+            String cycle,
+            BigDecimal baseAmount,
+            BigDecimal tax,
+            BigDecimal total,
+            String paymentReference,
+            UserSubscription savedSub
+    ) {
+        if (castingCompanyRepository == null || user == null || user.getEmail() == null) {
+            return;
+        }
+        in.sp.main.entity.CastingCompany company = castingCompanyRepository
+                .findByCompanyEmailIgnoreCase(user.getEmail().trim())
+                .orElse(null);
+        if (company == null) {
+            return;
+        }
+        String tier = plan.getTier() == null ? "FREE" : plan.getTier().trim().toUpperCase(Locale.ROOT);
+        String passCode = switch (tier) {
+            case "PRO" -> "PASS_3_SUBSCRIPTION";
+            case "PREMIUM" -> "PASS_2_PROMOTION";
+            default -> "PASS_1_CONTACT";
+        };
+        in.sp.main.entity.SubscriptionPass pass = castingPassRepository != null
+                ? castingPassRepository.findByPassCode(passCode).orElse(null)
+                : null;
+        int months = switch (normalizeBillingCycle(cycle)) {
+            case "QUARTERLY" -> 3;
+            case "HALF_YEARLY" -> 6;
+            case "ANNUAL" -> 12;
+            default -> 1;
+        };
+        int defaultMonths = pass != null ? Math.max(1, pass.getDefaultMonths()) : 1;
+        int multiplier = Math.max(1, months / defaultMonths);
+
+        int contactLimit = pass != null ? pass.getContactViewsLimit() : ("PRO".equals(tier) ? 1800 : ("PREMIUM".equals(tier) ? 250 : 65));
+        int portfolioLimit = pass != null ? pass.getPortfolioViewsLimit() : ("PRO".equals(tier) ? -1 : ("PREMIUM".equals(tier) ? 1000 : 200));
+        int auditionLimit = pass != null ? pass.getInviteAuditionLimit() : ("PRO".equals(tier) ? 2500 : ("PREMIUM".equals(tier) ? 150 : 75));
+        int promoQuota = pass != null ? pass.getProjectPromotionQuota() : ("PRO".equals(tier) ? 2 : ("PREMIUM".equals(tier) ? 1 : 0));
+
+        company.setActivePassCode(passCode);
+        company.setActivePassName(plan.getPlanName() != null && !plan.getPlanName().isBlank()
+                ? plan.getPlanName()
+                : (pass != null ? pass.getPassName() : passCode));
+        company.setSubscriptionActive(true);
+        company.setSubscriptionExpiry(savedSub.getEndDate());
+        company.setContactViewsTotal(company.getContactViewsTotal() + contactLimit * multiplier);
+        if (portfolioLimit < 0) {
+            company.setPortfolioViewsTotal(-1);
+        } else if (company.getPortfolioViewsTotal() >= 0) {
+            company.setPortfolioViewsTotal(company.getPortfolioViewsTotal() + portfolioLimit * multiplier);
+        }
+        company.setAuditionInvitesTotal(company.getAuditionInvitesTotal() + auditionLimit * multiplier);
+        company.setProjectPromotionsRemaining(company.getProjectPromotionsRemaining() + promoQuota * multiplier);
+        castingCompanyRepository.save(company);
+
+        if (castingPaymentRepository != null) {
+            String txnRef = (paymentReference == null || paymentReference.isBlank() || "FREE_TIER".equalsIgnoreCase(paymentReference))
+                    ? "EW-SUB-" + user.getId() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT)
+                    : paymentReference.trim();
+            if (castingPaymentRepository.findByTransactionRef(txnRef).isEmpty()) {
+                in.sp.main.entity.SubscriptionPayment pay = new in.sp.main.entity.SubscriptionPayment();
+                pay.setCompanyId(company.getId());
+                pay.setPassCode(passCode);
+                pay.setPassName(company.getActivePassName());
+                pay.setDurationMonths(months);
+                pay.setBaseAmountInr(baseAmount != null ? baseAmount : BigDecimal.ZERO);
+                pay.setGstAmountInr(tax != null ? tax : BigDecimal.ZERO);
+                pay.setTotalPaidInr(total != null ? total : BigDecimal.ZERO);
+                pay.setPaymentMethod(total != null && total.compareTo(BigDecimal.ZERO) > 0 ? "RAZORPAY" : "FREE_TIER");
+                pay.setTransactionRef(txnRef);
+                pay.setPaymentStatus("PAID");
+                pay.setValidFrom(savedSub.getStartDate());
+                pay.setValidUntil(savedSub.getEndDate());
+                castingPaymentRepository.save(pay);
+            }
+        }
+    }
+
+    @Transactional
+    public void syncUserSubscriptionFromCastingPass(
+            String companyEmail,
+            String passCode,
+            int durationMonths,
+            BigDecimal baseAmount,
+            BigDecimal taxAmount,
+            BigDecimal totalPaid,
+            String txnRef,
+            LocalDate validFrom,
+            LocalDate validUntil
+    ) {
+        if (userAccountRepository == null || companyEmail == null || companyEmail.isBlank()) {
+            return;
+        }
+        UserAccount user = userAccountRepository.findByEmailAndRole(companyEmail.trim().toLowerCase(Locale.ROOT), UserRole.CASTING)
+                .orElse(null);
+        if (user == null) {
+            return;
+        }
+        String tier = switch (String.valueOf(passCode).trim().toUpperCase(Locale.ROOT)) {
+            case "PASS_3_SUBSCRIPTION" -> "PRO";
+            case "PASS_2_PROMOTION" -> "PREMIUM";
+            default -> "FREE";
+        };
+        SubscriptionPlan plan = planRepository.findByDashboardRoleAndTier(UserRole.CASTING, tier).orElse(null);
+        if (plan == null) {
+            return;
+        }
+        String cycle = switch (durationMonths) {
+            case 3 -> "QUARTERLY";
+            case 6 -> "HALF_YEARLY";
+            case 12 -> "ANNUAL";
+            default -> "MONTHLY";
+        };
+        List<UserSubscription> existingSubs = subscriptionRepository.findByUserOrderByIdDesc(user);
+        if (txnRef != null && !txnRef.isBlank() && existingSubs.stream().anyMatch(s -> txnRef.equals(s.getPaymentReference()))) {
+            return;
+        }
+        for (UserSubscription prev : existingSubs) {
+            if ("ACTIVE".equalsIgnoreCase(prev.getStatus())) {
+                prev.setStatus("CANCELLED");
+                subscriptionRepository.save(prev);
+            }
+        }
+        UserSubscription sub = new UserSubscription();
+        sub.setUser(user);
+        sub.setPlan(plan);
+        sub.setBillingCycle(cycle);
+        sub.setStatus("ACTIVE");
+        sub.setStartDate(validFrom != null ? validFrom : LocalDate.now());
+        sub.setEndDate(validUntil != null ? validUntil : LocalDate.now().plusMonths(Math.max(1, durationMonths)));
+        sub.setAutoRenew("AUTO".equalsIgnoreCase(plan.getRenewalRule()));
+        sub.setAmountPaid(baseAmount != null ? baseAmount : BigDecimal.ZERO);
+        sub.setTaxAmount(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+        sub.setTotalPaid(totalPaid != null ? totalPaid : BigDecimal.ZERO);
+        sub.setPaymentReference(txnRef != null && !txnRef.isBlank() ? txnRef : "PASS-" + passCode);
+        sub.setInvoiceNumber("SUB-" + LocalDate.now().getYear() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
+        sub.setCreatedAt(LocalDateTime.now());
+        subscriptionRepository.save(sub);
     }
 
     @Transactional

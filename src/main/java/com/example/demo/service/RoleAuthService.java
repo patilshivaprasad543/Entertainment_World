@@ -522,6 +522,7 @@ public class RoleAuthService {
                 documentFile, referralCodeRaw, null);
     }
 
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public ResponseEntity<AuthResponse> registerWithDocuments(
             UserRole role,
             String fullNameRaw,
@@ -534,12 +535,12 @@ public class RoleAuthService {
             String referralCodeRaw,
             String phoneRaw
     ) {
-        String fullName = trimOrEmpty(fullNameRaw);
-        String email = trimOrEmpty(emailRaw).toLowerCase();
+        String fullName = truncate(trimOrEmpty(fullNameRaw), 255);
+        String email = truncate(trimOrEmpty(emailRaw).toLowerCase(), 255);
         String password = passwordRaw == null ? "" : passwordRaw;
-        String organizationName = trimOrEmpty(organizationNameRaw);
-        String documentType = trimOrEmpty(documentTypeRaw);
-        String documentNumber = trimOrEmpty(documentNumberRaw);
+        String organizationName = truncate(trimOrEmpty(organizationNameRaw), 150);
+        String documentType = truncate(trimOrEmpty(documentTypeRaw), 100);
+        String documentNumber = truncate(trimOrEmpty(documentNumberRaw), 100);
 
         ResponseEntity<AuthResponse> validationError = validateBaseCredentials(fullName, email, password, role);
         if (validationError != null) {
@@ -558,12 +559,12 @@ public class RoleAuthService {
             return error(HttpStatus.BAD_REQUEST, ex.getReason());
         }
 
-        emailOtpService.consumeVerifiedEmailOtp(email, role);
-        String phone = trimOrNull(phoneRaw);
+        emailOtpService.assertVerifiedEmailOtp(email, role);
+        String phone = truncate(trimOrNull(phoneRaw), 30);
 
         String storedFileName;
         try {
-            storedFileName = storeFile(documentFile, UPLOAD_DIR);
+            storedFileName = truncate(storeFile(documentFile, UPLOAD_DIR), 255);
         } catch (IOException ex) {
             return error(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store verification document.");
         }
@@ -584,6 +585,7 @@ public class RoleAuthService {
         if (role == UserRole.CASTING) {
             portalBridgeService.ensureCastingCompanyForUser(saved, password);
         }
+        emailOtpService.consumeVerifiedEmailOtp(email, role);
         emailOtpService.notifyAdminsOfNewRegistration(saved);
         sendSignupWelcomeAlert(saved, role);
         String msg = "Registration submitted! Your email is verified and your account is waiting for Admin approval.";
@@ -997,7 +999,11 @@ public class RoleAuthService {
     private static String storeFile(MultipartFile file, Path targetDir) throws IOException {
         Files.createDirectories(targetDir);
         String original = file.getOriginalFilename() == null ? "file" : Path.of(file.getOriginalFilename()).getFileName().toString();
-        String safeName = UUID.randomUUID() + "_" + original.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String clean = original.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (clean.length() > 140) {
+            clean = clean.substring(clean.length() - 140);
+        }
+        String safeName = UUID.randomUUID() + "_" + clean;
         Files.copy(file.getInputStream(), targetDir.resolve(safeName), StandardCopyOption.REPLACE_EXISTING);
         return safeName;
     }

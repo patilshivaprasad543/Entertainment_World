@@ -242,6 +242,7 @@ public class ProductionHouseDashboardController {
             HttpServletRequest request
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        verificationService.requireApprovedProductionHouse(user);
         enforceFaceRequestLimit(user);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(workflowService.createFaceRequests(user, body, List.of()));
@@ -254,6 +255,7 @@ public class ProductionHouseDashboardController {
             HttpServletRequest request
     ) {
         UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        verificationService.requireApprovedProductionHouse(user);
         enforceFaceRequestLimit(user);
         Map<String, Object> payload = new LinkedHashMap<>(params);
         return ResponseEntity.status(HttpStatus.CREATED)

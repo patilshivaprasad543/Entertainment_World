@@ -187,7 +187,6 @@
               ['BRAND', 'Brands'],
               ['EVENT_MANAGEMENT', 'Events'],
               ['VENDOR', 'Vendors'],
-              ['INVESTOR', 'Investors'],
             ].map(([key, label]) => `
               <div class="ph-sub-stat">
                 <div class="ph-sub-stat-num">${Number(counts[key] || 0)}</div>

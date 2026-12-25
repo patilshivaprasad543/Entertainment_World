@@ -334,6 +334,12 @@
             renderCareerTools();
         }
         window.EW_PRO_MODULES?.onViewChange?.(viewName);
+        if (viewName === 'movie-promotions') {
+            const apRoot = document.getElementById('ew-auto-promo-prof-root');
+            if (apRoot && window.EW_AUTO_PROMO?.renderProfessionalPublished) {
+                window.EW_AUTO_PROMO.renderProfessionalPublished(apRoot);
+            }
+        }
         if (viewName === 'brand-promotions') {
             window.EWInfluencerPromotions?.load?.();
         }

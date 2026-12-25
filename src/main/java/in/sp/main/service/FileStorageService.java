@@ -37,6 +37,11 @@ public class FileStorageService {
         if (safeName.isBlank()) {
             safeName = "document";
         }
+        if (safeName.length() > 100) {
+            int dot = safeName.lastIndexOf('.');
+            String ext = (dot > 0 && safeName.length() - dot <= 12) ? safeName.substring(dot) : "";
+            safeName = safeName.substring(0, 100 - ext.length()) + ext;
+        }
         String storedName = UUID.randomUUID().toString().substring(0, 8) + "_" + safeName;
         Path dir = this.rootLocation.resolve(subFolder).normalize();
         if (!dir.startsWith(this.rootLocation)) {

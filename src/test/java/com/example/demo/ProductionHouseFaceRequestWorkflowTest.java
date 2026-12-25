@@ -1,9 +1,13 @@
 package com.example.demo;
 
+import com.example.demo.model.SubscriptionPlan;
 import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
+import com.example.demo.model.UserSubscription;
 import com.example.demo.model.VerificationStatus;
+import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.repository.UserSubscriptionRepository;
 import in.sp.main.entity.ArtistProfile;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.repository.ArtistProfileRepository;
@@ -23,7 +27,9 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -38,6 +44,8 @@ class ProductionHouseFaceRequestWorkflowTest {
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserAccountRepository userAccountRepository;
+    @Autowired private SubscriptionPlanRepository subscriptionPlanRepository;
+    @Autowired private UserSubscriptionRepository userSubscriptionRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private ArtistProfileRepository artistProfileRepository;
     @Autowired private PasswordService passwordService;
@@ -240,6 +248,25 @@ class ProductionHouseFaceRequestWorkflowTest {
         assertFalse(phNotifRes.getResponse().getContentAsString().contains("PH Decision Recorded"),
                 "Admin decision audit notifications must not appear inside Production House inbox");
 
+        UserAccount approvedPhUser = userAccountRepository.findByEmailAndRole(phEmail.toLowerCase(java.util.Locale.ROOT), UserRole.PRODUCTION_HOUSE).orElseThrow();
+        SubscriptionPlan phPlan = subscriptionPlanRepository
+                .findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(UserRole.PRODUCTION_HOUSE)
+                .stream().findFirst().orElseThrow();
+        UserSubscription phSub = new UserSubscription();
+        phSub.setUser(approvedPhUser);
+        phSub.setPlan(phPlan);
+        phSub.setBillingCycle("MONTHLY");
+        phSub.setStatus("ACTIVE");
+        phSub.setStartDate(LocalDate.now());
+        phSub.setEndDate(LocalDate.now().plusDays(30));
+        phSub.setAmountPaid(BigDecimal.ZERO);
+        phSub.setTaxAmount(BigDecimal.ZERO);
+        phSub.setTotalPaid(BigDecimal.ZERO);
+        phSub.setPaymentReference("TEST-PH-SUB");
+        phSub.setInvoiceNumber("TEST-PH-SUB-" + approvedPhUser.getId());
+        phSub.setCreatedAt(LocalDateTime.now());
+        userSubscriptionRepository.save(phSub);
+
         // 4c. Production House Profile update, Followers/Requests social graph, and Movies & Reels showcase
         MockMultipartFile logoImg = new MockMultipartFile("logoFile", "ph-logo.png", "image/png", "PNG".getBytes());
         mockMvc.perform(multipart("/api/production-house/profile")
@@ -426,13 +453,13 @@ class ProductionHouseFaceRequestWorkflowTest {
         mockMvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dash-view\"")))
-                .andExpect(content().string(containsString("ew-face-requests.js?v=6")));
+                .andExpect(content().string(containsString("ew-face-requests.js?v=8")));
         mockMvc.perform(get("/js/ew-face-requests.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("getElementById('dash-view')")))
                 .andExpect(content().string(containsString("renderCcTrackerHtml")));
         mockMvc.perform(get("/dashboards/production-house.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("production-house-dashboard.js?v=7")));
+                .andExpect(content().string(containsString("production-house-dashboard.js?v=12")));
     }
 }

@@ -9,24 +9,25 @@
   <link rel="stylesheet" href="/css/ew-root-template.css?v=18">
   <script src="/js/ew-site-chrome.js?v=10" defer></script>
   <style>
-    .passes-wrap { max-width: 1180px; margin: 38px auto 64px; padding: 0 22px; }
+    .passes-wrap { max-width: 1200px; margin: 24px auto 48px; padding: 0 16px; box-sizing: border-box; }
     .dur-bar {
       display: inline-flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       background: #FFFFFF;
       border: 1px solid var(--border-light);
-      padding: 6px;
+      padding: 5px;
       border-radius: 999px;
-      margin: 18px 0 28px;
+      margin: 14px 0 18px;
     }
     .dur-btn {
       border: none;
       background: transparent;
-      padding: 9px 18px;
+      padding: 7px 14px;
       border-radius: 999px;
       font-family: inherit;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       cursor: pointer;
       color: var(--text-body);
     }
@@ -34,29 +35,45 @@
       background: var(--crimson);
       color: #FFFFFF;
     }
+    #passes-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
     .plan-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       background: #FFFFFF;
-      border-radius: 22px;
+      border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border-light);
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--shadow-sm);
     }
     .plan-table th, .plan-table td {
-      padding: 16px 20px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border-light);
       border-right: 1px solid var(--border-light);
       text-align: center;
-      font-size: 0.92rem;
+      font-size: 0.81rem;
+      line-height: 1.35;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+      vertical-align: middle;
     }
     .plan-table th:first-child, .plan-table td:first-child {
       text-align: left;
       font-weight: 700;
       color: var(--text-dark);
-      width: 24%;
+      width: 22%;
+      font-size: 0.79rem;
+    }
+    .plan-table th:not(:first-child), .plan-table td:not(:first-child) {
+      width: 26%;
     }
     .plan-table th:last-child, .plan-table td:last-child { border-right: none; }
+    .plan-table thead th { padding: 14px 12px; }
+    .plan-table thead th .btn { padding: 7px 10px !important; font-size: 0.78rem !important; }
     .rec-col {
       background: #FFF9EE;
     }
@@ -135,7 +152,7 @@
       .live-stats-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 860px) {
-      .plan-table { display: block; overflow-x: auto; }
+      .plan-table { display: block; overflow-x: auto; table-layout: auto; }
     }
   </style>
 </head>
@@ -235,14 +252,16 @@
       <div id="checkout-summary" style="background:var(--bg-ivory); border:1px solid var(--border-light); border-radius:14px; padding:16px; margin-bottom:18px;"></div>
 
       <div style="margin-bottom:18px;">
-        <label class="form-label" for="checkout-method">Select Payment Type</label>
-        <select id="checkout-method" class="form-select" style="margin-bottom:10px;">
-          <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
-          <option value="Card">Corporate Credit / Debit Card</option>
-          <option value="NetBanking">NetBanking</option>
-          <option value="Wallet">Wallets (Paytm / Amazon Pay / PhonePe)</option>
-        </select>
-        <p style="margin:0; font-size:0.84rem; color:var(--text-muted); line-height:1.5;">
+        <div id="checkout-method-wrap">
+          <label class="form-label" for="checkout-method">Select Payment Type</label>
+          <select id="checkout-method" class="form-select" style="margin-bottom:10px;">
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Card">Corporate Credit / Debit Card</option>
+            <option value="NetBanking">NetBanking</option>
+            <option value="Wallet">Wallets (Paytm / Amazon Pay / PhonePe)</option>
+          </select>
+        </div>
+        <p id="checkout-method-note" style="margin:0; font-size:0.84rem; color:var(--text-muted); line-height:1.5;">
           Secured by <strong>Razorpay Standard Checkout</strong>. Your studio pass activates automatically after cryptographic signature verification.
         </p>
       </div>
@@ -252,8 +271,9 @@
     </div>
   </div>
 
+  <script src="/js/ew-portal-session.js?v=2"></script>
   <script src="/js/ew-core.js"></script>
-  <script src="/js/razorpay-checkout.js?v=2"></script>
+  <script src="/js/razorpay-checkout.js?v=4"></script>
   <script>
     let passesData = [];
     let activeCompany = null;
@@ -302,19 +322,20 @@
               <th>Services &amp; Entitlements</th>
               ${p.map(item => `
                 <th class="${item.badgeText ? 'rec-col' : ''}" style="vertical-align:top;">
-                  ${item.badgeText ? `<div class="badge badge-showcase" style="margin-bottom:8px;">${EW.esc(item.badgeText)}</div>` : ''}
-                  <div style="font-size:1.18rem; font-weight:800; color:var(--bg-obsidian);">${EW.esc(item.passName)}</div>
-                  <div style="font-size:0.78rem; font-weight:500; color:var(--text-muted); margin:4px 0 8px;">${EW.esc(item.subtitle)}</div>
-                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
-                    <span style="font-size:0.82rem; color:var(--text-muted); text-decoration:line-through;">Market: ${EW.formatInr(computeMarketPrice(item, selectedDuration))}</span>
-                    <span class="badge badge-approved" style="font-size:0.64rem; padding:2px 6px;">-10% VS MARKET</span>
-                  </div>
-                  <div style="font-size:1.75rem; font-weight:900; color:var(--crimson); margin-bottom:12px;">
+                  ${item.badgeText ? `<div class="badge badge-showcase" style="margin-bottom:5px; font-size:0.62rem; padding:2px 7px;">${EW.esc(item.badgeText)}</div>` : ''}
+                  <div style="font-size:0.98rem; font-weight:800; color:var(--bg-obsidian);">${EW.esc(item.passName)}</div>
+                  <div style="font-size:0.71rem; font-weight:500; color:var(--text-muted); margin:3px 0 6px; line-height:1.3;">${EW.esc(item.subtitle)}</div>
+                  ${computePassPrice(item, selectedDuration) > 0 ? `
+                  <div style="display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
+                    <span style="font-size:0.73rem; color:var(--text-muted); text-decoration:line-through;">Market: ${EW.formatInr(computeMarketPrice(item, selectedDuration))}</span>
+                    <span class="badge badge-approved" style="font-size:0.58rem; padding:1px 5px;">-10% VS MARKET</span>
+                  </div>` : `<div style="margin-bottom:2px;"><span class="badge badge-approved" style="font-size:0.58rem; padding:1px 5px;">FREE TIER</span></div>`}
+                  <div style="font-size:1.32rem; font-weight:900; color:var(--crimson); margin-bottom:8px;">
                     ${EW.formatInr(computePassPrice(item, selectedDuration))}
-                    <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;"> / ${selectedDuration} mo</span>
+                    <span style="font-size:0.72rem; color:var(--text-muted); font-weight:600;"> / ${selectedDuration} mo</span>
                   </div>
-                  <button type="button" onclick="openCheckout('${item.passCode}')" class="btn ${item.badgeText ? 'btn-primary' : 'btn-outline-dark'}" style="width:100%;">
-                    ${activeCompany && activeCompany.activePassCode === item.passCode && activeCompany.subscriptionActive ? '✓ Renew Current Pass' : 'Select Pass'}
+                  <button type="button" onclick="openCheckout('${item.passCode}')" class="btn ${item.badgeText ? 'btn-primary' : 'btn-outline-dark'}" style="width:100%; padding:7px 10px; font-size:0.78rem;">
+                    ${activeCompany && activeCompany.activePassCode === item.passCode && activeCompany.subscriptionActive ? '✓ Renew Current Pass' : (computePassPrice(item, selectedDuration) <= 0 ? 'Activate Free Pass' : 'Select Pass')}
                   </button>
                 </th>`).join('')}
             </tr>
@@ -374,9 +395,22 @@
 
     function openCheckout(passCode) {
       chosenPass = passesData.find(x => x.passCode === passCode);
+      if (!chosenPass) return;
       const base = computePassPrice(chosenPass, selectedDuration);
-      const gst = Math.round(base * 0.18);
-      const total = base + gst;
+      const gst = base <= 0 ? 0 : Number((base * 0.18).toFixed(2));
+      const total = Number((base + gst).toFixed(2));
+      const methodWrap = document.getElementById('checkout-method-wrap');
+      const methodNote = document.getElementById('checkout-method-note');
+      const payBtn = document.getElementById('pay-now-btn');
+      if (total <= 0) {
+        if (methodWrap) methodWrap.style.display = 'none';
+        if (methodNote) methodNote.textContent = 'This basic tier is free and activates immediately without Razorpay payment.';
+        if (payBtn) payBtn.textContent = 'Activate Free Pass →';
+      } else {
+        if (methodWrap) methodWrap.style.display = '';
+        if (methodNote) methodNote.innerHTML = 'Secured by <strong>Razorpay Standard Checkout</strong>. Your studio pass activates automatically after cryptographic signature verification.';
+        if (payBtn) payBtn.textContent = 'Pay with Razorpay & Unlock Dashboard →';
+      }
       document.getElementById('checkout-summary').innerHTML = `
         <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><strong>${EW.esc(chosenPass.passName)}</strong><span>${selectedDuration} Month(s)</span></div>
         <div style="display:flex; justify-content:space-between; color:var(--text-muted); font-size:0.88rem;"><span>Pass Fee</span><span>${EW.formatInr(base)}</span></div>
@@ -396,9 +430,23 @@
       const btn = document.getElementById('pay-now-btn');
       const selectedMethod = document.getElementById('checkout-method')?.value || 'UPI';
       const base = computePassPrice(chosenPass, selectedDuration);
-      const gst = Math.round(base * 0.18);
-      const total = base + gst;
+      const gst = base <= 0 ? 0 : Number((base * 0.18).toFixed(2));
+      const total = Number((base + gst).toFixed(2));
       try {
+        if (total <= 0) {
+          if (btn) { btn.disabled = true; btn.textContent = 'Activating...'; }
+          const freeRes = await EW.api('/api/subscription/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              passCode: chosenPass.passCode,
+              durationMonths: selectedDuration
+            })
+          });
+          EW.toast(freeRes.message || 'Free pass activated — redirecting...', 'success');
+          setTimeout(() => { window.location.href = freeRes.redirectTarget || '/dashboard.html'; }, 700);
+          return;
+        }
         const res = await window.EWRazorpay.checkout({
           amount: total,
           currency: 'INR',
@@ -406,6 +454,7 @@
           description: `${chosenPass.passName} (${selectedDuration} mo incl. GST)`,
           paymentMethod: selectedMethod,
           showMethodPicker: false,
+          portalRole: 'CASTING',
           buttonEl: btn,
           loadingText: 'Opening Razorpay...',
           metadata: {
@@ -424,6 +473,7 @@
         EW.toast('Razorpay payment verified! Pass activated — redirecting...', 'success');
         setTimeout(() => { window.location.href = redirectTarget; }, 700);
       } catch (err) {
+        if (btn && total <= 0) { btn.disabled = false; btn.textContent = 'Activate Free Pass →'; }
         if (!err || !err.cancelled) {
           EW.toast((err && err.message) || 'Payment failed.', 'error');
         }
@@ -468,7 +518,7 @@
         if (res.liveStats) applyLiveStats(res.liveStats);
         if (res.company.subscriptionActive) {
           document.getElementById('already-active-btn').innerHTML =
-            `<a href="/dashboard.html" class="btn btn-dark btn-sm">Return to Dashboard (${EW.esc(res.company.activePassName)}) →</a>`;
+            `<a href="/dashboard.html?sec=active-plan" class="btn btn-dark btn-sm">← Back to Subscription Pass &amp; Quotas (${EW.esc(res.company.activePassName)})</a>`;
         } else {
           document.getElementById('already-active-btn').innerHTML =
             `<a href="/dashboard.html" class="btn btn-dark btn-sm">← Back to Dashboard</a>`;

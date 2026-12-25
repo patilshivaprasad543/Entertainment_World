@@ -211,7 +211,6 @@
                             <option value="Events">Events</option>
                             <option value="Brands">Brands</option>
                             <option value="Vendors">Vendors</option>
-                            <option value="Investor">Investors</option>
                             <option value="Production House">Production Houses</option>
                         </select>
                         <select id="admin-payment-plan-filter" class="ew-select">
@@ -253,7 +252,7 @@
                     <div class="ew-section-head">
                         <div>
                             <h2 class="ew-section-title">Manage Subscription Plans</h2>
-                            <p class="ew-app-meta" style="margin: 4px 0 0;">Edit pricing, quotas, features, or add new plans for Professionals, Casting Productions, Brands, Events, Vendors, and Investors</p>
+                            <p class="ew-app-meta" style="margin: 4px 0 0;">Edit pricing, quotas, features, or add new plans for Professionals, Casting Company, Production Houses, Brands, Events, and Vendors</p>
                         </div>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button type="button" id="admin-reset-plans-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Catalog</button>
@@ -264,12 +263,11 @@
                     <div id="admin-sub-portal-chips" class="ew-chip-row" style="margin-top: 12px;">
                         <button type="button" class="ew-chip active" data-sub-portal-filter="ALL">All Portals</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Professionals">Professionals</button>
-                        <button type="button" class="ew-chip" data-sub-portal-filter="Casting">Casting Productions</button>
+                        <button type="button" class="ew-chip" data-sub-portal-filter="Casting">Casting Company</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Production Houses">Production Houses</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Brands">Brand Promotions</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Events">Event Management</button>
                         <button type="button" class="ew-chip" data-sub-portal-filter="Vendors">Vendors Management</button>
-                        <button type="button" class="ew-chip" data-sub-portal-filter="Investors">Investors</button>
                     </div>
 
                     <div id="admin-subscriptions-grid" class="ew-plans-grid"></div>
@@ -308,11 +306,10 @@
                             <select id="broadcast-audience" class="ew-select">
                                 <option value="ALL">All Portals (Everyone)</option>
                                 <option value="ACTOR,USER">Professionals &amp; Users Portal</option>
-                                <option value="CASTING">Casting &amp; Productions Portal</option>
+                                <option value="CASTING">Casting Company Portal</option>
                                 <option value="BRAND">Brand Promotions Portal</option>
                                 <option value="EVENT_MANAGEMENT">Event Management Portal</option>
                                 <option value="VENDOR">Vendors Management Portal</option>
-                                <option value="INVESTOR">Investors Portal</option>
                                 <option value="PRODUCTION_HOUSE">Production House Portal</option>
                             </select>
                         </div>
@@ -648,11 +645,11 @@
                     <select id="sub-plan-portal" class="ew-select" required>
                         <option value="ACTOR">Professionals</option>
                         <option value="INFLUENCER">Influencers &amp; Creators</option>
-                        <option value="CASTING">Casting Productions</option>
+                        <option value="CASTING">Casting Company</option>
+                        <option value="PRODUCTION_HOUSE">Production Houses</option>
                         <option value="BRAND">Brand Promotions</option>
                         <option value="EVENT_MANAGEMENT">Event Management</option>
                         <option value="VENDOR">Vendors Management</option>
-                        <option value="INVESTOR">Investors</option>
                     </select>
                 </div>
                 <div class="ew-field">

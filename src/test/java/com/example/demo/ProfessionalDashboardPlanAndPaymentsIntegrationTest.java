@@ -162,6 +162,7 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
             p.setProjectStage("Casting Open");
             p.setTargetCategory("Actor");
             p.setStatus("ACTIVE");
+            p.setSourceFaceRequestId(1000L + i);
             projectIds[i] = castingProjectRepo.save(p).getId();
         }
         for (int i = 0; i < 5; i++) {
@@ -435,7 +436,7 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
                 .andExpect(content().string(containsString("data-apps-view=\"board\"")))
                 .andExpect(content().string(containsString("data-apps-view=\"table\"")))
                 .andExpect(content().string(containsString("id=\"apps-export-csv\"")))
-                .andExpect(content().string(containsString("id=\"brand-applications-list\"")))
+                .andExpect(content().string(containsString("id=\"pro-brand-promo-posts-root\"")))
                 .andExpect(content().string(containsString("id=\"ew-app-detail-modal\"")))
                 .andExpect(content().string(containsString("id=\"my-payments-invoice-banner\"")))
                 .andExpect(content().string(containsString("id=\"my-payments-invoices-only\"")))
@@ -447,7 +448,6 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
                 .andExpect(content().string(containsString("ew-cal-legend-pill is-blocked")))
                 .andExpect(content().string(not(containsString("id=\"avail-dates-list\""))))
                 .andExpect(content().string(not(containsString("id=\"blocked-dates-list\""))))
-                .andExpect(content().string(containsString("id=\"pro-role-offers-panel\"")))
                 .andExpect(content().string(containsString("id=\"pro-live-events-panel\"")))
                 .andExpect(content().string(containsString("id=\"career-plan-tools\"")))
                 .andExpect(content().string(containsString("id=\"career-pro-workspace\"")))
@@ -457,7 +457,7 @@ class ProfessionalDashboardPlanAndPaymentsIntegrationTest {
                 .andExpect(content().string(containsString("data-view=\"support\"")))
                 .andExpect(content().string(not(containsString("data-view=\"comms\""))))
                 .andExpect(content().string(not(containsString("pro-comms-root"))))
-                .andExpect(content().string(containsString("professional-brands-bridge.js")));
+                .andExpect(content().string(containsString("pro-brand-promo-posts.js")));
 
         mvc.perform(get("/index.html"))
                 .andExpect(status().isOk())

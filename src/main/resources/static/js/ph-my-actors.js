@@ -42,10 +42,10 @@
       const visibleContacts = selMovie === 'ALL' ? st.contacts : st.contacts.filter(c => c.projectName === selMovie);
 
       content.innerHTML = `
-        <div class="dash-page-head">
+        <div class="ph-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
-            <h2>🎭 My Actors (Released Contacts)</h2>
-            <p class="dash-sub">Actors whose contact details were released after your fee payment and actor consent. Chat directly, send Offer Letters, pay 25% advance, and schedule shoots.</p>
+            <h2 style="margin:0 0 4px;">🎭 My Actors (Released Contacts)</h2>
+            <p class="dash-sub" style="margin:0;">Direct contacts unlocked after fee payment &amp; actor consent — chat, send offers, pay, and schedule shoots.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <select class="ph-select" style="width:auto;min-width:190px;" onchange="window.PH_MY_ACTORS.setMovieFilter(this.value)">
@@ -109,11 +109,12 @@
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:8px;min-width:200px;">
-            <button type="button" class="ph-btn" onclick="window.PH_MY_ACTORS.openOfferModal(${c.shortlistedProfileId})">
-              ${latestOffer ? '📄 Send New Offer / Revise' : '📄 Send Offer Letter'}
-            </button>
-            <button type="button" class="ph-btn-outline" onclick="window.PH_MY_ACTORS.toggleChat(${c.shortlistedProfileId}, '${esc(c.actorName)}')">
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:190px;">
+            ${!latestOffer ? `
+              <button type="button" class="ph-btn" onclick="window.PH_MY_ACTORS.openOfferModal(${c.shortlistedProfileId})">
+                📄 Send Offer Letter
+              </button>` : ''}
+            <button type="button" class="ph-btn" onclick="window.PH_MY_ACTORS.toggleChat(${c.shortlistedProfileId}, '${esc(c.actorName)}')">
               💬 Chat with Actor
             </button>
             ${acceptedOffer && !advancePaid ? `
@@ -126,10 +127,34 @@
               </button>` : ''}
             ${advancePaid ? `
               <button type="button" class="ph-btn-outline" onclick="window.PH_MY_ACTORS.openScheduleModal(${acceptedOffer.id}, '${esc(c.actorName)}', '${esc(acceptedOffer.shootStartDate || '')}', '${esc(acceptedOffer.shootLocation || c.city || '')}', '${esc(acceptedOffer.callTime || '07:00 AM')}')">
-                📅 Schedule Shoot Date
+                Schedule Shoot Date
+              </button>` : ''}
+            ${acceptedOffer ? `
+              <button type="button" class="ph-btn-outline" onclick="window.PH_MY_ACTORS.openExtraPaymentModal(${acceptedOffer.id}, '${esc(c.actorName)}')">
+                + Send Extra Payment
               </button>` : ''}
           </div>
         </div>
+
+        ${(actorOffers.length || actorPayments.length || actorSchedules.length) ? `
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(139,26,26,0.12);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="ph-btn-outline" style="padding:6px 14px;font-size:0.78rem;"
+              onclick="const b=document.getElementById('ph-actor-more-${c.shortlistedProfileId}');const open=b.style.display==='none';b.style.display=open?'block':'none';this.textContent=open?'Hide ▲':'More ▾ (${actorOffers.length} Offer${actorOffers.length === 1 ? '' : 's'} · ${actorPayments.length} Payment${actorPayments.length === 1 ? '' : 's'} · ${actorSchedules.length} Shoot${actorSchedules.length === 1 ? '' : 's'})';">
+              More ▾ (${actorOffers.length} Offer${actorOffers.length === 1 ? '' : 's'} · ${actorPayments.length} Payment${actorPayments.length === 1 ? '' : 's'} · ${actorSchedules.length} Shoot${actorSchedules.length === 1 ? '' : 's'})
+            </button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${acceptedOffer ? `<span class="ph-pill ph-pill-green">Offer Accepted</span>` : (latestOffer ? `<span class="ph-pill ph-pill-amber">Offer ${esc(latestOffer.status)}</span>` : '')}
+              ${balancePaid ? `<span class="ph-pill ph-pill-green">Paid in Full</span>` : (advancePaid ? `<span class="ph-pill ph-pill-amber">Advance Paid</span>` : '')}
+              ${actorSchedules.length ? `<span class="ph-pill ph-pill-blue">Shoot Scheduled</span>` : ''}
+            </div>
+          </div>
+          <div id="ph-actor-more-${c.shortlistedProfileId}" style="display:none;">
+            ${latestOffer ? `
+              <div style="margin-top:10px;display:flex;justify-content:flex-start;">
+                <button type="button" class="ph-btn" style="padding:6px 12px;font-size:0.78rem;" onclick="window.PH_MY_ACTORS.openOfferModal(${c.shortlistedProfileId})">
+                  📄 Send New Offer / Revise
+                </button>
+              </div>` : ''}` : ''}
 
         ${actorOffers.length ? `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
@@ -150,8 +175,11 @@
           <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
             <strong style="font-size:0.82rem;color:#cbd5e1;">Direct Payments Sent (${actorPayments.length})</strong>
             ${actorPayments.map(p => `
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.25);font-size:0.8rem;">
-                <div><strong>${esc(p.paymentCode)} (${esc(p.paymentStage)})</strong> · Gross ${inr(p.grossAmount)} · TDS ${inr(p.tdsAmount)} · Net Paid <strong style="color:#34d399;">${inr(p.paidAmount)}</strong> (${esc(p.paymentMethod)} · Ref: ${esc(p.referenceId || '-')})</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px;padding:8px 10px;border-radius:10px;background:#F9FAFB;border:1px solid #E5E7EB;font-size:0.8rem;">
+                <div>
+                  <strong>${esc(p.paymentCode)} (${esc(p.paymentStage)})</strong> · Gross ${inr(p.grossAmount)}${Number(p.tdsAmount || 0) > 0 ? ` · TDS ${inr(p.tdsAmount)}` : ''} · Net Paid <strong style="color:#065F46;">${inr(p.paidAmount)}</strong> (${esc(p.paymentMethod)} · Ref: ${esc(p.referenceId || '-')})
+                  ${p.notes ? `<div style="color:#6B7280;margin-top:2px;font-size:0.76rem;">${esc(p.notes)}</div>` : ''}
+                </div>
                 <span class="ph-pill ${p.actorConfirmationStatus === 'RECEIVED' ? 'ph-pill-green' : 'ph-pill-amber'}">${esc(p.actorConfirmationStatus === 'RECEIVED' ? 'Actor Confirmed Received ✓' : p.status)}</span>
               </div>
             `).join('')}
@@ -173,6 +201,8 @@
               </div>
             `).join('')}
           </div>` : ''}
+
+        ${(actorOffers.length || actorPayments.length || actorSchedules.length) ? `</div>` : ''}
 
         <div id="ph-direct-chat-${c.shortlistedProfileId}" style="margin-top:10px;display:none;"></div>
       </div>`;
@@ -342,6 +372,130 @@
     });
   }
 
+  function openExtraPaymentModal(offerId, actorName) {
+    const host = document.getElementById('ph-my-actors-modal-host');
+    const today = new Date().toISOString().slice(0, 10);
+    host.innerHTML = `
+      <div class="ph-modal-bg open" id="ph-extra-modal-bg">
+        <div class="ph-modal" style="max-width:540px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;">Send Extra Payment — ${esc(actorName)}</h3>
+            <button type="button" class="ph-btn-outline" onclick="document.getElementById('ph-extra-modal-bg').remove()">✕</button>
+          </div>
+          <p style="font-size:0.83rem;color:#6B7280;margin:0 0 12px;">
+            Send additional money separate from the offer letter salary (bonus, travel, food, overtime, reimbursement, or extra shoot day).
+          </p>
+          <div class="ph-grid-2" style="margin-bottom:12px;">
+            <div>
+              <label class="ph-lbl">Reason / Category *</label>
+              <select id="ph-extra-reason" class="ph-select">
+                <option value="Bonus">Bonus</option>
+                <option value="Travel / Conveyance Allowance">Travel / Conveyance Allowance</option>
+                <option value="Food / Accommodation Allowance">Food / Accommodation Allowance</option>
+                <option value="Overtime / Extra Shift">Overtime / Extra Shift</option>
+                <option value="Costume / Props Reimbursement">Costume / Props Reimbursement</option>
+                <option value="Extra Shoot Day">Extra Shoot Day</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="ph-lbl">Extra Amount (INR) *</label>
+              <input id="ph-extra-amt" type="number" min="1" step="0.01" class="ph-input" placeholder="e.g. 5000" required>
+            </div>
+            <div style="grid-column:1/-1;">
+              <label class="ph-lbl">Note (Visible to Actor)</label>
+              <input id="ph-extra-note" class="ph-input" placeholder="e.g. Flight reimbursement or overtime for night shoot">
+            </div>
+          </div>
+          <div style="padding:12px;border:1px solid #E5E7EB;border-radius:12px;margin-bottom:14px;background:#F9FAFB;">
+            <div style="font-size:0.82rem;margin-bottom:8px;"><strong>Recommended: Pay Online with Razorpay</strong> (UPI, Cards, NetBanking, Wallets)</div>
+            <button type="button" id="ph-rzp-extra-pay-btn" class="ph-btn" style="width:100%;padding:10px 16px;">Pay Extra Amount via Razorpay</button>
+          </div>
+          <div style="font-size:0.76rem;font-weight:700;color:#6B7280;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Or Record Offline Payment (UPI / NEFT / Cheque)</div>
+          <form id="ph-extra-form" class="ph-grid-2">
+            <div><label class="ph-lbl">Payment Method</label>
+              <select name="paymentMethod" class="ph-select">
+                <option value="UPI">UPI</option>
+                <option value="NEFT">NEFT</option>
+                <option value="IMPS">IMPS</option>
+                <option value="RTGS">RTGS</option>
+                <option value="CHEQUE">Cheque</option>
+              </select>
+            </div>
+            <div><label class="ph-lbl">Payment Date</label><input name="paymentDate" type="date" class="ph-input" value="${today}" required></div>
+            <div style="grid-column:1/-1;"><label class="ph-lbl">UTR / Reference ID *</label><input name="referenceId" class="ph-input" required placeholder="e.g. UPI12345678"></div>
+            <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+              <button type="button" class="ph-btn-outline" onclick="document.getElementById('ph-extra-modal-bg').remove()">Cancel</button>
+              <button type="submit" class="ph-btn-outline">Record Offline Extra Payment</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+
+    const buildNote = (extraRef) => {
+      const reason = document.getElementById('ph-extra-reason')?.value || 'Extra Payment';
+      const note = document.getElementById('ph-extra-note')?.value?.trim() || '';
+      return `${reason}${note ? ' — ' + note : ''}${extraRef ? ' (' + extraRef + ')' : ''}`;
+    };
+
+    document.getElementById('ph-rzp-extra-pay-btn')?.addEventListener('click', async () => {
+      if (!window.EWRazorpay) { toast('Razorpay checkout library not loaded.', true); return; }
+      const amt = Number(document.getElementById('ph-extra-amt')?.value || 0);
+      if (!amt || amt <= 0) { toast('Please enter an amount greater than 0.', true); return; }
+      const reason = document.getElementById('ph-extra-reason')?.value || 'Extra Payment';
+      try {
+        await window.EWRazorpay.checkout({
+          amount: amt,
+          currency: 'INR',
+          description: `Extra Payment (${reason}) — ${actorName}`,
+          metadata: { moduleType: 'GENERAL', offerLetterId: offerId, paymentStage: 'EXTRA', reason },
+          onSuccess: async (resp) => {
+            const payId = resp?.razorpay_payment_id || resp?.paymentId || ('RZP-' + Date.now());
+            await api('/api/ph/contact-release/direct-payments', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                offerLetterId: offerId,
+                paymentStage: 'EXTRA',
+                grossAmount: amt,
+                paymentMethod: 'RAZORPAY',
+                paymentDate: today,
+                referenceId: payId,
+                notes: buildNote('Razorpay ' + payId),
+                autoAcceptAgreement: true
+              })
+            });
+            toast(`Extra payment of ${inr(amt)} sent via Razorpay to ${actorName}!`);
+            document.getElementById('ph-extra-modal-bg')?.remove();
+            await renderMyActorsSection();
+          },
+          onFailure: () => { toast('Razorpay payment cancelled or failed.', true); }
+        });
+      } catch (err) {
+        if (!err || !err.cancelled) toast(err?.message || 'Razorpay payment failed.', true);
+      }
+    });
+
+    document.getElementById('ph-extra-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const amt = Number(document.getElementById('ph-extra-amt')?.value || 0);
+      if (!amt || amt <= 0) { toast('Please enter an amount greater than 0.', true); return; }
+      const body = Object.fromEntries(new FormData(ev.target).entries());
+      body.offerLetterId = offerId;
+      body.paymentStage = 'EXTRA';
+      body.grossAmount = amt;
+      body.notes = buildNote();
+      body.autoAcceptAgreement = true;
+      try {
+        await api('/api/ph/contact-release/direct-payments', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        toast(`Extra payment of ${inr(amt)} recorded for ${actorName}!`);
+        document.getElementById('ph-extra-modal-bg')?.remove();
+        await renderMyActorsSection();
+      } catch (err) { toast(err.message, true); }
+    });
+  }
+
   function openScheduleModal(offerId, actorName, defDate, defLoc, defTime) {
     const host = document.getElementById('ph-my-actors-modal-host');
     const dateVal = defDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
@@ -424,7 +578,7 @@
     } catch (err) { toast(err.message, true); }
   }
 
-  window.PH_MY_ACTORS = { render: renderMyActorsSection, setMovieFilter: (val) => { st.movieFilter = val || 'ALL'; renderMyActorsSection(); }, openOfferModal, openAdvanceModal, openScheduleModal, toggleChat, sendChat, markAtt };
+  window.PH_MY_ACTORS = { render: renderMyActorsSection, setMovieFilter: (val) => { st.movieFilter = val || 'ALL'; renderMyActorsSection(); }, openOfferModal, openAdvanceModal, openExtraPaymentModal, openScheduleModal, toggleChat, sendChat, markAtt };
 
   document.addEventListener('DOMContentLoaded', () => {
     const navBtn = document.querySelector('.ph-nav-btn[data-sec="my-actors"]');
@@ -439,10 +593,16 @@
         renderMyActorsSection();
       }, true);
     }
-    // Load live count badge silently on page load
-    api('/api/ph/contact-release/released-contacts').then(list => {
-      const badge = document.getElementById('badge-my-actors');
-      if (badge && Array.isArray(list)) badge.textContent = String(list.length);
-    }).catch(() => {});
+    let myActorsBadgeLoaded = false;
+    window.addEventListener('ph:overview-loaded', (ev) => {
+      const ph = ev?.detail?.productionHouse;
+      const isVerified = ph && String(ph.verificationStatus || '').toUpperCase() === 'APPROVED' && !ph.suspended;
+      if (!isVerified || myActorsBadgeLoaded) return;
+      myActorsBadgeLoaded = true;
+      api('/api/ph/contact-release/released-contacts').then(list => {
+        const badge = document.getElementById('badge-my-actors');
+        if (badge && Array.isArray(list)) badge.textContent = String(list.length);
+      }).catch(() => {});
+    });
   });
 })();

@@ -1,7 +1,9 @@
 package com.example.demo;
 
 import com.example.demo.model.*;
+import com.example.demo.repository.SubscriptionPlanRepository;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.repository.UserSubscriptionRepository;
 import com.example.demo.service.CategoryVendorService;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.CastingProject;
@@ -25,6 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +45,8 @@ class ProductionHouseCoordinationAndSeparationTest {
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserAccountRepository userAccountRepository;
+    @Autowired private SubscriptionPlanRepository subscriptionPlanRepository;
+    @Autowired private UserSubscriptionRepository userSubscriptionRepository;
     @Autowired private CastingCompanyRepository castingCompanyRepository;
     @Autowired private CastingProjectRepository castingProjectRepository;
     @Autowired private PasswordService passwordService;
@@ -115,6 +120,25 @@ class ProductionHouseCoordinationAndSeparationTest {
                         .content("{\"email\":\"" + approvedPhEmail + "\",\"password\":\"Secret123!\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getRequest().getSession(false);
+
+        UserAccount phUser = userAccountRepository.findByEmailAndRole(approvedPhEmail, UserRole.PRODUCTION_HOUSE).orElseThrow();
+        SubscriptionPlan phPlan = subscriptionPlanRepository
+                .findByDashboardRoleAndActiveTrueAndVisibleTrueOrderByMonthlyPriceAsc(UserRole.PRODUCTION_HOUSE)
+                .stream().findFirst().orElseThrow();
+        UserSubscription phSub = new UserSubscription();
+        phSub.setUser(phUser);
+        phSub.setPlan(phPlan);
+        phSub.setBillingCycle("MONTHLY");
+        phSub.setStatus("ACTIVE");
+        phSub.setStartDate(LocalDate.now());
+        phSub.setEndDate(LocalDate.now().plusDays(30));
+        phSub.setAmountPaid(BigDecimal.ZERO);
+        phSub.setTaxAmount(BigDecimal.ZERO);
+        phSub.setTotalPaid(BigDecimal.ZERO);
+        phSub.setPaymentReference("TEST-PH-SUB");
+        phSub.setInvoiceNumber("TEST-PH-SUB-" + phUser.getId());
+        phSub.setCreatedAt(LocalDateTime.now());
+        userSubscriptionRepository.save(phSub);
 
         // Create Production Project
         MvcResult phProjRes = mockMvc.perform(multipart("/api/production-house/projects")
@@ -259,11 +283,9 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andExpect(jsonPath("$[?(@.id==" + approvedPhId + ")].verifiedBadgeText").value("Verified Production Company"))
                 .andExpect(jsonPath("$[?(@.companyName=='PendingPH Pictures " + suffix + "')]").isEmpty());
         mockMvc.perform(get("/api/workflow/casting-studios").session(orgSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + cc.getId() + ")]").isNotEmpty());
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/workflow/casting-studios/" + cc.getId()).session(orgSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(cc.getId()));
+                .andExpect(status().isForbidden());
 
         // Direct Vendor & Venue coordination endpoints remain blocked (403) even for approved PH & Casting; Event Organizer retains Venue search
         mockMvc.perform(get("/api/production-house/vendor-coordination/venues").session(phSession))
@@ -274,7 +296,7 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id==" + venueId + ")]").isNotEmpty());
 
-        // 7. Event Coordination: PH sends Production Request, Casting sends Casting Request
+        // 7. Event Coordination: PH sends Production Request; Casting -> Event Management requests are strictly blocked (403)
         String phEvtReqJson = objectMapper.writeValueAsString(Map.of(
                 "projectId", phProjId,
                 "eventManagerUserId", organizer.getId(),
@@ -306,47 +328,34 @@ class ProductionHouseCoordinationAndSeparationTest {
                 "shootingEndDate", LocalDate.now().plusDays(22).toString(),
                 "location", "Bandra"
         ));
-        MvcResult castCoordCreated = mockMvc.perform(post("/api/dashboard/event-coordination/requests")
+        mockMvc.perform(post("/api/dashboard/event-coordination/requests")
                         .session(castSession).contentType(MediaType.APPLICATION_JSON).content(castEvtReqJson))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.requesterRole").value("CASTING"))
-                .andExpect(jsonPath("$.requesterTypeLabel").value("Casting Company"))
-                .andReturn();
-        long castCoordReqId = objectMapper.readTree(castCoordCreated.getResponse().getContentAsString()).get("id").asLong();
+                .andExpect(status().isForbidden());
 
-        // Tenant isolation: PH sees ONLY phCoordReqId; Casting sees ONLY castCoordReqId
+        // Production House sees ONLY phCoordReqId; Casting Event Coordination is blocked (403)
         mockMvc.perform(get("/api/production-house/event-coordination/requests").session(phSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + phCoordReqId + ")]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.id==" + castCoordReqId + ")]").isEmpty());
+                .andExpect(jsonPath("$[?(@.id==" + phCoordReqId + ")]").isNotEmpty());
         mockMvc.perform(get("/api/dashboard/event-coordination/requests").session(castSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + castCoordReqId + ")]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.id==" + phCoordReqId + ")]").isEmpty());
+                .andExpect(status().isForbidden());
 
-        // Event Manager sees strictly separated Casting Requests vs Production Requests + separate Overview counts
+        // Event Manager sees Production Requests ONLY; Casting Requests endpoint & count are disabled
         mockMvc.perform(get("/api/organizer/dashboard").session(orgSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.castingRequestsCount").value(1))
+                .andExpect(jsonPath("$.castingRequestsCount").value(0))
                 .andExpect(jsonPath("$.productionRequestsCount").value(1));
         mockMvc.perform(get("/api/organizer/casting-requests").session(orgSession))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(castCoordReqId))
-                .andExpect(jsonPath("$[0].requesterRole").value("CASTING"));
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/organizer/production-requests").session(orgSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(phCoordReqId))
                 .andExpect(jsonPath("$[0].requesterRole").value("PRODUCTION_HOUSE"));
 
-        // Cross-endpoint role enforcement in Organizer APIs
+        // Disabled casting quote endpoint returns 403
         mockMvc.perform(post("/api/organizer/casting-requests/" + phCoordReqId + "/quote").session(orgSession)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quotedAmount\":30000,\"advanceAmount\":10000}"))
-                .andExpect(status().is4xxClientError());
-        mockMvc.perform(post("/api/organizer/production-requests/" + castCoordReqId + "/quote").session(orgSession)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"quotedAmount\":30000,\"advanceAmount\":10000}"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isForbidden());
 
         // Full Event Manager <-> Production Company workflow: Quote -> Contract -> Both Sign -> Advance Pay -> Messages -> Complete
         mockMvc.perform(post("/api/organizer/production-requests/" + phCoordReqId + "/quote").session(orgSession)
@@ -531,15 +540,17 @@ class ProductionHouseCoordinationAndSeparationTest {
                 .andExpect(content().string(containsString("ew-casting-modules.js")));
         mockMvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-sec=\"event-coordination\"")))
+                .andExpect(content().string(not(containsString("data-sec=\"event-coordination\""))))
                 .andExpect(content().string(not(containsString("data-sec=\"vendor-coordination\""))));
         mockMvc.perform(get("/dashboards/events.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-view=\"casting-studios\"")))
-                .andExpect(content().string(containsString("id=\"view-casting-studios\"")))
+                .andExpect(content().string(not(containsString("data-view=\"casting-studios\""))))
+                .andExpect(content().string(not(containsString("id=\"view-casting-studios\""))))
+                .andExpect(content().string(not(containsString("id=\"k-casting-reqs\""))))
+                .andExpect(content().string(not(containsString("id=\"ov-casting-studios\""))))
                 .andExpect(content().string(containsString("data-view=\"production-requests\"")))
                 .andExpect(content().string(containsString("id=\"view-production-requests\"")))
-                .andExpect(content().string(containsString("id=\"k-casting-reqs\"")))
+                .andExpect(content().string(containsString("id=\"ov-prod-companies\"")))
                 .andExpect(content().string(containsString("id=\"k-prod-reqs\"")));
         mockMvc.perform(get("/dashboards/vendors.html"))
                 .andExpect(status().isOk())

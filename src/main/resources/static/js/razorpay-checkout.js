@@ -216,7 +216,7 @@
         return scriptPromise;
     }
 
-    async function resolveUserPrefill(override = {}) {
+    async function resolveUserPrefill(override = {}, portalRole = '') {
         const out = {
             name: override.name || '',
             email: override.email || '',
@@ -253,7 +253,8 @@
 
         if (!out.email) {
             try {
-                const res = await fetch('/api/auth/session', { credentials: 'same-origin' });
+                const sessHeaders = portalRole ? { 'X-EW-Portal-Role': portalRole } : {};
+                const res = await fetch('/api/auth/session', { credentials: 'same-origin', headers: sessHeaders });
                 if (res.ok) {
                     const u = await res.json();
                     out.name = out.name || u.fullName || u.organizationName || '';
@@ -267,8 +268,8 @@
         return out;
     }
 
-    async function postJson(url, payload) {
-        const headers = { 'Content-Type': 'application/json' };
+    async function postJson(url, payload, extraHeaders = {}) {
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, extraHeaders || {});
         try {
             const brandJwt = sessionStorage.getItem('ew_brand_jwt');
             if (brandJwt) headers['Authorization'] = 'Bearer ' + brandJwt;
@@ -339,18 +340,19 @@
         let createdOrderId = null;
         let settled = false;
 
+        const portalHeaders = options.portalRole ? { 'X-EW-Portal-Role': String(options.portalRole).trim().toUpperCase() } : {};
         try {
             notifyLoading(true, 'Creating Razorpay Order...');
             const reqMetadata = Object.assign({}, options.metadata || {}, { paymentMethod: selectedMethod });
             const [userPrefill, RazorpayCtor, order] = await Promise.all([
-                resolveUserPrefill(options.prefill || {}),
+                resolveUserPrefill(options.prefill || {}, options.portalRole || ''),
                 loadCheckoutScript(),
                 postJson('/api/payments/create-order', {
                     amount: options.amount,
                     currency: options.currency || 'INR',
                     receipt: options.receipt || undefined,
                     metadata: reqMetadata
-                })
+                }, portalHeaders)
             ]);
 
             createdOrderId = order.orderId;
@@ -388,7 +390,7 @@
                             postJson('/api/payments/failure', {
                                 razorpay_order_id: createdOrderId,
                                 reason: 'Checkout modal closed by user before completion.'
-                            }).catch(() => {});
+                            }, portalHeaders).catch(() => {});
                             if (typeof options.onDismiss === 'function') {
                                 options.onDismiss(order);
                             }
@@ -406,7 +408,7 @@
                                 razorpay_order_id: response.razorpay_order_id,
                                 razorpay_payment_id: response.razorpay_payment_id,
                                 razorpay_signature: response.razorpay_signature
-                            });
+                            }, portalHeaders);
                             if (!verifyRes || !verifyRes.verified) {
                                 throw new Error((verifyRes && verifyRes.message) || 'Payment signature verification failed.');
                             }
@@ -441,7 +443,7 @@
                         razorpay_order_id: (errMeta.metadata && errMeta.metadata.order_id) || createdOrderId,
                         razorpay_payment_id: (errMeta.metadata && errMeta.metadata.payment_id) || '',
                         reason
-                    }).catch(() => {});
+                    }, portalHeaders).catch(() => {});
                     const err = new Error(reason);
                     err.failed = true;
                     err.details = errMeta;

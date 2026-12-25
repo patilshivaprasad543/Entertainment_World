@@ -1,8 +1,14 @@
 package in.sp.main.controller;
 
 import com.example.demo.model.RazorpayPaymentTransaction;
+import com.example.demo.model.UserAccount;
+import com.example.demo.model.UserRole;
 import com.example.demo.repository.RazorpayPaymentTransactionRepository;
+import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.service.CastingLiveStatsService;
+import com.example.demo.service.CastingPortalBridgeService;
+import com.example.demo.service.SessionAuthService;
+import com.example.demo.service.SubscriptionService;
 import in.sp.main.entity.CastingCompany;
 import in.sp.main.entity.SubscriptionPass;
 import in.sp.main.entity.SubscriptionPayment;
@@ -11,7 +17,10 @@ import in.sp.main.repository.SubscriptionPassRepository;
 import in.sp.main.repository.SubscriptionPaymentRepository;
 import in.sp.main.service.NotificationService;
 import in.sp.main.service.SessionAuthHelper;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,8 +49,22 @@ public class SubscriptionController {
     private final RazorpayPaymentTransactionRepository razorpayTxRepo;
     private final CastingLiveStatsService castingLiveStatsService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.example.demo.repository.SubscriptionPlanRepository subscriptionPlanRepository;
+
+    @Autowired(required = false)
+    private SessionAuthService sessionAuthService;
+
+    @Autowired(required = false)
+    private UserAccountRepository userAccountRepository;
+
+    @Lazy
+    @Autowired(required = false)
+    private CastingPortalBridgeService castingPortalBridgeService;
+
+    @Lazy
+    @Autowired(required = false)
+    private SubscriptionService subscriptionService;
 
     public SubscriptionController(SubscriptionPassRepository passRepo,
                                   SubscriptionPaymentRepository paymentRepo,
@@ -59,9 +82,52 @@ public class SubscriptionController {
         this.castingLiveStatsService = castingLiveStatsService;
     }
 
+    private CastingCompany resolveApprovedCompany(HttpServletRequest request, HttpSession session) {
+        if (session != null
+                && SessionAuthHelper.ROLE_COMPANY.equals(session.getAttribute(SessionAuthHelper.SESSION_ROLE))) {
+            return authHelper.requireApprovedActiveCompany(session);
+        }
+        if (request != null && sessionAuthService != null) {
+            UserAccount castingUser = sessionAuthService.getCurrentUser(request)
+                    .filter(u -> u.getRole() == UserRole.CASTING)
+                    .orElse(null);
+            if (castingUser == null) {
+                HttpSession existing = request.getSession(false);
+                Object cidObj = existing != null
+                        ? existing.getAttribute(SessionAuthService.SESSION_ROLE_PREFIX + UserRole.CASTING.name())
+                        : null;
+                if (cidObj instanceof Number cidNum && userAccountRepository != null) {
+                    castingUser = userAccountRepository.findById(cidNum.longValue())
+                            .filter(u -> u.getRole() == UserRole.CASTING)
+                            .orElse(null);
+                }
+            }
+            if (castingUser != null) {
+                if (castingUser.isSuspended()) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended by Super Admin");
+                }
+                CastingCompany company = castingPortalBridgeService != null
+                        ? castingPortalBridgeService.resolveOrCreateCastingCompany(castingUser)
+                        : companyRepo.findByCompanyEmailIgnoreCase(castingUser.getEmail()).orElse(null);
+                if (company == null) {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Casting Company authentication required");
+                }
+                if ("Suspended".equalsIgnoreCase(company.getAccountSuspension())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended by Super Admin");
+                }
+                if (!"Approved".equalsIgnoreCase(company.getAccountStatus())) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Company is awaiting Super Admin approval");
+                }
+                authHelper.establishCompanySession(request.getSession(true), company);
+                return company;
+            }
+        }
+        return authHelper.requireApprovedActiveCompany(session);
+    }
+
     @GetMapping("/passes")
-    public ResponseEntity<?> getPassesForCompany(HttpSession session) {
-        CastingCompany company = authHelper.requireApprovedActiveCompany(session);
+    public ResponseEntity<?> getPassesForCompany(HttpServletRequest request, HttpSession session) {
+        CastingCompany company = resolveApprovedCompany(request, session);
         List<Map<String, Object>> livePasses = passRepo.findAllByOrderByDisplayOrderAsc().stream()
                 .map(pass -> {
                     Map<String, Object> m = new java.util.LinkedHashMap<>();
@@ -125,8 +191,9 @@ public class SubscriptionController {
     }
 
     @PostMapping("/checkout")
-    public ResponseEntity<?> checkout(@RequestBody Map<String, Object> body, HttpSession session) {
-        CastingCompany company = authHelper.requireApprovedActiveCompany(session);
+    public ResponseEntity<?> checkout(@RequestBody Map<String, Object> body, HttpServletRequest request, HttpSession session) {
+        CastingCompany company = resolveApprovedCompany(request, session);
+        authHelper.requireCompanyOwner(session);
 
         String passCode = String.valueOf(body.getOrDefault("passCode", ""));
         String razorpayPaymentId = String.valueOf(body.getOrDefault("razorpayPaymentId",
@@ -237,6 +304,20 @@ public class SubscriptionController {
             notificationService.notifyCompany(saved.getId(), saved.getCompanyEmail(),
                     pass.getPassName() + " Activated",
                     "Payment " + txnRef + " (Rs. " + totalPaid + ") succeeded via Razorpay. Your Recruiter Dashboard is now unlocked until " + validUntil + ".");
+        }
+
+        if (subscriptionService != null && saved.getCompanyEmail() != null) {
+            subscriptionService.syncUserSubscriptionFromCastingPass(
+                    saved.getCompanyEmail(),
+                    pass.getPassCode(),
+                    m,
+                    baseAmount,
+                    gstAmount,
+                    totalPaid,
+                    txnRef,
+                    validFrom,
+                    validUntil
+            );
         }
 
         return Map.of(

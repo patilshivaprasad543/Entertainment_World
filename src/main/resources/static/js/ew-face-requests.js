@@ -949,10 +949,16 @@
                 <h2 style="margin:0 0 4px;">Send to Production</h2>
                 <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Shortlisted artists shared (or ready to share) with Production Companies. Track Sent, Confirmed, On Hold, or Rejected status and Send More.</p>
               </div>
-              <select class="form-select" style="width:auto;min-width:220px;" onchange="window.EW_FACE_REQUESTS.renderSendToProductionHub(this.value || null)">
-                <option value="">All Accepted Projects (${active.length})</option>
-                ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)}) — ${(r.shortlistedProfiles || []).length}</option>`).join('')}
-              </select>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div style="display:inline-flex;gap:4px;padding:3px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;">
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="padding:5px 12px;font-size:0.78rem;border-color:transparent !important;" onclick="switchSection('selection')">Shortlist</button>
+                  <button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px;font-size:0.78rem;" onclick="switchSection('send-to-production')">Send to Production</button>
+                </div>
+                <select class="form-select" style="width:auto;min-width:210px;" onchange="window.EW_FACE_REQUESTS.renderSendToProductionHub(this.value || null)">
+                  <option value="">All Accepted Projects (${active.length})</option>
+                  ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)}) — ${(r.shortlistedProfiles || []).length}</option>`).join('')}
+                </select>
+              </div>
             </div>
           </div>
           ${nonEmpty.length ? nonEmpty.map(r => `
@@ -984,10 +990,16 @@
                 <h2 style="margin:0 0 4px;">Confirmed by Production</h2>
                 <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Only artists confirmed by the Production Company appear here. Send Booking Offers with role, dates, fee &amp; advance.</p>
               </div>
-              <select class="form-select" style="width:auto;min-width:220px;" onchange="window.EW_FACE_REQUESTS.renderConfirmedByProductionHub(this.value || null)">
-                <option value="">All Accepted Projects (${active.length})</option>
-                ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)}) — ${(r.confirmations || []).length}</option>`).join('')}
-              </select>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div style="display:inline-flex;gap:4px;padding:3px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;">
+                  <button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px;font-size:0.78rem;" onclick="switchSection('confirmed-by-production')">Confirmed</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="padding:5px 12px;font-size:0.78rem;border-color:transparent !important;" onclick="switchSection('bookings-payments')">Bookings &amp; Payments</button>
+                </div>
+                <select class="form-select" style="width:auto;min-width:210px;" onchange="window.EW_FACE_REQUESTS.renderConfirmedByProductionHub(this.value || null)">
+                  <option value="">All Accepted Projects (${active.length})</option>
+                  ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)}) — ${(r.confirmations || []).length}</option>`).join('')}
+                </select>
+              </div>
             </div>
           </div>
           ${nonEmptyConfirmed.length ? nonEmptyConfirmed.map(r => `
@@ -1017,9 +1029,15 @@
                 <h2 style="margin:0 0 4px;">Bookings &amp; Payments</h2>
                 <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Manage Booking Offers (Offer Sent, Accepted, Advance Paid, Confirmed), Agreements, Razorpay payments, ledger &amp; invoices.</p>
               </div>
-              <select class="form-select" style="width:auto;min-width:240px;" onchange="window.EW_FACE_REQUESTS.renderBookingsAndPaymentsHub(this.value || null)">
-                ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)})</option>`).join('')}
-              </select>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div style="display:inline-flex;gap:4px;padding:3px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;">
+                  <button type="button" class="btn btn-outline-dark btn-sm" style="padding:5px 12px;font-size:0.78rem;border-color:transparent !important;" onclick="switchSection('confirmed-by-production')">Confirmed</button>
+                  <button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px;font-size:0.78rem;" onclick="switchSection('bookings-payments')">Bookings &amp; Payments</button>
+                </div>
+                <select class="form-select" style="width:auto;min-width:220px;" onchange="window.EW_FACE_REQUESTS.renderBookingsAndPaymentsHub(this.value || null)">
+                  ${active.map(r => `<option value="${r.id}" ${selectedReq && selectedReq.id === r.id ? 'selected' : ''}>${esc(r.projectName)} (${esc(r.productionHouseName)})</option>`).join('')}
+                </select>
+              </div>
             </div>
           </div>
           ${selectedReq ? renderSubBookingsAndFinance(selectedReq, selectedReq.bookingOffers || [])

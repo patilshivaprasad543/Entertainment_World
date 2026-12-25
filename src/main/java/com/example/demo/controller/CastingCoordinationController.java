@@ -45,82 +45,61 @@ public class CastingCoordinationController {
         this.fileStorage = fileStorage;
     }
 
-    // ==================== EVENT MANAGER COORDINATION ====================
+    // ==================== EVENT MANAGER COORDINATION (DISABLED FOR CASTING STUDIOS; PRODUCTION HOUSE ONLY) ====================
+
+    private <T> T rejectCastingEventCoordination(HttpServletRequest request, HttpSession session) {
+        requireCastingMemberOrCompany(request, session, false);
+        throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Event coordination is available only for Production Houses. Casting Studios cannot send requests to Event Management."
+        );
+    }
 
     @GetMapping("/event-coordination/managers")
-    public List<Map<String, Object>> searchEventManagers(
-            @RequestParam(name = "q", required = false) String q,
-            @RequestParam(name = "city", required = false) String city,
-            HttpServletRequest request,
-            HttpSession session
-    ) {
-        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
-        return coordService.searchEventManagers(q, city);
+    public List<Map<String, Object>> searchEventManagers(HttpServletRequest request, HttpSession session) {
+        return rejectCastingEventCoordination(request, session);
     }
 
     @GetMapping("/event-coordination/hosted-events")
-    public List<Map<String, Object>> listHostedEvents(
-            @RequestParam(name = "q", required = false) String q,
-            @RequestParam(name = "city", required = false) String city,
-            @RequestParam(name = "eventType", required = false) String eventType,
-            @RequestParam(name = "companyUserId", required = false) Long companyUserId,
-            HttpServletRequest request,
-            HttpSession session
-    ) {
-        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
-        return coordService.listHostedEvents(q, city, eventType, companyUserId);
+    public List<Map<String, Object>> listHostedEvents(HttpServletRequest request, HttpSession session) {
+        return rejectCastingEventCoordination(request, session);
     }
 
     @GetMapping("/event-coordination/hosted-events/{eventId}/availability")
     public List<Map<String, Object>> getHostedEventAvailability(
             @PathVariable("eventId") Long eventId,
-            @RequestParam(name = "start", required = false) java.time.LocalDate start,
-            @RequestParam(name = "end", required = false) java.time.LocalDate end,
             HttpServletRequest request,
             HttpSession session
     ) {
-        requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE");
-        return coordService.getHostedEventAvailability(eventId, start, end);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @GetMapping("/event-coordination/requests")
-    public List<Map<String, Object>> listEventRequests(
-            @RequestParam(name = "projectId", required = false) Long projectId,
-            @RequestParam(name = "status", required = false) String status,
-            HttpServletRequest request,
-            HttpSession session
-    ) {
-        return coordService.listCompanyEventRequests(requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE"), projectId, status);
+    public List<Map<String, Object>> listEventRequests(HttpServletRequest request, HttpSession session) {
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping("/event-coordination/requests")
-    public ResponseEntity<Map<String, Object>> createEventRequest(
-            @RequestBody Map<String, Object> body,
-            HttpServletRequest request,
-            HttpSession session
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(coordService.createEventCoordinationRequest(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), body));
+    public ResponseEntity<Map<String, Object>> createEventRequest(HttpServletRequest request, HttpSession session) {
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PatchMapping("/event-coordination/requests/{id}/status")
     public Map<String, Object> updateEventRequestStatus(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.updateEventRequestStatusAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id, body);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping("/event-coordination/requests/{id}/contract")
     public Map<String, Object> createEventCoordinationContract(
             @PathVariable("id") Long id,
-            @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.createCoordinationContractAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id, body);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping("/event-coordination/requests/{id}/contract/sign")
@@ -129,27 +108,25 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.signCoordinationContractAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping("/event-coordination/requests/{id}/pay-advance")
     public Map<String, Object> payEventCoordinationAdvance(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, Object> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.payEventRequestAdvanceAsCompany(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), id, body);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping(value = "/event-coordination/requests/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> uploadEventCoordinationDoc(
             @PathVariable("id") Long id,
-            @RequestParam("file") MultipartFile file,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.uploadCoordinationDocument(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), null, id, file);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @GetMapping("/event-coordination/requests/{id}/messages")
@@ -158,17 +135,16 @@ public class CastingCoordinationController {
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.listCoordinationMessages(requireCastingCompanyWithPerm(request, session, false, "EVENT_MODULE"), null, id);
+        return rejectCastingEventCoordination(request, session);
     }
 
     @PostMapping("/event-coordination/requests/{id}/messages")
     public Map<String, Object> postEventMessage(
             @PathVariable("id") Long id,
-            @RequestBody Map<String, String> body,
             HttpServletRequest request,
             HttpSession session
     ) {
-        return coordService.postCoordinationMessage(requireCastingCompanyWithPerm(request, session, "EVENT_MODULE"), null, id, body);
+        return rejectCastingEventCoordination(request, session);
     }
 
     private <T> T rejectDirectVendorCoordination(HttpServletRequest request, HttpSession session) {

@@ -1065,34 +1065,49 @@ window.EW_OPS = (() => {
             <h2>Shortlist &amp; Send to Production</h2>
             <p class="dash-sub">Compare shortlisted artist profiles side by side, lock roles, and send shortlisted artists to the Production Company for confirmation.</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select class="form-select" style="width:205px;" onchange="EW_OPS.setSelectionView(this.value)">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; width:100%;">
+            <select class="form-select" style="width:210px;" onchange="EW_OPS.setSelectionView(this.value)">
               <option value="SHORTLISTED" ${(selState.view || 'SHORTLISTED') === 'SHORTLISTED' ? 'selected' : ''}>View: Shortlisted Only (${(summary.shortlisted || []).length + (summary.invited || []).length})</option>
               <option value="SELECTED" ${selState.view === 'SELECTED' ? 'selected' : ''}>View: Confirmed / Selected (${(summary.confirmed || []).length + (summary.selected || []).length})</option>
               <option value="REJECTED" ${selState.view === 'REJECTED' ? 'selected' : ''}>View: Rejected (${(summary.rejected || []).length})</option>
               <option value="ALL" ${selState.view === 'ALL' ? 'selected' : ''}>View: All Sections</option>
             </select>
-            <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('send-to-production')">📤 Send to Production →</button>
-            <select class="form-select" style="width:190px;" onchange="EW_OPS.setSelectionProfType(this.value)">
-              <option value="ALL" ${selState.professionalType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
-              <option value="ACTOR" ${selState.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
-              <option value="INFLUENCER" ${selState.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
-            </select>
-            <select class="form-select" style="width:210px;" onchange="EW_OPS.setSelectionProject(this.value)">
-              <option value="">All Casting Projects</option>
-              ${(summary.projects || []).map(p => `<option value="${p.id}" ${String(selState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
-            </select>
-            <button type="button" class="btn btn-outline-dark btn-sm"
-              onclick="const g=document.getElementById('sel-kpi-grid');const h=g.style.display==='none';g.style.display=h?'grid':'none';this.textContent=h?'Hide Stats ▲':'Show Stats ▼';try{localStorage.setItem('ew_sel_kpi_hidden',h?'0':'1');}catch(e){}">${(() => { try { return localStorage.getItem('ew_sel_kpi_hidden') === '1' ? 'Show Stats ▼' : 'Hide Stats ▲'; } catch (e) { return 'Hide Stats ▲'; } })()}</button>
+            <div style="display:inline-flex; gap:4px; padding:3px; border:1px solid #E5E7EB; border-radius:10px; background:#F9FAFB;">
+              <button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px; font-size:0.78rem;" onclick="switchSection('selection')">Shortlist</button>
+              <button type="button" class="btn btn-outline-dark btn-sm" style="padding:5px 12px; font-size:0.78rem; border-color:transparent !important;" onclick="switchSection('send-to-production')">Send to Production</button>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" style="margin-left:auto; padding:4px 10px; font-size:0.72rem; line-height:1.2;" onclick="const p=document.getElementById('sel-filters-panel');const open=p.style.display==='none';p.style.display=open?'flex':'none';this.textContent=open?'Filters ▲':'Filters ▼';">Filters ▼</button>
           </div>
         </div>
 
-        <div id="sel-kpi-grid" class="kpi-grid" style="display:${(() => { try { return localStorage.getItem('ew_sel_kpi_hidden') === '1' ? 'none' : 'grid'; } catch (e) { return 'grid'; } })()}; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin-bottom:12px;">
-          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Shortlisted Pool</div><div class="kpi-val mono" style="font-size:1.1rem;">${(summary.shortlisted || []).length}</div></div>
-          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Audition Completed</div><div class="kpi-val mono" style="font-size:1.1rem; color:#6D28D9;">${(summary.auditionCompleted || []).length}</div></div>
-          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Final Selected</div><div class="kpi-val mono" style="font-size:1.1rem; color:#0D7F44;">${(summary.selected || []).length}</div></div>
-          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Confirmed (Signed)</div><div class="kpi-val mono" style="font-size:1.1rem; color:#0D7F44;">${(summary.confirmed || []).length}</div></div>
-          <div class="kpi-card" style="padding:8px 12px; border-radius:10px;"><div class="kpi-label" style="font-size:0.62rem; margin-bottom:2px;">Backup / Rejected</div><div class="kpi-val mono" style="font-size:1.1rem; color:#B45309;">${(summary.backups || []).length} / ${(summary.rejected || []).length}</div></div>
+        <div id="sel-filters-panel" class="card" style="display:none; padding:12px 16px; margin-bottom:12px; gap:10px; flex-wrap:wrap; align-items:center;">
+          <select class="form-select" style="width:200px;" onchange="EW_OPS.setSelectionProfType(this.value)">
+            <option value="ALL" ${selState.professionalType === 'ALL' ? 'selected' : ''}>All (Actor &amp; Influencer)</option>
+            <option value="ACTOR" ${selState.professionalType === 'ACTOR' ? 'selected' : ''}>Actors Only</option>
+            <option value="INFLUENCER" ${selState.professionalType === 'INFLUENCER' ? 'selected' : ''}>Influencers Only</option>
+          </select>
+          <select class="form-select" style="width:220px;" onchange="EW_OPS.setSelectionProject(this.value)">
+            <option value="">All Casting Projects</option>
+            ${(summary.projects || []).map(p => `<option value="${p.id}" ${String(selState.projectId) === String(p.id) ? 'selected' : ''}>${EW.esc(p.projectTitle)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div id="sel-kpi-grid" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;">
+          <div style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.76rem; color:#6B7280;">
+            <span>Shortlisted</span><strong class="mono" style="color:#111827; font-size:0.84rem;">${(summary.shortlisted || []).length}</strong>
+          </div>
+          <div style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.76rem; color:#6B7280;">
+            <span>Audition Done</span><strong class="mono" style="color:#111827; font-size:0.84rem;">${(summary.auditionCompleted || []).length}</strong>
+          </div>
+          <div style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.76rem; color:#6B7280;">
+            <span>Selected</span><strong class="mono" style="color:#111827; font-size:0.84rem;">${(summary.selected || []).length}</strong>
+          </div>
+          <div style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.76rem; color:#6B7280;">
+            <span>Confirmed</span><strong class="mono" style="color:#111827; font-size:0.84rem;">${(summary.confirmed || []).length}</strong>
+          </div>
+          <div style="display:inline-flex; align-items:center; gap:7px; padding:6px 12px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:999px; font-size:0.76rem; color:#6B7280;">
+            <span>Backup / Rejected</span><strong class="mono" style="color:#111827; font-size:0.84rem;">${(summary.backups || []).length} / ${(summary.rejected || []).length}</strong>
+          </div>
         </div>
 
         ${(() => {
@@ -1872,7 +1887,6 @@ window.EW_OPS = (() => {
     { code: 'MANAGE_PROJECTS', label: 'MANAGE PROJECTS' },
     { code: 'VERIFY_ACTORS', label: 'VERIFY ACTORS' },
     { code: 'MANAGE_CONTRACTS', label: 'MANAGE CONTRACTS' },
-    { code: 'EVENT_MODULE', label: 'EVENT MODULE' },
     { code: 'INVESTOR_MODULE', label: 'INVESTOR MODULE' }
   ];
 

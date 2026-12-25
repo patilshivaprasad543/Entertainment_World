@@ -161,11 +161,10 @@
                         <ul>
                             <li><a href="/unified-login.html">Professionals Portal</a></li>
                             <li><a href="/users-login.html">Users &amp; Audience Portal</a></li>
-                            <li><a href="/login.html">Casting &amp; Production</a></li>
+                            <li><a href="/login.html">Casting Company</a></li>
                             <li><a href="/vendors-login.html">Vendors &amp; Venues</a></li>
                             <li><a href="/events-login.html">Event Management</a></li>
                             <li><a href="/brands-login.html">Brand Promotions</a></li>
-                            <li><a href="/investor-login.html">Investor Deal Rooms</a></li>
                         </ul>
                     </div>
                     <div class="ew-site-footer-col">
@@ -275,7 +274,7 @@
             if (/audition|self-tape|reschedule/.test(blob)) return { type: 'casting', value: 'auditions' };
             if (/contract|agreement|offer/.test(blob)) return { type: 'casting', value: 'contracts' };
             if (/shoot|schedule/.test(blob)) return { type: 'casting', value: 'schedule' };
-            if (/plan|subscription|pass|billing/.test(blob)) return { type: 'casting', value: 'plans' };
+            if (/plan|subscription|pass|billing/.test(blob)) return { type: 'casting', value: 'active-plan' };
             if (/review|rating/.test(blob)) return { type: 'casting', value: 'reviews' };
             if (/project|casting call/.test(blob)) return { type: 'casting', value: 'projects' };
             return { type: 'casting', value: 'applications' };

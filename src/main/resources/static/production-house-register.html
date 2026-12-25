@@ -462,12 +462,25 @@
         return file;
       }
 
-      document.getElementById('ph-reg-form')?.addEventListener('submit', async (ev) => {
+      const regFormEl = document.getElementById('ph-reg-form');
+      regFormEl?.addEventListener('blur', (ev) => {
+        const inp = ev.target;
+        if (inp && inp.matches && inp.matches('input[type="url"]')) {
+          const v = inp.value.trim();
+          if (v && !/^https?:\/\//i.test(v)) inp.value = 'https://' + v;
+        }
+      }, true);
+
+      regFormEl?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         alertBox.style.display = 'none';
         const btn = document.getElementById('ph-reg-submit');
         try {
           const form = ev.target;
+          form.querySelectorAll('input[type="url"]').forEach((inp) => {
+            const v = inp.value.trim();
+            if (v && !/^https?:\/\//i.test(v)) inp.value = 'https://' + v;
+          });
           const pwd = document.getElementById('ph-reg-pwd').value;
           const pwd2 = document.getElementById('ph-reg-pwd2').value;
           if (!pwd || pwd.length < 6) throw new Error('Password must be at least 6 characters.');

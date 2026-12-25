@@ -6,7 +6,7 @@
    Clean #f7f9fc Backdrop, #ffffff Centered Card, #0b8260 Emerald Accents,
    Raleway + Inter Typography
    ========================================================================== */
-500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@500;600;700;800&display=swap');
 :root {
     /* Exact Cream & Crimson colors from index.html (.ew-ivory-hero) */
     --nk-primary: #b91c1c;
@@ -167,10 +167,12 @@ header.ew-header {
 
 .sn-brand,
 .auth-brand,
-.brand {
+.brand,
+.panel .brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    color: var(--nk-ink) !important;
 }
 
 .sn-brand-logo,

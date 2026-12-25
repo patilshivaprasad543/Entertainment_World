@@ -253,12 +253,7 @@ public class SharedPlatformService {
         campaignPartRepository.findByBrandOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getProfessional()));
         campaignPartRepository.findByProfessionalOrderByIdDesc(me).forEach(p -> addPartnerId(ids, me, p.getBrand()));
 
-        // Casting Studio / Production House <-> Event Manager Production Coordination Requests
-        if (me.getRole() == UserRole.CASTING && me.getEmail() != null) {
-            castingCompanyRepository.findByCompanyEmailIgnoreCase(me.getEmail()).ifPresent(company ->
-                    productionCoordinationRequestRepository.findByCompanyIdOrderByCreatedAtDescIdDesc(company.getId())
-                            .forEach(r -> addPartnerId(ids, me, r.getEventManager())));
-        }
+        // Production House <-> Event Manager Production Coordination Requests (Casting <-> Event disabled)
         if (me.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
             productionHouseRepository.findByUserAccountId(me.getId()).ifPresent(ph ->
                     productionCoordinationRequestRepository.findByProductionHouseIdOrderByCreatedAtDescIdDesc(ph.getId())
@@ -270,9 +265,6 @@ public class SharedPlatformService {
                         try {
                             if (r.getProductionHouse() != null) {
                                 addPartnerId(ids, me, r.getProductionHouse().getUserAccount());
-                            } else if (r.getCompany() != null && r.getCompany().getCompanyEmail() != null) {
-                                userAccountRepository.findByEmailAndRole(r.getCompany().getCompanyEmail(), UserRole.CASTING)
-                                        .ifPresent(cu -> addPartnerId(ids, me, cu));
                             }
                         } catch (Exception ignored) {
                             // Ignore orphaned/detached lazy proxy references so chat stays available

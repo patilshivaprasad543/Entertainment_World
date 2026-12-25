@@ -210,9 +210,7 @@ public class EventManagementService {
         List<ProductionCoordinationRequest> coordReqs = coordRequestRepository != null
                 ? coordRequestRepository.findByEventManagerIdOrderByCreatedAtDescIdDesc(org.getId())
                 : List.of();
-        long castingRequestsCount = coordReqs.stream()
-                .filter(r -> !"PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) && r.getProductionHouse() == null)
-                .count();
+        long castingRequestsCount = 0L;
         long productionRequestsCount = coordReqs.stream()
                 .filter(r -> "PRODUCTION_HOUSE".equalsIgnoreCase(r.getRequesterRole()) || r.getProductionHouse() != null)
                 .count();

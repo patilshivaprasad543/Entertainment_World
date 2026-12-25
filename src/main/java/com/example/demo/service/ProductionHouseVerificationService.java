@@ -151,11 +151,11 @@ public class ProductionHouseVerificationService {
                 params.get("sampleWorkNote"), params.get("sampleWorkLinks"));
 
         String storedPassword = passwordService != null ? passwordService.hash(password) : password;
-        UserAccount user = new UserAccount(contactName, officialEmail, storedPassword, UserRole.PRODUCTION_HOUSE);
-        user.setOrganizationName(companyName);
-        user.setPhone(phone);
-        user.setCity(city);
-        user.setPortfolioOrBio(trimOrNull(params.get("description")));
+        UserAccount user = new UserAccount(truncate(contactName, 255), truncate(officialEmail, 255), storedPassword, UserRole.PRODUCTION_HOUSE);
+        user.setOrganizationName(truncate(companyName, 150));
+        user.setPhone(truncate(phone, 30));
+        user.setCity(truncate(city, 80));
+        user.setPortfolioOrBio(truncate(trimOrNull(params.get("description")), 500));
         user.setDocumentType("COMPANY_REG_CERT");
         user.setVerificationStatus(VerificationStatus.PENDING);
         user.setCreatedAt(LocalDateTime.now());
@@ -163,27 +163,27 @@ public class ProductionHouseVerificationService {
 
         ProductionHouse ph = new ProductionHouse();
         ph.setUserAccount(user);
-        ph.setCompanyName(companyName);
+        ph.setCompanyName(truncate(companyName, 200));
         ph.setCompanyType(canonicalCompanyType(companyType));
         ph.setYearEstablished(yearEstablished);
-        ph.setRegisteredOfficeAddress(address);
-        ph.setCity(city);
-        ph.setState(state);
-        ph.setOfficialEmail(officialEmail);
-        ph.setPhoneNumber(phone);
-        ph.setWhatsappNumber(whatsapp != null ? whatsapp : phone);
-        ph.setWebsiteUrl(trimOrNull(params.get("websiteUrl")));
-        ph.setInstagramUrl(trimOrNull(params.get("instagramUrl")));
-        ph.setYoutubeUrl(trimOrNull(params.get("youtubeUrl")));
-        ph.setLinkedinUrl(trimOrNull(params.get("linkedinUrl")));
-        ph.setDescription(trimOrNull(params.get("description")));
-        ph.setContactPersonName(contactName);
-        ph.setContactPersonDesignation(contactDesig);
-        ph.setContactPersonMobile(contactMobile);
-        ph.setContactPersonEmail(contactEmail);
+        ph.setRegisteredOfficeAddress(truncate(address, 600));
+        ph.setCity(truncate(city, 120));
+        ph.setState(truncate(state, 120));
+        ph.setOfficialEmail(truncate(officialEmail, 180));
+        ph.setPhoneNumber(truncate(phone, 40));
+        ph.setWhatsappNumber(truncate(whatsapp != null ? whatsapp : phone, 40));
+        ph.setWebsiteUrl(truncate(trimOrNull(params.get("websiteUrl")), 300));
+        ph.setInstagramUrl(truncate(trimOrNull(params.get("instagramUrl")), 300));
+        ph.setYoutubeUrl(truncate(trimOrNull(params.get("youtubeUrl")), 300));
+        ph.setLinkedinUrl(truncate(trimOrNull(params.get("linkedinUrl")), 300));
+        ph.setDescription(truncate(trimOrNull(params.get("description")), 2000));
+        ph.setContactPersonName(truncate(contactName, 160));
+        ph.setContactPersonDesignation(truncate(contactDesig, 120));
+        ph.setContactPersonMobile(truncate(contactMobile, 40));
+        ph.setContactPersonEmail(truncate(contactEmail, 180));
         ph.setNewcomerWithoutPastProjects(newcomer);
-        ph.setSampleWorkNote(trimOrNull(params.get("sampleWorkNote")));
-        ph.setSampleWorkLinks(trimOrNull(params.get("sampleWorkLinks")));
+        ph.setSampleWorkNote(truncate(trimOrNull(params.get("sampleWorkNote")), 2000));
+        ph.setSampleWorkLinks(truncate(trimOrNull(params.get("sampleWorkLinks")), 1000));
         ph.setTermsAccepted(true);
         ph.setNoActorFeeDeclared(true);
         ph.setVerificationStatus("PENDING");
@@ -307,10 +307,11 @@ public class ProductionHouseVerificationService {
         ph.setUpdatedAt(LocalDateTime.now());
         phRepo.save(ph);
 
-        user.setOrganizationName(ph.getCompanyName());
-        user.setFullName(ph.getContactPersonName());
-        user.setCity(ph.getCity());
-        user.setPhone(ph.getPhoneNumber());
+        user.setOrganizationName(truncate(ph.getCompanyName(), 150));
+        user.setFullName(truncate(ph.getContactPersonName(), 255));
+        user.setCity(truncate(ph.getCity(), 80));
+        user.setPhone(truncate(ph.getPhoneNumber(), 30));
+        user.setPortfolioOrBio(truncate(ph.getDescription(), 500));
         user.setVerificationStatus(VerificationStatus.PENDING);
         user.setRejectionReason(null);
         userRepo.save(user);
@@ -740,14 +741,17 @@ public class ProductionHouseVerificationService {
         try {
             Files.createDirectories(PH_DOCS_DIR);
             String original = file.getOriginalFilename() == null ? "doc" : Path.of(file.getOriginalFilename()).getFileName().toString();
-            String safeName = UUID.randomUUID() + "_" + original.replaceAll("[^a-zA-Z0-9._-]", "_");
+            String cleanOriginal = truncate(original, 200);
+            String cleanSafe = cleanOriginal.replaceAll("[^a-zA-Z0-9._-]", "_");
+            if (cleanSafe.length() > 140) cleanSafe = cleanSafe.substring(cleanSafe.length() - 140);
+            String safeName = UUID.randomUUID() + "_" + cleanSafe;
             Path target = PH_DOCS_DIR.resolve(safeName).normalize();
             Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
 
             VerificationDocument vd = new VerificationDocument();
             vd.setProductionHouse(ph);
             vd.setDocumentType(docType);
-            vd.setOriginalFileName(original);
+            vd.setOriginalFileName(cleanOriginal);
             vd.setStoredFileName(safeName);
             vd.setContentType(file.getContentType() != null ? file.getContentType() : "application/octet-stream");
             vd.setFileSizeBytes(file.getSize());
@@ -776,13 +780,13 @@ public class ProductionHouseVerificationService {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each past project requires both Project Name and Link.");
                     }
                     ProjectProof p = new ProjectProof();
-                    p.setProjectName(name);
-                    p.setProjectType(notBlank(strObj(item.get("projectType"))) ? strObj(item.get("projectType")).trim() : "Film");
+                    p.setProjectName(truncate(name, 200));
+                    p.setProjectType(truncate(notBlank(strObj(item.get("projectType"))) ? strObj(item.get("projectType")).trim() : "Film", 60));
                     Integer yr = parseYear(strObj(item.get("releaseYear")));
                     p.setReleaseYear(yr != null ? yr : LocalDate.now().getYear());
-                    p.setRoleDescription(notBlank(strObj(item.get("roleDescription"))) ? strObj(item.get("roleDescription")).trim() : "Producer");
-                    p.setProjectLink(link);
-                    p.setPosterOrImdbLink(trimOrNull(strObj(item.get("posterOrImdbLink"))));
+                    p.setRoleDescription(truncate(notBlank(strObj(item.get("roleDescription"))) ? strObj(item.get("roleDescription")).trim() : "Producer", 120));
+                    p.setProjectLink(truncate(link, 500));
+                    p.setPosterOrImdbLink(truncate(trimOrNull(strObj(item.get("posterOrImdbLink"))), 500));
                     out.add(p);
                 }
             } catch (ResponseStatusException ex) {
@@ -922,6 +926,12 @@ public class ProductionHouseVerificationService {
 
     private static String trimOrNull(String v) {
         return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    private static String truncate(String v, int maxLen) {
+        if (v == null) return null;
+        String trimmed = v.trim();
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
     }
 
     private static boolean notBlank(String v) {

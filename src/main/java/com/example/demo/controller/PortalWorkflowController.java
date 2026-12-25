@@ -204,7 +204,7 @@ public class PortalWorkflowController {
     public List<Map<String, Object>> listRegisteredBrandCompanies(
             @RequestParam(value = "q", required = false) String q,
             HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.BRAND, UserRole.ADMIN);
         String qLower = q != null ? q.trim().toLowerCase(Locale.ROOT) : "";
         Set<Long> directRequestedBrandIds = brandPitchRepo.findByApplicantUserIdOrderByCreatedAtDesc(user.getId()).stream()
                 .filter(p -> p.getCampaignId() == null && p.getBrandId() != null)
@@ -249,7 +249,7 @@ public class PortalWorkflowController {
             @PathVariable("brandId") Long brandId,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.EVENT_MANAGEMENT, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.VENDOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         BrandProfile brand = brandRepo.findById(brandId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand company not found."));
 
@@ -293,7 +293,7 @@ public class PortalWorkflowController {
             @RequestParam(value = "location", required = false) String location,
             @RequestParam(value = "shootType", required = false) String shootType,
             HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.BRAND, UserRole.ADMIN);
         String qLower = q != null ? q.trim().toLowerCase(Locale.ROOT) : "";
         String locLower = location != null ? location.trim().toLowerCase(Locale.ROOT) : "";
         String typeLower = shootType != null ? shootType.trim().toLowerCase(Locale.ROOT) : "";
@@ -356,7 +356,7 @@ public class PortalWorkflowController {
 
     @GetMapping("/brand-campaigns/my-pitches")
     public List<Map<String, Object>> listMyBrandPitches(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         Map<Long, BrandProfile> brandsById = brandRepo.findAll().stream()
                 .collect(Collectors.toMap(BrandProfile::getId, Function.identity()));
         List<com.example.demo.model.PlatformContract> myContracts = platformContractRepository != null
@@ -413,7 +413,7 @@ public class PortalWorkflowController {
 
     @PostMapping("/brand-campaigns/contracts/{contractId}/sign")
     public Map<String, Object> signBrandCollabContract(@PathVariable("contractId") Long contractId, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         if (platformContractService == null) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Contract service unavailable.");
         }
@@ -425,7 +425,7 @@ public class PortalWorkflowController {
             @PathVariable("campaignId") Long campaignId,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER, UserRole.VENDOR, UserRole.EVENT_MANAGEMENT);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         Campaign campaign = campaignRepo.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand campaign not found."));
         Optional<BrandCampaignPitch> existingPitchOpt = brandPitchRepo
@@ -511,14 +511,25 @@ public class PortalWorkflowController {
         return caller;
     }
 
+    private UserAccount requireCastingStudioShowcaseUser(HttpServletRequest request) {
+        UserAccount caller = requireNonVendorShowcaseUser(request);
+        if (caller.getRole() == UserRole.EVENT_MANAGEMENT) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Casting Studios & Reels workflow is disabled for Event Management. Please coordinate with Production Companies."
+            );
+        }
+        return caller;
+    }
+
     /**
      * Exposes approved Casting Company profiles, their uploaded Movies & Reels, portfolio photos,
-     * and active casting requirements to Professionals and Event Organizers.
+     * and active casting requirements to Professionals (disabled for Vendors and Event Management).
      */
     @GetMapping("/casting-studios")
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listApprovedCastingStudios(HttpServletRequest request) {
-        requireNonVendorShowcaseUser(request);
+        requireCastingStudioShowcaseUser(request);
 
         Map<String, Long> castingUserIdsByEmail = userAccountRepo.findByRoleInOrderByIdDesc(List.of(UserRole.CASTING)).stream()
                 .filter(u -> u.getEmail() != null)
@@ -540,7 +551,7 @@ public class PortalWorkflowController {
     @GetMapping("/casting-studios/{companyId}")
     @Transactional(readOnly = true)
     public Map<String, Object> getCastingStudioProfile(@PathVariable("companyId") Long companyId, HttpServletRequest request) {
-        requireNonVendorShowcaseUser(request);
+        requireCastingStudioShowcaseUser(request);
         CastingCompany company = companyRepo.findById(companyId)
                 .filter(this::isApprovedActiveCompany)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Casting studio profile not found."));
