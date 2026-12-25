@@ -43,8 +43,23 @@ public class OnsitePayment {
     @Column(precision = 14, scale = 2)
     private BigDecimal penaltyAmount = BigDecimal.ZERO;
 
-    @Column(nullable = false, length = 30)
-    private String status = "PENDING"; // PENDING | PROCESSING | PAID | FAILED
+    @Column(nullable = false, length = 40)
+    private String status = "PENDING"; // PENDING | PROCESSING | OFFLINE_CONFIRMATION_PENDING | PAID | FAILED
+
+    @Column(length = 30)
+    private String paymentMode = "ONLINE"; // ONLINE | OFFLINE
+
+    @Column(length = 40)
+    private String offlineMethod; // CASH | UPI | BANK_TRANSFER
+
+    @Column(length = 500)
+    private String receiptUrl;
+
+    @Column(nullable = false)
+    private boolean brandPaymentConfirmed = false;
+
+    @Column(nullable = false)
+    private boolean influencerPaymentConfirmed = false;
 
     @Column(length = 120)
     private String paymentRef;
@@ -77,6 +92,16 @@ public class OnsitePayment {
     public void setStatus(String status) { this.status = status; }
     public String getPaymentRef() { return paymentRef; }
     public void setPaymentRef(String paymentRef) { this.paymentRef = paymentRef; }
+    public String getPaymentMode() { return paymentMode; }
+    public void setPaymentMode(String paymentMode) { this.paymentMode = paymentMode; }
+    public String getOfflineMethod() { return offlineMethod; }
+    public void setOfflineMethod(String offlineMethod) { this.offlineMethod = offlineMethod; }
+    public String getReceiptUrl() { return receiptUrl; }
+    public void setReceiptUrl(String receiptUrl) { this.receiptUrl = receiptUrl; }
+    public boolean isBrandPaymentConfirmed() { return brandPaymentConfirmed; }
+    public void setBrandPaymentConfirmed(boolean brandPaymentConfirmed) { this.brandPaymentConfirmed = brandPaymentConfirmed; }
+    public boolean isInfluencerPaymentConfirmed() { return influencerPaymentConfirmed; }
+    public void setInfluencerPaymentConfirmed(boolean influencerPaymentConfirmed) { this.influencerPaymentConfirmed = influencerPaymentConfirmed; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }

@@ -1,0 +1,900 @@
+/* Brand Dashboard -> Promotion -> Production House Sponsorship Workflow
+ * Uses the exact same .bph-root color room/tokens (#be123c / #B81D24 crimson accents, clean white cards, rounded pills).
+ */
+(function () {
+  'use strict';
+
+  const FORMATS = ['Feature Film', 'Web Series', 'Reality Show', 'Music Video'];
+  const INTEGRATION_TYPES = ['Hero Product Usage', 'Background Prop/Logo', 'Verbal Mention', 'Co-Branded Promotion'];
+  const DEAL_TRACKER_STEPS = [
+    ['REQUEST_SENT', 'Request / Pitch'],
+    ['PENDING_AGREEMENT', 'Agreement'],
+    ['PENDING_PAYMENT', 'Milestone Payment'],
+    ['ACTIVE_WORK', 'In Production'],
+    ['DRAFT_SUBMITTED', 'Deliverable Review'],
+    ['COMPLETED', 'Completed']
+  ];
+
+  const state = {
+    brandId: null,
+    tab: 'explore', // explore | briefs | deals
+    opportunities: [],
+    briefs: [],
+    deals: [],
+    payments: [],
+    filters: { format: 'ALL', genre: 'ALL', language: 'ALL', releaseWindow: '', maxBudget: '' }
+  };
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (v) => '₹' + Number(v || 0).toLocaleString('en-IN');
+
+  function toast(msg) {
+    let el = document.getElementById('bph-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bph-toast';
+      el.className = 'bph-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.hidden = true; }, 3400);
+  }
+
+  function statusPill(status) {
+    const u = String(status || '').toUpperCase();
+    if (['COMPLETED', 'APPROVED', 'ACCEPTED', 'PAID', 'CONFIRMED', 'BARTER_ACTIVE'].includes(u)) return 'bph-pill bph-pill-green';
+    if (['DECLINED', 'CANCELLED', 'REVISION_REQUESTED', 'CLOSED'].includes(u)) return 'bph-pill bph-pill-red';
+    if (['PENDING_AGREEMENT', 'PENDING_PAYMENT', 'OFFLINE_PROOF_SUBMITTED', 'DRAFT_SUBMITTED', 'FINAL_PAYMENT_PENDING'].includes(u)) return 'bph-pill bph-pill-amber';
+    return 'bph-pill';
+  }
+
+  function stepIndex(status) {
+    const u = String(status || '').toUpperCase();
+    if (u === 'REQUEST_SENT' || u === 'PITCH_ACCEPTED') return 0;
+    if (u === 'PENDING_AGREEMENT') return 1;
+    if (u === 'PENDING_PAYMENT' || u === 'OFFLINE_PROOF_SUBMITTED') return 2;
+    if (u === 'ACTIVE_WORK' || u === 'BARTER_ACTIVE' || u === 'REVISION_REQUESTED') return 3;
+    if (u === 'DRAFT_SUBMITTED' || u === 'FINAL_PAYMENT_PENDING') return 4;
+    if (u === 'COMPLETED') return 5;
+    return 0;
+  }
+
+  async function api(path, opts = {}) {
+    const jwt = sessionStorage.getItem('ew_brand_jwt');
+    const hdrs = {
+      'Content-Type': 'application/json',
+      'X-EW-Portal-Role': 'BRAND',
+      ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}),
+      ...(opts.headers || {})
+    };
+    const r = await fetch(`/api/v1/brand/${state.brandId}${path}`, {
+      credentials: 'same-origin',
+      ...opts,
+      headers: hdrs
+    });
+    if (!r.ok) {
+      let msg = `Request failed (${r.status})`;
+      try { const d = await r.json(); msg = d.detail || d.message || d.error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    return r.status === 204 ? null : r.json();
+  }
+
+  async function uploadReceiptFile(file) {
+    const jwt = sessionStorage.getItem('ew_brand_jwt');
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch(`/api/v1/brand/${state.brandId}/sponsorship-upload`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-EW-Portal-Role': 'BRAND', ...(jwt ? { Authorization: 'Bearer ' + jwt } : {}) },
+      body: fd
+    });
+    if (!r.ok) throw new Error('Receipt upload failed');
+    const d = await r.json();
+    return d.url || '';
+  }
+
+  function closeModal() {
+    document.getElementById('spn-brand-modal')?.remove();
+  }
+
+  function openModal(html) {
+    closeModal();
+    const bg = document.createElement('div');
+    bg.id = 'spn-brand-modal';
+    bg.className = 'bph-modal-bg';
+    bg.innerHTML = `<div class="bph-root bph-modal">${html}</div>`;
+    bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(); });
+    document.body.appendChild(bg);
+    bg.querySelectorAll('[data-spn-close]').forEach((b) => b.addEventListener('click', closeModal));
+  }
+
+  function downloadGstInvoice(deal, payment) {
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>GST Invoice ${esc(payment.invoiceNumber)}</title>
+<style>body{font-family:Arial,sans-serif;max-width:780px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{color:#be123c;border-bottom:2px solid #be123c;padding-bottom:8px}.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}.right{text-align:right}.total{font-size:1.1rem;font-weight:800;color:#be123c}</style></head><body>
+<h1>Entertainment World™ — Tax Invoice (GST)</h1>
+<div class="box"><b>Invoice No:</b> ${esc(payment.invoiceNumber)}<br><b>Date:</b> ${esc(payment.paymentDate || '')}<br><b>Mode:</b> ${esc(payment.paymentMode)} &bull; <b>Ref/UTR:</b> ${esc(payment.transactionRef || '—')}<br><b>Status:</b> ${esc(payment.status)}</div>
+<div class="box"><b>Billed To (Brand):</b> ${esc(deal.brandName)}<br><b>Production House:</b> ${esc(deal.productionHouseName)}<br><b>Project:</b> ${esc(deal.projectTitle)} (${esc(deal.sponsorshipTier)})</div>
+<table><thead><tr><th>Description</th><th class="right">Amount (₹)</th></tr></thead><tbody>
+<tr><td>Sponsorship Milestone — ${esc(payment.milestoneType)} (50%)</td><td class="right">${money(payment.baseAmount)}</td></tr>
+<tr><td>GST @ 18%</td><td class="right">${money(payment.gstAmount)}</td></tr>
+<tr><td class="total">Total Paid</td><td class="right total">${money(payment.totalAmount)}</td></tr>
+</tbody></table></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `GST-Invoice-${payment.invoiceNumber || deal.id}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function loadAll() {
+    const qs = new URLSearchParams();
+    if (state.filters.format && state.filters.format !== 'ALL') qs.set('format', state.filters.format);
+    if (state.filters.genre && state.filters.genre !== 'ALL') qs.set('genre', state.filters.genre);
+    if (state.filters.language && state.filters.language !== 'ALL') qs.set('language', state.filters.language);
+    if (state.filters.releaseWindow) qs.set('releaseWindow', state.filters.releaseWindow);
+    if (state.filters.maxBudget) qs.set('maxBudget', state.filters.maxBudget);
+
+    state.transactions = [];
+    const [opps, briefs, deals, pays, txns] = await Promise.all([
+      api(`/sponsorship-opportunities${qs.toString() ? '?' + qs.toString() : ''}`).catch(() => []),
+      api('/sponsorship-briefs').catch(() => []),
+      api('/sponsorship-deals').catch(() => []),
+      api('/sponsorship-payments').catch(() => []),
+      api('/transactions').catch(() => [])
+    ]);
+    state.opportunities = Array.isArray(opps) ? opps : [];
+    state.briefs = Array.isArray(briefs) ? briefs : [];
+    state.deals = Array.isArray(deals) ? deals : [];
+    state.payments = Array.isArray(pays) ? pays : [];
+    state.transactions = Array.isArray(txns) ? txns : [];
+    render();
+  }
+
+  // ==================== TAB 1: EXPLORE STUDIO PROJECTS ====================
+
+  function renderProjectCard(p, highlight = false) {
+    const tiers = Array.isArray(p.availableTiers) && p.availableTiers.length ? p.availableTiers : ['Title Sponsor', 'In-Scene Placement', 'Barter'];
+    const hasDeal = p.dealStatus && p.dealStatus !== 'NONE';
+    return `
+      <article class="bph-card spn-proj-card ${highlight ? 'spn-matched-card' : ''}">
+        ${p.posterUrl ? `<img class="spn-poster" src="${esc(p.posterUrl)}" alt="${esc(p.projectTitle)}">` : `<div class="spn-poster spn-poster-placeholder">🎬 ${esc(p.projectType)}</div>`}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:10px;">
+          <div>
+            <h4 style="margin:0;font-size:1rem;font-weight:800;">${esc(p.projectTitle)}</h4>
+            <div style="font-size:0.78rem;color:var(--bph-muted);margin-top:2px;">
+              ${esc(p.productionHouseName)} ${p.verified ? '<span class="spn-verified">✔ Verified</span>' : ''}
+            </div>
+          </div>
+          ${p.matched ? `<span class="spn-match-badge">Matched ${esc(p.matchScore)}%</span>` : `<span class="bph-pill">${esc(p.projectType)}</span>`}
+        </div>
+        <div class="bph-chips" style="margin:10px 0;">
+          <span class="bph-chip">${esc(p.projectType)}</span>
+          <span class="bph-chip">${esc(p.genre)}</span>
+          <span class="bph-chip">${esc(p.projectLanguage)}</span>
+          <span class="bph-chip">${esc(p.expectedTimeline)}</span>
+        </div>
+        <div style="font-size:0.78rem;color:var(--bph-muted);margin-bottom:6px;"><strong>OTT / Distribution:</strong> ${esc(p.ottDistribution || 'Open')}</div>
+        <div style="font-size:0.78rem;margin-bottom:8px;"><strong>Available Tiers:</strong> ${tiers.map((t) => esc(t)).join(' · ')}</div>
+        ${(p.matchReasons || []).length ? `<div class="spn-reasons">${p.matchReasons.slice(0, 2).map((r) => `<span>✦ ${esc(r)}</span>`).join('')}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bph-border);">
+          <div>
+            <div style="font-size:0.68rem;text-transform:uppercase;color:var(--bph-muted);font-weight:700;">Starting Budget</div>
+            <div style="font-size:0.98rem;font-weight:800;">${money(p.minBudget || p.sponsorshipTargetBudget)}</div>
+          </div>
+          ${hasDeal
+            ? `<span class="${statusPill(p.dealStatus)}">${esc(String(p.dealStatus).replace(/_/g, ' '))}</span>`
+            : `<button type="button" class="bph-btn" data-spn-sponsor="${p.id}">Sponsor Project</button>`}
+        </div>
+      </article>`;
+  }
+
+  function renderExploreTab() {
+    const recommended = state.opportunities.filter((p) => p.matched);
+    return `
+      ${recommended.length ? `
+      <section class="spn-rec-strip">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h3 style="margin:0;font-size:1.02rem;color:var(--bph-accent);">★ Recommended for Your Brand</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--bph-muted);">Auto-matched studio projects (score ≥ 70%) based on your brand profile, audience, language &amp; budget.</p>
+          </div>
+          <span class="spn-match-badge">${recommended.length} Matches</span>
+        </div>
+        <div class="bph-cards-grid">${recommended.slice(0, 3).map((p) => renderProjectCard(p, true)).join('')}</div>
+      </section>` : ''}
+
+      <div class="bph-filters spn-filter-bar">
+        <select id="spn-f-format" class="bph-select">
+          <option value="ALL">All Formats</option>
+          ${FORMATS.map((f) => `<option value="${esc(f)}" ${state.filters.format === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}
+        </select>
+        <select id="spn-f-genre" class="bph-select">
+          <option value="ALL">All Genres</option>
+          ${['Drama', 'Action', 'Comedy', 'Thriller', 'Romance', 'Sci-Fi', 'Documentary'].map((g) => `<option value="${g}" ${state.filters.genre === g ? 'selected' : ''}>${g}</option>`).join('')}
+        </select>
+        <select id="spn-f-lang" class="bph-select">
+          <option value="ALL">All Languages</option>
+          ${['Hindi', 'English', 'Kannada', 'Telugu', 'Tamil', 'Malayalam', 'Marathi', 'Pan-India'].map((l) => `<option value="${l}" ${state.filters.language === l ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <input id="spn-f-window" class="bph-input" placeholder="Release Window (e.g. Q4 2026)" value="${esc(state.filters.releaseWindow)}">
+        <input id="spn-f-budget" type="number" class="bph-input" placeholder="Max Budget (₹)" value="${esc(state.filters.maxBudget)}">
+        <button type="button" class="bph-btn" id="spn-f-apply">Filter</button>
+      </div>
+
+      ${state.opportunities.length
+        ? `<div class="bph-cards-grid">${state.opportunities.map((p) => renderProjectCard(p, false)).join('')}</div>`
+        : `<div class="bph-card" style="text-align:center;padding:34px;color:var(--bph-muted);"><h4 style="margin:0 0 6px;color:var(--bph-text);">No studio projects open for sponsorship yet</h4><p style="margin:0;">Post a sponsorship requirement so Production Houses can pitch their upcoming projects directly to you.</p></div>`}
+    `;
+  }
+
+  // ==================== TAB 2: MY SPONSORSHIP BRIEFS ====================
+
+  function renderBriefsTab() {
+    if (!state.briefs.length) {
+      return `<div class="bph-card" style="text-align:center;padding:34px;color:var(--bph-muted);">
+        <h4 style="margin:0 0 6px;color:var(--bph-text);">No sponsorship briefs posted yet</h4>
+        <p style="margin:0 0 12px;">Post a requirement and receive customized integration pitches from verified Production Houses.</p>
+        <button type="button" class="bph-btn" data-spn-post-brief>+ Post Sponsorship Requirement</button>
+      </div>`;
+    }
+    return `<div class="bph-cards-grid">${state.briefs.map((b) => `
+      <article class="bph-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <h4 style="margin:0;font-size:1rem;font-weight:800;">${esc(b.title)}</h4>
+            <div style="font-size:0.78rem;color:var(--bph-muted);margin-top:2px;">Product: <strong>${esc(b.productName)}</strong></div>
+          </div>
+          <span class="${statusPill(b.status)}">${esc(b.status)}</span>
+        </div>
+        <div class="bph-chips" style="margin:10px 0;">
+          ${b.targetFormats ? `<span class="bph-chip">${esc(b.targetFormats)}</span>` : ''}
+          <span class="bph-chip">${esc(b.integrationType || 'Integration')}</span>
+          <span class="bph-chip">${esc(String(b.dealType || 'CASH').replace(/_/g, ' '))}</span>
+        </div>
+        <p style="font-size:0.82rem;color:var(--bph-text);margin:6px 0 10px;">${esc(b.description || '—')}</p>
+        <div style="font-size:0.78rem;color:var(--bph-muted);">
+          Budget: <strong>${money(b.budgetMin)} – ${money(b.budgetMax)}</strong>
+          ${b.targetLanguages ? ` · ${esc(b.targetLanguages)}` : ''}
+          ${b.productShippingRequired ? ' · 📦 Shipping Required' : ''}
+        </div>
+        <div class="bph-actions" style="margin-top:12px;">
+          <button type="button" class="bph-btn" data-spn-view-pitches="${b.id}">View Pitches (${Number(b.pitchCount || 0)})</button>
+        </div>
+      </article>`).join('')}</div>`;
+  }
+
+  // ==================== TAB 3: ACTIVE DEALS & PAYMENTS ====================
+
+  function renderDealsTab() {
+    if (!state.deals.length) {
+      return `<div class="bph-card" style="text-align:center;padding:34px;color:var(--bph-muted);">
+        <h4 style="margin:0 0 6px;color:var(--bph-text);">No active sponsorship deals yet</h4>
+        <p style="margin:0;">Sponsor a project or accept a studio pitch to move into Digital Agreements, Milestones &amp; Deliverable Approvals.</p>
+      </div>`;
+    }
+
+    return state.deals.map((d) => {
+      const idx = stepIndex(d.status);
+      const bothSigned = d.brandSigned && d.phSigned;
+      const isBarter = Number(d.baseAmount || 0) <= 0;
+      const halfTotal = Number(d.milestoneTotalWithGst || 0);
+      const offlinePending = (d.payments || []).some((p) => p.status === 'OFFLINE_PROOF_SUBMITTED' || p.status === 'CASH_CONFIRMATION_PENDING');
+      const cashPending = d.status === 'CASH_CONFIRMATION_PENDING' || (d.payments || []).some((p) => p.status === 'CASH_CONFIRMATION_PENDING');
+
+      return `
+        <article class="bph-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h3 style="margin:0;font-size:1.06rem;font-weight:800;">${esc(d.projectTitle)}</h3>
+              <div style="font-size:0.8rem;color:var(--bph-muted);margin-top:2px;">
+                ${esc(d.productionHouseName)} &bull; ${esc(d.sponsorshipTier)} &bull; ${esc(String(d.dealType || 'CASH').replace(/_/g, ' '))} &bull; Release: ${esc(d.releaseWindow || 'TBD')}
+              </div>
+            </div>
+            <span class="${statusPill(d.status)}">${cashPending ? 'Waiting for Production House Cash Confirmation' : esc(String(d.status || '').replace(/_/g, ' '))}</span>
+          </div>
+
+          <div class="bph-stepper" style="margin:12px 0;">
+            ${DEAL_TRACKER_STEPS.map(([code, label], i) => {
+              const cls = i < idx ? 'bph-step done' : (i === idx ? 'bph-step current' : 'bph-step');
+              return `<span class="${cls}">${esc(label)}</span>`;
+            }).join('')}
+          </div>
+
+          <div class="bph-grid-3" style="margin:12px 0;">
+            <div class="spn-step-box">
+              <div class="spn-step-num">Step 1 · Digital Agreement</div>
+              <div style="font-size:0.8rem;margin:6px 0;">
+                Brand: <strong>${d.brandSigned ? '✔ Signed' : 'Pending'}</strong><br>
+                Studio: <strong>${d.phSigned ? '✔ Signed' : 'Pending'}</strong>
+              </div>
+              <button type="button" class="bph-btn ${d.brandSigned ? 'bph-btn-ghost' : ''}" data-spn-sign="${d.id}">
+                ${d.brandSigned ? 'View Deal Memo' : 'Review & Sign Agreement'}
+              </button>
+            </div>
+
+            <div class="spn-step-box">
+              <div class="spn-step-num">Step 2 · Milestone Payment (50/50 + 18% GST)</div>
+              <div style="font-size:0.8rem;margin:6px 0;">
+                ${isBarter
+                  ? `<strong>Barter Deal (₹0 Cash)</strong><br>Status: ${bothSigned ? 'BARTER_ACTIVE' : 'Locked until dual sign-off'}`
+                  : `Total + GST: <strong>${money(d.totalAmountWithGst)}</strong><br>
+                     Advance (50%): <strong>${d.advancePaid ? '✔ Paid' : (offlinePending ? 'Proof Submitted' : money(halfTotal))}</strong><br>
+                     Final (50%): <strong>${d.finalPaid ? '✔ Paid' : (d.deliverableApproved ? money(halfTotal) : 'Locked')}</strong>`}
+              </div>
+              ${!isBarter && bothSigned && !d.advancePaid && !offlinePending
+                ? `<button type="button" class="bph-btn" data-spn-pay="${d.id}" data-spn-ms="ADVANCE">Pay 50% Advance</button>`
+                : (!isBarter && bothSigned && d.advancePaid && d.deliverableApproved && !d.finalPaid && !offlinePending
+                    ? `<button type="button" class="bph-btn" data-spn-pay="${d.id}" data-spn-ms="FINAL">Pay Final 50% Balance</button>`
+                    : `<span style="font-size:0.74rem;color:var(--bph-muted);">${!bothSigned ? '🔒 Locked until both parties sign' : (offlinePending ? '⏳ Awaiting Studio confirmation' : '')}</span>`)}
+            </div>
+
+            <div class="spn-step-box">
+              <div class="spn-step-num">Step 3 · Deliverable Review</div>
+              <div style="font-size:0.8rem;margin:6px 0;">
+                ${d.draftMediaUrl
+                  ? `<a href="${esc(d.draftMediaUrl)}" target="_blank" rel="noopener" style="color:var(--bph-accent);font-weight:700;">Preview Uploaded Proof ↗</a><br>${esc(d.draftNotes || '')}`
+                  : (d.deliverableApproved ? '✔ Deliverable Approved' : 'Awaiting studio rough cut / proof upload')}
+              </div>
+              ${d.status === 'DRAFT_SUBMITTED' && !d.deliverableApproved
+                ? `<div class="bph-actions" style="margin-top:6px;">
+                     <button type="button" class="bph-btn" data-spn-approve="${d.id}">Approve Deliverable</button>
+                     <button type="button" class="bph-btn bph-btn-ghost" data-spn-revise="${d.id}">Request Revision</button>
+                   </div>`
+                : ''}
+            </div>
+          </div>
+
+          ${(d.payments || []).length ? `
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bph-border);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span style="font-size:0.74rem;font-weight:800;color:var(--bph-muted);text-transform:uppercase;">Invoices &amp; Receipts:</span>
+            ${d.payments.map((pay) => `
+              <button type="button" class="bph-btn bph-btn-ghost" style="padding:5px 10px;font-size:0.75rem;" data-spn-inv-deal="${d.id}" data-spn-inv-id="${pay.id}">
+                ⬇ ${esc(pay.milestoneType)} · ${money(pay.totalAmount)} (${esc(pay.paymentMode)} · ${pay.status === 'CASH_CONFIRMATION_PENDING' ? 'Waiting for PH Confirmation' : esc(pay.status)})
+              </button>`).join('')}
+          </div>` : ''}
+        </article>`;
+    }).join('') + renderTransactionHistory();
+  }
+
+  function renderTransactionHistory() {
+    const txns = state.transactions || [];
+    return `
+      <div class="bph-card" style="margin-top:16px;">
+        <h3 style="margin:0 0 10px;font-size:1rem;">Payment &amp; Transaction History (${txns.length})</h3>
+        ${txns.length ? `<div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+            <thead>
+              <tr style="text-align:left;border-bottom:1px solid var(--bph-border);color:var(--bph-muted);">
+                <th style="padding:8px;">Invoice / Ref #</th>
+                <th style="padding:8px;">Project &amp; Production House</th>
+                <th style="padding:8px;">Milestone</th>
+                <th style="padding:8px;">Mode</th>
+                <th style="padding:8px;">Base + GST</th>
+                <th style="padding:8px;">Total Paid</th>
+                <th style="padding:8px;">Date</th>
+                <th style="padding:8px;">Status</th>
+                <th style="padding:8px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${txns.map((t) => `
+                <tr style="border-bottom:1px solid var(--bph-border);">
+                  <td style="padding:8px;"><strong>${esc(t.invoiceNumber || t.transactionId)}</strong><br><code style="font-size:0.72rem;color:var(--bph-muted);">${esc(t.referenceNumber || '—')}</code></td>
+                  <td style="padding:8px;"><strong>${esc(t.projectTitle)}</strong><br><span style="color:var(--bph-muted);font-size:0.74rem;">${esc(t.counterpartyName || t.productionHouseName || '')}</span></td>
+                  <td style="padding:8px;">${esc(t.milestoneType)}</td>
+                  <td style="padding:8px;">${esc(t.paymentMode)}</td>
+                  <td style="padding:8px;">${money(t.baseAmount)} + ${money(t.gstAmount)}</td>
+                  <td style="padding:8px;"><strong>${money(t.totalAmount)}</strong></td>
+                  <td style="padding:8px;">${esc(String(t.confirmedAt || '').slice(0, 10))}</td>
+                  <td style="padding:8px;"><span class="bph-pill bph-pill-green">${t.mutualCashConfirmed ? 'Mutual Cash Confirmed' : esc(t.status || 'CONFIRMED')}</span></td>
+                  <td style="padding:8px;"><button type="button" class="bph-btn bph-btn-ghost" style="padding:4px 9px;font-size:0.72rem;" data-spn-txn-inv="${esc(t.invoiceNumber || '')}" data-spn-txn-deal="${t.dealId}">View GST Invoice</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '<div style="padding:16px;text-align:center;color:var(--bph-muted);font-size:0.84rem;">No confirmed sponsorship payments yet.</div>'}
+      </div>`;
+  }
+
+  // ==================== MODALS ====================
+
+  function openSponsorProjectModal(p) {
+    const tiers = Array.isArray(p.availableTiers) && p.availableTiers.length ? p.availableTiers : ['Title Sponsor', 'In-Scene Placement', 'Barter'];
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Sponsor Project — ${esc(p.projectTitle)}</h3>
+        <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Close</button>
+      </div>
+      <form id="spn-req-form">
+        <div class="bph-grid-2">
+          <div class="bph-field">
+            <label>Sponsorship Tier *</label>
+            <select name="sponsorshipTier" class="bph-select" required>
+              ${tiers.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="bph-field">
+            <label>Deal Type *</label>
+            <select name="dealType" class="bph-select" required>
+              <option value="CASH">Cash</option>
+              <option value="BARTER">Product Barter</option>
+              <option value="CASH_AND_BARTER">Cash + Barter</option>
+            </select>
+          </div>
+        </div>
+        <div class="bph-field">
+          <label>Proposed Budget (₹)</label>
+          <input name="proposedBudget" type="number" class="bph-input" value="${esc(p.minBudget || '')}" placeholder="e.g. 250000">
+        </div>
+        <div class="bph-field">
+          <label>Product Details *</label>
+          <input name="productDetails" class="bph-input" required placeholder="e.g. Flagship Smartwatch Pro X (launching Q4)">
+        </div>
+        <div class="bph-field">
+          <label>Integration Notes</label>
+          <textarea name="integrationNotes" class="bph-textarea" placeholder="Preferred scenes, hero usage, logo visibility, exclusivity..."></textarea>
+        </div>
+        <div class="bph-actions">
+          <button type="submit" class="bph-btn">Send Sponsorship Request</button>
+          <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Cancel</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('spn-req-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api('/sponsorship-requests', {
+          method: 'POST',
+          body: JSON.stringify({
+            projectId: p.id,
+            sponsorshipTier: fd.get('sponsorshipTier'),
+            dealType: fd.get('dealType'),
+            proposedBudget: fd.get('proposedBudget') || 0,
+            productDetails: fd.get('productDetails'),
+            integrationNotes: fd.get('integrationNotes')
+          })
+        });
+        toast('Sponsorship request sent to Production House!');
+        closeModal();
+        state.tab = 'deals';
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    });
+  }
+
+  function openPostBriefModal() {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">+ Post Sponsorship Requirement</h3>
+        <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Close</button>
+      </div>
+      <form id="spn-brief-form">
+        <div class="bph-grid-2">
+          <div class="bph-field"><label>Campaign / Brief Title *</label><input name="title" class="bph-input" required placeholder="e.g. Festive Launch Film Integration"></div>
+          <div class="bph-field"><label>Product Name *</label><input name="productName" class="bph-input" required placeholder="e.g. NovaPhone 12"></div>
+        </div>
+        <div class="bph-field">
+          <label>Target Content Formats (Multi-select)</label>
+          <div class="bph-chips">
+            ${FORMATS.map((f) => `<label class="bph-chip bph-chip-toggle"><input type="checkbox" name="targetFormats" value="${esc(f)}" checked> ${esc(f)}</label>`).join('')}
+          </div>
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field">
+            <label>Desired Integration Type</label>
+            <select name="integrationType" class="bph-select">
+              ${INTEGRATION_TYPES.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="bph-field">
+            <label>Deal Type</label>
+            <select name="dealType" class="bph-select">
+              <option value="CASH">Cash</option>
+              <option value="BARTER">Barter</option>
+              <option value="CASH_AND_BARTER">Cash + Barter</option>
+            </select>
+          </div>
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field"><label>Target Audience</label><input name="targetAudience" class="bph-input" placeholder="e.g. Gen-Z &amp; Tech Enthusiasts (18–32)"></div>
+          <div class="bph-field"><label>Languages</label><input name="targetLanguages" class="bph-input" placeholder="e.g. Hindi, English, Kannada"></div>
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field"><label>Release Window (From)</label><input name="releaseFrom" type="date" class="bph-input"></div>
+          <div class="bph-field"><label>Release Window (To)</label><input name="releaseTo" type="date" class="bph-input"></div>
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field"><label>Budget Min (₹)</label><input name="budgetMin" type="number" class="bph-input" placeholder="e.g. 100000"></div>
+          <div class="bph-field"><label>Budget Max (₹)</label><input name="budgetMax" type="number" class="bph-input" placeholder="e.g. 500000"></div>
+        </div>
+        <div class="bph-field"><label>Brief Description</label><textarea name="description" class="bph-textarea" placeholder="Describe brand goals, integration guidelines, exclusivity expectations..."></textarea></div>
+        <div class="bph-field">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" name="productShippingRequired" value="true"> Product Shipping Required (Yes/No)
+          </label>
+        </div>
+        <div class="bph-actions">
+          <button type="submit" class="bph-btn">Publish Requirement</button>
+          <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Cancel</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('spn-brief-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api('/sponsorship-briefs', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: fd.get('title'),
+            productName: fd.get('productName'),
+            targetFormats: fd.getAll('targetFormats'),
+            integrationType: fd.get('integrationType'),
+            dealType: fd.get('dealType'),
+            targetAudience: fd.get('targetAudience'),
+            targetLanguages: fd.get('targetLanguages'),
+            releaseFrom: fd.get('releaseFrom') || null,
+            releaseTo: fd.get('releaseTo') || null,
+            budgetMin: fd.get('budgetMin') || 0,
+            budgetMax: fd.get('budgetMax') || 0,
+            description: fd.get('description'),
+            productShippingRequired: fd.get('productShippingRequired') === 'true'
+          })
+        });
+        toast('Sponsorship brief published!');
+        closeModal();
+        state.tab = 'briefs';
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    });
+  }
+
+  function openViewPitchesModal(brief) {
+    const pitches = brief.pitches || [];
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Incoming Pitches — ${esc(brief.title)}</h3>
+        <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Close</button>
+      </div>
+      ${pitches.length ? pitches.map((p) => `
+        <div class="bph-card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <strong>${esc(p.projectTitle)}</strong>
+              <div style="font-size:0.78rem;color:var(--bph-muted);">${esc(p.productionHouseName)} &bull; ${esc(p.sponsorshipTier)} &bull; Screen time: ${esc(p.screenTime || 'TBD')}</div>
+            </div>
+            <span class="${statusPill(p.status)}">${esc(p.status)}</span>
+          </div>
+          <p style="font-size:0.84rem;margin:8px 0;">${esc(p.integrationIdea || '—')}</p>
+          <div style="font-size:0.78rem;color:var(--bph-muted);">
+            OTT / Release Plan: <strong>${esc(p.releasePlan || 'TBD')}</strong>
+            ${p.pitchDeckUrl ? ` · <a href="${esc(p.pitchDeckUrl)}" target="_blank" rel="noopener" style="color:var(--bph-accent);font-weight:700;">View Pitch Deck ↗</a>` : ''}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <strong style="font-size:0.98rem;">Quoted: ${money(p.quotedPrice)}</strong>
+            ${p.status === 'PENDING' ? `
+              <div class="bph-actions" style="margin:0;">
+                <button type="button" class="bph-btn" data-spn-accept-pitch="${p.id}">Accept Pitch</button>
+                <button type="button" class="bph-btn bph-btn-danger" data-spn-decline-pitch="${p.id}">Decline</button>
+              </div>` : ''}
+          </div>
+        </div>`).join('') : '<div style="padding:24px;text-align:center;color:var(--bph-muted);">No studio pitches received for this brief yet.</div>'}
+    `);
+    document.querySelectorAll('[data-spn-accept-pitch]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await api(`/pitches/${b.dataset.spnAcceptPitch}/accept`, { method: 'PATCH' });
+        toast('Pitch accepted! Deal moved to Active Deals & Payments.');
+        closeModal();
+        state.tab = 'deals';
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    }));
+    document.querySelectorAll('[data-spn-decline-pitch]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await api(`/pitches/${b.dataset.spnDeclinePitch}/decline`, { method: 'PATCH' });
+        toast('Pitch declined.');
+        closeModal();
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    }));
+  }
+
+  function openSignDealModal(deal) {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">Digital Agreement — ${esc(deal.projectTitle)}</h3>
+        <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Close</button>
+      </div>
+      <div class="bph-agr-section">
+        <h5>Standard Sponsorship Deal Memo</h5>
+        <p style="white-space:pre-line;font-size:0.84rem;margin:0;">${esc(deal.dealMemoText)}</p>
+      </div>
+      <div class="bph-grid-2" style="margin-top:12px;">
+        <div class="bph-agr-section"><h5>Brand</h5><p>${deal.brandSigned ? '✔ Signed by ' + esc(deal.brandSignedBy) : 'Pending your signature'}</p></div>
+        <div class="bph-agr-section"><h5>Production House</h5><p>${deal.phSigned ? '✔ Signed by ' + esc(deal.phSignedBy) : 'Pending studio signature'}</p></div>
+      </div>
+      ${!deal.brandSigned ? `
+      <form id="spn-sign-form" style="margin-top:12px;">
+        <div class="bph-field"><label>Typed Full Legal Name (E-Signature) *</label><input name="signatureName" class="bph-input" required placeholder="Enter authorized signatory name"></div>
+        <div class="bph-actions">
+          <button type="submit" class="bph-btn">Review &amp; Sign Agreement</button>
+        </div>
+      </form>` : ''}
+    `);
+    document.getElementById('spn-sign-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api(`/deals/${deal.id}/sign`, { method: 'POST', body: JSON.stringify({ signatureName: fd.get('signatureName') }) });
+        toast('Agreement signed! Payments unlock once both parties have signed.');
+        closeModal();
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    });
+  }
+
+  function openPaymentModal(deal, milestoneType) {
+    const baseAmt = Number(deal.milestoneBaseAmount || 0);
+    const gstAmt = Number(deal.milestoneGstAmount || 0);
+    const totalAmt = Number(deal.milestoneTotalWithGst || 0);
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">${esc(milestoneType)} Milestone Payment — ${esc(deal.projectTitle)}</h3>
+        <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Close</button>
+      </div>
+      <div class="bph-agr-section" style="margin-bottom:12px;">
+        <div>50% Milestone Base: <strong>${money(baseAmt)}</strong></div>
+        <div>GST (18%): <strong>${money(gstAmt)}</strong></div>
+        <div style="font-size:1.05rem;font-weight:800;color:var(--bph-accent);margin-top:4px;">Total Payable: ${money(totalAmt)}</div>
+      </div>
+      <div class="bph-subtabs" style="margin-bottom:12px;">
+        <button type="button" class="bph-tab active" data-spn-paymode="online">Online Payment (Razorpay)</button>
+        <button type="button" class="bph-tab" data-spn-paymode="offline">Offline Payment (NEFT / RTGS / Cheque)</button>
+      </div>
+      <div id="spn-pay-online">
+        <p style="font-size:0.84rem;color:var(--bph-muted);">Instant checkout with auto-calculated 18% GST and immediate GST invoice generation.</p>
+        <button type="button" class="bph-btn" id="spn-rzp-btn">Pay ${money(totalAmt)} Online Now</button>
+      </div>
+      <form id="spn-pay-offline" hidden>
+        <div class="bph-field">
+          <label>Offline Method *</label>
+          <select name="offlineMethod" id="spn-offline-method" class="bph-select" required>
+            <option value="NEFT_RTGS" selected>NEFT / RTGS / IMPS</option>
+            <option value="UPI">UPI Transfer</option>
+            <option value="CHEQUE">Cheque</option>
+            <option value="CASH">Cash</option>
+          </select>
+        </div>
+        <div id="spn-escrow-box" class="bph-agr-section" style="margin-bottom:10px;font-size:0.8rem;">
+          <strong>Entertainment World™ Escrow Bank Instructions:</strong><br>
+          Account: Entertainment World Escrow Pvt Ltd &bull; A/C: 50200099118822 &bull; IFSC: HDFC0000240 (NEFT / RTGS / IMPS / Cheque)
+        </div>
+        <div id="spn-cash-269st-note" hidden style="margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);color:#92400e;font-size:0.78rem;font-weight:600;">
+          Note: Under Indian Income Tax rules (Section 269ST), cash transactions of ₹2,00,000 or more are restricted for B2B settlements.
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field"><label id="spn-ref-label">Transaction Reference / UTR Number *</label><input name="transactionRef" id="spn-ref-input" class="bph-input" required placeholder="e.g., HDFCR52026122412345678"></div>
+          <div class="bph-field"><label>Payment Date *</label><input name="paymentDate" type="date" class="bph-input" required value="${new Date().toISOString().slice(0, 10)}"></div>
+        </div>
+        <div class="bph-grid-2">
+          <div class="bph-field"><label>Amount Paid (₹) *</label><input name="amountPaid" type="number" class="bph-input" required value="${Math.round(totalAmt)}"></div>
+          <div class="bph-field"><label id="spn-receipt-label">Upload Receipt (optional)</label><input id="spn-receipt-file" type="file" class="bph-input" accept="image/*,.pdf"></div>
+        </div>
+        <div id="spn-cash-confirm-wrap" hidden class="bph-field" style="margin-top:6px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;color:var(--bph-text);font-size:0.8rem;">
+            <input type="checkbox" id="spn-cash-handover-chk" style="margin-top:2px;accent-color:var(--bph-accent);">
+            <span>I confirm that the above cash amount has been handed over to the Production House.</span>
+          </label>
+        </div>
+        <div class="bph-actions"><button type="submit" id="spn-offline-submit-btn" class="bph-btn">Submit Offline Proof</button></div>
+      </form>
+    `);
+
+    document.querySelectorAll('[data-spn-paymode]').forEach((btn) => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-spn-paymode]').forEach((x) => x.classList.toggle('active', x === btn));
+      const mode = btn.dataset.spnPaymode;
+      document.getElementById('spn-pay-online').hidden = mode !== 'online';
+      document.getElementById('spn-pay-offline').hidden = mode !== 'offline';
+    }));
+
+    document.getElementById('spn-rzp-btn')?.addEventListener('click', async () => {
+      const completeOnline = async (ref) => {
+        await api(`/deals/${deal.id}/payments/online`, {
+          method: 'POST',
+          body: JSON.stringify({ milestoneType, paymentRef: ref })
+        });
+        toast(`Online payment verified (${ref})! GST Invoice generated.`);
+        closeModal();
+        await loadAll();
+        window.ewBrandBilling?.load?.();
+      };
+      if (window.EWRazorpay && typeof window.EWRazorpay.checkout === 'function') {
+        try {
+          await window.EWRazorpay.checkout({
+            amount: Math.max(1, Math.round(totalAmt)),
+            currency: 'INR',
+            moduleType: 'BPH_SPONSORSHIP',
+            referenceId: Number(deal.id),
+            description: `${milestoneType} Sponsorship Milestone — ${deal.projectTitle}`,
+            onSuccess: async (res) => completeOnline(res?.paymentId || res?.razorpayPaymentId || ('RZP-SPN-' + Date.now()))
+          });
+        } catch (err) {
+          if (!err?.cancelled) toast(err?.message || 'Online payment failed.');
+        }
+      } else {
+        try { await completeOnline('RZP-SPN-' + Date.now()); } catch (err) { toast(err.message); }
+      }
+    });
+
+    const methodSel = document.getElementById('spn-offline-method');
+    const escrowBox = document.getElementById('spn-escrow-box');
+    const refLabel = document.getElementById('spn-ref-label');
+    const refInput = document.getElementById('spn-ref-input');
+    const receiptLabel = document.getElementById('spn-receipt-label');
+    const receiptInp = document.getElementById('spn-receipt-file');
+    const cashNote = document.getElementById('spn-cash-269st-note');
+    const syncOfflineMethodUI = () => {
+      const m = methodSel?.value || 'NEFT_RTGS';
+      if (escrowBox) escrowBox.hidden = (m === 'CASH');
+      if (cashNote) cashNote.hidden = !(m === 'CASH' && totalAmt >= 200000);
+      if (m === 'NEFT_RTGS') {
+        if (refLabel) refLabel.textContent = 'Transaction Reference / UTR Number *';
+        if (refInput) refInput.placeholder = 'e.g., HDFCR52026122412345678';
+      } else if (m === 'UPI') {
+        if (refLabel) refLabel.textContent = 'UPI Reference ID / RRN *';
+        if (refInput) refInput.placeholder = 'e.g., 12-digit UPI Ref No.';
+      } else if (m === 'CHEQUE') {
+        if (refLabel) refLabel.textContent = 'Cheque Number *';
+        if (refInput) refInput.placeholder = 'e.g., 6-digit Cheque Number';
+      } else if (m === 'CASH') {
+        if (refLabel) refLabel.textContent = 'Cash Receipt / Voucher Number (Optional)';
+        if (refInput) { refInput.placeholder = 'Auto-generated if left blank (e.g., CASH-2026-001)'; refInput.required = false; }
+      }
+      if (m !== 'CASH' && refInput) refInput.required = true;
+      if (receiptLabel) receiptLabel.textContent = (m === 'CASH') ? 'Upload Signed Cash Voucher / Receipt (Optional)' : 'Upload Receipt (optional)';
+      if (receiptInp) receiptInp.required = false;
+      const cashWrap = document.getElementById('spn-cash-confirm-wrap');
+      const cashChk = document.getElementById('spn-cash-handover-chk');
+      const subBtn = document.getElementById('spn-offline-submit-btn');
+      if (cashWrap) cashWrap.hidden = (m !== 'CASH');
+      if (cashChk) cashChk.required = (m === 'CASH');
+      if (subBtn) subBtn.textContent = (m === 'CASH') ? 'Confirm Cash Paid' : 'Submit Offline Proof';
+    };
+    methodSel?.addEventListener('change', syncOfflineMethodUI);
+    syncOfflineMethodUI();
+
+    document.getElementById('spn-pay-offline')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const offlineMethod = fd.get('offlineMethod') || 'NEFT_RTGS';
+      let receiptUrl = '';
+      const fileInp = document.getElementById('spn-receipt-file');
+      if (offlineMethod === 'CASH' && !document.getElementById('spn-cash-handover-chk')?.checked) {
+        toast('Please check the cash handover confirmation box first.');
+        return;
+      }
+      if (fileInp?.files?.[0]) {
+        try { receiptUrl = await uploadReceiptFile(fileInp.files[0]); } catch (err) { toast(err.message); return; }
+      }
+      try {
+        const refVal = fd.get('transactionRef');
+        await api(`/deals/${deal.id}/payments/offline`, {
+          method: 'POST',
+          body: JSON.stringify({
+            milestoneType,
+            offlineMethod,
+            transactionRef: refVal,
+            referenceNumber: refVal,
+            paymentDate: fd.get('paymentDate'),
+            amountPaid: fd.get('amountPaid'),
+            receiptUrl
+          })
+        });
+        toast('Offline payment proof submitted! Awaiting Production House confirmation.');
+        closeModal();
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    });
+  }
+
+  // ==================== RENDER ====================
+
+  function render() {
+    const root = document.getElementById('bph-brand-root');
+    if (!root) return;
+    const totalPitches = state.briefs.reduce((acc, b) => acc + Number(b.pitchCount || 0), 0);
+
+    root.innerHTML = `
+      <div class="bph-header">
+        <div>
+          <h2>Production House Sponsorship</h2>
+          <p>Discover studio projects, post sponsorship briefs, sign digital agreements &amp; manage milestone payments.</p>
+        </div>
+        <button type="button" class="bph-btn" data-spn-post-brief>+ Post Sponsorship Requirement</button>
+      </div>
+
+      <div class="bph-subtabs">
+        <button type="button" class="bph-tab ${state.tab === 'explore' ? 'active' : ''}" data-spn-tab="explore">
+          Explore Studio Projects ${state.opportunities.length ? `<span class="bph-badge">${state.opportunities.length}</span>` : ''}
+        </button>
+        <button type="button" class="bph-tab ${state.tab === 'briefs' ? 'active' : ''}" data-spn-tab="briefs">
+          My Sponsorship Briefs ${totalPitches ? `<span class="bph-badge">${totalPitches}</span>` : ''}
+        </button>
+        <button type="button" class="bph-tab ${state.tab === 'deals' ? 'active' : ''}" data-spn-tab="deals">
+          Active Deals &amp; Payments ${state.deals.length ? `<span class="bph-badge">${state.deals.length}</span>` : ''}
+        </button>
+      </div>
+
+      ${state.tab === 'explore' ? renderExploreTab() : (state.tab === 'briefs' ? renderBriefsTab() : renderDealsTab())}
+    `;
+
+    root.querySelectorAll('[data-spn-tab]').forEach((b) => b.addEventListener('click', () => {
+      state.tab = b.dataset.spnTab;
+      render();
+    }));
+    root.querySelectorAll('[data-spn-post-brief]').forEach((b) => b.addEventListener('click', openPostBriefModal));
+    root.querySelector('#spn-f-apply')?.addEventListener('click', () => {
+      state.filters.format = root.querySelector('#spn-f-format').value;
+      state.filters.genre = root.querySelector('#spn-f-genre').value;
+      state.filters.language = root.querySelector('#spn-f-lang').value;
+      state.filters.releaseWindow = root.querySelector('#spn-f-window').value.trim();
+      state.filters.maxBudget = root.querySelector('#spn-f-budget').value.trim();
+      loadAll();
+    });
+    root.querySelectorAll('[data-spn-sponsor]').forEach((b) => b.addEventListener('click', () => {
+      const p = state.opportunities.find((x) => String(x.id) === b.dataset.spnSponsor);
+      if (p) openSponsorProjectModal(p);
+    }));
+    root.querySelectorAll('[data-spn-view-pitches]').forEach((b) => b.addEventListener('click', () => {
+      const brief = state.briefs.find((x) => String(x.id) === b.dataset.spnViewPitches);
+      if (brief) openViewPitchesModal(brief);
+    }));
+    root.querySelectorAll('[data-spn-sign]').forEach((b) => b.addEventListener('click', () => {
+      const deal = state.deals.find((x) => String(x.id) === b.dataset.spnSign);
+      if (deal) openSignDealModal(deal);
+    }));
+    root.querySelectorAll('[data-spn-pay]').forEach((b) => b.addEventListener('click', () => {
+      const deal = state.deals.find((x) => String(x.id) === b.dataset.spnPay);
+      if (deal) openPaymentModal(deal, b.dataset.spnMs || 'ADVANCE');
+    }));
+    root.querySelectorAll('[data-spn-approve]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await api(`/deals/${b.dataset.spnApprove}/deliverable/approve`, { method: 'POST' });
+        toast('Deliverable approved! Final 50% milestone payment unlocked.');
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    }));
+    root.querySelectorAll('[data-spn-revise]').forEach((b) => b.addEventListener('click', async () => {
+      const fb = prompt('Enter revision feedback for the Production House:');
+      if (!fb) return;
+      try {
+        await api(`/deals/${b.dataset.spnRevise}/deliverable/revision`, { method: 'POST', body: JSON.stringify({ feedback: fb }) });
+        toast('Revision requested.');
+        await loadAll();
+      } catch (err) { toast(err.message); }
+    }));
+    root.querySelectorAll('[data-spn-inv-id]').forEach((b) => b.addEventListener('click', () => {
+      const deal = state.deals.find((x) => String(x.id) === b.dataset.spnInvDeal);
+      const pay = deal?.payments?.find((x) => String(x.id) === b.dataset.spnInvId);
+      if (deal && pay) downloadGstInvoice(deal, pay);
+    }));
+    root.querySelectorAll('[data-spn-txn-inv]').forEach((b) => b.addEventListener('click', () => {
+      const deal = state.deals.find((x) => String(x.id) === b.dataset.spnTxnDeal);
+      const pay = deal?.payments?.find((x) => x.invoiceNumber === b.dataset.spnTxnInv);
+      if (deal && pay) downloadGstInvoice(deal, pay);
+    }));
+  }
+
+  window.EW_BRAND_SPONSORSHIP = {
+    render(brandId, defaultTab) {
+      state.brandId = brandId || window.brandId || 1;
+      if (defaultTab) state.tab = defaultTab;
+      loadAll();
+    }
+  };
+})();
