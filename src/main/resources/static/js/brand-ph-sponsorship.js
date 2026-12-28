@@ -21,6 +21,7 @@
     opportunities: [],
     briefs: [],
     deals: [],
+    prmAgreements: [],
     payments: [],
     filters: { format: 'ALL', genre: 'ALL', language: 'ALL', releaseWindow: '', maxBudget: '' }
   };
@@ -140,18 +141,20 @@
     if (state.filters.maxBudget) qs.set('maxBudget', state.filters.maxBudget);
 
     state.transactions = [];
-    const [opps, briefs, deals, pays, txns] = await Promise.all([
+    const [opps, briefs, deals, pays, txns, prmList] = await Promise.all([
       api(`/sponsorship-opportunities${qs.toString() ? '?' + qs.toString() : ''}`).catch(() => []),
       api('/sponsorship-briefs').catch(() => []),
       api('/sponsorship-deals').catch(() => []),
       api('/sponsorship-payments').catch(() => []),
-      api('/transactions').catch(() => [])
+      api('/transactions').catch(() => []),
+      window.EW_BRAND_PRM_AGREEMENTS ? window.EW_BRAND_PRM_AGREEMENTS.fetchList(state.brandId) : Promise.resolve([])
     ]);
     state.opportunities = Array.isArray(opps) ? opps : [];
     state.briefs = Array.isArray(briefs) ? briefs : [];
     state.deals = Array.isArray(deals) ? deals : [];
     state.payments = Array.isArray(pays) ? pays : [];
     state.transactions = Array.isArray(txns) ? txns : [];
+    state.prmAgreements = Array.isArray(prmList) ? prmList : [];
     render();
   }
 
@@ -828,9 +831,12 @@
         <button type="button" class="bph-tab ${state.tab === 'deals' ? 'active' : ''}" data-spn-tab="deals">
           Active Deals &amp; Payments ${state.deals.length ? `<span class="bph-badge">${state.deals.length}</span>` : ''}
         </button>
+        <button type="button" class="bph-tab ${state.tab === 'prm-agreements' ? 'active' : ''}" data-spn-tab="prm-agreements">
+          Promotion Agreements <span class="bph-badge">${state.prmAgreements.length}</span>
+        </button>
       </div>
 
-      ${state.tab === 'explore' ? renderExploreTab() : (state.tab === 'briefs' ? renderBriefsTab() : renderDealsTab())}
+      ${state.tab === 'explore' ? renderExploreTab() : (state.tab === 'briefs' ? renderBriefsTab() : (state.tab === 'prm-agreements' ? (window.EW_BRAND_PRM_AGREEMENTS ? window.EW_BRAND_PRM_AGREEMENTS.renderHtml(state.prmAgreements) : '<div class="bph-card">Loading Promotion Agreements...</div>') : renderDealsTab()))}
     `;
 
     root.querySelectorAll('[data-spn-tab]').forEach((b) => b.addEventListener('click', () => {
@@ -888,6 +894,9 @@
       const pay = deal?.payments?.find((x) => x.invoiceNumber === b.dataset.spnTxnInv);
       if (deal && pay) downloadGstInvoice(deal, pay);
     }));
+    if (state.tab === 'prm-agreements' && window.EW_BRAND_PRM_AGREEMENTS) {
+      window.EW_BRAND_PRM_AGREEMENTS.bindEvents(root, state.brandId, loadAll);
+    }
   }
 
   window.EW_BRAND_SPONSORSHIP = {

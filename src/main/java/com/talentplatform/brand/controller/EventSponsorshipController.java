@@ -60,6 +60,9 @@ public class EventSponsorshipController {
     private final BrandFollowerNotificationService followerNotificationService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.EventAgreementService eventAgreementService;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -239,7 +242,12 @@ public class EventSponsorshipController {
 
         notifyBrandUser(saved.getBrandEmail(), "SPONSORSHIP_ACCEPTED",
                 saved.getEventCompanyName() + " accepted your " + saved.getSelectedTier() + " sponsorship (" + saved.getReferenceCode() + ") for " + saved.getEventTitle() + ". Proceed to payment / dispatch.");
-        return toApplicationMap(saved);
+        Map<String, Object> out = toApplicationMap(saved);
+        if (eventAgreementService != null) {
+            var agr = eventAgreementService.autoCreateFromSponsorship(saved);
+            if (agr != null) out.put("agreementCode", agr.getAgreementCode());
+        }
+        return out;
     }
 
     @PostMapping("/api/organizer/sponsorships/applications/{referenceCode}/decline")
