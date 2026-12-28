@@ -45,6 +45,9 @@ public class BrandEventVenueController {
     private final BrandProfileRepository brandProfileRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.EventAgreementService eventAgreementService;
+
     public BrandEventVenueController(
             WorkspaceAccessService accessService,
             SessionAuthService sessionAuthService,
@@ -352,7 +355,12 @@ public class BrandEventVenueController {
             ));
         });
 
-        return toEnquiryMap(saved);
+        Map<String, Object> out = toEnquiryMap(saved);
+        if (eventAgreementService != null) {
+            var agr = eventAgreementService.autoCreateFromEnquiry(saved);
+            if (agr != null) out.put("agreementCode", agr.getAgreementCode());
+        }
+        return out;
     }
 
     @PostMapping("/api/v1/brand/{brandId}/events-venues/enquiries/{enquiryCode}/complete")

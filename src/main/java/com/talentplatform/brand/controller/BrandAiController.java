@@ -50,6 +50,8 @@ public class BrandAiController {
     private final InfluencerBrandPromotionService influencerBrandPromotionService;
     private final com.talentplatform.brand.bph.service.SponsorshipWorkflowService sponsorshipService;
     private final com.talentplatform.brand.bph.service.BrandBillingSyncService billingSyncService;
+    private final com.talentplatform.brand.bph.service.PromotionAgreementService promotionAgreementService;
+    private final com.talentplatform.brand.service.EventAgreementService eventAgreementService;
 
     @Value("${gemini.api.key:${GEMINI_API_KEY:}}")
     private String geminiApiKey;
@@ -78,7 +80,9 @@ public class BrandAiController {
                              @Qualifier("brandChatMessageRepository") ChatMessageRepository chatMessagesRepo,
                              InfluencerBrandPromotionService influencerBrandPromotionService,
                              com.talentplatform.brand.bph.service.SponsorshipWorkflowService sponsorshipService,
-                             com.talentplatform.brand.bph.service.BrandBillingSyncService billingSyncService) {
+                             com.talentplatform.brand.bph.service.BrandBillingSyncService billingSyncService,
+                             com.talentplatform.brand.bph.service.PromotionAgreementService promotionAgreementService,
+                             com.talentplatform.brand.service.EventAgreementService eventAgreementService) {
         this.guard = guard;
         this.accessService = accessService;
         this.sessionAuthService = sessionAuthService;
@@ -101,6 +105,8 @@ public class BrandAiController {
         this.influencerBrandPromotionService = influencerBrandPromotionService;
         this.sponsorshipService = sponsorshipService;
         this.billingSyncService = billingSyncService;
+        this.promotionAgreementService = promotionAgreementService;
+        this.eventAgreementService = eventAgreementService;
     }
 
     @GetMapping("/{brandId}/ai-welcome")
@@ -246,6 +252,14 @@ public class BrandAiController {
                 .collect(Collectors.joining("; "));
 
         String contractSummary = contractService.summarizeContractsForBrand(brandId);
+        String prmSummary = promotionAgreementService.summarizeForBrandAi(profile);
+        List<Map<String, Object>> prmAgreements = promotionAgreementService.listForBrand(profile);
+        long prmDraftsPending = prmAgreements.stream().filter(a -> "Draft Submitted".equalsIgnoreCase(String.valueOf(a.get("status")))).count();
+        long prmAwaitingSign = prmAgreements.stream().filter(a -> !Boolean.TRUE.equals(a.get("brand_signed"))).count();
+        String evtSummary = eventAgreementService.summarizeForBrandAi(profile);
+        List<Map<String, Object>> evtAgreements = eventAgreementService.listForBrand(profile);
+        long evtProofUploaded = evtAgreements.stream().filter(a -> "Proof Uploaded".equalsIgnoreCase(String.valueOf(a.get("status")))).count();
+        long evtAwaitingSign = evtAgreements.stream().filter(a -> !Boolean.TRUE.equals(a.get("brand_signed"))).count();
         String eventVenueSummary = summarizeEventVenueEnquiries(venueEnquiries);
 
         String brandEmail = profile.getAccountEmail() != null ? profile.getAccountEmail().trim() : "";
@@ -284,23 +298,27 @@ public class BrandAiController {
                         + "Campaigns: %d (%s) | Sent Invitations: Pending=%d, Accepted=%d, Negotiating=%d | Wishlisted Creators: %d | "
                         + "Brand Promotions: PendingReview=%d, ChangesRequested=%d, Approved/Scheduled=%d, PublishedReady=%d, Completed=%d | Promo Videos: %d | "
                         + "Contracts: AwaitingCountersign=%d, Active=%d, ExpiringSoon=%d | "
+                        + "Promotion Agreements (EW-PRM): Total=%d, AwaitingBrandCountersign=%d, DraftsSubmitted=%d | "
+                        + "Event Agreements (EW-EVT): Total=%d, AwaitingBrandCountersign=%d, ProofUploaded=%d | "
                         + "Events & Venues: Enquiries=%d, PendingQuotes=%d, Confirmed=%d, EventSponsorships=%d | "
                         + "Logistics & Seeding: PendingDispatch=%d, InTransit=%d, Delivered=%d | "
                         + "Reviews & Collaborators: PastCollaborators=%d, AvgRating=%.1f, AwaitingReview=%d | "
                         + "Messages & Alerts: Messages=%d, UnreadAlerts=%d | "
                         + "Team & Billing: Seats=%d/%s (%s), TotalInvoices=%d (Standard=%d, BrandPromo=%d), TotalSpend=₹%s | "
-                        + "Followers: %s | Event & Venue Details:\n%s\n| Event Sponsorships Details:\n%s\n| Contracts Details:\n%s",
+                        + "Followers: %s | Event & Venue Details:\n%s\n| Event Sponsorships Details:\n%s\n| Contracts Details (EW-CON):\n%s\n| Promotion Agreements Details (EW-PRM):\n%s\n| Event Agreements Details (EW-EVT):\n%s",
                 brandName, gstinStatus, missingProfileFields.isEmpty() ? "None" : String.join(", ", missingProfileFields),
                 workspaceRole, industry, planName, profile.getBillingCycle(),
                 brandCampaigns.size(), campaignSummary, pendingRequests, acceptedRequests, negotiatingRequests, wishlistCount,
                 pendingPromoReviews, changesReqPromos, approvedSchedPromos, publishedPromoReady, completedPromos, brandVideos.size(),
                 contractsAwaitingBrand, contractsActive, contractsExpiringSoon,
+                prmAgreements.size(), prmAwaitingSign, prmDraftsPending,
+                evtAgreements.size(), evtAwaitingSign, evtProofUploaded,
                 venueEnquiries.size(), venuePendingQuotes, venueConfirmed, brandSponsorships.size(),
                 shipPending, shipInTransit, shipDelivered,
                 pastCollaborators.size(), avgRating, unratedCollabs,
                 messageCount, unreadNotifs,
                 teamCount, seatLimitStr, teamRosterStr, totalInvoicesCount, brandInvoices.size(), promoInvoices.size(), totalSpend.toPlainString(),
-                followerSummary, eventVenueSummary, sponsorshipSummary, contractSummary
+                followerSummary, eventVenueSummary, sponsorshipSummary, contractSummary, prmSummary, evtSummary
         );
 
         String geminiReply = tryCallGemini(prompt, mode, workspaceRole, contextSnapshot, profile);
@@ -309,6 +327,40 @@ public class BrandAiController {
         }
 
         String lowerQ = prompt.toLowerCase(Locale.ROOT);
+        if (lowerQ.contains("ew-evt") || lowerQ.contains("event agreement") || lowerQ.contains("execution proof")
+                || lowerQ.contains("sponsorship agreement")) {
+            return Map.of(
+                    "reply", String.format(
+                            "Here are your **Event & Sponsorship Agreements (EW-EVT)** for **%s**:\n\n"
+                                    + "| Metric | Count |\n"
+                                    + "| --- | --- |\n"
+                                    + "| Total EW-EVT Agreements | %d |\n"
+                                    + "| Awaiting Brand Countersign | %d |\n"
+                                    + "| Execution Proofs Uploaded | %d |\n\n"
+                                    + "%s\n\n"
+                                    + "[Open Events](#tab-events)",
+                            brandName, evtAgreements.size(), evtAwaitingSign, evtProofUploaded, evtSummary),
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
+        if (lowerQ.contains("ew-prm") || lowerQ.contains("promotion agreement") || lowerQ.contains("promo agreement")
+                || lowerQ.contains("video draft") || lowerQ.contains("production house agreement")) {
+            return Map.of(
+                    "reply", String.format(
+                            "Here are your **Promotion Agreements (EW-PRM)** with Production Houses for **%s**:\n\n"
+                                    + "| Metric | Count |\n"
+                                    + "| --- | --- |\n"
+                                    + "| Total EW-PRM Agreements | %d |\n"
+                                    + "| Awaiting Brand Countersign | %d |\n"
+                                    + "| Video Drafts Submitted | %d |\n\n"
+                                    + "%s\n\n"
+                                    + "[Open Promotion](#tab-promotions)",
+                            brandName, prmAgreements.size(), prmAwaitingSign, prmDraftsPending, prmSummary),
+                    "provider", "live-context",
+                    "contextSummary", contextSnapshot
+            );
+        }
         if (lowerQ.contains("logistic") || lowerQ.contains("seeding") || lowerQ.contains("shipment") || lowerQ.contains("dispatch") || lowerQ.contains("tracking")) {
             return Map.of(
                     "reply", String.format(
@@ -431,7 +483,8 @@ public class BrandAiController {
                 + "1. Home (Brand overview, + Quick Create, active projects/sponsorships/events); "
                 + "2. Discover Talent (Search creators, actors, studios, and wishlisted talent); "
                 + "3. Offers & Deals (+ Create Offer, promotional offer posters, coupon/discount codes, validity dates, and online/offline availability); "
-                + "4. Promotion (+ Post Sponsorship Requirement, Explore Studio Projects with auto-match, My Sponsorship Briefs with studio pitches, and Active Deals & Payments); "
+                + "4. Promotion (+ Post Sponsorship Requirement, Explore Studio Projects with auto-match, My Sponsorship Briefs with studio pitches, Active Deals & Payments, and Promotion Agreements EW-PRM-XXXX with Production Houses for promo video shoots, commercial ads, draft review, GST invoicing & ratings); "
+                + "AGREEMENT PREFIX SEPARATION: EW-CON-XXXX = Campaign Post Agreements (Brand <-> Professionals/Creators); EW-PRM-XXXX = Promotion Agreements (Brand <-> Production Dashboard); EW-EVT-XXXX = Event & Sponsorship Agreements (Brand <-> Event Management Dashboard). "
                 + "5. Influencer Projects (+ Create Project, On-site/Remote/Hybrid campaigns, Invite Influencers, Active Work & Submissions, Agreements, and Online/Offline Payments); "
                 + "6. Events (+ Create Event / Sponsorship, event bookings, deliverables, agreements, and payments); "
                 + "7. My Invitations (Complete outbound sent history across Promotion, Influencer Projects, and Events); "
