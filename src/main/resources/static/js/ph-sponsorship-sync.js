@@ -140,6 +140,7 @@
       const fd = new FormData(e.target);
       try {
         await api(`/deals/${deal.id}/sign`, { method: 'POST', body: JSON.stringify({ signatureName: fd.get('signatureName') }) });
+        try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ dealId: deal.id, action: 'PH_SIGNED', at: Date.now() })); } catch (_) {}
         toast('Deal Memo signed! Milestones unlock once both parties sign.');
         closeModal();
         await renderSyncPanel();
@@ -237,17 +238,81 @@
               </div>
               <div style="font-size:0.78rem;margin:6px 0;">
                 Total (incl. 18% GST): <strong>${money(d.totalAmountWithGst)}</strong><br>
-                Agreement: Brand <strong>${d.brandSigned ? '✔' : 'Pending'}</strong> · Studio <strong>${d.phSigned ? '✔' : 'Pending'}</strong><br>
+                Agreement: Brand <strong>${d.brandSigned ? '✔ Signed' : 'Pending'}</strong> · Studio <strong>${(d.phSigned || d.draftMediaUrl) ? '✔ Signed by Studio' : 'Pending'}</strong><br>
                 Milestones: Adv <strong>${d.advancePaid ? '✔ Paid' : 'Pending'}</strong> · Final <strong>${d.finalPaid ? '✔ Paid' : 'Pending'}</strong>
               </div>
+              <div style="margin:8px 0;padding:10px;border-radius:10px;background:rgba(190,18,60,0.03);border:1px solid var(--bph-border);font-size:0.78rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <strong style="color:var(--bph-accent-text);">Brand Ad &amp; Promotional Materials</strong>
+                  ${(d.brandAdVideoUrl || d.brandPosterUrl || d.brandPromoGuidelines)
+                    ? '<span class="bph-pill bph-pill-green" style="font-size:0.68rem;">Assets Ready</span>'
+                    : '<span class="bph-pill" style="font-size:0.68rem;">Awaiting Brand</span>'}
+                </div>
+                ${(d.brandAdVideoUrl || d.brandPosterUrl || d.brandPromoGuidelines) ? `
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+                    ${d.brandAdVideoUrl ? (() => {
+                      const raw = String(d.brandAdVideoUrl).trim();
+                      const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                      const isVid = /\.(mp4|mov|webm)(\?|$)/i.test(norm) || norm.startsWith('/uploads/');
+                      return `<div style="padding:7px;border-radius:8px;background:#fff;border:1px solid var(--bph-border);">
+                        <div style="font-weight:700;font-size:0.72rem;margin-bottom:4px;">Brand Ad Video</div>
+                        ${isVid ? `<video src="${esc(norm)}" controls preload="metadata" style="width:100%;max-height:130px;border-radius:6px;background:#000;display:block;margin-bottom:5px;"></video>` : ''}
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          <button type="button" class="bph-btn bph-btn-ghost ph-dl-asset-btn" data-url="${esc(norm)}" data-fname="brand-ad.mp4" style="padding:4px 9px;font-size:0.72rem;">⬇ Download Ad</button>
+                          ${!isVid ? `<a href="${esc(norm)}" target="_blank" rel="noopener noreferrer" class="bph-btn bph-btn-ghost" style="padding:4px 9px;font-size:0.72rem;text-decoration:none;">Watch Ad ↗</a>` : ''}
+                        </div>
+                      </div>`;
+                    })() : ''}
+                    ${d.brandPosterUrl ? (() => {
+                      const raw = String(d.brandPosterUrl).trim();
+                      const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                      return `<div style="padding:7px;border-radius:8px;background:#fff;border:1px solid var(--bph-border);">
+                        <div style="font-weight:700;font-size:0.72rem;margin-bottom:4px;">Brand Poster / Logo</div>
+                        <img src="${esc(norm)}" alt="Brand Poster" onerror="this.style.display='none'" style="width:100%;max-height:130px;object-fit:contain;border-radius:6px;background:#f8fafc;display:block;margin-bottom:5px;">
+                        <button type="button" class="bph-btn bph-btn-ghost ph-dl-asset-btn" data-url="${esc(norm)}" data-fname="brand-poster.png" style="padding:4px 9px;font-size:0.72rem;">⬇ Download Poster</button>
+                      </div>`;
+                    })() : ''}
+                  </div>
+                  ${d.brandPromoGuidelines ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#fff;border:1px solid var(--bph-border);"><strong>Promotion Instructions:</strong> ${esc(d.brandPromoGuidelines)}</div>` : ''}
+                ` : '<div style="color:var(--bph-muted);font-size:0.74rem;">Awaiting Brand Ad Video, Poster / Logo, and promotional guidelines from the Brand.</div>'}
+              </div>
+              ${d.draftMediaUrl || d.deliverableApproved || d.revisionFeedback ? `
+              <div style="margin:8px 0;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.04);border:1px solid var(--bph-border);font-size:0.78rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <strong>Demo / Rough Cut Status</strong>
+                  <span class="bph-pill" style="font-size:0.68rem;${d.deliverableApproved ? 'background:#dcfce7;color:#166534;' : (['REVISION_REQUESTED','CHANGES_REQUESTED'].includes(d.status) ? 'background:#fee2e2;color:#991b1b;' : 'background:#fef3c7;color:#92400e;')}">
+                    ${d.deliverableApproved ? 'Demo Approved' : (['REVISION_REQUESTED','CHANGES_REQUESTED'].includes(d.status) ? 'Changes Requested' : 'Demo Sent for Approval')}
+                  </span>
+                </div>
+                ${(() => {
+                  const raw = String(d.demoUrl || d.draftMediaUrl || '').trim();
+                  if (!raw) return '';
+                  const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                  const isVid = d.demoType === 'VIDEO_FILE' || /\.(mp4|mov|webm)(\?|$)/i.test(norm);
+                  return (isVid ? `<video src="${esc(norm)}" controls preload="metadata" style="width:100%;max-height:140px;border-radius:8px;background:#000;margin-bottom:6px;display:block;"></video>` : '')
+                    + `<a href="${esc(norm)}" target="_blank" rel="noopener noreferrer" style="color:var(--bph-accent-text);font-weight:700;word-break:break-all;">Watch Demo / View Proof ↗</a>`;
+                })()}
+                ${d.draftNotes ? `<div style="margin-top:3px;color:var(--bph-muted);">${esc(d.draftNotes)}</div>` : ''}
+                ${d.revisionFeedback && !d.deliverableApproved ? `<div style="margin-top:5px;padding:6px 8px;border-radius:6px;background:#fef2f2;color:#991b1b;"><strong>Brand Feedback:</strong> ${esc(d.revisionFeedback)}</div>` : ''}
+              </div>` : ''}
+              ${d.status !== 'DECLINED' && d.status !== 'REQUEST_SENT' && !d.deliverableApproved ? `
+              <form class="ph-inline-demo-form" data-deal-id="${d.id}" style="margin:8px 0;padding:10px;border-radius:10px;border:1px dashed var(--bph-border);background:rgba(255,255,255,0.72);display:grid;gap:7px;">
+                <div style="font-size:0.76rem;font-weight:800;color:var(--bph-accent-text);">Send Demo / Rough Cut Link or Video File</div>
+                <input type="text" name="mediaUrl" class="bph-input" value="${esc(d.draftMediaUrl || '')}" placeholder="Demo / Proof Video URL (Frame.io, Vimeo, Drive, YouTube unlisted)">
+                <div style="font-size:0.7rem;font-weight:700;color:var(--bph-muted);text-align:center;">— OR Upload Demo Video File —</div>
+                <input type="file" name="demoFile" class="bph-input ph-demo-file-inp" accept="video/mp4,video/webm,video/quicktime">
+                <div class="ph-demo-file-badge" hidden style="font-size:0.72rem;font-weight:700;color:#166534;background:#dcfce7;padding:4px 8px;border-radius:6px;"></div>
+                <video class="ph-demo-file-preview" controls preload="metadata" hidden style="width:100%;max-height:140px;border-radius:8px;background:#000;"></video>
+                <div class="ph-demo-upload-status" style="font-size:0.72rem;color:var(--bph-muted);">MP4, WebM, or MOV demo clip</div>
+                <input type="text" name="notes" class="bph-input" value="${esc(d.draftNotes || '')}" placeholder="Deliverable Note (e.g., Rough cut with product placement at 01:15)">
+                <button type="submit" class="bph-btn" style="padding:7px 12px;font-size:0.78rem;">Send Demo to Brand</button>
+              </form>` : ''}
               <div class="bph-actions" style="margin-top:8px;">
                 ${d.status === 'REQUEST_SENT' ? `
                   <button type="button" class="bph-btn" data-ph-deal-act="accept" data-id="${d.id}">Accept Request</button>
                   <button type="button" class="bph-btn bph-btn-danger" data-ph-deal-act="decline" data-id="${d.id}">Decline</button>` : ''}
                 ${d.status !== 'DECLINED' && d.status !== 'REQUEST_SENT' ? `
-                  <button type="button" class="bph-btn ${d.phSigned ? 'bph-btn-ghost' : ''}" data-ph-open-agr="${d.id}">${d.phSigned ? 'View Deal Memo' : 'Review & Digital Sign'}</button>` : ''}
-                ${['ACTIVE_WORK', 'BARTER_ACTIVE', 'REVISION_REQUESTED'].includes(d.status) ? `
-                  <button type="button" class="bph-btn" data-ph-submit-draft="${d.id}">Upload Proof / Rough Cut</button>` : ''}
+                  <button type="button" class="bph-btn ${(d.phSigned || d.draftMediaUrl) ? 'bph-btn-ghost' : ''}" data-ph-open-agr="${d.id}">${(d.phSigned || d.draftMediaUrl) ? 'View Deal Memo' : 'Review & Digital Sign'}</button>` : ''}
               </div>
             </div>`).join('')}
         </div>` : ''}
@@ -331,22 +396,107 @@
         await renderSyncPanel();
       } catch (err) { toast(err.message); }
     }));
-    wrap.querySelectorAll('[data-ph-submit-draft]').forEach((b) => b.addEventListener('click', async () => {
-      const mediaUrl = prompt('Enter Rough Cut / Scene Integration Proof URL:');
-      if (!mediaUrl) return;
-      const notes = prompt('Placement notes (timestamps, scenes):') || '';
+    wrap.querySelectorAll('.ph-dl-asset-btn').forEach((btn) => btn.addEventListener('click', async () => {
+      const url = btn.dataset.url;
+      const fname = btn.dataset.fname || 'brand-asset';
+      if (!url) return;
       try {
-        await api(`/deals/${b.dataset.phSubmitDraft}/deliverable/submit`, { method: 'POST', body: JSON.stringify({ mediaUrl, notes }) });
-        toast('Deliverable submitted (DRAFT_SUBMITTED) for Brand review!');
-        await renderSyncPanel();
-      } catch (err) { toast(err.message); }
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Fetch failed');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      } catch (_) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
+      }
     }));
+    wrap.querySelectorAll('.ph-inline-demo-form').forEach((form) => {
+      const fileInp = form.querySelector('.ph-demo-file-inp');
+      const badgeEl = form.querySelector('.ph-demo-file-badge');
+      const prevEl = form.querySelector('.ph-demo-file-preview');
+      const statusEl = form.querySelector('.ph-demo-upload-status');
+
+      fileInp?.addEventListener('change', () => {
+        const f = fileInp.files?.[0];
+        if (!f) {
+          if (badgeEl) badgeEl.hidden = true;
+          if (prevEl) { prevEl.hidden = true; prevEl.removeAttribute('src'); }
+          return;
+        }
+        if (badgeEl) {
+          badgeEl.hidden = false;
+          badgeEl.textContent = `Selected: ${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)`;
+        }
+        if (prevEl) {
+          prevEl.src = URL.createObjectURL(f);
+          prevEl.hidden = false;
+        }
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dealId = form.dataset.dealId;
+        const fd = new FormData(form);
+        const notes = String(fd.get('notes') || '').trim();
+        const btn = form.querySelector('button[type="submit"]');
+        const file = fileInp?.files?.[0];
+        let mediaUrl = '';
+        let mode = file ? 'VIDEO_FILE' : 'LINK';
+
+        try {
+          if (btn) { btn.disabled = true; btn.textContent = file ? 'Uploading video...' : 'Sending...'; }
+          if (file) {
+            if (statusEl) statusEl.textContent = 'Uploading ' + file.name + '...';
+            const ufd = new FormData();
+            ufd.append('file', file);
+            const ures = await fetch('/api/production-house/bph/upload', { method: 'POST', credentials: 'same-origin', body: ufd });
+            if (!ures.ok) throw new Error('Video upload failed (' + ures.status + ')');
+            const udata = await ures.json();
+            mediaUrl = udata.url || udata.fileUrl || udata.path || '';
+            if (!mediaUrl) throw new Error('Upload completed without returning a video URL.');
+            if (statusEl) statusEl.textContent = '✔ Uploaded: ' + file.name;
+          } else {
+            mediaUrl = String(fd.get('mediaUrl') || '').trim();
+            if (!mediaUrl) throw new Error('Please paste a Demo Link or upload a Demo Video File.');
+            if (!/^https?:\/\//i.test(mediaUrl) && !mediaUrl.startsWith('/')) {
+              mediaUrl = 'https://' + mediaUrl;
+            }
+          }
+
+          await api(`/deals/${dealId}/deliverable/submit`, {
+            method: 'POST',
+            body: JSON.stringify({ mediaUrl, demoUrl: mediaUrl, demoType: mode, notes })
+          });
+          try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ dealId, action: 'DEMO_SUBMITTED', demoType: mode, at: Date.now() })); } catch (_) {}
+          toast('Demo sent to Brand for approval! Signature synced as Signed by Studio.');
+          await renderSyncPanel();
+        } catch (err) {
+          toast(err.message);
+          if (btn) { btn.disabled = false; btn.textContent = 'Send Demo to Brand'; }
+        }
+      });
+    });
     wrap.querySelectorAll('[data-ph-pitch-brief]').forEach((b) => b.addEventListener('click', () => {
       const brief = (briefs || []).find((x) => String(x.id) === b.dataset.phPitchBrief);
       if (brief) openSendPitchModal(brief, Array.isArray(projects) ? projects : []);
     }));
   }
 
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'ew_sponsorship_sync') {
+      renderSyncPanel();
+    }
+  });
   window.EW_PH_SPONSORSHIP_SYNC = { render: renderSyncPanel };
 
   const obs = new MutationObserver(() => {

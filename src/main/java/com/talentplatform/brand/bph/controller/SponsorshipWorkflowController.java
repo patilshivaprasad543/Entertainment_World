@@ -156,6 +156,17 @@ public class SponsorshipWorkflowController {
         return service.submitOfflinePayment(m.brand().getId(), dealId, body);
     }
 
+    @RequestMapping(value = "/api/v1/brand/{brandId}/deals/{dealId}/brand-assets", method = {RequestMethod.POST, RequestMethod.PATCH})
+    public Map<String, Object> updateBrandAssets(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("dealId") Long dealId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest req
+    ) {
+        var m = accessService.requireAccess(req, brandId);
+        return service.updateBrandAssets(m.brand().getId(), dealId, body != null ? body : Map.of());
+    }
+
     @PostMapping("/api/v1/brand/{brandId}/deals/{dealId}/deliverable/approve")
     public Map<String, Object> approveDeliverable(
             @PathVariable("brandId") Long brandId,

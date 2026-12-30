@@ -276,9 +276,27 @@
                 const endpoint = (!readOnly && audience === 'PROFESSIONALS')
                     ? '/api/v1/offers/active?'
                     : '/api/offers/for-you?';
-                const res = await fetch(endpoint + params.toString(), { credentials: 'same-origin' });
-                if (!res.ok) throw new Error('Could not load deals');
-                const allRows = await res.json();
+                const [res, promoRes] = await Promise.all([
+                    fetch(endpoint + params.toString(), { credentials: 'same-origin' }),
+                    fetch('/api/public/brand-promotional-posts', { credentials: 'same-origin' }).catch(() => null)
+                ]);
+                if (!res.ok && !(promoRes && promoRes.ok)) throw new Error('Could not load deals');
+                const primaryRows = res.ok ? await res.json() : [];
+                const promoRows = (promoRes && promoRes.ok) ? await promoRes.json() : [];
+                const qVal = (qInput?.value || '').trim().toLowerCase();
+                const cityVal = (cityInput?.value || '').trim().toLowerCase();
+                const extraFiltered = (Array.isArray(promoRows) ? promoRows : []).filter(o => {
+                    if (qVal && !`${o.title || ''} ${o.brandName || ''} ${o.shortDescription || ''} ${o.couponCode || ''}`.toLowerCase().includes(qVal)) return false;
+                    if (cityVal && !String(o.city || '').toLowerCase().includes('pan-india') && !String(o.city || '').toLowerCase().includes(cityVal)) return false;
+                    return true;
+                });
+                const seenKeys = new Set();
+                const allRows = [...(Array.isArray(primaryRows) ? primaryRows : []), ...extraFiltered].filter(o => {
+                    const k = `${o.source || 'OFFER'}-${o.id}`;
+                    if (seenKeys.has(k)) return false;
+                    seenKeys.add(k);
+                    return true;
+                });
                 if (!readOnly && audience === 'PROFESSIONALS' && Array.isArray(allRows)) {
                     updateNavBadge(allRows.length);
                 }

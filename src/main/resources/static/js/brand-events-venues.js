@@ -133,8 +133,7 @@
                     </div>
                     <div class="card-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
                         <button type="button" class="button secondary ev-view-profile-btn" data-idx="${idx}" style="flex:1;min-width:110px">View Profile</button>
-                        <button type="button" class="button ev-enquire-venue-btn" data-idx="${idx}" style="flex:1;min-width:120px">Enquire Venue</button>
-                        <button type="button" class="button secondary ev-request-mgmt-btn" data-idx="${idx}" style="flex:1;min-width:155px">Request Event Management</button>
+                        <button type="button" class="button ev-request-mgmt-btn" data-idx="${idx}" style="flex:1;min-width:155px">Request Event Management</button>
                     </div>
                 </article>
             `;
@@ -548,11 +547,19 @@
 
                 const dates = e.startDate ? `${e.startDate}${e.endDate && e.endDate !== e.startDate ? ' to ' + e.endDate : ''}` : 'TBD';
                 const timing = e.startTime ? `${e.startTime}${e.endTime ? ' – ' + e.endTime : ''}` : 'TBD';
-                const canApprove = statusUpper === 'QUOTE RECEIVED' || statusUpper === 'ENQUIRY SENT' || statusUpper === 'NEGOTIATING' || statusUpper === 'ACCEPTED';
-                const canNegotiate = statusUpper !== 'BOOKING APPROVED' && statusUpper !== 'DECLINED';
+                const isWaitingForCompany = statusUpper === 'ENQUIRY SENT';
+                const canPay = statusUpper === 'APPROVED' || statusUpper === 'QUOTE RECEIVED' || statusUpper === 'QUOTE_SENT' || statusUpper === 'ACCEPTED';
+                const basePayAmount = Number(e.quoteAmount || e.budgetAmount || 0);
+                const payPlan = (!isWaitingForCompany && canPay && basePayAmount > 0 && window.EWBrandRazorpay)
+                    ? window.EWBrandRazorpay.resolvePaymentPlan({
+                        totalBaseAmount: basePayAmount,
+                        paymentTerms: e.additionalNotes || e.quoteNotes || '',
+                        paymentSchedule: e.rateUnit || ''
+                    }, 0.18)
+                    : null;
                 const quoteHtml = e.quoteAmount || e.quoteNotes
                     ? `<div style="margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:13px">
-                        ${e.quoteAmount ? `<strong>${statusUpper.includes('NEGOTIAT') ? 'Offer / Counter' : 'Quote'}:</strong> ${esc(e.currency || 'INR')} ${Number(e.quoteAmount).toLocaleString('en-IN')} (${esc(e.quoteUnit || e.rateUnit || 'Full Event')})` : ''}
+                        ${e.quoteAmount ? `<strong>Quote:</strong> ${esc(e.currency || 'INR')} ${Number(e.quoteAmount).toLocaleString('en-IN')} (${esc(e.quoteUnit || e.rateUnit || 'Full Event')})` : ''}
                         ${e.quoteNotes ? `<div class="muted" style="margin-top:4px">${esc(e.quoteNotes)}</div>` : ''}
                        </div>`
                     : '';
@@ -581,46 +588,41 @@
                             ${e.additionalNotes ? `<div class="muted" style="font-size:12px;margin-top:4px"><strong>Notes:</strong> ${esc(e.additionalNotes)}</div>` : ''}
                         </div>
                         ${quoteHtml}
-                        ${(canApprove || canNegotiate) ? `<div class="card-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-                            ${canApprove ? `<button type="button" class="button ev-approve-btn" data-code="${esc(e.enquiryCode)}">✓ Approve Booking</button>` : ''}
-                            ${canNegotiate ? `<button type="button" class="button secondary ev-negotiate-btn" data-code="${esc(e.enquiryCode)}">Negotiate</button>` : ''}
-                        </div>` : ''}
+                        <div class="card-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                            ${isWaitingForCompany ? `<span class="muted" style="font-size:12.5px;font-weight:600">Awaiting Event Company confirmation</span>` : ''}
+                            ${(canPay && basePayAmount > 0 && (!payPlan || !payPlan.hidePayButton)) ? `<button type="button" class="button ev-pay-rzp-btn" data-code="${esc(e.enquiryCode)}" data-title="${esc(e.company_name || 'Event Booking')}" data-base="${basePayAmount}">${esc(payPlan?.buttonLabel || `Pay ₹${Math.round(basePayAmount * 1.18).toLocaleString('en-IN')} via Razorpay`)}</button>` : ''}
+                        </div>
                     </article>
                 `;
             }).join('');
 
-            listEl.querySelectorAll('.ev-approve-btn').forEach((btn) => {
+            listEl.querySelectorAll('.ev-pay-rzp-btn').forEach((btn) => {
                 btn.addEventListener('click', async () => {
-                    btn.disabled = true;
-                    btn.textContent = 'Approving...';
-                    try {
-                        await apiFetch(`/events-venues/enquiries/${encodeURIComponent(btn.dataset.code)}/approve`, { method: 'POST' });
-                        await loadEnquiries();
-                    } catch (err) {
-                        alert(err.message);
-                        btn.disabled = false;
-                        btn.textContent = '✓ Approve Booking';
-                    }
-                });
-            });
-            listEl.querySelectorAll('.ev-negotiate-btn').forEach((btn) => {
-                btn.addEventListener('click', async () => {
-                    const newBudget = window.prompt('Enter your counter-offer amount (leave blank to keep current budget):');
-                    if (newBudget === null) return;
-                    const note = window.prompt('Enter negotiation message or terms for the Event Company:');
-                    if (note === null) return;
+                    const code = btn.dataset.code;
+                    const baseAmount = Number(btn.dataset.base || 0);
+                    const title = btn.dataset.title || 'Event Booking';
                     btn.disabled = true;
                     try {
-                        await apiFetch(`/events-venues/enquiries/${encodeURIComponent(btn.dataset.code)}/negotiate`, {
-                            method: 'POST',
-                            body: JSON.stringify({
-                                budgetAmount: newBudget.trim() ? Number(newBudget.trim()) : null,
-                                notes: note.trim()
-                            })
-                        });
-                        await loadEnquiries();
+                        if (typeof window.initiateBrandRazorpayPayment === 'function') {
+                            await window.initiateBrandRazorpayPayment({
+                                moduleName: 'Events',
+                                referenceId: code,
+                                installmentLabel: 'Full Payment (100%)',
+                                baseAmount,
+                                gstRate: 0.18,
+                                buttonEl: btn,
+                                metadata: { enquiryCode: code, eventCompany: title },
+                                onSuccess: async () => {
+                                    await apiFetch(`/events-venues/enquiries/${encodeURIComponent(code)}/approve`, { method: 'POST' }).catch(() => {});
+                                    await loadEnquiries();
+                                }
+                            });
+                        } else {
+                            await apiFetch(`/events-venues/enquiries/${encodeURIComponent(code)}/approve`, { method: 'POST' });
+                            await loadEnquiries();
+                        }
                     } catch (err) {
-                        alert(err.message);
+                        if (!(err && err.cancelled)) alert(err.message || 'Payment failed');
                         btn.disabled = false;
                     }
                 });

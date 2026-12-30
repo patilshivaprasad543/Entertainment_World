@@ -6,7 +6,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Entity
+@Entity(name = "BphPromotionAgreement")
 @Table(name = "ew_prm_agreements", indexes = {
         @Index(name = "idx_ew_prm_code", columnList = "agreement_code", unique = true),
         @Index(name = "idx_ew_prm_brand_email", columnList = "brand_email"),

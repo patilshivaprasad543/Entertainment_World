@@ -196,6 +196,10 @@
 
                     <!-- 2. Campaign Title -->
                     <h3 style="margin:0;font-family:${titleFont};font-size:${titleSize};line-height:1.22;font-weight:800;color:${fg} !important;word-break:break-word;">${esc(c.title || 'Untitled Brand Campaign')}</h3>
+                    ${(() => {
+                        const pn = String(c.productName || '').trim();
+                        return pn ? `<div style="display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:4px 10px;border-radius:999px;background:${pillBg};border:1px solid ${pillBorder};font-size:11.5px;font-weight:700;color:${fg};">Product: ${esc(pn)}</div>` : '';
+                    })()}
 
                     <!-- 3. Deliverables -->
                     <div style="padding:9px 12px;border-radius:12px;background:${pillBg};border:1px solid ${pillBorder};font-size:12.5px;color:${subFg};line-height:1.45;">
@@ -507,7 +511,7 @@
                 const st = String(p.status || '').toUpperCase();
                 let actionsHtml = '';
                 if (st === 'HIRED' || st === 'ACCEPTED') {
-                    actionsHtml = '<span style="color:#047857;font-weight:700;font-size:12.5px;">✓ Hired &amp; Unlocked</span>';
+                    actionsHtml = '<span style="color:#047857;font-weight:700;font-size:12.5px;">✓ Hired</span>';
                 } else if (st === 'DECLINED') {
                     actionsHtml = '<span style="color:#b91c1c;font-weight:700;font-size:12.5px;">✕ Declined</span>';
                 } else {
@@ -797,8 +801,9 @@
         const preview = document.getElementById('cp-live-preview');
         if (preview) {
             const titleVal = (document.getElementById('cp-title')?.value || '').trim();
-            const budgetRaw = document.getElementById('cp-budget')?.value;
-            const budgetVal = budgetRaw !== undefined && budgetRaw !== '' ? Number(budgetRaw) : 0;
+            const budgetRaw = String(document.getElementById('cp-budget')?.value ?? '').replace(/[,\s]/g, '');
+            const budgetVal = budgetRaw !== '' && !Number.isNaN(Number(budgetRaw)) ? Number(budgetRaw) : 0;
+            const productNameVal = (document.getElementById('cp-product-name')?.value || '').trim();
             const startVal = document.getElementById('cp-start')?.value || '';
             const endVal = document.getElementById('cp-end')?.value || '';
             const delivVal = (delivInput?.value || delivSel || '').trim();
@@ -821,6 +826,7 @@
                 shootType: projType === 'Others' ? (document.getElementById('cp-proj-custom')?.value || 'Others') : projType,
                 professionalTypes: proType === 'Others' ? (document.getElementById('cp-pro-custom')?.value || 'Creators') : proType,
                 targetGender: document.getElementById('cp-target-gender')?.value || 'ALL',
+                productName: productNameVal,
                 deliverables: delivVal || 'Reels, Stories, Photos, Videos',
                 budgetPerTalent: budgetVal,
                 location: showLoc ? (locVal || 'On-site') : (locVal || 'Remote'),
@@ -911,10 +917,11 @@
     ['cp-title', 'cp-proj-type', 'cp-proj-custom', 'cp-exec-mode', 'cp-exec-custom',
      'cp-inc-loc', 'cp-req-vid', 'cp-bg-attach', 'cp-overlay', 'cp-pro-type', 'cp-pro-custom',
      'cp-start', 'cp-end', 'cp-location', 'cp-budget', 'cp-deliv-select', 'cp-deliverables',
-     'cp-text-theme', 'cp-bg-pos', 'cp-target-gender'].forEach(id => {
+     'cp-text-theme', 'cp-bg-pos', 'cp-target-gender', 'cp-product-name'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', syncMainCampaignFormPreview);
         document.getElementById(id)?.addEventListener('change', syncMainCampaignFormPreview);
     });
+    document.getElementById('cp-budget')?.addEventListener('keyup', syncMainCampaignFormPreview);
 
     syncMainCampaignFormPreview();
     setTimeout(loadStudioCampaigns, 400);

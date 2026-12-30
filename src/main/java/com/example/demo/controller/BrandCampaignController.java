@@ -45,6 +45,42 @@ public class BrandCampaignController {
         this.fileStorage = fileStorage;
     }
 
+    @GetMapping("/api/public/brand-promotional-posts")
+    public List<Map<String, Object>> listPublicPromotionalPosts() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        return promoPostRepo.findAll().stream()
+                .filter(p -> p.getStatus() == null || !"EXPIRED".equalsIgnoreCase(p.getStatus()))
+                .filter(p -> p.getOfferEndDate() == null || !p.getOfferEndDate().isBefore(today))
+                .sorted(java.util.Comparator.comparing(BrandPromotionalPost::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .map(p -> {
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", p.getId());
+                    m.put("title", p.getTitle());
+                    String bName = (p.getBrand() != null && p.getBrand().getOrganizationName() != null && !p.getBrand().getOrganizationName().isBlank())
+                            ? p.getBrand().getOrganizationName()
+                            : (p.getBrand() != null && p.getBrand().getFullName() != null ? p.getBrand().getFullName() : "Brand Partner");
+                    m.put("brandName", bName);
+                    m.put("shortDescription", p.getDescription() != null ? p.getDescription() : "");
+                    m.put("description", p.getDescription() != null ? p.getDescription() : "");
+                    m.put("couponCode", p.getOfferCode() != null ? p.getOfferCode() : "");
+                    m.put("offerCode", p.getOfferCode() != null ? p.getOfferCode() : "");
+                    m.put("category", p.getProductCategory() != null && !p.getProductCategory().isBlank() ? p.getProductCategory() : "General Products");
+                    m.put("city", p.getTargetLocations() != null && !p.getTargetLocations().isBlank() ? p.getTargetLocations() : "Pan-India");
+                    m.put("posterUrl", p.getThumbUrl() != null && !p.getThumbUrl().isBlank() ? p.getThumbUrl() : (p.getVideoUrl() != null ? p.getVideoUrl() : ""));
+                    m.put("bannerImageUrl", p.getThumbUrl() != null ? p.getThumbUrl() : "");
+                    m.put("offerType", (p.getOfferCode() != null && !p.getOfferCode().isBlank()) ? "COUPON" : "DEAL");
+                    m.put("status", p.getStatus() != null ? p.getStatus() : "ACTIVE");
+                    m.put("audienceType", "ALL");
+                    m.put("startDate", p.getOfferStartDate() != null ? p.getOfferStartDate().toString() : "");
+                    m.put("endDate", p.getOfferEndDate() != null ? p.getOfferEndDate().toString() : "");
+                    m.put("ctaUrl", p.getOnlineProductUrl() != null && !p.getOnlineProductUrl().isBlank() ? p.getOnlineProductUrl() : (p.getOfflineLocationUrl() != null ? p.getOfflineLocationUrl() : ""));
+                    m.put("onlineProductUrl", p.getOnlineProductUrl() != null ? p.getOnlineProductUrl() : "");
+                    m.put("offlineLocationUrl", p.getOfflineLocationUrl() != null ? p.getOfflineLocationUrl() : "");
+                    m.put("source", "BRAND_PROMO_POST");
+                    return m;
+                }).toList();
+    }
+
     @GetMapping("/api/v1/brand/promotional-posts")
     public List<Map<String, Object>> listPromotionalPosts(HttpServletRequest request) {
         UserAccount brand = sessionAuthService.requireUser(request, UserRole.BRAND);

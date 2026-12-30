@@ -235,6 +235,15 @@ public class SponsorshipWorkflowService {
         applyAmounts(deal, baseAmt);
         deal.setProductDetails(productDetails);
         deal.setIntegrationNotes(integrationNotes);
+        String adVidUrl = normalizeUrl(str(body.get("brandAdVideoUrl")));
+        String posterUrl = normalizeUrl(str(body.get("brandPosterUrl")));
+        String guidelines = str(body.get("brandPromoGuidelines"));
+        if (!adVidUrl.isEmpty() || !posterUrl.isEmpty() || !guidelines.isEmpty()) {
+            deal.setBrandAdVideoUrl(adVidUrl.isEmpty() ? null : adVidUrl);
+            deal.setBrandPosterUrl(posterUrl.isEmpty() ? null : posterUrl);
+            deal.setBrandPromoGuidelines(guidelines.isEmpty() ? null : guidelines);
+            deal.setBrandAssetsUpdatedAt(LocalDateTime.now());
+        }
         deal.setReleaseWindow(nonBlank(p.getExpectedTimeline(), "TBD"));
         deal.setStatus("REQUEST_SENT");
         deal.setDealMemoText(generateDealMemo(deal));
@@ -752,16 +761,52 @@ public class SponsorshipWorkflowService {
     }
 
     @Transactional
+    public Map<String, Object> updateBrandAssets(Long brandId, Long dealId, Map<String, Object> body) {
+        SponsorshipDeal deal = requireBrandDeal(brandId, dealId);
+        if (body.containsKey("brandAdVideoUrl")) {
+            String v = normalizeUrl(str(body.get("brandAdVideoUrl")));
+            deal.setBrandAdVideoUrl(v.isEmpty() ? null : v);
+        }
+        if (body.containsKey("brandPosterUrl")) {
+            String p = normalizeUrl(str(body.get("brandPosterUrl")));
+            deal.setBrandPosterUrl(p.isEmpty() ? null : p);
+        }
+        if (body.containsKey("brandPromoGuidelines")) {
+            String g = str(body.get("brandPromoGuidelines"));
+            deal.setBrandPromoGuidelines(g.isEmpty() ? null : g);
+        }
+        deal.setBrandAssetsUpdatedAt(LocalDateTime.now());
+        return toDealDto(dealRepo.save(deal));
+    }
+
+    @Transactional
     public Map<String, Object> phSubmitDeliverable(ProductionHouse ph, Long dealId, Map<String, Object> body) {
         SponsorshipDeal deal = dealRepo.findById(dealId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
         if (!Objects.equals(deal.getProductionHouseId(), ph.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized for this deal.");
         }
-        deal.setDraftMediaUrl(str(body.get("mediaUrl")));
+        String rawUrl = str(body.get("mediaUrl"));
+        if (rawUrl.isEmpty()) rawUrl = str(body.get("demoUrl"));
+        rawUrl = rawUrl.trim();
+        if (!rawUrl.isEmpty()
+                && !rawUrl.startsWith("http://")
+                && !rawUrl.startsWith("https://")
+                && !rawUrl.startsWith("/")) {
+            rawUrl = "https://" + rawUrl;
+        }
+        deal.setDraftMediaUrl(rawUrl);
         deal.setDraftNotes(str(body.get("notes")));
         deal.setDraftSubmittedAt(LocalDateTime.now());
-        deal.setStatus("DRAFT_SUBMITTED");
+        if (!deal.isPhSigned()) {
+            deal.setPhSigned(true);
+            String signer = (ph.getCompanyName() != null && !ph.getCompanyName().isBlank())
+                    ? ph.getCompanyName()
+                    : nonBlank(deal.getProductionHouseName(), "Production House");
+            deal.setPhSignedBy(signer);
+            deal.setPhSignedAt(LocalDateTime.now());
+        }
+        deal.setStatus("DEMO_SUBMITTED");
         return toDealDto(dealRepo.save(deal));
     }
 
@@ -938,9 +983,17 @@ public class SponsorshipWorkflowService {
         m.put("finalPaymentMode", d.getFinalPaymentMode());
         m.put("finalPaymentRef", d.getFinalPaymentRef());
         m.put("finalInvoiceNo", d.getFinalInvoiceNo());
-        m.put("draftMediaUrl", d.getDraftMediaUrl());
+        String draftUrl = d.getDraftMediaUrl() == null ? "" : d.getDraftMediaUrl().trim();
+        boolean isVideoFile = draftUrl.toLowerCase().matches(".*\\.(mp4|mov|webm)(\\?.*)?$") || draftUrl.startsWith("/uploads/");
+        m.put("draftMediaUrl", draftUrl);
+        m.put("demoUrl", draftUrl);
+        m.put("demoType", draftUrl.isEmpty() ? null : (isVideoFile ? "VIDEO_FILE" : "LINK"));
         m.put("draftNotes", d.getDraftNotes());
         m.put("draftSubmittedAt", d.getDraftSubmittedAt());
+        m.put("brandAdVideoUrl", d.getBrandAdVideoUrl() != null ? d.getBrandAdVideoUrl() : "");
+        m.put("brandPosterUrl", d.getBrandPosterUrl() != null ? d.getBrandPosterUrl() : "");
+        m.put("brandPromoGuidelines", d.getBrandPromoGuidelines() != null ? d.getBrandPromoGuidelines() : "");
+        m.put("brandAssetsUpdatedAt", d.getBrandAssetsUpdatedAt());
         m.put("deliverableApproved", d.isDeliverableApproved());
         m.put("deliverableApprovedAt", d.getDeliverableApprovedAt());
         m.put("revisionFeedback", d.getRevisionFeedback());
@@ -970,6 +1023,13 @@ public class SponsorshipWorkflowService {
         if (u.contains("BARTER") && u.contains("CASH")) return "CASH_AND_BARTER";
         if (u.contains("BARTER")) return "BARTER";
         return "CASH";
+    }
+    private String normalizeUrl(String raw) {
+        if (raw == null) return "";
+        String t = raw.trim();
+        if (t.isEmpty()) return "";
+        if (t.startsWith("http://") || t.startsWith("https://") || t.startsWith("/")) return t;
+        return "https://" + t;
     }
     private String str(Object v) { return v == null ? "" : String.valueOf(v).trim(); }
     private String nonBlank(String v, String fallback) { return v != null && !v.isBlank() ? v : fallback; }

@@ -12,6 +12,9 @@
     ['PENDING_PAYMENT', 'Milestone Payment'],
     ['ACTIVE_WORK', 'In Production'],
     ['DRAFT_SUBMITTED', 'Deliverable Review'],
+    ['DEMO_SUBMITTED', 'Demo Sent for Approval'],
+    ['DEMO_APPROVED', 'Demo Approved'],
+    ['CHANGES_REQUESTED', 'Changes Requested'],
     ['COMPLETED', 'Completed']
   ];
 
@@ -339,14 +342,33 @@
             <div class="spn-step-box">
               <div class="spn-step-num">Step 3 · Deliverable Review</div>
               <div style="font-size:0.8rem;margin:6px 0;">
-                ${d.draftMediaUrl
-                  ? `<a href="${esc(d.draftMediaUrl)}" target="_blank" rel="noopener" style="color:var(--bph-accent);font-weight:700;">Preview Uploaded Proof ↗</a><br>${esc(d.draftNotes || '')}`
-                  : (d.deliverableApproved ? '✔ Deliverable Approved' : 'Awaiting studio rough cut / proof upload')}
+                ${(() => {
+                  const raw = String(d.demoUrl || d.draftMediaUrl || '').trim();
+                  if (!raw) {
+                    return d.deliverableApproved ? '✔ Demo / Deliverable Approved' : 'Awaiting studio rough cut / proof upload';
+                  }
+                  const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                  const isVid = d.demoType === 'VIDEO_FILE' || /\.(mp4|mov|webm)(\?|$)/i.test(norm) || norm.startsWith('/uploads/');
+                  return `${isVid
+                    ? `<video src="${esc(norm)}" controls preload="metadata" style="width:100%;max-height:170px;border-radius:8px;background:#000;margin-bottom:6px;display:block;"></video>
+                       <a href="${esc(norm)}" download="demo-video.mp4" target="_blank" rel="noopener noreferrer" class="bph-btn bph-btn-ghost" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;font-size:0.75rem;text-decoration:none;margin-bottom:4px;">⬇ Download Demo</a>`
+                    : `<a href="${esc(norm)}" target="_blank" rel="noopener noreferrer" class="bph-btn bph-btn-ghost" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:0.78rem;text-decoration:none;">Watch Demo / View Proof ↗</a>`}
+                    ${d.draftNotes ? `<div style="margin-top:6px;color:var(--bph-muted);">${esc(d.draftNotes)}</div>` : ''}`;
+                })()}
+                ${d.deliverableApproved ? `<div style="margin-top:6px;color:#15803d;font-weight:700;">✔ Demo / Deliverable Approved</div>` : ''}
+                ${d.revisionFeedback && !d.deliverableApproved ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#fef2f2;color:#991b1b;font-size:0.75rem;"><strong>Changes Requested:</strong> ${esc(d.revisionFeedback)}</div>` : ''}
               </div>
-              ${d.status === 'DRAFT_SUBMITTED' && !d.deliverableApproved
-                ? `<div class="bph-actions" style="margin-top:6px;">
-                     <button type="button" class="bph-btn" data-spn-approve="${d.id}">Approve Deliverable</button>
-                     <button type="button" class="bph-btn bph-btn-ghost" data-spn-revise="${d.id}">Request Revision</button>
+              ${(d.demoUrl || d.draftMediaUrl) && !d.deliverableApproved
+                ? `<div class="bph-actions" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                     <button type="button" class="bph-btn" data-spn-approve="${d.id}">Approve Demo / Deliverable</button>
+                     <button type="button" class="bph-btn bph-btn-ghost" data-spn-revise-toggle="${d.id}">Request Changes</button>
+                   </div>
+                   <div id="spn-revise-box-${d.id}" hidden style="margin-top:8px;display:grid;gap:6px;">
+                     <textarea id="spn-revise-txt-${d.id}" class="bph-input" rows="2" placeholder="Describe the revisions needed for the Production House...">${esc(d.revisionFeedback || '')}</textarea>
+                     <div style="display:flex;gap:6px;">
+                       <button type="button" class="bph-btn" style="padding:5px 10px;font-size:0.75rem;" data-spn-revise-send="${d.id}">Send Feedback</button>
+                       <button type="button" class="bph-btn bph-btn-ghost" style="padding:5px 10px;font-size:0.75rem;" data-spn-revise-cancel="${d.id}">Cancel</button>
+                     </div>
                    </div>`
                 : ''}
             </div>
@@ -360,6 +382,61 @@
                 ⬇ ${esc(pay.milestoneType)} · ${money(pay.totalAmount)} (${esc(pay.paymentMode)} · ${pay.status === 'CASH_CONFIRMATION_PENDING' ? 'Waiting for PH Confirmation' : esc(pay.status)})
               </button>`).join('')}
           </div>` : ''}
+
+          <div class="spn-step-box" style="margin-top:12px;background:rgba(255,255,255,0.75);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div class="spn-step-num" style="margin:0;">Brand Promotional Assets (Ad / Poster / Materials)</div>
+              ${(d.brandAdVideoUrl || d.brandPosterUrl || d.brandPromoGuidelines)
+                ? `<span class="bph-pill bph-pill-green" style="font-size:0.7rem;">✔ Sent to Studio</span>`
+                : `<span class="bph-pill bph-pill-amber" style="font-size:0.7rem;">Upload Assets for Studio</span>`}
+            </div>
+            ${(d.brandAdVideoUrl || d.brandPosterUrl || d.brandPromoGuidelines) ? `
+            <div class="bph-grid-2" style="gap:10px;margin-bottom:10px;">
+              ${d.brandAdVideoUrl ? (() => {
+                const raw = String(d.brandAdVideoUrl).trim();
+                const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                const isVid = /\.(mp4|mov|webm)(\?|$)/i.test(norm) || norm.startsWith('/uploads/');
+                return `<div style="padding:8px;border-radius:8px;border:1px solid var(--bph-border);background:#fff;font-size:0.76rem;">
+                  <div style="font-weight:700;margin-bottom:4px;">Current Brand Ad Video</div>
+                  ${isVid ? `<video src="${esc(norm)}" controls preload="metadata" style="width:100%;max-height:130px;border-radius:6px;background:#000;display:block;margin-bottom:4px;"></video>` : ''}
+                  <a href="${esc(norm)}" target="_blank" rel="noopener noreferrer" style="color:var(--bph-accent);font-weight:700;word-break:break-all;">Open Brand Ad ↗</a>
+                </div>`;
+              })() : ''}
+              ${d.brandPosterUrl ? (() => {
+                const raw = String(d.brandPosterUrl).trim();
+                const norm = /^(https?:\/\/|\/|blob:|data:)/i.test(raw) ? raw : 'https://' + raw;
+                return `<div style="padding:8px;border-radius:8px;border:1px solid var(--bph-border);background:#fff;font-size:0.76rem;">
+                  <div style="font-weight:700;margin-bottom:4px;">Current Brand Poster / Logo</div>
+                  <img src="${esc(norm)}" alt="Brand Poster" onerror="this.style.display='none'" style="width:100%;max-height:130px;object-fit:contain;border-radius:6px;background:#f8fafc;display:block;margin-bottom:4px;">
+                  <a href="${esc(norm)}" target="_blank" rel="noopener noreferrer" style="color:var(--bph-accent);font-weight:700;word-break:break-all;">Open Poster / Logo ↗</a>
+                </div>`;
+              })() : ''}
+            </div>
+            ${d.brandPromoGuidelines ? `<div style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--bph-border);font-size:0.78rem;"><strong>Promotional Guidelines / Material Dispatch Note:</strong> ${esc(d.brandPromoGuidelines)}</div>` : ''}` : ''}
+
+            <form class="spn-brand-assets-form" data-deal-id="${d.id}" style="display:grid;gap:8px;">
+              <div class="bph-grid-2" style="gap:10px;">
+                <div class="bph-field" style="margin:0;">
+                  <label style="font-size:0.74rem;font-weight:700;">Brand Ad Video (MP4/URL)</label>
+                  <input type="text" name="brandAdVideoUrl" class="bph-input" value="${esc(d.brandAdVideoUrl || '')}" placeholder="https://... (Ad video URL)">
+                  <input type="file" name="brandAdVideoFile" class="bph-input spn-asset-vid-file" accept="video/mp4,video/webm,video/quicktime" style="margin-top:4px;font-size:0.74rem;">
+                </div>
+                <div class="bph-field" style="margin:0;">
+                  <label style="font-size:0.74rem;font-weight:700;">Brand Poster / Logo Image (PNG/JPG/URL)</label>
+                  <input type="text" name="brandPosterUrl" class="bph-input" value="${esc(d.brandPosterUrl || '')}" placeholder="https://... (Poster or logo URL)">
+                  <input type="file" name="brandPosterFile" class="bph-input spn-asset-img-file" accept="image/png,image/jpeg,image/webp,image/*" style="margin-top:4px;font-size:0.74rem;">
+                </div>
+              </div>
+              <div class="bph-field" style="margin:0;">
+                <label style="font-size:0.74rem;font-weight:700;">Promotional Guidelines / Material Dispatch Note</label>
+                <textarea name="brandPromoGuidelines" class="bph-textarea" rows="2" placeholder="Logo placement rules, tagline, hashtags, courier/material dispatch details...">${esc(d.brandPromoGuidelines || '')}</textarea>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button type="submit" class="bph-btn" style="padding:6px 14px;font-size:0.78rem;">Save &amp; Send Assets to Production House</button>
+                <span class="spn-assets-status" style="font-size:0.74rem;color:var(--bph-muted);"></span>
+              </div>
+            </form>
+          </div>
         </article>`;
     }).join('') + renderTransactionHistory();
   }
@@ -441,6 +518,25 @@
           <label>Integration Notes</label>
           <textarea name="integrationNotes" class="bph-textarea" placeholder="Preferred scenes, hero usage, logo visibility, exclusivity..."></textarea>
         </div>
+        <div style="margin:10px 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--bph-border);background:rgba(190,18,60,0.03);display:grid;gap:8px;">
+          <div style="font-size:0.78rem;font-weight:800;color:var(--bph-accent);">Brand Promotional Assets (Ad / Poster / Materials)</div>
+          <div class="bph-grid-2" style="gap:8px;">
+            <div class="bph-field" style="margin:0;">
+              <label style="font-size:0.74rem;">Brand Ad Video (MP4/URL)</label>
+              <input name="brandAdVideoUrl" class="bph-input" placeholder="https://... (optional)">
+              <input id="spn-req-ad-vid-file" type="file" class="bph-input" accept="video/mp4,video/webm,video/quicktime" style="margin-top:4px;font-size:0.74rem;">
+            </div>
+            <div class="bph-field" style="margin:0;">
+              <label style="font-size:0.74rem;">Brand Poster / Logo (PNG/JPG/URL)</label>
+              <input name="brandPosterUrl" class="bph-input" placeholder="https://... (optional)">
+              <input id="spn-req-poster-file" type="file" class="bph-input" accept="image/png,image/jpeg,image/webp,image/*" style="margin-top:4px;font-size:0.74rem;">
+            </div>
+          </div>
+          <div class="bph-field" style="margin:0;">
+            <label style="font-size:0.74rem;">Promotional Guidelines / Material Dispatch Note</label>
+            <textarea name="brandPromoGuidelines" class="bph-textarea" rows="2" placeholder="Logo guidelines, tagline, product dispatch instructions..."></textarea>
+          </div>
+        </div>
         <div class="bph-actions">
           <button type="submit" class="bph-btn">Send Sponsorship Request</button>
           <button type="button" class="bph-btn bph-btn-ghost" data-spn-close>Cancel</button>
@@ -450,7 +546,15 @@
     document.getElementById('spn-req-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const submitBtn = e.target.querySelector('button[type="submit"]');
       try {
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending...'; }
+        let brandAdVideoUrl = String(fd.get('brandAdVideoUrl') || '').trim();
+        let brandPosterUrl = String(fd.get('brandPosterUrl') || '').trim();
+        const vidFile = document.getElementById('spn-req-ad-vid-file')?.files?.[0];
+        const imgFile = document.getElementById('spn-req-poster-file')?.files?.[0];
+        if (vidFile) brandAdVideoUrl = await uploadReceiptFile(vidFile);
+        if (imgFile) brandPosterUrl = await uploadReceiptFile(imgFile);
         await api('/sponsorship-requests', {
           method: 'POST',
           body: JSON.stringify({
@@ -459,14 +563,21 @@
             dealType: fd.get('dealType'),
             proposedBudget: fd.get('proposedBudget') || 0,
             productDetails: fd.get('productDetails'),
-            integrationNotes: fd.get('integrationNotes')
+            integrationNotes: fd.get('integrationNotes'),
+            brandAdVideoUrl,
+            brandPosterUrl,
+            brandPromoGuidelines: String(fd.get('brandPromoGuidelines') || '').trim()
           })
         });
-        toast('Sponsorship request sent to Production House!');
+        try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ action: 'BRAND_ASSETS_SENT', at: Date.now() })); } catch (_) {}
+        toast('Sponsorship request & brand assets sent to Production House!');
         closeModal();
         state.tab = 'deals';
         await loadAll();
-      } catch (err) { toast(err.message); }
+      } catch (err) {
+        toast(err.message);
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Send Sponsorship Request'; }
+      }
     });
   }
 
@@ -619,7 +730,7 @@
       </div>
       <div class="bph-grid-2" style="margin-top:12px;">
         <div class="bph-agr-section"><h5>Brand</h5><p>${deal.brandSigned ? '✔ Signed by ' + esc(deal.brandSignedBy) : 'Pending your signature'}</p></div>
-        <div class="bph-agr-section"><h5>Production House</h5><p>${deal.phSigned ? '✔ Signed by ' + esc(deal.phSignedBy) : 'Pending studio signature'}</p></div>
+        <div class="bph-agr-section"><h5>Production House</h5><p>${(deal.phSigned || deal.draftMediaUrl) ? '✓ Signed by ' + esc(deal.phSignedBy || deal.productionHouseName || 'Production House') : 'Pending studio signature'}</p></div>
       </div>
       ${!deal.brandSigned ? `
       <form id="spn-sign-form" style="margin-top:12px;">
@@ -869,21 +980,74 @@
       if (deal) openPaymentModal(deal, b.dataset.spnMs || 'ADVANCE');
     }));
     root.querySelectorAll('[data-spn-approve]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
       try {
         await api(`/deals/${b.dataset.spnApprove}/deliverable/approve`, { method: 'POST' });
-        toast('Deliverable approved! Final 50% milestone payment unlocked.');
+        try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ dealId: b.dataset.spnApprove, action: 'DELIVERABLE_APPROVED', at: Date.now() })); } catch (_) {}
+        toast('Demo / Deliverable approved! Final 50% milestone payment unlocked and synced to Production House.');
         await loadAll();
-      } catch (err) { toast(err.message); }
+      } catch (err) { toast(err.message); b.disabled = false; }
     }));
-    root.querySelectorAll('[data-spn-revise]').forEach((b) => b.addEventListener('click', async () => {
-      const fb = prompt('Enter revision feedback for the Production House:');
-      if (!fb) return;
+    root.querySelectorAll('[data-spn-revise-toggle]').forEach((b) => b.addEventListener('click', () => {
+      const box = root.querySelector(`#spn-revise-box-${b.dataset.spnReviseToggle}`);
+      if (box) box.hidden = !box.hidden;
+    }));
+    root.querySelectorAll('[data-spn-revise-cancel]').forEach((b) => b.addEventListener('click', () => {
+      const box = root.querySelector(`#spn-revise-box-${b.dataset.spnReviseCancel}`);
+      if (box) box.hidden = true;
+    }));
+    root.querySelectorAll('[data-spn-revise-send]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.spnReviseSend;
+      const txt = root.querySelector(`#spn-revise-txt-${id}`);
+      const fb = (txt?.value || '').trim();
+      if (!fb) { toast('Please enter revision feedback before sending.'); txt?.focus(); return; }
+      b.disabled = true;
       try {
-        await api(`/deals/${b.dataset.spnRevise}/deliverable/revision`, { method: 'POST', body: JSON.stringify({ feedback: fb }) });
-        toast('Revision requested.');
+        await api(`/deals/${id}/deliverable/revision`, { method: 'POST', body: JSON.stringify({ feedback: fb }) });
+        try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ dealId: id, action: 'REVISION_REQUESTED', feedback: fb, at: Date.now() })); } catch (_) {}
+        toast('Changes requested and synced back to the Production House.');
         await loadAll();
-      } catch (err) { toast(err.message); }
+      } catch (err) { toast(err.message); b.disabled = false; }
     }));
+    root.querySelectorAll('.spn-brand-assets-form').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dealId = form.dataset.dealId;
+        const fd = new FormData(form);
+        const btn = form.querySelector('button[type="submit"]');
+        const statusEl = form.querySelector('.spn-assets-status');
+        try {
+          if (btn) { btn.disabled = true; btn.textContent = 'Uploading & Saving...'; }
+          let brandAdVideoUrl = String(fd.get('brandAdVideoUrl') || '').trim();
+          let brandPosterUrl = String(fd.get('brandPosterUrl') || '').trim();
+          const vidFile = form.querySelector('.spn-asset-vid-file')?.files?.[0];
+          const imgFile = form.querySelector('.spn-asset-img-file')?.files?.[0];
+          if (vidFile) {
+            if (statusEl) statusEl.textContent = 'Uploading Ad Video...';
+            brandAdVideoUrl = await uploadReceiptFile(vidFile);
+          }
+          if (imgFile) {
+            if (statusEl) statusEl.textContent = 'Uploading Poster / Logo...';
+            brandPosterUrl = await uploadReceiptFile(imgFile);
+          }
+          await api(`/deals/${dealId}/brand-assets`, {
+            method: 'POST',
+            body: JSON.stringify({
+              brandAdVideoUrl,
+              brandPosterUrl,
+              brandPromoGuidelines: String(fd.get('brandPromoGuidelines') || '').trim()
+            })
+          });
+          try { localStorage.setItem('ew_sponsorship_sync', JSON.stringify({ dealId, action: 'BRAND_ASSETS_UPDATED', at: Date.now() })); } catch (_) {}
+          toast('Brand Promotional Assets saved & synced to Production House!');
+          await loadAll();
+        } catch (err) {
+          toast(err.message);
+          if (statusEl) statusEl.textContent = '';
+          if (btn) { btn.disabled = false; btn.textContent = 'Save & Send Assets to Production House'; }
+        }
+      });
+    });
     root.querySelectorAll('[data-spn-inv-id]').forEach((b) => b.addEventListener('click', () => {
       const deal = state.deals.find((x) => String(x.id) === b.dataset.spnInvDeal);
       const pay = deal?.payments?.find((x) => String(x.id) === b.dataset.spnInvId);
@@ -898,6 +1062,12 @@
       window.EW_BRAND_PRM_AGREEMENTS.bindEvents(root, state.brandId, loadAll);
     }
   }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'ew_sponsorship_sync' && document.getElementById('bph-brand-root')) {
+      loadAll();
+    }
+  });
 
   window.EW_BRAND_SPONSORSHIP = {
     render(brandId, defaultTab) {

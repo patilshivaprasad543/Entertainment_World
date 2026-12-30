@@ -9,6 +9,133 @@
     <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
     <link rel="stylesheet" href="/css/ew-root-template.css?v=44">
     <script src="/js/ew-site-chrome.js?v=14" defer></script>
+    <style id="adm-ad-pipeline-css">
+        [data-view-panel="ad-pipeline"] {
+            min-width: 0;
+            max-width: 100%;
+            overflow-x: hidden;
+            padding-bottom: 48px;
+            box-sizing: border-box;
+        }
+        [data-view-panel="ad-pipeline"] .ew-page-header {
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        [data-view-panel="ad-pipeline"] .ew-page-header h1 {
+            margin: 0;
+            line-height: 1.25;
+        }
+        [data-view-panel="ad-pipeline"] .ew-page-subtitle {
+            margin: 4px 0 0;
+            line-height: 1.45;
+        }
+        #adm-ad-pipeline-root,
+        #adm-ad-pipeline-root * {
+            box-sizing: border-box;
+        }
+        #adm-ad-pipeline-root {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: hidden;
+        }
+        #adm-ad-pipeline-root article {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow: visible;
+        }
+        #adm-ad-pipeline-root article > div:first-child > div {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 16px !important;
+            align-items: stretch;
+        }
+        #adm-ad-pipeline-root article img[alt="Banner preview"] {
+            width: 100% !important;
+            height: 180px !important;
+            object-fit: contain !important;
+            background: #f8fafc !important;
+            border-radius: 10px;
+        }
+        #adm-ad-pipeline-root .adm-ad-logo-fallback {
+            height: 180px !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center;
+        }
+        #adm-ad-pipeline-root article video {
+            width: 100% !important;
+            height: 180px !important;
+            max-height: 180px !important;
+            object-fit: contain !important;
+            background: #000 !important;
+            border-radius: 10px;
+            display: block;
+            overflow: hidden;
+        }
+        #adm-ad-pipeline-root .adm-ad-dl-video {
+            width: 100%;
+            min-height: 36px;
+            margin-top: 8px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 280px !important;
+            gap: 20px !important;
+            align-items: start !important;
+            min-width: 0;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:first-child {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:first-child > div:first-child {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:last-child {
+            width: 100%;
+            min-width: 0;
+            display: grid;
+            gap: 10px;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:last-child .ew-input,
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:last-child .ew-btn {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #adm-ad-pipeline-root article > div:nth-child(2) > div:last-child .ew-btn {
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        @media (max-width: 1024px) {
+            #adm-ad-pipeline-root article > div:nth-child(2) {
+                grid-template-columns: 1fr !important;
+            }
+        }
+        @media (max-width: 720px) {
+            #adm-ad-pipeline-root article > div:first-child > div {
+                grid-template-columns: 1fr !important;
+            }
+            #adm-ad-pipeline-root article img[alt="Banner preview"],
+            #adm-ad-pipeline-root .adm-ad-logo-fallback,
+            #adm-ad-pipeline-root article video {
+                height: 160px !important;
+                max-height: 160px !important;
+            }
+        }
+    </style>
 </head>
 <body data-ew-dashboard data-role="ADMIN" data-login="/admin-login.html">
     <!-- Top Header -->
@@ -513,6 +640,17 @@
                 <div id="adm-rep-portal-chips" class="ew-chip-row" style="margin-bottom:14px;"></div>
                 <div id="adm-reports-box"></div>
             </section>
+
+            <section class="ew-view" data-view-panel="ad-pipeline">
+                <div class="ew-page-header">
+                    <div>
+                        <h1>Homepage &amp; OTT Ad Pipeline</h1>
+                        <p class="ew-page-subtitle">Manage fixed INR ad rate cards, review brand creative submissions, and monitor live impressions &amp; clicks</p>
+                    </div>
+                    <button type="button" id="adm-ad-refresh" class="ew-btn ew-btn-outline ew-btn-sm">↻ Refresh Queue</button>
+                </div>
+                <div id="adm-ad-pipeline-root"><p style="color:#64748b;">Loading ad rate card and approval queue...</p></div>
+            </section>
         </main>
 
         <!-- Right Floating Navigation Card (Matches Professional Dashboard) -->
@@ -603,6 +741,15 @@
                         <path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"></path>
                     </svg>
                     <span>Announcements</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="ad-pipeline">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="14" rx="3" fill="#be123c"></rect>
+                        <polygon points="10 8.5 16 11 10 13.5 10 8.5" fill="#fde68a"></polygon>
+                        <line x1="7" y1="21" x2="17" y2="21" stroke="#be123c" stroke-width="2" stroke-linecap="round"></line>
+                    </svg>
+                    <span>Ad Pipeline &amp; Rates</span>
+                    <span id="admin-ad-pipeline-badge" class="ew-nav-badge">0</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="settings">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -760,6 +907,7 @@
     <script src="/js/shared-platform-hub.js?v=42"></script>
 
   <script src="/js/ai-chatbot.js"></script>
+  <script src="/js/admin-ad-pipeline.js?v=10"></script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>
 </body>
 </html>
