@@ -1054,5 +1054,16 @@
         }
     }, 1200);
 
-    window.ewEventsVenues = { load, loadCompanies, loadEnquiries, switchTab };
+    function openCreate() {
+        const firstComp = (state.companies && state.companies[0]) || null;
+        if (firstComp) {
+            openEnquiryModal(firstComp, 'Full Event Management');
+        } else {
+            switchTab('discover');
+            const el = document.getElementById('evCompanyList') || document.getElementById('page-events-venues');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    window.ewEventsVenues = { load, loadCompanies, loadEnquiries, switchTab, openCreate };
 })();

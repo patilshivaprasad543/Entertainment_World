@@ -367,13 +367,16 @@
                 </article>
             </div>
 
-            <div class="card" style="padding:20px;margin-bottom:20px;">
+            <div id="bap-create-form-card" class="card" style="padding:20px;margin-bottom:20px;" hidden>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
                     <div>
                         <h2 style="margin:0 0 4px;font-size:18px;">Request Homepage or OTT Streaming Ad</h2>
                         <p class="sub" style="margin:0;">All pricing is pulled strictly from the Super Admin's saved Rate Card in real time.</p>
                     </div>
-                    <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;">● Live Rate Sync</span>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;">● Live Rate Sync</span>
+                        <button type="button" class="button secondary" style="padding:6px 12px;font-size:12px;" onclick="document.getElementById('bap-create-form-card').hidden=true;">✕ Close</button>
+                    </div>
                 </div>
                 <form id="brand-ad-req-form" style="display:grid;gap:14px;">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
@@ -932,5 +935,12 @@
         fetchLiveRateCard().catch(() => {});
     }
 
-    window.EW_BRAND_AD_PIPELINE = { render, refreshRateCard: fetchLiveRateCard };
+    function toggleCreate() {
+        const card = document.getElementById('bap-create-form-card');
+        if (!card) return;
+        card.hidden = !card.hidden;
+        if (!card.hidden) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    window.EW_BRAND_AD_PIPELINE = { render, refreshRateCard: fetchLiveRateCard, toggleCreate };
 })();

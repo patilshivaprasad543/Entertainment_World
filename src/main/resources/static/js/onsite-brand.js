@@ -561,14 +561,17 @@
     const activePill = (state.tab === 'create' || state.tab === 'invite') ? 'invitations' : (state.tab === 'active' || state.tab === 'submissions' ? 'schedule' : state.tab);
 
     root.innerHTML = `
-      <div class="bph-header">
-        <div>
-          <h2 style="margin:0;">Influencer Projects</h2>
-          <p style="margin:3px 0 0;">Manage On-site, Remote &amp; Hybrid collaborations, invitations, agreements &amp; payouts.</p>
+      <div class="bph-section-header-card">
+        <div class="bph-section-header-top">
+          <div class="bph-section-header-left">
+            <div class="bph-section-title-row">
+              <h2>Influencer Projects</h2>
+            </div>
+            <p class="bph-section-subtitle">Manage On-site, Remote &amp; Hybrid collaborations, invitations, agreements &amp; payouts.</p>
+          </div>
         </div>
-        <button type="button" id="ons-open-create-btn" class="bph-btn">+ Create Project</button>
+        <div class="bph-subtabs bph-header-subtabs">${tabs.map(([id, lbl]) => `<button type="button" class="bph-tab ${activePill === id ? 'active' : ''}" data-ons-tab="${id}">${lbl}</button>`).join('')}</div>
       </div>
-      <div class="bph-subtabs">${tabs.map(([id, lbl]) => `<button type="button" class="bph-tab ${activePill === id ? 'active' : ''}" data-ons-tab="${id}">${lbl}</button>`).join('')}</div>
       ${body()}
     `;
 
@@ -882,6 +885,15 @@
           }
         }, 12000);
       }
+    },
+    toggleCreate() {
+      if (state.tab === 'create') {
+        state.tab = 'invitations';
+      } else {
+        state.editingId = null;
+        state.tab = 'create';
+      }
+      renderAll();
     },
     openPayInfluencerModal(projectId, talentId, talentName, baseFee, travelAmt) {
       const base = Number(baseFee || 0) + Number(travelAmt || 0);
