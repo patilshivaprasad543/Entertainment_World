@@ -26,6 +26,9 @@ public class BrandFollowController {
     private final SessionAuthService sessionAuthService;
     private final BrandFollowerNotificationService followerNotificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     public BrandFollowController(
             BrandFollowRepository followRepository,
             BrandProfileRepository brandProfileRepository,
@@ -73,6 +76,9 @@ public class BrandFollowController {
             follow.setFollowerRole(followerRole);
             follow.setFollowedAt(LocalDateTime.now());
             saved = followRepository.save(follow);
+            if (userDashboardFlowService != null) {
+                userDashboardFlowService.notifyBrandOfFollower(saved.getBrandEmail(), saved.getBrandCompanyName(), user);
+            }
         }
 
         Map<String, Object> res = new LinkedHashMap<>();

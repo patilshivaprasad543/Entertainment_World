@@ -617,6 +617,32 @@ public class VendorPortalService {
         notificationRepository.save(notification);
     }
 
+    @Transactional
+    public int markAllNotificationsRead(UserAccount user) {
+        List<VendorNotification> list = notificationRepository.findByRecipientOrderByCreatedAtDesc(user);
+        int count = 0;
+        for (VendorNotification n : list) {
+            if (!n.isReadFlag()) {
+                n.setReadFlag(true);
+                count++;
+            }
+        }
+        if (count > 0) {
+            notificationRepository.saveAll(list);
+        }
+        return count;
+    }
+
+    @Transactional
+    public int deleteAllNotifications(UserAccount user) {
+        List<VendorNotification> list = notificationRepository.findByRecipientOrderByCreatedAtDesc(user);
+        int count = list.size();
+        if (count > 0) {
+            notificationRepository.deleteAll(list);
+        }
+        return count;
+    }
+
     // ==================== ADMIN MONITORING ====================
 
     public List<Map<String, Object>> listAllVendorsForAdmin() {

@@ -51,9 +51,10 @@
     if (!root) return;
     root.innerHTML = '<div class="ph-card">Loading Production House Transaction History...</div>';
     try {
-      const [data, directActorPayments] = await Promise.all([
+      const [data, directActorPayments, sponsorshipTxns] = await Promise.all([
         api('/api/production-house/transactions?' + buildTxQuery()),
-        api('/api/ph/contact-release/direct-payments').catch(() => [])
+        api('/api/ph/contact-release/direct-payments').catch(() => []),
+        api('/api/v1/production/0/sponsorship-transactions').catch(() => [])
       ]);
       const sum = data.summary || {};
       const items = data.items || [];
@@ -61,6 +62,8 @@
       const qsExport = buildTxQuery();
       const actorPayList = Array.isArray(directActorPayments) ? directActorPayments : [];
       const actorPaidSum = actorPayList.reduce((acc, p) => acc + Number(p.paidAmount || p.grossAmount || 0), 0);
+      const sponList = Array.isArray(sponsorshipTxns) ? sponsorshipTxns : [];
+      const sponPaidSum = sponList.reduce((acc, p) => acc + Number(p.totalAmount || 0), 0);
 
       root.innerHTML = `
         <div class="ph-card">
@@ -78,10 +81,10 @@
         </div>
 
         <div class="ph-kpi-grid">
-          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Paid</div><div style="font-size:1.5rem;font-weight:900;color:#34d399;margin-top:4px;">${inr(Number(sum.totalPaid || 0) + actorPaidSum)}</div></div>
+          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Paid</div><div style="font-size:1.5rem;font-weight:900;color:#34d399;margin-top:4px;">${inr(Number(sum.totalPaid || 0) + actorPaidSum + sponPaidSum)}</div></div>
           <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Total Refunded</div><div style="font-size:1.5rem;font-weight:900;color:#93c5fd;margin-top:4px;">${inr(sum.totalRefunded)}</div></div>
           <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Pending Payable</div><div style="font-size:1.5rem;font-weight:900;color:#fbbf24;margin-top:4px;">${inr(sum.pendingAmount)}</div></div>
-          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Transactions Found</div><div style="font-size:1.5rem;font-weight:900;color:#f8fafc;margin-top:4px;">${Number(sum.transactionCount ?? items.length) + actorPayList.length}</div></div>
+          <div class="ph-card" style="margin:0;"><div style="font-size:0.78rem;color:#94a3b8;">Transactions Found</div><div style="font-size:1.5rem;font-weight:900;color:#f8fafc;margin-top:4px;">${Number(sum.transactionCount ?? items.length) + actorPayList.length + sponList.length}</div></div>
         </div>
 
         <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
@@ -187,6 +190,39 @@
               </div>
             </div>
           ` : ''}
+        </div>
+
+        <div class="ph-card" style="padding:16px 18px;margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:1rem;">Brand Sponsorship Payments (${sponList.length})</h3>
+            <strong style="font-size:0.86rem;color:#8b1a1a;">Total: ${inr(sponPaidSum)}</strong>
+          </div>
+          ${sponList.length ? `<div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+              <thead><tr style="text-align:left;border-bottom:1px solid rgba(139,26,26,0.14);color:#6e5250;">
+                <th style="padding:8px;">Invoice / Ref #</th>
+                <th style="padding:8px;">Project &amp; Brand</th>
+                <th style="padding:8px;">Milestone</th>
+                <th style="padding:8px;">Mode</th>
+                <th style="padding:8px;">Base + GST</th>
+                <th style="padding:8px;">Total Paid</th>
+                <th style="padding:8px;">Date</th>
+                <th style="padding:8px;">Status</th>
+              </tr></thead>
+              <tbody>
+                ${sponList.map(t => `<tr style="border-bottom:1px solid rgba(139,26,26,0.08);">
+                  <td style="padding:8px;"><strong>${esc(t.invoiceNumber || t.transactionId)}</strong><br><code style="font-size:0.72rem;color:#6e5250;">${esc(t.referenceNumber || '—')}</code></td>
+                  <td style="padding:8px;"><strong>${esc(t.projectTitle)}</strong><br><span style="color:#6e5250;font-size:0.74rem;">${esc(t.counterpartyName || t.brandName || '')}</span></td>
+                  <td style="padding:8px;">${esc(t.milestoneType)}</td>
+                  <td style="padding:8px;">${esc(t.paymentMode)}</td>
+                  <td style="padding:8px;">${inr(t.baseAmount)} + ${inr(t.gstAmount)}</td>
+                  <td style="padding:8px;"><strong>${inr(t.totalAmount)}</strong></td>
+                  <td style="padding:8px;">${esc(String(t.confirmedAt || '').slice(0, 10))}</td>
+                  <td style="padding:8px;"><span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:999px;font-weight:800;font-size:0.72rem;">${esc(t.status || 'CONFIRMED')}</span></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>` : '<div style="text-align:center;color:#6e5250;padding:18px;">No confirmed sponsorship payments yet.</div>'}
         </div>
 
         <div class="ph-card" style="padding:16px 18px;">

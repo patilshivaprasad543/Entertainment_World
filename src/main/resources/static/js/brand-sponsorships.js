@@ -117,12 +117,10 @@
 
     async function loadFollowersBreakdown() {
         const card = document.getElementById('brandFollowersBreakdownCard');
-        const heroFollowers = document.getElementById('ovHeroFollowers');
-        if (!card && !heroFollowers) return;
+        if (!card) return;
         try {
             const data = await api('/api/brand-network/brand-followers');
             state.followers = data;
-            if (heroFollowers) heroFollowers.textContent = String(Number(data.totalFollowers || 0));
             if (card) {
                 card.innerHTML = `
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">

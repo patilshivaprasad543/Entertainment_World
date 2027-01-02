@@ -72,6 +72,24 @@ public class UserAudienceController {
     @Autowired(required = false)
     private SmsWhatsAppNotificationService smsWhatsAppNotificationService;
 
+    @Autowired(required = false)
+    private ProductionHouseRepository productionHouseRepo;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandOfferRepository brandOfferRepo;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandProfileRepository brandProfileRepo;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandOfferClaimRepository brandOfferClaimRepo;
+
+    @Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.CampaignRepository brandStudioCampaignRepo;
+
     public UserAudienceController(
             SessionAuthService sessionAuthService,
             SubscriptionService subscriptionService,
@@ -129,8 +147,9 @@ public class UserAudienceController {
         UserAccount user = requireSubscribedUser(request);
 
         List<Map<String, Object>> movies = loadRealMovies();
-        List<Map<String, Object>> promotions = loadRealPromotions();
+        List<Map<String, Object>> promotions = loadRealPromotions(user);
         List<Map<String, Object>> events = List.of();
+        List<Map<String, Object>> organizerEvents = loadPublicOrganizerEvents();
         List<Map<String, Object>> talent = loadRealTalent(user);
         List<Map<String, Object>> managers = loadRealManagers();
 
@@ -153,6 +172,7 @@ public class UserAudienceController {
         out.put("movies", movies);
         out.put("promotions", promotions);
         out.put("events", events);
+        out.put("organizerEvents", organizerEvents);
         out.put("talent", talent);
         out.put("managers", managers);
         out.put("savedItems", savedItems.stream().map(this::toSavedItemMap).toList());
@@ -259,7 +279,11 @@ public class UserAudienceController {
         }
         Optional<SavedWishlistItem> existing = wishlistRepo.findByUserAndItemTypeAndTargetId(user, itemType, targetId);
         if (existing.isPresent()) {
+            String prevTitle = existing.get().getTitle();
             wishlistRepo.delete(existing.get());
+            if ("USER_FOLLOW_BRAND".equals(itemType) && userDashboardFlowService != null) {
+                userDashboardFlowService.syncUserBrandFollowFromWishlist(user, targetId, nonBlank(str(body.get("title")), prevTitle), false);
+            }
             return Map.of("saved", false, "itemType", itemType, "targetId", targetId);
         }
         SavedWishlistItem item = new SavedWishlistItem();
@@ -270,6 +294,9 @@ public class UserAudienceController {
         item.setSubtitle(truncate(str(body.get("subtitle")), 255));
         item.setCreatedAt(LocalDateTime.now());
         wishlistRepo.save(item);
+        if ("USER_FOLLOW_BRAND".equals(itemType) && userDashboardFlowService != null) {
+            userDashboardFlowService.syncUserBrandFollowFromWishlist(user, targetId, item.getTitle(), true);
+        }
         return Map.of("saved", true, "itemType", itemType, "targetId", targetId);
     }
 
@@ -408,6 +435,9 @@ public class UserAudienceController {
         booking.setStatus("CANCELLED_REFUNDED");
         booking.setRefundNote("Cancelled by user; refund initiated per organizer terms.");
         UserAudienceBooking saved = bookingRepo.save(booking);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.onUserBookingCancelled(user, saved);
+        }
         if (smsWhatsAppNotificationService != null) {
             smsWhatsAppNotificationService.sendBookingCancellationAlert(user, saved);
         }
@@ -488,6 +518,32 @@ public class UserAudienceController {
         return Map.of("readAll", true);
     }
 
+    @DeleteMapping("/notifications/{id}")
+    @Transactional
+    public Map<String, Object> deleteNotif(@PathVariable("id") Long id, HttpServletRequest request) {
+        UserAccount user = requireSubscribedUser(request);
+        boolean deleted = notificationRepo.findById(id)
+                .filter(n -> n.getRecipient() != null && Objects.equals(n.getRecipient().getId(), user.getId()))
+                .map(n -> {
+                    notificationRepo.delete(n);
+                    return true;
+                })
+                .orElse(false);
+        return Map.of("deleted", deleted, "id", id);
+    }
+
+    @DeleteMapping("/notifications")
+    @Transactional
+    public Map<String, Object> deleteAllNotifs(HttpServletRequest request) {
+        UserAccount user = requireSubscribedUser(request);
+        List<VendorNotification> list = notificationRepo.findByRecipientOrderByCreatedAtDesc(user);
+        int count = list.size();
+        if (!list.isEmpty()) {
+            notificationRepo.deleteAll(list);
+        }
+        return Map.of("deletedAll", true, "deleted", count);
+    }
+
     @PostMapping("/views/casting-media/{companyId}/{movieId}")
     public Map<String, Object> recordCastingMediaView(
             @PathVariable("companyId") Long companyId,
@@ -538,6 +594,12 @@ public class UserAudienceController {
         long syntheticSeq = 1;
         Map<String, List<MovieReelReview>> reviewsByKey = movieReelReviewRepo.findAll().stream()
                 .collect(Collectors.groupingBy(r -> r.getCompanyId() + "::" + r.getMovieId()));
+        Map<String, Long> viewsByKey = new HashMap<>();
+        for (MediaPromoView v : mediaPromoViewRepo.findAll()) {
+            if ("CASTING_VIDEO".equalsIgnoreCase(v.getTargetType()) && v.getOwnerId() != null && v.getItemId() != null) {
+                viewsByKey.merge(v.getOwnerId() + "::" + v.getItemId(), 1L, Long::sum);
+            }
+        }
         for (CastingCompany c : studios) {
             List<Map<String, Object>> reels = mediaJsonHelper.parseVideos(c.getShowreelVideosJson());
             int idx = 0;
@@ -560,6 +622,8 @@ public class UserAudienceController {
                 m.put("genre", genreVal.isEmpty() ? format : genreVal);
                 m.put("language", !relLabel.isEmpty() ? relLabel : "Multi-lingual");
                 m.put("releaseLabel", relLabel);
+                m.put("createdAt", str(r.get("createdAt")));
+                m.put("viewsCount", viewsByKey.getOrDefault(c.getId() + "::" + movieItemId, 0L));
                 m.put("avgRating", stats.get("avgRating"));
                 m.put("ratingCount", stats.get("ratingCount"));
                 m.put("commentCount", stats.get("commentCount"));
@@ -569,10 +633,48 @@ public class UserAudienceController {
                 items.add(m);
             }
         }
+        if (productionHouseRepo != null) {
+            List<ProductionHouse> houses = productionHouseRepo.findAll().stream()
+                    .filter(ph -> !ph.isSuspended()
+                            && "APPROVED".equalsIgnoreCase(ph.getVerificationStatus())
+                            && ph.getShowreelVideosJson() != null && !ph.getShowreelVideosJson().isBlank())
+                    .toList();
+            for (ProductionHouse ph : houses) {
+                List<Map<String, Object>> reels = mediaJsonHelper.parseVideos(ph.getShowreelVideosJson());
+                int idx = 0;
+                for (Map<String, Object> r : reels) {
+                    String videoUrl = str(r.get("videoUrl"));
+                    if (videoUrl.isBlank()) videoUrl = str(r.get("url"));
+                    if (videoUrl.isBlank()) continue;
+                    String movieItemId = nonBlank(str(r.get("id")), "ph-" + ph.getId() + "-" + idx);
+                    idx++;
+                    String format = nonBlank(str(r.get("category")), "Trailer");
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", syntheticSeq++);
+                    m.put("companyId", null);
+                    m.put("productionHouseId", ph.getId());
+                    m.put("movieId", movieItemId);
+                    m.put("kind", format.toLowerCase(Locale.ROOT).contains("trailer") ? "trailer" : "movie");
+                    m.put("format", format);
+                    m.put("title", nonBlank(str(r.get("title")), ph.getCompanyName() + " Release"));
+                    m.put("studio", ph.getCompanyName());
+                    m.put("genre", nonBlank(str(r.get("genre")), format));
+                    m.put("language", nonBlank(str(r.get("language")), "Multi-lingual"));
+                    m.put("releaseLabel", nonBlank(str(r.get("releaseYear")), ""));
+                    m.put("avgRating", 0.0);
+                    m.put("ratingCount", 0);
+                    m.put("commentCount", 0);
+                    m.put("desc", nonBlank(str(r.get("description")), nonBlank(ph.getDescription(), "Official release by " + ph.getCompanyName())));
+                    m.put("videoUrl", videoUrl);
+                    m.put("thumbUrl", nonBlank(str(r.get("thumb")), nonBlank(ph.getLogoUrl(), "")));
+                    items.add(m);
+                }
+            }
+        }
         return items;
     }
 
-    private List<Map<String, Object>> loadRealPromotions() {
+    private List<Map<String, Object>> loadRealPromotions(UserAccount viewer) {
         List<BrandPromotionalPost> expired = brandPromoPostRepo.findByOfferEndDateBefore(java.time.LocalDate.now());
         boolean changed = false;
         for (BrandPromotionalPost ep : expired) {
@@ -591,6 +693,7 @@ public class UserAudienceController {
             m.put("saveId", 1000000L + p.getId());
             m.put("brand", p.getBrand() != null ? nonBlank(p.getBrand().getOrganizationName(), p.getBrand().getFullName()) : "Brand");
             m.put("brandId", p.getBrand() != null ? p.getBrand().getId() : null);
+            m.put("brandEmail", p.getBrand() != null ? nonBlank(p.getBrand().getEmail(), "") : "");
             m.put("title", p.getTitle());
             m.put("type", "video");
             m.put("desc", nonBlank(p.getDescription(), "Official brand promotional video"));
@@ -622,7 +725,140 @@ public class UserAudienceController {
                     m.put("offerCode", c.getCampaignCode());
                     list.add(m);
                 });
+        if (brandStudioCampaignRepo != null) {
+            Map<Long, com.talentplatform.brand.model.BrandProfile> bpMap = brandProfileRepo != null
+                    ? brandProfileRepo.findAll().stream()
+                        .filter(bp -> bp.getId() != null)
+                        .collect(Collectors.toMap(com.talentplatform.brand.model.BrandProfile::getId, Function.identity(), (a, b) -> a))
+                    : Map.of();
+            brandStudioCampaignRepo.findAll().stream()
+                    .filter(c -> {
+                        String st = nonBlank(c.getStatus(), "").toUpperCase(Locale.ROOT);
+                        return Set.of("ACTIVE", "LIVE", "PUBLISHED", "ACCEPTING_APPLICATIONS").contains(st);
+                    })
+                    .sorted(Comparator.comparing(com.talentplatform.brand.model.Campaign::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .forEach(c -> {
+                        com.talentplatform.brand.model.BrandProfile bp = c.getBrandId() != null ? bpMap.get(c.getBrandId()) : null;
+                        String bName = bp != null ? nonBlank(bp.getBrandName(), "Brand Partner") : "Brand Partner";
+                        String bEmail = bp != null ? nonBlank(bp.getAccountEmail(), "") : "";
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("id", "camp-" + c.getId());
+                        m.put("campaignId", c.getId());
+                        m.put("saveId", 3000000L + c.getId());
+                        m.put("brand", bName);
+                        m.put("brandId", c.getBrandId());
+                        m.put("brandEmail", bEmail);
+                        m.put("title", nonBlank(c.getTitle(), "Brand Campaign"));
+                        m.put("type", "featured");
+                        m.put("desc", nonBlank(c.getBrief(), nonBlank(c.getDeliverables(), "Live brand campaign on Entertainment World")));
+                        m.put("targetLocations", nonBlank(c.getShootCity(), nonBlank(c.getLocation(), "Pan-India")));
+                        m.put("platforms", nonBlank(c.getShootType(), "Brand Campaign"));
+                        m.put("productCategory", nonBlank(c.getProfessionalTypes(), "Featured Campaign"));
+                        m.put("offerCode", "");
+                        m.put("offerEndDate", nonBlank(c.getEndDate(), ""));
+                        m.put("thumbUrl", nonBlank(c.getBackgroundImageUrl(), bp != null ? nonBlank(bp.getLogoUrl(), "") : ""));
+                        m.put("videoUrl", "");
+                        m.put("availabilityType", "NONE");
+                        list.add(m);
+                    });
+        }
+        if (brandOfferRepo != null) {
+            java.time.LocalDate today = java.time.LocalDate.now();
+            Set<Long> claimedOfferIds = (viewer != null && brandOfferClaimRepo != null)
+                    ? brandOfferClaimRepo.findByUserIdOrderByCreatedAtDesc(viewer.getId()).stream()
+                        .map(com.talentplatform.brand.model.BrandOfferClaim::getOfferId)
+                        .collect(Collectors.toSet())
+                    : Set.of();
+            Map<Long, com.talentplatform.brand.model.BrandProfile> bpById = brandProfileRepo != null
+                    ? brandProfileRepo.findAll().stream()
+                        .filter(bp -> bp.getId() != null)
+                        .collect(Collectors.toMap(com.talentplatform.brand.model.BrandProfile::getId, Function.identity(), (a, b) -> a))
+                    : Map.of();
+            brandOfferRepo.findByStatusOrderByCreatedAtDesc("ACTIVE").stream()
+                    .filter(o -> o.getStartDate() == null || !o.getStartDate().isAfter(today))
+                    .filter(o -> o.getEndDate() == null || !o.getEndDate().isBefore(today))
+                    .filter(o -> o.getTotalUsesAllowed() == null || o.getTotalUsesAllowed() <= 0
+                            || (o.getTotalClaims() == null ? 0 : o.getTotalClaims()) < o.getTotalUsesAllowed())
+                    .filter(o -> {
+                        String aud = nonBlank(o.getAudienceType(), "ALL").toUpperCase(Locale.ROOT);
+                        return "ALL".equals(aud) || "PUBLIC".equals(aud) || "USERS".equals(aud) || "USER".equals(aud);
+                    })
+                    .forEach(o -> {
+                        com.talentplatform.brand.model.BrandProfile bp = o.getBrandId() != null ? bpById.get(o.getBrandId()) : null;
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("id", "offer-" + o.getId());
+                        m.put("offerId", o.getId());
+                        m.put("saveId", 2000000L + o.getId());
+                        m.put("brand", nonBlank(o.getBrandName(), bp != null ? nonBlank(bp.getBrandName(), "Brand Partner") : "Brand Partner"));
+                        m.put("brandId", o.getBrandId());
+                        m.put("brandEmail", bp != null ? nonBlank(bp.getAccountEmail(), "") : "");
+                        m.put("title", o.getTitle());
+                        m.put("type", "offer");
+                        m.put("desc", nonBlank(o.getShortDescription(), nonBlank(o.getWhatUserGets(), "Exclusive brand offer")));
+                        m.put("targetLocations", nonBlank(o.getCity(), "Pan-India"));
+                        m.put("platforms", nonBlank(o.getAvailabilityChannel(), "ONLINE"));
+                        m.put("offerCode", nonBlank(o.getCouponCode(), "EW-OFFER-" + o.getId()));
+                        m.put("productCategory", nonBlank(o.getCategory(), "Brand Deal"));
+                        m.put("offerEndDate", o.getEndDate() != null ? o.getEndDate().toString() : "");
+                        m.put("videoUrl", nonBlank(o.getVideoUrl(), ""));
+                        m.put("thumbUrl", nonBlank(o.getBannerImageUrl(), nonBlank(o.getBrandLogoUrl(), "")));
+                        m.put("availabilityType", nonBlank(o.getAvailabilityChannel(), "ONLINE"));
+                        m.put("onlineProductUrl", nonBlank(o.getRedemptionUrl(), nonBlank(o.getWebsiteUrl(), "")));
+                        m.put("offlineLocationUrl", "");
+                        m.put("offlineStoreAddress", nonBlank(o.getSelectedCities(), ""));
+                        m.put("ctaLabel", nonBlank(o.getCtaLabel(), "Claim Offer"));
+                        m.put("alreadyClaimed", claimedOfferIds.contains(o.getId()));
+                        list.add(m);
+                    });
+        }
         return list;
+    }
+
+    private List<Map<String, Object>> loadPublicOrganizerEvents() {
+        return eventRepo.findAll().stream()
+                .filter(e -> !"CANCELLED".equalsIgnoreCase(e.getStatus())
+                        && !"DRAFT".equalsIgnoreCase(e.getStatus())
+                        && !"BLOCKED".equalsIgnoreCase(e.getStatus())
+                        && !"SUSPENDED".equalsIgnoreCase(e.getStatus()))
+                .sorted(Comparator.comparing(Event::getEventDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Event::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(e -> {
+                    UserAccount org = e.getOrganizer();
+                    OrganizerProfile op = org != null ? organizerProfileRepo.findByUserAccount(org).orElse(null) : null;
+                    String orgName = org != null
+                            ? (op != null
+                                    ? nonBlank(op.getCompanyName(), nonBlank(org.getOrganizationName(), org.getFullName()))
+                                    : nonBlank(org.getOrganizationName(), org.getFullName()))
+                            : "Organizer";
+                    String logoUrl = op != null && op.getLogoFileName() != null && !op.getLogoFileName().isBlank()
+                            ? "/api/organizer/media/" + op.getLogoFileName()
+                            : (org != null && org.getProfilePhotoFileName() != null && !org.getProfilePhotoFileName().isBlank()
+                                    ? "/api/auth/actors/photo/" + org.getProfilePhotoFileName()
+                                    : "");
+                    String mapLink = com.example.demo.service.EventManagementService.normalizeGpsMapUrl(e.getMapLink());
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", e.getId());
+                    m.put("title", nonBlank(e.getEventName(), "Live Event"));
+                    m.put("eventType", nonBlank(e.getEventType(), "Event"));
+                    m.put("city", nonBlank(e.getCity(), "India"));
+                    m.put("venue", nonBlank(e.getAddress(), nonBlank(e.getArea(), nonBlank(e.getCity(), "Venue TBA"))));
+                    m.put("mapLink", mapLink != null ? mapLink : "");
+                    m.put("hasGpsLocation", mapLink != null);
+                    m.put("date", e.getEventDate() != null ? e.getEventDate().toString() : "");
+                    m.put("time", nonBlank(e.getStartTime(), "TBA"));
+                    m.put("organizerId", org != null ? org.getId() : null);
+                    m.put("organizer", orgName);
+                    m.put("logoUrl", logoUrl);
+                    m.put("desc", nonBlank(e.getDescription(), ""));
+                    m.put("status", nonBlank(e.getStatus(), "PUBLISHED"));
+                    m.put("enquiryOnly", true);
+                    m.put("imageUrl", com.example.demo.service.EventManagementService.resolveCoverUrl(e));
+                    m.put("photos", com.example.demo.service.EventManagementService.toPhotoUrls(e));
+                    m.put("videos", com.example.demo.service.EventManagementService.toVideoUrls(e));
+                    m.put("customerUpdateInfo", com.example.demo.service.EventManagementService.extractCustomerUpdateInfo(e));
+                    return m;
+                })
+                .toList();
     }
 
     private List<Map<String, Object>> loadRealEvents(UserAccount viewer) {

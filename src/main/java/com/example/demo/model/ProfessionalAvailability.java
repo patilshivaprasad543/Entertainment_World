@@ -36,6 +36,12 @@ public class ProfessionalAvailability {
     @Column(name = "manual_override", nullable = false)
     private boolean manualOverride = false;
 
+    @Column(name = "suppressed_source_keys", length = 400)
+    private String suppressedSourceKeys;
+
+    @Column(name = "extra_note", length = 500)
+    private String extraNote;
+
     public ProfessionalAvailability() {
     }
 
@@ -54,4 +60,8 @@ public class ProfessionalAvailability {
     public void setSourceKey(String sourceKey) { this.sourceKey = sourceKey; }
     public boolean isManualOverride() { return manualOverride; }
     public void setManualOverride(boolean manualOverride) { this.manualOverride = manualOverride; }
+    public String getSuppressedSourceKeys() { return suppressedSourceKeys; }
+    public void setSuppressedSourceKeys(String suppressedSourceKeys) { this.suppressedSourceKeys = suppressedSourceKeys; }
+    public String getExtraNote() { return extraNote; }
+    public void setExtraNote(String extraNote) { this.extraNote = extraNote; }
 }

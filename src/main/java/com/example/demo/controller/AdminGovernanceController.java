@@ -51,6 +51,9 @@ public class AdminGovernanceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.service.AdminMonitoringService adminMonitoringService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     public AdminGovernanceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -341,7 +344,11 @@ public class AdminGovernanceController {
         a.setCreatedByEmail(admin.getEmail());
         a.setCreatedAt(LocalDateTime.now());
         a.setActive(true);
-        return announcementRepository.save(a);
+        PlatformAnnouncement saved = announcementRepository.save(a);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyAdminAnnouncementToTargets(saved);
+        }
+        return saved;
     }
 
     @DeleteMapping("/api/admin/announcements/{id}")

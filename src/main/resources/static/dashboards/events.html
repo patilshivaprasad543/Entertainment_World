@@ -160,6 +160,15 @@
                             </svg>
                             <span class="nav-item-label">Sponsorship Opportunities</span><span id="org-spn-badge" class="badge-count" hidden>0</span>
                         </button>
+                        <button type="button" class="nav-item" data-view="event-agreements">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="4" y="3" width="16" height="18" rx="2.5" fill="#be123c"></rect>
+                                <line x1="8" y1="8.5" x2="16" y2="8.5" stroke="#fff" stroke-width="2" stroke-linecap="round"></line>
+                                <line x1="8" y1="12.5" x2="16" y2="12.5" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line>
+                                <line x1="8" y1="16.5" x2="13" y2="16.5" stroke="#fff" stroke-width="2" stroke-linecap="round"></line>
+                            </svg>
+                            <span class="nav-item-label">Event Agreements</span><span id="org-evt-agr-badge" class="badge-count" hidden>0</span>
+                        </button>
                         <button type="button" class="nav-item" data-view="shortlist">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
@@ -657,6 +666,11 @@
                 <div id="org-sponsorship-root"></div>
             </section>
 
+            <!-- 10E. EVENT & SPONSORSHIP AGREEMENTS (EW-EVT-XXXX) -->
+            <section id="view-event-agreements" class="view-section" hidden>
+                <div id="org-event-agreements-root"></div>
+            </section>
+
             <!-- 11. EVENT TEAM BUILDER -->
             <section id="view-team-builder" class="view-section" hidden>
                 <div class="panel-card">
@@ -769,6 +783,7 @@
     <style>button:disabled,select:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(25%);}</style>
     <script src="/js/events-dashboard.js?v=49"></script>
     <script src="/js/events-sponsorships.js?v=2"></script>
+    <script src="/js/events-agreements.js?v=1"></script>
     <script src="/js/organizer-professionals-bridge.js?v=4"></script>
     <script src="/js/ew-unified-chat-support.js?v=1"></script>
     <script src="/js/ai-chatbot.js"></script>

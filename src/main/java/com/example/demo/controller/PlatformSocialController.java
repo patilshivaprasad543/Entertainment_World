@@ -64,6 +64,9 @@ public class PlatformSocialController {
     @Autowired(required = false)
     private com.example.demo.service.SharedPlatformService sharedPlatformService;
 
+    @Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandFollowRepository brandFollowRepository;
+
     public PlatformSocialController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -323,6 +326,118 @@ public class PlatformSocialController {
             m.put("connectionRequestId", null);
             m.put("canChat", false);
         }
+        return m;
+    }
+
+    @GetMapping("/me/follows")
+    public Map<String, Object> myFollows(HttpServletRequest request) {
+        UserAccount me = sessionAuthService.requireUser(request);
+        List<UserFollow> followerRows = followRepository.findByFollowing(me);
+        List<UserFollow> followingRows = followRepository.findByFollower(me);
+
+        Set<Long> myFollowingIds = new HashSet<>();
+        for (UserFollow uf : followingRows) {
+            if (uf.getFollowing() != null && uf.getFollowing().getId() != null) {
+                myFollowingIds.add(uf.getFollowing().getId());
+            }
+        }
+
+        List<Map<String, Object>> followers = followerRows.stream()
+                .filter(uf -> uf.getFollower() != null)
+                .sorted(Comparator.comparing(UserFollow::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(uf -> toFollowMemberMap(uf.getFollower(), uf.getCreatedAt(), myFollowingIds.contains(uf.getFollower().getId())))
+                .toList();
+
+        Set<String> seenEmails = new HashSet<>();
+        List<Map<String, Object>> following = new ArrayList<>();
+        followingRows.stream()
+                .filter(uf -> uf.getFollowing() != null)
+                .sorted(Comparator.comparing(UserFollow::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .forEach(uf -> {
+                    UserAccount target = uf.getFollowing();
+                    if (target.getEmail() != null && !target.getEmail().isBlank()) {
+                        seenEmails.add(target.getEmail().trim().toLowerCase(Locale.ROOT));
+                    }
+                    following.add(toFollowMemberMap(target, uf.getCreatedAt(), true));
+                });
+
+        if (brandFollowRepository != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+            for (com.talentplatform.brand.model.BrandFollow bf :
+                    brandFollowRepository.findByFollowerEmailIgnoreCaseOrderByFollowedAtDesc(me.getEmail().trim())) {
+                String bEmail = bf.getBrandEmail() != null ? bf.getBrandEmail().trim().toLowerCase(Locale.ROOT) : "";
+                if (!bEmail.isEmpty() && seenEmails.contains(bEmail)) continue;
+                Map<String, Object> bm = new LinkedHashMap<>();
+                bm.put("id", null);
+                bm.put("kind", "BRAND");
+                bm.put("brandEmail", bEmail);
+                bm.put("fullName", bf.getBrandCompanyName() != null && !bf.getBrandCompanyName().isBlank()
+                        ? bf.getBrandCompanyName() : "Brand Partner");
+                bm.put("role", "BRAND");
+                bm.put("roleDisplayName", "Brand");
+                bm.put("category", "Brand");
+                bm.put("city", "");
+                bm.put("avatarUrl", "");
+                bm.put("verified", false);
+                bm.put("following", true);
+                bm.put("followedAt", bf.getFollowedAt() != null ? bf.getFollowedAt().toString() : "");
+                if (brandProfileRepository != null && !bEmail.isEmpty()) {
+                    brandProfileRepository.findByAccountEmailIgnoreCase(bEmail).ifPresent(bp -> {
+                        if (bp.getLogoUrl() != null && !bp.getLogoUrl().isBlank()) bm.put("avatarUrl", bp.getLogoUrl());
+                        if (bp.getIndustryCategory() != null && !bp.getIndustryCategory().isBlank()) bm.put("category", bp.getIndustryCategory());
+                        if (bp.getBillingState() != null && !bp.getBillingState().isBlank()) bm.put("city", bp.getBillingState());
+                    });
+                }
+                following.add(bm);
+            }
+        }
+
+        List<UserLike> likeRows = likeRepository.findByLikedUser(me);
+        List<Map<String, Object>> likes = likeRows.stream()
+                .filter(ul -> ul.getLiker() != null)
+                .sorted(Comparator.comparing(UserLike::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(ul -> toFollowMemberMap(ul.getLiker(), ul.getCreatedAt(), myFollowingIds.contains(ul.getLiker().getId())))
+                .toList();
+
+        List<NetworkConnection> connRows = networkConnectionRepository.findAcceptedForUser(me);
+        Set<Long> seenConnIds = new HashSet<>();
+        List<Map<String, Object>> connections = new ArrayList<>();
+        for (NetworkConnection nc : connRows) {
+            UserAccount other = (nc.getRequester() != null && me.getId().equals(nc.getRequester().getId()))
+                    ? nc.getRecipient() : nc.getRequester();
+            if (other == null || other.getId() == null || !seenConnIds.add(other.getId())) continue;
+            LocalDateTime ts = nc.getRespondedAt() != null ? nc.getRespondedAt() : nc.getCreatedAt();
+            Map<String, Object> cm = toFollowMemberMap(other, ts, myFollowingIds.contains(other.getId()));
+            cm.put("connectionId", nc.getId());
+            connections.add(cm);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("followersCount", followers.size());
+        out.put("followingCount", following.size());
+        out.put("likesCount", likes.size());
+        out.put("connectionsCount", connections.size());
+        out.put("followers", followers);
+        out.put("following", following);
+        out.put("likes", likes);
+        out.put("connections", connections);
+        return out;
+    }
+
+    private Map<String, Object> toFollowMemberMap(UserAccount u, LocalDateTime followedAt, boolean isFollowing) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", u.getId());
+        m.put("kind", "USER");
+        m.put("fullName", u.getOrganizationName() != null && !u.getOrganizationName().isBlank() && u.getRole() != UserRole.ACTOR && u.getRole() != UserRole.INFLUENCER && u.getRole() != UserRole.USER
+                ? u.getOrganizationName()
+                : (u.getFullName() != null ? u.getFullName() : "Member"));
+        m.put("role", u.getRole() != null ? u.getRole().name() : "USER");
+        m.put("roleDisplayName", u.getRole() != null ? u.getRole().getDisplayName() : "Member");
+        m.put("category", u.getProfessionalCategory() != null ? u.getProfessionalCategory() : "");
+        m.put("city", u.getCity() != null ? u.getCity() : "");
+        m.put("avatarUrl", com.example.demo.service.PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName()));
+        m.put("verified", u.getVerificationStatus() == VerificationStatus.APPROVED);
+        m.put("following", isFollowing);
+        m.put("followedAt", followedAt != null ? followedAt.toString() : "");
         return m;
     }
 

@@ -163,6 +163,29 @@ public class BrandProfessionalContract {
 
     private Long parentContractId;
 
+    @Column(length = 30)
+    private String paymentMethodChosen; // ONLINE_RAZORPAY, CASH
+
+    @Column(length = 30)
+    private String paymentSettlementStatus = "UNPAID"; // UNPAID, CASH_PENDING_MUTUAL, PARTIALLY_PAID, PAID
+
+    private boolean cashPaidByBrand = false;
+    private LocalDateTime cashPaidByBrandAt;
+
+    private boolean cashPaidByProfessional = false;
+    private LocalDateTime cashPaidByProfessionalAt;
+
+    @Column(precision = 14, scale = 2)
+    private BigDecimal cashPaidAmount;
+
+    @Column(length = 500)
+    private String cashPaymentNote;
+
+    private Long settledPaymentRecordId;
+
+    @Column(length = 120)
+    private String settledRazorpayPaymentId;
+
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -325,6 +348,26 @@ public class BrandProfessionalContract {
     public void setDocumentHash(String documentHash) { this.documentHash = documentHash; }
     public Long getParentContractId() { return parentContractId; }
     public void setParentContractId(Long parentContractId) { this.parentContractId = parentContractId; }
+    public String getPaymentMethodChosen() { return paymentMethodChosen; }
+    public void setPaymentMethodChosen(String paymentMethodChosen) { this.paymentMethodChosen = paymentMethodChosen; }
+    public String getPaymentSettlementStatus() { return paymentSettlementStatus; }
+    public void setPaymentSettlementStatus(String paymentSettlementStatus) { this.paymentSettlementStatus = paymentSettlementStatus; }
+    public boolean isCashPaidByBrand() { return cashPaidByBrand; }
+    public void setCashPaidByBrand(boolean cashPaidByBrand) { this.cashPaidByBrand = cashPaidByBrand; }
+    public LocalDateTime getCashPaidByBrandAt() { return cashPaidByBrandAt; }
+    public void setCashPaidByBrandAt(LocalDateTime cashPaidByBrandAt) { this.cashPaidByBrandAt = cashPaidByBrandAt; }
+    public boolean isCashPaidByProfessional() { return cashPaidByProfessional; }
+    public void setCashPaidByProfessional(boolean cashPaidByProfessional) { this.cashPaidByProfessional = cashPaidByProfessional; }
+    public LocalDateTime getCashPaidByProfessionalAt() { return cashPaidByProfessionalAt; }
+    public void setCashPaidByProfessionalAt(LocalDateTime cashPaidByProfessionalAt) { this.cashPaidByProfessionalAt = cashPaidByProfessionalAt; }
+    public BigDecimal getCashPaidAmount() { return cashPaidAmount; }
+    public void setCashPaidAmount(BigDecimal cashPaidAmount) { this.cashPaidAmount = cashPaidAmount; }
+    public String getCashPaymentNote() { return cashPaymentNote; }
+    public void setCashPaymentNote(String cashPaymentNote) { this.cashPaymentNote = cashPaymentNote; }
+    public Long getSettledPaymentRecordId() { return settledPaymentRecordId; }
+    public void setSettledPaymentRecordId(Long settledPaymentRecordId) { this.settledPaymentRecordId = settledPaymentRecordId; }
+    public String getSettledRazorpayPaymentId() { return settledRazorpayPaymentId; }
+    public void setSettledRazorpayPaymentId(String settledRazorpayPaymentId) { this.settledRazorpayPaymentId = settledRazorpayPaymentId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

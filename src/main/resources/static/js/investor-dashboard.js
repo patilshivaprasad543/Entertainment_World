@@ -708,7 +708,11 @@
 
     function renderNotifications() {
         const unread = state.notifications.filter((n) => !n.readFlag).length;
-        $('#notif-dot').style.display = unread > 0 ? 'block' : 'none';
+        if ($('#notif-dot')) $('#notif-dot').style.display = unread > 0 ? 'block' : 'none';
+        if ($('#notif-count')) {
+            $('#notif-count').textContent = String(unread);
+            $('#notif-count').classList.toggle('has-unread', unread > 0);
+        }
         $('#notif-list').innerHTML = state.notifications.slice(0, 10).map((n) => `
             <div class="ew-notif-item" style="background:${n.readFlag ? '#fff' : '#fff5f7'};cursor:pointer;" data-notif-read="${n.id}">
                 <strong>${esc(n.title)}</strong>

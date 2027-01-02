@@ -100,6 +100,19 @@
             verifFilter = verifBtn.dataset.verifFilter || 'ALL';
             renderVerifications();
         }
+        const plansTabBtn = e.target.closest('[data-plans-tab]');
+        if (plansTabBtn) {
+            const tab = plansTabBtn.dataset.plansTab || 'manage';
+            document.querySelectorAll('[data-plans-tab]').forEach((b) => {
+                const isAct = b.dataset.plansTab === tab;
+                b.classList.toggle('active', isAct);
+                b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            });
+            const managePane = document.getElementById('adm-plans-tab-manage');
+            const paymentsPane = document.getElementById('adm-plans-tab-payments');
+            if (managePane) managePane.hidden = tab !== 'manage';
+            if (paymentsPane) paymentsPane.hidden = tab !== 'payments';
+        }
         const subChip = e.target.closest('[data-sub-portal-filter]');
         if (subChip) {
             document.querySelectorAll('[data-sub-portal-filter]').forEach((b) => b.classList.remove('active'));
@@ -1109,10 +1122,8 @@
     async function loadSettings() {
         try {
             cachedSettings = await api('/api/admin/settings');
-            const docEl = document.getElementById('sec-doc-gate');
             const emailEl = document.getElementById('cfg-email-dispatch');
             const maintEl = document.getElementById('cfg-maintenance');
-            if (docEl) docEl.checked = Boolean(cachedSettings.docGateEnabled);
             if (emailEl) emailEl.checked = Boolean(cachedSettings.emailDispatchEnabled);
             if (maintEl) maintEl.checked = Boolean(cachedSettings.maintenanceBanner);
         } catch {
@@ -1120,10 +1131,10 @@
         }
     }
 
-    ['sec-doc-gate', 'cfg-email-dispatch', 'cfg-maintenance'].forEach((id) => {
+    ['cfg-email-dispatch', 'cfg-maintenance'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', async () => {
             const payload = {
-                docGateEnabled: Boolean(document.getElementById('sec-doc-gate')?.checked),
+                docGateEnabled: Boolean(cachedSettings?.docGateEnabled ?? true),
                 emailDispatchEnabled: Boolean(document.getElementById('cfg-email-dispatch')?.checked),
                 maintenanceBanner: Boolean(document.getElementById('cfg-maintenance')?.checked)
             };
@@ -1237,6 +1248,112 @@
         if (userEmail) userEmail.textContent = user.email || '';
         loadAllAdminData();
     }
+
+    window.EWAdminOpenFromNotif = async function (notif) {
+        const n = notif || {};
+        const refId = n.referenceId != null && n.referenceId !== '' ? n.referenceId : (n.relatedId || n.entityId || null);
+        const typeUpper = String(n.type || '').toUpperCase();
+        const blob = `${n.title || ''} ${n.message || ''} ${n.type || ''}`.toLowerCase();
+        const code = (`${n.title || ''} ${n.message || ''}`.match(/\b(EW-CON-\d+|CTR-[A-Z0-9]+|TXN-[A-Z0-9]+|DSP-[A-Z0-9-]+|BPR-[A-Z0-9]+)\b/i) || [])[1] || '';
+
+        const focusCard = (viewName, extraSearch) => {
+            switchView(viewName);
+            setTimeout(() => {
+                const panel = document.querySelector(`[data-view-panel="${viewName}"]`);
+                if (!panel) return;
+                if (extraSearch) {
+                    const inp = panel.querySelector('input[type="search"], input[placeholder*="Search" i]');
+                    if (inp) {
+                        inp.value = extraSearch;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+                setTimeout(() => {
+                    const cards = Array.from(panel.querySelectorAll('article, .verification-item, .ew-panel, tbody tr'));
+                    const quoted = (`${n.message || ''} ${n.title || ''}`.match(/["“']([^"“']{3,90})["”']/) || [])[1] || '';
+                    let match = null;
+                    if (refId != null && String(refId) !== '') {
+                        const rid = String(refId);
+                        match = cards.find((c) => c.dataset?.id === rid || c.dataset?.phId === rid || c.querySelector(`[data-id="${rid}"], [data-ph-id="${rid}"]`));
+                    }
+                    if (!match && code) match = cards.find((c) => c.textContent.toLowerCase().includes(code.toLowerCase()));
+                    if (!match && quoted) match = cards.find((c) => c.textContent.toLowerCase().includes(quoted.toLowerCase()));
+                    if (!match && cards.length) match = cards[0];
+                    if (match && window.EWHighlightElement) window.EWHighlightElement(match);
+                }, 140);
+            }, 120);
+        };
+
+        // 1. Dispute / Mediation -> open exact dispute case modal
+        if (/dispute|mediation|\bdsp-/.test(blob) || typeUpper.includes('DISPUTE')) {
+            if (refId && window.EWDisputeCenter?.openCaseModal) {
+                window.EWDisputeCenter.openCaseModal(refId);
+                return true;
+            }
+            focusCard('complaints', code);
+            return true;
+        }
+
+        // 2. Production House KYC / Approval -> open exact PH inspect modal
+        if ((typeUpper.startsWith('PH_') || /production house/.test(blob)) && refId) {
+            switchView('fundraising-compliance');
+            if (typeof window.EWAdminOpenPhKyc === 'function') {
+                window.EWAdminOpenPhKyc(refId);
+                return true;
+            }
+            focusCard('fundraising-compliance', '');
+            return true;
+        }
+
+        // 3. User KYC / Verification / Registration -> open exact verification modal
+        if (/kyc|verif|compliance|document|approv|registration|account/.test(blob) || typeUpper.includes('VERIF') || typeUpper.includes('KYC')) {
+            if (!cachedVerifications.length) {
+                await loadVerifications().catch(() => {});
+            }
+            const emailMatch = (`${n.message || ''}`).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+            const emailKey = emailMatch ? emailMatch[0].toLowerCase() : '';
+            const matched = (refId ? cachedVerifications.find((v) => String(v.id) === String(refId)) : null)
+                || (emailKey ? cachedVerifications.find((v) => String(v.email || '').toLowerCase() === emailKey) : null)
+                || cachedVerifications.find((v) => {
+                    const org = String(v.organizationName || '').trim().toLowerCase();
+                    const fn = String(v.fullName || '').trim().toLowerCase();
+                    return (org.length >= 3 && blob.includes(org)) || (fn.length >= 3 && blob.includes(fn));
+                });
+            if (matched) {
+                switchView('overview');
+                openVerificationModal(matched);
+                return true;
+            }
+            focusCard('fundraising-compliance', emailKey);
+            return true;
+        }
+
+        // 4. Complaints / Tickets
+        if (/complaint|ticket|grievance|report/.test(blob) || typeUpper.includes('COMPLAINT')) {
+            focusCard('complaints', code);
+            return true;
+        }
+
+        // 5. Contracts & Payments
+        if (/contract|payment|settlement|invoice|transaction|escrow|ew-con-|ctr-|txn-/.test(blob)) {
+            focusCard('contracts-payments', code);
+            return true;
+        }
+
+        // 6. Plans & Subscriptions
+        if (/plan|subscription|billing|renewal/.test(blob)) {
+            focusCard('plans', '');
+            return true;
+        }
+
+        // 7. Announcements / Audit / Fallback
+        if (/announce|broadcast/.test(blob)) {
+            focusCard('announcements', '');
+            return true;
+        }
+        focusCard('overview', '');
+        return true;
+    };
 
     if (window.EWAuth) {
         window.EWAuth.getReadySession().then((user) => {

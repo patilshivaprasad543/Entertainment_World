@@ -53,6 +53,15 @@ public class BrandCampaignStudioController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.PlatformPaymentRecordRepository platformPaymentRecordRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.BrandProfessionalContractService brandContractService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.service.CampaignPromotionSyncService campaignPromotionSyncService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.TalentProfileRepository talentProfileRepository;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -144,6 +153,8 @@ public class BrandCampaignStudioController {
         c.setVideoAspectRatio(trimToNull(str(body.get("videoAspectRatio"))));
         c.setVideoMaxDuration(trimToNull(str(body.get("videoMaxDuration"))));
         c.setVideoScriptBrief(trimToNull(str(body.get("videoScriptBrief"))));
+        String rawTg = str(body.get("targetGender"));
+        c.setTargetGender(rawTg.isBlank() ? Campaign.inferEffectiveTargetGender(c) : Campaign.normalizeTargetGender(rawTg));
         c.setStatus("LIVE");
         c.setPublishedAt(LocalDateTime.now());
 
@@ -161,12 +172,17 @@ public class BrandCampaignStudioController {
     }
 
     @GetMapping("/api/public/brand-campaigns/feed")
-    public List<Map<String, Object>> publicCampaignFeed() {
+    public List<Map<String, Object>> publicCampaignFeed(HttpServletRequest request) {
+        UserAccount viewer = sessionAuthService.getCurrentUser(request).orElse(null);
+        boolean filterByGender = viewer != null && (viewer.getRole() == UserRole.ACTOR
+                || viewer.getRole() == UserRole.INFLUENCER || viewer.getRole() == UserRole.USER);
+        String viewerGender = filterByGender ? resolveUserGender(viewer) : null;
         return campaignRepository.findAll().stream()
                 .filter(c -> "LIVE".equalsIgnoreCase(c.getStatus())
                         || "PUBLISHED".equalsIgnoreCase(c.getStatus())
                         || "ACTIVE".equalsIgnoreCase(c.getStatus())
                         || "ACCEPTING_APPLICATIONS".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> !filterByGender || Campaign.matchesProfessionalGender(Campaign.inferEffectiveTargetGender(c), viewerGender))
                 .sorted(Comparator.comparing(Campaign::getId).reversed())
                 .map(c -> toCardMap(c, false))
                 .toList();
@@ -184,13 +200,25 @@ public class BrandCampaignStudioController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in to apply."));
         Campaign c = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign not found."));
+        String reqGender = Campaign.inferEffectiveTargetGender(c);
+        if (!Campaign.matchesProfessionalGender(reqGender, resolveUserGender(applicant))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This campaign is only open to " + formatGenderLabel(reqGender) + " professionals.");
+        }
 
-        BrandCampaignPitch pitch = new BrandCampaignPitch();
+        Optional<BrandCampaignPitch> existingOpt = pitchRepository
+                .findFirstByCampaignIdAndApplicantUserIdOrderByIdDesc(campaignId, applicant.getId());
+        if (existingOpt.isPresent() && !"DECLINED".equalsIgnoreCase(str(existingOpt.get().getStatus()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this campaign.");
+        }
+
+        BrandCampaignPitch pitch = existingOpt.orElseGet(BrandCampaignPitch::new);
         pitch.setBrandId(c.getBrandId());
         pitch.setCampaignId(c.getId());
         pitch.setCampaignTitle(c.getTitle());
         pitch.setApplicantUserId(applicant.getId());
         pitch.setApplicantName(firstNonBlank(applicant.getOrganizationName(), applicant.getFullName(), applicant.getEmail()));
+        pitch.setApplicantEmail(applicant.getEmail());
         pitch.setApplicantRole(applicant.getRole() != null ? applicant.getRole().name() : "CREATOR");
         pitch.setPortfolioUrl(firstNonBlank(str(body.get("sampleVideoUrl")), str(body.get("portfolioUrl"))));
         pitch.setPitchMessage(firstNonBlank(str(body.get("conceptPitch")), str(body.get("pitchMessage")), str(body.get("message"))));
@@ -207,25 +235,36 @@ public class BrandCampaignStudioController {
         pitch.setCreatedAt(LocalDateTime.now());
 
         BrandCampaignPitch saved = pitchRepository.save(pitch);
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.syncPromoPostRequestFromPitch(saved, c, null);
+            campaignPromotionSyncService.notifyBrandNewApplication(saved, c);
+        }
         return toPitchMap(saved, c);
     }
 
     @GetMapping("/api/v1/brand/campaigns/{campaignId}/applicants")
+    @Transactional
     public List<Map<String, Object>> listCampaignApplicants(
             @PathVariable("campaignId") Long campaignId,
             @RequestParam(value = "tab", defaultValue = "ALL") String tab,
             HttpServletRequest request
     ) {
-        sessionAuthService.requireUser(request, UserRole.BRAND);
-        Campaign campaign = campaignRepository.findById(campaignId).orElse(null);
-        List<BrandCampaignPitch> all = pitchRepository.findAll().stream()
-                .filter(p -> Objects.equals(p.getCampaignId(), campaignId))
-                .sorted(Comparator.comparing(BrandCampaignPitch::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
+        UserAccount brandUser = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandProfile brand = resolveBrandProfile(brandUser);
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign not found."));
+        if (campaign.getBrandId() != null && !Objects.equals(campaign.getBrandId(), brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to view applicants for this campaign.");
+        }
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.backfillMissingPitchesForCampaign(campaignId, brand.getId());
+        }
+        List<BrandCampaignPitch> all = pitchRepository.findByCampaignIdOrderByCreatedAtDesc(campaignId);
         return all.stream()
                 .filter(p -> {
                     if ("SHORTLISTED".equalsIgnoreCase(tab)) return "SHORTLISTED".equalsIgnoreCase(p.getStatus());
-                    if ("HIRED".equalsIgnoreCase(tab)) return "HIRED".equalsIgnoreCase(p.getStatus());
+                    if ("HIRED".equalsIgnoreCase(tab)) return "HIRED".equalsIgnoreCase(p.getStatus()) || "ACCEPTED".equalsIgnoreCase(p.getStatus());
+                    if ("DECLINED".equalsIgnoreCase(tab)) return "DECLINED".equalsIgnoreCase(p.getStatus());
                     return true;
                 })
                 .map(p -> toPitchMap(p, campaign))
@@ -238,16 +277,69 @@ public class BrandCampaignStudioController {
             @PathVariable("pitchId") Long pitchId,
             HttpServletRequest request
     ) {
-        sessionAuthService.requireUser(request, UserRole.BRAND);
+        UserAccount brandUser = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandProfile brand = resolveBrandProfile(brandUser);
         BrandCampaignPitch pitch = pitchRepository.findById(pitchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
+        if (pitch.getBrandId() != null && !Objects.equals(pitch.getBrandId(), brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to modify this pitch.");
+        }
+        if ("HIRED".equalsIgnoreCase(pitch.getStatus()) || "ACCEPTED".equalsIgnoreCase(pitch.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Applicant has already been hired.");
+        }
+        if ("DECLINED".equalsIgnoreCase(pitch.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot shortlist a declined applicant.");
+        }
         Campaign c = pitch.getCampaignId() != null ? campaignRepository.findById(pitch.getCampaignId()).orElse(null) : null;
         if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(BigDecimal.ZERO) <= 0)
                 && c != null && c.getBudgetPerTalent() != null && c.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
             pitch.setQuoteInr(c.getBudgetPerTalent());
         }
         pitch.setStatus("SHORTLISTED");
-        return toPitchMap(pitchRepository.save(pitch), c);
+        BrandCampaignPitch saved = pitchRepository.save(pitch);
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.syncPromoPostRequestFromPitch(saved, c, brandUser);
+            campaignPromotionSyncService.notifyApplicantStatusChange(
+                    saved,
+                    "Shortlisted for Campaign!",
+                    firstNonBlank(brand.getBrandName(), "A brand") + " shortlisted your application for \""
+                            + firstNonBlank(saved.getCampaignTitle(), c != null ? c.getTitle() : null, "Brand Campaign") + "\".",
+                    "BRAND_PROMO_POST_SHORTLISTED"
+            );
+        }
+        return toPitchMap(saved, c);
+    }
+
+    @PostMapping("/api/v1/brand/campaigns/pitches/{pitchId}/decline")
+    @Transactional
+    public Map<String, Object> declineApplicant(
+            @PathVariable("pitchId") Long pitchId,
+            HttpServletRequest request
+    ) {
+        UserAccount brandUser = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandProfile brand = resolveBrandProfile(brandUser);
+        BrandCampaignPitch pitch = pitchRepository.findById(pitchId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
+        if (pitch.getBrandId() != null && !Objects.equals(pitch.getBrandId(), brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to modify this pitch.");
+        }
+        if ("HIRED".equalsIgnoreCase(pitch.getStatus()) || "ACCEPTED".equalsIgnoreCase(pitch.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot decline an applicant who has already been hired.");
+        }
+        Campaign c = pitch.getCampaignId() != null ? campaignRepository.findById(pitch.getCampaignId()).orElse(null) : null;
+        pitch.setStatus("DECLINED");
+        BrandCampaignPitch saved = pitchRepository.save(pitch);
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.syncPromoPostRequestFromPitch(saved, c, brandUser);
+            campaignPromotionSyncService.notifyApplicantStatusChange(
+                    saved,
+                    "Campaign Application Declined",
+                    firstNonBlank(brand.getBrandName(), "A brand") + " declined your application for \""
+                            + firstNonBlank(saved.getCampaignTitle(), c != null ? c.getTitle() : null, "Brand Campaign") + "\".",
+                    "BRAND_PROMO_POST_DECLINED"
+            );
+        }
+        return toPitchMap(saved, c);
     }
 
     @PostMapping("/api/v1/brand/campaigns/pitches/{pitchId}/hire")
@@ -257,8 +349,15 @@ public class BrandCampaignStudioController {
             HttpServletRequest request
     ) {
         UserAccount brandUser = sessionAuthService.requireUser(request, UserRole.BRAND);
+        BrandProfile brand = resolveBrandProfile(brandUser);
         BrandCampaignPitch pitch = pitchRepository.findById(pitchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant pitch not found."));
+        if (pitch.getBrandId() != null && !Objects.equals(pitch.getBrandId(), brand.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to modify this pitch.");
+        }
+        if ("DECLINED".equalsIgnoreCase(pitch.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot hire a declined applicant.");
+        }
         Campaign c = pitch.getCampaignId() != null ? campaignRepository.findById(pitch.getCampaignId()).orElse(null) : null;
         if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(BigDecimal.ZERO) <= 0)
                 && c != null && c.getBudgetPerTalent() != null && c.getBudgetPerTalent().compareTo(BigDecimal.ZERO) > 0) {
@@ -271,7 +370,17 @@ public class BrandCampaignStudioController {
         }
 
         BigDecimal agreed = resolveEffectiveQuote(saved, c);
+        Map<String, Object> generatedAgreement = null;
+        Map<String, Object> promoSync = Collections.emptyMap();
         if (saved.getApplicantUserId() != null) {
+            if (brandContractService != null) {
+                try {
+                    generatedAgreement = brandContractService.ensureContractForAcceptedPitch(saved, c, brandUser);
+                } catch (Exception ignored) {}
+            }
+            if (campaignPromotionSyncService != null) {
+                promoSync = campaignPromotionSyncService.ensurePromotionRequestForHiredPitch(saved, c, brand, brandUser);
+            }
             Long recId = saved.getCampaignId() != null ? saved.getCampaignId() : saved.getId();
             String title = saved.getCampaignTitle() != null ? saved.getCampaignTitle() : (c != null ? c.getTitle() : "Brand Campaign Collaboration");
             if (platformContractService != null && platformContractRepository != null) {
@@ -292,27 +401,17 @@ public class BrandCampaignStudioController {
                     platformContractService.createContract(brandUser, cPayload);
                 }
             }
-            if (platformPaymentService != null && platformPaymentRecordRepository != null && agreed.compareTo(BigDecimal.ZERO) > 0) {
-                boolean hasPay = platformPaymentRecordRepository.findByParticipantId(saved.getApplicantUserId()).stream()
-                        .anyMatch(pay -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(pay.getRelatedModule())
-                                && Objects.equals(pay.getRelatedRecordId(), recId)
-                                && pay.getPayer() != null && Objects.equals(pay.getPayer().getId(), brandUser.getId()));
-                if (!hasPay) {
-                    Map<String, Object> pPayload = new LinkedHashMap<>();
-                    pPayload.put("receiverId", saved.getApplicantUserId());
-                    pPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
-                    pPayload.put("relatedRecordId", recId);
-                    pPayload.put("totalAmount", agreed);
-                    pPayload.put("advanceAmount", BigDecimal.ZERO);
-                    pPayload.put("paidAmount", BigDecimal.ZERO);
-                    pPayload.put("paymentStatus", "PENDING");
-                    pPayload.put("description", "Brand collaboration fee: " + title);
-                    platformPaymentService.createRecord(brandUser, pPayload);
-                }
-            }
         }
 
         Map<String, Object> out = toPitchMap(saved, c);
+        if (generatedAgreement != null) {
+            out.put("contractId", generatedAgreement.get("id"));
+            out.put("contractCode", generatedAgreement.get("contractCode"));
+        }
+        if (promoSync != null && !promoSync.isEmpty()) {
+            out.put("promotionRequestId", promoSync.get("promotionRequestId"));
+            out.put("promotionRequestCode", promoSync.get("promotionRequestCode"));
+        }
         if (c != null) {
             out.put("unlockedLocationPinUrl", c.getLocationPinUrl() != null ? c.getLocationPinUrl() : "");
             out.put("unlockedCallSheetNotes", c.getCallSheetNotes() != null ? c.getCallSheetNotes() : "");
@@ -363,6 +462,7 @@ public class BrandCampaignStudioController {
         m.put("videoAspectRatio", c.getVideoAspectRatio() != null ? c.getVideoAspectRatio() : "");
         m.put("videoMaxDuration", c.getVideoMaxDuration() != null ? c.getVideoMaxDuration() : "");
         m.put("videoScriptBrief", c.getVideoScriptBrief() != null ? c.getVideoScriptBrief() : "");
+        m.put("targetGender", Campaign.inferEffectiveTargetGender(c));
         if (includePrivate) {
             m.put("locationPinUrl", c.getLocationPinUrl() != null ? c.getLocationPinUrl() : "");
             m.put("callSheetNotes", c.getCallSheetNotes() != null ? c.getCallSheetNotes() : "");
@@ -405,6 +505,24 @@ public class BrandCampaignStudioController {
             if (d.compareTo(BigDecimal.ZERO) > 0) return d;
         }
         return null;
+    }
+
+    private String resolveUserGender(UserAccount user) {
+        if (user == null) return "";
+        if (user.getGender() != null && !user.getGender().isBlank()) return user.getGender().trim();
+        if (talentProfileRepository != null && user.getEmail() != null && !user.getEmail().isBlank()) {
+            return talentProfileRepository.findByAccountEmailIgnoreCase(user.getEmail().trim())
+                    .map(tp -> tp.getGender() != null ? tp.getGender().trim() : "")
+                    .orElse("");
+        }
+        return "";
+    }
+
+    private static String formatGenderLabel(String code) {
+        if ("FEMALE".equals(code)) return "Female";
+        if ("MALE".equals(code)) return "Male";
+        if ("OTHER".equals(code)) return "Other / Non-Binary";
+        return "All";
     }
 
     private static String str(Object v) { return v == null ? "" : String.valueOf(v).trim(); }

@@ -37,6 +37,7 @@
     async function apiFetch(url, opts = {}) {
         const jwt = sessionStorage.getItem('ew_brand_jwt');
         const res = await fetch(url, {
+            cache: 'no-store',
             credentials: 'same-origin',
             ...opts,
             headers: {
@@ -135,6 +136,8 @@
         const pendingCamps = Array.isArray(state.pendingCampaigns) ? state.pendingCampaigns : [];
         const promoInvoices = Array.isArray(state.promoInvoices) ? state.promoInvoices : [];
         const bphPayments = Array.isArray(state.bphPayments) ? state.bphPayments : [];
+        const sponsorshipTxns = Array.isArray(state.sponsorshipTxns) ? state.sponsorshipTxns : [];
+        const onsiteTxns = Array.isArray(state.onsiteTxns) ? state.onsiteTxns : [];
         const creditNotes = loadCreditNotes();
 
         // 1. Annual payout per creator (to enforce <= ₹30,000 TDS = ₹0 rule)
@@ -370,8 +373,149 @@
             });
         });
 
-        // 4. Razorpay / Subscription & Platform Charges
+        // 3c. Production House Sponsorship Milestone Payments (Online & Mutual-Confirmed Offline/Cash)
+        try {
+            sponsorshipTxns.forEach((st) => {
+                if (!st) return;
+                const amt = Number(st.totalAmount || 0);
+                if (amt <= 0) return;
+                const rawId = st.id || st.dealId || Date.now();
+                const invNo = String(st.invoiceNumber || `INV-SP-${rawId}`).toUpperCase();
+                const rcptNo = `RCPT-SP-${rawId}`;
+                const refNo = String(st.referenceNumber || st.transactionId || invNo);
+                const rawDate = st.confirmedAt || '';
+                const milestoneLabel = String(st.milestoneType || '').toUpperCase().includes('FINAL')
+                    ? 'Final 50% Sponsorship' : 'Advance 50% Sponsorship';
+                const desc = `${st.projectTitle || 'Studio Project'} — ${milestoneLabel}`;
+                const counterparty = st.counterpartyName || st.productionHouseName || 'Production House';
+                const modeLabel = st.paymentMode || 'ONLINE';
+                const baseAmt = Number(st.baseAmount || 0);
+                const gstAmt = Number(st.gstAmount || 0);
+
+                if (!seenInvCodes.has(invNo)) {
+                    seenInvCodes.add(invNo);
+                    invoiceList.push({
+                        id: invNo,
+                        rawId: invNo,
+                        source: 'sponsorship_payment',
+                        chargeType: 'PRODUCTION_HOUSE_SPONSORSHIP',
+                        counterparty,
+                        description: desc,
+                        campaignName: st.projectTitle || '',
+                        baseAmount: baseAmt,
+                        discount: 0,
+                        gstAmount: gstAmt,
+                        tdsAmount: 0,
+                        amount: amt,
+                        status: 'PAID',
+                        readOnly: true,
+                        creditNoteRef: '',
+                        dateRaw: rawDate,
+                        dateLabel: fmtDate(rawDate),
+                        paymentRef: refNo,
+                        rawObj: st
+                    });
+                }
+
+                pushTx({
+                    receiptNo: rcptNo,
+                    txId: refNo,
+                    rawId: rcptNo,
+                    source: 'sponsorship_payment',
+                    chargeType: 'PRODUCTION_HOUSE_SPONSORSHIP',
+                    type: `Sponsorship (${modeLabel})`,
+                    counterparty,
+                    description: desc,
+                    campaignName: st.projectTitle || '',
+                    invoiceRef: invNo,
+                    paymentRef: refNo,
+                    baseAmount: baseAmt,
+                    discount: 0,
+                    gstAmount: gstAmt,
+                    tdsAmount: 0,
+                    amount: amt,
+                    status: 'PAID',
+                    dateRaw: rawDate,
+                    dateLabel: fmtDate(rawDate),
+                    rawObj: st
+                });
+            });
+        } catch (err) {
+            console.warn('Sponsorship billing merge skipped:', err);
+        }
+
+        // 3d. Influencer Project Payouts (Online & Mutual-Confirmed Offline)
+        try {
+            onsiteTxns.forEach((ot) => {
+                if (!ot) return;
+                const amt = Number(ot.amount || 0);
+                if (amt <= 0) return;
+                const invNo = String(ot.invoiceNumber || `INV-INF-${ot.id}`).toUpperCase();
+                const rcptNo = String(ot.receiptNumber || `RCPT-INF-${ot.id}`);
+                const refNo = String(ot.transactionId || invNo);
+                const rawDate = ot.date || '';
+                const desc = ot.purpose || 'Influencer Project Payout';
+                const counterparty = ot.counterpartyName || 'Influencer';
+                const modeLabel = ot.paymentMode || 'RAZORPAY';
+                const baseAmt = Number(ot.baseAmount || amt);
+                const gstAmt = Number(ot.gstAmount || 0);
+
+                if (!seenInvCodes.has(invNo)) {
+                    seenInvCodes.add(invNo);
+                    invoiceList.push({
+                        id: invNo,
+                        rawId: invNo,
+                        source: 'onsite_influencer_payment',
+                        chargeType: 'INFLUENCER_PROJECT_PAYOUT',
+                        counterparty,
+                        description: desc,
+                        campaignName: '',
+                        baseAmount: baseAmt,
+                        discount: 0,
+                        gstAmount: gstAmt,
+                        tdsAmount: 0,
+                        amount: amt,
+                        status: 'PAID',
+                        readOnly: true,
+                        creditNoteRef: '',
+                        dateRaw: rawDate,
+                        dateLabel: fmtDate(rawDate),
+                        paymentRef: refNo,
+                        rawObj: ot
+                    });
+                }
+
+                pushTx({
+                    receiptNo: rcptNo,
+                    txId: refNo,
+                    rawId: rcptNo,
+                    source: 'onsite_influencer_payment',
+                    chargeType: 'INFLUENCER_PROJECT_PAYOUT',
+                    type: `Influencer (${modeLabel})`,
+                    counterparty,
+                    description: desc,
+                    campaignName: '',
+                    invoiceRef: invNo,
+                    paymentRef: refNo,
+                    baseAmount: baseAmt,
+                    discount: 0,
+                    gstAmount: gstAmt,
+                    tdsAmount: 0,
+                    amount: amt,
+                    status: 'PAID',
+                    dateRaw: rawDate,
+                    dateLabel: fmtDate(rawDate),
+                    rawObj: ot
+                });
+            });
+        } catch (err) {
+            console.warn('Influencer billing merge skipped:', err);
+        }
+
+        // 4. Razorpay / Subscription & Platform Charges (ONLY verified/successful payments enter Payment Records)
         rzpRows.forEach((r) => {
+            const rawSt = String(r.status || '').toUpperCase();
+            if (!['PAID', 'CAPTURED', 'VERIFIED', 'SETTLED', 'COMPLETED'].includes(rawSt)) return;
             const mod = String(r.moduleType || '').toUpperCase();
             const desc = r.description || r.receipt || mod.replace(/_/g, ' ') || 'Platform Payment';
             const isSub = mod === 'BRAND_SUBSCRIPTION' || desc.toLowerCase().includes('subscription');
@@ -437,6 +581,8 @@
 
         // 5. Creator Milestone Payouts (Transaction History & Receipts — NOT Tax Invoices unless GST applies)
         payments.forEach((p) => {
+            const stUpper = String(p.paymentStatus || '').toUpperCase();
+            if (Number(p.paidAmount || 0) <= 0 && !['PAID', 'ADVANCE_PAID', 'PARTIALLY_PAID'].includes(stUpper)) return;
             const codeMatch = String(`${p.title || ''} ${p.description || ''}`).toUpperCase().match(/EW-CON-\d+/);
             const txId = p.transactionReference || p.invoiceNumber || `PAY-${p.id}`;
             const base = Number(p.paidAmount || p.totalAmount || p.amountInr || 0);
@@ -1174,8 +1320,12 @@
             const tdsLabel = tds > 0 ? `10% TDS: ${inr(tds)}` : 'TDS: ₹0 (≤ ₹30,000/yr)';
             const notes = `${gstLabel} · ${tdsLabel} · Net: ${inr(total)}`;
 
-            if (method === 'RAZORPAY' && window.EWRazorpay) {
-                await window.EWRazorpay.checkout({
+            let rzpPaymentId = '';
+            if (method === 'RAZORPAY') {
+                if (!window.EWRazorpay) {
+                    throw new Error('Razorpay Checkout utility is not loaded.');
+                }
+                const verifyRes = await window.EWRazorpay.checkout({
                     amount: total,
                     currency: 'INR',
                     receipt: `creator_ms_${Date.now()}`,
@@ -1183,6 +1333,10 @@
                     buttonEl: submitBtn,
                     metadata: { moduleType: 'BRAND_PRO_PAYMENT', brandId: getBrandId(), receiverId: Number(creatorId), gstAmount: gst }
                 });
+                if (!verifyRes || !verifyRes.verified || !verifyRes.paymentId) {
+                    throw new Error('Razorpay payment was not verified. No payment record was added.');
+                }
+                rzpPaymentId = verifyRes.paymentId;
             }
 
             await apiFetch('/api/v1/brand/payments', {
@@ -1194,7 +1348,7 @@
                     paymentStatus: 'PAID',
                     paymentMethod: method,
                     paymentDate,
-                    notes
+                    notes: rzpPaymentId ? `${notes} [Razorpay: ${rzpPaymentId}]` : notes
                 })
             });
 
@@ -1212,7 +1366,7 @@
 
     async function loadAllBillingData() {
         const brandId = getBrandId();
-        const [invoices, overview, contractsRes, rzpHistory, camps, talents, promoInvoices, bphPayments] = await Promise.all([
+        const [invoices, overview, contractsRes, rzpHistory, camps, talents, promoInvoices, bphPayments, sponsorshipTxns, onsiteTxns] = await Promise.all([
             apiFetch(`/api/v1/brand/${brandId}/invoices`).catch(() => []),
             apiFetch('/api/v1/brand/payments/overview').catch(() => ({})),
             apiFetch(`/api/v1/brand/${brandId}/contracts?status=ALL&q=`).catch(() => ({ contracts: [] })),
@@ -1220,7 +1374,9 @@
             apiFetch(`/api/v1/brand/${brandId}/direct-hire/campaigns`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/talents`).catch(() => []),
             apiFetch(`/api/v1/brand/${brandId}/promotions/invoices`).catch(() => []),
-            apiFetch(`/api/v1/brand/${brandId}/bph/payments`).catch(() => [])
+            apiFetch(`/api/v1/brand/${brandId}/bph/payments`).catch(() => []),
+            apiFetch(`/api/v1/brand/${brandId}/sponsorship-transactions`).catch(() => []),
+            apiFetch(`/api/v1/influencer-projects/brand/${brandId}/confirmed-transactions`).catch(() => [])
         ]);
 
         state.invoices = Array.isArray(invoices) ? invoices : [];
@@ -1231,6 +1387,8 @@
         state.talents = Array.isArray(talents) ? talents : [];
         state.promoInvoices = Array.isArray(promoInvoices) ? promoInvoices : [];
         state.bphPayments = Array.isArray(bphPayments) ? bphPayments : [];
+        state.sponsorshipTxns = Array.isArray(sponsorshipTxns) ? sponsorshipTxns : [];
+        state.onsiteTxns = Array.isArray(onsiteTxns) ? onsiteTxns : [];
 
         buildUnifiedData();
         renderKPIs();

@@ -800,8 +800,7 @@ class EventDashboardFullBackendTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("ACCEPTED"))
                 .andExpect(jsonPath("$[0].contract.agreedAmount").value(45000))
-                .andExpect(jsonPath("$[0].payment.totalAmount").value(45000))
-                .andExpect(jsonPath("$[0].payment.paymentStatus").value("PENDING"))
+                .andExpect(jsonPath("$[0].payment").doesNotExist())
                 .andReturn();
         List<Map<String, Object>> myPitches = readList(myPitchesRes);
         @SuppressWarnings("unchecked")

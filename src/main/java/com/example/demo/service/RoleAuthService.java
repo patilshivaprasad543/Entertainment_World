@@ -72,6 +72,9 @@ public class RoleAuthService {
     @Autowired(required = false)
     private SmsWhatsAppNotificationService smsWhatsAppNotificationService;
 
+    @Autowired(required = false)
+    private UserDashboardFlowService userDashboardFlowService;
+
     public RoleAuthService(
             UserAccountRepository userAccountRepository,
             VendorProfileRepository vendorProfileRepository,
@@ -321,6 +324,9 @@ public class RoleAuthService {
         UserAccount saved = userAccountRepository.save(account);
         portalBridgeService.applyValidatedReferral(saved, referrer);
         sendSignupWelcomeAlert(saved, UserRole.USER);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.onUserRegistered(saved);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
                 true,
                 "User account created successfully!",

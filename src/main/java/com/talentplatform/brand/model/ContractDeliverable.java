@@ -34,6 +34,12 @@ public class ContractDeliverable {
     @Column(nullable = false, length = 40)
     private String status = "PENDING_UPLOAD";
 
+    @Column(name = "required_count", nullable = false)
+    private int requiredCount = 1;
+
+    @Column(name = "submitted_items_json", columnDefinition = "TEXT")
+    private String submittedItemsJson = "[]";
+
     private int revisionCount = 0;
     private int maxRevisions = 2;
 
@@ -73,6 +79,10 @@ public class ContractDeliverable {
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public int getRequiredCount() { return requiredCount; }
+    public void setRequiredCount(int requiredCount) { this.requiredCount = requiredCount; }
+    public String getSubmittedItemsJson() { return submittedItemsJson; }
+    public void setSubmittedItemsJson(String submittedItemsJson) { this.submittedItemsJson = submittedItemsJson; }
     public int getRevisionCount() { return revisionCount; }
     public void setRevisionCount(int revisionCount) { this.revisionCount = revisionCount; }
     public int getMaxRevisions() { return maxRevisions; }

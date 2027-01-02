@@ -91,7 +91,7 @@ class ThreeSummaryFixesIntegrationTest {
     void verifySummaryFix1StaticSlotsAndInfluencerRouting() throws Exception {
         assertEquals("/dashboards/unified.html", UserRole.ACTOR.getDashboardUrl());
         assertEquals("/dashboards/unified.html", UserRole.INFLUENCER.getDashboardUrl());
-        assertEquals("/dashboards/unified.html", UserRole.USER.getDashboardUrl());
+        assertEquals("/dashboards/users.html", UserRole.USER.getDashboardUrl());
 
         mvc.perform(get("/dashboards/influencer.html"))
                 .andExpect(status().isOk())
@@ -103,7 +103,9 @@ class ThreeSummaryFixesIntegrationTest {
 
         mvc.perform(get("/dashboards/users.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/dashboards/unified.html")));
+                .andExpect(content().string(containsString("data-role=\"USER\"")))
+                .andExpect(content().string(containsString("data-login=\"/users-login.html\"")))
+                .andExpect(content().string(containsString("users-dashboard.js")));
 
         mvc.perform(get("/dashboards/unified.html"))
                 .andExpect(status().isOk())

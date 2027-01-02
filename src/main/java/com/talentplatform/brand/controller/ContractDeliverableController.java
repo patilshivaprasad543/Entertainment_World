@@ -83,7 +83,7 @@ public class ContractDeliverableController {
             @PathVariable("contractId") Long contractId,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
         BrandProfessionalContract c = contractRepo.findById(contractId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contract not found."));
         boolean matchesId = user.getId() != null && user.getId().equals(c.getProfessionalUserId());
@@ -102,23 +102,58 @@ public class ContractDeliverableController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR);
-        String url = body.get("draftMediaUrl") == null ? "" : String.valueOf(body.get("draftMediaUrl"));
-        String caption = body.get("captionText") == null ? "" : String.valueOf(body.get("captionText"));
-        String notes = body.get("creatorNotes") == null ? "" : String.valueOf(body.get("creatorNotes"));
-        return deliverableService.submitDraft(user, contractId, delivId, url, caption, notes, null);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        Object listObj = body.get("draftMediaUrls");
+        if (listObj instanceof java.util.Collection<?> col) {
+            for (Object item : col) {
+                if (item != null && !String.valueOf(item).isBlank()) urls.add(String.valueOf(item).trim());
+            }
+        }
+        String singleUrl = body.get("draftMediaUrl") == null ? "" : String.valueOf(body.get("draftMediaUrl")).trim();
+        if (!singleUrl.isEmpty()) urls.add(singleUrl);
+        String caption = body.get("captionText") == null ? null : String.valueOf(body.get("captionText"));
+        String notes = body.get("creatorNotes") == null ? null : String.valueOf(body.get("creatorNotes"));
+        boolean replaceAll = Boolean.TRUE.equals(body.get("replaceAll"))
+                || "true".equalsIgnoreCase(String.valueOf(body.get("replaceAll")));
+        return deliverableService.submitDraftItems(user, contractId, delivId, urls, caption, notes, null, replaceAll);
     }
 
     @PostMapping(value = "/api/professional/brand-contracts/{contractId}/deliverables/{delivId}/submit-upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> submitDraftUpload(
             @PathVariable("contractId") Long contractId,
             @PathVariable("delivId") Long delivId,
-            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(value = "files", required = false) MultipartFile[] files,
+            @RequestParam(value = "draftMediaUrls", required = false) String draftMediaUrls,
             @RequestParam(value = "captionText", required = false) String caption,
             @RequestParam(value = "creatorNotes", required = false) String notes,
+            @RequestParam(value = "replaceAll", required = false, defaultValue = "false") boolean replaceAll,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR);
-        return deliverableService.submitDraft(user, contractId, delivId, null, caption, notes, file);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        java.util.List<MultipartFile> allFiles = new java.util.ArrayList<>();
+        if (files != null) {
+            for (MultipartFile f : files) if (f != null && !f.isEmpty()) allFiles.add(f);
+        }
+        if (file != null && !file.isEmpty()) allFiles.add(file);
+        java.util.List<String> urls = (draftMediaUrls == null || draftMediaUrls.isBlank())
+                ? java.util.List.of()
+                : java.util.List.of(draftMediaUrls);
+        return deliverableService.submitDraftItems(
+                user, contractId, delivId, urls, caption, notes, allFiles.toArray(new MultipartFile[0]), replaceAll);
+    }
+
+    @PostMapping("/api/professional/brand-contracts/{contractId}/deliverables/{delivId}/remove-item")
+    public Map<String, Object> removeDraftItem(
+            @PathVariable("contractId") Long contractId,
+            @PathVariable("delivId") Long delivId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        int idx = 1;
+        try { idx = Integer.parseInt(String.valueOf(body.getOrDefault("index", "1"))); } catch (NumberFormatException ignored) {}
+        return deliverableService.removeSubmittedItem(user, contractId, delivId, idx);
     }
 }

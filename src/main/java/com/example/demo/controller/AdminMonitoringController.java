@@ -190,6 +190,27 @@ public class AdminMonitoringController {
         return monitoringService.listNotifications(admin);
     }
 
+    @PostMapping("/notifications/{id}/read")
+    public Map<String, Object> markNotificationRead(@PathVariable Long id, HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        monitoringService.markNotificationRead(admin, id);
+        return Map.of("ok", true);
+    }
+
+    @PostMapping("/notifications/read-all")
+    public Map<String, Object> markAllNotificationsRead(HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        int count = monitoringService.markAllNotificationsRead(admin);
+        return Map.of("ok", true, "updated", count);
+    }
+
+    @DeleteMapping("/notifications")
+    public Map<String, Object> deleteAllNotifications(HttpServletRequest request) {
+        UserAccount admin = sessionAuthService.requireUser(request, UserRole.ADMIN);
+        int count = monitoringService.deleteAllNotifications(admin);
+        return Map.of("ok", true, "deleted", count);
+    }
+
     @GetMapping("/reports")
     public Map<String, Object> reports(@RequestParam(required = false) String role, HttpServletRequest request) {
         sessionAuthService.requireUser(request, UserRole.ADMIN);

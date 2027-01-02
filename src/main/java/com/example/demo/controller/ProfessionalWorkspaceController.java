@@ -112,6 +112,24 @@ public class ProfessionalWorkspaceController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.CastingCharacterRepository frCharRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.EventScheduleItemRepository eventScheduleRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandProfessionalContractRepository brandContractRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.DirectContractRepository directContractRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.CampaignParticipantRepository campaignParticipantRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.talentplatform.brand.repository.BrandCampaignPitchRepository brandCampaignPitchRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     public ProfessionalWorkspaceController(
             SessionAuthService sessionAuthService,
             UserAccountRepository userAccountRepository,
@@ -349,6 +367,9 @@ public class ProfessionalWorkspaceController {
             a.setVideoUrl(saved.getVideoUrl());
             artistRepo.save(a);
         });
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyFollowedProfessionalNewVideo(me, saved);
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toVideoMap(saved));
     }
@@ -481,6 +502,9 @@ public class ProfessionalWorkspaceController {
         }
 
         ProfessionalVideo saved = videoRepository.save(video);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyFollowedProfessionalNewVideo(me, saved);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(toVideoMap(saved));
     }
 
@@ -558,6 +582,885 @@ public class ProfessionalWorkspaceController {
                 .ifPresent(availabilityRepository::delete);
         syncAvailabilityLabelFromCalendar(me);
         return Map.of("deleted", true);
+    }
+
+    @PostMapping("/schedule/modify-date")
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String, Object> modifyScheduleDate(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        UserAccount me = requireProfessional(request);
+        LocalDate today = LocalDate.now();
+
+        String sourceKeyRaw = str(body.get("sourceKey"));
+        String sourceType = str(body.get("sourceType")).toUpperCase(Locale.ROOT);
+        Long sourceId = null;
+        if (body.get("sourceId") != null && !str(body.get("sourceId")).isBlank()) {
+            try { sourceId = Long.valueOf(str(body.get("sourceId"))); }
+            catch (NumberFormatException ignored) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid schedule item id."); }
+        }
+        if ((sourceType.isBlank() || sourceId == null) && !sourceKeyRaw.isBlank()) {
+            String pref = str(body.get("category")).toUpperCase(Locale.ROOT);
+            String chosen = pickSourceKeyToken(sourceKeyRaw, pref);
+            if (chosen != null && chosen.contains(":")) {
+                String[] parts = chosen.split(":", 2);
+                if (sourceType.isBlank()) sourceType = parts[0].trim().toUpperCase(Locale.ROOT);
+                if (sourceId == null) {
+                    try { sourceId = Long.valueOf(parts[1].trim()); }
+                    catch (NumberFormatException ignored) { sourceId = null; }
+                }
+            }
+        }
+        if (sourceType.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Schedule item type is required.");
+        }
+
+        String action = str(body.get("action")).toUpperCase(Locale.ROOT);
+        boolean isCancel = "CANCEL".equals(action) || "REMOVE".equals(action);
+        String oldDateStr = str(body.get("oldDate"));
+        String newDateStr = str(body.get("newDate"));
+        LocalDate oldDate = null;
+        try {
+            if (!oldDateStr.isBlank()) oldDate = LocalDate.parse(oldDateStr);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dates must be in YYYY-MM-DD format.");
+        }
+        if (oldDate != null && oldDate.isBefore(today)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only upcoming and current schedule dates can be modified. Past dates are locked.");
+        }
+
+        String startTime = str(body.get("startTime"));
+        String endTime = str(body.get("endTime"));
+        String reason = str(body.get("reason"));
+        String fallbackLabel = str(body.get("title"));
+
+        if (isCancel) {
+            return cancelSingleScheduleItem(me, today, sourceType, sourceId, oldDate, reason, fallbackLabel);
+        }
+
+        if (newDateStr.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a new date.");
+        }
+        LocalDate newDate;
+        try {
+            newDate = LocalDate.parse(newDateStr);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dates must be in YYYY-MM-DD format.");
+        }
+        if (newDate.isBefore(today)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New date must be today or a future date.");
+        }
+
+        if (oldDate != null && newDate.equals(oldDate) && startTime.isBlank() && endTime.isBlank() && reason.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a different date or update the time/note.");
+        }
+
+        String message;
+        String effectiveOldDate = oldDate != null ? oldDate.toString() : "";
+        boolean updated = true;
+
+        switch (sourceType) {
+            case "SHOOT" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Shoot schedule id is required.");
+                Set<Long> myArtistIds = new HashSet<>(findAllArtistIdsForUser(me));
+                ProductionScheduleItem item = shootScheduleRepo.findById(sourceId)
+                        .filter(s -> s.getAssignedArtists() != null && s.getAssignedArtists().stream().anyMatch(a -> myArtistIds.contains(a.getId())))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shoot schedule not found for your account."));
+                LocalDate current = item.getScheduleDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past shoot schedules cannot be modified.");
+                }
+                effectiveOldDate = current.toString();
+                item.setScheduleDate(newDate);
+                if (!startTime.isBlank()) item.setCallTime(startTime);
+                if (!endTime.isBlank()) item.setWrapTime(endTime);
+                if (!reason.isBlank()) {
+                    String noteLine = "[Date changed " + current + " → " + newDate + " by " + me.getFullName() + ": " + reason + "]";
+                    item.setSceneNotes(item.getSceneNotes() == null || item.getSceneNotes().isBlank()
+                            ? noteLine : item.getSceneNotes().trim() + "\n" + noteLine);
+                }
+                shootScheduleRepo.save(item);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (item.getCompanyId() != null) {
+                    final String prevDt = effectiveOldDate;
+                    castingCompanyRepo.findById(item.getCompanyId()).ifPresent(company -> {
+                        try {
+                            String projTitle = item.getProject() != null && item.getProject().getProjectTitle() != null
+                                    ? item.getProject().getProjectTitle() : "Production Shoot";
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Shoot Date Modified: " + me.getFullName(),
+                                    me.getFullName() + " updated shoot date for \"" + projTitle + "\" from "
+                                            + prevDt + " to " + newDate
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Shoot schedule date updated to " + newDate + ".";
+            }
+            case "AUDITION" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Audition id is required.");
+                List<Long> artistIds = findAllArtistIdsForUser(me);
+                AuditionSchedule schedule = auditionRepo.findById(sourceId)
+                        .filter(s -> artistIds.contains(s.getArtistId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audition schedule not found for your account."));
+                LocalDate current = schedule.getAuditionDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past auditions cannot be modified.");
+                }
+                effectiveOldDate = current.toString();
+                schedule.setRescheduleRequestedDate(newDate);
+                schedule.setAuditionDate(newDate);
+                if (!startTime.isBlank()) {
+                    schedule.setAuditionTime(startTime);
+                    schedule.setRescheduleRequestedTime(startTime);
+                }
+                if (!reason.isBlank()) {
+                    schedule.setRescheduleReason(reason);
+                }
+                schedule.setStatus("RESCHEDULED");
+                schedule.setUpdatedAt(LocalDateTime.now());
+                AuditionSchedule saved = auditionRepo.save(schedule);
+                if (saved.getCompanyId() != null) {
+                    final String prevDt = effectiveOldDate;
+                    castingCompanyRepo.findById(saved.getCompanyId()).ifPresent(company -> {
+                        try {
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Audition Date Modified: " + me.getFullName(),
+                                    me.getFullName() + " rescheduled audition for "
+                                            + (saved.getRoleName() != null ? saved.getRoleName() : "audition")
+                                            + " from " + prevDt + " to " + newDate
+                                            + (!startTime.isBlank() ? " at " + startTime : "")
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Audition date updated to " + newDate + ".";
+            }
+            case "EVENT_BK" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Event booking id is required.");
+                EventProfessionalBooking b = eventBookingRepository.findByIdAndProfessional(sourceId, me)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event booking not found for your account."));
+                String st = b.getStatus() == null ? "" : b.getStatus().trim().toUpperCase(Locale.ROOT);
+                if (Set.of("CANCELLED", "REJECTED", "COMPLETED").contains(st)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot modify date for a " + st + " booking.");
+                }
+                LocalDate current = b.getEventDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past event bookings cannot be modified.");
+                }
+                effectiveOldDate = current.toString();
+                b.setEventDate(newDate);
+                if (!startTime.isBlank()) b.setStartTime(startTime);
+                if (!endTime.isBlank()) b.setEndTime(endTime);
+                String logLine = LocalDateTime.now().withNano(0) + " - Professional modified date "
+                        + current + " -> " + newDate + (reason.isBlank() ? "" : " (" + reason + ")");
+                b.setHistoryLog(b.getHistoryLog() == null || b.getHistoryLog().isBlank()
+                        ? logLine : b.getHistoryLog() + "\n" + logLine);
+                b.setUpdatedAt(LocalDateTime.now());
+                EventProfessionalBooking saved = eventBookingRepository.save(b);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (saved.getOrganizer() != null) {
+                    String evName = saved.getEvent() != null && saved.getEvent().getEventName() != null
+                            ? saved.getEvent().getEventName() : "Event";
+                    vendorNotificationRepository.save(new VendorNotification(
+                            saved.getOrganizer(),
+                            "Event Date Modified (" + saved.getBookingCode() + ")",
+                            me.getFullName() + " updated schedule date for \"" + evName + "\" from "
+                                    + effectiveOldDate + " to " + newDate
+                                    + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "PROF_BOOKING_RESCHEDULED",
+                            saved.getId()
+                    ));
+                }
+                message = "Event booking date updated to " + newDate + ".";
+            }
+            case "EVENT_SCH" -> {
+                if (eventScheduleRepo == null) {
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Event schedule repository unavailable.");
+                }
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Event schedule id is required.");
+                com.example.demo.model.EventScheduleItem s = eventScheduleRepo.findById(sourceId)
+                        .filter(item -> me.getId().equals(item.getAssignedProfessionalId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event call time not found for your account."));
+                LocalDate current = s.getScheduleDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past event call times cannot be modified.");
+                }
+                effectiveOldDate = current.toString();
+                s.setScheduleDate(newDate);
+                if (!startTime.isBlank()) s.setStartTime(startTime);
+                if (!endTime.isBlank()) s.setEndTime(endTime);
+                if (!reason.isBlank()) {
+                    String line = "[Date changed " + current + " → " + newDate + ": " + reason + "]";
+                    s.setDescription(s.getDescription() == null || s.getDescription().isBlank()
+                            ? line : s.getDescription().trim() + " " + line);
+                }
+                eventScheduleRepo.save(s);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (s.getOrganizer() != null) {
+                    String evName = s.getEvent() != null && s.getEvent().getEventName() != null
+                            ? s.getEvent().getEventName() : s.getTitle();
+                    vendorNotificationRepository.save(new VendorNotification(
+                            s.getOrganizer(),
+                            "Event Call Time Date Modified",
+                            me.getFullName() + " updated call time \"" + s.getTitle() + "\" for \"" + evName + "\" from "
+                                    + effectiveOldDate + " to " + newDate
+                                    + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "EVENT_SCHEDULE_RESCHEDULED",
+                            s.getId()
+                    ));
+                }
+                message = "Event call time date updated to " + newDate + ".";
+            }
+            case "MOVIE_OFFER" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Offer id is required.");
+                List<Long> artistIds = findAllArtistIdsForUser(me);
+                ActorOffer offer = actorOfferRepo.findById(sourceId)
+                        .filter(o -> artistIds.contains(o.getArtistId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie offer not found for your account."));
+                ArtistContract linked = artistContractRepo.findByOfferId(offer.getId()).orElse(null);
+                LocalDate baseOld = oldDate != null ? oldDate
+                        : (offer.getShootingStartDate() != null ? offer.getShootingStartDate() : today);
+                if (baseOld.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past shoot dates cannot be modified.");
+                }
+                effectiveOldDate = baseOld.toString();
+                CastingProject proj = offer.getProjectId() != null ? castingProjectRepo.findById(offer.getProjectId()).orElse(null) : null;
+                replaceShootingDateOnOfferAndContract(offer, linked, proj, baseOld, newDate);
+                actorOfferRepo.save(offer);
+                if (linked != null) artistContractRepo.save(linked);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (offer.getCompanyId() != null) {
+                    final String prevDt = effectiveOldDate;
+                    castingCompanyRepo.findById(offer.getCompanyId()).ifPresent(company -> {
+                        try {
+                            String projTitle = proj != null && proj.getProjectTitle() != null ? proj.getProjectTitle() : offer.getRoleName();
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Shoot Date Modified: " + me.getFullName(),
+                                    me.getFullName() + " updated shooting date for \"" + projTitle + "\" from "
+                                            + prevDt + " to " + newDate
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Movie shoot date updated to " + newDate + ".";
+            }
+            case "MOVIE_CONTRACT" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Contract id is required.");
+                List<Long> artistIds = findAllArtistIdsForUser(me);
+                ArtistContract contract = artistContractRepo.findById(sourceId)
+                        .filter(c -> artistIds.contains(c.getArtistId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie contract not found for your account."));
+                ActorOffer linkedOffer = contract.getOfferId() != null ? actorOfferRepo.findById(contract.getOfferId()).orElse(null) : null;
+                LocalDate baseOld = oldDate != null ? oldDate
+                        : (contract.getStartDate() != null ? contract.getStartDate() : today);
+                if (baseOld.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past shoot dates cannot be modified.");
+                }
+                effectiveOldDate = baseOld.toString();
+                CastingProject proj = contract.getProjectId() != null ? castingProjectRepo.findById(contract.getProjectId()).orElse(null) : null;
+                replaceShootingDateOnOfferAndContract(linkedOffer, contract, proj, baseOld, newDate);
+                artistContractRepo.save(contract);
+                if (linkedOffer != null) actorOfferRepo.save(linkedOffer);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (contract.getCompanyId() != null) {
+                    final String prevDt = effectiveOldDate;
+                    castingCompanyRepo.findById(contract.getCompanyId()).ifPresent(company -> {
+                        try {
+                            String projTitle = proj != null && proj.getProjectTitle() != null ? proj.getProjectTitle() : contract.getRoleName();
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Shoot Date Modified: " + me.getFullName(),
+                                    me.getFullName() + " updated shooting date for \"" + projTitle + "\" from "
+                                            + prevDt + " to " + newDate
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Movie shoot date updated to " + newDate + ".";
+            }
+            case "BRAND_CT" -> {
+                if (brandContractRepo == null) {
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Brand contract repository unavailable.");
+                }
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand contract id is required.");
+                com.talentplatform.brand.model.BrandProfessionalContract c = brandContractRepo.findById(sourceId)
+                        .filter(bc -> me.getId().equals(bc.getProfessionalUserId())
+                                || (me.getEmail() != null && me.getEmail().equalsIgnoreCase(bc.getProfessionalEmail())))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand contract not found for your account."));
+                LocalDate baseOld = oldDate != null ? oldDate
+                        : (c.getStartDate() != null ? c.getStartDate() : today);
+                if (baseOld.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past brand booking dates cannot be modified.");
+                }
+                effectiveOldDate = baseOld.toString();
+                List<LocalDate> currentDates = extractIsoDates(c.getEventDates());
+                if (!currentDates.isEmpty()) {
+                    Set<LocalDate> next = new TreeSet<>(currentDates);
+                    next.remove(baseOld);
+                    next.add(newDate);
+                    List<LocalDate> sorted = new ArrayList<>(next);
+                    c.setEventDates(sorted.stream().map(LocalDate::toString).collect(Collectors.joining(", ")));
+                    c.setStartDate(sorted.get(0));
+                    c.setEndDate(sorted.get(sorted.size() - 1));
+                } else if (c.getStartDate() != null && (c.getEndDate() == null || c.getEndDate().equals(c.getStartDate()))) {
+                    c.setStartDate(newDate);
+                    c.setEndDate(newDate);
+                } else if (c.getStartDate() != null) {
+                    LocalDate end = c.getEndDate() != null && !c.getEndDate().isBefore(c.getStartDate())
+                            ? c.getEndDate() : c.getStartDate();
+                    Set<LocalDate> next = new TreeSet<>(expandLocalDateRange(c.getStartDate(), end, 45));
+                    next.remove(baseOld);
+                    next.add(newDate);
+                    List<LocalDate> sorted = new ArrayList<>(next);
+                    c.setEventDates(sorted.stream().map(LocalDate::toString).collect(Collectors.joining(", ")));
+                    c.setStartDate(sorted.get(0));
+                    c.setEndDate(sorted.get(sorted.size() - 1));
+                } else {
+                    c.setStartDate(newDate);
+                    c.setEndDate(newDate);
+                }
+                brandContractRepo.save(c);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (brandNotificationRepo != null && c.getBrandId() != null) {
+                    com.talentplatform.brand.model.Notification bn = new com.talentplatform.brand.model.Notification();
+                    bn.setBrandId(c.getBrandId());
+                    bn.setType("SCHEDULE_DATE_CHANGED");
+                    bn.setMessage(me.getFullName() + " updated the schedule date for contract \""
+                            + (c.getTitle() != null ? c.getTitle() : c.getContractCode())
+                            + "\" from " + effectiveOldDate + " to " + newDate
+                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                    brandNotificationRepo.save(bn);
+                }
+                message = "Brand contract date updated to " + newDate + ".";
+            }
+            case "BRAND_DH", "BRAND_CP", "BRAND_HR", "BRAND_PITCH" -> {
+                if (oldDate == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current date is required.");
+                }
+                Long notifyBrandId = null;
+                UserAccount notifyBrandUser = null;
+                String itemLabel = fallbackLabel.isBlank() ? "Brand Collaboration" : fallbackLabel;
+                if ("BRAND_DH".equals(sourceType)) {
+                    if (directContractRepo == null || sourceId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Direct contract not found.");
+                    com.talentplatform.brand.model.DirectContract dc = directContractRepo.findById(sourceId)
+                            .filter(x -> me.getId().equals(x.getProfessionalId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Direct contract not found for your account."));
+                    notifyBrandId = dc.getBrandId();
+                } else if ("BRAND_CP".equals(sourceType)) {
+                    if (campaignParticipantRepo == null || sourceId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign booking not found.");
+                    com.example.demo.model.CampaignParticipant cp = campaignParticipantRepo.findById(sourceId)
+                            .filter(x -> x.getProfessional() != null && me.getId().equals(x.getProfessional().getId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign booking not found for your account."));
+                    notifyBrandUser = cp.getBrand();
+                    if (cp.getCampaign() != null && cp.getCampaign().getTitle() != null) itemLabel = cp.getCampaign().getTitle();
+                } else if ("BRAND_HR".equals(sourceType)) {
+                    if (sourceId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand invitation not found.");
+                    Optional<TalentProfile> tp = me.getEmail() != null ? talentRepo.findByAccountEmailIgnoreCase(me.getEmail().trim()) : Optional.empty();
+                    if (tp.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Talent profile not found.");
+                    HireRequest hr = hireRequestRepo.findById(sourceId)
+                            .filter(x -> tp.get().getId().equals(x.getTalentId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand hire booking not found for your account."));
+                    notifyBrandId = hr.getBrandId();
+                    if (hr.getCampaignTitle() != null && !hr.getCampaignTitle().isBlank()) itemLabel = hr.getCampaignTitle();
+                } else {
+                    if (brandCampaignPitchRepo == null || sourceId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign pitch not found.");
+                    com.talentplatform.brand.model.BrandCampaignPitch pitch = brandCampaignPitchRepo.findById(sourceId)
+                            .filter(x -> me.getId().equals(x.getApplicantUserId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign pitch booking not found for your account."));
+                    notifyBrandId = pitch.getBrandId();
+                    if (pitch.getCampaignTitle() != null && !pitch.getCampaignTitle().isBlank()) itemLabel = pitch.getCampaignTitle();
+                }
+                String movedLabel = "Booked (Brand Shoot): " + itemLabel
+                        + " (Rescheduled from " + oldDate + (reason.isBlank() ? "" : " — " + reason) + ")";
+                if (availabilitySyncService != null) {
+                    if (!newDate.equals(oldDate)) {
+                        availabilitySyncService.suppressSingleSourceOnDate(me, oldDate, sourceType + ":" + sourceId, reason);
+                    }
+                    availabilitySyncService.addExtraBookingNoteOnDate(me, newDate, movedLabel);
+                }
+                if (brandNotificationRepo != null && notifyBrandId != null) {
+                    com.talentplatform.brand.model.Notification bn = new com.talentplatform.brand.model.Notification();
+                    bn.setBrandId(notifyBrandId);
+                    bn.setType("SCHEDULE_DATE_CHANGED");
+                    bn.setMessage(me.getFullName() + " updated their personal schedule date for \"" + itemLabel
+                            + "\" from " + effectiveOldDate + " to " + newDate
+                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                    brandNotificationRepo.save(bn);
+                } else if (notifyBrandUser != null) {
+                    vendorNotificationRepository.save(new VendorNotification(
+                            notifyBrandUser,
+                            "Schedule Date Changed",
+                            me.getFullName() + " updated their schedule date for \"" + itemLabel
+                                    + "\" from " + effectiveOldDate + " to " + newDate
+                                    + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "SCHEDULE_DATE_CHANGED",
+                            sourceId
+                    ));
+                }
+                message = "Your brand booking date moved to " + newDate + " and the brand was notified.";
+            }
+            case "CAL_BLOCK" -> {
+                if (oldDate == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current blocked date is required.");
+                }
+                Optional<ProfessionalAvailability> existingOpt = availabilityRepository.findByUserAndAvailableDate(me, oldDate);
+                String existingNote = existingOpt.map(ProfessionalAvailability::getNote).orElse(fallbackLabel);
+                String finalNote = !reason.isBlank() ? reason : (existingNote == null || existingNote.isBlank() ? "Busy / Blocked" : existingNote);
+                if (availabilitySyncService != null) {
+                    if (!newDate.equals(oldDate)) {
+                        Map<String, Object> targetCheck = availabilitySyncService.checkAvailabilityOnDate(me, newDate);
+                        if (Boolean.TRUE.equals(targetCheck.get("booked"))) {
+                            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                    "Cannot move block onto " + newDate + " — you already have a booking: " + targetCheck.get("note"));
+                        }
+                        availabilitySyncService.deleteOrClearAvailability(me, oldDate);
+                    }
+                    availabilitySyncService.markManualAvailability(me, newDate, "BLOCKED", finalNote);
+                } else {
+                    if (!newDate.equals(oldDate)) existingOpt.ifPresent(availabilityRepository::delete);
+                    ProfessionalAvailability target = availabilityRepository.findByUserAndAvailableDate(me, newDate)
+                            .orElseGet(ProfessionalAvailability::new);
+                    target.setUser(me);
+                    target.setAvailableDate(newDate);
+                    target.setStatus("BLOCKED");
+                    target.setNote(finalNote);
+                    availabilityRepository.save(target);
+                    syncAvailabilityLabelFromCalendar(me);
+                }
+                message = "Calendar block moved to " + newDate + ".";
+            }
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported schedule item type: " + sourceType);
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("updated", updated);
+        resp.put("action", "MODIFY_DATE");
+        resp.put("sourceType", sourceType);
+        resp.put("sourceId", sourceId);
+        resp.put("oldDate", effectiveOldDate);
+        resp.put("newDate", newDate.toString());
+        resp.put("message", message);
+        return resp;
+    }
+
+    private Map<String, Object> cancelSingleScheduleItem(
+            UserAccount me,
+            LocalDate today,
+            String sourceType,
+            Long sourceId,
+            LocalDate oldDate,
+            String reason,
+            String fallbackLabel
+    ) {
+        String effectiveOldDate = oldDate != null ? oldDate.toString() : "";
+        String message;
+        switch (sourceType) {
+            case "SHOOT" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Shoot schedule id is required.");
+                Set<Long> myArtistIds = new HashSet<>(findAllArtistIdsForUser(me));
+                ProductionScheduleItem item = shootScheduleRepo.findById(sourceId)
+                        .filter(s -> s.getAssignedArtists() != null && s.getAssignedArtists().stream().anyMatch(a -> myArtistIds.contains(a.getId())))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shoot schedule not found for your account."));
+                LocalDate current = item.getScheduleDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past shoot schedules cannot be cancelled.");
+                }
+                effectiveOldDate = current.toString();
+                if (item.getAssignedArtists().size() > 1) {
+                    item.getAssignedArtists().removeIf(a -> myArtistIds.contains(a.getId()));
+                } else {
+                    item.setStatus("CANCELLED");
+                }
+                String noteLine = "[Cancelled attendance on " + current + " by " + me.getFullName()
+                        + (reason.isBlank() ? "" : ": " + reason) + "]";
+                item.setSceneNotes(item.getSceneNotes() == null || item.getSceneNotes().isBlank()
+                        ? noteLine : item.getSceneNotes().trim() + "\n" + noteLine);
+                shootScheduleRepo.save(item);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (item.getCompanyId() != null) {
+                    final String dt = effectiveOldDate;
+                    castingCompanyRepo.findById(item.getCompanyId()).ifPresent(company -> {
+                        try {
+                            String projTitle = item.getProject() != null && item.getProject().getProjectTitle() != null
+                                    ? item.getProject().getProjectTitle() : "Production Shoot";
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Shoot Cancelled: " + me.getFullName(),
+                                    me.getFullName() + " cancelled their shoot slot for \"" + projTitle + "\" on " + dt
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Shoot removed from " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "AUDITION" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Audition id is required.");
+                List<Long> artistIds = findAllArtistIdsForUser(me);
+                AuditionSchedule schedule = auditionRepo.findById(sourceId)
+                        .filter(s -> artistIds.contains(s.getArtistId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Audition schedule not found for your account."));
+                LocalDate current = schedule.getAuditionDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past auditions cannot be cancelled.");
+                }
+                effectiveOldDate = current.toString();
+                schedule.setStatus("CANCELLED");
+                if (!reason.isBlank()) schedule.setRescheduleReason(reason);
+                schedule.setUpdatedAt(LocalDateTime.now());
+                AuditionSchedule saved = auditionRepo.save(schedule);
+                if (saved.getCompanyId() != null) {
+                    final String dt = effectiveOldDate;
+                    castingCompanyRepo.findById(saved.getCompanyId()).ifPresent(company -> {
+                        try {
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Audition Cancelled: " + me.getFullName(),
+                                    me.getFullName() + " cancelled audition for "
+                                            + (saved.getRoleName() != null ? saved.getRoleName() : "audition")
+                                            + " on " + dt + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Audition cancelled on " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "EVENT_BK" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Event booking id is required.");
+                EventProfessionalBooking b = eventBookingRepository.findByIdAndProfessional(sourceId, me)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event booking not found for your account."));
+                LocalDate current = b.getEventDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past event bookings cannot be cancelled.");
+                }
+                effectiveOldDate = current.toString();
+                b.setStatus("CANCELLED");
+                String logLine = LocalDateTime.now().withNano(0) + " - Professional cancelled event on " + current
+                        + (reason.isBlank() ? "" : " (" + reason + ")");
+                b.setHistoryLog(b.getHistoryLog() == null || b.getHistoryLog().isBlank()
+                        ? logLine : b.getHistoryLog() + "\n" + logLine);
+                b.setUpdatedAt(LocalDateTime.now());
+                EventProfessionalBooking saved = eventBookingRepository.save(b);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (saved.getOrganizer() != null) {
+                    String evName = saved.getEvent() != null && saved.getEvent().getEventName() != null
+                            ? saved.getEvent().getEventName() : "Event";
+                    vendorNotificationRepository.save(new VendorNotification(
+                            saved.getOrganizer(),
+                            "Event Booking Cancelled (" + saved.getBookingCode() + ")",
+                            me.getFullName() + " cancelled event \"" + evName + "\" on " + effectiveOldDate
+                                    + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "PROF_BOOKING_CANCELLED",
+                            saved.getId()
+                    ));
+                }
+                message = "Event booking cancelled on " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "EVENT_SCH" -> {
+                if (eventScheduleRepo == null || sourceId == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Event schedule id is required.");
+                }
+                com.example.demo.model.EventScheduleItem s = eventScheduleRepo.findById(sourceId)
+                        .filter(item -> me.getId().equals(item.getAssignedProfessionalId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event call time not found for your account."));
+                LocalDate current = s.getScheduleDate();
+                if (current == null || current.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past event call times cannot be cancelled.");
+                }
+                effectiveOldDate = current.toString();
+                s.setStatus("CANCELLED");
+                if (!reason.isBlank()) {
+                    String line = "[Cancelled on " + current + ": " + reason + "]";
+                    s.setDescription(s.getDescription() == null || s.getDescription().isBlank()
+                            ? line : s.getDescription().trim() + " " + line);
+                }
+                eventScheduleRepo.save(s);
+                if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                if (s.getOrganizer() != null) {
+                    vendorNotificationRepository.save(new VendorNotification(
+                            s.getOrganizer(),
+                            "Event Call Time Cancelled",
+                            me.getFullName() + " cancelled call time \"" + s.getTitle() + "\" on " + effectiveOldDate
+                                    + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "EVENT_SCHEDULE_CANCELLED",
+                            s.getId()
+                    ));
+                }
+                message = "Event call time cancelled on " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "MOVIE_OFFER", "MOVIE_CONTRACT" -> {
+                if (sourceId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Movie booking id is required.");
+                List<Long> artistIds = findAllArtistIdsForUser(me);
+                ActorOffer offer;
+                ArtistContract contract;
+                if ("MOVIE_OFFER".equals(sourceType)) {
+                    offer = actorOfferRepo.findById(sourceId)
+                            .filter(o -> artistIds.contains(o.getArtistId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie offer not found for your account."));
+                    contract = artistContractRepo.findByOfferId(offer.getId()).orElse(null);
+                } else {
+                    contract = artistContractRepo.findById(sourceId)
+                            .filter(c -> artistIds.contains(c.getArtistId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie contract not found for your account."));
+                    offer = contract.getOfferId() != null ? actorOfferRepo.findById(contract.getOfferId()).orElse(null) : null;
+                }
+                LocalDate targetDt = oldDate != null ? oldDate
+                        : (offer != null && offer.getShootingStartDate() != null ? offer.getShootingStartDate()
+                            : (contract != null && contract.getStartDate() != null ? contract.getStartDate() : today));
+                if (targetDt.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past shoot dates cannot be cancelled.");
+                }
+                effectiveOldDate = targetDt.toString();
+                CastingProject proj = (offer != null && offer.getProjectId() != null)
+                        ? castingProjectRepo.findById(offer.getProjectId()).orElse(null)
+                        : (contract != null && contract.getProjectId() != null ? castingProjectRepo.findById(contract.getProjectId()).orElse(null) : null);
+                boolean removedFromList = removeDateFromOfferAndContract(offer, contract, proj, targetDt);
+                if (offer != null) actorOfferRepo.save(offer);
+                if (contract != null) artistContractRepo.save(contract);
+                if (!removedFromList && availabilitySyncService != null) {
+                    availabilitySyncService.suppressSingleSourceOnDate(me, targetDt, sourceType + ":" + sourceId, reason);
+                } else if (availabilitySyncService != null) {
+                    availabilitySyncService.syncForUser(me);
+                }
+                Long compId = offer != null ? offer.getCompanyId() : (contract != null ? contract.getCompanyId() : null);
+                if (compId != null) {
+                    final String dt = effectiveOldDate;
+                    castingCompanyRepo.findById(compId).ifPresent(company -> {
+                        try {
+                            String projTitle = proj != null && proj.getProjectTitle() != null ? proj.getProjectTitle() : "Movie Shoot";
+                            notificationService.notifyCompany(company.getId(), company.getCompanyEmail(),
+                                    "Shoot Date Cancelled: " + me.getFullName(),
+                                    me.getFullName() + " cancelled their shoot slot for \"" + projTitle + "\" on " + dt
+                                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                        } catch (Exception ignored) {}
+                    });
+                }
+                message = "Movie shoot removed from " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "BRAND_CT" -> {
+                if (brandContractRepo == null || sourceId == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand contract id is required.");
+                }
+                com.talentplatform.brand.model.BrandProfessionalContract c = brandContractRepo.findById(sourceId)
+                        .filter(bc -> me.getId().equals(bc.getProfessionalUserId())
+                                || (me.getEmail() != null && me.getEmail().equalsIgnoreCase(bc.getProfessionalEmail())))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand contract not found for your account."));
+                LocalDate targetDt = oldDate != null ? oldDate : (c.getStartDate() != null ? c.getStartDate() : today);
+                if (targetDt.isBefore(today)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past brand dates cannot be cancelled.");
+                }
+                effectiveOldDate = targetDt.toString();
+                Set<LocalDate> currentDates = new TreeSet<>(extractIsoDates(c.getEventDates()));
+                if (currentDates.isEmpty() && c.getStartDate() != null) {
+                    LocalDate end = c.getEndDate() != null && !c.getEndDate().isBefore(c.getStartDate())
+                            ? c.getEndDate() : c.getStartDate();
+                    currentDates.addAll(expandLocalDateRange(c.getStartDate(), end, 45));
+                }
+                if (currentDates.size() >= 2 && currentDates.remove(targetDt)) {
+                    List<LocalDate> sorted = new ArrayList<>(currentDates);
+                    c.setEventDates(sorted.stream().map(LocalDate::toString).collect(Collectors.joining(", ")));
+                    c.setStartDate(sorted.get(0));
+                    c.setEndDate(sorted.get(sorted.size() - 1));
+                    brandContractRepo.save(c);
+                    if (availabilitySyncService != null) availabilitySyncService.syncForUser(me);
+                } else if (availabilitySyncService != null) {
+                    availabilitySyncService.suppressSingleSourceOnDate(me, targetDt, "BRAND_CT:" + sourceId, reason);
+                }
+                if (brandNotificationRepo != null && c.getBrandId() != null) {
+                    com.talentplatform.brand.model.Notification bn = new com.talentplatform.brand.model.Notification();
+                    bn.setBrandId(c.getBrandId());
+                    bn.setType("SCHEDULE_DATE_CANCELLED");
+                    bn.setMessage(me.getFullName() + " cancelled their schedule date on " + effectiveOldDate
+                            + " for contract \"" + (c.getTitle() != null ? c.getTitle() : c.getContractCode()) + "\""
+                            + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                    brandNotificationRepo.save(bn);
+                }
+                message = "Brand booking removed from " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "BRAND_DH", "BRAND_CP", "BRAND_HR", "BRAND_PITCH" -> {
+                if (oldDate == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current date is required.");
+                Long notifyBrandId = null;
+                UserAccount notifyBrandUser = null;
+                String itemLabel = fallbackLabel.isBlank() ? "Brand Collaboration" : fallbackLabel;
+                if ("BRAND_DH".equals(sourceType) && directContractRepo != null && sourceId != null) {
+                    notifyBrandId = directContractRepo.findById(sourceId)
+                            .filter(x -> me.getId().equals(x.getProfessionalId()))
+                            .map(com.talentplatform.brand.model.DirectContract::getBrandId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Direct contract not found for your account."));
+                } else if ("BRAND_CP".equals(sourceType) && campaignParticipantRepo != null && sourceId != null) {
+                    com.example.demo.model.CampaignParticipant cp = campaignParticipantRepo.findById(sourceId)
+                            .filter(x -> x.getProfessional() != null && me.getId().equals(x.getProfessional().getId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign booking not found for your account."));
+                    notifyBrandUser = cp.getBrand();
+                    if (cp.getCampaign() != null && cp.getCampaign().getTitle() != null) itemLabel = cp.getCampaign().getTitle();
+                } else if ("BRAND_HR".equals(sourceType) && sourceId != null) {
+                    Optional<TalentProfile> tp = me.getEmail() != null ? talentRepo.findByAccountEmailIgnoreCase(me.getEmail().trim()) : Optional.empty();
+                    if (tp.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Talent profile not found.");
+                    HireRequest hr = hireRequestRepo.findById(sourceId)
+                            .filter(x -> tp.get().getId().equals(x.getTalentId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand hire booking not found for your account."));
+                    notifyBrandId = hr.getBrandId();
+                    if (hr.getCampaignTitle() != null && !hr.getCampaignTitle().isBlank()) itemLabel = hr.getCampaignTitle();
+                } else if ("BRAND_PITCH".equals(sourceType) && brandCampaignPitchRepo != null && sourceId != null) {
+                    com.talentplatform.brand.model.BrandCampaignPitch pitch = brandCampaignPitchRepo.findById(sourceId)
+                            .filter(x -> me.getId().equals(x.getApplicantUserId()))
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Campaign pitch booking not found for your account."));
+                    notifyBrandId = pitch.getBrandId();
+                    if (pitch.getCampaignTitle() != null && !pitch.getCampaignTitle().isBlank()) itemLabel = pitch.getCampaignTitle();
+                } else {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand booking not found.");
+                }
+                if (availabilitySyncService != null) {
+                    availabilitySyncService.suppressSingleSourceOnDate(me, oldDate, sourceType + ":" + sourceId, reason);
+                }
+                if (brandNotificationRepo != null && notifyBrandId != null) {
+                    com.talentplatform.brand.model.Notification bn = new com.talentplatform.brand.model.Notification();
+                    bn.setBrandId(notifyBrandId);
+                    bn.setType("SCHEDULE_DATE_CANCELLED");
+                    bn.setMessage(me.getFullName() + " cancelled their personal schedule slot for \"" + itemLabel
+                            + "\" on " + effectiveOldDate + (reason.isBlank() ? "." : " (Reason: " + reason + ")."));
+                    brandNotificationRepo.save(bn);
+                } else if (notifyBrandUser != null) {
+                    vendorNotificationRepository.save(new VendorNotification(
+                            notifyBrandUser,
+                            "Schedule Slot Cancelled",
+                            me.getFullName() + " cancelled their schedule slot for \"" + itemLabel
+                                    + "\" on " + effectiveOldDate + (reason.isBlank() ? "." : " (Reason: " + reason + ")."),
+                            "SCHEDULE_DATE_CANCELLED",
+                            sourceId
+                    ));
+                }
+                message = "Brand booking removed from " + effectiveOldDate + ". Other programs on that date remain unchanged.";
+            }
+            case "CAL_BLOCK" -> {
+                if (oldDate == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current blocked date is required.");
+                if (availabilitySyncService != null) {
+                    availabilitySyncService.deleteOrClearAvailability(me, oldDate);
+                } else {
+                    availabilityRepository.findByUserAndAvailableDate(me, oldDate).ifPresent(availabilityRepository::delete);
+                    syncAvailabilityLabelFromCalendar(me);
+                }
+                message = "Calendar block removed from " + effectiveOldDate + ".";
+            }
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported schedule item type: " + sourceType);
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("updated", true);
+        resp.put("action", "CANCEL");
+        resp.put("sourceType", sourceType);
+        resp.put("sourceId", sourceId);
+        resp.put("oldDate", effectiveOldDate);
+        resp.put("newDate", "");
+        resp.put("message", message);
+        return resp;
+    }
+
+    private boolean removeDateFromOfferAndContract(ActorOffer offer, ArtistContract contract, CastingProject project, LocalDate removeDt) {
+        Set<LocalDate> dates = new TreeSet<>();
+        if (offer != null && offer.getSelectedShootingDates() != null && !offer.getSelectedShootingDates().isBlank()) {
+            dates.addAll(extractIsoDates(offer.getSelectedShootingDates()));
+        } else if (contract != null && contract.getSelectedShootingDates() != null && !contract.getSelectedShootingDates().isBlank()) {
+            dates.addAll(extractIsoDates(contract.getSelectedShootingDates()));
+        } else {
+            LocalDate start = offer != null ? offer.getShootingStartDate() : null;
+            LocalDate end = offer != null ? offer.getShootingEndDate() : null;
+            if (start == null && contract != null) { start = contract.getStartDate(); end = contract.getEndDate(); }
+            if (start == null && project != null) { start = project.getShootingStartDate(); end = project.getShootingEndDate(); }
+            if (start != null) dates.addAll(expandLocalDateRange(start, end, 60));
+        }
+        if (dates.size() < 2 || !dates.remove(removeDt)) {
+            return false;
+        }
+        List<LocalDate> sorted = new ArrayList<>(dates);
+        String joined = sorted.stream().map(LocalDate::toString).collect(Collectors.joining(", "));
+        if (offer != null) {
+            offer.setSelectedShootingDates(joined);
+            offer.setShootingDates(joined);
+            offer.setShootingStartDate(sorted.get(0));
+            offer.setShootingEndDate(sorted.get(sorted.size() - 1));
+            offer.setUpdatedAt(LocalDateTime.now());
+        }
+        if (contract != null) {
+            contract.setSelectedShootingDates(joined);
+            contract.setShootingDates(joined);
+            contract.setStartDate(sorted.get(0));
+            contract.setEndDate(sorted.get(sorted.size() - 1));
+        }
+        return true;
+    }
+
+    private static String pickSourceKeyToken(String rawKeys, String preferredCategory) {
+        if (rawKeys == null || rawKeys.isBlank()) return null;
+        String[] tokens = rawKeys.split("\\|");
+        for (String t : tokens) {
+            String trimmed = t.trim();
+            if (trimmed.isEmpty()) continue;
+            String up = trimmed.toUpperCase(Locale.ROOT);
+            if ("MOVIE".equals(preferredCategory) && (up.startsWith("SHOOT:") || up.startsWith("MOVIE_OFFER:") || up.startsWith("MOVIE_CONTRACT:"))) {
+                return trimmed;
+            }
+            if ("EVENT".equals(preferredCategory) && (up.startsWith("EVENT_BK:") || up.startsWith("EVENT_SCH:"))) {
+                return trimmed;
+            }
+            if ("BRAND".equals(preferredCategory) && up.startsWith("BRAND_")) {
+                return trimmed;
+            }
+        }
+        return tokens[0].trim();
+    }
+
+    private void replaceShootingDateOnOfferAndContract(ActorOffer offer, ArtistContract contract, CastingProject project,
+                                                       LocalDate oldDate, LocalDate newDate) {
+        Set<LocalDate> dates = new TreeSet<>();
+        if (offer != null && offer.getSelectedShootingDates() != null && !offer.getSelectedShootingDates().isBlank()) {
+            dates.addAll(extractIsoDates(offer.getSelectedShootingDates()));
+        } else if (contract != null && contract.getSelectedShootingDates() != null && !contract.getSelectedShootingDates().isBlank()) {
+            dates.addAll(extractIsoDates(contract.getSelectedShootingDates()));
+        } else {
+            LocalDate start = offer != null ? offer.getShootingStartDate() : null;
+            LocalDate end = offer != null ? offer.getShootingEndDate() : null;
+            if (start == null && contract != null) { start = contract.getStartDate(); end = contract.getEndDate(); }
+            if (start == null && project != null) { start = project.getShootingStartDate(); end = project.getShootingEndDate(); }
+            if (start != null) dates.addAll(expandLocalDateRange(start, end, 60));
+        }
+        dates.remove(oldDate);
+        dates.add(newDate);
+        List<LocalDate> sorted = new ArrayList<>(dates);
+        String joined = sorted.stream().map(LocalDate::toString).collect(Collectors.joining(", "));
+        LocalDate min = sorted.get(0);
+        LocalDate max = sorted.get(sorted.size() - 1);
+        if (offer != null) {
+            offer.setSelectedShootingDates(joined);
+            offer.setShootingDates(joined);
+            offer.setShootingStartDate(min);
+            offer.setShootingEndDate(max);
+            offer.setUpdatedAt(LocalDateTime.now());
+        }
+        if (contract != null) {
+            contract.setSelectedShootingDates(joined);
+            contract.setShootingDates(joined);
+            contract.setStartDate(min);
+            contract.setEndDate(max);
+        }
+    }
+
+    private static List<LocalDate> extractIsoDates(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+        List<LocalDate> out = new ArrayList<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{4}-\\d{2}-\\d{2})").matcher(raw);
+        while (m.find()) {
+            try { out.add(LocalDate.parse(m.group(1))); } catch (Exception ignored) {}
+        }
+        return out.stream().distinct().sorted().toList();
+    }
+
+    private static List<LocalDate> expandLocalDateRange(LocalDate start, LocalDate end, int maxDays) {
+        if (start == null) return List.of();
+        LocalDate effEnd = (end == null || end.isBefore(start)) ? start : end;
+        List<LocalDate> list = new ArrayList<>();
+        LocalDate cursor = start;
+        int guard = 0;
+        while (!cursor.isAfter(effEnd) && guard < maxDays) {
+            list.add(cursor);
+            cursor = cursor.plusDays(1);
+            guard++;
+        }
+        return list;
     }
 
     private void syncAvailabilityLabelFromCalendar(UserAccount me) {
@@ -2351,29 +3254,28 @@ public class ProfessionalWorkspaceController {
                     || body.containsKey("creatorGstin") || body.containsKey("gstAmount")
                     || body.containsKey("finalTotalAmount") || body.containsKey("finalPayableAmount") || body.containsKey("totalPayable");
             boolean hasAddrFields = !fullFormattedAddress.isBlank() || pinCode != null || contactNumber != null;
-            if (hasGstFields || hasAddrFields || saved.isContractRequired()) {
+            if (hasGstFields || hasAddrFields || saved.getContractId() == null || saved.isContractRequired()) {
                 try {
                     tools.jackson.databind.ObjectMapper jm = new tools.jackson.databind.ObjectMapper();
                     Map<String, Object> wfMap = (saved.getWorkflowStateJson() != null && !saved.getWorkflowStateJson().isBlank())
                             ? jm.readValue(saved.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
                             : new LinkedHashMap<>();
-                    if (saved.isContractRequired()) {
-                        if (saved.getContractId() == null && brandContractService != null) {
-                            try {
-                                Long autoCtrId = brandContractService.ensureContractForAcceptedInvitation(saved);
-                                if (autoCtrId != null) {
-                                    saved.setContractId(autoCtrId);
-                                    wfMap.put("contractId", autoCtrId);
-                                    wfMap.put("contractStatus", "PENDING_SIGNATURE");
-                                    wfMap.put("contractSigned", false);
-                                }
-                            } catch (Exception ignored) {}
-                        }
-                        String existingCtrSt = wfMap.get("contractStatus") != null ? String.valueOf(wfMap.get("contractStatus")).trim().toUpperCase(Locale.ROOT) : "";
-                        if (existingCtrSt.isEmpty() && !Boolean.TRUE.equals(wfMap.get("contractSigned"))) {
-                            wfMap.put("contractStatus", "AWAITING_BRAND_CONTRACT");
-                            wfMap.put("contractSigned", false);
-                        }
+                    if (saved.getContractId() == null && brandContractService != null) {
+                        try {
+                            Long autoCtrId = brandContractService.ensureContractForAcceptedInvitation(saved);
+                            if (autoCtrId != null) {
+                                saved.setContractId(autoCtrId);
+                                saved.setContractRequired(true);
+                                wfMap.put("contractId", autoCtrId);
+                                wfMap.put("contractStatus", "PENDING_SIGNATURE");
+                                wfMap.put("contractSigned", false);
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    String existingCtrSt = wfMap.get("contractStatus") != null ? String.valueOf(wfMap.get("contractStatus")).trim().toUpperCase(Locale.ROOT) : "";
+                    if (existingCtrSt.isEmpty() && !Boolean.TRUE.equals(wfMap.get("contractSigned"))) {
+                        wfMap.put("contractStatus", "AWAITING_BRAND_CONTRACT");
+                        wfMap.put("contractSigned", false);
                     }
                     Object rawGst = body.containsKey("creatorGstApplicable") ? body.get("creatorGstApplicable") : body.get("creatorGstRegistered");
                     if (rawGst != null) {

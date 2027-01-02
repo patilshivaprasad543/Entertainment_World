@@ -73,6 +73,24 @@
             }
             .ewop-card.ewop-compact{
                 grid-template-columns:1fr;
+                grid-template-rows:auto 1fr;
+                height:100%;
+            }
+            .ewop-card.ewop-compact .ewop-media{
+                min-height:170px;
+                max-height:195px;
+                height:auto;
+                aspect-ratio:16/9;
+            }
+            .ewop-card.ewop-compact .ewop-content{
+                padding:15px 16px;
+                gap:12px;
+            }
+            .ewop-card.ewop-compact .ewop-hero-discount{
+                font-size:20px;
+            }
+            .ewop-card.ewop-compact .ewop-title{
+                font-size:16.5px;
             }
             .ewop-media{
                 position:relative;
@@ -367,6 +385,7 @@
         const o = offer || {};
         const mode = opts.mode || 'pro'; // 'brand' | 'pro' | 'preview'
         const isPreview = mode === 'preview';
+        const isCompact = isPreview || opts.layout === 'grid';
         const brandName = o.brandName || 'Brand Partner';
         const initials = brandName.trim().slice(0, 2).toUpperCase() || 'BR';
         const typeLabel = o.offerCategoryLabel || o.offerTypeLabel || TYPE_LABELS[o.offerType] || o.offerType || 'Special Offer';
@@ -481,7 +500,7 @@
             : '';
 
         return `
-            <article class="ewop-card${isPreview ? ' ewop-compact' : ''}" ${o.id ? `data-ewop-id="${esc(o.id)}"` : ''} ${opts.cardAttr || ''}>
+            <article class="ewop-card${isCompact ? ' ewop-compact' : ''}" ${o.id ? `data-ewop-id="${esc(o.id)}"` : ''} ${opts.cardAttr || ''}>
                 ${mediaHtml}
                 <div class="ewop-content">
                     <div style="display:flex;flex-direction:column;gap:10px">

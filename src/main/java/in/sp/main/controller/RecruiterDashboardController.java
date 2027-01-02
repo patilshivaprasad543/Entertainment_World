@@ -95,6 +95,9 @@ public class RecruiterDashboardController {
     private com.example.demo.repository.FaceRequestRepository faceRequestRepo;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.demo.repository.AuditionInviteRepository frInviteRepo;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -764,6 +767,9 @@ public class RecruiterDashboardController {
         notificationService.notifyCompany(saved.getId(), saved.getCompanyEmail(),
                 "Movie / Reel Published to Profile",
                 "'" + cleanTitle + "' (" + entry.get("category") + ") is now live on your studio profile across all dashboards.");
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyMovieReleaseToUsers(saved.getCompanyName(), cleanTitle, cleanCategory, saved.getId());
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "'" + cleanTitle + "' added to your Studio Profile!",

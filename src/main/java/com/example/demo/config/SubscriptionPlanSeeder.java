@@ -129,11 +129,11 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
                 new PlanSeed(UserRole.USER, "FREE", "Audience Free", 0, 0, 1,
                         "Movie Promotions & Trailers|Brand Promotions|Wishlist & Following|Profile & Notifications"),
                 new PlanSeed(UserRole.USER, "STANDARD", "Audience Standard", 99, 10, 1,
-                        "Full Movies & Streaming Access|10 In-App Movie Downloads|Event Pass Bookings|Movie & Brand Promotions|Wishlist & Following"),
+                        "Full Movies & Streaming Access|10 In-App Movie Downloads|Event Enquiries & Discovery|Movie & Brand Promotions|Wishlist & Following"),
                 new PlanSeed(UserRole.USER, "PREMIUM", "Audience Premium", 199, 25, 1,
                         "4K Ultra HD Streaming|25 In-App Movie Downloads|Early Premiere Access|Exclusive Brand Deals & Offers|Priority Event Reminders"),
-                new PlanSeed(UserRole.USER, "VIP", "Audience VIP Pro", 399, -1, 1,
-                        "Unlimited In-App Movie Downloads|4K Dolby Streaming|VIP Event Pass Priority|All Brand & Movie Promotions|Dedicated Support")
+                new PlanSeed(UserRole.USER, "PRO", "VIP Pro", 399, -1, 1,
+                        "All Premium Features|4K Ultra HD Streaming|200 In-App Downloads|Exclusive Premiere Invites|Priority Support")
         );
 
         java.util.Map<String, String> legacyPlanNameMigrations = java.util.Map.ofEntries(
@@ -186,6 +186,14 @@ public class SubscriptionPlanSeeder implements CommandLineRunner {
                 }
             }
         }
+        // Hide/deactivate legacy duplicate "Audience VIP Pro" (tier=VIP) plan for USER so only PRO ("VIP Pro") appears
+        planRepository.findByDashboardRoleAndTier(UserRole.USER, "VIP").ifPresent(dup -> {
+            if (dup.isVisible() || dup.isActive()) {
+                dup.setVisible(false);
+                dup.setActive(false);
+                planRepository.save(dup);
+            }
+        });
         seedBrandAdsPlans();
     }
 

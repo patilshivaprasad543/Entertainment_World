@@ -7,23 +7,23 @@
    ========================================================================== */
 
 :root {
-    --ink: #060d1f;
-    --mut: #24324a;
-    --acc: #3b82f6;
-    --deep: #172554;
-    --glass: rgb(255 255 255 / .78);
-    --line: rgb(37 99 235 / .18);
-    --glow: rgb(37 99 235 / .3);
+    --ink: #4a2c2a;
+    --mut: #6b4440;
+    --acc: #b91c1c;
+    --deep: #8b1a1a;
+    --glass: rgba(255, 253, 249, 0.94);
+    --line: rgba(139, 26, 26, 0.18);
+    --glow: rgba(185, 28, 28, 0.24);
     --ok: #065f46;
     --bad: #991b1b;
-    --accent: #3b82f6;
-    --accent-hover: #1d4ed8;
-    --accent-glow: rgb(37 99 235 / .3);
-    --bg-primary: #f0f6ff;
-    --bg-card: rgb(255 255 255 / .78);
-    --border-subtle: rgb(37 99 235 / .18);
-    --text-primary: #060d1f;
-    --text-muted: #24324a;
+    --accent: #b91c1c;
+    --accent-hover: #8b1a1a;
+    --accent-glow: rgba(185, 28, 28, 0.24);
+    --bg-primary: #fdf3e7;
+    --bg-card: rgba(255, 253, 249, 0.94);
+    --border-subtle: rgba(139, 26, 26, 0.18);
+    --text-primary: #4a2c2a;
+    --text-muted: #6b4440;
 }
 
 html {
@@ -42,7 +42,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
     min-height: 100vh;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: linear-gradient(135deg, #ffffff, #eff6ff 55%, #dbeafe) fixed, #f0f6ff !important;
+    background: linear-gradient(135deg, #fffdf9, #fdf3e7 55%, #f9ebe0) fixed, #fdf3e7 !important;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -75,7 +75,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
 .a2 {
     right: -16%;
     bottom: -22%;
-    background: radial-gradient(circle, #bae6fd, transparent 65%);
+    background: radial-gradient(circle, rgba(244, 198, 168, 0.55), transparent 65%);
     animation-delay: -6s;
 }
 
@@ -110,7 +110,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] {
     right: 0;
     bottom: 0;
     height: 40%;
-    background: radial-gradient(ellipse at 50% 100%, rgb(59 130 246 / .18), rgb(251 191 36 / .12) 45%, transparent 72%);
+    background: radial-gradient(ellipse at 50% 100%, rgba(185, 28, 28, 0.14), rgba(212, 162, 89, 0.14) 45%, transparent 72%);
     animation: pulse 4s ease-in-out infinite alternate;
 }
 
@@ -158,7 +158,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-navbar {
     background: rgb(255 255 255 / .82) !important;
     backdrop-filter: blur(8px) saturate(130%) !important;
     border-bottom: 1px solid var(--line) !important;
-    box-shadow: 0 10px 30px -18px rgb(30 58 138 / .28) !important;
+    box-shadow: 0 10px 30px -18px rgba(94, 11, 11, 0.22) !important;
     color: var(--ink) !important;
 }
 
@@ -220,7 +220,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links a:hover,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-nav-links button:hover {
     background: rgb(255 255 255 / .85) !important;
     color: var(--deep) !important;
-    box-shadow: 0 0 14px rgb(37 99 235 / .18) !important;
+    box-shadow: 0 0 14px rgba(185, 28, 28, 0.18) !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-user-chip {
@@ -235,11 +235,11 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-btn-signout {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    background: linear-gradient(110deg, #b91c1c, #8b1a1a) !important;
     color: #fff !important;
     border: none !important;
     border-radius: 99px !important;
-    box-shadow: 0 0 14px var(--glow) !important;
+    box-shadow: 0 6px 16px var(--glow) !important;
 }
 
 /* Glass Cards (StreamNest .card) */
@@ -254,7 +254,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .ew-modal-card {
     border: 1px solid var(--line) !important;
     border-radius: 20px !important;
     backdrop-filter: blur(4px) saturate(130%) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 14px 34px -22px rgb(30 58 138 / .35) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 34px -22px rgba(94, 11, 11, 0.22) !important;
     transition: box-shadow .3s ease, transform .2s ease !important;
 }
 
@@ -275,9 +275,9 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar-brand h2 {
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .brand-badge {
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    background: linear-gradient(110deg, #b91c1c, #8b1a1a) !important;
     color: #fff !important;
-    box-shadow: 0 0 14px var(--glow) !important;
+    box-shadow: 0 6px 14px var(--glow) !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .nav-group-toggle {
@@ -304,14 +304,14 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item-label {
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item:hover {
-    background: rgb(255 255 255 / .65) !important;
-    color: var(--deep) !important;
+    background: #fee2e2 !important;
+    color: #8b1a1a !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .sidebar .nav-item.active {
     color: #fff !important;
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
-    box-shadow: 0 0 18px var(--glow) !important;
+    background: #b91c1c !important;
+    box-shadow: none !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .badge-count {
@@ -363,7 +363,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-module-logo {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a);
+    background: linear-gradient(110deg, #b91c1c, #8b1a1a);
     box-shadow: 0 0 18px var(--glow);
 }
 
@@ -390,7 +390,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1 {
     letter-spacing: -.03em !important;
     padding-bottom: 10px;
     margin-top: 4px !important;
-    background: linear-gradient(100deg, #060d1f 5%, #1e3a8a 60%, #b45309 100%);
+    background: linear-gradient(100deg, #5e0b0b 5%, #8b1a1a 60%, #b45309 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent !important;
@@ -404,7 +404,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     width: 62%;
     height: 4px;
     border-radius: 99px;
-    background: linear-gradient(90deg, #2563eb, #f59e0b);
+    background: linear-gradient(90deg, #b91c1c, #d4a259);
 }
 
 /* StreamNest Hero & Promo Classes */
@@ -414,7 +414,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     font: 800 clamp(44px, 7vw, 84px)/1.05 'Unbounded', 'Inter', sans-serif;
     letter-spacing: -.03em;
     padding-bottom: 12px;
-    background: linear-gradient(100deg, #1e3a8a 5%, #2563eb 55%, #f59e0b 100%);
+    background: linear-gradient(100deg, #5e0b0b 5%, #b91c1c 55%, #d4a259 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -428,7 +428,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     width: 62%;
     height: 5px;
     border-radius: 99px;
-    background: linear-gradient(90deg, #2563eb, #f59e0b);
+    background: linear-gradient(90deg, #b91c1c, #d4a259);
 }
 
 .stub {
@@ -439,7 +439,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     font-weight: 700;
     font-size: 13px;
     color: #fff;
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a);
+    background: linear-gradient(110deg, #b91c1c, #8b1a1a);
     -webkit-mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right/51% 100% no-repeat;
     mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right/51% 100% no-repeat;
 }
@@ -454,7 +454,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     padding: 14px 20px;
     border-radius: 20px;
     color: #fff;
-    background: linear-gradient(110deg, #1e3a8a, #1d4ed8, #1e3a8a, #1d4ed8, #1e3a8a) 0 0/250% 100%;
+    background: linear-gradient(110deg, #5e0b0b, #b91c1c, #5e0b0b, #b91c1c, #5e0b0b) 0 0/250% 100%;
     animation: fl 7s linear infinite;
 }
 
@@ -466,7 +466,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .studio-topbar h1::after {
     padding: 6px 14px;
     border-radius: 99px;
     background: #fff;
-    color: #1e3a8a;
+    color: #8b1a1a;
     font-weight: 800;
     font-size: 12px;
     letter-spacing: .12em;
@@ -528,33 +528,34 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .cta-glow-btn,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary,
 .btn.pri {
     color: #fff !important;
-    background: linear-gradient(110deg, #1d4ed8, #1e3a8a) !important;
+    background: #b91c1c !important;
     border: 1px solid transparent !important;
-    border-radius: 99px !important;
-    box-shadow: 0 0 14px var(--glow) !important;
-    font-weight: 600 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 24px rgba(153, 27, 27, 0.22) !important;
+    font-weight: 700 !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .cta-glow-btn:hover,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-primary:hover,
 .btn.pri:hover {
-    filter: brightness(1.12);
-    box-shadow: 0 0 22px var(--glow) !important;
+    background: #8b1a1a !important;
+    filter: none;
+    box-shadow: 0 12px 26px rgba(139, 26, 26, 0.28) !important;
     transform: translateY(-1px);
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary {
-    background: rgb(255 255 255 / .82) !important;
-    color: var(--deep) !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 99px !important;
-    font-weight: 600 !important;
+    background: rgba(255, 253, 249, 0.92) !important;
+    color: #8b1a1a !important;
+    border: 1px solid rgba(139, 26, 26, 0.35) !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-secondary:hover {
-    background: #ffffff !important;
-    border-color: var(--acc) !important;
-    box-shadow: 0 0 14px var(--glow) !important;
+    background: #fee2e2 !important;
+    border-color: #b91c1c !important;
+    box-shadow: none !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] .btn-danger,
@@ -586,7 +587,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] select:focus,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] textarea:focus,
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] button:focus-visible {
     outline: none !important;
-    box-shadow: 0 0 0 4px rgb(59 130 246 / .28) !important;
+    box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.22) !important;
 }
 
 /* Tables */
@@ -608,7 +609,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] th {
     letter-spacing: .08em !important;
     color: var(--mut) !important;
     padding: 10px 12px !important;
-    background: rgb(239 246 255 / .7) !important;
+    background: rgba(249, 235, 224, 0.85) !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] td {
@@ -684,7 +685,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CANCELLED {
     width: 44px;
     height: 24px;
     border-radius: 99px;
-    background: #60a5fa;
+    background: #d9a09a;
     border: 0;
     cursor: pointer;
     transition: .3s;
@@ -703,7 +704,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CANCELLED {
 }
 
 .tg.on {
-    background: #1e3a8a;
+    background: #8b1a1a;
     box-shadow: 0 0 14px var(--glow);
 }
 
@@ -745,7 +746,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] .pill-CANCELLED {
     border-radius: 50%;
     transform: scale(0);
     pointer-events: none;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(59, 130, 246, 0.35) 65%, transparent 100%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(185, 28, 28, 0.28) 65%, transparent 100%);
     animation: ewBtnRipple 580ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
     z-index: 2;
 }
@@ -835,7 +836,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar.sidebar {
     border: none !important;
     border-right: 1px solid var(--line) !important;
     border-radius: 0 !important;
-    box-shadow: 2px 0 18px rgba(30, 58, 138, 0.06) !important;
+    box-shadow: 2px 0 18px rgba(94, 11, 11, 0.08) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     overscroll-behavior: contain;
@@ -854,7 +855,7 @@ body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar .nav-group-toggle {
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar .nav-group-toggle:hover {
     color: var(--deep) !important;
-    background: rgba(37, 99, 235, 0.08) !important;
+    background: rgba(185, 28, 28, 0.08) !important;
 }
 
 body.vendor-shell[data-role="EVENT_MANAGEMENT"] #org-sidebar .sidebar-footer {

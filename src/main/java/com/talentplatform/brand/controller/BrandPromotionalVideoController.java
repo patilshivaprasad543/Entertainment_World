@@ -48,6 +48,9 @@ public class BrandPromotionalVideoController {
     private final WorkspaceAccessService accessService;
     private final WorkspaceAuditService auditService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.service.UserDashboardFlowService userDashboardFlowService;
+
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
@@ -120,6 +123,9 @@ public class BrandPromotionalVideoController {
         rev.setComment(comment);
         rev.setCreatedAt(LocalDateTime.now());
         reviewRepository.save(rev);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyBrandOfVideoReview(video, user, rating, comment);
+        }
 
         return buildReviewSummary(video.getId(), reviewRepository.findByVideoIdOrderByCreatedAtDescIdDesc(videoId));
     }

@@ -2,27 +2,967 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0;url=/dashboards/unified.html">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="/images/ew-logo.png">
-    <title>Redirecting to Unified Dashboard — Entertainment World</title>
-    <link rel="stylesheet" href="/css/users-dashboard.css?v=14">
+    <title>User Dashboard — Entertainment World</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/professional-dashboard.css?v=22">
+    <link rel="stylesheet" href="/css/users-dashboard.css?v=25">
+    <link rel="stylesheet" href="/css/ew-root-template.css?v=47">
+    <script src="/js/ew-site-chrome.js?v=13" defer></script>
+</head>
+<body data-ew-dashboard data-role="USER" data-login="/users-login.html">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="ew-reel" viewBox="0 0 200 200">
+            <path fill="currentColor" fill-rule="evenodd" d="M4.00 100a96 96 0 1 0 192 0a96 96 0 1 0 -192 0ZM76.00 42.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM126.23 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM76.00 158.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 129.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM25.77 71.0a24 24 0 1 0 48 0a24 24 0 1 0 -48 0ZM110.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM125.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM110.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 125.98076211353316a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM65.50 100.0a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM80.50 74.01923788646684a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0ZM89.00 100a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="100" cy="100" r="47" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/>
+            <circle cx="100" cy="100" r="18" fill="none" stroke="currentColor" stroke-width="3"/>
+        </symbol>
+    </svg>
+    <div class="bg" aria-hidden="true">
+        <div class="aur"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cine">
+            <div class="strip st2"></div>
+            <div class="strip st1"></div>
+            <div class="reel r1"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r2"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r4"><svg><use href="#ew-reel"/></svg></div>
+            <div class="reel r3"><svg><use href="#ew-reel"/></svg></div>
+        </div>
+        <div class="bg-grid"></div>
+        <div class="sweep"></div>
+        <div class="bg-grain"></div>
+        <div class="vig"></div>
+    </div>
+    <header class="ew-topbar">
+        <div class="ew-topbar-left">
+            <button type="button" id="ew-menu-toggle" class="ew-menu-toggle" aria-label="Toggle navigation">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="ew-brand-lockup">
+                <span class="ew-brand-logo" aria-hidden="true">
+                    <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img">
+                </span>
+                <div class="ew-brand-stack">
+                    <span class="ew-brand">Entertainment World</span>
+                    <span class="ew-brand-sub">USER DASHBOARD</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="ew-topbar-nav" aria-label="Quick navigation">
+            <button type="button" class="ew-topbar-link active" data-goto-view="home"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect><rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect><rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect><rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect></svg>Home</button>
+            <button type="button" class="ew-topbar-link" data-goto-view="movies"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg>Movies</button>
+            <button type="button" class="ew-topbar-link" data-goto-view="events"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><circle cx="9" cy="15" r="1.6" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.6" fill="#fde68a"></circle></svg>Events</button>
+            <button type="button" class="ew-topbar-link" data-goto-view="talent"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.24" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg>Talent</button>
+            <button type="button" class="ew-topbar-link" data-goto-view="bookings"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect></svg>Bookings</button>
+        </nav>
+
+        <div class="ew-topbar-right">
+            <button type="button" id="notif-btn" class="ew-icon-btn" aria-label="Notifications" title="Notifications">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span id="notif-count" class="ew-bell-count" aria-label="Unread notifications">0</span>
+                <span id="notif-dot" class="ew-notif-dot"></span>
+            </button>
+
+            <button type="button" id="user-menu-btn" class="ew-avatar-btn" aria-label="User menu">
+                <img id="topbar-avatar-img" class="ew-avatar-img ew-photo-clickable" alt="Profile photo" hidden>
+                <span id="topbar-avatar-fallback" class="ew-avatar-fallback">US</span>
+                <span id="topbar-user-name" class="ew-avatar-name">User</span>
+            </button>
+
+            <button type="button" class="ew-topbar-signout" id="topbar-signout-btn">Sign Out</button>
+
+            <div id="notif-popover" class="ew-popover" hidden>
+                <div class="ew-popover-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span>Notifications</span>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <button type="button" id="mark-notifs-read" class="ew-link-btn">Mark all read</button>
+                        <button type="button" id="delete-notifs-all" class="ew-link-btn" style="color:#dc2626;font-weight:700;" disabled>Delete All</button>
+                    </div>
+                </div>
+                <div id="notif-list" class="ew-notif-list" style="max-height:360px;overflow-y:auto;"></div>
+            </div>
+
+            <div id="user-menu-popover" class="ew-popover" hidden>
+                <div class="ew-user-menu-head">
+                    <strong id="user-name">User</strong>
+                    <span id="user-email"></span>
+                </div>
+                <div class="ew-user-menu-actions">
+                    <button type="button" class="ew-menu-action" data-goto-view="profile">My Profile &amp; Settings</button>
+                    <button type="button" class="ew-menu-action" data-goto-view="wishlist">My Wishlist</button>
+                    <button type="button" class="ew-menu-action" data-goto-view="following">My Following</button>
+                    <button type="button" id="signout-btn" class="ew-menu-action danger">Sign Out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="ew-shell">
+        <div id="ew-sidebar-backdrop" class="ew-sidebar-backdrop"></div>
+
+        <main class="ew-main">
+            <!-- 1. Home Dashboard -->
+            <section class="ew-view active" data-view-panel="home">
+                <div class="ew-pass-banner">
+                    <button type="button" class="ew-pass-pill" data-goto-view="events">
+                        <span class="ew-plan-dot"></span>
+                        <span>Audience Pass — Active Member</span>
+                    </button>
+                    <span class="ew-pass-meta">Entertainment World — Movies, Events, Brands &amp; Talent</span>
+                </div>
+
+                <div class="ew-hero-card">
+                    <div class="ew-hero-left">
+                        <div class="ew-hero-avatar-box">
+                            <img id="hero-avatar-img" class="ew-hero-avatar" alt="Profile photo" hidden>
+                            <span id="hero-avatar-fallback" class="ew-hero-avatar-fallback">EW</span>
+                        </div>
+                        <div class="ew-hero-info">
+                            <div class="ew-hero-title-row">
+                                <h1 id="hero-user-name">Welcome back!</h1>
+                                <span class="ew-verified-pill">User Member</span>
+                            </div>
+                            <p id="hero-user-meta" class="ew-hero-meta">Explore featured premieres, book event passes, and follow your favorite stars.</p>
+                        </div>
+                    </div>
+                    <div class="ew-hero-right">
+                        <button type="button" class="ew-ticket-btn" data-goto-view="movies">
+                            Explore Movies
+                            <b><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></b>
+                        </button>
+                        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="profile">Profile &amp; Settings</button>
+                    </div>
+                </div>
+
+                <div class="ew-stats-grid" id="home-stats-grid"></div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <span class="ew-section-brand">
+                            <span class="ew-section-svg-badge" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" fill="#f59e0b" stroke="#b45309" stroke-width="1.3"></polygon></svg>
+                            </span>
+                            <h3>Featured Content</h3>
+                        </span>
+                        <button type="button" class="ew-link-btn" data-goto-view="movies">Explore Movies &rarr;</button>
+                    </div>
+                    <div id="home-featured-grid" class="ew-cards-grid"></div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <span class="ew-section-brand">
+                            <span class="ew-section-svg-badge" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg>
+                            </span>
+                            <h3>Personalized Recommendations</h3>
+                        </span>
+                        <button type="button" class="ew-link-btn" data-goto-view="profile">Update Preferences &rarr;</button>
+                    </div>
+                    <div id="home-recommended-grid" class="ew-cards-grid"></div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <span class="ew-section-brand">
+                            <span class="ew-section-svg-badge" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#e11d48" stroke="#fbbf24" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+                            </span>
+                            <h3>Trending Entertainment</h3>
+                        </span>
+                        <button type="button" class="ew-link-btn" data-goto-view="events">Upcoming Events &rarr;</button>
+                    </div>
+                    <div id="home-trending-grid" class="ew-cards-grid"></div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <h3>Brand Promotional Videos</h3>
+                        <button type="button" class="ew-link-btn" data-goto-view="promotions">View Brand Promotions &rarr;</button>
+                    </div>
+                    <div id="home-brand-videos-grid" class="ew-cards-grid"></div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <span class="ew-section-brand">
+                            <span class="ew-section-svg-badge" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#0ea5e9"></circle><path d="M12 7v5l3.5 2" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </span>
+                            <h3>Recently Viewed Content</h3>
+                        </span>
+                        <button type="button" class="ew-link-btn" id="clear-recent-btn">Clear History</button>
+                    </div>
+                    <div id="home-recent-grid" class="ew-cards-grid"></div>
+                </div>
+            </section>
+
+            <!-- 2. Movies & Streaming -->
+            <section class="ew-view" data-view-panel="movies">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect><rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect><polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon></svg>
+                        </span>
+                        <div>
+                            <h1>Movies &amp; Streaming</h1>
+                            <p class="ew-page-subtitle">Watch movies, web series, short films, and trailers uploaded by production companies</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-toolbar">
+                    <select id="movie-view-select" class="ew-select" style="max-width: 220px;" aria-label="Movies &amp; Streaming category">
+                        <option value="explore">Explore Movies</option>
+                        <option value="recent-releases">Recently Released</option>
+                        <option value="most-watched">Most Watched</option>
+                        <option value="top-rated">Top Rated</option>
+                        <option value="series">Web Series &amp; Short Films</option>
+                        <option value="trailers">Trailers</option>
+                        <option value="continue">Continue Watching</option>
+                        <option value="history">Watch History</option>
+                        <option value="downloads">My Downloads (In-App)</option>
+                    </select>
+                    <input id="movie-search-input" class="ew-input ew-search-input" type="search" placeholder="Search movies, production studios, genres, or languages...">
+                    <select id="movie-genre-filter" class="ew-select" style="max-width: 195px;">
+                        <option value="">All Genres</option>
+                        <option value="Action">Action</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Comedy">Comedy</option>
+                        <option value="Action Drama">Action Drama</option>
+                        <option value="Romantic Comedy">Romantic Comedy</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Thriller">Thriller</option>
+                        <option value="Crime">Crime</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Adventure">Adventure</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Family">Family</option>
+                        <option value="Historical">Historical</option>
+                        <option value="Biography">Biography</option>
+                        <option value="Musical">Musical</option>
+                        <option value="Documentary">Documentary</option>
+                        <option value="Animation">Animation</option>
+                        <option value="Psychological Thriller">Psychological Thriller</option>
+                        <option value="Web Series">Web Series</option>
+                        <option value="Short Film">Short Film</option>
+                    </select>
+                    <select id="movie-language-filter" class="ew-select" style="max-width: 180px;">
+                        <option value="">All Languages</option>
+                        <option value="Kannada">Kannada</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="English">English</option>
+                        <option value="Tamil">Tamil</option>
+                        <option value="Telugu">Telugu</option>
+                        <option value="Malayalam">Malayalam</option>
+                        <option value="Marathi">Marathi</option>
+                        <option value="Bengali">Bengali</option>
+                        <option value="Punjabi">Punjabi</option>
+                    </select>
+                </div>
+                <div id="movies-grid" class="ew-cards-grid"></div>
+                <div id="movies-related-section" style="margin-top: 24px;" hidden>
+                    <div class="ew-page-header" style="margin-bottom: 12px;">
+                        <div class="ew-page-brand">
+                            <span class="ew-page-svg-badge sm" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none"><rect x="1.5" y="5" width="14.5" height="14" rx="3" fill="#8b5cf6"></rect><polygon points="23 7 16 12 23 17 23 7" fill="#f472b6"></polygon><circle cx="7.5" cy="12" r="2.2" fill="#fde68a"></circle></svg>
+                            </span>
+                            <div>
+                                <h2 id="movies-related-heading" style="margin:0;font-size:18px;">Related Movies &amp; Shows</h2>
+                                <p id="movies-related-subtitle" class="ew-page-subtitle" style="margin:2px 0 0;">Suggested based on what you just watched</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="movies-related-grid" class="ew-cards-grid"></div>
+                </div>
+            </section>
+
+            <!-- 3. Movie Promotions -->
+            <section class="ew-view" data-view-panel="movie-promotions">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#ea580c"></polygon><path d="M16 8.5a5 5 0 0 1 0 7" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></path><path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"></path></svg>
+                        </span>
+                        <div>
+                            <h1>Movie Promotions</h1>
+                            <p class="ew-page-subtitle">Watch trailers, teasers, and promotional videos uploaded by casting &amp; production companies</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="movie-promo-subtabs">
+                    <button type="button" class="ew-subtab active" data-movie-promo-tab="all">All Trailers &amp; Promos</button>
+                    <button type="button" class="ew-subtab" data-movie-promo-tab="trailers">Trailers &amp; Teasers</button>
+                    <button type="button" class="ew-subtab" data-movie-promo-tab="promos">Promotional Videos &amp; Reels</button>
+                    <button type="button" class="ew-subtab" data-movie-promo-tab="showreels">Studio Showreels</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="movie-promo-search-input" class="ew-input ew-search-input" type="search" placeholder="Search trailers, promotional videos, or production studios...">
+                    <select id="movie-promo-studio-filter" class="ew-select" style="max-width: 240px;">
+                        <option value="">All Production Studios</option>
+                    </select>
+                </div>
+                <div id="movie-promotions-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 4. Downloaded Movies -->
+            <section class="ew-view" data-view-panel="downloaded-movies">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#0284c7"></rect><rect x="3" y="14.5" width="18" height="5.5" rx="2" fill="#0369a1"></rect><path d="M12 7v7m0 0l-3-3m3 3l3-3" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        </span>
+                        <div>
+                            <h1>Downloaded Movies</h1>
+                            <p class="ew-page-subtitle">Movies saved inside Entertainment World only — automatically expire when your subscription ends</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="downloaded-movies-banner" class="ew-panel" style="margin-bottom:14px;"></div>
+                <div class="ew-toolbar">
+                    <input id="downloaded-movies-search" class="ew-input ew-search-input" type="search" placeholder="Search your downloaded movies...">
+                </div>
+                <div id="downloaded-movies-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 5. Brand Promotions -->
+            <section class="ew-view" data-view-panel="promotions">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path><circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle></svg>
+                        </span>
+                        <div>
+                            <h1>Brand Promotions</h1>
+                            <p class="ew-page-subtitle">Watch promotional videos, browse featured campaigns, claim offers, and follow favorite brands</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="promo-subtabs">
+                    <button type="button" class="ew-subtab active" data-promo-tab="videos">Promotional Videos</button>
+                    <button type="button" class="ew-subtab" data-promo-tab="featured">Featured Campaigns</button>
+                    <button type="button" class="ew-subtab" data-promo-tab="offers">Offers &amp; Deals</button>
+                    <button type="button" class="ew-subtab" data-promo-tab="followed">Followed Brands</button>
+                </div>
+                <div class="ew-toolbar">
+                    <select id="promo-availability-filter" class="ew-select" style="max-width:260px;" aria-label="Filter by product availability">
+                        <option value="ALL">All Availability</option>
+                        <option value="ONLINE">Online Available (Website)</option>
+                        <option value="OFFLINE">Offline Available (Store Location)</option>
+                        <option value="BOTH">Both Online &amp; Offline</option>
+                    </select>
+                </div>
+                <div id="promotions-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 6. Events & Passes -->
+            <section class="ew-view" data-view-panel="events">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect><rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect><line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line><circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle><circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle></svg>
+                        </span>
+                        <div>
+                            <h1>Events &amp; Passes</h1>
+                            <p class="ew-page-subtitle">Discover upcoming premieres &amp; live shows, book passes, and download your event tickets</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="events-subtabs">
+                    <button type="button" class="ew-subtab active" data-event-tab="explore">Explore Events</button>
+                    <button type="button" class="ew-subtab" data-event-tab="showcases">Event Showcases</button>
+                    <button type="button" class="ew-subtab" data-event-tab="upcoming">Upcoming Events</button>
+                    <button type="button" class="ew-subtab" data-event-tab="tickets">My Event Tickets</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="event-search-input" class="ew-input ew-search-input" type="search" placeholder="Search events, showcases, venues, or cities...">
+                </div>
+                <div id="events-grid" class="ew-cards-grid"></div>
+                <div id="event-showcases-section" style="margin-top: 22px;">
+                    <div class="ew-section-head" style="margin-bottom: 12px;">
+                        <h3 style="margin:0;">Event Organizer Showcases &amp; Updates</h3>
+                    </div>
+                    <div id="event-showcases-grid" class="ew-cards-grid"></div>
+                </div>
+            </section>
+
+            <!-- 7. Search for Professionals -->
+            <section class="ew-view" data-view-panel="talent">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle><polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon></svg>
+                        </span>
+                        <div>
+                            <h1>Search for Professionals</h1>
+                            <p class="ew-page-subtitle">Search professionals, view profiles, follow stars, and see latest updates</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="talent-subtabs">
+                    <button type="button" class="ew-subtab active" data-talent-tab="actors">Actors</button>
+                    <button type="button" class="ew-subtab" data-talent-tab="influencers">Influencers</button>
+                    <button type="button" class="ew-subtab" data-talent-tab="popular">Popular Stars</button>
+                    <button type="button" class="ew-subtab" data-talent-tab="updates">Latest Updates</button>
+                    <button type="button" class="ew-subtab" data-talent-tab="network">Followers &amp; Following</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="talent-search-input" class="ew-input ew-search-input" type="search" placeholder="Search actors or influencers by name, city, or niche...">
+                    <select id="talent-sort-select" class="ew-select" aria-label="Sort talent">
+                        <option value="followers_desc">Followers: Highest to Lowest</option>
+                        <option value="followers_asc">Followers: Lowest to Highest</option>
+                        <option value="likes_desc">Most Liked</option>
+                        <option value="name_asc">Name (A–Z)</option>
+                    </select>
+                </div>
+                <div id="talent-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 8. Event Enquires -->
+            <section class="ew-view" data-view-panel="event-managers">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#8b5cf6"></rect><path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18" cy="17" r="3" fill="#ec4899"></circle></svg>
+                        </span>
+                        <div>
+                            <h1>Event Enquires</h1>
+                            <p class="ew-page-subtitle">Discover event management companies, compare same-type managers &amp; prices, and send enquiries</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="managers-subtabs">
+                    <button type="button" class="ew-subtab active" data-manager-tab="discover">Discover Companies</button>
+                    <button type="button" class="ew-subtab" data-manager-tab="services">Explore Services</button>
+                    <button type="button" class="ew-subtab" data-manager-tab="compare">Compare Event Enquires</button>
+                </div>
+                <div class="ew-toolbar">
+                    <input id="manager-search-input" class="ew-input ew-search-input" type="search" placeholder="Search event enquiries by city, specialty, or company...">
+                </div>
+                <div id="managers-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 9. My Bookings -->
+            <section class="ew-view" data-view-panel="bookings">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect><rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect><rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect><circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle></svg>
+                        </span>
+                        <div>
+                            <h1>My Bookings</h1>
+                            <p class="ew-page-subtitle">Track movie bookings, event pass bookings, event management enquiries, and refunds</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="bookings-subtabs">
+                    <button type="button" class="ew-subtab active" data-booking-tab="all">All Bookings</button>
+                    <button type="button" class="ew-subtab" data-booking-tab="movie">Movie Bookings</button>
+                    <button type="button" class="ew-subtab" data-booking-tab="event">Event Pass Bookings</button>
+                    <button type="button" class="ew-subtab" data-booking-tab="enquiry">Event Enquiries</button>
+                    <button type="button" class="ew-subtab" data-booking-tab="refund">Cancellation &amp; Refund History</button>
+                </div>
+                <div id="bookings-list" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 10. My Wishlist -->
+            <section class="ew-view" data-view-panel="wishlist">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path><polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon></svg>
+                        </span>
+                        <div>
+                            <h1>My Wishlist</h1>
+                            <p class="ew-page-subtitle">Your saved movies, events, promotions, actors, influencers, and event managers</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="wishlist-subtabs">
+                    <button type="button" class="ew-subtab active" data-wish-tab="movies">Saved Movies</button>
+                    <button type="button" class="ew-subtab" data-wish-tab="events">Saved Events</button>
+                    <button type="button" class="ew-subtab" data-wish-tab="promotions">Saved Promotions</button>
+                    <button type="button" class="ew-subtab" data-wish-tab="talent">Saved Professionals</button>
+                    <button type="button" class="ew-subtab" data-wish-tab="managers">Saved Event Enquires</button>
+                </div>
+                <div id="wishlist-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 11. My Following -->
+            <section class="ew-view" data-view-panel="following">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle><path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path><circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle><path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path></svg>
+                        </span>
+                        <div>
+                            <h1>My Following</h1>
+                            <p class="ew-page-subtitle">Manage the actors, influencers, brands, and event managers you follow</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ew-subtabs" id="following-subtabs">
+                    <button type="button" class="ew-subtab active" data-follow-tab="actors">Followed Actors</button>
+                    <button type="button" class="ew-subtab" data-follow-tab="influencers">Followed Influencers</button>
+                    <button type="button" class="ew-subtab" data-follow-tab="brands">Followed Brands</button>
+                    <button type="button" class="ew-subtab" data-follow-tab="managers">Followed Event Enquires</button>
+                </div>
+                <div id="following-grid" class="ew-cards-grid"></div>
+            </section>
+
+            <!-- 13. My Profile & Settings -->
+            <section class="ew-view" data-view-panel="profile">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle><path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path></svg>
+                        </span>
+                        <div>
+                            <h1>My Profile &amp; Settings</h1>
+                            <p class="ew-page-subtitle">Manage your personal info, profile photo, preferred languages, location, privacy, and account settings</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ew-panel">
+                    <div class="ew-profile-photo-bar">
+                        <img id="profile-view-photo" class="ew-profile-large-avatar ew-photo-clickable" alt="Profile photo" hidden>
+                        <span id="profile-view-photo-fallback" class="ew-profile-avatar-placeholder">US</span>
+                        <div class="ew-profile-photo-meta">
+                            <h3 id="profile-view-name">User</h3>
+                            <p id="profile-view-email"></p>
+                            <label class="ew-file-upload-label" for="profile-photo-upload">
+                                Change Profile Photo
+                                <input id="profile-photo-upload" type="file" accept=".jpg,.jpeg,.png,.webp" hidden>
+                            </label>
+                        </div>
+                    </div>
+
+                    <form id="user-profile-form" class="ew-form-grid">
+                        <div class="ew-field">
+                            <label for="up-full-name">Full Name <span class="ew-meta-note" id="up-name-lock-note" style="font-size:0.75rem;">(Locked)</span></label>
+                            <input id="up-full-name" class="ew-input" type="text" required>
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-email">Email</label>
+                            <input id="up-email" class="ew-input" type="email" disabled>
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-phone">Phone Number</label>
+                            <input id="up-phone" class="ew-input" type="text">
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-dob">Date of Birth <span class="ew-meta-note" id="up-dob-lock-note" style="font-size:0.75rem;">(Locks after saving)</span></label>
+                            <input id="up-dob" class="ew-input" type="date">
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-gender">Gender <span class="ew-meta-note" id="up-gender-lock-note" style="font-size:0.75rem;">(Locks after saving)</span></label>
+                            <select id="up-gender" class="ew-select">
+                                <option value="">Select</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Non-Binary">Non-Binary</option>
+                                <option value="Prefer not to say">Prefer not to say</option>
+                            </select>
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-city">Location Preference (Primary City)</label>
+                            <input id="up-city" class="ew-input" type="text" placeholder="e.g., Mumbai, Bengaluru, Delhi">
+                        </div>
+                        <div class="ew-field full">
+                            <label for="up-languages">Preferred Languages</label>
+                            <input id="up-languages" class="ew-input" type="text" placeholder="e.g., English, Hindi, Marathi, Tamil">
+                        </div>
+                        <div class="ew-field full">
+                            <label for="up-bio">Personal Bio / Interests</label>
+                            <textarea id="up-bio" class="ew-textarea" rows="3" placeholder="Genres, live events, or creators you enjoy..."></textarea>
+                        </div>
+                        <div class="ew-field full" style="flex-direction: row; justify-content: flex-end;">
+                            <button type="submit" class="ew-btn ew-btn-primary">Save Personal &amp; Contact Details</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <h3>Privacy Settings</h3>
+                    <div class="ew-settings-list" style="margin-top: 12px;">
+                        <label class="ew-switch-row">
+                            <span><strong>Public Profile Visibility</strong><small>Allow followed creators and event organizers to view your basic profile.</small></span>
+                            <input type="checkbox" id="priv-public-profile">
+                        </label>
+                        <label class="ew-switch-row">
+                            <span><strong>Show Watch History for Recommendations</strong><small>Personalize movie &amp; trailer suggestions based on your watch history.</small></span>
+                            <input type="checkbox" id="priv-recommendations">
+                        </label>
+                        <label class="ew-switch-row">
+                            <span><strong>Share Location for Local Events</strong><small>Highlight concerts, premieres, and event managers in your city.</small></span>
+                            <input type="checkbox" id="priv-location">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <h3>Account Settings</h3>
+                    <div class="ew-settings-list" style="margin-top: 12px;">
+                        <label class="ew-switch-row">
+                            <span><strong>New Movie &amp; Trailer Alerts</strong><small>Receive alerts for premieres in your preferred languages.</small></span>
+                            <input type="checkbox" id="acc-movie-alerts">
+                        </label>
+                        <label class="ew-switch-row">
+                            <span><strong>Event &amp; Booking Reminders</strong><small>Get timely reminders before your booked events and shows.</small></span>
+                            <input type="checkbox" id="acc-event-reminders">
+                        </label>
+                        <label class="ew-switch-row">
+                            <span><strong>Brand Offers &amp; Deals</strong><small>Receive exclusive promo codes from brands you follow.</small></span>
+                            <input type="checkbox" id="acc-promo-alerts">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="ew-panel ew-section-divider">
+                    <div class="ew-section-head">
+                        <div>
+                            <h3 style="margin-bottom: 2px;">Account Security &amp; Password</h3>
+                            <p class="ew-meta-note" style="margin: 0;">Update your Entertainment World password to keep your account, downloads, and bookings secure.</p>
+                        </div>
+                        <span class="ew-verified-pill" id="up-security-status">Password Protected</span>
+                    </div>
+                    <form id="user-change-password-form" class="ew-form-grid" style="margin-top: 14px;">
+                        <div class="ew-field">
+                            <label for="up-pw-current">Current Password *</label>
+                            <input id="up-pw-current" class="ew-input" type="password" required autocomplete="current-password" placeholder="Enter current password">
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-pw-new">New Password *</label>
+                            <input id="up-pw-new" class="ew-input" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters">
+                        </div>
+                        <div class="ew-field">
+                            <label for="up-pw-confirm">Confirm New Password *</label>
+                            <input id="up-pw-confirm" class="ew-input" type="password" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password">
+                        </div>
+                        <div class="ew-field full" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                            <div id="up-pw-msg" class="ew-inline-alert" hidden></div>
+                            <button type="submit" id="up-pw-submit-btn" class="ew-btn ew-btn-primary">Update Password</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 14. My Subscription -->
+            <section class="ew-view" data-view-panel="subscription">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" fill="#facc15" stroke="#d97706" stroke-width="1.4"></polygon></svg>
+                        </span>
+                        <div>
+                            <h1>My Subscription &amp; Upgrades</h1>
+                            <p class="ew-page-subtitle">Manage your current User plan, upgrade for more in-app downloads &amp; 4K streaming, and view billing history</p>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                        <button type="button" id="sub-cycle-monthly" class="ew-btn ew-btn-primary ew-btn-sm">Monthly</button>
+                        <button type="button" id="sub-cycle-quarterly" class="ew-btn ew-btn-outline ew-btn-sm">3 Months (5% OFF)</button>
+                        <button type="button" id="sub-cycle-halfyearly" class="ew-btn ew-btn-outline ew-btn-sm">6 Months (10% OFF)</button>
+                        <button type="button" id="sub-cycle-annual" class="ew-btn ew-btn-outline ew-btn-sm">Yearly (20% OFF)</button>
+                    </div>
+                </div>
+                <div id="user-sub-current-card" class="ew-panel" style="margin-bottom:18px;"></div>
+                <h2 style="margin:0 0 12px;font-size:18px;">Available Plans</h2>
+                <div id="user-sub-plans-grid" class="ew-cards-grid" style="margin-bottom:24px;"></div>
+                <div class="ew-panel">
+                    <h2 style="margin:0 0 10px;font-size:16px;">Subscription Billing History</h2>
+                    <div id="user-sub-history"></div>
+                </div>
+            </section>
+
+            <!-- 15. Support Center -->
+            <section class="ew-view" data-view-panel="support">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#06b6d4"></circle><path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-3 2.8-3 2.8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></path><circle cx="12" cy="17" r="1.3" fill="#fde68a"></circle></svg>
+                        </span>
+                        <div>
+                            <h1>Support</h1>
+                            <p class="ew-page-subtitle">Create and track support tickets for bookings, billing, or playback help</p>
+                        </div>
+                    </div>
+                    <button type="button" id="user-support-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Tickets</button>
+                </div>
+                <div id="user-support-root"></div>
+            </section>
+
+            <!-- 16. My Activity & Viewing Insights -->
+            <section class="ew-view" data-view-panel="activity">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="13" width="4.5" height="8" rx="1.2" fill="#0ea5e9"></rect><rect x="9.75" y="8" width="4.5" height="13" rx="1.2" fill="#f59e0b"></rect><rect x="16.5" y="4" width="4.5" height="17" rx="1.2" fill="#e11d48"></rect></svg>
+                        </span>
+                        <div>
+                            <h1>Viewing Insights &amp; Activity</h1>
+                            <p class="ew-page-subtitle">Track watch history, download storage quotas, favorite genres, and export your activity</p>
+                        </div>
+                    </div>
+                    <button type="button" id="user-activity-export-btn" class="ew-btn ew-btn-primary ew-btn-sm">&#11015; Export Bookings &amp; Activity (.csv)</button>
+                </div>
+                <div id="user-activity-root"></div>
+            </section>
+
+            <!-- 17. Transactions & Invoices -->
+            <section class="ew-view" data-view-panel="transactions">
+                <div class="ew-page-header">
+                    <div class="ew-page-brand">
+                        <span class="ew-page-svg-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#0d9488"></path><polygon points="14 2 14 8 20 8" fill="#fde68a"></polygon><line x1="8" y1="13" x2="16" y2="13" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line><line x1="8" y1="17" x2="13" y2="17" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line></svg>
+                        </span>
+                        <div>
+                            <h1>Transactions &amp; Invoices</h1>
+                            <p class="ew-page-subtitle">Unified ledger of Razorpay gateway payments, subscription receipts, enquiry deposits, and refunds</p>
+                        </div>
+                    </div>
+                    <button type="button" id="user-tx-refresh-btn" class="ew-btn ew-btn-outline ew-btn-sm">Refresh Transactions</button>
+                </div>
+                <div id="user-tx-kpis" class="ew-stats-grid"></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+                    <div class="ew-subtabs" id="user-tx-subtabs" style="margin-bottom:0;">
+                        <button type="button" class="ew-subtab active" data-tx-tab="all">All Transactions</button>
+                        <button type="button" class="ew-subtab" data-tx-tab="razorpay">Razorpay Payments</button>
+                        <button type="button" class="ew-subtab" data-tx-tab="subscription">Subscriptions</button>
+                        <button type="button" class="ew-subtab" data-tx-tab="booking">Event Enquiries</button>
+                        <button type="button" class="ew-subtab" data-tx-tab="refund">Refunds</button>
+                    </div>
+                    <select id="user-tx-status-filter" class="ew-select" style="max-width:190px;" aria-label="Filter transactions by status">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PAID">Paid / Active / Confirmed</option>
+                        <option value="REFUNDED">Cancelled / Refunded</option>
+                        <option value="FAILED">Failed / Pending</option>
+                    </select>
+                </div>
+                <div id="user-tx-list" class="ew-panel"></div>
+            </section>
+        </main>
+
+        <!-- Right Floating Navigation Menu (User Modules, Category-wise) -->
+        <aside id="ew-sidebar" class="ew-sidebar" aria-label="User navigation">
+            <h2 class="ew-sidebar-title">USER MENU</h2>
+            <nav class="ew-nav">
+                <div class="ew-nav-group-label">Overview</div>
+                <button type="button" class="ew-nav-item active" data-view="home">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3" width="8" height="8" rx="2" fill="#f59e0b"></rect>
+                        <rect x="13" y="3" width="8" height="8" rx="2" fill="#ef4444"></rect>
+                        <rect x="13" y="13" width="8" height="8" rx="2" fill="#fbbf24"></rect>
+                        <rect x="3" y="13" width="8" height="8" rx="2" fill="#f97316"></rect>
+                    </svg>
+                    <span>Home Dashboard</span>
+                </button>
+
+                <div class="ew-nav-group-label">Movies</div>
+                <button type="button" class="ew-nav-item" data-view="movies">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#e11d48"></rect>
+                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
+                        <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
+                    </svg>
+                    <span>Movies &amp; Streaming</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="downloaded-movies">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="16" rx="3" fill="#0284c7"></rect>
+                        <rect x="3" y="14.5" width="18" height="5.5" rx="2" fill="#0369a1"></rect>
+                        <path d="M12 7v7m0 0l-3-3m3 3l3-3" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Downloaded Movies</span>
+                </button>
+
+                <div class="ew-nav-group-label">Promotions</div>
+                <button type="button" class="ew-nav-item" data-view="movie-promotions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#ea580c"></polygon>
+                        <path d="M16 8.5a5 5 0 0 1 0 7" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></path>
+                        <path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"></path>
+                    </svg>
+                    <span>Movie Promotions</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="promotions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="#10b981"></path>
+                        <circle cx="7.5" cy="7.5" r="1.8" fill="#fde68a"></circle>
+                    </svg>
+                    <span>Brand Promotions</span>
+                </button>
+
+                <div class="ew-nav-group-label">Events &amp; Talent</div>
+                <button type="button" class="ew-nav-item" data-view="events">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="5" width="18" height="16" rx="3" fill="#ec4899"></rect>
+                        <rect x="3" y="5" width="18" height="5" rx="2" fill="#e11d48"></rect>
+                        <line x1="8" y1="2.5" x2="8" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line>
+                        <line x1="16" y1="2.5" x2="16" y2="6.5" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"></line>
+                        <circle cx="9" cy="15" r="1.5" fill="#ffffff"></circle>
+                        <circle cx="15" cy="15" r="1.5" fill="#fde68a"></circle>
+                    </svg>
+                    <span>Events &amp; Passes</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="talent">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity="0.22" stroke="#d97706" stroke-width="1.8"></circle>
+                        <polygon points="12 5.5 14.1 9.8 18.8 10.5 15.4 13.8 16.2 18.5 12 16.3 7.8 18.5 8.6 13.8 5.2 10.5 9.9 9.8 12 5.5" fill="#f59e0b"></polygon>
+                    </svg>
+                    <span>Search for Professionals</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="event-managers">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="16" rx="3" fill="#8b5cf6"></rect>
+                        <path d="M3 7l9 6 9-6" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        <circle cx="18" cy="17" r="3" fill="#ec4899"></circle>
+                    </svg>
+                    <span>Event Enquires</span>
+                </button>
+
+                <div class="ew-nav-group-label">My Activity</div>
+                <button type="button" class="ew-nav-item" data-view="bookings">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="5" width="20" height="14" rx="3" fill="#16a34a"></rect>
+                        <rect x="2" y="8.5" width="20" height="3" fill="#14532d"></rect>
+                        <rect x="5" y="14" width="6" height="2.4" rx="1" fill="#fde68a"></rect>
+                        <circle cx="17.5" cy="15" r="2" fill="#fde68a"></circle>
+                    </svg>
+                    <span>My Bookings</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="wishlist">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="#f43f5e"></path>
+                        <polygon points="12 7 13.3 9.7 16.2 10.1 14.1 12.1 14.6 15 12 13.6 9.4 15 9.9 12.1 7.8 10.1 10.7 9.7 12 7" fill="#fde68a"></polygon>
+                    </svg>
+                    <span>My Wishlist</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="following">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="9" cy="7.5" r="3.5" fill="#38bdf8"></circle>
+                        <path d="M2 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5H2z" fill="#0284c7"></path>
+                        <circle cx="17" cy="8.5" r="2.6" fill="#f59e0b"></circle>
+                        <path d="M16.5 14.8c2.8.4 5 2.1 5.5 5.2h-4.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"></path>
+                    </svg>
+                    <span>My Following</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="support">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" fill="#06b6d4"></circle>
+                        <path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-3 2.8-3 2.8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></path>
+                        <circle cx="12" cy="17" r="1.3" fill="#fde68a"></circle>
+                    </svg>
+                    <span>Support</span> <span id="support-nav-badge" class="ew-nav-badge">0</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="activity">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="13" width="4.5" height="8" rx="1.2" fill="#38bdf8"></rect>
+                        <rect x="9.75" y="8" width="4.5" height="13" rx="1.2" fill="#fbbf24"></rect>
+                        <rect x="16.5" y="4" width="4.5" height="17" rx="1.2" fill="#f43f5e"></rect>
+                    </svg>
+                    <span>Viewing Insights</span>
+                </button>
+
+                <div class="ew-nav-group-label">Account</div>
+                <button type="button" class="ew-nav-item" data-view="profile">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
+                        <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#2563eb"></path>
+                    </svg>
+                    <span>My Profile &amp; Settings</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="subscription">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2" fill="#facc15" stroke="#d97706" stroke-width="1.4"></polygon>
+                    </svg>
+                    <span>My Subscription</span>
+                </button>
+                <button type="button" class="ew-nav-item" data-view="transactions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="#14b8a6"></path>
+                        <polygon points="14 2 14 8 20 8" fill="#99f6e4"></polygon>
+                        <line x1="8" y1="13" x2="16" y2="13" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></line>
+                        <line x1="8" y1="17" x2="13" y2="17" stroke="#fde68a" stroke-width="2" stroke-linecap="round"></line>
+                    </svg>
+                    <span>Transactions &amp; Invoices</span>
+                </button>
+            </nav>
+            <div class="ew-sidebar-footer">
+                <span class="ew-category-pill">Audience &amp; User</span>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Subscription Gate (Shown until User has an active subscription) -->
+    <div id="user-subscription-gate" hidden style="position:fixed;inset:0;z-index:9990;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);overflow-y:auto;padding:32px 16px;">
+        <div style="max-width:980px;margin:0 auto;color:#f8fafc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+                <div>
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(251,191,36,0.18);color:#fbbf24;font-size:12px;font-weight:700;letter-spacing:0.04em;">SUBSCRIPTION REQUIRED</span>
+                    <h1 style="margin:8px 0 4px;font-size:28px;color:#fff;">Subscribe to Enter User Dashboard</h1>
+                    <p style="margin:0;color:#cbd5e1;font-size:14px;">Choose a User / Audience plan below to unlock Movies &amp; Streaming, Movie Promotions, In-App Downloads, and Event Bookings.</p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <button type="button" id="gate-cycle-monthly" class="ew-btn ew-btn-primary ew-btn-sm">Monthly</button>
+                    <button type="button" id="gate-cycle-quarterly" class="ew-btn ew-btn-outline ew-btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);">3 Months (5% OFF)</button>
+                    <button type="button" id="gate-cycle-halfyearly" class="ew-btn ew-btn-outline ew-btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);">6 Months (10% OFF)</button>
+                    <button type="button" id="gate-cycle-annual" class="ew-btn ew-btn-outline ew-btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.35);">Yearly (20% OFF)</button>
+                    <button type="button" id="gate-signout-btn" class="ew-btn ew-btn-outline ew-btn-sm" style="color:#fda4af;border-color:rgba(253,164,175,0.4);">Sign Out</button>
+                </div>
+            </div>
+            <div id="user-gate-plans-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;"></div>
+        </div>
+    </div>
+
+    <!-- Reusable Detail / Player / Booking Modal -->
+    <div id="user-modal-backdrop" class="ew-modal-backdrop" hidden>
+        <div class="ew-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+            <div class="ew-modal-header">
+                <h2 id="user-modal-title">Details</h2>
+                <button type="button" id="user-modal-close" class="ew-icon-btn" aria-label="Close">&times;</button>
+            </div>
+            <div id="user-modal-body" class="ew-modal-body"></div>
+        </div>
+    </div>
+
+    <div id="ew-toast" class="ew-toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/js/ew-portal-session.js?v=1"></script>
+    <script src="/js/dashboard.js?v=7"></script>
+    <script src="/js/ew-invoice-pdf.js?v=8"></script>
+    <script src="/js/razorpay-checkout.js?v=3"></script>
+    <script src="/js/brand-follow-network.js?v=1"></script>
+    <script src="/js/users-dashboard.js?v=56"></script>
+    <script src="/js/shared-platform-hub.js?v=41"></script>
+    <script src="/js/ai-chatbot.js?v=8"></script>
     <script>
         (() => {
-            const url = new URL('/dashboards/unified.html', window.location.origin);
-            const cur = new URLSearchParams(window.location.search);
-            cur.forEach((v, k) => url.searchParams.set(k, v));
-            if (!url.searchParams.has('role')) url.searchParams.set('role', 'USER');
-            url.hash = window.location.hash || '';
-            window.location.replace(url.pathname + url.search + url.hash);
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            document.addEventListener('pointermove', (e) => {
+                const card = e.target?.closest?.('.ew-panel, .ew-stat-card, .ew-hero-card');
+                if (card) {
+                    const r = card.getBoundingClientRect();
+                    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+                    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+                }
+            }, { passive: true });
         })();
     </script>
-</head>
-<body data-role="USER" style="display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;">
-    <div>
-        <img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img" style="width:48px;height:48px;margin:0 auto 12px;">
-        <p>Redirecting to <a href="/dashboards/unified.html">Unified Workspace</a>...</p>
-    </div>
     <script src="/js/ew-logo-lightbox.js?v=5"></script>
 </body>
 </html>

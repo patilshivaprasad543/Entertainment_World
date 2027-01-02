@@ -11,7 +11,7 @@
 
   const state = {
     brandId: null,
-    tab: 'create',
+    tab: 'invitations',
     editingId: null,
     selectedProjectId: null,
     selectedInfluencers: new Set(),
@@ -167,14 +167,13 @@
             <div class="bph-field" id="ons-duration-wrap" style="${curType === 'Remote' ? 'display:none;' : ''}"><label>Shoot Duration</label><input name="shootDuration" class="bph-input" value="${esc(ed?.shootDuration || '')}" placeholder="e.g. 8 hours"></div>
             <div class="bph-field" id="ons-days-wrap" style="${curType === 'Remote' ? 'display:none;' : ''}"><label>Shoot Days</label><input name="shootDays" type="number" min="1" class="bph-input" value="${esc(ed?.shootDays || 1)}"></div>
             <div class="bph-field" id="ons-reporting-wrap" style="${curType === 'Remote' ? 'display:none;' : ''}"><label>Reporting Time</label><input name="reportingTime" class="bph-input" value="${esc(ed?.reportingTime || '')}" placeholder="e.g. 8:30 AM"></div>
-            <div class="bph-field"><label>Budget / Influencer (₹)</label><input name="budgetPerInfluencer" type="number" class="bph-input" value="${esc(ed?.budgetPerInfluencer || '')}"></div>
-            <div class="bph-field"><label>Total Budget (₹)</label><input name="totalBudget" type="number" class="bph-input" value="${esc(ed?.totalBudget || '')}"></div>
+            <div class="bph-field"><label>Budget / Influencer (₹)</label><input name="budgetPerInfluencer" id="ons-budget-per" type="number" min="0" class="bph-input" value="${esc(ed?.budgetPerInfluencer || '')}"></div>
+            <div class="bph-field"><label>Number of Influencers *</label><input name="numberOfInfluencers" id="ons-num-inf" type="number" min="1" required class="bph-input" value="${esc(ed?.numberOfInfluencers || ed?.maxInfluencers || 1)}"></div>
+            <div class="bph-field"><label>Total Budget (₹)</label><input name="totalBudget" id="ons-total-budget" type="number" class="bph-input" readonly style="background:var(--bph-bg-soft);font-weight:700;" value="${esc(ed?.totalBudget || '')}"></div>
             <div class="bph-field" id="ons-travel-wrap" style="${curType === 'Remote' ? 'display:none;' : ''}"><label>Travel Allowance (₹)</label><input name="travelAllowance" type="number" class="bph-input" value="${esc(ed?.travelAllowance || 0)}"></div>
             <div class="bph-field"><label>On-site Contact Person</label><input name="contactPerson" class="bph-input" value="${esc(ed?.contactPerson || '')}"></div>
             <div class="bph-field"><label>Contact Phone</label><input name="contactPhone" class="bph-input" value="${esc(ed?.contactPhone || '')}"></div>
             <div class="bph-field"><label>Invite Deadline</label><input name="inviteDeadline" type="date" class="bph-input" value="${esc(ed?.inviteDeadline || '')}"></div>
-            <div class="bph-field"><label>Follower Min</label><input name="followerMin" type="number" class="bph-input" value="${esc(ed?.followerMin || '')}"></div>
-            <div class="bph-field"><label>Follower Max</label><input name="followerMax" type="number" class="bph-input" value="${esc(ed?.followerMax || '')}"></div>
           </div>
           <div class="bph-grid-2">
             <div class="bph-field"><label>Objective</label><input name="objective" class="bph-input" value="${esc(ed?.objective || '')}" placeholder="Launch awareness, ad film, etc."></div>
@@ -193,8 +192,9 @@
           </div>
           <div class="bph-field"><label>Notes / Reference Links</label><input name="notes" class="bph-input" value="${esc(ed?.notes || '')}" placeholder="Additional shoot instructions"></div>
           <div class="bph-actions">
-            <button type="submit" data-pub="false" class="bph-btn bph-btn-ghost">Save as Draft</button>
-            <button type="submit" data-pub="true" class="bph-btn">Publish Project</button>
+            <button type="submit" data-pub="false" data-invite-after="false" class="bph-btn bph-btn-ghost">Save as Draft</button>
+            <button type="submit" data-pub="true" data-invite-after="false" class="bph-btn">Publish Project</button>
+            <button type="submit" data-pub="true" data-invite-after="true" class="bph-btn" style="background:#0f172a;color:#ffffff;">Publish &amp; Invite Influencers</button>
           </div>
         </form>
       </div>
@@ -206,7 +206,7 @@
             <div><strong>${esc(p.projectName)}</strong><div style="font-size:0.78rem;color:#64748b;">${esc(p.shootCity || '')} · ${esc(p.shootDate || 'TBD')}</div></div>
             <span class="${pill(p.status)}">${esc(p.statusLabel)}</span>
           </div>
-          <div style="font-size:0.8rem;margin-top:6px;">Budget/Influencer: <strong>${money(p.budgetPerInfluencer)}</strong> · Invites: <strong>${p.inviteCount || 0}</strong></div>
+          <div style="font-size:0.8rem;margin-top:6px;">Budget/Influencer: <strong>${money(p.budgetPerInfluencer)}</strong> · <strong>${Number(p.acceptedCount || 0)} / ${Number(p.numberOfInfluencers || p.maxInfluencers || 1)} Influencers Hired</strong> · Invites: <strong>${p.inviteCount || 0}</strong></div>
           <div class="bph-actions">
             <button class="bph-btn bph-btn-ghost" data-ons-edit="${p.id}">Edit</button>
             <button class="bph-btn bph-btn-ghost" data-ons-dup="${p.id}">Duplicate</button>
@@ -333,16 +333,19 @@
       ${list.map((i) => {
         const isOnSite = String(i.projectType || '').toUpperCase().includes('ON_SITE') || String(i.projectType || '').toUpperCase().includes('ON-SITE');
         const wf = String(i.workflowStatus || i.attendanceStatus || '').toUpperCase();
+        const proj = state.projects.find((x) => x.id === i.projectId);
+        const displayBudget = Number(i.offeredBudget || 0) > 0 ? Number(i.offeredBudget) : Number(proj?.budgetPerInfluencer || 0);
         const matchPay = state.payments.find((p) => p.invitationId === i.id && p.status !== 'PAID');
+        const payAmt = displayBudget > 0 ? displayBudget : Number(matchPay?.amount || 0);
         return `<tr>
         <td><strong>${esc(i.projectName)}</strong><div style="font-size:0.74rem;color:#64748b;">${esc(i.projectType || 'ON_SITE')} · ${esc(i.shootCity || '')} · ${esc(i.shootDate || '')}</div></td>
         <td><strong>${esc(i.talentName)}</strong><div style="font-size:0.74rem;color:#64748b;">${esc(i.talentCategory || '')} · ${esc(i.talentCity || '')}</div></td>
-        <td>${money(i.offeredBudget)}${i.travelConfirmed ? '<div style="font-size:0.72rem;color:#047857;">Travel confirmed</div>' : ''}</td>
+        <td>${money(displayBudget)}${i.travelConfirmed ? '<div style="font-size:0.72rem;color:#047857;">Travel confirmed</div>' : ''}</td>
         <td><span class="${pill(i.status)}">${esc(i.status)}</span></td>
         <td><span class="${pill(wf || i.attendanceStatus)}">${esc(wf || i.attendanceStatus)}</span></td>
         <td><div class="bph-actions" style="margin:0;">
-          ${isOnSite && i.status === 'ACCEPTED' && wf !== 'APPROVED_FOR_PAYMENT' ? `<button class="bph-btn" data-ons-inv-act="APPROVE_SHOOT" data-id="${i.id}">Approve Shoot Completion</button>` : ''}
-          ${wf === 'APPROVED_FOR_PAYMENT' && matchPay ? `<button class="bph-btn bph-btn-rzp" data-ons-pay="${matchPay.id}" data-amt="${Math.round(Number(matchPay.amount || 0))}" data-lbl="${esc(i.projectName + ' — ' + matchPay.milestoneType)}">Pay via Razorpay (${money(matchPay.amount)})</button>` : ''}
+          ${isOnSite && i.status === 'ACCEPTED' && wf !== 'APPROVED_FOR_PAYMENT' && wf !== 'OFFLINE_CONFIRMATION_PENDING' && wf !== 'PAID' ? `<button class="bph-btn" data-ons-inv-act="APPROVE_SHOOT" data-id="${i.id}">Approve Shoot Completion</button>` : ''}
+          ${wf === 'OFFLINE_CONFIRMATION_PENDING' ? `<span class="bph-pill bph-pill-amber">Waiting for Influencer Confirmation</span>` : (wf === 'PAID' ? `<span class="bph-pill bph-pill-green">PAID (Confirmed)</span>` : (wf === 'APPROVED_FOR_PAYMENT' && (matchPay || payAmt > 0) ? `<button class="bph-btn" data-ons-pay="${matchPay?.id || 0}" data-inv-id="${i.id}" data-amt="${Math.round(payAmt)}" data-lbl="${esc(i.projectName + ' — ' + i.talentName)}">Pay Influencer (${money(payAmt)})</button>` : ''))}
           ${i.status !== 'ACCEPTED' ? `<button class="bph-btn bph-btn-ghost" data-ons-inv-act="RESEND" data-id="${i.id}">Resend</button>` : ''}
           ${i.status !== 'ACCEPTED' ? `<button class="bph-btn bph-btn-danger" data-ons-inv-act="WITHDRAW" data-id="${i.id}">Withdraw</button>` : ''}
         </div></td>
@@ -387,7 +390,7 @@
                 ${latest && (st === 'DRAFT_SUBMITTED' || st === 'SUBMITTED') ? `<button class="bph-btn" data-ons-sub="APPROVE_DRAFT" data-id="${latest.id}">Approve Draft</button><button class="bph-btn bph-btn-warn" data-ons-sub="REQUEST_CHANGES" data-id="${latest.id}">Request Changes</button>` : ''}
                 ${latest && st === 'FINAL_DRAFT_SUBMITTED' ? `<button class="bph-btn" data-ons-sub="APPROVE_FINAL" data-id="${latest.id}">Approve Final Draft</button><button class="bph-btn bph-btn-warn" data-ons-sub="REQUEST_CHANGES" data-id="${latest.id}">Request Changes</button>` : ''}
                 ${mode.includes('ON_SITE') && st !== 'APPROVED_FOR_PAYMENT' && st !== 'APPROVED' ? `<button class="bph-btn" data-ons-inv-act="APPROVE_SHOOT" data-id="${inv.id}">Approve Shoot Completion</button>` : ''}
-                ${(st === 'APPROVED_FOR_PAYMENT' || st === 'APPROVED') && matchPay ? `<button class="bph-btn bph-btn-rzp" data-ons-pay="${matchPay.id}" data-amt="${Math.round(Number(matchPay.amount || 0))}" data-lbl="${esc(p.projectName + ' — ' + inv.talentName)}">Pay via Razorpay (${money(matchPay.amount)})</button>` : ''}
+                ${st === 'OFFLINE_CONFIRMATION_PENDING' ? `<span class="bph-pill bph-pill-amber">Waiting for Influencer Confirmation</span>` : ((st === 'APPROVED_FOR_PAYMENT' || st === 'APPROVED') && matchPay ? `<button class="bph-btn" data-ons-pay="${matchPay.id}" data-inv-id="${inv.id}" data-amt="${Math.round(Number(matchPay.amount || 0))}" data-lbl="${esc(p.projectName + ' — ' + inv.talentName)}">Pay Influencer (${money(matchPay.amount)})</button>` : '')}
               </div>
             </div>`;
         }).join('');
@@ -445,7 +448,7 @@
             <button class="bph-btn bph-btn-warn" data-ons-sub="REQUEST_CHANGES" data-id="${s.id}">Request Changes</button>
           ` : ''}
           ${(st === 'APPROVED' || st === 'APPROVED_FOR_PAYMENT') && matchPay ? `
-            <button class="bph-btn bph-btn-rzp" data-ons-pay="${matchPay.id}" data-amt="${Math.round(Number(matchPay.amount || 0))}" data-lbl="${esc(s.projectName + ' — ' + s.deliverableTitle)}">Pay via Razorpay (${money(matchPay.amount)})</button>
+            <button class="bph-btn" data-ons-pay="${matchPay.id}" data-inv-id="${s.invitationId || ''}" data-amt="${Math.round(Number(matchPay.amount || 0))}" data-lbl="${esc(s.projectName + ' — ' + s.deliverableTitle)}">Pay Influencer (${money(matchPay.amount)})</button>
           ` : ''}
           ${(st === 'APPROVED' || st === 'APPROVED_FOR_PAYMENT') && !matchPay ? `<span class="bph-pill bph-pill-green">Approved for Payment · Paid</span>` : ''}
         </div>
@@ -459,7 +462,7 @@
       ${state.payments.map((p) => `<tr>
         <td>${esc(p.projectName)}</td><td>${esc(p.talentName)}</td><td>${esc(p.milestoneType)}</td><td><strong>${money(p.amount)}</strong></td>
         <td><span class="${pill(p.status)}">${esc(p.status)}</span></td><td>${esc(p.paymentRef || '—')}</td>
-        <td>${p.status !== 'PAID' ? `<button class="bph-btn bph-btn-rzp" data-ons-pay="${p.id}" data-amt="${Math.round(Number(p.amount || 0))}" data-lbl="${esc(p.projectName + ' — ' + p.milestoneType)}">Pay with Razorpay</button>` : '—'}</td>
+        <td>${p.status === 'OFFLINE_CONFIRMATION_PENDING' ? `<span class="bph-pill bph-pill-amber">Waiting for Influencer Confirmation</span>` : (p.status !== 'PAID' ? `<button class="bph-btn" data-ons-pay="${p.id}" data-inv-id="${p.invitationId || ''}" data-amt="${Math.round(Number(p.amount || 0))}" data-lbl="${esc(p.projectName + ' — ' + p.talentName)}">Pay Influencer (${money(p.amount)})</button>` : '<span class="bph-pill bph-pill-green">PAID</span>')}</td>
       </tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -537,14 +540,40 @@
     const root = document.getElementById('ons-brand-root');
     if (!root || !state.brandId) return;
     await loadTab();
-    const tabs = [['create', 'Create Project'], ['invite', 'Invite Influencers'], ['invitations', 'Invitations'], ['schedule', 'Schedule & Milestones'], ['active', 'Active Projects'], ['agreements', 'Agreements'], ['submissions', 'Submissions'], ['payments', 'Payments'], ['analytics', 'Analytics']];
-    const body = { create: renderCreateTab, invite: renderInviteTab, invitations: renderInvitationsTab, schedule: renderScheduleTab, active: renderScheduleTab, agreements: renderAgreementsTab, submissions: renderSubmissionsTab, payments: renderPaymentsTab, analytics: renderAnalyticsTab }[state.tab]();
+    const agrCount = (state.agreements || []).length;
+    const tabs = [
+      ['invitations', 'Projects & Invites'],
+      ['schedule', 'Active Work & Submissions'],
+      ['agreements', `Agreements${agrCount ? ` (${agrCount})` : ''}`],
+      ['payments', 'Payments']
+    ];
+    const renderActiveCombined = () => renderScheduleTab() + '<div style="margin-top:16px;">' + renderSubmissionsTab() + '</div>';
+    const body = {
+      create: renderCreateTab,
+      invite: renderInviteTab,
+      invitations: renderInvitationsTab,
+      schedule: renderActiveCombined,
+      active: renderActiveCombined,
+      agreements: renderAgreementsTab,
+      submissions: renderActiveCombined,
+      payments: renderPaymentsTab
+    }[state.tab] || renderInvitationsTab;
+
+    const activePill = (state.tab === 'create' || state.tab === 'invite') ? 'invitations' : (state.tab === 'active' || state.tab === 'submissions' ? 'schedule' : state.tab);
 
     root.innerHTML = `
-      <div class="bph-header"><div><h2>Influencer Projects — All Collaborations</h2><p>On-site, Remote &amp; Hybrid influencer collaborations — from bulk invitations and agreements to milestones and approvals.</p></div></div>
-      <div class="bph-subtabs">${tabs.map(([id, lbl]) => `<button type="button" class="bph-tab ${state.tab === id ? 'active' : ''}" data-ons-tab="${id}">${lbl}</button>`).join('')}</div>
-      ${body}
+      <div class="bph-header">
+        <div>
+          <h2 style="margin:0;">Influencer Projects</h2>
+          <p style="margin:3px 0 0;">Manage On-site, Remote &amp; Hybrid collaborations, invitations, agreements &amp; payouts.</p>
+        </div>
+        <button type="button" id="ons-open-create-btn" class="bph-btn">+ Create Project</button>
+      </div>
+      <div class="bph-subtabs">${tabs.map(([id, lbl]) => `<button type="button" class="bph-tab ${activePill === id ? 'active' : ''}" data-ons-tab="${id}">${lbl}</button>`).join('')}</div>
+      ${body()}
     `;
+
+    root.querySelector('#ons-open-create-btn')?.addEventListener('click', () => { state.editingId = null; state.tab = 'create'; renderAll(); });
 
     root.querySelectorAll('[data-ons-tab]').forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.onsTab; renderAll(); }));
     root.querySelector('#ons-new-btn')?.addEventListener('click', () => { state.editingId = null; renderAll(); });
@@ -585,7 +614,11 @@
     }));
 
     let pub = false;
-    root.querySelectorAll('#ons-proj-form button[type="submit"]').forEach((b) => b.addEventListener('click', () => { pub = b.dataset.pub === 'true'; }));
+    let inviteAfter = false;
+    root.querySelectorAll('#ons-proj-form button[type="submit"]').forEach((b) => b.addEventListener('click', () => {
+      pub = b.dataset.pub === 'true';
+      inviteAfter = b.dataset.inviteAfter === 'true';
+    }));
     root.querySelector('#ons-proj-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -605,29 +638,50 @@
         venueAddress: mode === 'Remote' ? '' : fd.get('venueAddress'),
         shootDate: fd.get('shootDate'), timeSlot: fd.get('timeSlot'),
         shootDuration: fd.get('shootDuration'), shootDays: fd.get('shootDays'), reportingTime: fd.get('reportingTime'),
-        budgetPerInfluencer: fd.get('budgetPerInfluencer'), totalBudget: fd.get('totalBudget'), travelAllowance: fd.get('travelAllowance'),
+        budgetPerInfluencer: fd.get('budgetPerInfluencer'),
+        numberOfInfluencers: Number(fd.get('numberOfInfluencers') || 1),
+        maxInfluencers: Number(fd.get('numberOfInfluencers') || 1),
+        totalBudget: Number(fd.get('budgetPerInfluencer') || 0) * Math.max(1, Number(fd.get('numberOfInfluencers') || 1)),
+        travelAllowance: fd.get('travelAllowance'),
         contactPerson: fd.get('contactPerson'), contactPhone: fd.get('contactPhone'), inviteDeadline: fd.get('inviteDeadline'),
-        followerMin: fd.get('followerMin') || null, followerMax: fd.get('followerMax') || null,
+        followerMin: null, followerMax: null,
         languages: fd.get('languages'), notes: notesExtra,
         platforms: fd.getAll('platforms'), deliverables: fd.getAll('deliverables'), categories: catArr, genderRequirement: fd.getAll('genderRequirement'),
         travelStayCovered: fd.has('travelStayCovered'), wardrobeMakeupProvided: fd.has('wardrobeMakeupProvided'), publish: pub
       };
       try {
         if (state.editingId) {
-          await api(`/projects/${state.editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
-          toast(pub ? 'Project updated & published!' : 'Project updated.');
+          const updatedId = state.editingId;
+          await api(`/projects/${updatedId}`, { method: 'PUT', body: JSON.stringify(payload) });
           state.editingId = null;
+          if (inviteAfter) {
+            state.selectedProjectId = updatedId;
+            state.filters.platform = (payload.platforms || []).length === 1 ? payload.platforms[0] : 'ALL';
+            state.filters.niche = (payload.categories || []).length ? payload.categories[0] : '';
+            state.filters.language = payload.languages || '';
+            const gList = payload.genderRequirement || [];
+            state.filters.gender = (gList.includes('Male') && gList.includes('Female')) ? 'BOTH' : (gList.length === 1 ? gList[0] : 'ALL');
+            state.tab = 'invite';
+            toast(`Project updated! Select up to ${payload.numberOfInfluencers || 1} Influencers to invite.`);
+          } else {
+            toast(pub ? 'Project updated & published!' : 'Project updated.');
+          }
         } else {
           const created = await api('/projects', { method: 'POST', body: JSON.stringify(payload) });
-          toast(pub ? 'Project created! Redirecting to Invite Influencers...' : 'Saved as draft.');
           state.editingId = null;
-          if (created?.id) {
+          if (inviteAfter && created?.id) {
             state.selectedProjectId = created.id;
+            state.filters.platform = (payload.platforms || []).length === 1 ? payload.platforms[0] : 'ALL';
+            state.filters.niche = (payload.categories || []).length ? payload.categories[0] : '';
+            state.filters.language = payload.languages || '';
             const gList = payload.genderRequirement || [];
             if (gList.includes('Male') && gList.includes('Female')) state.filters.gender = 'BOTH';
             else if (gList.length === 1) state.filters.gender = gList[0];
             else state.filters.gender = 'ALL';
             state.tab = 'invite';
+            toast(`Project published! Select up to ${payload.numberOfInfluencers || 1} Influencers to invite.`);
+          } else {
+            toast(pub ? 'Project published!' : 'Saved as draft.');
           }
         }
         await renderAll();
@@ -728,12 +782,87 @@
       toast(act === 'APPROVE_FINAL' ? 'Final Draft approved! Ready to pay via Razorpay.' : (act === 'APPROVE_DRAFT' ? 'Draft approved! Influencer can now submit Final Draft.' : 'Changes requested.'));
       renderAll();
     }));
-    root.querySelectorAll('[data-ons-pay]').forEach((b) => b.addEventListener('click', async () => {
-      if (window.EWRazorpay?.checkout) {
-        await window.EWRazorpay.checkout({ amount: Math.max(1, Number(b.dataset.amt || 1)), moduleType: 'ONSITE_MILESTONE', referenceId: Number(b.dataset.onsPay), description: b.dataset.lbl, onSuccess: async (vr) => { await api(`/payments/${b.dataset.onsPay}/mark-paid`, { method: 'POST', body: JSON.stringify({ paymentRef: vr?.paymentId || '' }) }); toast('Paid via Razorpay!'); renderAll(); } }).catch(() => {});
-      } else {
-        await api(`/payments/${b.dataset.onsPay}/mark-paid`, { method: 'POST', body: JSON.stringify({}) }); toast('Marked paid.'); renderAll();
-      }
+    root.querySelectorAll('[data-ons-pay]').forEach((b) => b.addEventListener('click', () => {
+      const payId = b.dataset.onsPay;
+      const invId = b.dataset.invId || '';
+      const amt = Math.max(1, Number(b.dataset.amt || 1));
+      const lbl = b.dataset.lbl || 'Influencer Payout';
+      const bg = document.createElement('div');
+      bg.id = 'ons-mode-modal-bg';
+      bg.className = 'bph-modal-bg';
+      bg.innerHTML = `<div class="bph-root bph-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Select Payment Mode</h3>
+          <button type="button" class="bph-btn bph-btn-ghost" id="ons-mm-close">Close</button>
+        </div>
+        <div class="bph-agr-section" style="margin-bottom:12px;font-size:0.86rem;">
+          <div><strong>${esc(lbl)}</strong></div>
+          <div style="margin-top:4px;">Payable Amount: <strong style="color:#B81D24;font-size:1.05rem;">${money(amt)}</strong></div>
+        </div>
+        <div class="bph-subtabs" style="margin-bottom:12px;">
+          <button type="button" class="bph-tab active" data-mm-tab="online">Online Payment (Razorpay)</button>
+          <button type="button" class="bph-tab" data-mm-tab="offline">Offline Payment (Cash / UPI / Bank)</button>
+        </div>
+        <div id="ons-mm-online">
+          <p style="font-size:0.82rem;color:#64748b;">Instant checkout via Razorpay. Automatically marks PAID and updates payment history on both dashboards.</p>
+          <button type="button" class="bph-btn" id="ons-mm-rzp-btn">Proceed with Razorpay (${money(amt)})</button>
+        </div>
+        <form id="ons-mm-offline" hidden>
+          <div class="bph-field"><label>Offline Method *</label>
+            <select name="offlineMethod" class="bph-select" required>
+              <option value="CASH">Cash (On-Site Handover)</option>
+              <option value="UPI">UPI Transfer</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </div>
+          <div class="bph-grid-2">
+            <div class="bph-field"><label>Payment Date *</label><input name="paymentDate" type="date" class="bph-input" required value="${new Date().toISOString().slice(0, 10)}"></div>
+            <div class="bph-field"><label>Amount Paid (₹) *</label><input name="amount" type="number" class="bph-input" required value="${amt}"></div>
+          </div>
+          <div class="bph-field"><label>Voucher / Reference Number (Optional)</label><input name="referenceNumber" class="bph-input" placeholder="Auto-generated if left blank"></div>
+          <div class="bph-field">
+            <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:0.8rem;color:var(--bph-text);">
+              <input type="checkbox" id="ons-mm-chk" required style="margin-top:2px;accent-color:#B81D24;">
+              <span>I confirm that I have paid this amount to the influencer.</span>
+            </label>
+          </div>
+          <button type="submit" class="bph-btn">Submit Offline Confirmation</button>
+        </form>
+      </div>`;
+      document.body.appendChild(bg);
+      bg.querySelector('#ons-mm-close')?.addEventListener('click', () => bg.remove());
+      bg.querySelectorAll('[data-mm-tab]').forEach((t) => t.addEventListener('click', () => {
+        bg.querySelectorAll('[data-mm-tab]').forEach((x) => x.classList.toggle('active', x === t));
+        bg.querySelector('#ons-mm-online').hidden = t.dataset.mmTab !== 'online';
+        bg.querySelector('#ons-mm-offline').hidden = t.dataset.mmTab !== 'offline';
+      }));
+      bg.querySelector('#ons-mm-rzp-btn')?.addEventListener('click', async () => {
+        bg.remove();
+        if (window.EWRazorpay?.checkout) {
+          await window.EWRazorpay.checkout({ amount: amt, moduleType: 'ONSITE_MILESTONE', referenceId: Number(payId), description: lbl, onSuccess: async (vr) => { await api(`/payments/${payId}/mark-paid`, { method: 'POST', body: JSON.stringify({ paymentRef: vr?.paymentId || '' }) }); toast('Paid via Razorpay!'); renderAll(); window.ewBrandBilling?.load?.(); } }).catch(() => {});
+        } else {
+          await api(`/payments/${payId}/mark-paid`, { method: 'POST', body: JSON.stringify({}) }); toast('Marked paid.'); renderAll();
+        }
+      });
+      bg.querySelector('#ons-mm-offline')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const url = invId
+          ? `/api/v1/influencer-projects/invitations/${invId}/payments/offline`
+          : `/api/v1/influencer-projects/${state.selectedProjectId || 0}/influencers/0/payments/offline`;
+        await fetch(url, {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            offlineMethod: fd.get('offlineMethod'),
+            paymentDate: fd.get('paymentDate'),
+            amount: Number(fd.get('amount') || amt),
+            referenceNumber: fd.get('referenceNumber') || ''
+          })
+        });
+        bg.remove();
+        toast('Offline payment submitted! Waiting for Influencer confirmation.');
+        renderAll();
+      });
     }));
     root.querySelector('#ons-csv-btn')?.addEventListener('click', () => {
       const a = state.analytics || {};
@@ -754,6 +883,80 @@
           }
         }, 12000);
       }
+    },
+    openPayInfluencerModal(projectId, talentId, talentName, baseFee, travelAmt) {
+      const base = Number(baseFee || 0) + Number(travelAmt || 0);
+      const gst = Math.round(base * 0.18);
+      const total = base + gst;
+      const bg = document.createElement('div');
+      bg.id = 'ons-pay-modal-bg';
+      bg.className = 'bph-modal-bg';
+      bg.innerHTML = `<div class="bph-root bph-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Pay Influencer — ${esc(talentName || 'Creator')}</h3>
+          <button type="button" class="bph-btn bph-btn-ghost" id="ons-pay-close">Close</button>
+        </div>
+        <div class="bph-agr-section" style="margin-bottom:10px;font-size:0.84rem;">
+          Fee + Travel: <strong>${money(base)}</strong> · GST (18%): <strong>${money(gst)}</strong> · Total: <strong style="color:#B81D24;">${money(total)}</strong>
+        </div>
+        <div class="bph-subtabs" style="margin-bottom:10px;">
+          <button type="button" class="bph-tab active" data-opm="online">Online Payment (Razorpay)</button>
+          <button type="button" class="bph-tab" data-opm="offline">Offline Payment (Cash / UPI / Bank)</button>
+        </div>
+        <div id="ons-pm-online">
+          <button type="button" class="bph-btn" id="ons-pay-online-btn">Pay ${money(total)} Online Now</button>
+        </div>
+        <form id="ons-pm-offline" hidden>
+          <div class="bph-field"><label>Offline Method *</label>
+            <select name="offlineMethod" class="bph-select" required>
+              <option value="CASH">Cash (On-Site Handover)</option>
+              <option value="UPI">UPI Transfer</option>
+              <option value="BANK_TRANSFER">Bank Transfer (NEFT/IMPS)</option>
+            </select>
+          </div>
+          <div class="bph-field"><label>Reference / Voucher Number (Optional)</label><input name="referenceNumber" class="bph-input" placeholder="Auto-generated if blank"></div>
+          <div class="bph-field">
+            <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:0.8rem;color:var(--bph-text);">
+              <input type="checkbox" id="ons-pay-chk" required style="margin-top:2px;accent-color:#B81D24;">
+              <span>I confirm that I have paid the above amount to the influencer.</span>
+            </label>
+          </div>
+          <button type="submit" class="bph-btn">Confirm Payment Sent</button>
+        </form>
+      </div>`;
+      document.body.appendChild(bg);
+      bg.querySelector('#ons-pay-close')?.addEventListener('click', () => bg.remove());
+      bg.querySelectorAll('[data-opm]').forEach((b) => b.addEventListener('click', () => {
+        bg.querySelectorAll('[data-opm]').forEach((x) => x.classList.toggle('active', x === b));
+        bg.querySelector('#ons-pm-online').hidden = b.dataset.opm !== 'online';
+        bg.querySelector('#ons-pm-offline').hidden = b.dataset.opm !== 'offline';
+      }));
+      bg.querySelector('#ons-pay-online-btn')?.addEventListener('click', async () => {
+        await fetch(`/api/v1/influencer-projects/${projectId}/influencers/${talentId}/payments/online`, {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: total, talentName, brandId: state.brandId })
+        });
+        toast('Online payment marked PAID!'); bg.remove(); renderAll();
+      });
+      bg.querySelector('#ons-pm-offline')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        await fetch(`/api/v1/influencer-projects/${projectId}/influencers/${talentId}/payments/offline`, {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ offlineMethod: fd.get('offlineMethod'), referenceNumber: fd.get('referenceNumber'), amount: total, talentName, brandId: state.brandId })
+        });
+        toast('Offline payment sent! Waiting for influencer confirmation.'); bg.remove(); renderAll();
+      });
     }
   };
+
+  // Live auto-calculation of Total Budget = Budget / Influencer * Number of Influencers
+  document.addEventListener('input', (e) => {
+    if (e.target?.id === 'ons-budget-per' || e.target?.id === 'ons-num-inf') {
+      const bp = Number(document.getElementById('ons-budget-per')?.value || 0);
+      const n = Math.max(1, Number(document.getElementById('ons-num-inf')?.value || 1));
+      const tot = document.getElementById('ons-total-budget');
+      if (tot) tot.value = bp > 0 ? String(bp * n) : '';
+    }
+  });
 })();

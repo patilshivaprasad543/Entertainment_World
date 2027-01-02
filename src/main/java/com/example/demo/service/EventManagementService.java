@@ -81,6 +81,9 @@ public class EventManagementService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.talentplatform.brand.repository.EventSponsorshipApplicationRepository sponsorshipApplicationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserDashboardFlowService userDashboardFlowService;
     public EventManagementService(
             OrganizerProfileRepository profileRepository,
             EventRepository eventRepository,
@@ -562,7 +565,11 @@ public class EventManagementService {
         if (actor != null) {
             p.setLikedUserIds(appendActorId(p.getLikedUserIds(), actor.getId()));
         }
-        return toPostMap(postRepository.save(p), actor);
+        EventPost saved = postRepository.save(p);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyOrganizerOfPostEngagement(saved, actor, "liked", null);
+        }
+        return toPostMap(saved, actor);
     }
 
     @Transactional
@@ -577,7 +584,11 @@ public class EventManagementService {
         if (org != null) {
             p.setCommentedUserIds(appendActorId(p.getCommentedUserIds(), org.getId()));
         }
-        return toPostMap(postRepository.save(p), org);
+        EventPost saved = postRepository.save(p);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyOrganizerOfPostEngagement(saved, org, "commented on", comment);
+        }
+        return toPostMap(saved, org);
     }
 
     @Transactional
@@ -605,7 +616,11 @@ public class EventManagementService {
         String entry = (actor != null ? actor.getFullName() : "Member") + ": " + stars + body;
         p.setCommentsLog(p.getCommentsLog() == null ? entry : p.getCommentsLog() + "\n" + entry);
         p.setUpdatedAt(LocalDateTime.now());
-        return toPostMap(postRepository.save(p), actor);
+        EventPost saved = postRepository.save(p);
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.notifyOrganizerOfPostEngagement(saved, actor, "reviewed", stars + body);
+        }
+        return toPostMap(saved, actor);
     }
 
     @Transactional
@@ -2768,6 +2783,11 @@ public class EventManagementService {
                 "CLIENT_ENQUIRY_PAYMENT",
                 booking.getId()
         ));
+        if (userDashboardFlowService != null) {
+            userDashboardFlowService.syncClientEnquiryPaymentToPlatform(
+                    client, organizer, booking, total, payNow, newPaid, newRem, payStatus, rec.getPaymentMode()
+            );
+        }
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", booking.getId());

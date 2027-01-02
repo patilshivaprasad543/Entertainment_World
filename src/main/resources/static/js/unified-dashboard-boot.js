@@ -57,7 +57,11 @@
         }
 
         const actualRole = String(user?.role || '').trim().toUpperCase();
-        if (actualRole !== 'USER' && actualRole !== 'ACTOR' && actualRole !== 'INFLUENCER') {
+        if (actualRole === 'USER') {
+            window.location.replace('/dashboards/users.html' + window.location.search);
+            return;
+        }
+        if (actualRole !== 'ACTOR' && actualRole !== 'INFLUENCER') {
             if (user?.dashboardUrl && !String(user.dashboardUrl).includes('/dashboards/unified.html')) {
                 window.location.replace(user.dashboardUrl);
                 return;

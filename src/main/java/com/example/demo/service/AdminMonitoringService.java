@@ -71,6 +71,10 @@ public class AdminMonitoringService {
     @Autowired(required = false) private VendorBookingAgreementRepository vendorBookingAgreementRepository;
     @Autowired(required = false) private com.talentplatform.brand.repository.BrandProfessionalContractRepository brandProfessionalContractRepository;
     @Autowired(required = false) private com.talentplatform.brand.repository.DirectContractRepository directContractRepository;
+    @Autowired(required = false) private ProductionHouseRepository productionHouseRepository;
+    @Autowired(required = false) private ProductionProjectRepository productionProjectRepository;
+    @Autowired(required = false) private FaceRequestRepository faceRequestRepository;
+    @Autowired(required = false) private ArtistProfileRepository artistProfileRepository;
 
     public AdminMonitoringService(
             UserAccountRepository userAccountRepository,
@@ -166,6 +170,7 @@ public class AdminMonitoringService {
         long casting = users.stream().filter(u -> u.getRole() == UserRole.CASTING).count();
         long brands = users.stream().filter(u -> u.getRole() == UserRole.BRAND).count();
         long investors = users.stream().filter(u -> u.getRole() == UserRole.INVESTOR).count();
+        long productionHouses = users.stream().filter(u -> u.getRole() == UserRole.PRODUCTION_HOUSE).count();
         long suspended = users.stream().filter(UserAccount::isSuspended).count();
         long active = totalUsers - suspended;
         long pendingVer = users.stream()
@@ -183,8 +188,6 @@ public class AdminMonitoringService {
 
         long activeEvents = events.stream().filter(e -> "PUBLISHED".equalsIgnoreCase(e.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(e.getStatus()) || "ONGOING".equalsIgnoreCase(e.getStatus())).count();
         long completedEvents = events.stream().filter(e -> "COMPLETED".equalsIgnoreCase(e.getStatus())).count();
-        long passPublishedEvents = events.stream().filter(Event::isPassesPublished).count();
-        long userEventPassCount = audienceBookings.stream().filter(b -> "EVENT_PASS".equalsIgnoreCase(b.getBookingType())).count();
         long userEnquiryCount = audienceBookings.stream().filter(b -> "MANAGER_ENQUIRY".equalsIgnoreCase(b.getBookingType())).count();
 
         long totalBookings = venueBookings.size() + catBookings.size() + profBookings.size();
@@ -220,6 +223,7 @@ public class AdminMonitoringService {
         out.put("castingCount", casting);
         out.put("brandsCount", brands);
         out.put("investorsCount", investors);
+        out.put("productionHousesCount", productionHouses);
         out.put("activeUsers", active);
         out.put("suspendedUsers", suspended);
         out.put("pendingVerifications", pendingVer);
@@ -236,11 +240,13 @@ public class AdminMonitoringService {
         long campaignDeliverablesTotal = campaignDeliverableRepository.count();
         long venuesTotal = venueRepository.count();
         long serviceVendorsTotal = catVendorProfileRepository.count();
+        long productionHouseProfilesTotal = productionHouseRepository != null ? productionHouseRepository.count() : productionHouses;
+        long productionProjectsTotal = productionProjectRepository != null ? productionProjectRepository.count() : 0L;
+        long faceRequestsTotal = faceRequestRepository != null ? faceRequestRepository.count() : 0L;
 
         out.put("totalEvents", events.size());
         out.put("activeEvents", activeEvents);
         out.put("completedEvents", completedEvents);
-        out.put("passPublishedEvents", passPublishedEvents);
         out.put("totalCastingProjects", castingProjectsTotal);
         out.put("totalCastingApplications", castingAppsTotal);
         out.put("totalBrandAccounts", brands);
@@ -271,7 +277,7 @@ public class AdminMonitoringService {
         List<UserRole> portalRoles = List.of(
                 UserRole.USER,
                 UserRole.ACTOR,
-                UserRole.INFLUENCER,
+                UserRole.PRODUCTION_HOUSE,
                 UserRole.CASTING,
                 UserRole.BRAND,
                 UserRole.EVENT_MANAGEMENT,
@@ -298,7 +304,7 @@ public class AdminMonitoringService {
 
             Map<String, Object> pm = new LinkedHashMap<>();
             pm.put("role", role.name());
-            pm.put("portalName", role.getDisplayName());
+            pm.put("portalName", role == UserRole.PRODUCTION_HOUSE ? "Production Houses" : role.getDisplayName());
             pm.put("totalAccounts", rTotal);
             pm.put("activeAccounts", rActive);
             pm.put("suspendedAccounts", rSusp);
@@ -312,7 +318,6 @@ public class AdminMonitoringService {
             String monitorView = "users";
             switch (role) {
                 case USER -> {
-                    domainMetrics.put("Event Passes Booked", userEventPassCount);
                     domainMetrics.put("Manager Enquiries", userEnquiryCount);
                     domainMetrics.put("Movie Downloads", downloadRecordsCount);
                 }
@@ -323,11 +328,12 @@ public class AdminMonitoringService {
                     domainMetrics.put("Uploaded Videos", profVideosCount);
                     monitorView = "casting-monitor";
                 }
-                case INFLUENCER -> {
-                    domainMetrics.put("Brand Promo Requests", brandPromoReqCount);
-                    domainMetrics.put("Movie Promo Requests", moviePromoReqCount);
-                    domainMetrics.put("Uploaded Videos", profVideosCount);
-                    monitorView = "brands-monitor";
+                case PRODUCTION_HOUSE -> {
+                    domainMetrics.put("Registered Houses", productionHouseProfilesTotal);
+                    domainMetrics.put("Movie Projects", productionProjectsTotal);
+                    domainMetrics.put("Face Requests", faceRequestsTotal);
+                    domainMetrics.put("Fundraising Requests", fundraisingReqCount);
+                    monitorView = "production-houses";
                 }
                 case CASTING -> {
                     domainMetrics.put("Studios", castingCompaniesTotal);
@@ -346,7 +352,6 @@ public class AdminMonitoringService {
                 case EVENT_MANAGEMENT -> {
                     domainMetrics.put("Total Events", events.size());
                     domainMetrics.put("Active Events", activeEvents);
-                    domainMetrics.put("Pass-Enabled Events", passPublishedEvents);
                     domainMetrics.put("Crew Bookings", profBookings.size());
                     monitorView = "events-monitor";
                 }
@@ -358,10 +363,8 @@ public class AdminMonitoringService {
                     monitorView = "vendors-monitor";
                 }
                 case INVESTOR -> {
-                    domainMetrics.put("Fundraising Requests", fundraisingReqCount);
-                    domainMetrics.put("Approved Deals", approvedFundraisingCount);
                     domainMetrics.put("Investor Deals", investmentDealsCount);
-                    monitorView = "fundraising-requests";
+                    monitorView = "fundraising-compliance";
                 }
                 default -> {}
             }
@@ -490,6 +493,28 @@ public class AdminMonitoringService {
                 portalBridgeService.syncCastingCompanySuspension(saved, saved.isSuspended());
             }
         }
+        if (saved.getRole() == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+            productionHouseRepository.findByUserAccount(saved).ifPresent(ph -> {
+                if ("APPROVE".equals(action)) {
+                    ph.setVerificationStatus("APPROVED");
+                    ph.setVerifiedBadge(true);
+                    ph.setRejectionReason(null);
+                    ph.setSuspended(false);
+                } else if ("REJECT".equals(action)) {
+                    ph.setVerificationStatus("REJECTED");
+                    ph.setVerifiedBadge(false);
+                    ph.setRejectionReason(saved.getRejectionReason());
+                } else if ("RESUBMIT".equals(action)) {
+                    ph.setVerificationStatus("PENDING");
+                    ph.setVerifiedBadge(false);
+                } else if ("SUSPEND".equals(action)) {
+                    ph.setSuspended(true);
+                } else if ("REACTIVATE".equals(action)) {
+                    ph.setSuspended(false);
+                }
+                productionHouseRepository.save(ph);
+            });
+        }
         portalBridgeService.syncInvestorVerification(saved);
         if (emailOtpService != null && ("APPROVE".equals(action) || "REJECT".equals(action))) {
             emailOtpService.sendApprovalDecisionEmail(saved, "APPROVE".equals(action), saved.getRejectionReason());
@@ -583,16 +608,7 @@ public class AdminMonitoringService {
                     m.put("status", e.getStatus());
                     m.put("organizerName", e.getOrganizer() != null ? e.getOrganizer().getFullName() : "Organizer");
                     m.put("organizerEmail", e.getOrganizer() != null ? e.getOrganizer().getEmail() : "");
-                    String orgLogo = "";
-                    try {
-                        if (organizerProfileRepository != null && e.getOrganizer() != null) {
-                            orgLogo = organizerProfileRepository.findByUserAccount(e.getOrganizer())
-                                    .map(OrganizerProfile::getLogoFileName)
-                                    .filter(AdminMonitoringService::notBlank)
-                                    .map(fn -> "/api/organizer/media/" + fn)
-                                    .orElse("");
-                        }
-                    } catch (Exception ignored) {}
+                    String orgLogo = resolveAccountMediaUrl(e.getOrganizer());
                     m.put("organizerLogoUrl", orgLogo);
                     m.put("serviceVendorBookingsCount", catBookingRepository.findByEventIdOrderByIdDesc(e.getId()).size());
                     m.put("imageUrl", EventManagementService.resolveCoverUrl(e));
@@ -646,15 +662,38 @@ public class AdminMonitoringService {
         m.put("auditionsCount", auditionScheduleRepository.count());
         m.put("contractsCount", contracts.size());
         m.put("expensesCount", productionExpenseRepository.count());
+        Map<Long, CastingCompany> companyById = new HashMap<>();
+        Map<Long, String> companyLogoById = new HashMap<>();
+        for (CastingCompany c : companies) {
+            companyById.put(c.getId(), c);
+            String logo = normalizeMediaUrl(c.getCompanyLogoPath());
+            if (!notBlank(logo) && notBlank(c.getCompanyEmail())) {
+                logo = userAccountRepository.findByEmailIgnoreCase(c.getCompanyEmail().trim())
+                        .map(u -> normalizeMediaUrl(PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName())))
+                        .orElse("");
+            }
+            companyLogoById.put(c.getId(), logo);
+        }
+
         m.put("productionHouses", companies.stream().map(c -> Map.of(
                 "id", c.getId(), "companyName", nvl(c.getCompanyName()), "email", nvl(c.getCompanyEmail()),
                 "status", nvl(c.getAccountStatus()), "verification", nvl(c.getDocumentVerification()),
-                "logoUrl", nvl(c.getCompanyLogoPath())
+                "logoUrl", companyLogoById.getOrDefault(c.getId(), "")
         )).toList());
-        m.put("projects", projects.stream().map(p -> Map.of(
-                "id", p.getId(), "title", nvl(p.getProjectTitle()), "type", nvl(p.getProjectType()),
-                "city", nvl(p.getProjectLanguage()), "status", nvl(p.getStatus())
-        )).toList());
+        m.put("projects", projects.stream().map(p -> {
+            CastingCompany cc = p.getCompanyId() != null ? companyById.get(p.getCompanyId()) : null;
+            String cLogo = p.getCompanyId() != null ? companyLogoById.getOrDefault(p.getCompanyId(), "") : "";
+            Map<String, Object> pm = new LinkedHashMap<>();
+            pm.put("id", p.getId());
+            pm.put("title", nvl(p.getProjectTitle()));
+            pm.put("type", nvl(p.getProjectType()));
+            pm.put("city", nvl(p.getProjectLanguage()));
+            pm.put("status", nvl(p.getStatus()));
+            pm.put("companyName", cc != null ? nvl(cc.getCompanyName()) : "");
+            pm.put("companyLogoUrl", cLogo);
+            pm.put("posterUrl", normalizeMediaUrl(p.getProjectPosterPath()));
+            return pm;
+        }).toList());
         return m;
     }
 
@@ -719,7 +758,7 @@ public class AdminMonitoringService {
         if (brandProfileRepository != null) {
             brandProfileRepository.findAll().forEach(bp -> {
                 if (notBlank(bp.getAccountEmail()) && notBlank(bp.getLogoUrl())) {
-                    brandLogoByEmail.putIfAbsent(bp.getAccountEmail().trim().toLowerCase(Locale.ROOT), bp.getLogoUrl().trim());
+                    brandLogoByEmail.putIfAbsent(bp.getAccountEmail().trim().toLowerCase(Locale.ROOT), normalizeMediaUrl(bp.getLogoUrl()));
                 }
             });
         }
@@ -727,7 +766,10 @@ public class AdminMonitoringService {
                 .map(bm -> {
                     Map<String, Object> copy = new LinkedHashMap<>(bm);
                     String em = String.valueOf(bm.getOrDefault("email", "")).trim().toLowerCase(Locale.ROOT);
-                    copy.put("logoUrl", brandLogoByEmail.getOrDefault(em, ""));
+                    String logo = brandLogoByEmail.getOrDefault(em, "");
+                    if (!notBlank(logo)) logo = String.valueOf(bm.getOrDefault("logoUrl", ""));
+                    if (!notBlank(logo)) logo = String.valueOf(bm.getOrDefault("profilePhotoUrl", ""));
+                    copy.put("logoUrl", logo);
                     return copy;
                 })
                 .toList();
@@ -737,8 +779,10 @@ public class AdminMonitoringService {
             cm.put("campaignCode", c.getCampaignCode());
             cm.put("title", c.getTitle());
             String bEmail = c.getBrand() != null ? c.getBrand().getEmail() : "";
+            String bLogo = brandLogoByEmail.getOrDefault(nvl(bEmail).trim().toLowerCase(Locale.ROOT), "");
+            if (!notBlank(bLogo)) bLogo = resolveAccountMediaUrl(c.getBrand());
             cm.put("brandEmail", bEmail);
-            cm.put("brandLogoUrl", brandLogoByEmail.getOrDefault(nvl(bEmail).trim().toLowerCase(Locale.ROOT), ""));
+            cm.put("brandLogoUrl", bLogo);
             cm.put("status", c.getStatus());
             cm.put("totalBudget", c.getTotalBudget());
             return cm;
@@ -772,16 +816,10 @@ public class AdminMonitoringService {
             m.put("pricePerDay", v.getPricePerDay());
             m.put("status", !v.isActive() ? (v.isFlagged() ? "BLOCKED" : "SUSPENDED") : (v.isFlagged() ? "FLAGGED" : "ACTIVE"));
             m.put("vendorEmail", v.getVendor() != null ? v.getVendor().getEmail() : "");
-            String vLogo = "";
-            try {
-                if (vendorProfileRepository != null && v.getVendor() != null) {
-                    vLogo = vendorProfileRepository.findByUserAccount(v.getVendor())
-                            .map(VendorProfile::getLogoFileName)
-                            .filter(AdminMonitoringService::notBlank)
-                            .map(fn -> "/api/vendors/logo/" + fn)
-                            .orElse("");
-                }
-            } catch (Exception ignored) {}
+            String vLogo = resolveAccountMediaUrl(v.getVendor());
+            if (!notBlank(vLogo) && notBlank(v.getCoverImageFileName())) {
+                vLogo = "/api/venues/media/" + v.getCoverImageFileName().trim();
+            }
             m.put("logoUrl", vLogo);
             return m;
         }).toList();
@@ -799,7 +837,9 @@ public class AdminMonitoringService {
             m.put("verified", p.getUserAccount().getVerificationStatus() == null ? "APPROVED" : p.getUserAccount().getVerificationStatus().name());
             m.put("suspended", p.getUserAccount().isSuspended());
             m.put("accountStatus", p.getUserAccount().isSuspended() ? "SUSPENDED" : "ACTIVE");
-            m.put("logoUrl", notBlank(p.getLogoFileName()) ? "/api/category-vendors/logo/" + p.getLogoFileName() : "");
+            String svLogo = notBlank(p.getLogoFileName()) ? "/api/category-vendors/logo/" + p.getLogoFileName().trim() : "";
+            if (!notBlank(svLogo)) svLogo = resolveAccountMediaUrl(p.getUserAccount());
+            m.put("logoUrl", svLogo);
             return m;
         }).toList();
 
@@ -921,11 +961,54 @@ public class AdminMonitoringService {
 
     public List<Map<String, Object>> listNotifications(UserAccount admin) {
         return notificationRepository.findByRecipientOrderByCreatedAtDesc(admin).stream()
-                .map(n -> Map.<String, Object>of(
-                        "id", n.getId(), "title", n.getTitle(), "message", n.getMessage(),
-                        "type", n.getType(), "read", n.isReadFlag(),
-                        "createdAt", n.getCreatedAt() == null ? "" : n.getCreatedAt().toString()
-                )).toList();
+                .map(n -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", n.getId());
+                    m.put("title", n.getTitle());
+                    m.put("message", n.getMessage());
+                    m.put("type", n.getType());
+                    m.put("referenceId", n.getReferenceId());
+                    m.put("read", n.isReadFlag());
+                    m.put("createdAt", n.getCreatedAt() == null ? "" : n.getCreatedAt().toString());
+                    return m;
+                }).toList();
+    }
+
+    @Transactional
+    public void markNotificationRead(UserAccount admin, Long notificationId) {
+        VendorNotification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification not found."));
+        if (notification.getRecipient() == null || !notification.getRecipient().getId().equals(admin.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        notification.setReadFlag(true);
+        notificationRepository.save(notification);
+    }
+
+    @Transactional
+    public int markAllNotificationsRead(UserAccount admin) {
+        List<VendorNotification> list = notificationRepository.findByRecipientOrderByCreatedAtDesc(admin);
+        int count = 0;
+        for (VendorNotification n : list) {
+            if (!n.isReadFlag()) {
+                n.setReadFlag(true);
+                count++;
+            }
+        }
+        if (count > 0) {
+            notificationRepository.saveAll(list);
+        }
+        return count;
+    }
+
+    @Transactional
+    public int deleteAllNotifications(UserAccount admin) {
+        List<VendorNotification> list = notificationRepository.findByRecipientOrderByCreatedAtDesc(admin);
+        int count = list.size();
+        if (count > 0) {
+            notificationRepository.deleteAll(list);
+        }
+        return count;
     }
 
     public Map<String, Object> getReports(String role) {
@@ -966,6 +1049,18 @@ public class AdminMonitoringService {
                 m.put("secondPartySignedAt", secondSigned ? nvl(String.valueOf(m.getOrDefault("acceptedAt", m.getOrDefault("updatedAt", "")))) : "");
                 m.put("firstPartySignatureName", firstSigned ? nvl(String.valueOf(m.getOrDefault("firstPartyName", ""))) : "");
                 m.put("secondPartySignatureName", secondSigned ? nvl(String.valueOf(m.getOrDefault("secondPartyName", ""))) : "");
+                if (!notBlank(String.valueOf(m.getOrDefault("firstPartyEmail", ""))) && m.get("firstPartyId") instanceof Number n1) {
+                    userAccountRepository.findById(n1.longValue()).ifPresent(u -> {
+                        m.put("firstPartyEmail", nvl(u.getEmail()));
+                        if (!notBlank(String.valueOf(m.getOrDefault("firstPartyRole", ""))) && u.getRole() != null) m.put("firstPartyRole", u.getRole().getDisplayName());
+                    });
+                }
+                if (!notBlank(String.valueOf(m.getOrDefault("secondPartyEmail", ""))) && m.get("secondPartyId") instanceof Number n2) {
+                    userAccountRepository.findById(n2.longValue()).ifPresent(u -> {
+                        m.put("secondPartyEmail", nvl(u.getEmail()));
+                        if (!notBlank(String.valueOf(m.getOrDefault("secondPartyRole", ""))) && u.getRole() != null) m.put("secondPartyRole", u.getRole().getDisplayName());
+                    });
+                }
                 out.add(m);
             }
         }
@@ -989,11 +1084,22 @@ public class AdminMonitoringService {
                 m.put("firstPartyId", bc.getBrandId());
                 m.put("firstPartyName", nvl(bc.getBrandName()));
                 m.put("firstPartyRole", "BRAND");
-                m.put("firstPartyEmail", "");
+                String bcBrandEmail = "";
+                if (brandProfileRepository != null && bc.getBrandId() != null) {
+                    bcBrandEmail = brandProfileRepository.findById(bc.getBrandId()).map(bp -> nvl(bp.getAccountEmail())).orElse("");
+                }
+                if (!notBlank(bcBrandEmail) && bc.getBrandId() != null) {
+                    bcBrandEmail = userAccountRepository.findById(bc.getBrandId()).map(u -> nvl(u.getEmail())).orElse("");
+                }
+                m.put("firstPartyEmail", bcBrandEmail);
                 m.put("secondPartyId", bc.getProfessionalUserId());
                 m.put("secondPartyName", notBlank(bc.getProfessionalName()) ? bc.getProfessionalName() : nvl(bc.getRecipientName()));
                 m.put("secondPartyRole", notBlank(bc.getPartyType()) ? bc.getPartyType() : "PROFESSIONAL");
-                m.put("secondPartyEmail", nvl(bc.getProfessionalEmail()));
+                String bcProfEmail = nvl(bc.getProfessionalEmail());
+                if (!notBlank(bcProfEmail) && bc.getProfessionalUserId() != null) {
+                    bcProfEmail = userAccountRepository.findById(bc.getProfessionalUserId()).map(u -> nvl(u.getEmail())).orElse("");
+                }
+                m.put("secondPartyEmail", bcProfEmail);
                 m.put("serviceDetails", notBlank(bc.getScopeOfWork()) ? bc.getScopeOfWork() : nvl(bc.getDeliverables()));
                 m.put("deliverables", nvl(bc.getDeliverables()));
                 m.put("termsAndConditions", nvl(bc.getLegalTerms()));
@@ -1082,14 +1188,20 @@ public class AdminMonitoringService {
                 m.put("relatedModule", "BRAND_DIRECT_HIRE");
                 m.put("relatedRecordId", dc.getCampaignId() != null ? dc.getCampaignId() : dc.getId());
                 m.put("title", "Direct Hire Contract (" + code + ")");
+                String dcBrandEmail = brandProfileRepository != null && dc.getBrandId() != null
+                        ? brandProfileRepository.findById(dc.getBrandId()).map(b -> nvl(b.getAccountEmail())).orElse("")
+                        : "";
+                String dcProfEmail = dc.getProfessionalId() != null
+                        ? userAccountRepository.findById(dc.getProfessionalId()).map(u -> nvl(u.getEmail())).orElse("")
+                        : "";
                 m.put("firstPartyId", dc.getBrandId());
                 m.put("firstPartyName", brandName);
                 m.put("firstPartyRole", "BRAND");
-                m.put("firstPartyEmail", "");
+                m.put("firstPartyEmail", dcBrandEmail);
                 m.put("secondPartyId", dc.getProfessionalId());
                 m.put("secondPartyName", nvl(dc.getProfessionalName()));
                 m.put("secondPartyRole", "PROFESSIONAL");
-                m.put("secondPartyEmail", "");
+                m.put("secondPartyEmail", dcProfEmail);
                 m.put("serviceDetails", notBlank(dc.getUsageRights()) ? ("Usage Rights: " + dc.getUsageRights()) : "Direct Hire Collaboration");
                 m.put("termsAndConditions", nvl(dc.getContractTerms()));
                 m.put("agreedAmount", dc.getAgreedRateInr() != null ? dc.getAgreedRateInr() : BigDecimal.ZERO);
@@ -1111,8 +1223,15 @@ public class AdminMonitoringService {
             artistContractRepository.findAll().forEach(ac -> {
                 String code = "CAST-" + ac.getId();
                 if (!seenNumbers.add(code)) return;
-                String companyName = castingCompanyRepository.findById(ac.getCompanyId())
-                        .map(co -> nvl(co.getCompanyName())).orElse("Casting Studio #" + ac.getCompanyId());
+                CastingCompany ccObj = ac.getCompanyId() != null ? castingCompanyRepository.findById(ac.getCompanyId()).orElse(null) : null;
+                String companyName = ccObj != null && notBlank(ccObj.getCompanyName()) ? ccObj.getCompanyName() : ("Casting Studio #" + ac.getCompanyId());
+                String companyEmail = ccObj != null ? nvl(ccObj.getCompanyEmail()) : "";
+                in.sp.main.entity.ArtistProfile apObj = (artistProfileRepository != null && ac.getArtistId() != null)
+                        ? artistProfileRepository.findById(ac.getArtistId()).orElse(null) : null;
+                String artistName = notBlank(ac.getActorSignatureName())
+                        ? ac.getActorSignatureName()
+                        : (apObj != null && notBlank(apObj.getFullName()) ? apObj.getFullName() : ("Artist #" + ac.getArtistId()));
+                String artistEmail = apObj != null ? nvl(apObj.getEmail()) : "";
                 String projectTitle = castingProjectRepository.findById(ac.getProjectId())
                         .map(pr -> nvl(pr.getProjectTitle())).orElse("Project #" + ac.getProjectId());
                 String st = nvl(ac.getContractStatus()).toUpperCase(Locale.ROOT);
@@ -1129,11 +1248,11 @@ public class AdminMonitoringService {
                 m.put("firstPartyId", ac.getCompanyId());
                 m.put("firstPartyName", companyName);
                 m.put("firstPartyRole", "CASTING");
-                m.put("firstPartyEmail", "");
+                m.put("firstPartyEmail", companyEmail);
                 m.put("secondPartyId", ac.getArtistId());
-                m.put("secondPartyName", notBlank(ac.getActorSignatureName()) ? ac.getActorSignatureName() : ("Artist #" + ac.getArtistId()));
+                m.put("secondPartyName", artistName);
                 m.put("secondPartyRole", notBlank(ac.getRoleName()) ? ac.getRoleName() : "ARTIST");
-                m.put("secondPartyEmail", "");
+                m.put("secondPartyEmail", artistEmail);
                 m.put("serviceDetails", projectTitle + (notBlank(ac.getRoleName()) ? " • Role: " + ac.getRoleName() : "") + (notBlank(ac.getShootingDates()) ? " • Dates: " + ac.getShootingDates() : ""));
                 m.put("termsAndConditions", notBlank(ac.getWorkingConditions()) ? ac.getWorkingConditions() : nvl(ac.getNotes()));
                 m.put("paymentTerms", nvl(ac.getPaymentTerms()));
@@ -1251,7 +1370,7 @@ public class AdminMonitoringService {
                     .forEach(b -> activities.add(Map.of(
                             "category", nvl(b.getBookingType()),
                             "title", nvl(b.getTitle()),
-                            "subtitle", "Audience / Event Pass",
+                            "subtitle", "Audience / Event Enquiry",
                             "status", nvl(b.getStatus()),
                             "date", b.getCreatedAt() != null ? b.getCreatedAt().toString() : "",
                             "updatedAt", ""
@@ -1354,10 +1473,91 @@ public class AdminMonitoringService {
         m.put("documentNumber", !isProOrUser ? nvl(u.getDocumentNumber()) : "");
         m.put("documentFileName", docFile);
         m.put("documentUrl", !docFile.isEmpty() ? ("/api/admin/verifications/" + u.getId() + "/document") : "");
-        String photoUrl = PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName());
-        m.put("profilePhotoUrl", photoUrl != null ? photoUrl : "");
+        String mediaUrl = resolveAccountMediaUrl(u);
+        m.put("profilePhotoUrl", mediaUrl);
+        m.put("logoUrl", mediaUrl);
         m.put("createdAt", u.getCreatedAt() != null ? u.getCreatedAt().toString() : "");
         return m;
+    }
+
+    private String resolveAccountMediaUrl(UserAccount u) {
+        if (u == null) return "";
+        String userPhoto = normalizeMediaUrl(PortalBridgeService.buildPhotoUrl(u.getProfilePhotoFileName()));
+        String email = u.getEmail() != null ? u.getEmail().trim() : "";
+        UserRole role = u.getRole();
+        try {
+            if (role == UserRole.ACTOR || role == UserRole.INFLUENCER || role == UserRole.USER) {
+                if (notBlank(userPhoto)) return userPhoto;
+                if (artistProfileRepository != null && !email.isEmpty()) {
+                    for (in.sp.main.entity.ArtistProfile ap : artistProfileRepository.findAllByEmailIgnoreCaseOrderByIdDesc(email)) {
+                        if (notBlank(ap.getAvatarUrl())) {
+                            return normalizeMediaUrl(ap.getAvatarUrl());
+                        }
+                    }
+                }
+                return "";
+            }
+            if (role == UserRole.CASTING && !email.isEmpty()) {
+                String logo = castingCompanyRepository.findByCompanyEmailIgnoreCase(email)
+                        .map(CastingCompany::getCompanyLogoPath)
+                        .map(AdminMonitoringService::normalizeMediaUrl)
+                        .orElse("");
+                return notBlank(logo) ? logo : userPhoto;
+            }
+            if (role == UserRole.PRODUCTION_HOUSE && productionHouseRepository != null) {
+                String logo = productionHouseRepository.findByUserAccount(u)
+                        .map(ProductionHouse::getLogoUrl)
+                        .map(AdminMonitoringService::normalizeMediaUrl)
+                        .orElse("");
+                if (!notBlank(logo) && !email.isEmpty()) {
+                    logo = productionHouseRepository.findByOfficialEmailIgnoreCase(email)
+                            .map(ProductionHouse::getLogoUrl)
+                            .map(AdminMonitoringService::normalizeMediaUrl)
+                            .orElse("");
+                }
+                return notBlank(logo) ? logo : userPhoto;
+            }
+            if (role == UserRole.BRAND && brandProfileRepository != null && !email.isEmpty()) {
+                String logo = brandProfileRepository.findByAccountEmailIgnoreCase(email)
+                        .map(bp -> normalizeMediaUrl(bp.getLogoUrl()))
+                        .orElse("");
+                return notBlank(logo) ? logo : userPhoto;
+            }
+            if (role == UserRole.EVENT_MANAGEMENT && organizerProfileRepository != null) {
+                String logo = organizerProfileRepository.findByUserAccount(u)
+                        .map(OrganizerProfile::getLogoFileName)
+                        .filter(AdminMonitoringService::notBlank)
+                        .map(fn -> "/api/organizer/media/" + fn.trim())
+                        .orElse("");
+                return notBlank(logo) ? logo : userPhoto;
+            }
+            if (role == UserRole.VENDOR) {
+                if (vendorProfileRepository != null) {
+                    String logo = vendorProfileRepository.findByUserAccount(u)
+                            .map(VendorProfile::getLogoFileName)
+                            .filter(AdminMonitoringService::notBlank)
+                            .map(fn -> "/api/vendors/logo/" + fn.trim())
+                            .orElse("");
+                    if (notBlank(logo)) return logo;
+                }
+                String catLogo = catVendorProfileRepository.findByUserAccount(u)
+                        .map(CategoryVendorProfile::getLogoFileName)
+                        .filter(AdminMonitoringService::notBlank)
+                        .map(fn -> "/api/category-vendors/logo/" + fn.trim())
+                        .orElse("");
+                return notBlank(catLogo) ? catLogo : userPhoto;
+            }
+        } catch (Exception ignored) {}
+        return userPhoto;
+    }
+
+    private static String normalizeMediaUrl(String raw) {
+        if (!notBlank(raw)) return "";
+        String s = raw.trim();
+        if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("/") || s.startsWith("data:")) {
+            return s;
+        }
+        return "/" + s;
     }
 
     private void notifyUser(UserAccount u, String title, String msg, String type, Long refId) {

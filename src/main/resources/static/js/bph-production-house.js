@@ -28,6 +28,7 @@
     sponsorshipOffers: [],
     activeWork: [],
     agreements: [],
+    prmAgreements: [],
     payments: [],
     portfolio: [],
     filters: { platform: 'ALL', city: '', budgetMin: '', budgetMax: '', deadlineBefore: '' }
@@ -651,12 +652,14 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
   }
 
   async function loadTabData() {
-    const [summary, offers] = await Promise.all([
+    const [summary, offers, prmList] = await Promise.all([
       api('/summary').catch(() => ({})),
-      api('/sponsorship-offers').catch(() => [])
+      api('/sponsorship-offers').catch(() => []),
+      window.EW_PH_PRM_AGREEMENTS ? window.EW_PH_PRM_AGREEMENTS.fetchList() : Promise.resolve([])
     ]);
     state.summary = summary;
     state.sponsorshipOffers = Array.isArray(offers) ? offers : [];
+    state.prmAgreements = Array.isArray(prmList) ? prmList : [];
     if (state.tab === 'find-requests') {
       const q = new URLSearchParams();
       Object.entries(state.filters).forEach(([k, v]) => { if (v && v !== 'ALL') q.set(k, v); });
@@ -688,6 +691,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
       case 'my-proposals': return renderMyProposalsTab();
       case 'active-work': return renderActiveWorkTab();
       case 'agreements': return renderAgreementsTab();
+      case 'promotion-agreements': return window.EW_PH_PRM_AGREEMENTS ? window.EW_PH_PRM_AGREEMENTS.renderHtml(state.prmAgreements) : '<div class="bph-card">Promotion Agreements module loading...</div>';
       case 'deliverables': return renderDeliverablesTab();
       case 'payments': return renderPaymentsTab();
       default: return renderFindRequestsTab();
@@ -713,6 +717,7 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
       ['my-proposals', 'My Proposals', totalProposals],
       ['active-work', 'Active Work', totalActive],
       ['agreements', 'Agreements', s.pendingAgreements || 0],
+      ['promotion-agreements', 'Promotion Agreements', state.prmAgreements.length || 0],
       ['deliverables', 'Deliverables', null],
       ['payments', 'Payments', null]
     ];
@@ -743,6 +748,9 @@ Production House Acceptance: ${agr.phAccepted ? 'E-Signed by ' + esc(agr.phSigna
     `;
 
     bindEvents(root);
+    if (state.tab === 'promotion-agreements' && window.EW_PH_PRM_AGREEMENTS) {
+      window.EW_PH_PRM_AGREEMENTS.bindEvents(root, loadAndRender);
+    }
   }
 
   function bindEvents(root) {

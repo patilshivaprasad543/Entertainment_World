@@ -96,6 +96,9 @@ public class BrandPortalController {
     @Autowired(required = false)
     private com.example.demo.service.ProfessionalAvailabilitySyncService availabilitySyncService;
 
+    @Autowired(required = false)
+    private com.talentplatform.brand.service.CampaignPromotionSyncService campaignPromotionSyncService;
+
     public BrandPortalController(BrandProfileRepository brands, TalentProfileRepository talents,
             CampaignRepository campaigns, WishlistItemRepository wishlists, HireRequestRepository requests,
             TeamMemberRepository members, InfluencerTeamSquadRepository squads, TalentReviewRepository reviews,
@@ -556,8 +559,16 @@ public class BrandPortalController {
         var membership = accessService.requireModulePermission(httpRequest, brandId, "CAMPAIGN_POST", "edit");
         guard.requireCampaignSlot(brandId);
         campaign.setBrandId(brandId);
-        if (campaign.getStatus() == null || campaign.getStatus().isBlank()) {
+        if (campaign.getTargetGender() == null || campaign.getTargetGender().isBlank()) {
+            campaign.setTargetGender(Campaign.inferEffectiveTargetGender(campaign));
+        } else {
+            campaign.setTargetGender(Campaign.normalizeTargetGender(campaign.getTargetGender()));
+        }
+        if (campaign.getStatus() == null || campaign.getStatus().isBlank() || "DRAFT".equalsIgnoreCase(campaign.getStatus())) {
             campaign.setStatus("ACTIVE");
+        }
+        if (campaign.getPublishedAt() == null) {
+            campaign.setPublishedAt(java.time.LocalDateTime.now());
         }
         Campaign saved = campaigns.save(campaign);
         auditService.record(brandId, membership.user(), membership.role(), "BRIEF_CREATED", "CAMPAIGN", saved.getId(),
@@ -571,8 +582,10 @@ public class BrandPortalController {
         Campaign campaign = campaigns.findById(campaignId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project post not found."));
         if (!Objects.equals(campaign.getBrandId(), brandId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        if ("LIVE".equalsIgnoreCase(campaign.getStatus()) || "COMPLETED_PAID".equalsIgnoreCase(campaign.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Live or Completed campaigns cannot be edited directly.");
+        if ("COMPLETED_PAID".equalsIgnoreCase(campaign.getStatus())
+                || "COMPLETED".equalsIgnoreCase(campaign.getStatus())
+                || "CANCELLED".equalsIgnoreCase(campaign.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Completed or Cancelled campaigns cannot be edited directly.");
         }
         campaign.setTitle(incoming.getTitle());
         campaign.setShootType(incoming.getShootType());
@@ -600,6 +613,17 @@ public class BrandPortalController {
         campaign.setTextTheme(incoming.getTextTheme());
         campaign.setBackgroundPosition(incoming.getBackgroundPosition());
         campaign.setBackgroundZoom(incoming.getBackgroundZoom());
+        if (incoming.getExecutionMode() != null && !incoming.getExecutionMode().isBlank()) {
+            campaign.setExecutionMode(incoming.getExecutionMode());
+        }
+        campaign.setExecutionModeCustom(incoming.getExecutionModeCustom());
+        campaign.setIncludeLocationPin(incoming.isIncludeLocationPin());
+        campaign.setRequireVideoSubmission(incoming.isRequireVideoSubmission());
+        if (incoming.getTargetGender() == null || incoming.getTargetGender().isBlank()) {
+            campaign.setTargetGender(Campaign.inferEffectiveTargetGender(campaign));
+        } else {
+            campaign.setTargetGender(Campaign.normalizeTargetGender(incoming.getTargetGender()));
+        }
         Campaign saved = campaigns.save(campaign);
         syncProfessionalsForCampaign(brandId, saved.getId());
         return saved;
@@ -617,6 +641,9 @@ public class BrandPortalController {
         }
         campaign.setStatus("CANCELLED");
         Campaign saved = campaigns.save(campaign);
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.closePendingForCancelledCampaign(saved.getId(), brandId);
+        }
         syncProfessionalsForCampaign(brandId, saved.getId());
         auditService.record(brandId, membership.user(), membership.role(), "CAMPAIGN_CANCELLED", "CAMPAIGN", saved.getId(),
                 "Cancelled campaign '" + saved.getTitle() + "'.");
@@ -799,11 +826,12 @@ public class BrandPortalController {
                     saved.getId()
             ));
         }
-        if (status == HireRequestStatus.ACCEPTED && Boolean.TRUE.equals(saved.isContractRequired()) && saved.getContractId() == null && contractService != null) {
+        if (status == HireRequestStatus.ACCEPTED && saved.getContractId() == null && contractService != null) {
             try {
                 Long autoCtrId = contractService.ensureContractForAcceptedInvitation(saved);
                 if (autoCtrId != null) {
                     saved.setContractId(autoCtrId);
+                    saved.setContractRequired(true);
                     tools.jackson.databind.ObjectMapper jm = new tools.jackson.databind.ObjectMapper();
                     Map<String, Object> wfMap = (saved.getWorkflowStateJson() != null && !saved.getWorkflowStateJson().isBlank())
                             ? jm.readValue(saved.getWorkflowStateJson(), new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
@@ -1459,7 +1487,7 @@ public class BrandPortalController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         String status = body.getOrDefault("status", "SHORTLISTED").trim().toUpperCase(Locale.ROOT);
-        if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "DECLINED").contains(status)) {
+        if (!List.of("SUBMITTED", "PENDING", "SHORTLISTED", "ACCEPTED", "HIRED", "DECLINED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pitch status.");
         }
         if ((pitch.getQuoteInr() == null || pitch.getQuoteInr().compareTo(java.math.BigDecimal.ZERO) <= 0)
@@ -1471,8 +1499,21 @@ public class BrandPortalController {
         }
         pitch.setStatus(status);
         BrandCampaignPitch saved = pitches.save(pitch);
-        if ("ACCEPTED".equals(status) && saved.getApplicantUserId() != null) {
-            UserAccount brandUser = sessionAuthService.requireUser(httpRequest);
+        UserAccount brandUser = sessionAuthService.requireUser(httpRequest);
+        Campaign linkedCampaign = saved.getCampaignId() != null ? campaigns.findById(saved.getCampaignId()).orElse(null) : null;
+        BrandProfile brandProfile = brands.findById(brandId).orElse(null);
+        if (campaignPromotionSyncService != null) {
+            campaignPromotionSyncService.syncPromoPostRequestFromPitch(saved, linkedCampaign, brandUser);
+        }
+        if (("ACCEPTED".equals(status) || "HIRED".equals(status)) && saved.getApplicantUserId() != null) {
+            if (contractService != null) {
+                try {
+                    contractService.ensureContractForAcceptedPitch(saved, linkedCampaign, brandUser);
+                } catch (Exception ignored) {}
+            }
+            if (campaignPromotionSyncService != null) {
+                campaignPromotionSyncService.ensurePromotionRequestForHiredPitch(saved, linkedCampaign, brandProfile, brandUser);
+            }
             Long recId = saved.getCampaignId() != null ? saved.getCampaignId() : saved.getId();
             java.math.BigDecimal agreed = saved.getQuoteInr() != null ? saved.getQuoteInr() : java.math.BigDecimal.ZERO;
             String title = saved.getCampaignTitle() != null ? saved.getCampaignTitle() : "Brand Campaign Collaboration";
@@ -1492,24 +1533,6 @@ public class BrandPortalController {
                     cPayload.put("termsAndConditions", "Brand & Event Promotion Collaboration Agreement.");
                     cPayload.put("contractStatus", "SENT");
                     platformContractService.createContract(brandUser, cPayload);
-                }
-            }
-            if (platformPaymentService != null && platformPaymentRecordRepository != null && agreed.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                boolean hasPay = platformPaymentRecordRepository.findByParticipantId(saved.getApplicantUserId()).stream()
-                        .anyMatch(p -> "BRAND_EVENT_COLLAB".equalsIgnoreCase(p.getRelatedModule())
-                                && Objects.equals(p.getRelatedRecordId(), recId)
-                                && p.getPayer() != null && Objects.equals(p.getPayer().getId(), brandUser.getId()));
-                if (!hasPay) {
-                    Map<String, Object> pPayload = new LinkedHashMap<>();
-                    pPayload.put("receiverId", saved.getApplicantUserId());
-                    pPayload.put("relatedModule", "BRAND_EVENT_COLLAB");
-                    pPayload.put("relatedRecordId", recId);
-                    pPayload.put("totalAmount", agreed);
-                    pPayload.put("advanceAmount", java.math.BigDecimal.ZERO);
-                    pPayload.put("paidAmount", java.math.BigDecimal.ZERO);
-                    pPayload.put("paymentStatus", "PENDING");
-                    pPayload.put("description", "Brand collaboration fee: " + title);
-                    platformPaymentService.createRecord(brandUser, pPayload);
                 }
             }
         }

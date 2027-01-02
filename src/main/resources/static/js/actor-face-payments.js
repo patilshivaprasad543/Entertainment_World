@@ -13,11 +13,288 @@
   function inr(v) {
     return '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  function formatEventTimestamp(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (!s || s === 'Recently' || s === 'Active' || s === '—') return s;
+    const hasTime = /T\d{2}:\d{2}|\s\d{2}:\d{2}/.test(s);
+    const norm = s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s;
+    const d = new Date(norm);
+    if (Number.isNaN(d.getTime())) return s;
+    if (hasTime) {
+      return d.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+    return d.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+  function invBadgeClass(st) {
+    const s = String(st || '').toUpperCase();
+    if (['ACCEPTED', 'CONFIRMED', 'COMPLETED', 'ATTENDED', 'HIRED_IN_ESCROW', 'SELECTED', 'CONTRACT_SIGNED', 'OFFER_ACCEPTED'].includes(s)) return 'accepted';
+    if (['REJECTED', 'DECLINED', 'CANCELLED', 'WITHDRAWN', 'OFFER_DECLINED', 'NOT_SELECTED'].includes(s)) return 'rejected';
+    if (['NEGOTIATING', 'COUNTEROFFER', 'RESCHEDULED', 'RESCHEDULE_REQUESTED', 'SHORTLISTED', 'BACKUP', 'OFFER_SENT', 'AUDITION_INVITED', 'AUDITION_SCHEDULED'].includes(s)) return 'shortlisted';
+    return 'review';
+  }
+  function formatModeLabel(mode) {
+    const m = String(mode || '').trim().toUpperCase();
+    if (!m) return 'Audition';
+    if (m === 'SELF_TAPE' || m === 'SELF-TAPE') return 'Self-Tape';
+    if (m === 'IN_PERSON' || m === 'IN-PERSON') return 'In-Person';
+    if (m === 'ONLINE' || m === 'LIVE_VIDEO' || m === 'VIDEO') return 'Online';
+    return m.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  }
+  function tsMillis(raw) {
+    if (!raw) return 0;
+    const s = String(raw).trim();
+    const norm = s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s;
+    const t = Date.parse(norm);
+    return Number.isNaN(t) ? 0 : t;
+  }
+  function isHistoryAuditionItem(item) {
+    const st = String(item?.status || '').toUpperCase();
+    const appSt = String(item?.applicationStatus || '').toUpperCase();
+    if (['SELECTED', 'REJECTED', 'AUDITION_COMPLETED', 'CONTRACT_SIGNED', 'COMPLETED', 'HIRED', 'BOOKED'].includes(appSt)) {
+      return true;
+    }
+    return !['SCHEDULED', 'INVITED', 'RESCHEDULED', 'RESCHEDULE_REQUESTED'].includes(st);
+  }
+  function getActiveAuditionBucket() {
+    const activeTab = document.querySelector('[data-audition-bucket].active');
+    return activeTab?.dataset?.auditionBucket === 'history' ? 'history' : 'new';
+  }
+  function updateAuditionBucketCountUi() {
+    const reg = window.__ewAuditionBucketCounts?.regular || { newCount: 0, historyCount: 0 };
+    const face = window.__ewAuditionBucketCounts?.face || { newCount: 0, historyCount: 0 };
+    const nEl = document.getElementById('aud-bucket-new-count');
+    const hEl = document.getElementById('aud-bucket-history-count');
+    if (nEl) nEl.textContent = String(reg.newCount + face.newCount);
+    if (hEl) hEl.textContent = String(reg.historyCount + face.historyCount);
+  }
+  function getActiveAuditionStatusFilter() {
+    const activeChip = document.querySelector('[data-audition-inv-filter].active');
+    return activeChip?.dataset?.auditionInvFilter || 'All';
+  }
+  function renderFaceInviteCards() {
+    const box = document.getElementById('actor-face-audition-invites-box');
+    if (!box) return;
+    const allInv = localState.invites || [];
+    let faceNewCount = 0;
+    let faceHistoryCount = 0;
+    allInv.forEach(i => {
+      if (isHistoryAuditionItem(i)) faceHistoryCount++;
+      else faceNewCount++;
+    });
+    window.__ewAuditionBucketCounts = window.__ewAuditionBucketCounts || {};
+    window.__ewAuditionBucketCounts.face = { newCount: faceNewCount, historyCount: faceHistoryCount };
+    updateAuditionBucketCountUi();
+    if (!allInv.length) {
+      box.innerHTML = '';
+      box.hidden = true;
+      return;
+    }
+    const bucket = getActiveAuditionBucket();
+    const q = (document.getElementById('audition-inv-search')?.value || '').trim().toLowerCase();
+    const modeFilter = document.getElementById('audition-inv-mode')?.value || 'All';
+    const statusFilter = getActiveAuditionStatusFilter();
+    const filtered = allInv.filter(i => {
+      const isHist = isHistoryAuditionItem(i);
+      if (bucket === 'new' && isHist) return false;
+      if (bucket === 'history' && !isHist) return false;
+      const st = String(i.status || '').toUpperCase();
+      const modeLbl = formatModeLabel(i.auditionMode);
+      const mQ = !q || [i.projectName, i.castingCompanyName, i.productionHouseName, i.characterName, i.projectType, i.locationOrInstructions, i.inviteMessage].join(' ').toLowerCase().includes(q);
+      const mM = modeFilter === 'All'
+        || modeLbl.toLowerCase().includes(modeFilter.toLowerCase())
+        || String(i.auditionMode || '').toLowerCase().includes(modeFilter.toLowerCase().replaceAll('-', '_'))
+        || (modeFilter === 'Live Video' && (modeLbl === 'Online' || st === 'ONLINE'));
+      const mS = statusFilter === 'All'
+        || (statusFilter === 'Pending' && ['SCHEDULED', 'INVITED'].includes(st))
+        || (statusFilter === 'Accepted' && ['CONFIRMED', 'ACCEPTED', 'ATTENDED', 'COMPLETED', 'SUBMITTED'].includes(st))
+        || (statusFilter === 'Negotiating' && ['RESCHEDULED', 'RESCHEDULE_REQUESTED'].includes(st))
+        || (statusFilter === 'Declined' && ['CANCELLED', 'DECLINED', 'REJECTED', 'NO_RESPONSE'].includes(st));
+      return mQ && mM && mS;
+    }).sort((a, b) => {
+      const diff = tsMillis(b.createdAt || b.updatedAt || b.respondedAt) - tsMillis(a.createdAt || a.updatedAt || a.respondedAt);
+      return diff || (Number(b.id || 0) - Number(a.id || 0));
+    });
+    if (!filtered.length) {
+      box.innerHTML = '';
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.className = 'ew-grid-2';
+    box.style.marginBottom = '18px';
+    box.innerHTML = filtered.map(i => {
+      const saved = localState.wishKeys.has(`FACE_INVITE:${i.id}`);
+      const stUpper = String(i.status || 'INVITED').toUpperCase();
+      const appSt = String(i.applicationStatus || '').toUpperCase();
+      const modeLabel = formatModeLabel(i.auditionMode);
+      const isSelfTape = String(i.auditionMode || '').toUpperCase() === 'SELF_TAPE';
+      const hasSelfTape = Boolean(i.selfTapeVideoUrl && String(i.selfTapeVideoUrl).trim());
+      const loc = String(i.locationOrInstructions || '').trim();
+      const isOnlineLink = /^https?:\/\//i.test(loc);
+      let cardStateClass = 'is-pending';
+      if (appSt === 'SELECTED' || appSt === 'CONFIRMED') cardStateClass = 'is-selected';
+      else if (['CANCELLED', 'DECLINED', 'REJECTED', 'NO_RESPONSE'].includes(stUpper) || appSt === 'REJECTED') cardStateClass = 'is-cancelled';
+      else if (['CONFIRMED', 'ACCEPTED', 'COMPLETED', 'ATTENDED', 'SUBMITTED'].includes(stUpper)) cardStateClass = 'is-confirmed';
+      else if (['RESCHEDULED', 'RESCHEDULE_REQUESTED'].includes(stUpper)) cardStateClass = 'is-rescheduled';
+
+      const decisionLabel = appSt === 'SELECTED' ? '🎉 Selected for Role'
+        : appSt === 'SHORTLISTED' ? '★ Shortlisted by Casting Panel'
+        : appSt === 'REJECTED' ? 'Not Selected for Role'
+        : appSt === 'AUDITION_COMPLETED' ? '✓ Audition Evaluated'
+        : '';
+
+      const isRoleSelected = ['SELECTED', 'CONFIRMED', 'CONTRACT_SIGNED', 'COMPLETED', 'HIRED', 'BOOKED'].includes(appSt);
+      const canAccept = !isRoleSelected && ['INVITED', 'SCHEDULED'].includes(stUpper);
+      const needsSelfTapeOnly = !isRoleSelected && stUpper === 'ACCEPTED' && isSelfTape && !hasSelfTape;
+      const receivedTs = i.createdAt || i.respondedAt || i.updatedAt || '';
+      const updatedTs = i.updatedAt || i.respondedAt || '';
+      const noteText = i.inviteMessage || i.characterBriefSnapshot || '';
+      const ratingNum = Number(i.rating || 0);
+      const safeRating = ratingNum > 0 ? Math.min(5, Math.max(0, ratingNum)) : 0;
+
+      return `
+      <article class="ew-opp-card ew-aud-card ${cardStateClass}">
+        <div class="ew-aud-card-top">
+          <div class="ew-aud-tags">
+            <span class="module-tag">🎬 ${esc(modeLabel)}</span>
+            ${i.projectType ? `<span class="ew-aud-type-pill">${esc(i.projectType)}</span>` : ''}
+          </div>
+          <span class="ew-badge ${invBadgeClass(i.status)}">${esc(String(i.status || 'INVITED').replaceAll('_', ' '))}</span>
+        </div>
+        <div class="ew-aud-title-block">
+          <h3>${esc(i.projectName)}</h3>
+          <div class="ew-aud-role">Role: <strong>${esc(i.characterName || 'Cast')}</strong></div>
+          ${i.characterBudget != null && Number(i.characterBudget) > 0 ? `<div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid rgba(5,150,105,0.3);color:#065f46;font-size:0.78rem;font-weight:800;">💰 Actor Payment Budget: ₹${Number(i.characterBudget).toLocaleString('en-IN')}${i.characterBudgetNote ? ' · ' + esc(i.characterBudgetNote) : ''}</div>` : ''}
+        </div>
+        <div class="ew-aud-meta-grid">
+          <div class="ew-aud-meta-item"><span>Studio</span><strong>${esc(i.castingCompanyName || 'Casting Studio')}${i.castingCompanyVerified ? ' ✓' : ''}</strong></div>
+          <div class="ew-aud-meta-item"><span>Schedule</span><strong>${esc(i.scheduledDate || 'TBA')} • ${esc(i.scheduledTime || 'TBA')}</strong></div>
+          ${receivedTs ? `<div class="ew-aud-meta-item"><span>Invite Received</span><strong>${esc(formatEventTimestamp(receivedTs))}</strong></div>` : ''}
+          ${updatedTs && updatedTs !== receivedTs ? `<div class="ew-aud-meta-item"><span>Last Updated</span><strong>${esc(formatEventTimestamp(updatedTs))}</strong></div>` : ''}
+          ${loc ? `<div class="ew-aud-meta-item ew-aud-meta-item--full"><span>${isOnlineLink ? 'Meeting Link' : 'Venue'}</span>${isOnlineLink ? `<a class="ew-aud-link" href="${esc(loc)}" target="_blank" rel="noopener">Join Online Audition ↗</a>` : `<strong>${esc(loc)}</strong>`}</div>` : ''}
+        </div>
+        ${decisionLabel ? `<div class="ew-aud-decision-banner ew-aud-decision-banner--${appSt === 'REJECTED' ? 'rejected' : (appSt === 'SELECTED' ? 'selected' : 'shortlisted')}">${decisionLabel}</div>` : ''}
+        ${noteText ? `<p class="ew-app-note ew-aud-note">${esc(noteText)}</p>` : ''}
+        ${hasSelfTape ? `<div class="ew-aud-banner ew-aud-banner--tape">✓ Self-Tape Uploaded: <a href="${esc(i.selfTapeVideoUrl)}" target="_blank" rel="noopener">Watch Self-Tape ↗</a></div>` : ''}
+        ${(safeRating || i.feedback) ? `<div class="ew-aud-eval">${safeRating ? `<strong>Panel Rating: <span class="ew-aud-stars">${'★'.repeat(safeRating)}${'☆'.repeat(5 - safeRating)}</span> (${safeRating}/5)</strong>` : ''}${i.feedback ? `<div class="ew-aud-feedback">"${esc(i.feedback)}"</div>` : ''}</div>` : ''}
+        <div class="ew-aud-actions">
+          ${canAccept ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.respondInvite(${i.id}, 'ACCEPT')">${isSelfTape ? 'Accept &amp; Submit Self-Tape' : 'Confirm Slot'}</button>` : ''}
+          ${needsSelfTapeOnly ? `<button type="button" class="ew-btn ew-btn-primary ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.respondInvite(${i.id}, 'ACCEPT')">Upload Self-Tape</button>` : ''}
+          ${canAccept ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.respondInvite(${i.id}, 'DECLINE')">Decline</button>` : ''}
+          <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openInviteBrief(${i.id})">View Brief</button>
+          ${i.castingCompanyId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openStudio(${i.castingCompanyId}, ${i.productionHouseId || 'null'})">Studio Profile</button>` : ''}
+          <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" ${saved ? 'disabled' : ''} onclick="window.ACTOR_FACE_PAYMENTS.saveToWishlist('FACE_INVITE', ${i.id}, '${esc(i.projectName + ' — ' + i.characterName)}', '${esc(i.castingCompanyName)}')">${saved ? 'Saved ✓' : 'Save to Wishlist'}</button>
+        </div>
+      </article>`;
+    }).join('');
+  }
   async function api(url, opts) {
     const res = await fetch(url, { credentials: 'same-origin', ...(opts || {}) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || data.error || 'Request failed');
     return data;
+  }
+
+  function getFaceCallActiveState(c) {
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const st = String(c?.status || '').trim().toUpperCase();
+    const endRaw = String(c?.auditionEndDate || '').trim();
+    const endIso = /^\d{4}-\d{2}-\d{2}/.test(endRaw) ? endRaw.slice(0, 10) : '';
+    if (['CLOSED', 'CANCELLED', 'ARCHIVED', 'EXPIRED', 'PAUSED', 'FILLED', 'COMPLETED'].includes(st)) {
+      return { active: false, label: st === 'EXPIRED' ? 'Expired' : (st === 'PAUSED' ? 'Paused' : 'Closed'), cls: 'rejected', endIso };
+    }
+    if (endIso && endIso < todayIso) {
+      return { active: false, label: 'Expired', cls: 'rejected', endIso };
+    }
+    if (endIso) {
+      const diffDays = Math.round((Date.parse(`${endIso}T00:00:00`) - Date.parse(`${todayIso}T00:00:00`)) / 86400000);
+      if (diffDays >= 0 && diffDays <= 3) {
+        return { active: true, label: diffDays === 0 ? 'Closes Today' : 'Closing Soon', cls: 'shortlisted', endIso };
+      }
+    }
+    return { active: true, label: 'Active', cls: 'accepted', endIso };
+  }
+
+  function buildFaceCallCardHtml(c, appliedCharKeys, opts) {
+    const inWishlist = Boolean(opts && opts.inWishlist);
+    const saved = localState.wishKeys.has(`FACE_CALL:${c.id}`);
+    const activeState = getFaceCallActiveState(c);
+    const postedLbl = c.publishedAt ? formatEventTimestamp(c.publishedAt) : '';
+    const endLbl = activeState.endIso ? formatEventTimestamp(activeState.endIso) : '';
+    return `
+    <article class="ew-opp-card${activeState.active ? '' : ' is-inactive'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="module-tag">🎬 Face Request • ${esc(c.projectType)}</span>
+          <span class="ew-badge ${activeState.cls}">● ${esc(activeState.label)}</span>
+        </div>
+        ${postedLbl ? `<span class="ew-app-meta">${esc(postedLbl)}</span>` : ''}
+      </div>
+      <h3>${esc(c.title)}</h3>
+      <div class="ew-app-meta">${esc(c.castingCompanyName)}${c.castingCompanyVerified ? ' ✓' : ''}${c.castingCompanyCity ? ` • ${esc(c.castingCompanyCity)}` : ''} • Production: ${esc(c.productionHouseName)}${c.productionHouseVerified ? ' ✓' : ''}${endLbl ? ` • Deadline: ${esc(endLbl)}` : ''}</div>
+      ${c.synopsis ? `<p class="ew-app-note">${esc(c.synopsis)}</p>` : ''}
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+        ${(c.characters || []).map(ch => {
+          const already = appliedCharKeys.has(`${c.id}:${ch.id}`);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.8rem;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,214,170,0.16);">
+            <span><strong>${esc(ch.name)}</strong> (${esc(ch.gender)}, ${ch.ageMin}-${ch.ageMax})</span>
+            ${already ? '<span class="ew-badge accepted">Applied ✓</span>' : (!activeState.active ? `<span class="ew-badge rejected">${esc(activeState.label)}</span>` : `<button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.applyCall(${c.id}, ${ch.id}, '${esc(ch.name)}')">Apply Free</button>`)}
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="ew-face-card-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+        <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openCallBrief(${c.id})">View Brief</button>
+        ${c.castingCompanyId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openStudio(${c.castingCompanyId}, ${c.productionHouseId || 'null'})">Studio Profile</button>` : ''}
+        ${inWishlist ? '' : `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" ${saved ? 'disabled' : ''} onclick="window.ACTOR_FACE_PAYMENTS.saveToWishlist('FACE_CALL', ${c.id}, '${esc(c.title)}', '${esc(c.castingCompanyName + ' • ' + (c.shootLocation || c.castingCompanyCity || 'India'))}')">${saved ? 'Saved in Wishlist ✓' : 'Save to Wishlist'}</button>`}
+      </div>
+    </article>`;
+  }
+
+  function renderFaceCastingCallCards() {
+    const allCalls = localState.calls || [];
+    const appliedCharKeys = localState.appliedCharKeys || new Set();
+    const gridStyle = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;';
+
+    const ovBox = document.getElementById('overview-face-casting-calls-box');
+    if (ovBox) {
+      const topCalls = allCalls.slice(0, 6);
+      ovBox.innerHTML = topCalls.length
+        ? `<div class="ew-grid-2" style="${gridStyle}">${topCalls.map(c => buildFaceCallCardHtml(c, appliedCharKeys)).join('')}</div>`
+        : '<div class="ew-panel"><p class="ew-app-meta" style="margin:0;">No active Face Request Casting Calls right now.</p></div>';
+    }
+
+    const box = document.getElementById('actor-face-casting-calls-box');
+    if (!box) return;
+    const q = (document.getElementById('opp-search')?.value || '').trim().toLowerCase();
+    const visibleCalls = !q ? allCalls : allCalls.filter(c => {
+      const charText = (c.characters || []).map(ch => `${ch.name || ''} ${ch.gender || ''} ${ch.roleDescription || ''}`).join(' ');
+      return [c.title, c.projectType, c.castingCompanyName, c.castingCompanyCity, c.productionHouseName, c.synopsis, c.language, c.shootLocation, charText]
+        .join(' ').toLowerCase().includes(q);
+    });
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0;font-size:1.05rem;">🎬 Face Request Casting Calls (${visibleCalls.length})</h3>
+          <p class="ew-app-meta" style="margin:2px 0 0;">No fee is charged to actors. Report anyone asking for money.</p>
+        </div>
+        <a href="/casting-calls.html" target="_blank" class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;">Public Board ↗</a>
+      </div>
+      ${visibleCalls.length
+        ? `<div class="ew-grid-2" style="${gridStyle}">${visibleCalls.map(c => buildFaceCallCardHtml(c, appliedCharKeys)).join('')}</div>`
+        : `<div class="ew-panel"><p class="ew-app-meta" style="margin:0;">${q ? 'No Face Request Casting Calls match your search.' : 'No active Face Request Casting Calls right now.'}</p></div>`}`;
   }
 
   // 1. Face Request Public Casting Calls inside [data-view-panel="opportunities"]
@@ -29,9 +306,7 @@
       box = document.createElement('div');
       box.id = 'actor-face-casting-calls-box';
       box.style.marginBottom = '18px';
-      const target = document.getElementById('opportunities-list');
-      if (target && target.parentElement) target.parentElement.insertBefore(box, target);
-      else oppPanel.appendChild(box);
+      oppPanel.appendChild(box);
     }
     try {
       const [calls, ws, wish] = await Promise.all([
@@ -39,53 +314,28 @@
         api('/api/professionals/workspace/face-requests').catch(() => ({ applications: [] })),
         api('/api/platform/wishlist').catch(() => [])
       ]);
-      localState.calls = calls || [];
+      const rawCalls = Array.isArray(calls) ? calls : [];
+      const seenCallKeys = new Set();
+      const uniqueCalls = rawCalls.filter(c => {
+        const key = c?.faceRequestId != null ? `fr-${c.faceRequestId}` : `id-${c?.id}`;
+        if (seenCallKeys.has(key)) return false;
+        seenCallKeys.add(key);
+        return true;
+      }).sort((a, b) => {
+        const diff = tsMillis(b?.publishedAt || b?.auditionStartDate) - tsMillis(a?.publishedAt || a?.auditionStartDate);
+        return diff || (Number(b?.id || 0) - Number(a?.id || 0));
+      });
+      localState.calls = uniqueCalls;
+      localState.appliedCharKeys = new Set((ws.applications || []).map(a => `${a.castingCallPostId}:${a.characterId || ''}`));
+      window.__ewFaceCallFaceRequestIds = new Set(uniqueCalls.map(c => String(c.faceRequestId || '')).filter(Boolean));
+      window.dispatchEvent(new CustomEvent('ew:face-calls-updated'));
       localState.wishKeys = new Set((wish || []).map(w => `${String(w.itemType || '')}:${String(w.targetId || '')}`));
-      const appliedCharKeys = new Set((ws.applications || []).map(a => `${a.castingCallPostId}:${a.characterId || ''}`));
-      box.innerHTML = `
-        <div class="ew-panel" style="padding:18px;border:1px solid rgba(52,211,153,0.28);">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div>
-              <h3 style="margin:0;">🎬 Face Request Casting Calls (${(calls || []).length})</h3>
-              <p class="ew-app-meta" style="margin:3px 0 0;">No fee is charged to actors. Report anyone asking for money.</p>
-            </div>
-            <a href="/casting-calls.html" target="_blank" class="ew-btn ew-btn-outline ew-btn-xs" style="text-decoration:none;">Public Board ↗</a>
-          </div>
-          ${(calls || []).length ? `<div class="ew-grid-2">
-            ${calls.map(c => {
-              const saved = localState.wishKeys.has(`FACE_CALL:${c.id}`);
-              return `
-              <div style="padding:14px;border:1px solid rgba(255,255,255,0.1);border-radius:14px;">
-                <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;">
-                  <div>
-                    <strong style="font-size:1.02rem;">${esc(c.title)}</strong>
-                    <div class="ew-app-meta">${esc(c.castingCompanyName)}${c.castingCompanyVerified ? ' ✓' : ''} · ${esc(c.castingCompanyCity || '')} · Production: ${esc(c.productionHouseName)} ${c.productionHouseVerified ? '✓ Verified' : ''}</div>
-                  </div>
-                  <span class="ew-badge accepted">${esc(c.projectType)}</span>
-                </div>
-                ${c.synopsis ? `<div class="ew-app-meta" style="margin:6px 0;">${esc(c.synopsis)}</div>` : ''}
-                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-                  ${(c.characters || []).map(ch => {
-                    const already = appliedCharKeys.has(`${c.id}:${ch.id}`);
-                    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.78rem;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);">
-                      <span><strong>${esc(ch.name)}</strong> (${esc(ch.gender)}, ${ch.ageMin}-${ch.ageMax})</span>
-                      ${already ? '<span class="ew-badge accepted">Applied ✓</span>' : `<button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.applyCall(${c.id}, ${ch.id}, '${esc(ch.name)}')">Apply Free</button>`}
-                    </div>`;
-                  }).join('')}
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-                  <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openCallBrief(${c.id})">View Brief</button>
-                  ${c.castingCompanyId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.openStudio(${c.castingCompanyId}, ${c.productionHouseId || 'null'})">Studio Profile</button>` : ''}
-                  <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" ${saved ? 'disabled' : ''} onclick="window.ACTOR_FACE_PAYMENTS.saveToWishlist('FACE_CALL', ${c.id}, '${esc(c.title)}', '${esc(c.castingCompanyName + ' • ' + (c.shootLocation || c.castingCompanyCity || 'India'))}')">${saved ? 'Saved in Wishlist ✓' : 'Save to Wishlist'}</button>
-                </div>
-              </div>`;
-            }).join('')}
-          </div>` : '<p class="ew-app-meta" style="margin:0;">No active Face Request Casting Calls right now.</p>'}
-        </div>`;
+      renderFaceCastingCallCards();
+      window.dispatchEvent(new CustomEvent('ew:face-calls-updated'));
     } catch (_) {}
   }
 
-  // 2. Audition Invites + CC-Actor Chat inside [data-view-panel="audition-invitations"]
+  // 2. Face Request Audition Invites inside [data-view-panel="audition-invitations"]
   async function renderFaceAuditionInvitesAndMessages() {
     const audPanel = document.querySelector('[data-view-panel="audition-invitations"]');
     if (!audPanel) return;
@@ -93,55 +343,21 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'actor-face-audition-invites-box';
+      box.className = 'ew-grid-2';
       box.style.marginBottom = '18px';
       const target = document.getElementById('audition-invitations-list');
       if (target && target.parentElement) target.parentElement.insertBefore(box, target);
       else audPanel.appendChild(box);
     }
     try {
-      const [ws, inbox, wish] = await Promise.all([
+      const [ws, wish] = await Promise.all([
         api('/api/professionals/workspace/face-requests'),
-        api('/api/professionals/workspace/messages/inbox').catch(() => ({ threads: [] })),
         api('/api/platform/wishlist').catch(() => [])
       ]);
       const invites = ws.invites || [];
       localState.invites = invites;
       localState.wishKeys = new Set((wish || []).map(w => `${String(w.itemType || '')}:${String(w.targetId || '')}`));
-      const threads = inbox.threads || [];
-      box.innerHTML = `
-        <div class="ew-panel" style="padding:18px;border:1px solid rgba(56,189,248,0.28);margin-bottom:14px;">
-          <h3 style="margin:0 0 8px;">🎭 Face Request Audition Invites (${invites.length})</h3>
-          ${invites.length ? invites.map(i => {
-            const saved = localState.wishKeys.has(`FACE_INVITE:${i.id}`);
-            return `
-            <div style="padding:12px 14px;border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-              <div>
-                <strong>${esc(i.projectName)}</strong> — Character: <strong>${esc(i.characterName)}</strong>
-                <span class="ew-badge ${i.status === 'ACCEPTED' ? 'accepted' : 'neutral'}">${esc(i.status)}</span>
-                <div class="ew-app-meta">Casting Studio: ${esc(i.castingCompanyName)}${i.castingCompanyVerified ? ' ✓' : ''} · Production: ${esc(i.productionHouseName || '')} · ${esc(i.auditionMode)} · ${esc(i.scheduledDate || '')} ${esc(i.scheduledTime || '')}</div>
-                ${i.characterBudget != null && Number(i.characterBudget) > 0 ? `<div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid rgba(5,150,105,0.3);color:#065f46;font-size:0.78rem;font-weight:800;">💰 Actor Payment Budget: ₹${Number(i.characterBudget).toLocaleString('en-IN')}${i.characterBudgetNote ? ' · ' + esc(i.characterBudgetNote) : ''}</div>` : ''}
-                ${i.characterBriefSnapshot ? `<div class="ew-app-meta">${esc(i.characterBriefSnapshot)}</div>` : ''}
-                ${i.selfTapeVideoUrl ? `<a href="${esc(i.selfTapeVideoUrl)}" target="_blank" style="font-size:0.78rem;color:#34d399;">🎥 Self-Tape Uploaded ↗</a>` : ''}
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openInviteBrief(${i.id})">View Brief</button>
-                ${i.castingCompanyId ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openStudio(${i.castingCompanyId}, ${i.productionHouseId || 'null'})">Studio Profile</button>` : ''}
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" ${saved ? 'disabled' : ''} onclick="window.ACTOR_FACE_PAYMENTS.saveToWishlist('FACE_INVITE', ${i.id}, '${esc(i.projectName + ' — ' + i.characterName)}', '${esc(i.castingCompanyName)}')">${saved ? 'Saved in Wishlist ✓' : 'Save to Wishlist'}</button>
-                <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondInvite(${i.id}, 'ACCEPT')">✓ ${i.auditionMode === 'SELF_TAPE' ? 'Accept &amp; Submit Self-Tape' : 'Accept Slot'}</button>
-                ${i.status === 'INVITED' ? `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.respondInvite(${i.id}, 'DECLINE')">✕ Decline</button>` : ''}
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openCcChat(${i.faceRequestId}, '${esc(i.castingCompanyName)}')">💬 Message Studio</button>
-              </div>
-            </div>`;
-          }).join('') : '<p class="ew-app-meta" style="margin:0;">No Face Request audition invites received yet.</p>'}
-        </div>
-        ${threads.length ? `
-          <div class="ew-panel" style="padding:16px;border:1px solid rgba(167,139,250,0.28);">
-            <h4 style="margin:0 0 8px;">💬 Messages with Casting Companies (${threads.length})</h4>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${threads.map(t => `<button type="button" class="ew-btn ew-btn-outline ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.openCcChat(${t.faceRequestId}, '${esc(t.counterpartyName)}')">💬 ${esc(t.projectName)} (${esc(t.counterpartyName)})${t.unreadCount > 0 ? ' · ' + t.unreadCount + ' new' : ''}</button>`).join('')}
-            </div>
-            <div id="actor-cc-chat-box" style="margin-top:10px;"></div>
-          </div>` : ''}`;
+      renderFaceInviteCards();
     } catch (_) {}
   }
 
@@ -298,6 +514,23 @@
 
   window.ACTOR_FACE_PAYMENTS = {
     refresh: () => Promise.all([renderFaceCastingCallsInOpportunities(), renderFaceAuditionInvitesAndMessages(), renderActorFacePaymentsSection()]),
+    renderWishlistFaceCallHtml: (itemType, targetId) => {
+      const t = String(itemType || '').toUpperCase();
+      const idStr = String(targetId ?? '');
+      const calls = localState.calls || [];
+      const appliedCharKeys = localState.appliedCharKeys || new Set();
+      let call = null;
+      if (t === 'FACE_CALL') {
+        call = calls.find(x => String(x.id) === idStr);
+      } else if (t === 'FACE_INVITE') {
+        const inv = (localState.invites || []).find(x => String(x.id) === idStr);
+        if (inv && inv.faceRequestId != null) {
+          call = calls.find(x => String(x.faceRequestId) === String(inv.faceRequestId));
+        }
+      }
+      if (!call) return null;
+      return buildFaceCallCardHtml(call, appliedCharKeys, { inWishlist: true });
+    },
     openStudio: (castingCompanyId, productionHouseId) => {
       const modal = document.getElementById('ew-inv-modal');
       if (modal) modal.hidden = true;
@@ -462,9 +695,20 @@
       let reason = '';
       let selfTapeVideoUrl = '';
       if (action === 'DECLINE') {
-        reason = prompt('Optional reason for declining:', '') || '';
+        const resReason = prompt('Optional reason for declining:', '');
+        if (resReason === null) return;
+        reason = resReason.trim();
       } else {
-        selfTapeVideoUrl = prompt('Self-tape video URL (optional if in-person or uploading later):', '') || '';
+        const inv = (localState.invites || []).find(x => String(x.id) === String(inviteId));
+        const isSelfTape = String(inv?.auditionMode || '').toUpperCase() === 'SELF_TAPE';
+        const resUrl = prompt(
+          isSelfTape
+            ? 'Self-tape video URL (paste link to accept & submit self-tape):'
+            : 'Self-tape video URL (optional if in-person or uploading later):',
+          inv?.selfTapeVideoUrl || ''
+        );
+        if (resUrl === null) return;
+        selfTapeVideoUrl = resUrl.trim();
       }
       try {
         await api(`/api/professionals/workspace/audition-invites/${inviteId}/respond`, {
@@ -477,22 +721,17 @@
     },
     openCcChat: async (faceRequestId, studioName) => {
       const msgs = await api(`/api/professionals/workspace/face-requests/${faceRequestId}/messages`);
-      let box = document.getElementById('actor-cc-chat-box');
-      if (!box) {
-        alert(msgs.map(m => `${m.senderName}: ${m.body}`).join('\n') || 'No messages yet.');
-        return;
-      }
-      box.innerHTML = `
-        <div style="padding:12px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:rgba(15,23,42,0.5);">
-          <strong style="font-size:0.86rem;">Studio Chat: ${esc(studioName)}</strong>
-          <div style="max-height:200px;overflow-y:auto;margin:8px 0;">
-            ${msgs.map(m => `<div style="font-size:0.8rem;margin-bottom:5px;"><strong>${esc(m.senderName)}:</strong> ${esc(m.body)}</div>`).join('') || 'No messages yet.'}
+      const bodyHtml = `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="max-height:240px;overflow-y:auto;padding:10px 12px;border:1px solid rgba(139,26,26,0.16);border-radius:10px;background:#fdf8f3;">
+            ${msgs.map(m => `<div style="font-size:0.84rem;margin-bottom:6px;"><strong>${esc(m.senderName)}:</strong> ${esc(m.body)}</div>`).join('') || '<p class="ew-app-meta" style="margin:0;">No messages yet.</p>'}
           </div>
           <div style="display:flex;gap:8px;">
             <input id="actor-cc-msg-inp" class="ew-input" placeholder="Message Casting Company...">
-            <button type="button" class="ew-btn ew-btn-primary ew-btn-xs" onclick="window.ACTOR_FACE_PAYMENTS.sendCcMsg(${faceRequestId}, '${esc(studioName)}')">Send</button>
+            <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" onclick="window.ACTOR_FACE_PAYMENTS.sendCcMsg(${faceRequestId}, '${esc(studioName)}')">Send</button>
           </div>
         </div>`;
+      showInvModal('Studio Chat', studioName || 'Casting Company', 'Direct audition thread', bodyHtml, []);
     },
     sendCcMsg: async (faceRequestId, studioName) => {
       const body = document.getElementById('actor-cc-msg-inp')?.value.trim();
@@ -533,17 +772,8 @@
   // Contact Release: Dedicated Professional Hub — My Productions, Profiles, Offer Letters, 25% Advance Payments, Shoot Schedule & Direct PC Chat
   async function renderContactReleaseActorPanel() {
     const dedicatedRoot = document.getElementById('pro-my-productions-root');
-    const fallbackParent = document.querySelector('[data-view-panel="home"]') || document.querySelector('[data-view-panel="opportunities"]') || document.querySelector('[data-view-panel="audition-invitations"]') || document.body;
-    const targetRoot = dedicatedRoot || (() => {
-      let box = document.getElementById('actor-contact-release-box');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'actor-contact-release-box';
-        box.style.marginBottom = '18px';
-        fallbackParent.prepend(box);
-      }
-      return box;
-    })();
+    if (!dedicatedRoot) return;
+    const targetRoot = dedicatedRoot;
     try {
       const [consents, offers, schedules, payments] = await Promise.all([
         api('/api/actor/contact-release/consents').catch(() => []),
@@ -732,5 +962,13 @@
     document.querySelectorAll('[data-view], [data-goto-view]').forEach(btn => {
       btn.addEventListener('click', () => setTimeout(() => { window.ACTOR_FACE_PAYMENTS.refresh(); renderContactReleaseActorPanel(); }, 160));
     });
+    document.getElementById('opp-search')?.addEventListener('input', renderFaceCastingCallCards);
+    document.getElementById('opp-refresh-btn')?.addEventListener('click', () => renderFaceCastingCallsInOpportunities());
+    document.getElementById('audition-inv-search')?.addEventListener('input', renderFaceInviteCards);
+    document.getElementById('audition-inv-mode')?.addEventListener('change', renderFaceInviteCards);
+    document.querySelectorAll('[data-audition-inv-filter]').forEach(chip => {
+      chip.addEventListener('click', () => setTimeout(renderFaceInviteCards, 0));
+    });
+    window.addEventListener('ew:audition-bucket-changed', renderFaceInviteCards);
   });
 })();

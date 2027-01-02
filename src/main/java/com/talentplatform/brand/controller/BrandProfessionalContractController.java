@@ -133,6 +133,31 @@ public class BrandProfessionalContractController {
         return res;
     }
 
+    @PostMapping("/api/v1/brand/{brandId}/contracts/{contractId}/cash-paid")
+    public Map<String, Object> confirmCashPaidByBrand(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("contractId") Long contractId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        var member = accessService.requireAccess(request, brandId, WorkspaceRole.ADMIN, WorkspaceRole.APPROVER, WorkspaceRole.FINANCE_MANAGER, WorkspaceRole.CAMPAIGN_MANAGER);
+        BigDecimal amt = body != null ? parseAmt(body.get("amount")) : BigDecimal.ZERO;
+        if (amt.compareTo(BigDecimal.ZERO) <= 0) amt = null;
+        String note = body != null && body.get("note") != null ? String.valueOf(body.get("note")) : "";
+        return contractService.confirmCashPaidByBrand(brandId, contractId, member.user(), amt, note);
+    }
+
+    @PostMapping("/api/v1/brand/{brandId}/contracts/{contractId}/online-payment-complete")
+    public Map<String, Object> completeOnlinePaymentForContract(
+            @PathVariable("brandId") Long brandId,
+            @PathVariable("contractId") Long contractId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        var member = accessService.requireAccess(request, brandId, WorkspaceRole.ADMIN, WorkspaceRole.APPROVER, WorkspaceRole.FINANCE_MANAGER, WorkspaceRole.CAMPAIGN_MANAGER);
+        return contractService.completeOnlineRazorpayPayment(brandId, contractId, member.user(), body);
+    }
+
     private void enforceFinancialSop(Long brandId, WorkspaceAccessService.WorkspaceMembership member, BigDecimal amount, String label) {
         if (sopRuleRepo == null || amount == null) return;
         BrandWorkspaceSopRule rule = sopRuleRepo.findByBrandId(brandId).orElse(null);
@@ -237,6 +262,17 @@ public class BrandProfessionalContractController {
         String sigType = body.get("signatureType") == null ? "TYPED" : String.valueOf(body.get("signatureType"));
         String sigData = body.get("signatureData") == null ? "" : String.valueOf(body.get("signatureData"));
         return contractService.acceptAndSignByProfessional(user, contractId, sigType, sigData);
+    }
+
+    @PostMapping("/api/professional/brand-contracts/{contractId}/cash-paid")
+    public Map<String, Object> confirmCashPaidByProfessional(
+            @PathVariable("contractId") Long contractId,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.ACTOR, UserRole.INFLUENCER);
+        String note = body != null && body.get("note") != null ? String.valueOf(body.get("note")) : "";
+        return contractService.confirmCashPaidByProfessional(user, contractId, note);
     }
 
     @PostMapping("/api/professional/brand-contracts/{contractId}/request-changes")

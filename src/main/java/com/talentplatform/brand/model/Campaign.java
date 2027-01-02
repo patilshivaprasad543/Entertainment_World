@@ -78,6 +78,9 @@ public class Campaign {
 
     private Integer backgroundZoom = 100;
 
+    @Column(name = "target_gender", length = 24)
+    private String targetGender = "ALL";
+
     @Column(columnDefinition = "TEXT")
     private String executionMode;
 
@@ -216,4 +219,52 @@ public class Campaign {
     public void setBackgroundPosition(String backgroundPosition) { this.backgroundPosition = backgroundPosition; }
     public Integer getBackgroundZoom() { return backgroundZoom; }
     public void setBackgroundZoom(Integer backgroundZoom) { this.backgroundZoom = backgroundZoom; }
+
+    public String getTargetGender() { return targetGender; }
+    public void setTargetGender(String targetGender) { this.targetGender = targetGender; }
+
+    public static String normalizeTargetGender(String raw) {
+        if (raw == null || raw.isBlank()) return "ALL";
+        String s = raw.trim().toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace(' ', '_');
+        if (s.equals("FEMALE") || s.equals("F") || s.equals("WOMAN") || s.equals("WOMEN") || s.equals("GIRL") || s.equals("GIRLS") || s.equals("FEMALE_ONLY") || s.equals("WOMEN_ONLY")) {
+            return "FEMALE";
+        }
+        if (s.equals("MALE") || s.equals("M") || s.equals("MAN") || s.equals("MEN") || s.equals("BOY") || s.equals("BOYS") || s.equals("MALE_ONLY") || s.equals("MEN_ONLY")) {
+            return "MALE";
+        }
+        if (s.equals("OTHER") || s.equals("NON_BINARY") || s.equals("NONBINARY") || s.equals("TRANSGENDER")) {
+            return "OTHER";
+        }
+        return "ALL";
+    }
+
+    public static String inferEffectiveTargetGender(Campaign c) {
+        if (c == null) return "ALL";
+        String explicit = c.getTargetGender();
+        if (explicit != null && !explicit.isBlank()) {
+            return normalizeTargetGender(explicit);
+        }
+        String combined = String.join(" ",
+                c.getTitle() != null ? c.getTitle() : "",
+                c.getProfessionalTypes() != null ? c.getProfessionalTypes() : "",
+                c.getBrief() != null ? c.getBrief() : "",
+                c.getApplicationInstructions() != null ? c.getApplicationInstructions() : ""
+        ).toLowerCase(java.util.Locale.ROOT);
+        boolean wantsFemale = java.util.regex.Pattern
+                .compile("\\b(?:target(?:ing)?|for|only|hiring|need(?:ed)?|looking\\s+for|wanted|prefer(?:red)?)\\s+(?:females?|women|girls?)\\b|\\b(?:females?|women|girls?)\\s+only\\b")
+                .matcher(combined).find();
+        boolean wantsMale = java.util.regex.Pattern
+                .compile("\\b(?:target(?:ing)?|for|only|hiring|need(?:ed)?|looking\\s+for|wanted|prefer(?:red)?)\\s+(?:males?|men|boys?)\\b|\\b(?:males?|men|boys?)\\s+only\\b")
+                .matcher(combined).find();
+        if (wantsFemale && !wantsMale) return "FEMALE";
+        if (wantsMale && !wantsFemale) return "MALE";
+        return "ALL";
+    }
+
+    public static boolean matchesProfessionalGender(String requiredGender, String professionalGender) {
+        String req = normalizeTargetGender(requiredGender);
+        if ("ALL".equals(req)) return true;
+        String pro = normalizeTargetGender(professionalGender);
+        return req.equals(pro);
+    }
 }

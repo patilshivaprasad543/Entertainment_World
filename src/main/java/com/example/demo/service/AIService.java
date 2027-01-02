@@ -435,8 +435,8 @@ public class AIService {
                     + "Help with browsing funding-open film slates, reviewing studio pitches & ROI projections, and managing Deal Rooms with Casting Studios.";
             case "INFLUENCER" -> "Active Dashboard: Influencer (/dashboards/influencer.html). "
                     + "Help with creator profile & social metrics, Brand Promotions, Brand campaign pitches, deliverables, and Razorpay payouts.";
-            case "USER" -> "Active Dashboard: Users / Audience (/dashboards/unified.html). "
-                    + "Help with streaming movies & trailers, watching Brand Promotional Videos, booking live event passes, following stars & brands, and managing wishlists.";
+            case "USER" -> "Active Dashboard: Users / Audience (/dashboards/users.html). "
+                    + "Help with streaming movies & trailers, watching Brand Promotional Videos, exploring live events, following stars & brands, and managing wishlists.";
             case "ADMIN" -> "Active Dashboard: Admin (/dashboards/admin.html). "
                     + "Help with verifying documents, approving or suspending accounts across all portals, publishing platform announcements, and reviewing enquiries & support tickets. "
                     + "Include clickable tab links like `[Open Users & Verification](#tab-users)`, `[Open Enquiries & Tickets](#tab-complaints)`, `[Open Disputes](#tab-disputes)`, `[Open Announcements](#tab-announcements)`, `[Open Contracts & Payments](#tab-contracts-payments)`, `[Open Audit Logs](#tab-audit-logs)`.";
@@ -498,7 +498,7 @@ public class AIService {
                 case "SERVICE_VENDOR" -> "Hello! Welcome to your **Service Vendor Dashboard** assistant. Ask me about listing your services, managing bookings & quotations, or tracking payouts.";
                 case "INVESTOR" -> "Hello! Welcome to your **Investors Dashboard** assistant. Ask me about funding-open film slates, studio pitches & ROI projections, or active Deal Rooms.";
                 case "INFLUENCER" -> "Hello! Welcome to your **Influencer Dashboard** assistant. Ask me about brand campaign pitches, Influencer Team squads, deliverables, or Razorpay payouts.";
-                case "USER" -> "Hello! Welcome to your **Users Dashboard** assistant. Ask me about streaming movies & trailers, Brand Promotional Videos, booking event passes, or your wishlist.";
+                case "USER" -> "Hello! Welcome to your **Users Dashboard** assistant. Ask me about streaming movies & trailers, Brand Promotional Videos, exploring live events, or your wishlist.";
                 case "ADMIN" -> "Hello! Welcome to your **Admin Dashboard** assistant. Ask me about verifying documents, approving/suspending accounts, platform announcements, or reviewing enquiries & support tickets.";
                 case "CASTING" -> "Hello! Welcome to your **Casting Productions Dashboard** assistant. Ask me about Movie Projects, Talent Applications, Auditions & Screen Tests, Shortlisted Artists, Artist Agreements, or Investor Pitching.";
                 default -> "Hello! Welcome to **Entertainment World**. I can help you with:\n"

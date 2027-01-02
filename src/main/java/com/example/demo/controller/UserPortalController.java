@@ -42,6 +42,9 @@ public class UserPortalController {
     private final UserEventBookingRepository userEventBookingRepository;
     private final MovieReelReviewRepository movieReelReviewRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.demo.repository.ProductionHouseRepository productionHouseRepository;
+
     public UserPortalController(
             SessionAuthService sessionAuthService,
             CastingCompanyRepository castingCompanyRepository,
@@ -116,6 +119,45 @@ public class UserPortalController {
                 m.put("grad", "linear-gradient(135deg,#0f172a,#312e81)");
                 m.put("desc", String.valueOf(item.getOrDefault("description", company.getCompanyDescription() != null ? company.getCompanyDescription() : "Uploaded by " + company.getCompanyName())));
                 movies.add(m);
+            }
+        }
+
+        if (productionHouseRepository != null) {
+            for (com.example.demo.model.ProductionHouse ph : productionHouseRepository.findAll()) {
+                if (ph.isSuspended() || !"APPROVED".equalsIgnoreCase(ph.getVerificationStatus())
+                        || ph.getShowreelVideosJson() == null || ph.getShowreelVideosJson().isBlank()) {
+                    continue;
+                }
+                List<Map<String, Object>> phItems = castingMediaJsonHelper.parseVideos(ph.getShowreelVideosJson());
+                for (Map<String, Object> item : phItems) {
+                    String url = String.valueOf(item.getOrDefault("videoUrl", item.getOrDefault("url", "")));
+                    if (url.isBlank()) continue;
+                    String title = String.valueOf(item.getOrDefault("title", ph.getCompanyName() + " Release"));
+                    String cat = String.valueOf(item.getOrDefault("category", "Trailer"));
+                    String kind = cat.toLowerCase().contains("trailer") ? "trailer" : "movie";
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("id", "ph-" + ph.getId() + "-" + item.getOrDefault("id", movies.size()));
+                    m.put("productionHouseId", ph.getId());
+                    m.put("kind", kind);
+                    m.put("format", cat);
+                    m.put("title", title);
+                    m.put("studio", ph.getCompanyName());
+                    m.put("genre", String.valueOf(item.getOrDefault("genre", cat)));
+                    m.put("language", "Hindi / English");
+                    m.put("duration", "Feature");
+                    m.put("rating", "0.0");
+                    m.put("releaseDate", "2026-11-01");
+                    m.put("releaseLabel", "2026");
+                    m.put("recentRelease", true);
+                    m.put("featured", true);
+                    m.put("trending", true);
+                    m.put("recommended", true);
+                    m.put("progress", 0);
+                    m.put("videoUrl", url);
+                    m.put("grad", "linear-gradient(135deg,#0f172a,#312e81)");
+                    m.put("desc", ph.getDescription() != null ? ph.getDescription() : "Official release by " + ph.getCompanyName());
+                    movies.add(m);
+                }
             }
         }
 

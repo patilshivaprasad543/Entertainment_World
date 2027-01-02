@@ -5,9 +5,11 @@ import com.example.demo.model.VendorNotification;
 import com.example.demo.repository.UserAccountRepository;
 import com.example.demo.repository.VendorNotificationRepository;
 import com.talentplatform.brand.model.BrandProfessionalContract;
+import com.talentplatform.brand.model.Campaign;
 import com.talentplatform.brand.model.ContractDeliverable;
 import com.talentplatform.brand.model.Notification;
 import com.talentplatform.brand.repository.BrandProfessionalContractRepository;
+import com.talentplatform.brand.repository.CampaignRepository;
 import com.talentplatform.brand.repository.ContractDeliverableRepository;
 import com.talentplatform.brand.repository.NotificationRepository;
 import org.springframework.http.HttpStatus;
@@ -29,9 +31,15 @@ import java.util.*;
 public class ContractDeliverableService {
 
     public static final String STATUS_PENDING_UPLOAD = "PENDING_UPLOAD";
+    public static final String STATUS_PARTIAL_UPLOAD = "PARTIAL_UPLOAD";
     public static final String STATUS_IN_REVIEW = "IN_REVIEW";
     public static final String STATUS_REVISION_REQUESTED = "REVISION_REQUESTED";
     public static final String STATUS_APPROVED = "APPROVED";
+
+    private static final java.util.regex.Pattern CAMPAIGN_ID_PATTERN =
+            java.util.regex.Pattern.compile("Campaign\\s*#(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern LEADING_COUNT_PATTERN =
+            java.util.regex.Pattern.compile("^\\s*(\\d{1,2})\\s*(?:x\\s*)?(?=[A-Za-z])");
 
     private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE = new TypeReference<>() {};
 
@@ -45,6 +53,9 @@ public class ContractDeliverableService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private ProductSeedingShipmentService shipmentService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CampaignRepository campaignRepo;
 
     public ContractDeliverableService(
             ContractDeliverableRepository deliverableRepo,
@@ -67,9 +78,21 @@ public class ContractDeliverableService {
         List<ContractDeliverable> items = deliverableRepo.findByContractIdOrderByIdAsc(contract.getId());
         if (items.isEmpty()) {
             items = seedDefaultDeliverables(contract);
+        } else {
+            // Backfill requiredCount for legacy rows created before multi-count tracking existed.
+            for (ContractDeliverable item : items) {
+                int inferred = parseRequiredCount(item.getTitle());
+                if (item.getRequiredCount() < inferred) {
+                    item.setRequiredCount(inferred);
+                    deliverableRepo.save(item);
+                }
+            }
         }
         long approvedCount = items.stream().filter(d -> STATUS_APPROVED.equals(d.getStatus())).count();
         boolean allApproved = !items.isEmpty() && approvedCount == items.size();
+
+        Campaign linkedCampaign = resolveCampaignForContract(contract);
+        boolean offline = isOfflineCampaign(linkedCampaign);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("contractId", contract.getId());
@@ -77,6 +100,9 @@ public class ContractDeliverableService {
         out.put("approvedCount", approvedCount);
         out.put("allApproved", allApproved);
         out.put("completionUnlocked", allApproved);
+        out.put("executionMode", linkedCampaign != null && linkedCampaign.getExecutionMode() != null ? linkedCampaign.getExecutionMode() : "");
+        out.put("isOfflineCampaign", offline);
+        out.put("draftSubmissionDisabled", offline);
         if (shipmentService != null) {
             Map<String, Object> ship = shipmentService.getContractShipmentDto(contract.getId());
             if (ship != null) {
@@ -103,6 +129,13 @@ public class ContractDeliverableService {
         d.setTitle(title.trim());
         String type = str(body.get("deliverableType"));
         d.setDeliverableType(type != null && !type.isBlank() ? type.trim().toUpperCase() : inferType(title));
+        int reqCount = parseRequiredCount(title);
+        if (body.get("requiredCount") != null && !String.valueOf(body.get("requiredCount")).isBlank()) {
+            try {
+                reqCount = Math.max(1, Math.min(20, Integer.parseInt(String.valueOf(body.get("requiredCount")).trim())));
+            } catch (NumberFormatException ignored) {}
+        }
+        d.setRequiredCount(reqCount);
         d.setDueDate(parseDate(body.get("dueDate"), contract.getEndDate()));
         if (body.get("maxRevisions") != null && !String.valueOf(body.get("maxRevisions")).isBlank()) {
             d.setMaxRevisions(Math.max(1, Integer.parseInt(String.valueOf(body.get("maxRevisions")).trim())));
@@ -115,29 +148,125 @@ public class ContractDeliverableService {
             UserAccount user, Long contractId, Long delivId,
             String draftUrl, String captionText, String creatorNotes, MultipartFile file
     ) {
+        List<String> urls = (draftUrl == null || draftUrl.isBlank()) ? List.of() : parseUrlLines(draftUrl);
+        MultipartFile[] files = (file != null && !file.isEmpty()) ? new MultipartFile[]{file} : new MultipartFile[0];
+        return submitDraftItems(user, contractId, delivId, urls, captionText, creatorNotes, files, false);
+    }
+
+    @Transactional
+    public Map<String, Object> submitDraftItems(
+            UserAccount user, Long contractId, Long delivId,
+            List<String> draftUrls, String captionText, String creatorNotes, MultipartFile[] files, boolean replaceAll
+    ) {
         BrandProfessionalContract contract = requireProfessionalContract(user, contractId);
+        Campaign linkedCampaign = resolveCampaignForContract(contract);
+        if (isOfflineCampaign(linkedCampaign)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Draft link/file submission is disabled for offline / on-site campaigns ("
+                            + linkedCampaign.getExecutionMode() + ").");
+        }
         ContractDeliverable d = deliverableRepo.findByIdAndContractId(delivId, contractId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deliverable not found."));
-
-        String finalUrl = draftUrl == null ? "" : draftUrl.trim();
-        if (file != null && !file.isEmpty()) {
-            finalUrl = storeUploadedDraft(contractId, delivId, file);
-        }
-        if (finalUrl.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload a media file or paste a preview link.");
+        if (STATUS_APPROVED.equalsIgnoreCase(d.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This deliverable is already approved.");
         }
 
-        d.setDraftMediaUrl(finalUrl);
-        d.setCaptionText(captionText == null ? "" : captionText.trim());
-        d.setCreatorNotes(creatorNotes == null ? "" : creatorNotes.trim());
-        d.setStatus(STATUS_IN_REVIEW);
-        d.setSubmittedAt(LocalDateTime.now());
+        int reqCount = Math.max(1, Math.max(d.getRequiredCount(), parseRequiredCount(d.getTitle())));
+        d.setRequiredCount(reqCount);
+
+        List<Map<String, Object>> currentItems = replaceAll ? new ArrayList<>() : getNormalizedSubmittedItems(d);
+        int addedCount = 0;
+
+        if (files != null) {
+            for (MultipartFile f : files) {
+                if (f == null || f.isEmpty()) continue;
+                if (currentItems.size() >= reqCount && !replaceAll) break;
+                String storedUrl = storeUploadedDraft(contractId, delivId, f);
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("index", currentItems.size() + 1);
+                item.put("url", storedUrl);
+                item.put("originalName", f.getOriginalFilename() != null ? f.getOriginalFilename() : "upload");
+                item.put("uploadedAt", LocalDateTime.now().toString());
+                currentItems.add(item);
+                addedCount++;
+            }
+        }
+        if (draftUrls != null) {
+            for (String raw : draftUrls) {
+                for (String u : parseUrlLines(raw)) {
+                    if (currentItems.size() >= reqCount && !replaceAll) break;
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("index", currentItems.size() + 1);
+                    item.put("url", u);
+                    item.put("originalName", "");
+                    item.put("uploadedAt", LocalDateTime.now().toString());
+                    currentItems.add(item);
+                    addedCount++;
+                }
+            }
+        }
+
+        if (addedCount == 0) {
+            if (currentItems.size() >= reqCount) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "All " + reqCount + " required item(s) are already uploaded. Remove one or choose Replace to resubmit.");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload media file(s) or paste preview link(s).");
+        }
+
+        for (int i = 0; i < currentItems.size(); i++) {
+            currentItems.get(i).put("index", i + 1);
+        }
+        d.setSubmittedItemsJson(writeJsonList(currentItems));
+        d.setDraftMediaUrl(String.valueOf(currentItems.get(0).get("url")));
+        if (captionText != null) d.setCaptionText(captionText.trim());
+        if (creatorNotes != null) d.setCreatorNotes(creatorNotes.trim());
+
+        boolean complete = currentItems.size() >= reqCount;
+        d.setStatus(complete ? STATUS_IN_REVIEW : STATUS_PARTIAL_UPLOAD);
+        if (complete) {
+            d.setSubmittedAt(LocalDateTime.now());
+        }
         ContractDeliverable saved = deliverableRepo.save(d);
 
-        String actor = user.getFullName() != null ? user.getFullName() : contract.getProfessionalName();
-        notifyBrand(contract.getBrandId(), "DELIVERABLE_SUBMITTED",
-                actor + " uploaded a draft for \"" + saved.getTitle() + "\" (" + contract.getTitle() + "). Ready for review.");
+        if (complete) {
+            String actor = user.getFullName() != null ? user.getFullName() : contract.getProfessionalName();
+            notifyBrand(contract.getBrandId(), "DELIVERABLE_SUBMITTED",
+                    actor + " submitted all " + reqCount + " item(s) for \"" + saved.getTitle() + "\" (" + contract.getTitle() + "). Ready for review.");
+        }
         return toDto(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> removeSubmittedItem(UserAccount user, Long contractId, Long delivId, int itemIndex) {
+        BrandProfessionalContract contract = requireProfessionalContract(user, contractId);
+        if (isOfflineCampaign(resolveCampaignForContract(contract))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Deliverable uploads are disabled for offline campaigns.");
+        }
+        ContractDeliverable d = deliverableRepo.findByIdAndContractId(delivId, contractId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deliverable not found."));
+        if (STATUS_APPROVED.equalsIgnoreCase(d.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot remove items from an approved deliverable.");
+        }
+        List<Map<String, Object>> currentItems = getNormalizedSubmittedItems(d);
+        if (itemIndex < 1 || itemIndex > currentItems.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid item index.");
+        }
+        currentItems.remove(itemIndex - 1);
+        for (int i = 0; i < currentItems.size(); i++) {
+            currentItems.get(i).put("index", i + 1);
+        }
+        d.setSubmittedItemsJson(writeJsonList(currentItems));
+        d.setDraftMediaUrl(currentItems.isEmpty() ? null : String.valueOf(currentItems.get(0).get("url")));
+        int reqCount = Math.max(1, Math.max(d.getRequiredCount(), parseRequiredCount(d.getTitle())));
+        if (currentItems.isEmpty()) {
+            d.setStatus(d.getRevisionCount() > 0 ? STATUS_REVISION_REQUESTED : STATUS_PENDING_UPLOAD);
+        } else if (currentItems.size() < reqCount) {
+            d.setStatus(STATUS_PARTIAL_UPLOAD);
+        } else {
+            d.setStatus(STATUS_IN_REVIEW);
+        }
+        return toDto(deliverableRepo.save(d));
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -255,6 +384,7 @@ public class ContractDeliverableService {
             d.setTalentId(contract.getTalentId());
             d.setTitle(title.length() > 175 ? title.substring(0, 175) : title);
             d.setDeliverableType(inferType(title));
+            d.setRequiredCount(parseRequiredCount(title));
             d.setDueDate(contract.getEndDate());
             d.setStatus(STATUS_PENDING_UPLOAD);
             created.add(deliverableRepo.save(d));
@@ -303,7 +433,11 @@ public class ContractDeliverableService {
             recipient = userRepo.findById(c.getProfessionalUserId()).orElse(null);
         }
         if (recipient == null && c.getProfessionalEmail() != null && !c.getProfessionalEmail().isBlank()) {
-            recipient = userRepo.findByEmailAndRole(c.getProfessionalEmail().trim(), com.example.demo.model.UserRole.ACTOR).orElse(null);
+            String em = c.getProfessionalEmail().trim();
+            recipient = userRepo.findByEmailAndRole(em, com.example.demo.model.UserRole.ACTOR)
+                    .or(() -> userRepo.findByEmailAndRole(em, com.example.demo.model.UserRole.INFLUENCER))
+                    .or(() -> userRepo.findFirstByEmailIgnoreCase(em))
+                    .orElse(null);
         }
         if (recipient != null) {
             userNotifRepo.save(new VendorNotification(recipient, title, message, type, c.getId()));
@@ -311,6 +445,9 @@ public class ContractDeliverableService {
     }
 
     private Map<String, Object> toDto(ContractDeliverable d) {
+        int reqCount = Math.max(1, Math.max(d.getRequiredCount(), parseRequiredCount(d.getTitle())));
+        List<Map<String, Object>> submittedItems = getNormalizedSubmittedItems(d);
+        int submittedCount = submittedItems.size();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", d.getId());
         m.put("contractId", d.getContractId());
@@ -318,6 +455,11 @@ public class ContractDeliverableService {
         m.put("deliverableType", d.getDeliverableType());
         m.put("dueDate", d.getDueDate());
         m.put("status", d.getStatus());
+        m.put("requiredCount", reqCount);
+        m.put("submittedCount", submittedCount);
+        m.put("remainingCount", Math.max(0, reqCount - submittedCount));
+        m.put("allItemsSubmitted", submittedCount >= reqCount);
+        m.put("submittedItems", submittedItems);
         m.put("revisionCount", d.getRevisionCount());
         m.put("maxRevisions", d.getMaxRevisions());
         m.put("draftMediaUrl", d.getDraftMediaUrl());
@@ -330,6 +472,69 @@ public class ContractDeliverableService {
         m.put("firstApprovedRole", d.getFirstApprovedRole());
         m.put("firstApprovedAt", d.getFirstApprovedAt());
         return m;
+    }
+
+    private List<Map<String, Object>> getNormalizedSubmittedItems(ContractDeliverable d) {
+        List<Map<String, Object>> items = readJsonList(d.getSubmittedItemsJson());
+        if (items.isEmpty() && d.getDraftMediaUrl() != null && !d.getDraftMediaUrl().isBlank()) {
+            Map<String, Object> legacy = new LinkedHashMap<>();
+            legacy.put("index", 1);
+            legacy.put("url", d.getDraftMediaUrl().trim());
+            legacy.put("originalName", "");
+            legacy.put("uploadedAt", d.getSubmittedAt() != null ? d.getSubmittedAt().toString() : "");
+            items.add(legacy);
+        }
+        return items;
+    }
+
+    private Campaign resolveCampaignForContract(BrandProfessionalContract contract) {
+        if (contract == null || campaignRepo == null) return null;
+        String scope = contract.getScopeOfWork();
+        if (scope == null || scope.isBlank()) return null;
+        java.util.regex.Matcher m = CAMPAIGN_ID_PATTERN.matcher(scope);
+        if (!m.find()) return null;
+        try {
+            Long campId = Long.parseLong(m.group(1));
+            return campaignRepo.findById(campId).orElse(null);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    public static boolean isOfflineCampaign(Campaign c) {
+        if (c == null) return false;
+        String mode = c.getExecutionMode() == null ? "" : c.getExecutionMode().trim().toLowerCase(Locale.ROOT);
+        if (mode.contains("hybrid") || mode.contains("sends video") || mode.contains("remote") || mode.contains("ugc")) {
+            return false;
+        }
+        if (mode.contains("on-site") || mode.contains("onsite") || mode.contains("offline")
+                || mode.contains("live event") || mode.contains("appearance")) {
+            return true;
+        }
+        if ("others".equals(mode)) {
+            return !c.isRequireVideoSubmission();
+        }
+        return false;
+    }
+
+    public static int parseRequiredCount(String title) {
+        if (title == null || title.isBlank()) return 1;
+        java.util.regex.Matcher m = LEADING_COUNT_PATTERN.matcher(title.trim());
+        if (m.find()) {
+            try {
+                int n = Integer.parseInt(m.group(1));
+                return Math.max(1, Math.min(20, n));
+            } catch (NumberFormatException ignored) {}
+        }
+        return 1;
+    }
+
+    private static List<String> parseUrlLines(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+        return Arrays.stream(raw.split("[\\r\\n,]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     private String inferType(String title) {

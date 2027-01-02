@@ -453,13 +453,13 @@ class ProductionHouseFaceRequestWorkflowTest {
         mockMvc.perform(get("/dashboard.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dash-view\"")))
-                .andExpect(content().string(containsString("ew-face-requests.js?v=6")));
+                .andExpect(content().string(containsString("ew-face-requests.js?v=8")));
         mockMvc.perform(get("/js/ew-face-requests.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("getElementById('dash-view')")))
                 .andExpect(content().string(containsString("renderCcTrackerHtml")));
         mockMvc.perform(get("/dashboards/production-house.html"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("production-house-dashboard.js?v=8")));
+                .andExpect(content().string(containsString("production-house-dashboard.js?v=12")));
     }
 }
