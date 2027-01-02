@@ -128,6 +128,16 @@
     if (lockInv) lockInv.style.display = verified ? 'none' : 'inline-block';
     const lockEv = document.getElementById('nav-lock-ev');
     if (lockEv) lockEv.style.display = verified ? 'none' : 'inline-block';
+    const isMainPh = Boolean(ph.mainProductionHouse);
+    const backAdmin = document.getElementById('hdr-back-admin');
+    if (backAdmin) backAdmin.style.display = isMainPh ? 'inline-flex' : 'none';
+    const navInv = document.getElementById('nav-main-ph-investors');
+    if (navInv) navInv.style.display = isMainPh ? 'flex' : 'none';
+    const navPipe = document.getElementById('nav-main-ph-pipeline');
+    if (navPipe) navPipe.style.display = isMainPh ? 'flex' : 'none';
+    document.querySelectorAll('[data-sec="subscription"], #ph-menu-subscription-item').forEach((el) => {
+      el.style.display = isMainPh ? 'none' : '';
+    });
     window.dispatchEvent(new CustomEvent('ph:overview-loaded', { detail: ov }));
   }
 
@@ -144,12 +154,19 @@
     root.innerHTML = '<div class="ph-card">Loading...</div>';
     try {
       await refreshOverview();
-      if (window.PH_SUB?.fetchSummary) await window.PH_SUB.fetchSummary();
-      if (sec === 'subscription' && window.PH_SUB) await window.PH_SUB.render(root);
+      const isMainPh = Boolean(state.ph?.mainProductionHouse);
+      if (!isMainPh && window.PH_SUB?.fetchSummary) await window.PH_SUB.fetchSummary();
+      if (sec === 'subscription') {
+        if (isMainPh) {
+          root.innerHTML = '<div class="ph-card"><strong>Owner Access:</strong> The Main Production House is owned by the platform Admin — no subscription pass is required.</div>';
+        } else if (window.PH_SUB) {
+          await window.PH_SUB.render(root);
+        }
+      }
       else if (sec === 'overview') await renderOverview(root);
       else if (sec === 'my-projects') await renderMyProjects(root);
       else if (sec === 'create-project') {
-        if (window.PH_SUB && !window.PH_SUB.hasActivePass()) {
+        if (!isMainPh && window.PH_SUB && !window.PH_SUB.hasActivePass()) {
           root.innerHTML = window.PH_SUB.buildLockBannerHtml();
         } else {
           await renderCreateProject(root);
@@ -157,13 +174,33 @@
       }
       else if (sec === 'casting-companies') await renderCastingCompanies(root);
       else if (sec === 'create-request') {
-        if (window.PH_SUB && !window.PH_SUB.hasActivePass()) {
+        if (!isMainPh && window.PH_SUB && !window.PH_SUB.hasActivePass()) {
           root.innerHTML = window.PH_SUB.buildLockBannerHtml();
         } else {
           await renderCreateRequest(root);
         }
       }
       else if (sec === 'face-requests') await renderFaceRequests(root);
+      else if (sec === 'investors-funding') {
+        if (state.ph?.mainProductionHouse && window.PH_NEW) {
+          await window.PH_NEW.renderInvestorsFunding(root);
+        } else {
+          root.innerHTML = '<div class="ph-card" style="color:#991B1B;"><strong>403 Access Restricted:</strong> Investor features are available exclusively to the Main Production House (Admin).</div>';
+        }
+      }
+      else if (sec === 'deal-pipeline') {
+        if (state.ph?.mainProductionHouse && window.ADM_MPH_DEALS) {
+          root.innerHTML = '<div id="adm-main-ph-root"></div>';
+          await window.ADM_MPH_DEALS.renderAdminDealsPanel();
+        } else {
+          root.innerHTML = '<div class="ph-card" style="color:#991B1B;"><strong>403 Access Restricted:</strong> Investor Deal Pipeline is available exclusively to the Main Production House (Admin).</div>';
+        }
+      }
+      else if (sec === 'investments') {
+        root.innerHTML = '<div class="ph-card" style="color:#991B1B;"><strong>403 Access Restricted:</strong> Investor features are available exclusively to the Main Production House (Admin).</div>';
+      }
+      else if (sec === 'story-pitches' && window.PH_NEW) await window.PH_NEW.renderStoryPitches(root);
+      else if (sec === 'explore-actors' && window.PH_NEW) await window.PH_NEW.renderExploreActors(root);
       else if (sec === 'shortlisted') await renderShortlisted(root, false);
       else if (sec === 'confirmed') await renderShortlisted(root, true);
       else if (sec === 'production-schedule') await renderPcSchedule(root);
@@ -177,7 +214,6 @@
         configureSharedCoordModules();
         await window.EW_CASTING_MODULES.renderEventCoordination();
       }
-      else if (sec === 'investments') await renderInvestments(root);
       else if (sec === 'messages') await renderMessages(root);
       else if (sec === 'notifications') await renderNotifications(root);
     } catch (err) {
@@ -201,7 +237,10 @@
     const selectableActors = actorsWithOffers.filter(a => a.acceptedOfferId != null);
     root.innerHTML = `
       <div class="ph-card">
-        <h2 style="margin:0 0 6px;">Production Schedule</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+          <h2 style="margin:0;">Production Schedule</h2>
+          <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('my-actors')">&larr; Back to My Actors</button>
+        </div>
         <p style="margin:0 0 14px;font-size:0.84rem;color:#94a3b8;">Manage shoot dates, call times, locations, and scenes — and optionally send the call sheet directly to selected actors from My Actors.</p>
         <form id="pc-sched-form" class="ph-grid-3" style="margin-bottom:14px;">
           <div><label class="ph-lbl">Project</label><select name="projectId" class="ph-select" required>${projs.map(p => `<option value="${p.id}">${esc(p.projectTitle)}</option>`).join('')}</select></div>

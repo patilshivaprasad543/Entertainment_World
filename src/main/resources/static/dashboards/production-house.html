@@ -548,6 +548,90 @@
       border-bottom-color: #8B1A1A;
       font-weight: 700;
     }
+    /* Remove dark/black shades inherited from casting-stage-theme.css across all PH cards */
+    html body[data-ew-portal="production-house"] .artist-card {
+      background: #FFFFFF !important;
+      border: 1px solid #E5E7EB !important;
+      color: #111827 !important;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06) !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-cover-strip {
+      background: linear-gradient(125deg, #F9FAFB 0%, #F3F4F6 100%) !important;
+      border-bottom: 1px solid #E5E7EB !important;
+      color: #374151 !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-cover-strip span {
+      color: #374151 !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-cover-badges .verified-corner,
+    html body[data-ew-portal="production-house"] .artist-cover-badges .verified-corner[style*="background"] {
+      background: #ECFDF5 !important;
+      color: #065F46 !important;
+      border: 1px solid #A7F3D0 !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-fact-pill {
+      background: #F3F4F6 !important;
+      color: #374151 !important;
+      border: 1px solid #E5E7EB !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-skill-chip {
+      background: #FEF2F2 !important;
+      color: #8B1A1A !important;
+      border: 1px solid #FECACA !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-avatar-frame {
+      background: #F3F4F6 !important;
+      border: 3px solid #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.12) !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-name-link {
+      color: #111827 !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-name-link:hover {
+      color: #8B1A1A !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-role-sub {
+      color: #6B7280 !important;
+    }
+    html body[data-ew-portal="production-house"] .artist-app-box {
+      background: #F9FAFB !important;
+      color: #374151 !important;
+      border: 1px solid #E5E7EB !important;
+      border-left: 3px solid #8B1A1A !important;
+    }
+    html body[data-ew-portal="production-house"] .video-pill {
+      background: #FFFFFF !important;
+      color: #374151 !important;
+      border: 1px solid #D1D5DB !important;
+    }
+    html body[data-ew-portal="production-house"] .video-pill:hover {
+      background: #8B1A1A !important;
+      color: #FFFFFF !important;
+      border-color: #8B1A1A !important;
+    }
+    html body[data-ew-portal="production-house"] .ph-content .btn-dark,
+    html body[data-ew-portal="production-house"] .btn-dark {
+      background: #8B1A1A !important;
+      border: 1px solid #8B1A1A !important;
+      color: #FFFFFF !important;
+    }
+    html body[data-ew-portal="production-house"] .ph-content .btn-dark:hover,
+    html body[data-ew-portal="production-house"] .btn-dark:hover {
+      background: #741515 !important;
+    }
+    html body[data-ew-portal="production-house"] .form-select,
+    html body[data-ew-portal="production-house"] .form-control,
+    html body[data-ew-portal="production-house"] .ph-content select,
+    html body[data-ew-portal="production-house"] .ph-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    html body[data-ew-portal="production-house"] .ph-content textarea {
+      background: #FFFFFF !important;
+      color: #111827 !important;
+      border: 1px solid #D1D5DB !important;
+    }
+    html body[data-ew-portal="production-house"] .ph-content select option {
+      background: #FFFFFF !important;
+      color: #111827 !important;
+    }
   </style>
   <link rel="stylesheet" href="/css/ew-root-template.css?v=32">
   <script src="/js/ew-site-chrome.js?v=10" defer></script>
@@ -569,6 +653,7 @@
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
+      <a id="hdr-back-admin" href="/dashboards/admin.html" class="ph-btn-outline" style="display:none;text-decoration:none;padding:6px 12px;font-size:0.78rem;">&larr; Back to Admin</a>
       <button type="button" class="ph-icon-btn" title="Notifications" aria-label="Notifications" onclick="window.PH.switchSection('notifications')">
         <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
         <span id="hdr-notif-cnt" class="ph-notif-dot">0</span>
@@ -588,7 +673,7 @@
             <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
             <span>Verification Status</span>
           </button>
-          <button type="button" class="ph-profile-menu-item" role="menuitem" onclick="window.closePhProfileMenu();window.PH.switchSection('subscription')">
+          <button type="button" id="ph-menu-subscription-item" class="ph-profile-menu-item" role="menuitem" onclick="window.closePhProfileMenu();window.PH.switchSection('subscription')">
             <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
             <span>Subscription Pass</span>
           </button>
@@ -640,34 +725,51 @@
         </span>
         <span id="badge-projects" class="ph-nav-badge">0</span>
       </button>
-      <button type="button" class="ph-nav-btn" data-sec="production-schedule">
+      <button type="button" id="nav-main-ph-investors" class="ph-nav-btn" data-sec="investors-funding" style="display:none;">
         <span class="ph-nav-btn-inner">
-          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          <span>Production Schedule</span>
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          <span>Investors / Funding</span>
         </span>
+        <span id="badge-inv-conn" class="ph-nav-badge">0</span>
+      </button>
+      <button type="button" class="ph-nav-btn" data-sec="story-pitches">
+        <span class="ph-nav-btn-inner">
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span>Story Pitches</span>
+        </span>
+        <span id="badge-story-pitches" class="ph-nav-badge">0</span>
       </button>
 
       <div class="ph-nav-group-label">Casting</div>
-      <button type="button" class="ph-nav-btn" data-sec="casting-companies">
+      <button type="button" id="ph-casting-co-btn" class="ph-nav-btn" data-sec="casting-companies" aria-expanded="false" onclick="window.togglePhCastingMenu(true)">
         <span class="ph-nav-btn-inner">
           <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <span>Find Casting Companies</span>
         </span>
+        <svg id="ph-casting-co-chevron" onclick="event.stopPropagation();window.togglePhCastingMenu()" style="width:14px;height:14px;color:#6B7280;transition:transform 0.16s ease;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </button>
-      <button type="button" class="ph-nav-btn" data-sec="face-requests">
+      <div id="ph-casting-co-list" style="display:none;flex-direction:column;gap:2px;padding-left:10px;border-left:1px solid #E5E7EB;margin:2px 0 4px 18px;">
+        <button type="button" class="ph-nav-btn" data-sec="face-requests">
+          <span class="ph-nav-btn-inner">
+            <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <span>My Face Requests</span>
+          </span>
+          <span id="badge-requests" class="ph-nav-badge">0</span>
+        </button>
+        <button type="button" class="ph-nav-btn" data-sec="shortlisted">
+          <span class="ph-nav-btn-inner">
+            <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span>Shortlisted Profiles</span>
+          </span>
+          <span id="badge-shortlisted" class="ph-nav-badge">0</span>
+          <span id="badge-confirmed" style="display:none;">0</span>
+        </button>
+      </div>
+      <button type="button" class="ph-nav-btn" data-sec="explore-actors">
         <span class="ph-nav-btn-inner">
-          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-          <span>My Face Requests</span>
+          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Explore Actors</span>
         </span>
-        <span id="badge-requests" class="ph-nav-badge">0</span>
-      </button>
-      <button type="button" class="ph-nav-btn" data-sec="shortlisted">
-        <span class="ph-nav-btn-inner">
-          <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-          <span>Shortlisted Profiles</span>
-        </span>
-        <span id="badge-shortlisted" class="ph-nav-badge">0</span>
-        <span id="badge-confirmed" style="display:none;">0</span>
       </button>
       <button type="button" class="ph-nav-btn" data-sec="my-actors">
         <span class="ph-nav-btn-inner">
@@ -740,10 +842,6 @@
           <span id="badge-notifs" class="ph-nav-badge">0</span>
         </button>
       </div>
-      <button type="button" class="ph-nav-btn" data-sec="investments" style="display:none;" aria-hidden="true">
-        <span>Raise Funds &amp; Investors</span>
-        <span id="nav-lock-inv" class="ph-nav-badge" style="display:none;">Lock</span>
-      </button>
 
       <div style="margin-top:auto;padding-top:12px;border-top:1px solid #F3F4F6;display:flex;flex-direction:column;gap:6px;">
         <a href="/production-house-register.html" style="font-size:0.78rem;color:#6B7280;text-decoration:none;padding:4px 10px;">Registration Info</a>
@@ -788,6 +886,8 @@
   <script src="/js/ph-my-actors.js?v=3"></script>
   <script src="/js/bph-production-house.js?v=2"></script>
   <script src="/js/ph-subscription.js?v=3"></script>
+  <script src="/js/ph-new-modules.js?v=6"></script>
+  <script src="/js/admin-mainph-deals.js?v=6"></script>
   <script src="/js/production-house-dashboard.js?v=14"></script>
   <script>
     (function () {
@@ -816,6 +916,26 @@
         const next = !menu?.classList.contains('open');
         menu?.classList.toggle('open', next);
         trig?.setAttribute('aria-expanded', next ? 'true' : 'false');
+      };
+      window.togglePhInvestorsMenu = function (forceOpen) {
+        const list = document.getElementById('ph-investors-list');
+        const btn = document.getElementById('nav-main-ph-investors');
+        const chev = document.getElementById('ph-investors-chevron');
+        if (!list) return;
+        const open = typeof forceOpen === 'boolean' ? forceOpen : list.style.display === 'none';
+        list.style.display = open ? 'flex' : 'none';
+        btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (chev) chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+      };
+      window.togglePhCastingMenu = function (forceOpen) {
+        const list = document.getElementById('ph-casting-co-list');
+        const btn = document.getElementById('ph-casting-co-btn');
+        const chev = document.getElementById('ph-casting-co-chevron');
+        if (!list) return;
+        const open = typeof forceOpen === 'boolean' ? forceOpen : list.style.display === 'none';
+        list.style.display = open ? 'flex' : 'none';
+        btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (chev) chev.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
       };
       window.togglePhSidebarMore = function (forceOpen) {
         const list = document.getElementById('ph-sidebar-more-list');
@@ -920,5 +1040,7 @@
     })();
   </script>
   <script src="/js/ew-logo-lightbox.js?v=3"></script>
+  <script src="/js/ew-unified-chat-support.js?v=1"></script>
+  <script src="/js/ai-chatbot.js?v=4"></script>
 </body>
 </html>

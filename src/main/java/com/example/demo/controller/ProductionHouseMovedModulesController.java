@@ -92,7 +92,7 @@ public class ProductionHouseMovedModulesController {
     }
 
     private ProductionHouse requirePc(HttpServletRequest req) {
-        UserAccount user = sessionAuthService.requireUser(req, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(req, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return phService.requireForUser(user);
     }
 

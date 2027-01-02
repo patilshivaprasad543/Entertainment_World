@@ -164,6 +164,7 @@
                             <li><a href="/vendors-login.html">Vendors &amp; Venues</a></li>
                             <li><a href="/events-login.html">Event Management</a></li>
                             <li><a href="/brands-login.html">Brand Promotions</a></li>
+                            <li><a href="/investor-login.html">Investors Portal</a></li>
                         </ul>
                     </div>
                     <div class="ew-site-footer-col">

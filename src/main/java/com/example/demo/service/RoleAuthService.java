@@ -399,6 +399,34 @@ public class RoleAuthService {
             String referralCodeRaw,
             String phoneRaw
     ) {
+        return registerInvestor(
+                fullNameRaw, emailRaw, passwordRaw, firmNameRaw, minTicketRaw, maxTicketRaw,
+                preferredGenresRaw, investmentModelRaw, bioRaw, cityRaw, documentTypeRaw, documentNumberRaw,
+                documentFile, referralCodeRaw, phoneRaw, null, null, null, null);
+    }
+
+    @Transactional
+    public ResponseEntity<AuthResponse> registerInvestor(
+            String fullNameRaw,
+            String emailRaw,
+            String passwordRaw,
+            String firmNameRaw,
+            String minTicketRaw,
+            String maxTicketRaw,
+            String preferredGenresRaw,
+            String investmentModelRaw,
+            String bioRaw,
+            String cityRaw,
+            String documentTypeRaw,
+            String documentNumberRaw,
+            MultipartFile documentFile,
+            String referralCodeRaw,
+            String phoneRaw,
+            String companyNameRaw,
+            String companyRegNumberRaw,
+            String companyPanRaw,
+            String companyGstNumberRaw
+    ) {
         String fullName = trimOrEmpty(fullNameRaw);
         String email = trimOrEmpty(emailRaw).toLowerCase();
         String password = passwordRaw == null ? "" : passwordRaw;
@@ -447,7 +475,14 @@ public class RoleAuthService {
         InvestorProfile profile = new InvestorProfile();
         profile.setUserAccount(saved);
         profile.setInvestorName(fullName);
-        profile.setFirmName(firmName);
+        String companyName = trimOrEmpty(companyNameRaw);
+        profile.setFirmName(firmName.isEmpty() ? companyName : firmName);
+        profile.setCompanyName(trimOrNull(companyNameRaw));
+        profile.setCompanyRegNumber(trimOrNull(companyRegNumberRaw));
+        profile.setCompanyPan(trimOrNull(companyPanRaw) != null ? trimOrNull(companyPanRaw).toUpperCase() : null);
+        profile.setCompanyGstNumber(trimOrNull(companyGstNumberRaw) != null ? trimOrNull(companyGstNumberRaw).toUpperCase() : null);
+        profile.setPanOrCin(trimOrNull(companyRegNumberRaw) != null ? trimOrNull(companyRegNumberRaw) : trimOrNull(companyPanRaw));
+        profile.setKycStatus("PENDING_REVIEW");
         profile.setMinTicketSize(parseBigDecimalOrZero(minTicketRaw));
         profile.setMaxTicketSize(parseBigDecimalOrZero(maxTicketRaw));
         profile.setPreferredGenres(trimOrEmpty(preferredGenresRaw));

@@ -113,6 +113,12 @@ public class ProductionHouse {
     @Column(nullable = false)
     private boolean suspended = false;
 
+    @Column(name = "is_main_production_house", nullable = false)
+    private boolean mainProductionHouse = false;
+
+    @Column(name = "main_ph_singleton_key", unique = true)
+    private Integer mainPhSingletonKey;
+
     @Column(length = 1500)
     private String adminNote;
 
@@ -221,6 +227,15 @@ public class ProductionHouse {
 
     public boolean isSuspended() { return suspended; }
     public void setSuspended(boolean suspended) { this.suspended = suspended; }
+
+    public boolean isMainProductionHouse() { return mainProductionHouse; }
+    public void setMainProductionHouse(boolean mainProductionHouse) {
+        this.mainProductionHouse = mainProductionHouse;
+        this.mainPhSingletonKey = mainProductionHouse ? 1 : null;
+    }
+
+    public Integer getMainPhSingletonKey() { return mainPhSingletonKey; }
+    public void setMainPhSingletonKey(Integer mainPhSingletonKey) { this.mainPhSingletonKey = mainPhSingletonKey; }
 
     public String getAdminNote() { return adminNote; }
     public void setAdminNote(String adminNote) { this.adminNote = adminNote; }

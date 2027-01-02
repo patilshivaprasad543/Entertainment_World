@@ -2008,6 +2008,16 @@
                 <div id="pro-my-productions-root"></div>
             </section>
 
+            <!-- 12c. Direct Production House Requests (Actor Connection, Auditions & Hiring) -->
+            <section class="ew-view" data-view-panel="ph-actor-requests">
+                <div id="pro-ph-actor-requests-root"></div>
+            </section>
+
+            <!-- 12d. Pitch to Production Houses (Story Writer) -->
+            <section class="ew-view" data-view-panel="story-pitch-houses">
+                <div id="pro-story-pitch-houses-root"></div>
+            </section>
+
             <!-- 13. Notifications Center -->
             <section class="ew-view" data-view-panel="notifications">
                 <div id="pro-notifications-root"></div>
@@ -2230,6 +2240,17 @@
                     </svg>
                     <span>My Productions &amp; Offers</span>
                     <span id="my-productions-nav-badge" class="ew-nav-badge" hidden>0</span>
+                </button>
+
+                <button type="button" class="ew-nav-item" data-view="story-pitch-houses">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Pitch to Production Houses</span>
+                    <span id="ph-actor-req-badge" class="ew-nav-badge" hidden>0</span>
                 </button>
 
                 <button type="button" class="ew-nav-item" data-view="movie-promotions">
@@ -2669,5 +2690,6 @@
     </script>
     <script src="/js/ew-logo-lightbox.js?v=5"></script>
 <script src="/js/actor-face-payments.js?v=4"></script>
+<script src="/js/pro-ph-connect.js?v=1"></script>
 </body>
 </html>

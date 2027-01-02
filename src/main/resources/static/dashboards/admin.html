@@ -524,6 +524,10 @@
                 </div>
                 <div id="adm-reports-box"></div>
             </section>
+
+            <section class="ew-view" data-view-panel="investor-kyb">
+                <div id="adm-investor-kyb-root"></div>
+            </section>
         </main>
 
         <!-- Right Floating Navigation Card (Matches Professional Dashboard) -->
@@ -540,13 +544,21 @@
                     <span>Dashboard Overview</span>
                     <span id="pending-verif-badge" class="ew-nav-badge">0</span>
                 </button>
-                <button type="button" class="ew-nav-item" data-view="production-houses">
+                <a href="/dashboards/production-house.html?mode=main-ph" class="ew-nav-item" style="text-decoration:none;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="4" width="18" height="16" rx="3" fill="#10b981"></rect>
-                        <path d="M7 9h10M7 13h6" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path>
+                        <rect x="3" y="4" width="18" height="16" rx="3" fill="#8b1a1a"></rect>
+                        <path d="M8 9h8M8 13h5M8 16h3" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path>
                     </svg>
-                    <span>Production Houses</span>
-                    <span id="admin-ph-badge" class="ew-nav-badge">0</span>
+                    <span>Main Production House</span>
+                    <span id="admin-ph-badge" class="ew-nav-badge" style="display:none;">0</span>
+                </a>
+                <button type="button" class="ew-nav-item" data-view="investor-kyb">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2l8 3.5v6c0 5.2-3.4 9.5-8 10.5-4.6-1-8-5.3-8-10.5v-6L12 2z" fill="#065f46"></path>
+                        <path d="M8.8 12.2l2.2 2.3 4.4-4.6" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Investor KYB</span>
+                    <span id="admin-inv-kyb-badge" class="ew-nav-badge">0</span>
                 </button>
                 <button type="button" class="ew-nav-item" data-view="face-request-finance">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -802,6 +814,7 @@
     <script src="/js/admin-production-houses.js?v=2"></script>
     <script src="/js/admin-face-request-finance.js?v=2"></script>
     <script src="/js/admin-monitoring.js?v=16"></script>
+    <script src="/js/admin-investor-kyb.js?v=1"></script>
     <script src="/js/shared-platform-hub.js?v=41"></script>
 
   <script src="/js/ai-chatbot.js"></script>

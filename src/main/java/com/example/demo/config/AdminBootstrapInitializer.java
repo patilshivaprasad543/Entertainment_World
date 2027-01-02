@@ -4,6 +4,7 @@ import com.example.demo.model.UserAccount;
 import com.example.demo.model.UserRole;
 import com.example.demo.model.VerificationStatus;
 import com.example.demo.repository.UserAccountRepository;
+import com.example.demo.service.MainProductionHouseService;
 import in.sp.main.entity.SuperAdmin;
 import in.sp.main.repository.SuperAdminRepository;
 import in.sp.main.service.PasswordService;
@@ -23,6 +24,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
     private final UserAccountRepository userAccountRepository;
     private final SuperAdminRepository superAdminRepository;
     private final PasswordService passwordService;
+    private final MainProductionHouseService mainProductionHouseService;
     private final String adminName;
     private final String adminEmail;
     private final String adminPassword;
@@ -31,6 +33,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
             UserAccountRepository userAccountRepository,
             SuperAdminRepository superAdminRepository,
             PasswordService passwordService,
+            MainProductionHouseService mainProductionHouseService,
             @Value("${app.bootstrap.admin.name:Platform Super Admin}") String adminName,
             @Value("${app.bootstrap.admin.email:}") String adminEmail,
             @Value("${app.bootstrap.admin.password:}") String adminPassword
@@ -38,6 +41,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
         this.userAccountRepository = userAccountRepository;
         this.superAdminRepository = superAdminRepository;
         this.passwordService = passwordService;
+        this.mainProductionHouseService = mainProductionHouseService;
         this.adminName = adminName;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
@@ -51,11 +55,17 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
         }
         String displayName = (adminName == null || adminName.isBlank()) ? "Platform Super Admin" : adminName.trim();
 
-        userAccountRepository.findByEmailAndRole(email, UserRole.ADMIN).orElseGet(() -> {
+        UserAccount adminAccount = userAccountRepository.findByEmailAndRole(email, UserRole.ADMIN).orElseGet(() -> {
             UserAccount account = new UserAccount(displayName, email, adminPassword, UserRole.ADMIN);
             account.setVerificationStatus(VerificationStatus.APPROVED);
             return userAccountRepository.save(account);
         });
+
+        try {
+            mainProductionHouseService.ensureMainProductionHouse(adminAccount);
+        } catch (Exception ignored) {
+            // Will be provisioned lazily when Admin opens Main Production House
+        }
 
         superAdminRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
             SuperAdmin admin = new SuperAdmin();
