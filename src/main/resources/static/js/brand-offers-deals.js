@@ -153,7 +153,6 @@
                 <h2 style="margin:0;font-size:20px">Offers &amp; Deals</h2>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button type="button" id="bod-filter-toggle-btn" class="button secondary bod-filter-toggle">Filters</button>
-                    <button type="button" id="bod-create-btn" class="button">+ Create Offer</button>
                 </div>
             </div>
             <div class="bod-tabs" id="bod-status-tabs">
