@@ -1862,6 +1862,20 @@
                 <div id="pro-schedule-root"></div>
             </section>
 
+            <!-- 12b. My Productions & Offers (Direct PC Profile, Offers, Payments, Schedule & Chat) -->
+            <section class="ew-view" data-view-panel="my-productions">
+                <div id="pro-my-productions-root"></div>
+            </section>
+
+            <!-- 12c. Direct Production House Requests (Actor Connection, Auditions & Hiring) -->
+            <section class="ew-view" data-view-panel="ph-actor-requests">
+                <div id="pro-ph-actor-requests-root"></div>
+            </section>
+
+            <!-- 12d. Pitch to Production Houses (Story Writer) -->
+            <section class="ew-view" data-view-panel="story-pitch-houses">
+                <div id="pro-story-pitch-houses-root"></div>
+            </section>
             <!-- 13. Notifications Center -->
             <section class="ew-view" data-view-panel="notifications">
                 <div id="pro-notifications-root"></div>
@@ -2071,6 +2085,35 @@
                     <span id="schedule-nav-badge" class="ew-nav-badge" hidden>0</span>
                 </button>
 
+                <button type="button" class="ew-nav-item" data-view="my-productions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <rect x="2.5" y="4" width="19" height="16" rx="3" fill="#10b981"></rect>
+                        <path d="M7 9h10M7 13h6" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path>
+                    </svg>
+                    <span>My Productions &amp; Offers</span>
+                    <span id="my-productions-nav-badge" class="ew-nav-badge" hidden>0</span>
+                </button>
+
+                <button type="button" class="ew-nav-item" data-view="story-pitch-houses">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Pitch to Production Houses</span>
+                    <span id="ph-actor-req-badge" class="ew-nav-badge" hidden>0</span>
+                </button>
+
+                <button type="button" class="ew-nav-item" data-view="movie-promotions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12 4 6 9 2 9 2 15 6 15 12 20 12 4" fill="#fb923c"></polygon>
+                        <path d="M16 8.5a5 5 0 0 1 0 7" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"></path>
+                        <path d="M19.5 5.5a9.5 9.5 0 0 1 0 13" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"></path>
+                    </svg>
+                    <span>Movie Promotions</span>
+                    <span id="movie-promotions-nav-badge" class="ew-nav-badge">0</span>
+                </button>
                 <button type="button" class="ew-nav-item" data-view="applications">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <rect x="4" y="4" width="16" height="18" rx="2.5" fill="#0ea5e9"></rect>
@@ -2490,5 +2533,6 @@
     </script>
     <script src="/js/ew-logo-lightbox.js?v=5"></script>
 <script src="/js/actor-face-payments.js?v=16"></script>
+<script src="/js/pro-ph-connect.js?v=1"></script>
 </body>
 </html>

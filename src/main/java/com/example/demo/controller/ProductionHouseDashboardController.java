@@ -56,7 +56,8 @@ public class ProductionHouseDashboardController {
     // ==================== PRODUCTION HOUSE MOVIE PROJECTS ====================
 
     private void enforceProjectLimit(UserAccount user, ProductionHouse ph) {
-        if (subscriptionService == null) return;
+        if (user.getRole() == UserRole.ADMIN) return;
+    if (subscriptionService == null) return;
         com.example.demo.model.UserSubscription active = subscriptionService.requireActiveProductionHouseSubscription(user, "create a Movie Project");
         Integer limit = active.getPlan() != null ? active.getPlan().getUsageLimit() : null;
         if (limit != null && limit >= 0) {
@@ -71,7 +72,8 @@ public class ProductionHouseDashboardController {
     }
 
     private void enforceFaceRequestLimit(UserAccount user) {
-        if (subscriptionService == null) return;
+        if (user.getRole() == UserRole.ADMIN) return;
+    if (subscriptionService == null) return;
         com.example.demo.model.UserSubscription active = subscriptionService.requireActiveProductionHouseSubscription(user, "send a Face Request");
         Integer limit = active.getPlan() != null ? active.getPlan().getProjectApplicationsLimit() : null;
         if (limit != null && limit >= 0) {
@@ -87,7 +89,7 @@ public class ProductionHouseDashboardController {
 
     @GetMapping("/api/production-house/projects")
     public List<Map<String, Object>> listMyProjects(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireForUser(user);
         return fundraisingService.listProjects(ph);
     }
@@ -97,7 +99,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
         enforceProjectLimit(user, ph);
         return ResponseEntity.status(HttpStatus.CREATED).body(fundraisingService.createProject(ph, body));
@@ -109,7 +111,7 @@ public class ProductionHouseDashboardController {
             @RequestParam(value = "posterFile", required = false) MultipartFile posterFile,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
         enforceProjectLimit(user, ph);
         Map<String, Object> body = new LinkedHashMap<>(params);
@@ -125,7 +127,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
         return fundraisingService.updateProject(ph, id, body);
     }
@@ -136,21 +138,21 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
         return fundraisingService.updateProjectStatus(ph, id, body != null ? body.get("status") : "ACTIVE");
     }
 
     @DeleteMapping("/api/production-house/projects/{id}")
     public Map<String, Object> deleteProject(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
         return fundraisingService.deleteProject(ph, id);
     }
 
     @GetMapping("/api/production-house/overview")
     public Map<String, Object> overview(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.getProductionHouseOverview(user);
     }
 
@@ -160,7 +162,7 @@ public class ProductionHouseDashboardController {
             @RequestParam(value = "logoFile", required = false) MultipartFile logoFile,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.updateProfile(user, params, logoFile);
     }
 
@@ -169,13 +171,13 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, String> params,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.updateProfile(user, params, null);
     }
 
     @GetMapping("/api/production-house/followers")
     public Map<String, Object> followers(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.getSocialGraph(user);
     }
 
@@ -185,7 +187,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.respondToFollowRequest(user, requestId, body != null ? body.get("action") : "");
     }
 
@@ -198,13 +200,13 @@ public class ProductionHouseDashboardController {
             @RequestParam(value = "videoFile", required = false) MultipartFile videoFile,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.addShowreel(user, title, category, description, videoUrl, videoFile);
     }
 
     @DeleteMapping("/api/production-house/reels/{index}")
     public List<Map<String, Object>> deleteReel(@PathVariable("index") int index, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.deleteShowreel(user, index);
     }
 
@@ -217,13 +219,13 @@ public class ProductionHouseDashboardController {
             @RequestParam(required = false) String workType,
             HttpServletRequest request
     ) {
-        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.findCastingCompanies(q, city, language, minExperienceYears, workType);
     }
 
     @GetMapping("/api/production-house/casting-companies/{id}")
     public Map<String, Object> getCastingCompanyProfile(@PathVariable("id") Long id, HttpServletRequest request) {
-        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.getCastingCompanyProfile(id);
     }
 
@@ -232,7 +234,7 @@ public class ProductionHouseDashboardController {
             @RequestParam(required = false) String status,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.listProductionHouseRequests(user, status);
     }
 
@@ -241,7 +243,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         verificationService.requireApprovedProductionHouse(user);
         enforceFaceRequestLimit(user);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -254,7 +256,7 @@ public class ProductionHouseDashboardController {
             @RequestParam(value = "referenceFiles", required = false) List<MultipartFile> referenceFiles,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         verificationService.requireApprovedProductionHouse(user);
         enforceFaceRequestLimit(user);
         Map<String, Object> payload = new LinkedHashMap<>(params);
@@ -268,7 +270,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.updateFaceRequestByProductionHouse(user, id, body);
     }
 
@@ -277,7 +279,7 @@ public class ProductionHouseDashboardController {
             @RequestParam(required = false) Long requestId,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.listSharedProfilesForProductionHouse(user, requestId);
     }
 
@@ -287,7 +289,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.decideShortlistedProfile(
                 user, id, body != null ? body.get("decision") : "", body != null ? body.get("note") : null);
     }
@@ -298,13 +300,13 @@ public class ProductionHouseDashboardController {
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.requestMoreProfilesForRequest(user, id, body != null ? body.get("note") : null);
     }
 
     @PostMapping("/api/production-house/face-requests/{id}/complete")
     public Map<String, Object> markCompleted(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.markCompletedByProductionHouse(user, id);
     }
 
@@ -314,7 +316,7 @@ public class ProductionHouseDashboardController {
             @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return extendedService.sendConfirmedListToCastingCompany(user, id, body);
     }
 
@@ -324,13 +326,13 @@ public class ProductionHouseDashboardController {
             @RequestParam(required = false) String status,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return messagingService.listInboxForProductionHouse(user, q, status);
     }
 
     @GetMapping("/api/production-house/face-requests/{id}/messages")
     public List<Map<String, Object>> listMessages(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return messagingService.listMessagesForProductionHouse(user, id);
     }
 
@@ -340,7 +342,7 @@ public class ProductionHouseDashboardController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(messagingService.postMessageFromProductionHouse(user, id, body, null));
     }
@@ -352,20 +354,20 @@ public class ProductionHouseDashboardController {
             @RequestParam(value = "attachmentFile", required = false) MultipartFile attachmentFile,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(messagingService.postMessageFromProductionHouse(user, id, new LinkedHashMap<>(params), attachmentFile));
     }
 
     @GetMapping("/api/production-house/notifications")
     public List<Map<String, Object>> notifications(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.listProductionHouseNotifications(user);
     }
 
     @PostMapping("/api/production-house/notifications/read-all")
     public Map<String, Object> markNotificationsRead(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return workflowService.markAllProductionHouseNotificationsRead(user);
     }
 

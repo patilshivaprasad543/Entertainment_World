@@ -99,6 +99,12 @@ public class SessionAuthService {
                 if (hinted != null) {
                     return Optional.of(hinted);
                 }
+                if (hintRoles.contains(UserRole.PRODUCTION_HOUSE)) {
+                    UserAccount adminFallback = findSessionUserForRoles(session, List.of(UserRole.ADMIN), false);
+                    if (adminFallback != null) {
+                        return Optional.of(adminFallback);
+                    }
+                }
             }
             return resolveBearerUser(request).filter(u -> hintRoles.contains(u.getRole()));
         }
@@ -135,6 +141,12 @@ public class SessionAuthService {
 
         if (allowedRoles != null && allowedRoles.length > 0) {
             if (!hintRoles.isEmpty()) {
+                if (hintRoles.contains(UserRole.PRODUCTION_HOUSE) && Arrays.stream(allowedRoles).anyMatch(r -> r == UserRole.ADMIN)) {
+                    UserAccount adminFallback = findSessionUserForRoles(session, List.of(UserRole.ADMIN), true);
+                    if (adminFallback != null) {
+                        return validateUserStatus(adminFallback);
+                    }
+                }
                 List<UserRole> effectiveAllowed = Arrays.stream(allowedRoles)
                         .filter(hintRoles::contains)
                         .distinct()
@@ -192,6 +204,12 @@ public class SessionAuthService {
             UserAccount hinted = findSessionUserForRoles(session, hintRoles, true);
             if (hinted != null) {
                 return validateUserStatus(hinted);
+            }
+            if (hintRoles.contains(UserRole.PRODUCTION_HOUSE)) {
+                UserAccount adminFallback = findSessionUserForRoles(session, List.of(UserRole.ADMIN), true);
+                if (adminFallback != null) {
+                    return validateUserStatus(adminFallback);
+                }
             }
             UserAccount bearer = resolveBearerUser(request).orElse(null);
             if (bearer != null && hintRoles.contains(bearer.getRole())) {

@@ -40,7 +40,7 @@ public class BphProductionHouseController {
     }
 
     private ProductionHouse requirePh(HttpServletRequest req) {
-        UserAccount user = sessionAuthService.requireUser(req, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(req, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return verificationService.requireForUser(user);
     }
 

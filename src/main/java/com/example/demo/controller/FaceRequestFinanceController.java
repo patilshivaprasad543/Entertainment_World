@@ -87,19 +87,19 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/face-requests/{id}/finance")
     public Map<String, Object> phFaceRequestFinance(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.getFaceRequestFinanceForProductionHouse(user, id);
     }
 
     @PostMapping("/api/production-house/face-requests/{id}/agreement/accept")
     public Map<String, Object> phAcceptAgreement(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.acceptAgreementAsProductionHouse(user, id);
     }
 
     @GetMapping("/api/production-house/face-requests/{id}/agreement/pdf")
     public ResponseEntity<byte[]> phAgreementPdf(@PathVariable("id") Long id, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         FaceRequest fr = financeService.requireFaceRequestForUserOrAdmin(id, user, null);
         Agreement agr = financeService.getOrInitAgreementEntity(fr);
         return pdfResponse(pdfService.buildAgreementPdf(agr, fr), agr.getAgreementCode() + ".pdf");
@@ -111,7 +111,7 @@ public class FaceRequestFinanceController {
             @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.submitFinalSelectedList(user, id, body);
     }
 
@@ -124,7 +124,7 @@ public class FaceRequestFinanceController {
             @RequestParam(value = "receiptFile", required = false) MultipartFile receiptFile,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.submitOfflinePayment(user, prId, method, referenceNo, note, receiptFile);
     }
 
@@ -134,7 +134,7 @@ public class FaceRequestFinanceController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.submitOfflinePayment(
                 user, prId,
                 body != null ? body.get("method") : "BANK_TRANSFER",
@@ -150,7 +150,7 @@ public class FaceRequestFinanceController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireApprovedProductionHouse(user);
         financeService.requireFaceRequestForUserOrAdmin(id, user, null);
         BigDecimal overrideRefund = parseDecimal(body != null ? body.get("refundAmount") : null);
@@ -167,7 +167,7 @@ public class FaceRequestFinanceController {
             @RequestParam(defaultValue = "pdf") String format,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         FaceRequest fr = financeService.requireFaceRequestForUserOrAdmin(id, user, null);
         return buildLedgerExportResponse(fr, format);
     }
@@ -179,7 +179,7 @@ public class FaceRequestFinanceController {
             @RequestParam(value = "attachment", required = false) MultipartFile attachment,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         financeService.requireFaceRequestForUserOrAdmin(id, user, null);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -192,7 +192,7 @@ public class FaceRequestFinanceController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         financeService.requireFaceRequestForUserOrAdmin(id, user, null);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -206,7 +206,7 @@ public class FaceRequestFinanceController {
             @RequestParam(value = "attachment", required = false) MultipartFile attachment,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         Dispute d = disputeRepo.findById(disputeId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dispute not found."));
         financeService.requireFaceRequestForUserOrAdmin(d.getFaceRequestId(), user, null);
@@ -219,7 +219,7 @@ public class FaceRequestFinanceController {
             @RequestBody Map<String, String> body,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         Dispute d = disputeRepo.findById(disputeId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dispute not found."));
         financeService.requireFaceRequestForUserOrAdmin(d.getFaceRequestId(), user, null);
@@ -244,7 +244,7 @@ public class FaceRequestFinanceController {
             @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.getProductionHouseTransactionHistory(
                 user, dateFrom, dateTo, status, faceRequestId, castingCompanyId, paymentMethod,
                 minAmount, maxAmount, q, sortBy, sortDir, page, size
@@ -253,7 +253,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/transactions/{txKey}")
     public Map<String, Object> phTransactionDetail(@PathVariable("txKey") String txKey, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return financeService.getTransactionDetailForProductionHouse(user, txKey);
     }
 
@@ -274,7 +274,7 @@ public class FaceRequestFinanceController {
             @RequestParam(defaultValue = "desc") String sortDir,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         Map<String, Object> res = financeService.getProductionHouseTransactionHistory(
                 user, dateFrom, dateTo, status, faceRequestId, castingCompanyId, paymentMethod,
@@ -306,7 +306,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/transactions/{txKey}/receipt-pdf")
     public ResponseEntity<byte[]> phPaymentReceiptPdf(@PathVariable("txKey") String txKey, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         Map<String, Object> detail = financeService.getTransactionDetailForProductionHouse(user, txKey);
         @SuppressWarnings("unchecked")
@@ -343,7 +343,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/invoices/{invoiceId}/pdf")
     public ResponseEntity<byte[]> phInvoicePdf(@PathVariable("invoiceId") Long invoiceId, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         Invoice inv = invoiceRepo.findById(invoiceId)
                 .filter(i -> Objects.equals(i.getProductionHouseId(), ph.getId()))
@@ -358,7 +358,7 @@ public class FaceRequestFinanceController {
             @RequestParam(required = false) String dateTo,
             HttpServletRequest request
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         LocalDate from = parseDate(dateFrom);
         LocalDate to = parseDate(dateTo);
@@ -380,7 +380,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/credit-notes/{creditNoteId}/pdf")
     public ResponseEntity<byte[]> phCreditNotePdf(@PathVariable("creditNoteId") Long creditNoteId, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         CreditNote cn = creditNoteRepo.findById(creditNoteId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Credit Note not found."));
@@ -393,7 +393,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/payment-advices/{adviceId}/pdf")
     public ResponseEntity<byte[]> phPaymentAdvicePdf(@PathVariable("adviceId") Long adviceId, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         PaymentAdvice pa = adviceRepo.findById(adviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment Advice not found."));
@@ -405,7 +405,7 @@ public class FaceRequestFinanceController {
 
     @GetMapping("/api/production-house/secure-receipts/{fileName}")
     public ResponseEntity<Resource> phSecureReceipt(@PathVariable("fileName") String fileName, HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         ProductionHouse ph = phVerificationService.requireForUser(user);
         boolean allowed = paymentRequestRepo.findByProductionHouseIdOrderByIdDesc(ph.getId()).stream()
                 .anyMatch(p -> fileName.equals(p.getOfflineReceiptPath()))

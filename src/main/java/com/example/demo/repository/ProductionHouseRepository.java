@@ -14,4 +14,6 @@ public interface ProductionHouseRepository extends JpaRepository<ProductionHouse
     boolean existsByOfficialEmailIgnoreCase(String email);
     List<ProductionHouse> findAllByOrderBySubmittedAtDescIdDesc();
     long countByVerificationStatusIgnoreCase(String verificationStatus);
+    Optional<ProductionHouse> findFirstByMainProductionHouseTrue();
+    boolean existsByMainProductionHouseTrue();
 }

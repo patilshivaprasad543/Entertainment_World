@@ -52,7 +52,7 @@ public class CastingMoviePromotionController {
         CastingCompany company = requireCastingCompany(request, session, false);
         List<Map<String, Object>> list = moviePromotionService.listInfluencers(q, niche, followerTier, minEngagement, language, professionalType);
         boolean isPh = sessionAuthService.getCurrentUser(request)
-                .map(u -> u.getRole() == UserRole.PRODUCTION_HOUSE).orElse(false);
+                .map(u -> u.getRole() == UserRole.PRODUCTION_HOUSE || u.getRole() == UserRole.ADMIN).orElse(false);
         if (!isPh && !authHelper.hasActivePass(company)) {
             return list.stream().map(authHelper::redactLockedTalentMap).toList();
         }
@@ -158,7 +158,7 @@ public class CastingMoviePromotionController {
         CastingCompany c;
         // Support Production House users reusing the exact Movie Promotion / Influencer module
         UserAccount phUser = sessionAuthService.getCurrentUser(request)
-                .filter(u -> u.getRole() == UserRole.PRODUCTION_HOUSE)
+                .filter(u -> u.getRole() == UserRole.PRODUCTION_HOUSE || u.getRole() == UserRole.ADMIN)
                 .orElse(null);
         if (phUser != null) {
             return castingPortalBridgeService.resolveOrCreateCastingCompany(phUser);

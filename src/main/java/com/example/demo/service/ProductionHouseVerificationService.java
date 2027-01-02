@@ -58,6 +58,9 @@ public class ProductionHouseVerificationService {
     @Autowired(required = false)
     private in.sp.main.service.FileStorageService fileStorageService;
 
+    @Autowired(required = false)
+    private MainProductionHouseService mainPhService;
+
     public ProductionHouseVerificationService(
             ProductionHouseRepository phRepo,
             VerificationDocumentRepository docRepo,
@@ -606,6 +609,9 @@ public class ProductionHouseVerificationService {
     }
 
     public ProductionHouse requireForUser(UserAccount user) {
+        if (user != null && user.getRole() == UserRole.ADMIN && mainPhService != null) {
+            return mainPhService.ensureMainProductionHouse(user);
+        }
         return phRepo.findByUserAccountId(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Production House profile not found."));
     }
@@ -644,6 +650,7 @@ public class ProductionHouseVerificationService {
         m.put("approved", "APPROVED".equalsIgnoreCase(ph.getVerificationStatus()) && !ph.isSuspended());
         m.put("verifiedBadge", ph.isVerifiedBadge());
         m.put("suspended", ph.isSuspended());
+        m.put("mainProductionHouse", ph.isMainProductionHouse());
         m.put("adminNote", ph.getAdminNote());
         m.put("rejectionReason", ph.getRejectionReason());
         m.put("reviewedBy", ph.getReviewedBy());

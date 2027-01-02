@@ -47,7 +47,7 @@ public class ProductionHouseCoordinationController {
     }
 
     private ProductionHouse requireProductionHouse(HttpServletRequest request, boolean requireApproved) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return requireApproved
                 ? verificationService.requireApprovedProductionHouse(user)
                 : verificationService.requireForUser(user);

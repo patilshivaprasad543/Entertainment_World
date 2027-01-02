@@ -48,6 +48,7 @@
             <p class="dash-sub" style="margin:0;">Direct contacts unlocked after fee payment &amp; actor consent — chat, send offers, pay, and schedule shoots.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="ph-btn-outline" onclick="window.PH.switchSection('production-schedule')">📅 Production Schedule</button>
             <select class="ph-select" style="width:auto;min-width:190px;" onchange="window.PH_MY_ACTORS.setMovieFilter(this.value)">
               <option value="ALL" ${selMovie === 'ALL' ? 'selected' : ''}>All Movies (${st.contacts.length})</option>
               ${movieNames.map(name => `<option value="${esc(name)}" ${selMovie === name ? 'selected' : ''}>${esc(name)} (${st.contacts.filter(c => c.projectName === name).length})</option>`).join('')}
