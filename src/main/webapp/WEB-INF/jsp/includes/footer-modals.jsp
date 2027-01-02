@@ -42,6 +42,7 @@
                     <li><a href="${pageContext.request.contextPath}/production-house-login.html" class="hover:text-white">Production Houses</a></li>
                     <li><a href="${pageContext.request.contextPath}/brands-login" class="hover:text-white">Brand Promotions</a></li>
                     <li><a href="${pageContext.request.contextPath}/users-login.html" class="hover:text-white">Users &amp; Audience</a></li>
+                    <li><a href="${pageContext.request.contextPath}/investor-login.html" class="hover:text-white">Investors</a></li>
                 </ul>
             </div>
 

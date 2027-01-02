@@ -95,6 +95,18 @@ public class InvestorProfile {
     @Column(name = "pan_or_cin", length = 40)
     private String panOrCin;
 
+    @Column(name = "company_name", length = 200)
+    private String companyName;
+
+    @Column(name = "company_reg_number", length = 80)
+    private String companyRegNumber;
+
+    @Column(name = "company_pan", length = 20)
+    private String companyPan;
+
+    @Column(name = "company_gst_number", length = 24)
+    private String companyGstNumber;
+
     @Column(name = "investor_type", length = 60)
     private String investorType;
 
@@ -191,6 +203,14 @@ public class InvestorProfile {
     public void setTeamMembersJson(String teamMembersJson) { this.teamMembersJson = teamMembersJson; }
     public String getPanOrCin() { return panOrCin; }
     public void setPanOrCin(String panOrCin) { this.panOrCin = panOrCin; }
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
+    public String getCompanyRegNumber() { return companyRegNumber; }
+    public void setCompanyRegNumber(String companyRegNumber) { this.companyRegNumber = companyRegNumber; }
+    public String getCompanyPan() { return companyPan; }
+    public void setCompanyPan(String companyPan) { this.companyPan = companyPan; }
+    public String getCompanyGstNumber() { return companyGstNumber; }
+    public void setCompanyGstNumber(String companyGstNumber) { this.companyGstNumber = companyGstNumber; }
     public String getInvestorType() { return investorType; }
     public void setInvestorType(String investorType) { this.investorType = investorType; }
     public String getRegisteredBankName() { return registeredBankName; }

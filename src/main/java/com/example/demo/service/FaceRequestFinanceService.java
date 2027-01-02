@@ -481,11 +481,6 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Blocked: Agreement must be accepted by BOTH Production House and Casting Company before raising a Payment Request.");
         }
-        if (!fr.isSelectedListSubmitted()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Blocked: Production House must submit the Final Selected List before raising a Payment Request.");
-        }
-
         Optional<PaymentRequest> existingOpt = paymentRequestRepo.findFirstByFaceRequestIdOrderByIdDesc(fr.getId());
         if (existingOpt.isPresent()) {
             String exSt = upper(existingOpt.get().getStatus());
@@ -500,7 +495,12 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
                 .filter(sp -> "SELECTED".equalsIgnoreCase(sp.getPhDecision()))
                 .toList();
         if (selected.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No selected actors available to calculate advances.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No confirmed/selected actors available yet. Production House must confirm at least one actor first.");
+        }
+        if (!fr.isSelectedListSubmitted()) {
+            fr.setSelectedListSubmitted(true);
+            fr.setSelectedListSubmittedAt(LocalDateTime.now());
+            faceRequestRepo.save(fr);
         }
 
         TaxSetting tax = ensureDefaultTaxSetting();
@@ -539,6 +539,16 @@ public class FaceRequestFinanceService implements FaceRequestPaymentGatewayCallb
         BigDecimal serviceFee = "FIXED".equalsIgnoreCase(agr.getFeeType())
                 ? agr.getFeeValue().setScale(2, RoundingMode.HALF_UP)
                 : totalAdvancesRef.multiply(agr.getFeeValue()).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        if (body != null && body.get("serviceFeeAmount") != null) {
+            try {
+                BigDecimal customFee = new BigDecimal(String.valueOf(body.get("serviceFeeAmount")).trim());
+                if (customFee.compareTo(BigDecimal.ZERO) > 0) {
+                    serviceFee = customFee.setScale(2, RoundingMode.HALF_UP);
+                }
+            } catch (Exception ignored) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid service fee amount.");
+            }
+        }
         if (serviceFee.compareTo(BigDecimal.ZERO) <= 0 && !isLegacyEscrow) {
             BigDecimal perCand = tax.getContactReleaseFeeValue() != null ? tax.getContactReleaseFeeValue() : new BigDecimal("1500.00");
             serviceFee = perCand.multiply(BigDecimal.valueOf(Math.max(1, selected.size()))).setScale(2, RoundingMode.HALF_UP);

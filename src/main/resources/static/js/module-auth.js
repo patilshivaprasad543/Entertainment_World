@@ -549,12 +549,24 @@
         }
 
         if (mode === 'investor') {
+            const companyName = document.getElementById('register-company-name')?.value.trim() || '';
+            const companyRegNumber = document.getElementById('register-company-reg')?.value.trim() || '';
+            const companyPan = (document.getElementById('register-company-pan')?.value.trim() || '').toUpperCase();
+            const companyGstNumber = (document.getElementById('register-company-gst')?.value.trim() || '').toUpperCase();
+            if (!companyName || !companyRegNumber || !companyPan || !companyGstNumber) {
+                showStatus('Please enter Company Name, Company Reg Number, Company PAN, and Company GST Number for KYB verification.', 'error');
+                return;
+            }
             const formData = new FormData();
             formData.append('fullName', fullName);
             formData.append('email', email);
             formData.append('password', password);
             formData.append('phone', document.getElementById('register-phone')?.value.trim() || '');
             formData.append('firmName', document.getElementById('register-firm')?.value.trim() || '');
+            formData.append('companyName', companyName);
+            formData.append('companyRegNumber', companyRegNumber);
+            formData.append('companyPan', companyPan);
+            formData.append('companyGstNumber', companyGstNumber);
             formData.append('city', document.getElementById('register-city')?.value.trim() || '');
             formData.append('minTicketSize', document.getElementById('register-min-ticket')?.value.trim() || '0');
             formData.append('maxTicketSize', document.getElementById('register-max-ticket')?.value.trim() || '0');

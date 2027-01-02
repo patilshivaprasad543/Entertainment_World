@@ -75,18 +75,16 @@
     const a = data.agreement || {};
     const pr = data.activePaymentRequest;
     const inv = (data.invoices || [])[0];
-    const canSend = a.status === 'BOTH_ACCEPTED' && data.selectedListSubmitted && (!pr || ['CANCELLED', 'REFUNDED'].includes(String(pr.status).toUpperCase()));
+    const canSend = a.status === 'BOTH_ACCEPTED' && (!pr || ['CANCELLED', 'REFUNDED'].includes(String(pr.status).toUpperCase()));
     el.innerHTML = `
       ${!pr ? `
         <div style="padding:12px;border:1px solid var(--border-light);border-radius:10px;">
           <p style="margin:0 0 8px;font-size:0.84rem;">
             ${a.status !== 'BOTH_ACCEPTED'
               ? '⏳ Both parties must accept the Agreement first.'
-              : (!data.selectedListSubmitted
-                  ? '⏳ Waiting for Production House to submit Final Selected List.'
-                  : '✅ Both parties accepted Agreement and Production House submitted Final Selected List.')}
+              : '✅ Both parties accepted the Agreement. Ready to calculate finding fee &amp; send Payment Request.'}
           </p>
-          <button type="button" class="btn btn-primary btn-sm" ${canSend ? '' : 'disabled'} onclick="window.EW_FACE_FINANCE.sendPaymentRequest(${data.faceRequestId})">📤 Calculate &amp; Send Payment Request</button>
+          <button type="button" class="btn btn-primary btn-sm" ${canSend ? '' : 'disabled'} onclick="window.EW_FACE_FINANCE.sendPaymentRequest(${data.faceRequestId})">Calculate &amp; Send Payment Request</button>
         </div>
       ` : `
         <div style="padding:14px;border:1px solid var(--border-light);border-radius:10px;font-size:0.85rem;line-height:1.7;">
@@ -180,8 +178,20 @@
       await window.EW_FACE_REQUESTS?.render?.();
     },
     sendPaymentRequest: async (reqId) => {
+      const input = prompt('How much finding / service fee (INR, before GST) are you requesting?\n(Leave blank to auto-calculate from the Agreement)', '');
+      if (input === null) return;
+      const trimmed = input.trim();
+      const payload = {};
+      if (trimmed !== '') {
+        const amt = Number(trimmed);
+        if (!Number.isFinite(amt) || amt <= 0) {
+          toast('Please enter a valid positive amount in INR.', true);
+          return;
+        }
+        payload.serviceFeeAmount = amt;
+      }
       await EW.api(`/api/dashboard/face-requests/${reqId}/payment-request`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       toast('Payment Request calculated & sent to Production House!');
       await window.EW_FACE_REQUESTS?.render?.();

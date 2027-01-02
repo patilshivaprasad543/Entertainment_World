@@ -1,1095 +1,241 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <link rel="icon" type="image/png" href="/images/ew-logo.png">
-    <title>Investor Dashboard — Entertainment World</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/professional-dashboard.css?v=13">
-    <style>
-        /* Entertainment World Investors · Cyber-Emerald (#10b981 / #34d399) & Dark Carbon Brushed Chrome Glass */
-        :root {
-            --bg: #050a0d;
-            --ink: #f8fafc;
-            --head: #f8fafc;
-            --text: #cbd5e1;
-            --muted: #8b9bb0;
-            --line: rgba(148, 163, 184, 0.16);
-            --line-soft: rgba(255, 255, 255, 0.06);
-            --accent: #34d399;
-            --accent2: #6ee7b7;
-            --accent-d: #059669;
-            --focus: #34d399;
-            --danger: #f87171;
-            --ok: #34d399;
-            --blue: #60a5fa;
-            --gold: #fcd34d;
-            --violet: #a78bfa;
-            --hair: rgba(52, 211, 153, 0.36);
-            --ease: cubic-bezier(.2, .7, .2, 1);
-            --card: linear-gradient(180deg, rgba(15, 25, 32, 0.94) 0%, rgba(8, 13, 18, 0.97) 100%);
-            --chrome-sheen: linear-gradient(180deg, rgba(148, 163, 184, 0.18) 0%, rgba(18, 29, 36, 0.94) 46px, rgba(8, 13, 18, 0.98) 100%);
-            --font: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-            --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-            --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-
-            --ew-topbar-bg: linear-gradient(180deg, rgba(16, 25, 33, 0.96) 0%, rgba(8, 13, 18, 0.98) 100%);
-            --ew-sidebar-bg: linear-gradient(180deg, rgba(13, 22, 28, 0.94) 0%, rgba(7, 12, 16, 0.97) 100%);
-            --ew-sidebar-hover: rgba(16, 185, 129, 0.10);
-            --ew-sidebar-active: rgba(16, 185, 129, 0.24);
-            --ew-crimson: #34d399;
-            --ew-crimson-hover: #059669;
-            --ew-gold: #6ee7b7;
-            --ew-gold-light: #a7f3d0;
-            --ew-main-bg: transparent;
-            --ew-card-bg: rgba(12, 21, 27, 0.94);
-            --ew-border: rgba(52, 211, 153, 0.26);
-            --ew-text: #f8fafc;
-            --ew-text-secondary: #cbd5e1;
-            --ew-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 20px rgba(16, 185, 129, 0.08), 0 14px 32px rgba(0, 0, 0, 0.56);
-            --ew-shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 28px rgba(16, 185, 129, 0.14), 0 18px 42px rgba(0, 0, 0, 0.64);
-            color-scheme: dark;
-        }
-
-        html {
-            text-rendering: optimizeLegibility;
-            scroll-padding-top: 84px;
-            scrollbar-color: rgba(52, 211, 153, 0.32) transparent;
-            background:
-                radial-gradient(60% 42% at 74% 18%, rgba(16, 185, 129, 0.13), transparent 68%),
-                radial-gradient(45% 40% at 15% 88%, rgba(52, 211, 153, 0.08), transparent 70%),
-                radial-gradient(42% 35% at 50% -4%, rgba(148, 163, 184, 0.07), transparent 65%),
-                linear-gradient(180deg, #070d12 0%, #04080b 100%) fixed, var(--bg);
-            color: var(--text);
-            font-family: var(--font);
-        }
-        body {
-            background: transparent;
-            color: var(--text);
-            font-family: var(--font);
-            font-size: 14.5px;
-            line-height: 1.55;
-        }
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            z-index: -1;
-            pointer-events: none;
-            background-image:
-                linear-gradient(rgba(52, 211, 153, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(52, 211, 153, 0.03) 1px, transparent 1px);
-            background-size: 48px 48px;
-            -webkit-mask-image: radial-gradient(85% 75% at 50% 45%, #000 35%, transparent 100%);
-            mask-image: radial-gradient(85% 75% at 50% 45%, #000 35%, transparent 100%);
-        }
-        ::selection { background: rgba(16, 185, 129, 0.34); color: #fff; }
-        :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
-
-        .coins { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.14; }
-
-        h1, h2, h3, .ew-brand {
-            font-family: var(--font);
-            letter-spacing: -.02em;
-            color: var(--ink);
-            font-weight: 800;
-        }
-        .ew-page-subtitle, .ew-hero-meta { color: var(--muted); }
-        .ew-main, .ew-sidebar {
-            text-shadow: 0 1px 2px rgba(2, 6, 12, 0.72);
-        }
-        .ew-btn-primary, .ew-btn-gold, .ew-nav-item.active, .ew-stage-step.active {
-            text-shadow: none;
-        }
-        .ew-stat-label {
-            color: var(--muted) !important;
-            font-size: 0.72rem !important;
-            font-weight: 700 !important;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        .ew-stat-value, .ew-stat-card strong, .ew-stat-card b {
-            color: var(--ew-navy, #8b1a1a);
-            font-family: var(--mono);
-            font-weight: 800;
-        }
-        .ew-meta-note {
-            background: transparent !important;
-            border-color: transparent !important;
-            color: var(--text) !important;
-            font-size: 0.86rem;
-            padding: 0;
-        }
-        .ew-panel p, .ew-card p { color: var(--text); }
-        .ew-panel strong, .ew-card strong { color: var(--ink); }
-
-        /* Brushed Dark Chrome Topbar & Navigation */
-        .ew-topbar {
-            background: linear-gradient(180deg, rgba(16, 25, 33, 0.96) 0%, rgba(8, 13, 18, 0.98) 100%);
-            border-bottom: 1px solid rgba(52, 211, 153, 0.24);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.58), 0 2px 16px rgba(16, 185, 129, 0.09);
-            backdrop-filter: blur(20px) saturate(140%);
-            -webkit-backdrop-filter: blur(20px) saturate(140%);
-        }
-        .ew-brand-logo {
-            width: 42px;
-            height: 42px;
-            padding: 0;
-            background: transparent;
-            border: none;
-            border-radius: 50%;
-            overflow: hidden;
-            box-shadow: 0 8px 20px -8px rgb(0 0 0 / .6);
-        }
-        .ew-brand-logo img, .ew-site-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%; }
-        .ew-brand-sub { color: var(--accent2); letter-spacing: 0.14em; font-size: 0.65rem; font-weight: 700; }
-        .ew-topbar-link {
-            color: #94a3b8;
-            border-radius: 9px;
-            font-size: 0.77rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            transition: color .18s, background .18s, box-shadow .18s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .ew-topbar-link svg { flex-shrink: 0; }
-        .ew-topbar-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
-        .ew-topbar-link.active {
-            color: #ffffff;
-            background: rgba(16, 185, 129, 0.14);
-            box-shadow: inset 0 -2px 0 #34d399, inset 0 0 0 1px rgba(52, 211, 153, 0.28), 0 0 14px rgba(16, 185, 129, 0.18);
-        }
-        .ew-topbar-signout {
-            background: linear-gradient(180deg, rgba(168, 32, 32, 0.65) 0%, rgba(72, 12, 16, 0.94) 100%) !important;
-            border: 1px solid rgba(248, 113, 113, 0.62) !important;
-            color: #ffffff !important;
-            border-radius: 10px !important;
-            font-size: 0.77rem !important;
-            font-weight: 800 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 18px rgba(239, 68, 68, 0.28) !important;
-        }
-        .ew-topbar-signout:hover {
-            background: linear-gradient(180deg, rgba(200, 38, 38, 0.78) 0%, rgba(92, 16, 20, 0.96) 100%) !important;
-            border-color: #fca5a5 !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 24px rgba(239, 68, 68, 0.42) !important;
-        }
-        .ew-avatar-btn {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: var(--ink);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
-        }
-        .ew-avatar-fallback, .ew-hero-avatar-fallback {
-            background: linear-gradient(145deg, rgba(16, 185, 129, 0.30), rgba(8, 22, 24, 0.92));
-            border: 1.5px solid rgba(52, 211, 153, 0.50);
-            color: var(--ink);
-        }
-        .ew-hero-avatar-box {
-            border-radius: 16px;
-            border: 1.5px solid rgba(52, 211, 153, 0.55);
-            box-shadow: 0 0 22px rgba(16, 185, 129, 0.30), inset 0 0 14px rgba(52, 211, 153, 0.16);
-            overflow: hidden;
-        }
-        .ew-icon-btn {
-            color: #e2e8f0;
-            background: linear-gradient(180deg, rgba(30, 44, 54, 0.88), rgba(11, 18, 24, 0.95));
-            border: 1px solid rgba(52, 211, 153, 0.34);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 14px rgba(16, 185, 129, 0.12);
-        }
-        .ew-icon-btn:hover { color: #ffffff; border-color: rgba(52, 211, 153, 0.60); }
-
-        /* Cyber-Emerald & Brushed Chrome Cards & Floating Sidebar */
-        .ew-sidebar,
-        .ew-panel:not(.ew-hub-promo-card),
-        .ew-card:not(.ew-hub-promo-card),
-        .ew-plan-card,
-        .ew-compact-strip,
-        .ew-soft-lock-panel {
-            background: var(--card);
-            border: 1px solid rgba(52, 211, 153, 0.24);
-            border-radius: 16px;
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: var(--ew-shadow-sm);
-            color: var(--text);
-        }
-        .ew-hero-card,
-        .ew-plan-quota-card,
-        .ew-featured-banner {
-            background:
-                radial-gradient(60% 90% at 92% 10%, rgba(52, 211, 153, 0.14), transparent 60%),
-                radial-gradient(50% 80% at 8% 95%, rgba(16, 185, 129, 0.10), transparent 60%),
-                var(--chrome-sheen);
-            border: 1px solid rgba(52, 211, 153, 0.36);
-            border-radius: 16px;
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: var(--ew-shadow-md);
-            color: var(--text);
-        }
-        .ew-stat-card {
-            background: linear-gradient(180deg, #0d161d 0%, #070d11 100%);
-            border: 1px solid rgba(148, 163, 184, 0.26);
-            border-radius: 13px;
-            padding: 13px 15px;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 8px 18px rgba(0, 0, 0, 0.45);
-            position: relative;
-        }
-        .ew-stat-card::after {
-            content: "";
-            display: block;
-            height: 5px;
-            margin-top: 10px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #059669 0%, #34d399 72%, rgba(255, 255, 255, 0.18) 100%);
-            box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
-        }
-        .ew-stat-card:hover {
-            border-color: rgba(52, 211, 153, 0.48);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 20px rgba(16, 185, 129, 0.16);
-        }
-        .ew-kyc-alert-banner {
-            background:
-                radial-gradient(60% 100% at 95% 50%, rgba(239, 68, 68, 0.14), transparent 65%),
-                linear-gradient(135deg, rgba(102, 24, 26, 0.62) 0%, rgba(26, 9, 12, 0.94) 100%) !important;
-            border: 1px solid rgba(248, 113, 113, 0.48) !important;
-            color: #f8fafc !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 24px rgba(220, 38, 38, 0.18) !important;
-        }
-        .ew-kyc-alert-banner strong { color: #fde68a !important; }
-        .ew-plan-quota-card [style*="color:#065f46" i] { color: #6ee7b7 !important; }
-        .ew-plan-quota-card [style*="color:#334155" i] { color: #cbd5e1 !important; }
-        .ew-plan-quota-card [style*="color:#b91c1c" i] { color: #fda4af !important; }
-        .ew-notif-item {
-            background: rgba(12, 21, 27, 0.90) !important;
-            border-bottom: 1px solid var(--line) !important;
-            color: var(--text) !important;
-        }
-        .ew-notif-item:hover { background: rgba(16, 185, 129, 0.10) !important; }
-        #ew-global-event-posts-strip,
-        #ew-global-casting-posts-strip {
-            background: var(--card) !important;
-            border: 1px solid rgba(52, 211, 153, 0.24) !important;
-            color: var(--ink) !important;
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: var(--ew-shadow-sm);
-        }
-        #ew-global-event-posts-strip span,
-        #ew-global-casting-posts-strip span {
-            color: var(--muted);
-        }
-        #ew-gep-toggle,
-        #ew-gcp-toggle {
-            background: rgba(16, 185, 129, 0.14) !important;
-            color: var(--accent2) !important;
-            border: 1px solid var(--hair) !important;
-        }
-        /* Profile Referral Card (#ew-profile-referral-card) */
-        #ew-profile-referral-card h3,
-        #ew-profile-referral-card div[style*="color:#0f172a"] {
-            color: var(--head) !important;
-        }
-        #ew-profile-referral-card div[style*="color:#64748b"],
-        #ew-profile-referral-card span[style*="color:#64748b"] {
-            color: var(--muted) !important;
-        }
-        #ew-profile-referral-card span[style*="border-radius:999px"] {
-            background: rgba(16, 185, 129, 0.16) !important;
-            color: var(--accent2) !important;
-            border: 1px solid rgba(52, 211, 153, 0.34);
-        }
-        #ew-profile-referral-card div[style*="background:#f8fafc"] {
-            background: transparent !important;
-            border-color: var(--line) !important;
-        }
-        #ew-profile-referral-card .ew-ref-code-val {
-            color: var(--accent2) !important;
-        }
-        #ew-profile-referral-card .ew-copy-ref-btn {
-            background: rgba(255, 255, 255, 0.06) !important;
-            border-color: rgba(148, 163, 184, 0.22) !important;
-            color: var(--ink) !important;
-        }
-        #ew-profile-referral-card .ew-copy-ref-btn:hover {
-            background: rgba(16, 185, 129, 0.16) !important;
-            border-color: var(--hair) !important;
-            color: #fff !important;
-        }
-        #ew-profile-referral-card div[style*="background:#fff"] {
-            background: rgba(255, 255, 255, 0.04) !important;
-            border-color: var(--line) !important;
-            color: var(--ink) !important;
-        }
-        .ew-popover,
-        .ew-modal {
-            background: linear-gradient(180deg, rgba(16, 26, 34, 0.98) 0%, rgba(8, 13, 18, 0.99) 100%);
-            border: 1px solid rgba(52, 211, 153, 0.32);
-            backdrop-filter: blur(20px) saturate(140%);
-            -webkit-backdrop-filter: blur(20px) saturate(140%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 64px rgba(0, 0, 0, 0.78);
-            color: var(--text);
-        }
-        .ew-sidebar {
-            border-radius: 18px;
-            border: 1px solid rgba(52, 211, 153, 0.28);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 26px rgba(16, 185, 129, 0.08), 0 16px 38px rgba(0, 0, 0, 0.58);
-        }
-        .ew-sidebar-title { color: #7c8ea3; letter-spacing: .12em; font-size: 0.67rem; font-weight: 800; }
-        .ew-nav-item {
-            color: #cbd5e1;
-            border-radius: 11px;
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            border-left: 3px solid rgba(255, 255, 255, 0.09);
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-            margin-bottom: 6px;
-            padding: 10px 12px;
-            transition: color .16s, background .16s, border-color .16s, box-shadow .16s;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .ew-nav-item svg { flex-shrink: 0; }
-        .ew-nav-item .ew-nav-badge, .ew-nav-item .ew-lock-pill { margin-left: auto; }
-        .ew-nav-item:hover {
-            color: #ffffff;
-            background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
-            border-color: rgba(52, 211, 153, 0.34);
-        }
-        .ew-nav-item.active {
-            color: #ffffff;
-            background: linear-gradient(90deg, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0.09) 100%);
-            border: 1px solid rgba(52, 211, 153, 0.48);
-            border-left: 3px solid #34d399;
-            font-weight: 700;
-            box-shadow: -3px 0 16px rgba(52, 211, 153, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.36);
-        }
-        .ew-nav-badge {
-            background: rgba(16, 185, 129, 0.18);
-            color: var(--accent2);
-            border: 1px solid rgba(52, 211, 153, 0.36);
-        }
-        .ew-nav-item.active .ew-nav-badge {
-            background: rgba(52, 211, 153, 0.24);
-            color: #ffffff;
-            border-color: rgba(110, 231, 183, 0.50);
-        }
-        .ew-menu-toggle {
-            background: linear-gradient(180deg, rgba(30, 44, 54, 0.88), rgba(11, 18, 24, 0.95));
-            color: var(--ink);
-            border: 1px solid rgba(52, 211, 153, 0.30);
-            border-radius: 10px;
-        }
-        .ew-link-btn { color: var(--accent2); }
-        .ew-link-btn:hover { color: #fff; }
-
-        /* Floating Cyber-Emerald AI FAB */
-        body[data-role="INVESTOR"] #ew-ai-fab {
-            width: auto !important;
-            min-width: 132px;
-            height: 44px !important;
-            padding: 0 18px !important;
-            border-radius: 999px !important;
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.34) 0%, rgba(5, 58, 44, 0.96) 100%) !important;
-            border: 1.5px solid rgba(52, 211, 153, 0.68) !important;
-            color: #ffffff !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 26px rgba(16, 185, 129, 0.42), 0 10px 24px rgba(0, 0, 0, 0.55) !important;
-            gap: 8px;
-        }
-        body[data-role="INVESTOR"] #ew-ai-fab::after {
-            content: "Investor AI";
-            font-family: var(--font);
-            font-size: 0.85rem;
-            font-weight: 800;
-            color: #ffffff;
-            white-space: nowrap;
-        }
-        body[data-role="INVESTOR"] #ew-ai-panel {
-            background: #0c151b !important;
-            border: 1px solid rgba(52, 211, 153, 0.34) !important;
-            color: #f1f5f9 !important;
-        }
-        body[data-role="INVESTOR"] #ew-ai-panel .ew-ai-header {
-            background: #080e13 !important;
-            border-bottom: 1px solid rgba(52, 211, 153, 0.16);
-        }
-
-        /* Buttons matching Cyber-Emerald & Brushed Chrome theme */
-        .ew-btn {
-            border-radius: 10px;
-            font-family: var(--font);
-            font-weight: 700;
-            transition: filter .18s, background .18s, border-color .18s, box-shadow .18s;
-        }
-        .ew-btn:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-            filter: saturate(.7);
-        }
-        .ew-btn-primary {
-            border: 1px solid rgba(110, 231, 183, 0.65);
-            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-            color: #021a13;
-            font-weight: 800;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px -6px rgba(16, 185, 129, 0.55);
-        }
-        .ew-btn-primary:hover:not(:disabled) {
-            filter: brightness(1.08);
-            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 26px -4px rgba(52, 211, 153, 0.65);
-        }
-        .ew-btn-outline {
-            background: linear-gradient(180deg, rgba(30, 41, 52, 0.72), rgba(11, 18, 24, 0.92));
-            color: #f1f5f9;
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        }
-        .ew-btn-outline:hover:not(:disabled) {
-            background: linear-gradient(180deg, rgba(16, 185, 129, 0.20), rgba(10, 20, 22, 0.94));
-            color: #ffffff;
-            border-color: rgba(52, 211, 153, 0.48);
-            box-shadow: 0 0 16px rgba(16, 185, 129, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        }
-        .ew-btn-gold {
-            border: 1px solid rgba(253, 230, 138, 0.5);
-            background: linear-gradient(180deg, #fde68a, #f59e0b);
-            color: #1c1000;
-            font-weight: 800;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -12px rgba(245, 158, 11, 0.7);
-        }
-        .ew-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
-
-        /* Badges & Pills matching Cyber-Emerald glass theme */
-        .ew-verified-pill,
-        .ew-category-pill {
-            background: rgba(16, 185, 129, 0.16);
-            color: var(--accent2);
-            border: 1px solid rgba(52, 211, 153, 0.42);
-            border-radius: 8px;
-        }
-        .ew-badge {
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--head);
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 8px;
-        }
-        .ew-badge.accepted,
-        .ew-badge.shortlisted {
-            background: rgba(16, 185, 129, 0.18);
-            color: #6ee7b7;
-            border-color: rgba(52, 211, 153, 0.44);
-        }
-        .ew-badge.pending,
-        .ew-badge.review {
-            background: rgba(251, 191, 36, 0.14);
-            color: var(--gold);
-            border-color: rgba(251, 191, 36, 0.34);
-        }
-        .ew-badge.negotiating,
-        .ew-badge.audition {
-            background: rgba(96, 165, 250, 0.16);
-            color: var(--blue);
-            border-color: rgba(96, 165, 250, 0.34);
-        }
-        .ew-badge.declined,
-        .ew-badge.rejected,
-        .ew-badge.closed {
-            background: rgba(225, 29, 72, 0.18);
-            color: #fda4af;
-            border-color: rgba(248, 113, 113, 0.42);
-        }
-
-        /* Inputs, Selects, Textareas */
-        .ew-input, .ew-select, .ew-textarea {
-            background: #080e13;
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            color: var(--ink);
-            border-radius: 10px;
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
-        }
-        .ew-select option { background: #080e13; color: var(--ink); }
-        .ew-input::placeholder, .ew-textarea::placeholder { color: #64748b; }
-        .ew-input:focus, .ew-select:focus, .ew-textarea:focus {
-            background: #0a1217;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20);
-            outline: none;
-        }
-        .ew-input:disabled,
-        .ew-input[readonly],
-        .ew-select:disabled,
-        .ew-textarea:disabled {
-            background: rgb(255 255 255 / .025);
-            color: var(--muted);
-            border-color: rgb(255 255 255 / .08);
-            opacity: .75;
-            cursor: not-allowed;
-        }
-        .ew-field label { color: var(--head); }
-
-        /* Tables */
-        .ew-table th, table th { color: var(--muted); border-bottom: 1px solid var(--line); }
-        .ew-table td, table td { color: var(--ink); border-top: 1px solid var(--line-soft); }
-        .ew-table tr:hover, tbody tr:hover { background: rgb(255 255 255 / .03); }
-
-        /* Investor-specific components */
-        .ew-progress-bar { width: 100%; height: 8px; background: rgb(255 255 255 / .08); border-radius: 999px; overflow: hidden; margin: 8px 0; }
-        .ew-progress-fill { height: 100%; background: linear-gradient(90deg, #34d399, #60a5fa); border-radius: 999px; transition: width 0.3s ease; }
-        .ew-stage-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
-        @media (max-width: 780px) { .ew-stage-track { grid-template-columns: repeat(2, 1fr); } }
-        .ew-stage-step { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgb(255 255 255 / .04); color: var(--text); font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
-        .ew-stage-step.done { background: rgb(52 211 153 / .14); border-color: rgb(52 211 153 / .35); color: var(--accent2); }
-        .ew-stage-step.active { background: linear-gradient(180deg, #34d399, #059669); border-color: rgb(110 231 183 / .5); color: #03201a; }
-        .ew-genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-        .ew-genre-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgb(255 255 255 / .05); color: var(--head); font-size: 13px; cursor: pointer; }
-        .ew-deal-thread { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(7, 13, 18, 0.78); margin: 10px 0; }
-        .ew-thread-msg { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-soft); color: var(--ink); margin-bottom: 8px; font-size: 13px; }
-        .ew-badge-verified { display: inline-flex; align-items: center; gap: 4px; background: rgba(16, 185, 129, 0.16); color: var(--accent2); border: 1px solid rgba(52, 211, 153, 0.42); font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 8px; }
-        .ew-badge-unverified { display: inline-flex; align-items: center; gap: 4px; background: rgba(251, 191, 36, 0.14); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.34); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 8px; }
-        .ew-tier-badge { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 8px; letter-spacing: 0.03em; }
-        .ew-tier-FREE { background: rgba(255, 255, 255, 0.06); color: var(--head); border: 1px solid rgba(148, 163, 184, 0.24); }
-        .ew-tier-PRO { background: rgba(16, 185, 129, 0.18); color: var(--accent2); border: 1px solid rgba(52, 211, 153, 0.44); }
-        .ew-tier-ENTERPRISE { background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(148, 163, 184, 0.20)); color: var(--ink); border: 1px solid rgba(110, 231, 183, 0.48); }
-        .ew-badge-promoted { display: inline-flex; align-items: center; gap: 4px; background: rgba(251, 191, 36, 0.16); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.38); font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 8px; }
-        .ew-lock-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(225, 29, 72, 0.16); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.36); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; margin-left: auto; }
-        .ew-plan-quota-card { border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        .ew-featured-banner { border-color: rgba(52, 211, 153, 0.36); color: var(--ink); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
-        .ew-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-        .ew-plan-card { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-        .ew-plan-card.recommended { border: 2px solid var(--accent); background: transparent; }
-        .ew-soft-lock-panel { text-align: center; padding: 36px 22px; border: 2px dashed rgba(52, 211, 153, 0.35); border-radius: 16px; background: transparent; color: var(--text); }
-        .ew-chart-bar-row { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
-        .ew-chart-bar-track { height: 10px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
-        .ew-chart-bar-fill { height: 100%; background: linear-gradient(90deg, #059669, #34d399); border-radius: 999px; }
-        [id^="deal-card-"] { scroll-margin-top: 84px; }
-        .ew-compact-strip { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-radius: 14px; margin-bottom: 16px; }
-        .ew-modal-backdrop { background: rgba(3, 7, 10, 0.78); backdrop-filter: blur(8px); }
-        .ew-modal-header { border-bottom: 1px solid var(--line); }
-        .ew-popover-header, .ew-user-menu-head { border-bottom: 1px solid var(--line); }
-        .ew-menu-action { color: var(--head); }
-        .ew-menu-action:hover { background: rgba(16, 185, 129, 0.10); color: #fff; }
-        .ew-toast { background: #0c151b; color: var(--ink); border: 1px solid rgba(52, 211, 153, 0.34); border-left: 4px solid var(--accent); }
-
-        @media (min-width: 901px) {
-            body[data-role="INVESTOR"] .ew-shell { grid-template-columns: 268px minmax(0, 1fr); }
-            body[data-role="INVESTOR"] #ew-sidebar { order: -1; }
-        }
-        body[data-role="INVESTOR"] .ew-cards-grid { grid-template-columns: minmax(0, 1fr); }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none !important; transition: none !important; }
-        }
-        .ew-inv-pass-banner {
-            background: linear-gradient(125deg, rgba(6, 78, 59, 0.92) 0%, rgba(15, 25, 32, 0.96) 65%, rgba(6, 95, 70, 0.88) 100%);
-            border: 1.5px solid rgba(52, 211, 153, 0.58);
-            border-radius: 16px;
-            padding: 15px 20px;
-            margin-bottom: 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-        }
-        .ew-pass-blur-card {
-            position: relative !important;
-            overflow: hidden !important;
-        }
-        .ew-pass-blur-inner {
-            filter: blur(7px) !important;
-            user-select: none !important;
-            pointer-events: none !important;
-        }
-        .ew-pass-lock-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 6;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 16px;
-            background: rgba(5, 10, 13, 0.56);
-            backdrop-filter: blur(2px);
-            color: #f8fafc;
-            cursor: pointer;
-        }
-    </style>
-    <link rel="stylesheet" href="/css/ew-root-template.css?v=30">
-    <script src="/js/ew-site-chrome.js?v=10" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/images/ew-logo.png">
+  <title>Investor Workspace — Entertainment World</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --crimson: #8B1A1A;
+      --crimson-hover: #741515;
+      --crimson-soft: #FEF2F2;
+      --ink: #111827;
+      --ink-2: #374151;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-lg: 0 14px 32px rgba(17, 24, 39, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 14px;
+    }
+    .inv-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 24px; background: #FFFFFF; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 40; box-shadow: 0 1px 2px rgba(17,24,39,0.04);
+    }
+    .inv-shell {
+      display: grid; grid-template-columns: 260px 1fr; gap: 20px;
+      padding: 20px 24px 48px; max-width: 100%; align-items: start;
+    }
+    .inv-sidebar {
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 2px;
+      position: sticky; top: 82px; box-shadow: var(--shadow);
+    }
+    .inv-group-label {
+      font-size: 0.67rem; font-weight: 700; letter-spacing: 0.08em;
+      color: var(--muted); text-transform: uppercase; padding: 12px 12px 5px;
+    }
+    .inv-group-label:first-child { padding-top: 4px; }
+    .inv-nav-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--ink-2); font-weight: 500; font-size: 0.84rem;
+      cursor: pointer; text-align: left; transition: all 0.14s ease;
+    }
+    .inv-nav-btn:hover { background: #F3F4F6; color: var(--ink); }
+    .inv-nav-btn.active {
+      background: var(--crimson-soft); border-color: rgba(139,26,26,0.14);
+      color: var(--crimson); font-weight: 600;
+    }
+    .inv-nav-inner { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+    .inv-ico { width: 16px; height: 16px; flex-shrink: 0; }
+    .inv-badge {
+      background: #F3F4F6; color: var(--ink-2); padding: 1px 8px;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+    }
+    .inv-nav-btn.active .inv-badge { background: rgba(139,26,26,0.12); color: var(--crimson); }
+    .inv-card {
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .inv-hero {
+      background: linear-gradient(135deg, #FEF2F2 0%, #FFFFFF 60%);
+      border: 1px solid #FECACA;
+    }
+    .inv-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+    .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .inv-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8.5px 15px; border-radius: 9px; border: 1px solid var(--crimson);
+      background: var(--crimson); color: #FFFFFF; font-weight: 600; font-size: 0.83rem; cursor: pointer;
+    }
+    .inv-btn:hover:not(:disabled) { background: var(--crimson-hover); }
+    .inv-btn-outline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; border: 1px solid #D1D5DB;
+      background: #FFFFFF; color: var(--ink-2); font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .inv-btn-outline:hover { background: #F3F4F6; color: var(--ink); }
+    .inv-btn-danger {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; border: none;
+      background: #991B1B; color: #FFFFFF; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
+    .inv-input, .inv-select, .inv-textarea {
+      width: 100%; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid #D1D5DB; background: #FFFFFF; color: var(--ink); font-size: 0.86rem;
+    }
+    .inv-input:focus, .inv-select:focus, .inv-textarea:focus {
+      outline: none; border-color: var(--crimson); box-shadow: 0 0 0 3px rgba(139,26,26,0.10);
+    }
+    .inv-lbl { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); margin-bottom: 5px; }
+    .inv-pill {
+      display: inline-flex; align-items: center; padding: 2px 9px;
+      border-radius: 999px; font-size: 0.71rem; font-weight: 600; white-space: nowrap;
+    }
+    .pill-green { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+    .pill-amber { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+    .pill-red { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+    .pill-gray { background: #F3F4F6; color: #374151; border: 1px solid #E5E7EB; }
+    .pill-owner { background: #8B1A1A; color: #FFFFFF; border: 1px solid #8B1A1A; }
+    .inv-notice {
+      background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E;
+      border-radius: 12px; padding: 11px 14px; font-size: 0.82rem; margin-bottom: 16px;
+    }
+    .inv-steps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+    .inv-step {
+      padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 600;
+      background: #F3F4F6; color: #6B7280; border: 1px solid #E5E7EB;
+    }
+    .inv-step.done { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+    .inv-step.curr { background: #8B1A1A; color: #FFFFFF; border-color: #8B1A1A; }
+    .inv-modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.52);
+      z-index: 80; align-items: center; justify-content: center; padding: 16px;
+    }
+    .inv-modal-bg.open { display: flex; }
+    .inv-modal {
+      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px 24px; box-shadow: var(--shadow-lg);
+    }
+    .inv-chat-box {
+      border: 1px solid var(--border); border-radius: 10px; background: #F9FAFB;
+      padding: 12px; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    }
+    .inv-msg {
+      padding: 8px 12px; border-radius: 10px; max-width: 82%; font-size: 0.84rem;
+      background: #FFFFFF; border: 1px solid var(--border);
+    }
+    .inv-msg.mine { align-self: flex-end; background: var(--crimson-soft); border-color: rgba(139,26,26,0.22); }
+    .inv-hamburger { display: none; border: 1px solid var(--border); background: #FFFFFF; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    @media (max-width: 960px) {
+      .inv-shell { grid-template-columns: 1fr; padding: 14px; }
+      .inv-sidebar { display: none; position: static; }
+      .inv-sidebar.open { display: flex; }
+      .inv-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .inv-hamburger { display: inline-flex; }
+    }
+    .inv-toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 120;
+      padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.84rem;
+      background: #065F46; color: #FFFFFF; box-shadow: var(--shadow-lg);
+    }
+    .inv-toast.err { background: #991B1B; }
+    .inv-profile-menu {
+      display: none; position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px; box-shadow: var(--shadow-lg); z-index: 60;
+    }
+    .inv-profile-menu.open { display: block; }
+    .inv-profile-item {
+      width: 100%; display: flex; align-items: center; gap: 9px;
+      padding: 9px 11px; border: none; background: transparent; border-radius: 8px;
+      font-size: 0.84rem; font-weight: 600; color: var(--ink-2); cursor: pointer; text-align: left;
+    }
+    .inv-profile-item:hover { background: #F3F4F6; color: var(--ink); }
+  </style>
 </head>
-<body data-ew-dashboard data-role="INVESTOR" data-login="/investor-login.html">
-    <canvas id="coins" class="coins" aria-hidden="true"></canvas>
-    <header class="ew-topbar">
-        <div class="ew-topbar-left">
-            <button type="button" id="ew-menu-toggle" class="ew-menu-toggle" aria-label="Toggle navigation">&#9776;</button>
-            <div class="ew-brand-lockup">
-                <span class="ew-brand-logo" aria-hidden="true"><img src="/images/ew-logo.png" alt="Entertainment World" class="ew-site-logo-img"></span>
-                <div class="ew-brand-stack">
-                    <span class="ew-brand">Entertainment World</span>
-                    <span class="ew-brand-sub">INVESTOR &amp; DEAL ROOM</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="ew-topbar-right">
-            <button type="button" id="notif-btn" class="ew-icon-btn" aria-label="Notifications" title="Notifications">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span id="notif-count" class="ew-bell-count" aria-label="Unread notifications">0</span><span id="notif-dot" class="ew-notif-dot"></span>
-            </button>
-            <button type="button" id="user-menu-btn" class="ew-avatar-btn">
-                <span id="topbar-avatar-fallback" class="ew-avatar-fallback">IN</span>
-                <span id="topbar-user-name" class="ew-avatar-name">Investor</span>
-            </button>
-            <button type="button" class="ew-topbar-signout" id="topbar-signout-btn">Sign Out</button>
-
-            <div id="notif-popover" class="ew-popover" hidden>
-                <div class="ew-popover-header">
-                    <span>Investor Alerts</span>
-                    <button type="button" id="mark-notifs-read" class="ew-link-btn">Mark all read</button>
-                </div>
-                <div id="notif-list" class="ew-notif-list"></div>
-            </div>
-
-            <div id="user-menu-popover" class="ew-popover" hidden>
-                <div class="ew-user-menu-head">
-                    <strong id="user-name">Investor</strong>
-                    <span id="user-email"></span>
-                </div>
-                <div class="ew-user-menu-actions">
-                    <button type="button" class="ew-menu-action" data-goto-view="profile">Investor Profile</button>
-                    <button type="button" id="signout-btn" class="ew-menu-action danger">Sign Out</button>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <div class="ew-shell">
-        <div id="ew-sidebar-backdrop" class="ew-sidebar-backdrop"></div>
-
-        <main class="ew-main">
-            <div id="investor-compact-bar" class="ew-compact-strip"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong id="compact-inv-name">Investor Workspace</strong><span id="compact-tier-pill" class="ew-verified-pill">FREE</span></div><button type="button" class="ew-btn ew-btn-outline ew-btn-sm" data-goto-view="requests">&larr; Back to Overview &amp; Inbox</button></div><div id="investor-overview-band">
-            <div class="ew-hero-card" style="margin-bottom: 18px;">
-                <div class="ew-hero-left">
-                    <div class="ew-hero-avatar-box">
-                        <span id="hero-avatar-fallback" class="ew-hero-avatar-fallback">IN</span>
-                    </div>
-                    <div class="ew-hero-info">
-                        <div class="ew-hero-title-row">
-                            <h1 id="hero-investor-name">Welcome</h1>
-                            <span id="hero-verified-badge" class="ew-badge-unverified">Pending KYC Verification</span>
-                        </div>
-                        <p id="hero-investor-meta" class="ew-hero-meta">Manage incoming studio pitches, open rounds, and active production deals.</p>
-                    </div>
-                </div>
-                <div class="ew-hero-right">
-                    <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" id="inv-refresh-btn">Refresh</button>
-                </div>
-            </div>
-
-            <div id="investor-plan-quota-widget"></div>
-
-            <div id="investor-kpi-strip" class="ew-stats-grid" style="margin-bottom: 22px;"></div>
-
-            </div>
-            <div id="investor-pass-gate-banner" hidden></div>
-            <!-- Tab 1: Direct Requests Inbox -->
-            <section class="ew-view active" data-view-panel="requests">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Direct Requests Inbox</h1>
-                        <p class="ew-page-subtitle">Direct investment requests pitched specifically to your profile by verified Production Houses</p>
-                    </div>
-                </div>
-                <div id="inv-requests-list" class="ew-cards-grid"></div>
-            </section>
-
-            <!-- Tab 2: Live Project Marketplace -->
-            <section class="ew-view" data-view-panel="marketplace">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Live Project Marketplace</h1>
-                        <p class="ew-page-subtitle">Browse open productions raising capital, inspect funding progress, and commit funds</p>
-                    </div>
-                </div>
-                <div class="ew-toolbar">
-                    <input id="mp-search" class="ew-input ew-search-input" type="search" placeholder="Search title, logline, studio, language...">
-                    <input id="mp-genre" class="ew-input" style="max-width:160px;" placeholder="Genre / Type">
-                    <select id="mp-stage" class="ew-select" style="max-width:190px;">
-                        <option value="">All Production Stages</option>
-                        <option value="Pre-production">Pre-production</option>
-                        <option value="Casting Open">Casting Open</option>
-                        <option value="Production">Production</option>
-                        <option value="Shooting Started">Shooting Started</option>
-                        <option value="Post-production">Post-production</option>
-                    </select>
-                    <input id="mp-min-ticket" class="ew-input" type="number" min="0" style="max-width:140px;" placeholder="Min Goal (INR)">
-                    <input id="mp-max-ticket" class="ew-input" type="number" min="0" style="max-width:140px;" placeholder="Max Goal (INR)">
-                    <input id="mp-min-roi" class="ew-input" type="number" min="0" step="0.5" style="max-width:140px;" placeholder="Min ROI % (PRO)">
-                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
-                        <input type="checkbox" id="mp-saved-only"> ★ Saved Only
-                    </label>
-                    <button type="button" id="mp-filter-btn" class="ew-btn ew-btn-primary ew-btn-sm">Filter</button>
-                    <button type="button" id="mp-compare-btn" class="ew-btn ew-btn-outline ew-btn-sm">Compare Deals (0)</button>
-                </div>
-                <div id="inv-featured-spotlight-banner"></div>
-                <div id="inv-marketplace-grid" class="ew-cards-grid"></div>
-            </section>
-
-            <!-- Tab 3: Active Deals & Deal Room -->
-            <section class="ew-view" data-view-panel="deals">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Deal Pipeline &amp; Room</h1>
-                        <p class="ew-page-subtitle">Track Request Sent &rarr; Under Review &rarr; NDA Signed &rarr; Due Diligence &rarr; Funded and collaborate directly with Production Houses</p>
-                    </div>
-                </div>
-                <div id="inv-deals-grid" style="display:grid; gap:16px;"></div>
-            </section>
-
-            <!-- Tab 4: Milestone & Tranche Funding Tracker (ENTERPRISE) -->
-            <section class="ew-view" data-view-panel="tranches">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Milestone &amp; Tranche Funding Tracker</h1>
-                        <p class="ew-page-subtitle">Track production fund releases across Pre-Production, Filming, and Post-Production</p>
-                    </div>
-                </div>
-                <div id="inv-tranches-container"></div>
-            </section>
-
-            <!-- Tab 5: ROI & Portfolio Analytics (ENTERPRISE) -->
-            <section class="ew-view" data-view-panel="analytics">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>ROI &amp; Portfolio Analytics</h1>
-                        <p class="ew-page-subtitle">Real-time capital allocation, projected returns, pipeline velocity, and genre exposure</p>
-                    </div>
-                </div>
-                <div id="inv-analytics-container"></div>
-            </section>
-
-            <!-- Tab 6: Team Access (ENTERPRISE) -->
-            <section class="ew-view" data-view-panel="team">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Multi-Member Team Access</h1>
-                        <p class="ew-page-subtitle">Manage partners, analysts, and legal diligence seats under your Enterprise syndicate</p>
-                    </div>
-                </div>
-                <div id="inv-team-container"></div>
-            </section>
-
-            <!-- Tab 4: Investor Profile Setup -->
-                        <!-- Tab 7: Transaction History & Receipts -->
-            <section class="ew-view" data-view-panel="transactions">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Escrow &amp; Razorpay Transaction History</h1>
-                        <p class="ew-page-subtitle">Download your full payment ledger, UTR / Razorpay IDs, and receipt files</p>
-                    </div>
-                    <button type="button" id="inv-download-tx-csv-btn" class="ew-btn ew-btn-primary ew-btn-sm">Download Transaction History (CSV)</button>
-                </div>
-                <div id="inv-transactions-container"></div>
-            </section>
-
-            <section class="ew-view" data-view-panel="profile">
-                <div class="ew-page-header">
-                    <div>
-                        <h1>Investor Profile &amp; Preferences</h1>
-                        <p class="ew-page-subtitle">Keep your ticket range, preferred genres, and investment model up to date so Production Houses can match and pitch you</p>
-                    </div>
-                </div>
-                <div class="ew-panel">
-                    <form id="investor-profile-form" class="ew-form-grid">
-                        <div class="ew-field">
-                            <label for="ip-name">Investor Name *</label>
-                            <input id="ip-name" class="ew-input" required>
-                        </div>
-                        <div class="ew-field">
-                            <label for="ip-firm">Firm / Fund / Angel Syndicate</label>
-                            <input id="ip-firm" class="ew-input" placeholder="e.g., Horizon Film Ventures">
-                        </div>
-                        <div class="ew-field">
-                            <label for="ip-min-ticket">Min Ticket Size (INR)</label>
-                            <input id="ip-min-ticket" type="number" min="0" class="ew-input">
-                        </div>
-                        <div class="ew-field">
-                            <label for="ip-max-ticket">Max Ticket Size (INR)</label>
-                            <input id="ip-max-ticket" type="number" min="0" class="ew-input">
-                        </div>
-                        <div class="ew-field">
-                            <label for="ip-model">Investment Model *</label>
-                            <select id="ip-model" class="ew-select" required>
-                                <option value="Equity">Equity</option>
-                                <option value="Revenue Share">Revenue Share</option>
-                                <option value="Co-Production">Co-Production</option>
-                                <option value="Debt">Debt</option>
-                            </select>
-                        </div>
-                        <div class="ew-field">
-                            <label for="ip-city">City</label>
-                            <input id="ip-city" class="ew-input">
-                        </div>
-                        <div class="ew-field full">
-                            <label>Preferred Genres (Select any &amp; customize below)</label>
-                            <div class="ew-genre-chips" id="ip-genre-chips">
-                                <label class="ew-genre-chip"><input type="checkbox" value="Feature Film"> Feature Film</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Web Series"> Web Series</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Thriller"> Thriller</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Drama"> Drama</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Comedy"> Comedy</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Documentary"> Documentary</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Sci-Fi"> Sci-Fi</label>
-                                <label class="ew-genre-chip"><input type="checkbox" value="Music Video"> Music Video</label>
-                            </div>
-                            <input id="ip-genres-text" class="ew-input" style="margin-top:8px;" placeholder="Comma-separated genres (e.g., Feature Film, Thriller, Web Series)">
-                        </div>
-                        <div class="ew-field full" style="background:rgb(255 255 255 / .04);border:1px solid rgb(255 255 255 / .1);border-radius:12px;padding:14px;">
-                            <div id="ip-kyc-status-box" style="font-size:13px;font-weight:700;margin-bottom:8px;">KYC Status: PENDING_REVIEW</div>
-                            <div class="ew-form-grid">
-                                <div class="ew-field">
-                                    <label for="ip-pan-cin">PAN / CIN (KYC Watermark ID) *</label>
-                                    <input id="ip-pan-cin" class="ew-input" placeholder="e.g., ABCDE1234F or U74999MH2020PTC123456">
-                                </div>
-                                <div class="ew-field">
-                                    <label for="ip-investor-type">Investor Classification</label>
-                                    <select id="ip-investor-type" class="ew-select">
-                                        <option value="INDIVIDUAL">Individual / Angel</option>
-                                        <option value="HNI">High Net-Worth Individual (HNI)</option>
-                                        <option value="ANGEL_SYNDICATE">Angel Syndicate</option>
-                                        <option value="VC_FUND">Venture / Film Fund (AIF)</option>
-                                        <option value="PRODUCTION_HOUSE">Corporate Production House</option>
-                                    </select>
-                                </div>
-                                <div class="ew-field">
-                                    <label for="ip-bank-name">Verified Bank Name</label>
-                                    <input id="ip-bank-name" class="ew-input" placeholder="e.g., HDFC Bank Ltd.">
-                                </div>
-                                <div class="ew-field">
-                                    <label for="ip-bank-last4">Registered Account Last 4 Digits *</label>
-                                    <input id="ip-bank-last4" class="ew-input" maxlength="4" pattern="\d{4}" placeholder="e.g., 4321">
-                                </div>
-                                <div class="ew-field">
-                                    <label for="ip-bank-ifsc">Registered Bank IFSC *</label>
-                                    <input id="ip-bank-ifsc" class="ew-input" placeholder="e.g., HDFC0000123">
-                                </div>
-                            </div>
-                        </div>
-<div class="ew-field full">
-                            <label for="ip-website">Website / LinkedIn / AngelList</label>
-                            <input id="ip-website" type="url" class="ew-input" placeholder="https://...">
-                        </div>
-                        <div class="ew-field full">
-                            <label for="ip-bio">Investment Bio &amp; Thesis</label>
-                            <textarea id="ip-bio" class="ew-textarea" rows="3"></textarea>
-                        </div>
-                        <div class="ew-field full" style="flex-direction:row;justify-content:flex-end;">
-                            <button type="submit" class="ew-btn ew-btn-primary">Save Investor Profile</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-        </main>
-
-        <aside id="ew-sidebar" class="ew-sidebar" aria-label="Investor navigation">
-            <h2 class="ew-sidebar-title">INVESTOR DESK</h2>
-            <nav class="ew-nav">
-                <button type="button" class="ew-nav-item active" data-view="requests">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#059669"></rect>
-                        <path d="M2 7l10 6 10-6" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-                    </svg>
-                    <span>1. Requests &amp; Inbox</span>
-                    <span id="badge-requests" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="marketplace">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <rect x="2" y="4" width="20" height="16" rx="3" fill="#2563eb"></rect>
-                        <rect x="2" y="4" width="20" height="4.5" rx="1.5" fill="#fbbf24"></rect>
-                        <polygon points="10 11 16 14 10 17 10 11" fill="#ffffff"></polygon>
-                    </svg>
-                    <span>2. Project Marketplace</span>
-                    <span id="badge-marketplace" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="deals">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <rect x="3" y="4" width="5" height="16" rx="1.5" fill="#34d399"></rect>
-                        <rect x="10" y="4" width="5" height="11" rx="1.5" fill="#60a5fa"></rect>
-                        <rect x="17" y="4" width="4" height="7" rx="1.5" fill="#fcd34d"></rect>
-                    </svg>
-                    <span>3. Deal Pipeline</span>
-                    <span id="badge-deals" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="tranches" id="nav-tranches">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <ellipse cx="12" cy="7" rx="7" ry="3" fill="#fcd34d"></ellipse>
-                        <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" fill="#d97706"></path>
-                        <path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" fill="#b45309"></path>
-                    </svg>
-                    <span>4. Tranche Tracker</span>
-                    <span id="lock-tranches" class="ew-lock-pill">ENT</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="analytics" id="nav-analytics">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <rect x="3" y="13" width="4" height="8" rx="1" fill="#60a5fa"></rect>
-                        <rect x="10" y="9" width="4" height="12" rx="1" fill="#34d399"></rect>
-                        <rect x="17" y="4" width="4" height="17" rx="1" fill="#fcd34d"></rect>
-                    </svg>
-                    <span>5. ROI Analytics</span>
-                    <span id="lock-analytics" class="ew-lock-pill">ENT</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="team" id="nav-team">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="9" cy="8" r="3.5" fill="#60a5fa"></circle>
-                        <path d="M2.5 19c0-3.3 2.9-5 6.5-5s6.5 1.7 6.5 5v1H2.5v-1z" fill="#3b82f6"></path>
-                        <circle cx="17" cy="9" r="2.5" fill="#a78bfa"></circle>
-                        <path d="M15.5 19.5c0-2.2 1.6-3.7 4-3.7 1.3 0 2.5.6 2.5 2.7v1h-6.5z" fill="#7c3aed"></path>
-                    </svg>
-                    <span>6. Team Access</span>
-                    <span id="lock-team" class="ew-lock-pill">ENT</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="transactions">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M5 3h14a1 1 0 0 1 1 1v17l-2.5-1.5L15 21l-3-1.5L9 21l-2.5-1.5L4 21V4a1 1 0 0 1 1-1z" fill="#10b981"></path>
-                        <path d="M8 8h8M8 12h8M8 16h5" stroke="#03201a" stroke-width="2" stroke-linecap="round"></path>
-                    </svg>
-                    <span>7. Transaction History</span>
-                    <span id="badge-transactions" class="ew-nav-badge">0</span>
-                </button>
-                <button type="button" class="ew-nav-item" data-view="profile">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4.5" fill="#60a5fa"></circle>
-                        <path d="M4 20c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5v1H4v-1z" fill="#34d399"></path>
-                    </svg>
-                    <span>8. My Investor Profile</span>
-                </button>
-            </nav>
-            <div class="ew-sidebar-footer" style="display:grid;gap:8px;">
-                <span class="ew-category-pill" id="side-model-pill">Investor</span>
-                <button type="button" class="ew-btn ew-btn-primary ew-btn-sm" id="side-upgrade-btn">Upgrade via Razorpay</button>
-                <button type="button" class="ew-btn ew-btn-outline ew-btn-sm" id="side-promote-btn">Promote Brand</button>
-            </div>
-        </aside>
+<body>
+  <header class="inv-topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button type="button" class="inv-hamburger" onclick="document.getElementById('inv-sidebar').classList.toggle('open')">Menu</button>
+      <img src="/images/ew-logo.png" alt="Entertainment World" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border);">
+      <div>
+        <div style="font-weight:700;font-size:1rem;line-height:1.15;">Entertainment World</div>
+        <div style="font-size:0.66rem;font-weight:600;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;">Investor Workspace · Official Main Studio</div>
+      </div>
     </div>
-
-    <div id="inv-modal-backdrop" class="ew-modal-backdrop" hidden>
-        <div class="ew-modal" role="dialog" aria-modal="true" aria-labelledby="inv-modal-title">
-            <div class="ew-modal-header">
-                <h2 id="inv-modal-title">Details</h2>
-                <button type="button" id="inv-modal-close" class="ew-icon-btn">&times;</button>
-            </div>
-            <div id="inv-modal-body" class="ew-modal-body"></div>
-        </div>
+    <div style="display:flex;align-items:center;gap:10px;position:relative;">
+      <button type="button" id="inv-profile-trigger" onclick="document.getElementById('inv-profile-menu').classList.toggle('open')"
+              style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:#fff;cursor:pointer;">
+        <span id="inv-hdr-name" style="font-weight:600;font-size:0.86rem;color:var(--ink);">Investor</span>
+        <span id="inv-hdr-kyc" class="inv-pill pill-gray" style="display:none;">KYB Pending</span>
+        <span style="font-size:0.7rem;color:var(--muted);">&#9662;</span>
+      </button>
+      <div id="inv-profile-menu" class="inv-profile-menu">
+        <button type="button" class="inv-profile-item" onclick="document.getElementById('inv-profile-menu').classList.remove('open');window.INV?.go('profile')">
+          <svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>KYB &amp; Profile</span>
+        </button>
+        <div style="height:1px;background:var(--border);margin:4px 0;"></div>
+        <button type="button" id="inv-logout-btn" class="inv-profile-item" style="color:#991B1B;">
+          <svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <div id="ew-toast" class="ew-toast" role="status" aria-live="polite" hidden></div>
+  <div class="inv-shell">
+    <aside id="inv-sidebar" class="inv-sidebar" aria-label="Investor navigation">
+      <div class="inv-group-label">Workspace</div>
+      <button type="button" class="inv-nav-btn active" data-sec="overview">
+        <span class="inv-nav-inner"><svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></span>
+      </button>
+      <button type="button" class="inv-nav-btn" data-sec="open-movies">
+        <span class="inv-nav-inner"><svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>Open Movies</span></span>
+        <span id="inv-badge-movies" class="inv-badge">0</span>
+      </button>
+      <button type="button" class="inv-nav-btn" data-sec="deals">
+        <span class="inv-nav-inner"><svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>My Requests &amp; Chats</span></span>
+        <span id="inv-badge-deals" class="inv-badge">0</span>
+      </button>
+      <button type="button" class="inv-nav-btn" data-sec="stories">
+        <span class="inv-nav-inner"><svg class="inv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Received Stories</span></span>
+        <span id="inv-badge-stories" class="inv-badge">0</span>
+      </button>
+    </aside>
 
-    <script src="/js/ew-portal-session.js?v=1"></script>
-    <script src="/js/dashboard.js?v=5"></script>
-    <script src="/js/ew-invoice-pdf.js?v=5"></script>
-    <script src="/js/razorpay-checkout.js?v=3"></script>
-    <script src="/js/investor-dashboard.js?v=16"></script>
-    <script src="/js/shared-platform-hub.js?v=41"></script>
-    <script src="/js/ew-unified-chat-support.js?v=1"></script>
-    <script src="/js/ai-chatbot.js"></script>
-    <script src="/js/ew-logo-lightbox.js?v=3"></script>
-    <script>
-        /* Falling money background: gold coins ($ € ₹ £ ¥) and green banknotes */
-        (function () {
-            var cv = document.getElementById('coins'); if (!cv) return;
-            var ctx = cv.getContext('2d'); if (!ctx) return;
-            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            var SYM = ['$', '\u20ac', '\u20b9', '\u00a3', '\u00a5'];
-            var W = 1, H = 1, items = [];
-            function rnd(a, b) { return a + Math.random() * (b - a); }
-            function make(initial) {
-                var z = rnd(.35, 1), bill = Math.random() < .42;
-                return {
-                    bill: bill, z: z, r: bill ? 0 : 12 + z * 24, w: bill ? 44 + z * 58 : 0, x: rnd(0, W), y: initial ? rnd(-40, H) : rnd(-90, -30),
-                    vy: (bill ? 26 : 24) + z * 56, sway: rnd(14, 46) * z, sp: rnd(.5, 1.4), ph: rnd(0, 6.28), spin: rnd(0, 6.28),
-                    ss: rnd(1.2, 2.8) * (Math.random() < .5 ? -1 : 1), sym: SYM[(Math.random() * SYM.length) | 0], rot: rnd(-.6, .6)
-                };
-            }
-            function size() {
-                var dpr = Math.min(window.devicePixelRatio || 1, 2);
-                W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                var n = W < 700 ? 8 : Math.min(20, Math.round(W / 85));
-                while (items.length < n) items.push(make(true)); items.length = n;
-            }
-            size(); addEventListener('resize', size);
+    <main id="inv-root" style="min-width:0;">
+      <div class="inv-card">Loading Investor workspace...</div>
+    </main>
+  </div>
 
-            function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-            function star(x, y, k, a) {
-                ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = '#fff';
-                ctx.beginPath(); ctx.moveTo(0, -k); ctx.lineTo(k * .18, -k * .18); ctx.lineTo(k, 0); ctx.lineTo(k * .18, k * .18);
-                ctx.lineTo(0, k); ctx.lineTo(-k * .18, k * .18); ctx.lineTo(-k, 0); ctx.lineTo(-k * .18, -k * .18); ctx.closePath(); ctx.fill(); ctx.restore();
-            }
+  <div id="inv-modal-bg" class="inv-modal-bg" role="dialog" aria-modal="true">
+    <div class="inv-modal" id="inv-modal-body" style="padding:0;overflow:hidden;"></div>
+  </div>
+  <div id="inv-toast" class="inv-toast" hidden></div>
 
-            function drawCoin(c) {
-                var s = Math.cos(c.spin), a = Math.abs(s), r = c.r, rx = Math.max(r * a, 1.4);
-                ctx.fillStyle = '#e6c27a'; ctx.beginPath(); ctx.ellipse(0, 0, rx + (1 - a) * r * .13, r, 0, 0, 6.2832); ctx.fill();
-                var g = ctx.createLinearGradient(-rx, -r, rx, r);
-                g.addColorStop(0, '#fffbeb'); g.addColorStop(.5, '#fef08a'); g.addColorStop(1, '#fcd34d');
-                ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, r, 0, 0, 6.2832); ctx.fill();
-                ctx.strokeStyle = 'rgba(180,130,40,.45)'; ctx.lineWidth = Math.max(1, r * .07);
-                ctx.beginPath(); ctx.ellipse(0, 0, rx * .78, r * .78, 0, 0, 6.2832); ctx.stroke();
-                if (a > .28) {
-                    ctx.save(); ctx.scale(a, 1); ctx.fillStyle = '#b47b1e'; ctx.font = '700 ' + Math.round(r * .95) + 'px Inter,Arial,sans-serif';
-                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.sym, 0, r * .05); ctx.restore();
-                }
-                if (a > .92) star(-rx * .42, -r * .46, r * .42, (a - .92) / .08 * .7);
-            }
-
-            function drawBill(c) {
-                var s = Math.cos(c.spin), a = Math.abs(s), w = c.w, h = w * .44;
-                ctx.scale(1, Math.max(a, .12));
-                var g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
-                if (s >= 0) { g.addColorStop(0, '#ecfdf5'); g.addColorStop(.5, '#d1fae5'); g.addColorStop(1, '#bbf7d0'); }
-                else { g.addColorStop(0, '#d1fae5'); g.addColorStop(1, '#a7f3d0'); }
-                ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, w * .03); ctx.fill();
-                ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = Math.max(1.5, w * .03); rr(-w / 2 + w * .03, -h / 2 + w * .03, w - w * .06, h - w * .06, w * .02); ctx.stroke();
-                ctx.strokeStyle = 'rgba(110,231,183,.65)'; ctx.lineWidth = 1; rr(-w / 2 + w * .08, -h / 2 + w * .08, w - w * .16, h - w * .16, w * .015); ctx.stroke();
-                if (s >= 0) {
-                    ctx.fillStyle = 'rgba(167,243,208,.5)'; ctx.beginPath(); ctx.ellipse(0, 0, h * .3, h * .32, 0, 0, 6.2832); ctx.fill();
-                    ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 1.2; ctx.stroke();
-                    ctx.fillStyle = '#10b981'; ctx.font = '700 ' + Math.round(h * .3) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText('$', 0, h * .02); ctx.font = '700 ' + Math.round(h * .2) + 'px Georgia,serif'; ctx.fillText('100', -w * .33, 0); ctx.fillText('100', w * .33, 0);
-                } else { ctx.fillStyle = 'rgba(52,211,153,.35)'; ctx.fillRect(-w * .17, -h * .14, w * .34, h * .28); }
-                if (a < .7) { ctx.fillStyle = 'rgba(20,60,45,' + (.2 * (1 - a / .7)) + ')'; rr(-w / 2, -h / 2, w, h, w * .03); ctx.fill(); }
-            }
-
-            function render(t) {
-                ctx.clearRect(0, 0, W, H);
-                items.sort(function (p, q) { return p.z - q.z; });
-                for (var i = 0; i < items.length; i++) {
-                    var c = items[i], cx = c.x + Math.sin(t * c.sp + c.ph) * c.sway;
-                    ctx.save(); ctx.translate(cx, c.y);
-                    ctx.rotate(c.bill ? c.rot + Math.sin(t * c.sp * 1.6 + c.ph) * .5 : c.rot);
-                    ctx.globalAlpha = .16 + .24 * c.z;
-                    if (c.bill) drawBill(c); else drawCoin(c);
-                    ctx.restore();
-                }
-            }
-
-            if (calm) { render(0); return; }
-            var last = performance.now(), t = 0;
-            (function loop(now) {
-                var dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-                for (var i = 0; i < items.length; i++) {
-                    var c = items[i]; c.y += c.vy * dt; c.spin += c.ss * dt;
-                    if (c.y > H + 80) items[i] = make(false);
-                }
-                render(t); requestAnimationFrame(loop);
-            })(last);
-        })();
-    </script>
+  <script>
+    document.addEventListener('click', function (e) {
+      const trig = document.getElementById('inv-profile-trigger');
+      const menu = document.getElementById('inv-profile-menu');
+      if (menu && trig && !menu.contains(e.target) && !trig.contains(e.target)) menu.classList.remove('open');
+    });
+  </script>
+  <script src="/js/ew-portal-session.js?v=1"></script>
+  <script src="/js/investor-connections-dashboard.js?v=6"></script>
 </body>
 </html>

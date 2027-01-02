@@ -52,7 +52,7 @@ public class ContactReleaseController {
             @PathVariable Long faceRequestId,
             @RequestBody(required = false) Map<String, Object> body
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         boolean acceptAntiBypass = body != null && Boolean.parseBoolean(String.valueOf(body.getOrDefault("acceptAntiBypass", "true")));
         return contactReleaseService.requestConsentsForSelected(user, faceRequestId, acceptAntiBypass);
     }
@@ -62,7 +62,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @PathVariable Long shortlistedProfileId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.revertConfirmationToShortlist(user, shortlistedProfileId);
     }
 
@@ -71,7 +71,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestParam(required = false) Long faceRequestId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.listReleasedContactsForProductionHouse(user, faceRequestId);
     }
 
@@ -80,7 +80,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestParam(required = false) Long faceRequestId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.listOffersForProductionHouse(user, faceRequestId);
     }
 
@@ -90,13 +90,13 @@ public class ContactReleaseController {
             @RequestBody Map<String, Object> body,
             @RequestParam(defaultValue = "false") boolean sendNow
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.saveOfferLetter(user, body, sendNow);
     }
 
     @GetMapping("/api/ph/contact-release/offers/{offerId}/pdf")
     public ResponseEntity<byte[]> downloadOfferPdfPh(HttpServletRequest request, @PathVariable Long offerId) {
-        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         byte[] pdf = contactReleaseService.buildOfferPdf(offerId);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=offer-" + offerId + ".pdf")
@@ -109,7 +109,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestBody Map<String, Object> body
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.recordDirectActorPayment(user, body);
     }
 
@@ -118,7 +118,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestParam(required = false) Long faceRequestId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.listDirectActorPaymentsForPh(user, faceRequestId);
     }
 
@@ -127,7 +127,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @PathVariable Long shortlistedProfileId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.listPcActorMessagesForPh(user, shortlistedProfileId);
     }
 
@@ -137,7 +137,7 @@ public class ContactReleaseController {
             @PathVariable Long shortlistedProfileId,
             @RequestBody Map<String, Object> body
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.sendPcActorMessageFromPh(user, shortlistedProfileId, String.valueOf(body.getOrDefault("body", "")));
     }
 
@@ -146,7 +146,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestParam(required = false) Long faceRequestId
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.listShootSchedulesForProductionHouse(user, faceRequestId);
     }
 
@@ -155,7 +155,7 @@ public class ContactReleaseController {
             HttpServletRequest request,
             @RequestBody Map<String, Object> body
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         return contactReleaseService.scheduleActorShoot(user, body);
     }
 
@@ -165,7 +165,7 @@ public class ContactReleaseController {
             @PathVariable Long attendanceId,
             @RequestBody Map<String, Object> body
     ) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
         String status = body.get("attendanceStatus") != null ? String.valueOf(body.get("attendanceStatus")) : "JOINED";
         String stage = body.get("bookingStage") != null ? String.valueOf(body.get("bookingStage")) : null;
         String notes = body.get("notes") != null ? String.valueOf(body.get("notes")) : null;

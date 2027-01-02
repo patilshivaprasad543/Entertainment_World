@@ -27,6 +27,7 @@ public class ProductionHouseInvestmentController {
     private final InvestorWorkspaceService investorWorkspaceService;
     private final FundraisingComplianceService complianceService;
     private final FileStorageService fileStorageService;
+    private final MainProductionHouseService mainPhService;
 
     public ProductionHouseInvestmentController(
             SessionAuthService sessionAuthService,
@@ -34,7 +35,8 @@ public class ProductionHouseInvestmentController {
             ProductionHouseFundraisingService fundraisingService,
             InvestorWorkspaceService investorWorkspaceService,
             FundraisingComplianceService complianceService,
-            FileStorageService fileStorageService
+            FileStorageService fileStorageService,
+            MainProductionHouseService mainPhService
     ) {
         this.sessionAuthService = sessionAuthService;
         this.verificationService = verificationService;
@@ -42,11 +44,17 @@ public class ProductionHouseInvestmentController {
         this.investorWorkspaceService = investorWorkspaceService;
         this.complianceService = complianceService;
         this.fileStorageService = fileStorageService;
+        this.mainPhService = mainPhService;
     }
 
     private ProductionHouse requireApprovedPh(HttpServletRequest request) {
-        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE);
-        return verificationService.requireApprovedProductionHouse(user);
+        UserAccount user = sessionAuthService.requireUser(request, UserRole.PRODUCTION_HOUSE, UserRole.ADMIN);
+        if (user.getRole() == UserRole.ADMIN) {
+            return mainPhService.ensureMainProductionHouse(user);
+        }
+        ProductionHouse ph = verificationService.requireApprovedProductionHouse(user);
+        mainPhService.assertMainProductionHouse(ph);
+        return ph;
     }
 
     @GetMapping("/projects")

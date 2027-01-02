@@ -920,9 +920,9 @@
                     <strong style="font-size:14.5px;">🎬 Casting Studio Posts (${posts.length})</strong>
                     <span style="font-size:12px;color:#64748b;margin-left:8px;">Shared by Casting Companies</span>
                 </div>
-                <button type="button" id="ew-gcp-toggle" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Hide</button>
+                <button type="button" id="ew-gcp-toggle" style="padding:4px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Show</button>
             </div>
-            <div id="ew-gcp-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
+            <div id="ew-gcp-grid" style="display:none;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
                 ${posts.map((p) => buildHubPromoPostCardHtml(p, 'ew-gcp', 150)).join('')}
             </div>
         `;
