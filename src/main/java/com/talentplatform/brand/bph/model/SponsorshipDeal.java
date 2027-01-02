@@ -113,6 +113,15 @@ public class SponsorshipDeal {
     @Column(length = 80)
     private String finalInvoiceNo;
 
+    // Brand Promotional Assets (Ad Video / Poster / Guidelines sent to Production House)
+    @Column(length = 600)
+    private String brandAdVideoUrl;
+    @Column(length = 600)
+    private String brandPosterUrl;
+    @Column(columnDefinition = "TEXT")
+    private String brandPromoGuidelines;
+    private LocalDateTime brandAssetsUpdatedAt;
+
     // Step 3: Deliverable Review
     @Column(length = 500)
     private String draftMediaUrl;
@@ -215,6 +224,14 @@ public class SponsorshipDeal {
     public void setFinalPaymentRef(String finalPaymentRef) { this.finalPaymentRef = finalPaymentRef; }
     public String getFinalInvoiceNo() { return finalInvoiceNo; }
     public void setFinalInvoiceNo(String finalInvoiceNo) { this.finalInvoiceNo = finalInvoiceNo; }
+    public String getBrandAdVideoUrl() { return brandAdVideoUrl; }
+    public void setBrandAdVideoUrl(String brandAdVideoUrl) { this.brandAdVideoUrl = brandAdVideoUrl; }
+    public String getBrandPosterUrl() { return brandPosterUrl; }
+    public void setBrandPosterUrl(String brandPosterUrl) { this.brandPosterUrl = brandPosterUrl; }
+    public String getBrandPromoGuidelines() { return brandPromoGuidelines; }
+    public void setBrandPromoGuidelines(String brandPromoGuidelines) { this.brandPromoGuidelines = brandPromoGuidelines; }
+    public LocalDateTime getBrandAssetsUpdatedAt() { return brandAssetsUpdatedAt; }
+    public void setBrandAssetsUpdatedAt(LocalDateTime brandAssetsUpdatedAt) { this.brandAssetsUpdatedAt = brandAssetsUpdatedAt; }
     public String getDraftMediaUrl() { return draftMediaUrl; }
     public void setDraftMediaUrl(String draftMediaUrl) { this.draftMediaUrl = draftMediaUrl; }
     public String getDraftNotes() { return draftNotes; }

@@ -106,12 +106,91 @@
 
   async function refreshAlerts() {
     try {
-      const res = await api('/alerts');
       const localRead = loadLocalReadSet();
-      state.alerts = (Array.isArray(res?.items) ? res.items : []).map((a) => ({
-        ...a,
-        read: Boolean(a.read) || localRead.has(a.id)
-      }));
+      const [res, adReqs, spnDeals, evEnqs] = await Promise.all([
+        api('/alerts').catch(() => ({ items: [] })),
+        api('/ad-pipeline/requests').catch(() => []),
+        api('/sponsorship-deals').catch(() => []),
+        api('/events-venues/enquiries').catch(() => [])
+      ]);
+
+      const merged = [];
+      const seen = new Set();
+      const pushItem = (item) => {
+        if (!item || !item.id || seen.has(item.id)) return;
+        seen.add(item.id);
+        merged.push({ ...item, read: Boolean(item.read) || localRead.has(item.id) });
+      };
+
+      (Array.isArray(res?.items) ? res.items : []).forEach(pushItem);
+
+      (Array.isArray(adReqs) ? adReqs : []).forEach((r) => {
+        const st = String(r.status || '').toUpperCase();
+        if (st === 'APPROVED_AWAITING_PAYMENT' || st === 'QUOTE_SENT') {
+          pushItem({
+            id: `ad-approved-${r.id}`,
+            module: 'ADS',
+            moduleLabel: 'Ad Approved',
+            message: `Homepage/OTT Ad "${r.campaignTitle}" is approved — payment pending (₹${Number(r.totalFeeInr || 0).toLocaleString('en-IN')}).`,
+            targetPage: 'ad-pipeline',
+            targetTab: '',
+            createdAt: r.quotedAt || r.updatedAt || r.createdAt
+          });
+        } else if (st === 'REJECTED') {
+          pushItem({
+            id: `ad-rejected-${r.id}`,
+            module: 'ADS',
+            moduleLabel: 'Ad Update',
+            message: `Ad "${r.campaignTitle}" was rejected${r.rejectionReason ? ': ' + r.rejectionReason : '.'}`,
+            targetPage: 'ad-pipeline',
+            targetTab: '',
+            createdAt: r.updatedAt || r.createdAt
+          });
+        }
+      });
+
+      (Array.isArray(spnDeals) ? spnDeals : []).forEach((d) => {
+        if (d.draftMediaUrl && !d.deliverableApproved) {
+          pushItem({
+            id: `spn-demo-${d.id}-${d.draftSubmittedAt || ''}`,
+            module: 'SPONSORSHIPS',
+            moduleLabel: 'Demo Submitted',
+            message: `${d.productionHouseName || 'Production House'} uploaded a demo / rough cut for "${d.projectTitle}" — ready for review.`,
+            targetPage: 'ph-promotion',
+            targetTab: 'deals',
+            createdAt: d.draftSubmittedAt || d.updatedAt || d.createdAt
+          });
+        }
+        if (d.phSigned && !d.brandSigned) {
+          pushItem({
+            id: `spn-sign-${d.id}`,
+            module: 'SPONSORSHIPS',
+            moduleLabel: 'Agreement Signed',
+            message: `${d.phSignedBy || d.productionHouseName || 'Studio'} signed the Digital Agreement for "${d.projectTitle}".`,
+            targetPage: 'ph-promotion',
+            targetTab: 'deals',
+            createdAt: d.phSignedAt || d.updatedAt || d.createdAt
+          });
+        }
+      });
+
+      (Array.isArray(evEnqs) ? evEnqs : []).forEach((e) => {
+        const st = String(e.status || '').toUpperCase();
+        if (st.includes('QUOTE') || st.includes('APPROV') || st.includes('ACCEPT')) {
+          pushItem({
+            id: `ev-enq-${e.enquiryCode}-${st}`,
+            module: 'EVENTS',
+            moduleLabel: st.includes('QUOTE') ? 'Event Offer' : 'Event Approved',
+            message: `${e.company_name || 'Event Company'} updated "${e.enquiryCode}" to ${e.status}${e.quoteAmount ? ` (₹${Number(e.quoteAmount).toLocaleString('en-IN')})` : ''}.`,
+            targetPage: 'events-venues',
+            targetTab: '',
+            createdAt: e.updatedAt || e.createdAt
+          });
+        }
+      });
+
+      merged.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      state.alerts = merged;
       state.unreadCount = state.alerts.filter((a) => !a.read).length;
       updateBellBadge();
     } catch (_) {}
@@ -149,7 +228,7 @@
           </div>
         </div>
         <div style="padding:10px 16px;border-bottom:1px solid #e2e8f0;display:flex;gap:6px;flex-wrap:wrap;">
-          ${[['ALL', 'All'], ['SPONSORSHIPS', 'Sponsorships'], ['INFLUENCERS', 'Influencers'], ['EVENTS', 'Events'], ['PAYMENTS', 'Payments']].map(([k, lbl]) => `
+          ${[['ALL', 'All'], ['ADS', 'Ads'], ['SPONSORSHIPS', 'Sponsorships'], ['INFLUENCERS', 'Influencers'], ['EVENTS', 'Events'], ['PAYMENTS', 'Payments']].map(([k, lbl]) => `
             <button type="button" data-af="${k}" style="padding:5px 11px;border-radius:999px;border:1px solid ${state.alertFilter === k ? '#B81D24' : '#e2e8f0'};background:${state.alertFilter === k ? '#B81D24' : '#f8fafc'};color:${state.alertFilter === k ? '#ffffff' : '#334155'};font-size:0.74rem;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
         </div>
         <div style="flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;">

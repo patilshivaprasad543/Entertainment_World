@@ -2510,9 +2510,8 @@
                     <td><span class="pill">${esc(b.status || 'Enquiry Sent')}</span></td>
                     <td style="display:flex;gap:4px;flex-wrap:wrap;">
                         ${canRespond ? `
-                            <button type="button" class="btn-sm btn-primary be-accept">Accept</button>
+                            <button type="button" class="btn-sm btn-primary be-accept">✓ Approve Booking</button>
                             <button type="button" class="btn-sm btn-secondary be-quote">Send Quote</button>
-                            <button type="button" class="btn-sm btn-secondary be-negotiate">Negotiate</button>
                             <button type="button" class="btn-sm btn-danger be-decline">Decline</button>
                         ` : (canComplete ? `<button type="button" class="btn-sm btn-primary be-complete">Mark Completed</button>` : '—')}
                     </td>`;

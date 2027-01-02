@@ -81,6 +81,9 @@ public class Campaign {
     @Column(name = "target_gender", length = 24)
     private String targetGender = "ALL";
 
+    @Column(name = "product_name", length = 160)
+    private String productName;
+
     @Column(columnDefinition = "TEXT")
     private String executionMode;
 
@@ -222,6 +225,9 @@ public class Campaign {
 
     public String getTargetGender() { return targetGender; }
     public void setTargetGender(String targetGender) { this.targetGender = targetGender; }
+
+    public String getProductName() { return productName; }
+    public void setProductName(String productName) { this.productName = productName; }
 
     public static String normalizeTargetGender(String raw) {
         if (raw == null || raw.isBlank()) return "ALL";

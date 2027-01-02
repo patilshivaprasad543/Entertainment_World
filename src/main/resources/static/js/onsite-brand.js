@@ -347,7 +347,6 @@
           ${isOnSite && i.status === 'ACCEPTED' && wf !== 'APPROVED_FOR_PAYMENT' && wf !== 'OFFLINE_CONFIRMATION_PENDING' && wf !== 'PAID' ? `<button class="bph-btn" data-ons-inv-act="APPROVE_SHOOT" data-id="${i.id}">Approve Shoot Completion</button>` : ''}
           ${wf === 'OFFLINE_CONFIRMATION_PENDING' ? `<span class="bph-pill bph-pill-amber">Waiting for Influencer Confirmation</span>` : (wf === 'PAID' ? `<span class="bph-pill bph-pill-green">PAID (Confirmed)</span>` : (wf === 'APPROVED_FOR_PAYMENT' && (matchPay || payAmt > 0) ? `<button class="bph-btn" data-ons-pay="${matchPay?.id || 0}" data-inv-id="${i.id}" data-amt="${Math.round(payAmt)}" data-lbl="${esc(i.projectName + ' — ' + i.talentName)}">Pay Influencer (${money(payAmt)})</button>` : ''))}
           ${i.status !== 'ACCEPTED' ? `<button class="bph-btn bph-btn-ghost" data-ons-inv-act="RESEND" data-id="${i.id}">Resend</button>` : ''}
-          ${i.status !== 'ACCEPTED' ? `<button class="bph-btn bph-btn-danger" data-ons-inv-act="WITHDRAW" data-id="${i.id}">Withdraw</button>` : ''}
         </div></td>
       </tr>`;
       }).join('')}</tbody></table></div>` : '<div class="bph-empty"><h4>No invitations match filters</h4><p>Select influencers in Invite Influencers and send a bulk invitation.</p></div>';
